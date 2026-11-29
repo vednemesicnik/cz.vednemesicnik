@@ -9,12 +9,12 @@ export type DialogBodyProps = {
   children?: RemixNode
 }
 
-/* A failed page change replaces a Callout the dialog drew from an earlier attempt (`32c`).
-   `important`, because the design system's unlayered `.vdm-callout` wins over a layered `css()`. */
+/* A failed page change replaces a Callout the dialog drew from an earlier attempt (`32c`), on its
+   own or in an alert region of its own. `important`, because the design system's unlayered
+   `.vdm-callout` wins over a layered `css()`. */
 const bodyStyle = css({
-  [`&:has([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"]) > .vdm-callout`]: {
-    display: 'none !important',
-  },
+  [`&:has([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"]) > :not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}]):is(.vdm-callout, :has(> .vdm-callout))`]:
+    { display: 'none !important' },
 })
 
 /**

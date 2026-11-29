@@ -69,8 +69,11 @@ export type PageChange = {
   to: string
 }
 
-/** What a page change that failed tells the person (`32c`). */
-export type PageChangeFailure = { kind: 'page' } | { href: string; kind: 'write' }
+/**
+ * What a page change that failed tells the person (`32c`). A write's `href` is where its result
+ * shows, or `null` when nothing names a page, and then it has no _Otevřít stránku_.
+ */
+export type PageChangeFailure = { kind: 'page' } | { href: string | null; kind: 'write' }
 
 /**
  * `32b`: whether `next` only asks again for what `pending` already waits for, so it starts nothing.
@@ -91,8 +94,11 @@ export function isRepeat(pending: PageChange, next: PageChange): boolean {
  * only takes a `POST`. Anything else gets the step that tries again.
  */
 export function failureOf(change: {
-  /** The page on screen when it was sent, which the address bar may no longer show. */
-  fromUrl: string
+  /**
+   * The page on screen when it was sent, which the address bar may no longer show; `null` where
+   * only the form can name it, as in a dialog.
+   */
+  fromUrl: string | null
   method: string
   returnHref: string | null
 }): PageChangeFailure {

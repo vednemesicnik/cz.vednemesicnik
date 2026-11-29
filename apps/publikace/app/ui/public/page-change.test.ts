@@ -56,6 +56,13 @@ describe('failureOf', () => {
     })
   })
 
+  it('offers no page for a write that names none where none is known', () => {
+    assert.deepEqual(failureOf({ fromUrl: null, method: 'post', returnHref: null }), {
+      href: null,
+      kind: 'write',
+    })
+  })
+
   it("sends a dialog's write to where its Zrušit leads", () => {
     assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: '/proofreading' }), {
       href: '/proofreading',

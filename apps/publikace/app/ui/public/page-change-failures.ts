@@ -19,7 +19,7 @@ function returnHrefOf(event: NavigationEvent): string | null {
  */
 export function watchPageChangeFailures(options: {
   /** The page on screen when a change starts, which the address bar may no longer show. */
-  fromUrl: () => string
+  fromUrl: () => string | null
   report: (failure: PageChangeFailure | null) => void
   signal: AbortSignal
 }): void {

@@ -76,7 +76,7 @@ export const PageChangeFailure = clientEntry(
         >
           <Toast tone="error">
             <ToastText>{failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}</ToastText>
-            {failure.kind === 'write' ? (
+            {failure.kind === 'write' && failure.href !== null ? (
               <ToastActionLink href={failure.href}>{OPEN_PAGE}</ToastActionLink>
             ) : null}
             <ToastClose />
