@@ -6,6 +6,7 @@ import { createArticleStore } from '../data/articles.server.ts'
 import { createGroupStore } from '../data/artwork-groups.server.ts'
 import { createArtworkStore } from '../data/artworks.server.ts'
 import { createIssueStore } from '../data/issues.server.ts'
+import { newKey } from '../data/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createPublicMailLog } from '../data/public-mail.server.ts'
 import { UPLOADS_PER_HOUR_PER_LINK } from '../domain/artwork.ts'
@@ -114,7 +115,7 @@ async function withHarness(
   }
 }
 
-const FORM = '11111111-1111-4111-8111-111111111111'
+const FORM = newKey()
 
 async function uploaded(harness: Harness, formKey = FORM, name?: string): Promise<string> {
   let outcome = await harness.upload(formKey, JPEG, name)
@@ -288,14 +289,14 @@ describe('uploading an artwork', () => {
       let id = await uploaded(harness)
       harness.clock.at = harness.clock.at.add({ hours: 25 })
       assert.equal((await submitArtworks(harness.setup, batch(harness.linkKey, [id]))).kind, 'sent')
-      await uploaded(harness, 'cccccccc-1111-4111-8111-111111111111')
+      await uploaded(harness, newKey())
       let trashed = harness.drive.files().filter((file) => file.isTrashed)
       assert.ok(trashed.every((file) => file.mimeType !== 'image/jpeg'))
     }))
 
   it('puts an upload that waited 24 hours unsent in the bin on the next upload', () =>
     withHarness(async (harness) => {
-      await uploaded(harness, 'aaaaaaaa-1111-4111-8111-111111111111')
+      await uploaded(harness, newKey())
       harness.clock.at = harness.clock.at.add({ hours: 25 })
       await uploaded(harness)
       assert.equal(harness.drive.files().filter((file) => file.isTrashed).length, 1)
@@ -453,7 +454,7 @@ describe('sending a batch', () => {
 
   it('refuses an artwork that is not this page’s', () =>
     withHarness(async (harness) => {
-      let other = await uploaded(harness, 'bbbbbbbb-1111-4111-8111-111111111111')
+      let other = await uploaded(harness, newKey())
       assert.equal(
         (await submitArtworks(harness.setup, batch(harness.linkKey, [other]))).kind,
         'stale',
