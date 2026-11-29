@@ -1,13 +1,13 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import { getContext } from 'remix/middleware/async-context'
 
-import { CsrfField } from '../csrf-field/component.tsx'
 import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
+import { Toast, type ToastTone } from '../public/toast/component.tsx'
 import { ToastClose } from '../public/toast-close/component.tsx'
-import { ToastErrorIcon } from '../public/toast-error-icon/component.tsx'
-import { CLOSE_TOAST_LABEL, TOAST_CLOSED_ATTRIBUTE } from '../public/toast-closed.ts'
-
-export type ToastTone = 'error' | 'neutral'
+import { ToastDetail } from '../public/toast-detail/component.tsx'
+import { ToastText } from '../public/toast-text/component.tsx'
+import { ToastActionForm } from '../toast-action-form/component.tsx'
 
 /**
  * An action the toast offers, such as _Vrátit_ after _Je to souhlas_ (`13b`): a form posting to
@@ -58,80 +58,49 @@ const stackStyle = css({
 
 const regionStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
-/* The stack lets clicks through to the page; a toast with an action or a close button takes them
-   back (`components.css`). `contents` keeps the button a flex item of the toast, as the design
-   system lays it out. */
-const actionFormStyle = css({ display: 'contents', pointerEvents: 'auto' })
-
-/* A closed toast hides as one that left does, keeping its room (`11f`); hidden, it takes no tap
-   and is not read. */
-const closedStyle = css({ [`&[${TOAST_CLOSED_ATTRIBUTE}]`]: { visibility: 'hidden' } })
-
-const leavingStyle = css({
-  animation: 'publikace-toast-leave 300ms ease-in-out 5s forwards',
-  '@media (prefers-reduced-motion: reduce)': { animationDuration: '1ms' },
-})
-
-/* A keyframes rule is not a style of one element, so it is written as a sheet beside them. It
-   ends hidden rather than removed, so a toast that left keeps its room at the page's end until
-   the next load and the end does not jump under a finger (`11f`). */
-const LEAVE_KEYFRAMES =
-  '@keyframes publikace-toast-leave { to { opacity: 0; visibility: hidden; } }'
-
-/** The design system's `Toast`; an error carries its alert icon, as the design system draws it. */
+/**
+ * The toasts the previous request left for this page, each composed from `Toast`, and in the alert
+ * region the toast of a page change that fails in the browser (`PageChangeFailure`, `32c`), told
+ * which page this is: the address bar cannot say once a page change failed.
+ */
 export function Toasts(handle: Handle<ToastsProps>) {
   return () => {
     let { messages } = handle.props
+    let { url } = getContext()
+    let pageHref = url.pathname + url.search
     let errors = messages.filter((toast) => toast.tone === 'error')
     let confirmations = messages.filter((toast) => toast.tone === 'neutral')
 
     return (
       <div mix={stackStyle}>
-        {confirmations.length > 0 ? <style>{LEAVE_KEYFRAMES}</style> : null}
         <div mix={regionStyle} role="alert">
-          <PageChangeFailure />
+          <PageChangeFailure pageHref={pageHref} />
           {errors.map((toast) => (
-            <div
-              class="vdm-toast vdm-toast--error"
-              data-closed={toast.isClosed === true ? '' : undefined}
-              mix={closedStyle}
-            >
-              <ToastErrorIcon />
-              <span class="vdm-toast__text">
+            <Toast isClosed={toast.isClosed} tone="error">
+              <ToastText>
                 {toast.message}
-                {toast.detail === undefined ? null : (
-                  <span class="vdm-toast__detail">{toast.detail}</span>
-                )}
-              </span>
-              <ToastClose label={CLOSE_TOAST_LABEL} />
-            </div>
+                {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}
+              </ToastText>
+              <ToastClose />
+            </Toast>
           ))}
         </div>
         <div mix={regionStyle} role="status">
-          {/* A toast with an action stays until the next load, so that the action does not leave
-              before a keyboard reaches it, and the person closes it (`11g`). */}
           {confirmations.map((toast) => (
-            <div
-              class="vdm-toast"
-              data-closed={toast.isClosed === true ? '' : undefined}
-              mix={toast.action === undefined ? leavingStyle : closedStyle}
-            >
-              <span class="vdm-toast__text">
+            <Toast isClosed={toast.isClosed} isLeaving={toast.action === undefined} tone="neutral">
+              <ToastText>
                 {toast.message}
-                {toast.detail === undefined ? null : (
-                  <span class="vdm-toast__detail">{toast.detail}</span>
-                )}
-              </span>
+                {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}
+              </ToastText>
               {toast.action === undefined ? null : (
-                <form action={toast.action.action} method="post" mix={actionFormStyle}>
-                  <CsrfField />
-                  <button class="vdm-toast__action" type="submit">
+                <>
+                  <ToastActionForm action={toast.action.action}>
                     {toast.action.label}
-                  </button>
-                </form>
+                  </ToastActionForm>
+                  <ToastClose />
+                </>
               )}
-              {toast.action === undefined ? null : <ToastClose label={CLOSE_TOAST_LABEL} />}
-            </div>
+            </Toast>
           ))}
         </div>
       </div>
