@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
+import { watchOwnWaitEnd } from '../own-wait.ts'
 import { OWN_WAIT_MARK } from '../page-change.ts'
 
 /**
@@ -96,7 +97,8 @@ const WAITLINE_DELAY_MS = 300
  * card keeps its own text. _Zrušit_ throws the text away and gives focus back to _Odpovědět_.
  *
  * While it sends, both controls are locked and the submit turns, and after a moment the card
- * shows the system's one sign of waiting on its top edge; a second click sends nothing.
+ * shows the system's one sign of waiting on its top edge; a second click sends nothing. Both end
+ * when the page stands, or as soon as another page change replaces the send (`32d`).
  *
  * The field takes `defaultValue`: a hydrated `value` is controlled and would undo typing.
  */
@@ -108,6 +110,7 @@ export const AnswerCompose = clientEntry(
     let isWaiting = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let field: HTMLTextAreaElement | null = null
+    let form: HTMLFormElement | null = null
     handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 
     function others(): { actions: HTMLElement | null; opener: HTMLElement | null } {
@@ -131,17 +134,16 @@ export const AnswerCompose = clientEntry(
       requestAnimationFrame(() => others().opener?.focus())
     }
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         clearTimeout(timer)
         isPending = false
         isWaiting = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     /*
      * Whether the server drew the form open last time. A reload of the page keeps this island's
@@ -189,7 +191,8 @@ export const AnswerCompose = clientEntry(
                   { signal },
                 )
                 if (isOpen) requestAnimationFrame(() => field?.focus())
-                ;(node as HTMLFormElement).addEventListener(
+                form = node as HTMLFormElement
+                form.addEventListener(
                   'submit',
                   () => {
                     isPending = true

@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { watchOwnWaitEnd } from '../own-wait.ts'
 import { OWN_WAIT_MARK, returnMark } from '../page-change.ts'
 
 export type PendingActionsProps = {
@@ -29,7 +30,8 @@ export type PendingActionsProps = {
  *
  * Pending starts at this form's `submit` and not at the frame's `reloadStart`, because a page
  * can hold several of these (one per unfinished row) and only the one sent should turn. It ends
- * at `reloadComplete`, which also comes after an answer that re-renders the same form in place.
+ * at `reloadComplete`, which also comes after an answer that re-renders the same form in place,
+ * or as soon as another page change replaces the write (`32d`).
  * Without the browser runtime the form is an ordinary form and the browser shows the wait. The
  * spinner is the write's own mark, so the window's line stays away (`32d`), and a write with no
  * answer leads back to where _Zrušit_ does (`32c`).
@@ -38,16 +40,16 @@ export const PendingActions = clientEntry(
   import.meta.url,
   function PendingActions(handle: Handle<PendingActionsProps>) {
     let isPending = false
+    let form: HTMLFormElement | null = null
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         isPending = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     return () => {
       let { accessibleLabel, cancel, emphasis, label, pendingLabel } = handle.props
@@ -72,7 +74,8 @@ export const PendingActions = clientEntry(
             class={`vdm-btn vdm-btn--${emphasis} vdm-btn--sm`}
             disabled={isPending}
             mix={ref((node, signal) => {
-              ;(node as HTMLButtonElement).form?.addEventListener(
+              form = (node as HTMLButtonElement).form
+              form?.addEventListener(
                 'submit',
                 () => {
                   isPending = true

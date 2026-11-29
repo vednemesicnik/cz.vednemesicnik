@@ -107,6 +107,19 @@ export function failureOf(change: {
 }
 
 /**
+ * `32d`: whether a page change the runtime reports ends the own wait of `form`'s write. A link, a
+ * step in the history or another form replaces the write, so its mark goes; the form's own
+ * submission and a change inside a named frame, which leaves the page's change running, do not.
+ */
+export function endsOwnWait(
+  change: { element: object | null; frameTarget: string | undefined },
+  form: object | null,
+): boolean {
+  if (change.frameTarget !== undefined) return false
+  return form === null || change.element !== form
+}
+
+/**
  * How much of `WAIT_DELAY_MS` is left at `now`, counted from the first click of the episode: a
  * page change that replaces a waiting one does not start the count again (`32a`).
  */
