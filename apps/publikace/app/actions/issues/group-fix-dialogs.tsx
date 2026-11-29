@@ -22,7 +22,7 @@ import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
 import { REQUIRED_LEGEND } from '../../domain/public/article-form.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
 import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
@@ -32,6 +32,7 @@ import { GroupFields } from './group-fields.tsx'
 import { FixCalloutView, type ReturnTo } from './issue-parts.tsx'
 import type { DriveStatus } from './overview-page.tsx'
 import { GroupEditActions } from './public/group-edit-actions.tsx'
+import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /**
  * _Upravit skupinu_ (`12f`) over the detail: where it is sent and where _Zrušit_ leads, the fields
@@ -127,7 +128,7 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
           <input name="shownNote" type="hidden" value={shownNote} />
-          <div class="vdm-dialog__body">
+          <DialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <p class="vdm-dialog__text">{first}</p>
             <p class="vdm-dialog__text">{second}</p>
@@ -135,7 +136,7 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
               {REQUIRED_LEGEND}
             </p>
             <GroupFields errors={errors} values={values} />
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             <GroupEditActions
               cancelHref={cancelHref}
@@ -162,12 +163,12 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{title}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
             <p class="vdm-dialog__text">{paragraph}</p>
           ))}
-        </div>
+        </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
           <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
@@ -193,10 +194,10 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{title}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           <p class="vdm-dialog__text">{first}</p>
           <p class="vdm-dialog__text">{second}</p>
-        </div>
+        </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
@@ -239,7 +240,7 @@ export function NewGroupDialog(
           {from.returnTo === 'overview' && from.filter !== 'all' ? (
             <input name="state" type="hidden" value={from.filter} />
           ) : null}
-          <div class="vdm-dialog__body">
+          <DialogBody>
             {refusal === 'not-connected' ? (
               <Callout tone="warning">
                 <p style={{ margin: 0 }}>{notConnectedDialogMessage(driveAccount.expectedEmail)}</p>
@@ -263,7 +264,7 @@ export function NewGroupDialog(
               {REQUIRED_LEGEND}
             </p>
             <GroupFields errors={errors} values={values} />
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             <PendingActions
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}

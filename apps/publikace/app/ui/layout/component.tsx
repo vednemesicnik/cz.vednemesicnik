@@ -5,7 +5,10 @@ import { AccountBanner, type AccountBannerProps } from '../account-banner/compon
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import { Panel, type PanelPerson, type PanelSection } from '../panel/component.tsx'
 import { MenuButton } from '../public/menu-button/component.tsx'
-import { PAGE_CHANGE_FAILURE_ATTRIBUTE } from '../public/page-change.ts'
+import {
+  PAGE_CHANGE_FAILURE_ATTRIBUTE,
+  PAGE_CHANGE_STATUS_ATTRIBUTE,
+} from '../public/page-change.ts'
 import { type ToastMessage, Toasts } from '../toast/component.tsx'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 
@@ -207,6 +210,13 @@ export function Layout(handle: Handle<LayoutProps>) {
         </div>
         <dialog aria-label="Menu" id={menuId} mix={menuDialogStyle}>
           <Panel active={handle.props.active} isMenu person={handle.props.person} />
+          {/* While the menu is open, everything outside it is `inert`, so the sentence of a page
+              change started here is said from inside it (`32a`). */}
+          <span
+            class="vdm-sr-only"
+            role="status"
+            {...{ [PAGE_CHANGE_STATUS_ATTRIBUTE]: '' }}
+          ></span>
         </dialog>
         <main mix={hasToast ? [mainStyle, mainWithToastStyle] : mainStyle}>
           {handle.props.person.isEditor ? (
@@ -221,7 +231,7 @@ export function Layout(handle: Handle<LayoutProps>) {
           {handle.props.children}
           <div mix={hasToast ? toastSlotStyle : emptyToastSlotStyle}>
             <style>{hasToast ? TOAST_SCROLL_PADDING : FAILURE_SCROLL_PADDING}</style>
-            <Toasts messages={toasts} />
+            <Toasts isUnderDialog={handle.props.isInert === true} messages={toasts} />
           </div>
         </main>
       </div>

@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { SignInCard } from '../../ui/sign-in-card/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '../../domain/public/typography.ts'

@@ -22,6 +22,7 @@ import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
 import { SelectedField } from '../../ui/public/selected-field/component.tsx'
 import { FixCalloutView } from './issue-parts.tsx'
 import { AuthorsForm, type AuthorsFormProps } from './public/authors-form.tsx'
+import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /**
  * _Přejmenovat článek_ (`12x`) over the detail: where it is sent and where _Zrušit_ leads, the
@@ -85,12 +86,12 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
         <form action={action} method="post" mix={dialogFormStyle} noValidate>
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
-          <div class="vdm-dialog__body">
+          <DialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <p class="vdm-dialog__text">{first}</p>
             <p class="vdm-dialog__text">{second}</p>
             <SelectedField error={fieldError} label={ARTICLE_NAME_LABEL} name="name" value={name} />
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             <PendingActions
               cancel={{ href: cancelHref, label: 'Zrušit' }}
@@ -116,12 +117,12 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{REMOVE_ARTICLE_TITLE}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
             <p class="vdm-dialog__text">{paragraph}</p>
           ))}
-        </div>
+        </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
           <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>

@@ -70,7 +70,7 @@ import {
   SHARE_LABEL,
 } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
 import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
@@ -141,6 +141,7 @@ import {
   NEW_GROUP_LABEL,
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
+import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */
 export type LinkBlockView = {
@@ -1558,7 +1559,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{discardDialogTitle(discarding.count)}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           {discarding.folderGone === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -1585,7 +1586,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
               <p class="vdm-dialog__text">{paragraph}</p>
             ),
           )}
-        </div>
+        </DialogBody>
         <form
           action={discarding.action}
           class="vdm-dialog__actions"
@@ -1650,10 +1651,10 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{RENEW_DIALOG_TITLE}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           <p class="vdm-dialog__text">{RENEW_DIALOG_TEXT}</p>
           <p class="vdm-dialog__text">{RENEW_DIALOG_NOTE}</p>
-        </div>
+        </DialogBody>
         <form
           action={routes.issues.renewLink.href({ name: issue.name })}
           class="vdm-dialog__actions"

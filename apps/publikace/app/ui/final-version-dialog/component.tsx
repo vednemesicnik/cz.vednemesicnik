@@ -1,11 +1,12 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { Callout } from '../callout/component.tsx'
+import { Callout } from '../public/callout/component.tsx'
 import { CsrfField } from '../csrf-field/component.tsx'
 import { Dialog } from '../dialog/component.tsx'
 import { DialogTitle } from '../dialog-title/component.tsx'
 import { PendingActions } from '../public/pending-actions/component.tsx'
+import { DialogBody } from '../public/dialog-body/component.tsx'
 
 export type FinalVersionDialogProps = {
   action: string
@@ -52,7 +53,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{title}</DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           {error === null ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -77,7 +78,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
           {after.map((text) => (
             <p class="vdm-dialog__text">{text}</p>
           ))}
-        </div>
+        </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post">
           <CsrfField />
           <PendingActions

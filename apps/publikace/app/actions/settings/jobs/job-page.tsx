@@ -9,7 +9,7 @@ import {
   START_ONCE_TEXT,
 } from '../../../domain/jobs.ts'
 import { routes } from '../../../routes.ts'
-import { Callout } from '../../../ui/callout/component.tsx'
+import { Callout } from '../../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../../ui/csrf-field/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'

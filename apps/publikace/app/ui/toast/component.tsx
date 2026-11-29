@@ -33,6 +33,11 @@ export type ToastMessage = {
 }
 
 export type ToastsProps = {
+  /**
+   * A dialog stands over the page, which is `inert`: a failed page change is then the dialog's
+   * Callout (`DialogBody`, `32c`), not a toast here that could be neither heard nor pressed.
+   */
+  isUnderDialog?: boolean
   messages: readonly ToastMessage[]
 }
 
@@ -65,7 +70,7 @@ const regionStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' }
  */
 export function Toasts(handle: Handle<ToastsProps>) {
   return () => {
-    let { messages } = handle.props
+    let { isUnderDialog, messages } = handle.props
     let { url } = getContext()
     let pageHref = url.pathname + url.search
     let errors = messages.filter((toast) => toast.tone === 'error')
@@ -74,7 +79,7 @@ export function Toasts(handle: Handle<ToastsProps>) {
     return (
       <div mix={stackStyle}>
         <div mix={regionStyle} role="alert">
-          <PageChangeFailure pageHref={pageHref} />
+          {isUnderDialog === true ? null : <PageChangeFailure pageHref={pageHref} />}
           {errors.map((toast) => (
             <Toast isClosed={toast.isClosed} tone="error">
               <ToastText>

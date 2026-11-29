@@ -16,6 +16,7 @@ import {
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
 import { OWN_WAIT_MARK, returnMark } from '../../../ui/public/page-change.ts'
+import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
 export type AuthorsFormProps = {
   action: string
@@ -212,7 +213,7 @@ export const AuthorsForm = clientEntry(
           {props.hidden.map((field) => (
             <input name={field.name} type="hidden" value={field.value} />
           ))}
-          <div class="vdm-dialog__body">
+          <DialogBody>
             <p class="vdm-dialog__text">{props.lead}</p>
             {props.callout === null ? null : (
               <div class="vdm-callout vdm-callout--error vdm-callout--icon">
@@ -266,7 +267,7 @@ export const AuthorsForm = clientEntry(
               removable={props.isFinal ? 'none' : 'all-of-two'}
             />
             <p mix={noteStyle}>{props.note}</p>
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             {isPending ? (
               <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">

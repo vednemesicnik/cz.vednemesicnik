@@ -1,15 +1,14 @@
-import type { Handle, NavigationEvent } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
 import {
-  failureOf,
   OPEN_PAGE,
   PAGE_CHANGE_FAILURE_ATTRIBUTE,
   PAGE_FAILED,
   type PageChangeFailure as Failure,
-  RETURN_ATTRIBUTE,
   WRITE_FAILED,
 } from '../page-change.ts'
+import { watchPageChangeFailures } from '../page-change-failures.ts'
 import { Toast } from '../toast/component.tsx'
 import { ToastActionLink } from '../toast-action-link/component.tsx'
 import { ToastClose } from '../toast-close/component.tsx'
@@ -29,23 +28,15 @@ export type PageChangeFailureProps = {
   pageHref: string
 }
 
-function returnHrefOf(event: NavigationEvent): string | null {
-  return (
-    event.submitter?.getAttribute(RETURN_ATTRIBUTE) ??
-    event.element?.getAttribute(RETURN_ATTRIBUTE) ??
-    null
-  )
-}
-
 /**
  * The error toast of a page change that failed (`32c`), in the alert region beside the toasts the
  * server draws, so a screen reader hears it as it hears them. A link, a `GET` form or a step in the
  * history says to try the page again: the link is where it was and the address bar already shows
  * its page. A write whose answer did not come says to look at the result, with _Otevřít stránku_,
  * a link to the page it was sent from, because a reload would ask for the form's own address,
- * which only takes a `POST`. A page change that was stopped or replaced says nothing, and the
- * toast goes with the next page that stands. The toast is composed from `Toast`, as the server's
- * are.
+ * which only takes a `POST`. The toast goes with the next page that stands. It is composed from
+ * `Toast`, as the server's are. While a dialog stands over the page, the page is `inert` and the
+ * failure is the dialog's `PageChangeFailureCallout`.
  */
 export const PageChangeFailure = clientEntry(
   import.meta.url,
@@ -56,36 +47,20 @@ export const PageChangeFailure = clientEntry(
      * leaves alone, so a new failure opens it again: one the person closed must not hide the next.
      */
     let mark: HTMLElement | null = null
-    let latest: Promise<AbortSignal> | null = null
 
-    function watch(event: NavigationEvent): void {
-      if (event.frameTarget !== undefined || event.finished === latest) return
-      let finished = event.finished
-      latest = finished
-      let change = {
-        fromUrl: handle.props.pageHref,
-        method: event.method,
-        returnHref: returnHrefOf(event),
-      }
-      finished.then(
-        (signal) => {
-          if (signal.aborted || failure === null) return
-          failure = null
-          handle.update()
-        },
-        () => {
-          if (latest !== finished) return
-          failure = failureOf(change)
+    if (typeof window !== 'undefined') {
+      watchPageChangeFailures({
+        fromUrl: () => handle.props.pageHref,
+        report(next) {
+          if (next === null && failure === null) return
+          failure = next
           mark
             ?.querySelector(`[${TOAST_CLOSED_ATTRIBUTE}]`)
             ?.removeAttribute(TOAST_CLOSED_ATTRIBUTE)
           handle.update()
         },
-      )
-    }
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('rmx:navigation', watch, { signal: handle.signal })
+        signal: handle.signal,
+      })
     }
 
     return () =>

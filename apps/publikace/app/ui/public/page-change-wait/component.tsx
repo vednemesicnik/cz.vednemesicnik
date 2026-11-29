@@ -5,6 +5,7 @@ import {
   delayLeft,
   isRepeat,
   OWN_WAIT_ATTRIBUTE,
+  PAGE_CHANGE_STATUS_ATTRIBUTE,
   type PageChange,
   WAITING_ANNOUNCEMENT,
 } from '../page-change.ts'
@@ -93,7 +94,7 @@ function submitChangeOf(event: SubmitEvent): PageChange | null {
  * course: it resolves with an aborted signal when the change is stopped or replaced, and rejects
  * when it fails. A replacement is reported, synchronously, before the old `finished` settles, so
  * an episode ends only when the change it is waiting for is still the latest. What a failure
- * says is `PageChangeFailure`'s, on the screens that draw toasts.
+ * says is `PageChangeFailure`'s on a page and `PageChangeFailureCallout`'s in a dialog.
  *
  * Without the runtime (a browser without the Navigation API) nothing is reported, every page
  * change is a document load, and the browser shows its own wait.
@@ -103,6 +104,8 @@ export const PageChangeWait = clientEntry(import.meta.url, function PageChangeWa
   let startedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let isAnnounced = false
+  /* The open menu's region the sentence went to, or `null` when it went to this island's own. */
+  let menuRegion: Element | null = null
   let layer: HTMLElement | null = null
 
   function showLine(isShown: boolean): void {
@@ -114,10 +117,22 @@ export const PageChangeWait = clientEntry(import.meta.url, function PageChangeWa
     clearTimeout(timer)
     episode = null
     showLine(false)
-    if (isAnnounced) {
-      isAnnounced = false
+    if (!isAnnounced) return
+    isAnnounced = false
+    if (menuRegion === null) {
       handle.update()
+    } else {
+      menuRegion.textContent = ''
+      menuRegion = null
     }
+  }
+
+  /* The sentence goes to the layer that is not `inert`: the phone's menu while it stands as a modal
+     `<dialog>`, this island's region otherwise (`32a`). */
+  function announce(): void {
+    menuRegion = document.querySelector(`dialog:modal [${PAGE_CHANGE_STATUS_ATTRIBUTE}]`)
+    if (menuRegion === null) handle.update()
+    else menuRegion.textContent = WAITING_ANNOUNCEMENT
   }
 
   function wait(): void {
@@ -125,7 +140,7 @@ export const PageChangeWait = clientEntry(import.meta.url, function PageChangeWa
     showLine(true)
     if (!isAnnounced) {
       isAnnounced = true
-      handle.update()
+      announce()
     }
   }
 
@@ -187,7 +202,7 @@ export const PageChangeWait = clientEntry(import.meta.url, function PageChangeWa
         <span aria-hidden="true" class="vdm-waitline vdm-waitline--window"></span>
       </div>
       <span class="vdm-sr-only" role="status">
-        {isAnnounced ? WAITING_ANNOUNCEMENT : null}
+        {isAnnounced && menuRegion === null ? WAITING_ANNOUNCEMENT : null}
       </span>
     </>
   )

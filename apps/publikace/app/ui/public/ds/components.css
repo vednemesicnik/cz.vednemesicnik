@@ -1199,3 +1199,15 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
 }
+
+/* ---------- Waiting marks in forced colours (otvhtt91) ----------
+   Windows high contrast drops background colours, so the waiting line and the
+   upload bar would vanish, and the spinner's open quarter would close into a
+   still ring. There they keep their own colours from the system's: the
+   travelling segment in CanvasText on a Canvas track, the spinner in the text
+   colour of its control. Reduced motion still stops the segment. */
+@media (forced-colors: active) {
+  .vdm-waitline, .vdm-upload__track { forced-color-adjust: none; background: Canvas; }
+  .vdm-waitline::after, .vdm-upload__bar { background: CanvasText; }
+  .vdm-spinner { forced-color-adjust: none; }
+}
