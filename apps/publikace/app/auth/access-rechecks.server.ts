@@ -1,6 +1,11 @@
 import type { ReportError } from '../report.server.ts'
 import type { AccessDecision, AccessRefusal } from './access.server.ts'
-import { AUTHORIZATION_TTL_MS, type StoredEditor, storedPerson } from './session.server.ts'
+import {
+  AUTHORIZATION_TTL_MS,
+  type StoredEditor,
+  storedPerson,
+  UNSETTLED_RETRY_MS,
+} from './session.server.ts'
 
 /** A definite answer a re-check in the background came back with. */
 export type RecheckAnswer =
@@ -25,7 +30,10 @@ export type RecheckAnswer =
 export type AccessRechecks = {
   /** The answer asked for the address after `since` (epoch ms), when there is one. */
   newer(email: string, since: number): RecheckAnswer | null
-  /** Asks in the background, unless a re-check for the address is under way. */
+  /**
+   * Asks in the background, unless a re-check for the address is under way or the last one, less
+   * than a minute ago, came back with nothing kept.
+   */
   start(email: string, ask: () => Promise<AccessDecision>): void
   /** Settles once no re-check is under way, for the suite and for closing the database after. */
   idle(): Promise<void>
@@ -38,20 +46,27 @@ export function createAccessRechecks(options: {
   let now = options.now ?? Date.now
   let answers = new Map<string, RecheckAnswer>()
   let running = new Map<string, Promise<void>>()
+  /* When an address last got an answer that was not kept: through an outage it is asked again a
+     minute later, as a waiting request would, not on every request. */
+  let unansweredAt = new Map<string, number>()
 
-  let keep = (decision: AccessDecision) => {
-    if (decision.allowed) {
-      if (!decision.isSettled) return
-      let stored = storedPerson(decision)
-      answers.set(decision.email, { allowed: true, decidedAt: stored.decidedAt ?? now(), stored })
-    } else if (decision.reason !== 'unavailable') {
-      answers.set(decision.email, {
+  /* Dated when it was asked, so a sign-in while the ask was under way stays newer than its answer. */
+  let keep = (email: string, decision: AccessDecision, askedAt: number) => {
+    if (decision.allowed && decision.isSettled) {
+      let stored = storedPerson(decision, askedAt)
+      answers.set(email, { allowed: true, decidedAt: askedAt, stored })
+    } else if (!decision.allowed && decision.reason !== 'unavailable') {
+      answers.set(email, {
         allowed: false,
-        decidedAt: now(),
+        decidedAt: askedAt,
         email: decision.email,
         reason: decision.reason,
       })
+    } else {
+      unansweredAt.set(email, askedAt)
+      return
     }
+    unansweredAt.delete(email)
   }
 
   return {
@@ -67,9 +82,13 @@ export function createAccessRechecks(options: {
     },
     start(email, ask) {
       if (running.has(email)) return
+      let unanswered = unansweredAt.get(email)
+      if (unanswered !== undefined && now() < unanswered + UNSETTLED_RETRY_MS) return
+      let askedAt = now()
       let recheck = ask()
-        .then(keep)
+        .then((decision) => keep(email, decision, askedAt))
         .catch((error: unknown) => {
+          unansweredAt.set(email, askedAt)
           console.error('[auth] a re-check of access in the background failed:', error)
           options.reportError(error, 'auth')
         })

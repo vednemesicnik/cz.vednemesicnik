@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import type { AccessDecision } from './access.server.ts'
 import { createAccessRechecks } from './access-rechecks.server.ts'
-import { AUTHORIZATION_TTL_MS } from './session.server.ts'
+import { AUTHORIZATION_TTL_MS, UNSETTLED_RETRY_MS } from './session.server.ts'
 
 const JAN = 'jan@vednemesicnik.test'
 
@@ -70,13 +70,51 @@ describe('the re-checks of access in the background', () => {
 
   it('keeps neither a "don’t know" nor a yes a service did not fully answer', async () => {
     let rechecks = createAccessRechecks({ reportError: () => {} })
+    let eva = 'eva@vednemesicnik.test'
 
     rechecks.start(JAN, async () => ({ allowed: false, email: JAN, reason: 'unavailable' }))
-    await rechecks.idle()
-    rechecks.start(JAN, async () => allowed(false))
+    rechecks.start(eva, async () => ({ ...allowed(false), email: eva }))
     await rechecks.idle()
 
     assert.equal(rechecks.newer(JAN, 0), null)
+    assert.equal(rechecks.newer(eva, 0), null)
+  })
+
+  it('asks again a minute after an answer it did not keep, not sooner', async () => {
+    let offset = 0
+    let rechecks = createAccessRechecks({ now: () => Date.now() + offset, reportError: () => {} })
+    let asked = 0
+    let unavailable = async (): Promise<AccessDecision> => {
+      asked += 1
+      return { allowed: false, email: JAN, reason: 'unavailable' }
+    }
+
+    rechecks.start(JAN, unavailable)
+    await rechecks.idle()
+    offset = UNSETTLED_RETRY_MS - 1000
+    rechecks.start(JAN, unavailable)
+    assert.equal(asked, 1)
+
+    offset = UNSETTLED_RETRY_MS
+    rechecks.start(JAN, unavailable)
+    await rechecks.idle()
+    assert.equal(asked, 2)
+  })
+
+  it('dates an answer when it was asked, so a sign-in meanwhile stays newer', async () => {
+    let rechecks = createAccessRechecks({ reportError: () => {} })
+    let service = held()
+
+    let askedAt = Date.now()
+    rechecks.start(JAN, service.ask)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    let signedInAt = Date.now()
+    service.answer({ allowed: false, email: JAN, reason: 'notlisted' })
+    await rechecks.idle()
+
+    let answer = rechecks.newer(JAN, 0)
+    assert.ok(answer !== null && answer.decidedAt <= askedAt + 1)
+    assert.equal(rechecks.newer(JAN, signedInAt), null)
   })
 
   it('forgets an answer once every session older than it has expired', async () => {
@@ -92,10 +130,14 @@ describe('the re-checks of access in the background', () => {
     assert.equal(rechecks.newer(JAN, 0), null)
   })
 
-  it('reports a re-check that throws and lets the next one start', async (t) => {
+  it('reports a re-check that throws and asks again a minute later', async (t) => {
     t.mock.method(console, 'error', () => {})
+    let offset = 0
     let reported: string[] = []
-    let rechecks = createAccessRechecks({ reportError: (_error, area) => reported.push(area) })
+    let rechecks = createAccessRechecks({
+      now: () => Date.now() + offset,
+      reportError: (_error, area) => reported.push(area),
+    })
 
     rechecks.start(JAN, async () => {
       throw new Error('the database is closed')
@@ -104,6 +146,7 @@ describe('the re-checks of access in the background', () => {
 
     assert.deepEqual(reported, ['auth'])
     assert.equal(rechecks.newer(JAN, 0), null)
+    offset = UNSETTLED_RETRY_MS
     rechecks.start(JAN, async () => allowed())
     await rechecks.idle()
     assert.notEqual(rechecks.newer(JAN, 0), null)

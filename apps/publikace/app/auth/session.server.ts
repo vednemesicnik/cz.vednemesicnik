@@ -71,14 +71,19 @@ export type StoredEditor = {
   isProofreader?: boolean
 }
 
-/** What the session keeps of a decision that let somebody in. */
-export function storedPerson(decision: {
-  displayName: string
-  email: string
-  isSettled: boolean
-  roles: { isEditor: boolean; isProofreader: boolean }
-}): StoredEditor {
-  let decidedAt = Date.now()
+/**
+ * What the session keeps of a decision that let somebody in, dated `decidedAt`: now, or the moment
+ * a re-check in the background asked, so a slow answer is trusted no longer than a quick one.
+ */
+export function storedPerson(
+  decision: {
+    displayName: string
+    email: string
+    isSettled: boolean
+    roles: { isEditor: boolean; isProofreader: boolean }
+  },
+  decidedAt = Date.now(),
+): StoredEditor {
   return {
     authorizedUntil: decidedAt + (decision.isSettled ? AUTHORIZATION_TTL_MS : UNSETTLED_RETRY_MS),
     decidedAt,

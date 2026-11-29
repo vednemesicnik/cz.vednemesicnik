@@ -424,6 +424,35 @@ describe('the re-check in the background', () => {
     }
   })
 
+  it('refuses every browser of the address on that no, and lets a sign-in after it through', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      let other = app.browser()
+      await other.signInAs('jan@vednemesicnik.test', 'Jan Novák', Date.now() + 9 * MINUTE)
+      app.setMembership('vybor@vednemesicnik.test', () => ({
+        groupName: null,
+        status: 'not-member',
+      }))
+
+      assert.equal((await browser.get('/')).status, 200)
+      await app.accessRechecks.idle()
+      assert.equal(locationOf(await other.get('/')).searchParams.get('error'), 'notlisted')
+
+      // Added to the group again and signed in afresh: the old no is older than this sign-in.
+      app.setMembership('vybor@vednemesicnik.test', () => ({
+        displayName: 'Jan Novák',
+        groupName: null,
+        status: 'member',
+      }))
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      let again = app.browser()
+      await again.signInAs('jan@vednemesicnik.test', 'Jan Novák', Date.now() + 10 * MINUTE)
+      assert.equal((await again.get('/')).status, 200)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('keeps the roles it has when the background gets no answer', async () => {
     let { app, browser } = await signedInSevenMinutesAgo()
     try {
