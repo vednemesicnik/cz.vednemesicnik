@@ -70,7 +70,10 @@ export const QueueCardSubmit = clientEntry(
             mix={ref((node, signal) => {
               ;(node as HTMLButtonElement).form?.addEventListener(
                 'submit',
-                () => {
+                (event) => {
+                  /* A repeated click the page change's wait dropped: the count runs from the
+                     first one (`32a`). */
+                  if (event.defaultPrevented) return
                   clearTimeout(timer)
                   timer = setTimeout(() => {
                     isWaiting = true
