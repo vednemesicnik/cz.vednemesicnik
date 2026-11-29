@@ -1,6 +1,7 @@
 import { createSession } from 'remix/session'
 
 import { type Assets, createAssets } from './assets.ts'
+import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
 import { appOrigin, type Environment } from './auth/environment.server.ts'
 import type { MembershipAnswer, MembershipCheck } from './auth/group-membership.server.ts'
 import {
@@ -26,6 +27,7 @@ import type { IdentityTokenVerifier, VerifiedIdentity } from './auth/identity-to
 import type { JobStarter } from './jobs/job-starter.server.ts'
 import type { MailMessage } from './mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
+import { ignoreErrors } from './report.server.ts'
 import { type AppDependencies, createAppRouter, createRecordQueue } from './router.ts'
 
 const FAKE_IDENTITY_PREFIX = 'fake-identity.'
@@ -136,7 +138,12 @@ export type TestApp = {
   /** The record queue on the same database and fake Drive, for a test to run a pass of. */
   record: RecordQueue
   /** Sets what the fake membership service answers for a group. */
-  setMembership(group: string, answer: (email: string) => MembershipAnswer): void
+  setMembership(
+    group: string,
+    answer: (email: string) => MembershipAnswer | Promise<MembershipAnswer>,
+  ): void
+  /** The answers about access asked in the background, for a test to wait for with `idle()`. */
+  accessRechecks: AccessRechecks
 }
 
 export type TestBrowser = {
@@ -160,13 +167,14 @@ export type TestBrowser = {
   setCookie(serialized: string): void
   /**
    * Signs in as somebody already allowed, the way the Google callback would leave it: an
-   * editor-in-chief unless `roles` says otherwise.
+   * editor-in-chief unless `roles` says otherwise, on an answer that came at `decidedAt` (now).
    */
   signInAs(
     email: string,
     displayName?: string,
     authorizedUntil?: number,
     roles?: { isEditor: boolean; isProofreader: boolean },
+    decidedAt?: number,
   ): Promise<void>
 }
 
@@ -223,11 +231,12 @@ export async function createTestApp(
   let opened = openDatabase(':memory:')
   await migrateDatabase(opened.database)
 
-  let answers = new Map<string, (email: string) => MembershipAnswer>()
+  let answers = new Map<string, (email: string) => MembershipAnswer | Promise<MembershipAnswer>>()
   let checkMembership: MembershipCheck = async (email, group) =>
     answers.get(group)?.(email) ?? { status: 'unknown-group' }
 
   let driveTrust = createDriveTrust({ now })
+  let accessRechecks = createAccessRechecks({ reportError: ignoreErrors })
   let drive = forgettingDrive(createFakeDrive(), driveTrust)
   drive.seedTemplate(TEST_TEMPLATE, 'TEMPLATE__Publication__Article')
   drive.seedSpreadsheet(TEST_REGISTRY, 'Registr', [
@@ -249,6 +258,7 @@ export async function createTestApp(
     },
   }
   let dependencies: AppDependencies = {
+    accessRechecks,
     assets: await assets,
     checkMembership,
     database: opened.database,
@@ -351,10 +361,12 @@ export async function createTestApp(
         displayName = email,
         authorizedUntil = Date.now() + 60_000,
         roles = { isEditor: true, isProofreader: false },
+        decidedAt = Date.now(),
       ) {
         let session = createSession()
         session.set(EDITOR_SESSION_KEY, {
           authorizedUntil,
+          decidedAt,
           displayName,
           email,
           ...roles,
@@ -371,9 +383,11 @@ export async function createTestApp(
   }
 
   return {
+    accessRechecks,
     assets: dependencies.assets,
     browser,
     async close() {
+      await accessRechecks.idle()
       await Promise.allSettled([isShared ? null : dependencies.assets.close(), opened.close()])
     },
     database: opened.database,

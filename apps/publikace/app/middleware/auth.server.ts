@@ -4,8 +4,10 @@ import { createContextKey, type Middleware, type RequestContext } from 'remix/ro
 import { Session } from 'remix/session'
 
 import { type AccessRefusal, decideAccess } from '../auth/access.server.ts'
+import type { AccessRechecks } from '../auth/access-rechecks.server.ts'
 import {
   EDITOR_SESSION_KEY,
+  RECHECK_AHEAD_MS,
   REFUSED_EMAIL_SESSION_KEY,
   type SignedInUntilCookie,
   type StoredEditor,
@@ -38,15 +40,17 @@ const AccessLoss = createContextKey<AccessRefusal | null>(null)
 const SignInOrigin = createContextKey<string>()
 
 /**
- * Resolves the person from the session, asking about access again once the last answer is ten
- * minutes old, or one minute when it rested on a service that did not reply.
+ * Resolves the person from the session. Once the last answer about access is five minutes old, a
+ * request asks again in the background and goes on with the roles it has; once it is ten minutes
+ * old, or one minute when it rested on a service that did not reply, the request asks and waits.
+ * A newer answer from the background is taken first, into the session the ordinary way.
  *
  * - **No** (`notlisted`, `domain`): the identity leaves the session, and the address stays for
  *   the sign-in page's sentence.
  * - **Don't know** (`unavailable`): the request is refused but the session is left as it is,
  *   so the next request asks again; a blip in the membership service never signs anybody out.
  */
-export function loadAuth({ origin }: { origin: string }) {
+export function loadAuth({ origin, rechecks }: { origin: string; rechecks: AccessRechecks }) {
   let middleware = auth({
     schemes: [
       createSessionAuthScheme<Person, StoredEditor>({
@@ -59,11 +63,8 @@ export function loadAuth({ origin }: { origin: string }) {
         async verify(stored, context) {
           let access = context.get(Access)
           if (access === undefined) throw new Error('loadAccess() must run before loadAuth().')
-          let current = stored
-          let hasRoles = stored.isEditor !== undefined && stored.isProofreader !== undefined
-
-          if (stored.authorizedUntil <= Date.now() || !hasRoles) {
-            let decision = await decideAccess(
+          let ask = () =>
+            decideAccess(
               {
                 email: stored.email,
                 // Settled at sign-in; this asks about the list and the groups again.
@@ -73,17 +74,34 @@ export function loadAuth({ origin }: { origin: string }) {
               },
               access,
             )
-
-            if (!decision.allowed) {
-              context.set(AccessLoss, decision.reason)
-              if (decision.reason !== 'unavailable') {
-                context.get(Session)?.set(REFUSED_EMAIL_SESSION_KEY, decision.email)
-              }
-              return null
+          let refuse = (decision: { email: string; reason: AccessRefusal }) => {
+            context.set(AccessLoss, decision.reason)
+            if (decision.reason !== 'unavailable') {
+              context.get(Session)?.set(REFUSED_EMAIL_SESSION_KEY, decision.email)
             }
+            return null
+          }
 
+          let current = stored
+          let background = rechecks.newer(stored.email, stored.decidedAt ?? 0)
+          if (background !== null) {
+            if (!background.allowed) return refuse(background)
+            current = background.stored
+            context.get(Session)?.set(EDITOR_SESSION_KEY, current)
+          }
+
+          let now = Date.now()
+          let hasRoles = current.isEditor !== undefined && current.isProofreader !== undefined
+          if (current.authorizedUntil <= now || !hasRoles) {
+            let decision = await ask()
+            if (!decision.allowed) return refuse(decision)
             current = storedPerson(decision)
             context.get(Session)?.set(EDITOR_SESSION_KEY, current)
+          } else if (
+            current.decidedAt !== undefined &&
+            current.decidedAt + RECHECK_AHEAD_MS <= now
+          ) {
+            rechecks.start(stored.email, ask)
           }
 
           let isEditor = current.isEditor === true

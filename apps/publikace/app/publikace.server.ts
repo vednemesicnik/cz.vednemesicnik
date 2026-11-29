@@ -1,4 +1,5 @@
 import { type Assets, createAssets } from './assets.ts'
+import { createAccessRechecks } from './auth/access-rechecks.server.ts'
 import {
   appOrigin,
   articleTemplateDocumentId,
@@ -43,8 +44,8 @@ import {
 /** The running app: what answers its requests and what stops it. */
 export type Publikace = {
   /**
-   * Stops the record queue, waiting for a pass under way, then closes the asset server and the
-   * database. A second call does nothing.
+   * Stops the record queue, waiting for a pass under way and for a re-check of access in the
+   * background, then closes the asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -131,7 +132,8 @@ export async function createPublikace(
     }
 
     assets = await createAssets(environment)
-    let router = createAppRouter({ ...setup, assets })
+    let accessRechecks = createAccessRechecks({ reportError })
+    let router = createAppRouter({ ...setup, accessRechecks, assets })
 
     /*
      * The Registr and each Evidence follow the database from here on (cz.vednemesicnik.publikace#111), a pass every 30 s
@@ -144,7 +146,7 @@ export async function createPublikace(
 
     return {
       close() {
-        closing ??= recordQueue.stop().then(async () => {
+        closing ??= Promise.all([recordQueue.stop(), accessRechecks.idle()]).then(async () => {
           await Promise.allSettled([openAssets.close(), database.close()])
         })
         return closing
