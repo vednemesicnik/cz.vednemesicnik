@@ -15,6 +15,7 @@ import {
   type AuthorCardView,
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
+import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
 import { OWN_WAIT_MARK, returnMark } from '../../../ui/public/page-change.ts'
 import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
@@ -96,15 +97,14 @@ export const AuthorsForm = clientEntry(
     let form: HTMLFormElement | null = null
     let summary: HTMLElement | null = null
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         isPending = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())

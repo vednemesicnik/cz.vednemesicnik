@@ -55,6 +55,7 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { REQUIRED_LEGEND, summaryTitle } from '../../../../domain/public/article-form.ts'
+import { watchOwnWaitEnd } from '../../../../ui/public/own-wait.ts'
 import { OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
@@ -311,15 +312,14 @@ export const ArtworksForm = clientEntry(
       handle.update()
     })
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         isPending = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())

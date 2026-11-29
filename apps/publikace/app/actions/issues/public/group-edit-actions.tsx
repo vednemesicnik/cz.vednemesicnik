@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
 import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
 
 export type GroupEditActionsProps = {
@@ -26,7 +27,8 @@ function isRename(current: string, typed: string): boolean {
  * says the same, and the button's name is its label.
  *
  * While its form is on its way, both controls are locked and the submit shows the spinner, as
- * `PendingActions` does. Without the browser runtime the label is the one the server drew from
+ * `PendingActions` does, until the page stands or another page change replaces the write (`32d`).
+ * Without the browser runtime the label is the one the server drew from
  * the field, and the form is an ordinary form.
  */
 export const GroupEditActions = clientEntry(
@@ -34,16 +36,16 @@ export const GroupEditActions = clientEntry(
   function GroupEditActions(handle: Handle<GroupEditActionsProps>) {
     let isPending = false
     let isRenaming: boolean | null = null
+    let form: HTMLFormElement | null = null
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         isPending = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     return () => {
       let { cancelHref, currentName, fieldName, pendingLabel, renameLabel, saveLabel } =
@@ -65,7 +67,7 @@ export const GroupEditActions = clientEntry(
             class="vdm-btn vdm-btn--primary vdm-btn--sm"
             disabled={isPending}
             mix={ref((node, signal) => {
-              let form = (node as HTMLButtonElement).form
+              form = (node as HTMLButtonElement).form
               form?.addEventListener(
                 'submit',
                 () => {

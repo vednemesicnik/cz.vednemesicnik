@@ -16,6 +16,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
 import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
 import {
   AUTHOR_EMAIL_FIELD,
@@ -85,15 +86,14 @@ export const ArticleForm = clientEntry(
     let form: HTMLFormElement | null = null
     let summary: HTMLElement | null = null
 
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isPending) return
         isPending = false
         handle.update()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())

@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
+import { watchOwnWaitEnd } from '../own-wait.ts'
 import { OWN_WAIT_MARK } from '../page-change.ts'
 
 export type FolderCheckProps = {
@@ -75,6 +76,7 @@ export const FolderCheck = clientEntry(
     let isSubmitted = false
     let isWaiting = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let form: HTMLFormElement | null = null
 
     let wait = () => {
       clearTimeout(timer)
@@ -91,17 +93,17 @@ export const FolderCheck = clientEntry(
     }
 
     handle.signal.addEventListener('abort', () => clearTimeout(timer))
-    /* Only a submit ends at `reloadComplete`: the navigation that mounted this island completes
-       after it, while the check it started is still on its way. */
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
+    /* Only a submit ends with its page, or when another page change replaces it (`32d`): the
+       navigation that mounted this island completes after it, while the check it started is
+       still on its way. */
+    watchOwnWaitEnd(handle, {
+      end: () => {
         if (!isSubmitted) return
         isSubmitted = false
         settle()
       },
-      { signal: handle.signal },
-    )
+      form: () => form,
+    })
 
     let asked: string | null = null
     let arrive = (check: { href: string; load: string }, csrfToken: string) => {
@@ -149,6 +151,7 @@ export const FolderCheck = clientEntry(
               class="vdm-callout__actions"
               method="post"
               mix={ref((node, signal) => {
+                form = node as HTMLFormElement
                 node.addEventListener(
                   'submit',
                   () => {
