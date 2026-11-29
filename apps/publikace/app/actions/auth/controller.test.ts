@@ -428,7 +428,13 @@ describe('the re-check in the background', () => {
     let { app, browser } = await signedInSevenMinutesAgo()
     try {
       let other = app.browser()
-      await other.signInAs('jan@vednemesicnik.test', 'Jan Novák', Date.now() + 9 * MINUTE)
+      await other.signInAs(
+        'jan@vednemesicnik.test',
+        'Jan Novák',
+        Date.now() + 9 * MINUTE,
+        { isEditor: true, isProofreader: false },
+        Date.now() - MINUTE,
+      )
       app.setMembership('vybor@vednemesicnik.test', () => ({
         groupName: null,
         status: 'not-member',

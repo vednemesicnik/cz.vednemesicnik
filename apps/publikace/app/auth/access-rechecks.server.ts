@@ -47,7 +47,7 @@ export function createAccessRechecks(options: {
   let answers = new Map<string, RecheckAnswer>()
   let running = new Map<string, Promise<void>>()
   /* When an address last got an answer that was not kept: through an outage it is asked again a
-     minute later, as a waiting request would, not on every request. */
+     minute later rather than on every request. */
   let unansweredAt = new Map<string, number>()
 
   /* Dated when it was asked, so a sign-in while the ask was under way stays newer than its answer. */
