@@ -28,8 +28,8 @@ function isRename(current: string, typed: string): boolean {
  *
  * While its form is on its way, both controls are locked and the submit shows the spinner, as
  * `PendingActions` does, until the page stands or another page change replaces the write (`32d`).
- * Without the browser runtime the label is the one the server drew from
- * the field, and the form is an ordinary form.
+ * Without the browser runtime the label is the one the server drew from the field, and the form is
+ * an ordinary form.
  */
 export const GroupEditActions = clientEntry(
   import.meta.url,

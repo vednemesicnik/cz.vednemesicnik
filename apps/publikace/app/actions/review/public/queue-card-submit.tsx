@@ -28,8 +28,8 @@ const WAITLINE_CLIP = {
  * The submit of a decision on a card of _Ke kontrole_, _Je to souhlas_ or _Vrátit_ (`13b`). Only
  * the card changes, so after a moment its form waits with the system's line along the card's top
  * edge, and the window line stays away (`32d`). It ends at `reloadComplete`, or as soon as another
- * page change replaces the write. The button stays as
- * it is: a second click on it is dropped by the page change's wait (`32b`).
+ * page change replaces the write. The button stays as it is: a second click on it is dropped by the
+ * page change's wait (`32b`).
  *
  * Without the browser runtime it is an ordinary submit.
  */
