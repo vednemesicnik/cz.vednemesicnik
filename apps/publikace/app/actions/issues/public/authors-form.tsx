@@ -188,6 +188,7 @@ export const AuthorsForm = clientEntry(
         <form
           action={props.action}
           method="post"
+          {...returnMark(props.cancelHref)}
           mix={[
             formStyle,
             on<HTMLFormElement, 'submit'>('submit', onSubmit),
@@ -283,7 +284,6 @@ export const AuthorsForm = clientEntry(
               type="submit"
               value="save"
               {...OWN_WAIT_MARK}
-              {...returnMark(props.cancelHref)}
             >
               {isPending ? (
                 <>

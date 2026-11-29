@@ -157,9 +157,17 @@ const emptyToastSlotStyle = css({
 
 /* Focus scrolls clear of a toast too (WCAG 2.2, 2.4.11). `scroll-padding` cannot read the
    toast's height, so it takes the tallest toast's room, which `11f` allows: more, never less. */
-const TOAST_SCROLL_PADDING =
-  `html { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PAGE.bottom}px }` +
-  ` ${PHONE} { html { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
+function scrollPadding(root: string): string {
+  return (
+    `${root} { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PAGE.bottom}px }` +
+    ` ${PHONE} { ${root} { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
+  )
+}
+
+const TOAST_SCROLL_PADDING = scrollPadding('html')
+
+/* The same room once the browser draws the toast of a failed page change. */
+const FAILURE_SCROLL_PADDING = scrollPadding(`html:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`)
 
 /* The menu covers the whole screen, so the dialog's own frame, margin and size cap go. */
 const menuDialogStyle = css({
@@ -212,7 +220,7 @@ export function Layout(handle: Handle<LayoutProps>) {
           ) : null}
           {handle.props.children}
           <div mix={hasToast ? toastSlotStyle : emptyToastSlotStyle}>
-            {hasToast ? <style>{TOAST_SCROLL_PADDING}</style> : null}
+            <style>{hasToast ? TOAST_SCROLL_PADDING : FAILURE_SCROLL_PADDING}</style>
             <Toasts messages={toasts} />
           </div>
         </main>

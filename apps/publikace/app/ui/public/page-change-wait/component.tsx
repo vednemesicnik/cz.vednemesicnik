@@ -13,10 +13,14 @@ import {
  * The line stands in the top layer, so that it is above the phone's menu, a modal `<dialog>`
  * (`32a`). The wrapper is a manual popover with the browser's own popover box taken away; the
  * line inside it is the design system's `.vdm-waitline--window`, fixed to the window's top edge.
+ * Hidden until it is open, in a rule an engine without popovers (below the floor's Firefox 125)
+ * drops, so there the line never stands over a page that is not loading.
  */
 const layerStyle = css({
+  '&:popover-open': { display: 'block' },
   background: 'transparent',
   border: 0,
+  display: 'none',
   inset: '0 0 auto',
   margin: 0,
   overflow: 'visible',

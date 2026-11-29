@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
-import { OWN_WAIT_MARK, returnMark } from '../../../ui/public/page-change.ts'
+import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
 
 export type GroupEditActionsProps = {
   cancelHref: string
@@ -89,7 +89,6 @@ export const GroupEditActions = clientEntry(
             })}
             type="submit"
             {...OWN_WAIT_MARK}
-            {...returnMark(cancelHref)}
           >
             {isPending ? (
               <>

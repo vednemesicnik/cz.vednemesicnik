@@ -117,7 +117,13 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
     return (
       <Dialog maxWidth="500px">
         <DialogTitle>{EDIT_GROUP_TITLE}</DialogTitle>
-        <form action={action} method="post" mix={dialogFormStyle} noValidate>
+        <form
+          action={action}
+          method="post"
+          mix={dialogFormStyle}
+          noValidate
+          {...returnMark(cancelHref)}
+        >
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
           <input name="shownNote" type="hidden" value={shownNote} />

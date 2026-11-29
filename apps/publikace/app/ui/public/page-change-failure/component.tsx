@@ -20,6 +20,15 @@ import { ToastText } from '../toast-text/component.tsx'
    the region, as the server's toasts are. */
 const markStyle = css({ display: 'contents' })
 
+export type PageChangeFailureProps = {
+  /**
+   * The page on screen, as the server drew it, a redirect's destination included. Not the address
+   * bar: a page change that failed leaves it at the link's or the form's address, while the old
+   * page stays.
+   */
+  pageHref: string
+}
+
 function returnHrefOf(event: NavigationEvent): string | null {
   return (
     event.submitter?.getAttribute(RETURN_ATTRIBUTE) ??
@@ -38,15 +47,6 @@ function returnHrefOf(event: NavigationEvent): string | null {
  * toast goes with the next page that stands. The toast is composed from `Toast`, as the server's
  * are.
  */
-export type PageChangeFailureProps = {
-  /**
-   * The page on screen, as the server drew it, a redirect's destination included. Not the address
-   * bar: a page change that failed leaves it at the link's or the form's address, while the old
-   * page stays.
-   */
-  pageHref: string
-}
-
 export const PageChangeFailure = clientEntry(
   import.meta.url,
   function PageChangeFailure(handle: Handle<PageChangeFailureProps>) {
