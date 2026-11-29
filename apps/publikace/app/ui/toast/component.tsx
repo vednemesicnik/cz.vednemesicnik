@@ -1,10 +1,11 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { tied } from '../../domain/public/typography.ts'
 import { CsrfField } from '../csrf-field/component.tsx'
+import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
 import { ToastClose } from '../public/toast-close/component.tsx'
-import { TOAST_CLOSED_ATTRIBUTE } from '../public/toast-closed.ts'
+import { ToastErrorIcon } from '../public/toast-error-icon/component.tsx'
+import { CLOSE_TOAST_LABEL, TOAST_CLOSED_ATTRIBUTE } from '../public/toast-closed.ts'
 
 export type ToastTone = 'error' | 'neutral'
 
@@ -30,9 +31,6 @@ export type ToastMessage = {
   message: string
   tone: ToastTone
 }
-
-/** The close button's name, through the copywriter (`f2t9zlyw`). */
-export const CLOSE_TOAST_LABEL = tied`Zavřít hlášku`
 
 export type ToastsProps = {
   messages: readonly ToastMessage[]
@@ -91,29 +89,14 @@ export function Toasts(handle: Handle<ToastsProps>) {
       <div mix={stackStyle}>
         {confirmations.length > 0 ? <style>{LEAVE_KEYFRAMES}</style> : null}
         <div mix={regionStyle} role="alert">
+          <PageChangeFailure />
           {errors.map((toast) => (
             <div
               class="vdm-toast vdm-toast--error"
               data-closed={toast.isClosed === true ? '' : undefined}
               mix={closedStyle}
             >
-              <svg
-                aria-hidden="true"
-                class="vdm-toast__icon"
-                fill="none"
-                focusable="false"
-                height="16"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 8v4" />
-                <path d="M12 16h.01" />
-              </svg>
+              <ToastErrorIcon />
               <span class="vdm-toast__text">
                 {toast.message}
                 {toast.detail === undefined ? null : (

@@ -5,6 +5,7 @@ import { AccountBanner, type AccountBannerProps } from '../account-banner/compon
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import { Panel, type PanelPerson, type PanelSection } from '../panel/component.tsx'
 import { MenuButton } from '../public/menu-button/component.tsx'
+import { PAGE_CHANGE_FAILURE_ATTRIBUTE } from '../public/page-change.ts'
 import { type ToastMessage, Toasts } from '../toast/component.tsx'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 
@@ -83,6 +84,27 @@ const PHONE_TOAST_INSET = 16
    a toast with an action whose message takes three beside its close button at 390 px (`11g`). */
 const TALLEST_TOAST = 83
 
+/*
+ * The toast of a failed page change is drawn in the browser into a page the server drew without
+ * one, so the page and the slot read it from the DOM and take the same room. `:has()` is missing
+ * from the oldest browsers of the floor, which have no Navigation API either, so the runtime there
+ * loads every page anew and this toast never comes.
+ */
+const HAS_PAGE_CHANGE_FAILURE = `&:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`
+
+/*
+ * A page drawn with a toast ends with room for it until the next load, whatever the toast and
+ * even once it left: the page's usual bottom padding, the toast, and its offset from the window's
+ * edge (`11f`, 8oz79qvl). The toast is its own spacer, so its height is never guessed: it stands
+ * last in the page, `sticky` 18 px above the window's edge, and the page's bottom padding moves
+ * above it. Scrolled to the end, it is where `fixed` would have put it, with the last content
+ * the usual 40 / 32 px above it.
+ */
+const MAIN_WITH_TOAST = {
+  paddingBottom: `${TOAST_OFFSET}px`,
+  [PHONE]: { paddingBottom: `${TOAST_OFFSET}px` },
+}
+
 const mainStyle = css({
   display: 'flex',
   flexDirection: 'column',
@@ -93,20 +115,10 @@ const mainStyle = css({
     gap: `${PHONE_PAGE.gap}px`,
     padding: `20px ${PHONE_PAGE.inline}px ${PHONE_PAGE.bottom}px`,
   },
+  [HAS_PAGE_CHANGE_FAILURE]: MAIN_WITH_TOAST,
 })
 
-/*
- * A page drawn with a toast ends with room for it until the next load, whatever the toast and
- * even once it left: the page's usual bottom padding, the toast, and its offset from the window's
- * edge (`11f`, 8oz79qvl). The toast is its own spacer, so its height is never guessed: it stands
- * last in the page, `sticky` 18 px above the window's edge, and the page's bottom padding moves
- * above it. Scrolled to the end, it is where `fixed` would have put it, with the last content
- * the usual 40 / 32 px above it.
- */
-const mainWithToastStyle = css({
-  paddingBottom: `${TOAST_OFFSET}px`,
-  [PHONE]: { paddingBottom: `${TOAST_OFFSET}px` },
-})
+const mainWithToastStyle = css(MAIN_WITH_TOAST)
 
 /*
  * The padding above the toast adds to the page's gap up to its usual bottom padding; it is
@@ -118,7 +130,7 @@ const mainWithToastStyle = css({
  * side. `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an
  * action or a close button takes them back (`zulb5phd`, `11g`).
  */
-const toastSlotStyle = css({
+const TOAST_SLOT = {
   alignSelf: 'start',
   bottom: `${TOAST_OFFSET}px`,
   marginBlockStart: 'auto',
@@ -131,13 +143,16 @@ const toastSlotStyle = css({
     marginInline: `${PHONE_TOAST_INSET - PHONE_PAGE.inline}px`,
     paddingBlockStart: `${PHONE_PAGE.bottom - PHONE_PAGE.gap}px`,
   },
-})
+}
+
+const toastSlotStyle = css(TOAST_SLOT)
 
 /* With no toast, the slot holds only the empty live regions, which must be there before a
    message is put into them; the margin takes back the gap it would add. */
 const emptyToastSlotStyle = css({
   marginBlockStart: `-${PAGE.gap}px`,
   [PHONE]: { marginBlockStart: `-${PHONE_PAGE.gap}px` },
+  [HAS_PAGE_CHANGE_FAILURE]: TOAST_SLOT,
 })
 
 /* Focus scrolls clear of a toast too (WCAG 2.2, 2.4.11). `scroll-padding` cannot read the

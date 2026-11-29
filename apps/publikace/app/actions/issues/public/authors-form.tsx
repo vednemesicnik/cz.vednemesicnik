@@ -15,6 +15,7 @@ import {
   type AuthorCardView,
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
+import { OWN_WAIT_MARK, returnMark } from '../../../ui/public/page-change.ts'
 
 export type AuthorsFormProps = {
   action: string
@@ -281,6 +282,8 @@ export const AuthorsForm = clientEntry(
               name="intent"
               type="submit"
               value="save"
+              {...OWN_WAIT_MARK}
+              {...returnMark(props.cancelHref)}
             >
               {isPending ? (
                 <>

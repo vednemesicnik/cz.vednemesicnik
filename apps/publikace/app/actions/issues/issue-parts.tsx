@@ -37,6 +37,7 @@ import {
 import { routes } from '../../routes.ts'
 import { Callout } from '../../ui/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
 import { CalloutParts } from '../../ui/public/callout-parts/component.tsx'
@@ -251,7 +252,12 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
             <p class="vdm-dialog__text">{REOPEN_DIALOG_TEXT}</p>
           )}
         </div>
-        <form action={action} class="vdm-dialog__actions" method="post">
+        <form
+          action={action}
+          class="vdm-dialog__actions"
+          method="post"
+          {...returnMark(stepBackHref(issue, returnTo, filter))}
+        >
           <CsrfField />
           <input name="returnTo" type="hidden" value={returnTo} />
           {returnTo === 'overview' && filter !== 'all' ? (
@@ -416,6 +422,7 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           action={routes.issues.remove.href({ name: issue.name })}
           class="vdm-dialog__actions"
           method="post"
+          {...returnMark(stepBackHref(issue, returnTo, filter))}
         >
           <StepFields step={step} />
           <a

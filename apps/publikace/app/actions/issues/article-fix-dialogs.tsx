@@ -15,6 +15,7 @@ import {
 import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
 import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
@@ -121,7 +122,7 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
             <p class="vdm-dialog__text">{paragraph}</p>
           ))}
         </div>
-        <form action={action} class="vdm-dialog__actions" method="post">
+        <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
           <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
             Zrušit

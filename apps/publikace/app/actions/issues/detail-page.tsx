@@ -72,6 +72,7 @@ import {
 import { routes } from '../../routes.ts'
 import { Callout } from '../../ui/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
 import { EmptyState } from '../../ui/empty-state/component.tsx'
@@ -1585,7 +1586,12 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
             ),
           )}
         </div>
-        <form action={discarding.action} class="vdm-dialog__actions" method="post">
+        <form
+          action={discarding.action}
+          class="vdm-dialog__actions"
+          method="post"
+          {...returnMark(discarding.cancelHref)}
+        >
           <CsrfField />
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
@@ -1652,6 +1658,7 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           action={routes.issues.renewLink.href({ name: issue.name })}
           class="vdm-dialog__actions"
           method="post"
+          {...returnMark(routes.issues.show.href({ name: issue.name }))}
         >
           <CsrfField />
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}

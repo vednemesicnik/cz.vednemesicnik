@@ -44,6 +44,7 @@ import { routes } from '../../routes.ts'
 import { Avatar } from '../../ui/avatar/component.tsx'
 import { Callout } from '../../ui/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -626,7 +627,12 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
             </>
           )}
         </div>
-        <form action={action} class="vdm-dialog__actions" method="post">
+        <form
+          action={action}
+          class="vdm-dialog__actions"
+          method="post"
+          {...returnMark(routes.settings.index.href())}
+        >
           <CsrfField />
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <a
