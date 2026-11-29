@@ -73,8 +73,10 @@ and it is why a link is never put where it would be read by more people than it 
 - **A session lasts 7 days from sign-in, fixed.** Activity does not extend it (`03` row 3). The
   cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production. The id is rotated at sign-in and
   sign-out, and sign-out is a `POST` (`03` row 38).
-- **Roles are asked again every 10 minutes.** An unreachable membership service denies the
-  request without signing anybody out, and asks again after a minute. The administrator flag is
+- **Roles are asked again every 10 minutes.** While somebody works, the next answer is asked in
+  the background from five minutes on, so a page waits only after a pause; that answer is kept in
+  the process, never written into the session from outside its request. An unreachable
+  membership service denies the request without signing anybody out, and asks again after a minute. The administrator flag is
   read on every request. Removing a named account deletes its sessions in the same transaction.
   Removing a group or changing the proofreaders' address takes effect within 10 minutes; that is
   by design.

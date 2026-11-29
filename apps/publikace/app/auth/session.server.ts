@@ -20,6 +20,13 @@ const SESSION_LIFETIME_SECONDS = SESSION_LIFETIME.total({ unit: 'seconds' })
 export const AUTHORIZATION_TTL_MS = 10 * 60 * 1000
 
 /**
+ * How old an answer about access is when a request starts the next one without waiting for it:
+ * five minutes. Whoever keeps working is asked in the background and never waits; only a request
+ * after a pause longer than `AUTHORIZATION_TTL_MS` waits for the service.
+ */
+export const RECHECK_AHEAD_MS = 5 * 60 * 1000
+
+/**
  * How long a sign-in that rested partly on an unanswered service waits before asking again: one
  * minute. The role the service could not confirm stays off meanwhile, so nothing is granted on a
  * guess. Asking on every request instead would make every page wait the service's whole timeout
@@ -48,6 +55,12 @@ export type StoredEditor = {
    * when that answer rested on a service that did not reply.
    */
   authorizedUntil: number
+  /**
+   * Epoch milliseconds when that answer came. From `RECHECK_AHEAD_MS` after it until
+   * `authorizedUntil`, a request asks again in the background; an answer kept for a minute ends
+   * before that window opens. A session without it is never asked ahead.
+   */
+  decidedAt?: number
   displayName: string
   email: string
   /**
@@ -65,8 +78,10 @@ export function storedPerson(decision: {
   isSettled: boolean
   roles: { isEditor: boolean; isProofreader: boolean }
 }): StoredEditor {
+  let decidedAt = Date.now()
   return {
-    authorizedUntil: Date.now() + (decision.isSettled ? AUTHORIZATION_TTL_MS : UNSETTLED_RETRY_MS),
+    authorizedUntil: decidedAt + (decision.isSettled ? AUTHORIZATION_TTL_MS : UNSETTLED_RETRY_MS),
+    decidedAt,
     displayName: decision.displayName,
     email: decision.email,
     isEditor: decision.roles.isEditor,

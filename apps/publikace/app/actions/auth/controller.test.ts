@@ -2,6 +2,7 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
+import type { MembershipAnswer } from '../../auth/group-membership.server.ts'
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { stamp } from '../../domain/time.ts'
 import { createTestApp, seedAdmin, TEST_ENVIRONMENT } from '../../test-app.server.ts'
@@ -283,6 +284,153 @@ describe('the ten-minute check', () => {
       let browser = app.browser()
       await browser.signInAs('marie@vednemesicnik.test', 'Marie Horáková', 0)
 
+      assert.equal((await browser.get('/')).status, 200)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+const MINUTE = 60 * 1000
+
+/** A membership service whose answers the test hands over when it chooses, counting each ask. */
+function heldService() {
+  let pending: ((answer: MembershipAnswer) => void)[] = []
+  let onAsk: (() => void)[] = []
+  let service = {
+    answer(answer: MembershipAnswer) {
+      for (let resolve of pending.splice(0)) resolve(answer)
+    },
+    asked: 0,
+    ask: () =>
+      new Promise<MembershipAnswer>((resolve) => {
+        service.asked += 1
+        pending.push(resolve)
+        for (let wake of onAsk.splice(0)) wake()
+      }),
+    /** Settles once the service has been asked. */
+    whenAsked: () =>
+      service.asked > 0 ? Promise.resolve() : new Promise<void>((wake) => onAsk.push(wake)),
+  }
+  return service
+}
+
+/** An app with Jan in the group Výbor, signed in on an answer that came seven minutes ago. */
+async function signedInSevenMinutesAgo() {
+  let app = await createTestApp()
+  await seedAdmin(app, 'marie@vednemesicnik.test')
+  await app.directory.addGroup(
+    'marie@vednemesicnik.test',
+    'vybor@vednemesicnik.test',
+    null,
+    Temporal.Now.instant(),
+  )
+  let browser = app.browser()
+  await browser.signInAs(
+    'jan@vednemesicnik.test',
+    'Jan Novák',
+    Date.now() + 3 * MINUTE,
+    { isEditor: true, isProofreader: false },
+    Date.now() - 7 * MINUTE,
+  )
+  return { app, browser }
+}
+
+describe('the re-check in the background', () => {
+  it('lets an answer five to ten minutes old through at once and asks once meanwhile', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      let service = heldService()
+      app.setMembership('vybor@vednemesicnik.test', service.ask)
+
+      assert.equal((await browser.get('/')).status, 200)
+      assert.equal((await browser.get('/')).status, 200)
+      assert.equal(service.asked, 1)
+
+      service.answer({ displayName: 'Jan Novák', groupName: null, status: 'member' })
+      await app.accessRechecks.idle()
+
+      // The fresh answer went into the session, so the next request has nothing to ask.
+      assert.equal((await browser.get('/')).status, 200)
+      await app.accessRechecks.idle()
+      assert.equal(service.asked, 1)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('waits for the service once the answer is ten minutes old', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      await browser.signInAs('jan@vednemesicnik.test', 'Jan Novák', 0)
+      let service = heldService()
+      app.setMembership('vybor@vednemesicnik.test', service.ask)
+
+      let isAnswered = false
+      let page = browser.get('/').then((response) => {
+        isAnswered = true
+        return response
+      })
+      await service.whenAsked()
+      await new Promise((resolve) => setImmediate(resolve))
+      assert.equal(isAnswered, false)
+
+      service.answer({ displayName: 'Jan Novák', groupName: null, status: 'member' })
+      assert.equal((await page).status, 200)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses the next request on a no from the background, keeping the address', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      app.setMembership('vybor@vednemesicnik.test', () => ({
+        groupName: null,
+        status: 'not-member',
+      }))
+
+      assert.equal((await browser.get('/')).status, 200)
+      await app.accessRechecks.idle()
+
+      let refused = locationOf(await browser.get('/'))
+      assert.equal(refused.searchParams.get('error'), 'notlisted')
+      let html = await (await browser.get(refused.pathname + refused.search)).text()
+      assert.ok(calloutOf(html)?.text.includes('jan@vednemesicnik.test'))
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses it still after a save of the session loaded before the answer came', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      app.setMembership('vybor@vednemesicnik.test', () => ({
+        groupName: null,
+        status: 'not-member',
+      }))
+      let email = 'jan@vednemesicnik.test'
+      let before = await app.database.exec(sql`SELECT data FROM sessions WHERE email = ${email}`)
+      let data = (before.rows?.[0] as { data: string } | undefined)?.data ?? ''
+
+      assert.equal((await browser.get('/')).status, 200)
+      await app.accessRechecks.idle()
+      // A request that loaded the session before the answer saves it as it loaded it.
+      await app.database.exec(sql`UPDATE sessions SET data = ${data} WHERE email = ${email}`)
+
+      assert.equal(locationOf(await browser.get('/')).searchParams.get('error'), 'notlisted')
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('keeps the roles it has when the background gets no answer', async () => {
+    let { app, browser } = await signedInSevenMinutesAgo()
+    try {
+      app.setMembership('vybor@vednemesicnik.test', () => ({ status: 'unavailable' }))
+
+      assert.equal((await browser.get('/')).status, 200)
+      await app.accessRechecks.idle()
       assert.equal((await browser.get('/')).status, 200)
     } finally {
       await app.close()
