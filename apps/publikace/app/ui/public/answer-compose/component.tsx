@@ -1,6 +1,8 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
+import { OWN_WAIT_MARK } from '../page-change.ts'
+
 /**
  * What the form says and does in each moment of `13d`/`13e`:
  *
@@ -282,6 +284,7 @@ export const AnswerCompose = clientEntry(
                   class="vdm-btn vdm-btn--primary vdm-btn--sm"
                   disabled={isPending}
                   type="submit"
+                  {...OWN_WAIT_MARK}
                 >
                   {isPending ? (
                     <>

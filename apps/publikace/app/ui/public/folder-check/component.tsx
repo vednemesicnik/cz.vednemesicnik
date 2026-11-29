@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
+import { OWN_WAIT_MARK } from '../page-change.ts'
 
 export type FolderCheckProps = {
   /**
@@ -164,6 +165,7 @@ export const FolderCheck = clientEntry(
                 class="vdm-btn vdm-btn--outline vdm-btn--sm"
                 disabled={isPending}
                 type="submit"
+                {...OWN_WAIT_MARK}
               >
                 {isPending ? (
                   <>

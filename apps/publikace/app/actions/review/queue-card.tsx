@@ -5,7 +5,7 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { ANSWER_LABEL } from '../../domain/answer.ts'
 import { JOBS_TITLE } from '../../domain/jobs.ts'
 import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '../../ui/public/action-menu/component.tsx'
 import {

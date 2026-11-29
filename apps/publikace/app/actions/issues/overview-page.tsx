@@ -34,7 +34,7 @@ import {
 } from '../../domain/issue.ts'
 import { COPY_ARTICLE_LINK_LABEL } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
@@ -66,6 +66,7 @@ import {
   stepDialogHref,
   withSeparators,
 } from './issue-parts.tsx'
+import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 export type DriveStatus = 'connected' | 'disconnected' | 'not-connected'
 
@@ -530,14 +531,14 @@ function NewIssueDialogView(
       return (
         <Dialog maxWidth="460px">
           <DialogTitle>Nové vydání</DialogTitle>
-          <div class="vdm-dialog__body">
+          <DialogBody>
             <Callout tone="error">
               <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                 {unfinishedTitle(dialog.issue.name)}
               </p>
               <p style={{ margin: 0 }}>{unfinishedText(missingFolders(dialog.issue))}</p>
             </Callout>
-          </div>
+          </DialogBody>
           <FinishIssueForm
             filter={filter}
             issue={dialog.issue}
@@ -559,7 +560,7 @@ function NewIssueDialogView(
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
+          <DialogBody>
             <DialogCallout
               driveAccount={driveAccount}
               isDriveUnavailable={dialog.isDriveUnavailable === true}
@@ -574,7 +575,7 @@ function NewIssueDialogView(
               name="name"
               value={dialog.name}
             />
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             <PendingActions
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}

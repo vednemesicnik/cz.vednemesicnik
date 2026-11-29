@@ -42,8 +42,9 @@ import { formatDate, formatDay } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Avatar } from '../../ui/avatar/component.tsx'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { returnMark } from '../../ui/public/page-change.ts'
 import { Dialog } from '../../ui/dialog/component.tsx'
 import { DialogTitle } from '../../ui/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -53,6 +54,7 @@ import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { StatusTag } from '../../ui/status-tag/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '../../domain/public/typography.ts'
+import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
 export type AddForm = {
@@ -594,7 +596,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogTitle>
           {question.kind === 'account' ? 'Odebrat účet?' : 'Odebrat skupinu?'}
         </DialogTitle>
-        <div class="vdm-dialog__body">
+        <DialogBody>
           {question.kind === 'account' ? (
             <>
               <p class="vdm-dialog__text" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -625,8 +627,13 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
               </p>
             </>
           )}
-        </div>
-        <form action={action} class="vdm-dialog__actions" method="post">
+        </DialogBody>
+        <form
+          action={action}
+          class="vdm-dialog__actions"
+          method="post"
+          {...returnMark(routes.settings.index.href())}
+        >
           <CsrfField />
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <a
@@ -831,7 +838,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
+          <DialogBody>
             <div class="vdm-field">
               <label class="vdm-field__label" for="proofreaders-email">
                 {PROOFREADERS_FIELD_LABEL}
@@ -861,7 +868,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
                 {error ?? proofreadersHint(domain)}
               </span>
             </div>
-          </div>
+          </DialogBody>
           <div class="vdm-dialog__actions">
             <a class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={routes.settings.index.href()}>
               Zrušit

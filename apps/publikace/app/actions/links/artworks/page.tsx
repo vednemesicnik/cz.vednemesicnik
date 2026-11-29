@@ -23,7 +23,7 @@ import {
   ARTWORKS_PAGE_LEAD,
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
-import { Callout } from '../../../ui/callout/component.tsx'
+import { Callout } from '../../../ui/public/callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
 import { ArrivalHeading } from '../public/arrival-heading.tsx'

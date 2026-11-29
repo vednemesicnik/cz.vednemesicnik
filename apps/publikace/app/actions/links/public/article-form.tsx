@@ -16,6 +16,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,
@@ -281,6 +282,7 @@ export const ArticleForm = clientEntry(
               name="intent"
               type="submit"
               value="create"
+              {...OWN_WAIT_MARK}
             >
               {isPending ? (
                 <>

@@ -17,7 +17,7 @@ import {
   SHOW_ALL_LABEL,
 } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/callout/component.tsx'
+import { Callout } from '../../ui/public/callout/component.tsx'
 import { EmptyState } from '../../ui/empty-state/component.tsx'
 import { EmptyStateText } from '../../ui/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '../../ui/empty-state-title/component.tsx'

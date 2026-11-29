@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { ImportMap } from 'remix/component/server'
 
 import { requestAssets } from '../assets.ts'
+import { PageChangeWait } from '../ui/public/page-change-wait/component.tsx'
 
 export type DocumentProps = {
   children?: RemixNode
@@ -31,7 +32,8 @@ const bodyStyle = css({
  * The HTML shell of every page.
  *
  * The magazine's design system is the one stylesheet, from the copy in `app/ui/public/ds/`,
- * fonts included, so the page makes no request outside the app.
+ * fonts included, so the page makes no request outside the app. The wait of a page change
+ * (`32a`) stands first in `body` on every page, so the runtime keeps it from one page to the next.
  */
 export function Document(handle: Handle<DocumentProps>) {
   return () => {
@@ -55,7 +57,10 @@ export function Document(handle: Handle<DocumentProps>) {
           ))}
           <script type="module" src={href}></script>
         </head>
-        <body mix={bodyStyle}>{children}</body>
+        <body mix={bodyStyle}>
+          <PageChangeWait />
+          {children}
+        </body>
       </html>
     )
   }

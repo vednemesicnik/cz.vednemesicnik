@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { disconnectedBanner, notConnectedBanner } from '../../domain/drive-account.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../callout/component.tsx'
+import { Callout } from '../public/callout/component.tsx'
 import { tied } from '../../domain/public/typography.ts'
 
 export type AccountBannerProps = {
