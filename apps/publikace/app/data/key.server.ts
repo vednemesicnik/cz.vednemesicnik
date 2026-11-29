@@ -7,12 +7,6 @@ import { createId, isCuid } from '@paralleldrive/cuid2'
 const KEY_LENGTH = 24
 
 /**
- * The shape of a form key a page drawn before #1135's release can still send, accepted until
- * #1140 refuses it.
- */
-const UUID_FORM_KEY = /^[0-9a-f-]{36}$/
-
-/**
  * A new random key, a CUID: a row's ID, a form key, a run key, a Drive tag, a multipart
  * boundary. Every key the app makes comes from here.
  */
@@ -27,11 +21,7 @@ export function isKey(value: unknown): value is string {
   )
 }
 
-/**
- * Whether a value a page sent can be its form key. A UUID passes too, because a page drawn
- * before #1135's release keeps its key until it is posted, and the artwork page has already
- * tied its uploads to that key.
- */
+/** Whether a value a page sent can be its form key: a key, as `newKey()` makes it. */
 export function isFormKey(value: unknown): value is string {
-  return isKey(value) || (typeof value === 'string' && UUID_FORM_KEY.test(value))
+  return isKey(value)
 }

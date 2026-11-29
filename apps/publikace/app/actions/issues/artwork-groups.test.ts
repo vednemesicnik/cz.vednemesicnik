@@ -36,8 +36,8 @@ const DETAIL = `/issues/${ISSUE}`
 const NEW = `${DETAIL}/artwork-groups/new`
 const KLARA = { email: 'klara.simkova@external.test', name: 'Klára Šimková' }
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
-const DIALOG_KEY = '44444444-4444-4444-8444-444444444444'
-const PAGE_KEY = '55555555-5555-4555-8555-555555555555'
+const DIALOG_KEY = newKey()
+const PAGE_KEY = newKey()
 const NOTE = 'K textům „Proč nechodíme volit“ a „První volby“.'
 /* The dialog asked from a row of the overview under its filter _Neuzavřené_ (`11a`). */
 const NEW_FROM_OVERVIEW = `${NEW}?from=overview&state=open`

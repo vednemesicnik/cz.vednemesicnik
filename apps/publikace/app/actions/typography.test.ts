@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createIssueStore } from '../data/issues.server.ts'
+import { newKey } from '../data/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import {
   connectDriveAccount,
@@ -76,7 +77,7 @@ describe('one-letter words on the screens', () => {
 
       let visitor = app.browser()
       let created = new URLSearchParams({
-        formKey: '44444444-4444-4444-8444-444444444444',
+        formKey: newKey(),
         intent: 'create',
         name: CREATED_ARTICLE,
       })
