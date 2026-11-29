@@ -188,6 +188,12 @@ describe('Ke kontrole', () => {
     let { app, batch, browser, store } = await setup()
     try {
       await replyTo(app, batch, 'ok, souhlas')
+      let queue = await (await browser.get('/review')).text()
+      assert.match(
+        queue,
+        /<button aria-describedby="reply-[^"]+-about"[^>]*data-own-wait[^>]*>Je to souhlas</,
+        'the card draws its own wait, so the window line stays away (32d)',
+      )
       let answer = await consent(app, browser, batch)
       assert.equal(answer.status, 303)
       assert.equal(answer.headers.get('Location'), `/review#reply-${batch.id}`)
@@ -213,7 +219,10 @@ describe('Ke kontrole', () => {
         /class="vdm-toast__action">Vrátit<\/button><\/form><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" class="vdm-toast__close">/,
         'the close follows the action (11g)',
       )
-      assert.match(settled, /vdm-btn--ghost vdm-btn--sm">Vrátit</)
+      assert.match(
+        settled,
+        /<button[^>]*data-own-wait[^>]*vdm-btn--ghost vdm-btn--sm"[^>]*>Vrátit</,
+      )
       assert.doesNotMatch(settled, />Ke kontrole<span/)
 
       let next = await (await browser.get('/review')).text()

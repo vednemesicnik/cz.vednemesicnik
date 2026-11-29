@@ -13,6 +13,7 @@ import {
   type AnswerComposeProps,
 } from '../../ui/public/answer-compose/component.tsx'
 import { StatusTag, type StatusTone } from '../../ui/status-tag/component.tsx'
+import { QueueCardSubmit } from './public/queue-card-submit.tsx'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */
 export type QueueCardAnswer = Omit<AnswerComposeProps, 'csrfToken'> & {
@@ -145,13 +146,9 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 <form action={card.consentAction} method="post">
                   <CsrfField />
                   <input name="reply" type="hidden" value={card.consentReplyId ?? ''} />
-                  <button
-                    aria-describedby={aboutId}
-                    class="vdm-btn vdm-btn--primary vdm-btn--sm"
-                    type="submit"
-                  >
+                  <QueueCardSubmit anchor={card.id} emphasis="primary">
                     {CONSENT_LABEL}
-                  </button>
+                  </QueueCardSubmit>
                 </form>
               )}
               {openHref === null ? null : (
@@ -167,13 +164,9 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
               {card.undoAction === null ? null : (
                 <form action={card.undoAction} method="post">
                   <CsrfField />
-                  <button
-                    aria-describedby={aboutId}
-                    class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-                    type="submit"
-                  >
+                  <QueueCardSubmit anchor={card.id} emphasis="ghost">
                     {UNDO_LABEL}
-                  </button>
+                  </QueueCardSubmit>
                 </form>
               )}
               {card.menu === null ? null : (
