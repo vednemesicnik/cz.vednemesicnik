@@ -108,13 +108,13 @@ export type SettingsPageProps = {
   today: Temporal.Instant
 }
 
-/* The page column and the parts of Nastavení, as `14-Nastaveni.dc.html` sets them. */
+/* The page column and the parts of Nastavení, as `14-Nastaveni.dc.html` sets them: a form, so
+   the design system's form measure at the page's left edge (`33b`). */
 const columnStyle = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '28px',
-  margin: '0 auto',
-  maxWidth: '640px',
+  maxInlineSize: 'var(--editor-main-width)',
   width: '100%',
 })
 
