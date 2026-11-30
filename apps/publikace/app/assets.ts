@@ -13,6 +13,12 @@ import { floorTarget } from './browser-target.ts'
  */
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
 
+/**
+ * The design system's copy and the generic components (`@vednemesicnik/ui`), relative to
+ * `ROOT_DIR`, as the workspace lays them out here and in the image.
+ */
+const UI_DIR = '../../packages/ui'
+
 type ScriptEntry = Awaited<ReturnType<AssetServer['getScriptEntry']>>
 
 /** The asset server and the addresses every page links to. */
@@ -57,15 +63,28 @@ export async function createAssets(environment: Environment): Promise<Assets> {
     basePath: '/assets',
     rootDir: ROOT_DIR,
     /*
+     * `@vednemesicnik/ui` lives outside the app, so it gets a mount of its own: its files are
+     * served at `/assets/ui/…`, which `allowPackages` alone refuses as outside every mount.
+     */
+    mounts: { app: 'app', npm: 'node_modules', ui: UI_DIR },
+    /*
      * The boundary between server code and the browser. Inside `app/`, a `public/` directory is
      * the whole of what a browser may fetch, so everything else there — controllers, the
-     * database, auth — is server-only by being where it is. `denyFiles` takes back what
-     * `public/**` would otherwise hand over: a `.server.` module an island imported by mistake,
-     * and a test sitting beside the code it tests.
+     * database, auth — is server-only by being where it is. The shared package keeps the same
+     * boundary: its `public/` and the design system's copy in `ds/`, never its server
+     * components or manifest (a README in `ds/` has no extension `files` serves). `denyFiles`
+     * takes back what `public/**` would otherwise hand over, in the app and the package alike,
+     * since every pattern resolves from `rootDir`: a `.server.` module an island imported by
+     * mistake, and a test sitting beside the code it tests.
      */
-    allowFiles: ['app/routes.ts', 'app/**/public/**'],
+    allowFiles: ['app/routes.ts', 'app/**/public/**', `${UI_DIR}/public/**`, `${UI_DIR}/ds/**`],
     allowPackages: ['remix'],
-    denyFiles: ['**/*.server.*', 'app/**/*.test.*'],
+    denyFiles: [
+      '**/*.server.*',
+      'app/**/*.test.*',
+      `${UI_DIR}/**/*.server.*`,
+      `${UI_DIR}/**/*.test.*`,
+    ],
     /*
      * The design system's stylesheet pulls its two font files through `url()`, and the pages
      * behind a shared link name its share image for a messenger's preview (`02c`). A leaf file is
@@ -96,8 +115,8 @@ export async function createAssets(environment: Environment): Promise<Assets> {
       close: () => server.close(),
       scriptEntry: await server.getScriptEntry('app/actions/public/entry.ts'),
       server,
-      shareImageHref: await server.getHref('app/ui/public/ds/assets/og-share.jpg'),
-      stylesheetHref: await server.getHref('app/ui/public/ds/styles.css'),
+      shareImageHref: await server.getHref(`${UI_DIR}/ds/assets/og-share.jpg`),
+      stylesheetHref: await server.getHref(`${UI_DIR}/ds/styles.css`),
     }
   } catch (error) {
     await server.close()

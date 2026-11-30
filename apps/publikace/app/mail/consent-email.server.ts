@@ -1,5 +1,5 @@
 import { consentIdempotencyKey, consentSubject, type HolderName } from '../domain/artwork.ts'
-import { keepOneLetterWords } from '../domain/public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ASSOCIATION_ID,
   escapeHtml,

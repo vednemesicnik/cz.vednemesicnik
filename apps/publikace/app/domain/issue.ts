@@ -7,7 +7,7 @@
 
 import { shortAccount } from './drive-account.ts'
 import { formatDate, formatDayMonth, pragueYear } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
  * How many of an issue's articles or artworks there are, and how many of them are _Schváleno_

@@ -144,7 +144,7 @@ import {
 } from '../../domain/approvals.ts'
 import { type JobHealth, jobHealth, jobState } from '../../domain/job-run.ts'
 import { PRINT_HANDOFF_JOB, printLine } from '../../domain/print-handoff.ts'
-import { tied } from '../../domain/public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { UNDO_LABEL } from '../../domain/review.ts'
 import {
   articleArtworksLine,

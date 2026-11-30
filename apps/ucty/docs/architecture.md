@@ -231,45 +231,34 @@ apart and either can move out.
 ## The UI shared with Publikace
 
 Účty draws the same design system as Publikace, with the same kind of components: Remix 3
-components that write the design system's `vdm-*` markup over its stylesheet. Today all of that
-sits inside Publikace:
+components that write the design system's `vdm-*` markup over its stylesheet. They come from the
+workspace package **`packages/ui`** (`@vednemesicnik/ui`, private), which Publikace draws from
+too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1168)):
 
-- `apps/publikace/app/ui/public/ds/` — the copy of the design system's CSS, tokens and fonts,
-  pinned to a version, served by Publikace's asset server;
-- `apps/publikace/app/ui/` and `app/ui/public/` — the components, some generic (`Callout`,
-  `SignInCard`, `VdmLogo`, `Wordmark`, `Dialog`, `Toast`, `EmptyState`, `ListHeader`, `TableRow`,
-  `Avatar`, `CsrfField`, the `Layout` and `Panel` shell), some Publikace's own (`AuthorCards`,
-  `FinalVersionDialog`, `JobsBanner`, `DocRevisionCheck`…).
-
-A third app (Schůzky) is coming, so a second copy would be the start of three.
-
-**A workspace package `packages/ui`** (`@vednemesicnik/ui`, private), and
-`pnpm-workspace.yaml` takes `packages/*` beside `apps/*`.
-
-| What moves there                  | What stays in the app                                |
-| --------------------------------- | ---------------------------------------------------- |
-| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes |
-| the generic components, each with its tests | the page shell's content: the panel's items, the app's name |
-| the browser floor (`.browserslistrc`), if the apps keep one floor | the app's asset server and its `allowFiles` |
+| In the package                                                        | In the app                                                  |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes         |
+| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the page shell (`Layout`, `Panel`) and its content          |
+| `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
   app at once, which is what the design system already means: a token changed there changes all
   of them. The web keeps its own React components; it is not part of this.
 - **Served by each app's own asset server**, through a mount of the package
   (`ui: '../../packages/ui'`); `allowPackages` alone refuses its files as outside every mount.
-  Only its `ds/` and its `public/` islands are allowed, never the whole package. Its stylesheet,
-  fonts and islands then get each app's own fingerprinted `/assets` URLs.
+  Only its `ds/` and its `public/` are allowed, never the whole package. Its stylesheet, fonts
+  and islands get each app's own fingerprinted `/assets/ui/…` URLs, compiled for that app's
+  floor.
 - **Source, not a build.** The package ships `.tsx`, as the apps do, and `remix/node-tsx` loads it
   through its real path (`packages/ui/…`), so Node's refusal to strip types under `node_modules`
-  does not apply. It needs its own `tsconfig.json` with `jsxImportSource: "remix/component"`;
-  without it the JSX is compiled for React. Both were tried on 30 Nov 2026.
-- **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`) and its own CI job,
-  run whenever it or an app that uses it changes.
-- **Order of work.** Move the design system and the generic components out of Publikace first,
-  with Publikace using them and nothing else changing on its screens; Účty starts on the package.
-
-This is its own piece of work, [#1168](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1168),
-done before Účty's first screen is built. It lists what moves and what stays.
+  does not apply. Its own `tsconfig.json` gives it `jsxImportSource: "remix/component"`.
+- **One `remix`.** The package takes `remix` as a peer dependency and a dependency at the apps'
+  version; Účty declares the same version, which a root test holds.
+- **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`, CI `ui-*`), and every
+  app that depends on it runs its own on a change there. A change in the package counts as a
+  change of Účty for its version once Účty depends on it.
+- **What Publikace kept** — the page shell and the page-change machinery — moves into the package
+  when Účty's first screens show which of it is shared; that is decided then.
 
 ## Background work
 

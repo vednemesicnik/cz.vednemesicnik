@@ -4,13 +4,13 @@ import { css } from 'remix/component'
 import { AccountBanner, type AccountBannerProps } from '../account-banner/component.tsx'
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import { Panel, type PanelPerson, type PanelSection } from '../panel/component.tsx'
-import { MenuButton } from '../public/menu-button/component.tsx'
+import { MenuButton } from '@vednemesicnik/ui/public/menu-button/component.tsx'
 import {
   PAGE_CHANGE_FAILURE_ATTRIBUTE,
   PAGE_CHANGE_STATUS_ATTRIBUTE,
 } from '../public/page-change.ts'
 import { type ToastMessage, Toasts } from '../toast/component.tsx'
-import { VdmLogo } from '../vdm-logo/component.tsx'
+import { VdmLogo } from '@vednemesicnik/ui/vdm-logo/component.tsx'
 
 export type LayoutProps = {
   /** The panel section this page belongs to. */

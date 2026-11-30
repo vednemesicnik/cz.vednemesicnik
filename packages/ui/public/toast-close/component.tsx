@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on } from 'remix/component'
 
-import { tied } from '../../../domain/public/typography.ts'
+import { tied } from '../typography.ts'
 import { TOAST_CLOSED_ATTRIBUTE } from '../toast-closed.ts'
 import { otherToastClose } from '../toast-stack.ts'
 import { previousTabbable } from './previous-tabbable.ts'

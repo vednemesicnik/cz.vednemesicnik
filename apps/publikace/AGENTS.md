@@ -216,7 +216,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 
 - **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
   `pnpm app:doctor` here, or `pnpm publikace:<name>` from the root. CI runs them as
-  `publikace-*`, and the pre-push hook runs all five when the push touches Publikace.
+  `publikace-*`, and the pre-push hook runs all five when the push touches Publikace. A change
+  in `packages/ui` runs the package's own too: `pnpm ui:lint`, `ui:format:check`,
+  `ui:typecheck` and `ui:test` from the root, `ui-*` in CI.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44110/_fake`): the app on a fake
   Drive, Mailer and database, no Google, and the page that switches its states. `pnpm app:dev`
   (`http://localhost:44100`) needs the Google sign-in, which an agent cannot drive: say so and
@@ -233,7 +235,7 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   root, where a relative path is read from the folder it was typed in; it parses Publikace's canvas, not the web's.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md). Every Czech string on a
   screen is written through `` tied`…` `` (§ House style); the screens are under
-  `app/actions/` and `app/ui/`.
+  `app/actions/` and `app/ui/`, and the generic components' few words in `packages/ui/`.
 - **Commit scopes** — `publikace` or `publikace/<area>`, the areas as used so far: `issues`,
   `articles`, `artworks`, `links`, `review`, `settings`, `ui`, `data`, `jobs`, `mail`,
   `proofreading`, `copy` — `feat(publikace/issues): …`. The repository's own work keeps its
@@ -289,12 +291,15 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 ## Agent Rules
 
 Mandatory conventions for Publikace's code. Read the relevant rule file before acting. They bind
-`apps/publikace` only; the repository's shared rules (package versions, guidance examples,
-self-review before a PR, decide and inform) are in the root [AGENTS.md](../../AGENTS.md) § Agent
-Rules and bind Publikace as well, and the web's rules never apply here.
+`apps/publikace` and the UI package it draws with, `packages/ui`
+([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules (package
+versions, guidance examples, self-review before a PR, decide and inform) are in the root
+[AGENTS.md](../../AGENTS.md) § Agent Rules and bind Publikace as well, and the web's rules never
+apply here.
 
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
-- **Component Files** — creating a component in `app/ui/`: `.agents/rules/component-files/RULE.md`.
+- **Component Files** — creating a component in `app/ui/` or `packages/ui/`:
+  `.agents/rules/component-files/RULE.md`.
 - **Component API** — designing a component's props and parts: `.agents/rules/component-api/RULE.md`.
 - **Test Mocks** — a spy on a shared method: `.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — choosing `display` or an element over another: `.agents/rules/layout/RULE.md`.
@@ -311,11 +316,11 @@ Rules and bind Publikace as well, and the web's rules never apply here.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
   commit messages and issues.** `/issues/new`, `?state=all`, never `/vydani/nove`.
 - **The app's Czech on a screen is written through `` tied`…` ``** from
-  `app/domain/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next word and
-  puts a `${value}` a person typed in as typed. A string that leaves the app (a Drive name, an
-  e-mail subject, a sheet cell, an API answer) stays plain; the e-mails tie their own sentences
-  with `keepOneLetterWords`. `app/actions/typography.test.ts` sweeps the main pages for a word
-  left untied.
+  `@vednemesicnik/ui/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next
+  word and puts a `${value}` a person typed in as typed. A string that leaves the app (a Drive
+  name, an e-mail subject, a sheet cell, an API answer) stays plain; the e-mails tie their own
+  sentences with `keepOneLetterWords`. `app/actions/typography.test.ts` sweeps the main pages for
+  a word left untied.
 - An issue title is a plain English sentence about the problem, never a `type(scope):` subject.
   That form belongs to commits and PR titles, because the squash turns a PR title into a commit
   on `dev`.
@@ -333,12 +338,18 @@ Rules and bind Publikace as well, and the web's rules never apply here.
 
 ## Things that will bite you
 
-**`app/ui/public/ds/` is a copy of the design system, not its source.** The tokens,
+**`packages/ui/ds/` is a copy of the design system, not its source.** The tokens,
 `components.css` and the fonts come byte for byte from the design system's artifact
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
-A change goes into the design system first and is copied here after, whole; oxfmt leaves the
-folder alone so that a refresh stays a plain copy. A component here writes the design system's
-`vdm-*` markup and lets `components.css` style it.
+A change goes into the design system first and is copied there after, whole, for every Remix
+app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy. A
+component writes the design system's `vdm-*` markup and lets `components.css` style it.
+
+**A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
+system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
+goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), an island under
+its `public/`; the asset server serves only that and `ds/` of the package. A change there is
+checked by the package's gates and by Publikace's typecheck and suite alike.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.

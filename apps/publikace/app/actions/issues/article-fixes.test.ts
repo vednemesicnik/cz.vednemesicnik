@@ -8,7 +8,7 @@ import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { driveFileUrl } from '../../domain/artwork.ts'
 import { articleLinkPath } from '../../domain/link.ts'
-import { NBSP } from '../../domain/public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now, stamp } from '../../domain/time.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import {

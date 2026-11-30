@@ -51,12 +51,13 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
-              # The shared-versions test reads it, and the instrument imports the scrubber.
-              - 'apps/web/package.json'
+              # The shared-versions tests read them, and the instrument imports the scrubber.
+              - 'apps/*/package.json'
+              - 'packages/ui/package.json'
               - 'apps/web/app/utils/sentry/scrub-sentry-event.ts'
               - '.github/workflows/repo.yml'
 
-  # The lockfile, and Biome over every file outside apps/ (each application lints its
+  # The lockfile, and Biome over every file outside apps/ and packages/ (each lints its
   # own). Cheap, so it runs on every PR.
   repo-lint:
     runs-on: ubuntu-latest
@@ -136,6 +137,7 @@ jobs:
               - 'apps/publikace/package.json'
               - 'apps/publikace/tsconfig.json'
               - 'apps/publikace/remix.json'
+              - 'packages/ui/**'
               - '.github/workflows/repo.yml'
       - uses: docker/setup-buildx-action@v4
         if: steps.changes.outputs.docker == 'true'

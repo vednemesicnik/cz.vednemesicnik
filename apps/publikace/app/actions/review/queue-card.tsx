@@ -5,14 +5,14 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { ANSWER_LABEL } from '../../domain/answer.ts'
 import { JOBS_TITLE } from '../../domain/jobs.ts'
 import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
-import { Callout } from '../../ui/public/callout/component.tsx'
-import { CsrfField } from '../../ui/csrf-field/component.tsx'
-import { ActionMenu, type ActionMenuItem } from '../../ui/public/action-menu/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import {
   AnswerCompose,
   type AnswerComposeProps,
 } from '../../ui/public/answer-compose/component.tsx'
-import { StatusTag, type StatusTone } from '../../ui/status-tag/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
 import { QueueCardSubmit } from './public/queue-card-submit.tsx'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */

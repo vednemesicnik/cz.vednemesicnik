@@ -1,5 +1,5 @@
 import type { Handle } from 'remix/component'
-import { tied } from '../../domain/public/typography.ts'
+import { tied } from '../public/typography.ts'
 
 export type TableRowTitleProps = {
   href: string

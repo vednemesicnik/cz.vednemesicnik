@@ -1,10 +1,11 @@
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 
 import { expect, test } from 'vitest'
 
 type Manifest = {
   dependencies?: Record<string, string>
   devDependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
 }
 
 const readManifest = async (path: string): Promise<Manifest> =>
@@ -33,4 +34,29 @@ test('the host and the web declare every shared package at the same version', as
   expect(shared).toContain('react-router')
   expect(shared).toContain('@sentry/react-router')
   expect(hostVersions).toEqual(webVersions)
+})
+
+// The Remix apps draw their pages with the components of @vednemesicnik/ui, whose islands
+// hydrate on the apps' component runtime. Every app that declares `remix`, and the package as
+// a dependency and a peer, name one version, so the package never runs on a runtime of its own.
+test('the Remix apps and the shared UI package declare one remix version', async () => {
+  const apps = await readdir(new URL('../apps/', import.meta.url))
+  const manifests = await Promise.all(
+    apps.map((app) =>
+      readManifest(`../apps/${app}/package.json`).catch(() => undefined),
+    ),
+  )
+  const appVersions = manifests
+    .map((manifest) => manifest && allDependencies(manifest).remix)
+    .filter((version) => version !== undefined)
+  const ui = await readManifest('../packages/ui/package.json')
+
+  expect(appVersions).not.toHaveLength(0)
+  expect(
+    new Set([
+      ...appVersions,
+      ui.peerDependencies?.remix,
+      ui.dependencies?.remix,
+    ]),
+  ).toEqual(new Set([appVersions[0]]))
 })

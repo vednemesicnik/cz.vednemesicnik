@@ -49,9 +49,12 @@ flowchart LR
 - **SQLite** at `DATABASE_PATH`. `createPublikace` applies pending migrations from
   `db/migrations` before the app answers ([migrations.md](migrations.md)). One process on one
   machine is the whole deployment, which is what makes migrating at startup safe.
-- **The design system** is copied into `app/ui/public/ds/`. Components write its `vdm-*` markup.
-  The app follows the system's light or dark mode through the design system's `light-dark()`
-  roles, and has no switch of its own.
+- **The design system's copy and the generic components** that write its `vdm-*` markup come
+  from the workspace package `@vednemesicnik/ui` (`packages/ui`), which the other Remix apps
+  share. The app's asset server serves its `ds/` and `public/` through a mount, `/assets/ui/…`;
+  the components that know Publikace's domain or routes stay in `app/ui/`. The app follows the
+  system's light or dark mode through the design system's `light-dark()` roles, and has no
+  switch of its own.
 - **`createPublikace(environment)`** in `app/publikace.server.ts` is the whole app as
   `{ fetch, close }`. It owns no process. A misconfiguration rejects before anything is opened.
   `server.ts` is the host for working on this repository alone (port 44100).

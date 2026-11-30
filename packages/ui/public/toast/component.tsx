@@ -27,15 +27,14 @@ export type ToastProps = {
 const closedStyle = css({ [`&[${TOAST_CLOSED_ATTRIBUTE}]`]: { visibility: 'hidden' } })
 
 const leavingStyle = css({
-  animation: 'publikace-toast-leave 300ms ease-in-out 5s forwards',
+  animation: 'vdm-toast-leave 300ms ease-in-out 5s forwards',
   '@media (prefers-reduced-motion: reduce)': { animationDuration: '1ms' },
 })
 
 /* A keyframes rule is not a style of one element, so it is written as a sheet beside it. It ends
    hidden rather than removed, so a toast that left keeps its room at the page's end until the
    next load and the end does not jump under a finger (`11f`). */
-const LEAVE_KEYFRAMES =
-  '@keyframes publikace-toast-leave { to { opacity: 0; visibility: hidden; } }'
+const LEAVE_KEYFRAMES = '@keyframes vdm-toast-leave { to { opacity: 0; visibility: hidden; } }'
 
 /**
  * The design system's `Toast`, the one every toast of the app is composed from: the server's

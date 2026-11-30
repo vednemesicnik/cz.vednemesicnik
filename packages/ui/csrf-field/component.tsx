@@ -3,7 +3,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 /**
- * The hidden field that proves a form was sent from a page this app drew. Every
+ * The hidden field that proves a form was sent from a page the app drew. Every
  * `<form method="post">` carries one; without it `csrf()` refuses the request.
  *
  * It reads the token from the request rather than taking it as a prop, so a component that

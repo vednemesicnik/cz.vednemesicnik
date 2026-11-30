@@ -11,7 +11,7 @@ application has its own guide, read when the work is inside it:
 
 ## Repository Layout
 
-A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*']`), one lockfile:
+A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), one lockfile:
 
 - **The root is the host**: `server.ts` + `server/`, the Node server that serves every
   application on the Fly machine by `Host`, with `instrument.server.ts` (Sentry), Docker, Fly,
@@ -22,17 +22,23 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*']`), one lockfile:
 - **Publikace lives in `apps/publikace`** (package `publikace`): a Remix 3 app with its own
   tools (oxlint, oxfmt, `remix test`, `remix doctor`). The host serves it on
   `publikace.vednemesicnik.cz` from its sources, with its variables prefixed `PUBLIKACE_`.
+- **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
+  private) holds the design system's copy (`ds/`) and the generic components that write its
+  `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server
+  ([packages/ui/AGENTS.md](packages/ui/AGENTS.md)). It has its own tools (oxlint, oxfmt,
+  `remix test`), is never deployed or tagged on its own, and its change counts as a change of
+  every app that depends on it.
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
-`pnpm --filter publikace test`), and each application's scripts run with its own folder as the
-working directory. In the image the repository sits under `/srv` (`/srv/server.ts`,
-`/srv/apps/web`).
+`pnpm --filter publikace test`) and to the UI package (`pnpm ui:test`), and each application's
+scripts run with its own folder as the working directory. In the image the repository sits
+under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
-`apps/publikace/**` is Publikace's, and anything outside `apps/` (the host, CI, Docker, the
-agent setup, the repository docs) is the repository's own. An application's rules and tools
-bind its folder only.
+`apps/publikace/**` is Publikace's, `packages/ui/**` is the UI package's and is checked by the
+apps that use it too, and anything else (the host, CI, Docker, the agent setup, the repository
+docs) is the repository's own. An application's rules and tools bind its folder only.
 
 ## Code Editing Workflow
 
@@ -67,9 +73,11 @@ The `branch-protection` ruleset requires checks by job name, so every job is nam
 what it checks. `.github/workflows/web.yml` checks the web: `web-lint`, `web-typecheck`,
 `web-test`, `web-build`, `web-storybook`. `.github/workflows/publikace.yml` checks Publikace:
 `publikace-lint`, `publikace-format`, `publikace-typecheck`, `publikace-test`,
-`publikace-doctor`. `.github/workflows/repo.yml` checks what belongs to no application:
-`repo-lint` (the lockfile, Biome outside `apps/`), `host-typecheck`, `host-test` and `image`
-(the one Docker image). On a pull request each of these jobs runs only when its files change: a
+`publikace-doctor`. `.github/workflows/ui.yml` checks the UI package: `ui-lint`, `ui-format`,
+`ui-typecheck`, `ui-test`; Publikace's jobs run on a change there too.
+`.github/workflows/repo.yml` checks what belongs to no application: `repo-lint` (the lockfile,
+Biome outside `apps/` and `packages/`), `host-typecheck`, `host-test` and `image` (the one
+Docker image). On a pull request each of these jobs runs only when its files change: a
 `dorny/paths-filter` job and a job-level `if:`, never `on.paths`, since a skipped job passes a
 required check and a workflow that never starts leaves it "expected". `deploy.yml` calls every
 workflow, with every job running. A new application gets its own workflow, with jobs named
@@ -254,7 +262,8 @@ such as building UI, is a skill (log 0014).
 **A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules.
+Publikace's to the web. Each application's guide lists its rules. `packages/ui` has none of its
+own: Publikace's rules bind it, as its `AGENTS.md` lists.
 
 ### Package Versions
 

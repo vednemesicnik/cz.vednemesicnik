@@ -6,9 +6,10 @@
 # install script would do the same and is refused in pnpm-workspace.yaml.
 #
 # One file for the repository; each application's commands check its own files with its
-# own tools. Biome covers the root and the web (biome.json leaves apps/publikace out), and
-# Publikace's commands run inside apps/publikace with oxfmt, oxlint, tsc, `remix test` and
-# `remix doctor`.
+# own tools. Biome covers the root and the web (biome.json leaves apps/publikace and
+# packages/ui out), Publikace's commands run inside apps/publikace with oxfmt, oxlint, tsc,
+# `remix test` and `remix doctor`, and the shared UI package's inside packages/ui with the
+# same tools but doctor.
 
 pre-push:
   parallel: true
@@ -51,6 +52,31 @@ pre-push:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm app:doctor
+    # Publikace draws with the shared UI package, so its typecheck and suite run on a change
+    # there too; `root` above would filter these files out.
+    publikace-ui-typecheck:
+      glob: "packages/ui/**"
+      run: pnpm --filter publikace typecheck
+    publikace-ui-test:
+      glob: "packages/ui/**"
+      run: pnpm --filter publikace test
+    # The shared UI package's gates, only when the push touches it.
+    ui-format:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm format:check
+    ui-lint:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm lint
+    ui-typecheck:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm typecheck
+    ui-test:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm test
 
 pre-commit:
   parallel: true
@@ -80,5 +106,19 @@ pre-commit:
       glob:
         - "apps/publikace/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/publikace/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    ui-format:
+      root: packages/ui/
+      glob:
+        - "packages/ui/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "packages/ui/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    ui-lint:
+      root: packages/ui/
+      glob:
+        - "packages/ui/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "packages/ui/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true

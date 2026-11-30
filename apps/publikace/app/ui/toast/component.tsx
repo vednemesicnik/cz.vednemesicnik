@@ -2,12 +2,12 @@ import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
 import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
-import { Toast, type ToastTone } from '../public/toast/component.tsx'
-import { ToastClose } from '../public/toast-close/component.tsx'
-import { ToastDetail } from '../public/toast-detail/component.tsx'
-import { ToastText } from '../public/toast-text/component.tsx'
-import { TOAST_STACK_ATTRIBUTE } from '../public/toast-stack.ts'
-import { ToastActionForm } from '../toast-action-form/component.tsx'
+import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
+import { ToastDetail } from '@vednemesicnik/ui/public/toast-detail/component.tsx'
+import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
+import { TOAST_STACK_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-stack.ts'
+import { ToastActionForm } from '@vednemesicnik/ui/toast-action-form/component.tsx'
 
 /**
  * An action the toast offers, such as _Vrátit_ after _Je to souhlas_ (`13b`): a form posting to

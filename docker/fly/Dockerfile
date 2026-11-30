@@ -25,13 +25,14 @@ RUN npm install -g pnpm@12.18.0
 FROM base AS deps
 
 # The image mirrors the repository under /srv: the host at the root, each application
-# under apps/. Only the manifests here, so the install layer stays cached until a
-# dependency changes.
+# under apps/, the packages they share under packages/. Only the manifests here, so the
+# install layer stays cached until a dependency changes.
 WORKDIR /srv
 
 ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
+ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
 
 # Setup production node_modules
@@ -42,6 +43,7 @@ WORKDIR /srv
 ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
+ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --prod --frozen-lockfile
 
 # Build the web
@@ -121,6 +123,7 @@ WORKDIR /srv
 COPY --from=production-deps /srv/node_modules /srv/node_modules
 COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_modules
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
+COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
 # from reinstalling the full (dev) dependency tree over the network when the
 # entrypoint runs `pnpm prisma:migrate:deploy` at startup. It also lists apps/*,
@@ -153,6 +156,9 @@ COPY apps/publikace/package.json apps/publikace/tsconfig.json apps/publikace/rem
 COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/public apps/publikace/public
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
+# The design system's copy and the generic components Publikace draws with, run from their
+# sources like Publikace's own, with the tsconfig.json that gives them the JSX runtime.
+COPY packages/ui packages/ui
 
 # Publikace's tag and commit, from deploy.yml, last so that every layer above stays cached
 # when only the commit changes. Empty outside a deploy; the app then shows the commit alone,

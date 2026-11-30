@@ -49,7 +49,8 @@ The same as Publikace and Fakturace, so that Schůzky runs behind the host of th
 - **Remix 3** server rendering, Node 26 (`Temporal`, `node:sqlite`, TypeScript stripping).
 - **SQLite** on a Fly.io volume, migrations applied on start, the same `remix db` layout and
   backup as Publikace.
-- **Design system** copied into `app/ui/public/ds/`, as in Publikace.
+- **Design system** and the generic components from `@vednemesicnik/ui` (`packages/ui`), as in
+  Publikace and Účty.
 - **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
   record queue. No job needs Apps Script triggers.
 

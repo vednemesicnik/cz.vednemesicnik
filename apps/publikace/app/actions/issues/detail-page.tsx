@@ -70,17 +70,17 @@ import {
   SHARE_LABEL,
 } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/public/callout/component.tsx'
-import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '../../ui/public/page-change.ts'
-import { Dialog } from '../../ui/dialog/component.tsx'
-import { DialogTitle } from '../../ui/dialog-title/component.tsx'
-import { EmptyState } from '../../ui/empty-state/component.tsx'
-import { EmptyStateText } from '../../ui/empty-state-text/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { NewTabMark } from '../../ui/public/new-tab-mark/component.tsx'
+import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
-import { ActionMenu, type ActionMenuItem } from '../../ui/public/action-menu/component.tsx'
+import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import {
   EDIT_AUTHORS_LABEL,
   REMOVE_ARTICLE_LABEL,
@@ -94,12 +94,12 @@ import {
   type NewGroupDialogView,
 } from './group-fix-dialogs.tsx'
 import { EDIT_GROUP_LABEL, REMOVE_GROUP_LABEL } from '../../domain/group-fixes.ts'
-import { CopyButton } from '../../ui/public/copy-button/component.tsx'
+import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { ShareButton } from '../../ui/public/share-button/component.tsx'
 import { StateFilter } from '../../ui/state-filter/component.tsx'
-import { StatusTag, type StatusTone } from '../../ui/status-tag/component.tsx'
-import { TableRow } from '../../ui/table-row/component.tsx'
-import { TableRowTitle } from '../../ui/table-row-title/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { IssueContents } from '../../domain/issue-fixes.ts'
@@ -113,7 +113,7 @@ import {
   withSeparators,
 } from './issue-parts.tsx'
 import type { DriveStatus } from './overview-page.tsx'
-import { NBSP, tied } from '../../domain/public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 import { type PrintLine, PRINT_SECTION_TITLE } from '../../domain/print-handoff.ts'
 import type { ArticleState } from '../../domain/article.ts'
 import {

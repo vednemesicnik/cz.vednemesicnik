@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/remix/schema/remix.json",
+  "test": {
+    // Replaces the runner's default rather than extending it, so `node_modules/**` is named.
+    "exclude": ["node_modules/**"]
+  }
+}

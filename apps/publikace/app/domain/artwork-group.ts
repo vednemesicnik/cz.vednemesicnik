@@ -8,7 +8,7 @@
  * are `12e`'s and `12a`'s as drawn.
  */
 
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const MAX_GROUP_NAME_LENGTH = 200
 export const MAX_GROUP_NOTE_LENGTH = 500

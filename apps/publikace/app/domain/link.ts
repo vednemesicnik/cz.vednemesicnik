@@ -6,7 +6,7 @@
  */
 
 import { formatDate, formatDayMonth, pragueYear } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** Twelve characters of this alphabet, random, naming no folder and no issue (`02a`). */
 export const LINK_KEY_LENGTH = 12

@@ -17,7 +17,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
-import { Callout } from '../../../ui/public/callout/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { NoAnswerCallout } from '../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'

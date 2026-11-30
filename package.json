@@ -78,7 +78,12 @@
     "secret:generate": "sh ./scripts/generate-secret.sh",
     "sql:generate": "pnpm --filter web sql:generate",
     "storybook": "pnpm --filter web storybook",
-    "test": "pnpm --filter web test && vitest run"
+    "test": "pnpm --filter web test && vitest run",
+    "ui:format": "pnpm --filter @vednemesicnik/ui format",
+    "ui:format:check": "pnpm --filter @vednemesicnik/ui format:check",
+    "ui:lint": "pnpm --filter @vednemesicnik/ui lint",
+    "ui:test": "pnpm --filter @vednemesicnik/ui test",
+    "ui:typecheck": "pnpm --filter @vednemesicnik/ui typecheck"
   },
   "type": "module"
 }

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import {
   type AppFacts,
   allowedSemvers,
+  appPaths,
   decideRelease,
   deployedTag,
   formatNotes,
@@ -22,6 +23,7 @@ const semverFacts = (overrides: Partial<AppFacts> = {}): AppFacts => ({
   existing: undefined,
   kind: 'release',
   named: [],
+  paths: ['apps/publikace/', 'packages/ui/'],
   style: { latest: false, style: 'semver' },
   tags: [],
   ...overrides,
@@ -35,6 +37,7 @@ const dateFacts = (overrides: Partial<AppFacts> = {}): AppFacts => ({
   existing: undefined,
   kind: 'release',
   named: [],
+  paths: ['apps/web/'],
   style: { latest: true, style: 'date' },
   tags: [],
   ...overrides,
@@ -153,6 +156,13 @@ describe('decideRelease, semver', () => {
         semverFacts({ named: ['1.1.0'], tags: ['publikace-v1.0.0'] }),
       ),
     ).toMatchObject({ previous: 'publikace-v1.0.0', tag: 'publikace-v1.1.0' })
+  })
+
+  test('names every path that counts as the application when a version is missing', () => {
+    const decision = decideRelease(semverFacts({ tags: ['publikace-v1.0.0'] }))
+    expect(decision.action === 'fail' && decision.reason).toContain(
+      'apps/publikace/ or packages/ui/ changed since publikace-v1.0.0',
+    )
   })
 
   test('refuses a version that does not follow the newest tag', () => {
@@ -333,5 +343,31 @@ describe('pragueDate', () => {
 describe('unstyledApps', () => {
   test('names a folder without a style', () => {
     expect(unstyledApps(['publikace', 'shop', 'web'])).toEqual(['shop'])
+  })
+})
+
+describe('appPaths', () => {
+  const packages = [{ folder: 'ui', name: '@vednemesicnik/ui' }]
+
+  test('counts a workspace package the application depends on as its own', () => {
+    expect(
+      appPaths(
+        'publikace',
+        {
+          dependencies: { '@vednemesicnik/ui': 'workspace:*', remix: '3.2.0' },
+        },
+        packages,
+      ),
+    ).toEqual(['apps/publikace/', 'packages/ui/'])
+  })
+
+  test('leaves out a package the application does not use', () => {
+    expect(
+      appPaths('web', { dependencies: { react: '19.2.0' } }, packages),
+    ).toEqual(['apps/web/'])
+  })
+
+  test('takes only its folder when the application has no manifest yet', () => {
+    expect(appPaths('ucty', undefined, packages)).toEqual(['apps/ucty/'])
   })
 })

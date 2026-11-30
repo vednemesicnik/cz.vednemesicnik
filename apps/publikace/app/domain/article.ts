@@ -9,7 +9,7 @@ import type { ApprovedCount } from './issue.ts'
 import type { Author } from './public/article-form.ts'
 import { UNCONFIRMED_SEND_LINE } from './artwork.ts'
 import { formatDayMonth } from './time.ts'
-import { NBSP, tied } from './public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export {
   REQUIRED_LEGEND,

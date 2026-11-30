@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Every check workflow runs before the deploy: one per application, and the
-  # repository's own. Their paths-filter steps need pull-requests:read, and a reusable
-  # workflow can only use permissions the caller grants, so each calling job declares it.
+  # Every check workflow runs before the deploy: one per application, the shared UI
+  # package's, and the repository's own. Their paths-filter steps need pull-requests:read,
+  # and a reusable workflow can only use permissions the caller grants, so each calling job
+  # declares it.
   web-checks:
     permissions:
       contents: read
@@ -34,9 +35,15 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/publikace.yml
 
+  ui-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ui.yml
+
   deploy:
     runs-on: ubuntu-latest
-    needs: [web-checks, repo-checks, publikace-checks]
+    needs: [web-checks, repo-checks, publikace-checks, ui-checks]
     # pull-requests: read finds the PR this push merged, for Publikace's version.
     permissions:
       contents: read

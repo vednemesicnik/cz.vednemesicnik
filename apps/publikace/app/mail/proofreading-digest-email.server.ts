@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import type { Digest, DigestCandidate } from '../domain/proofreading-digest.ts'
-import { keepOneLetterWords } from '../domain/public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import { formatDate, formatDayMonth } from '../domain/time.ts'
 import {
   escapeHtml,

@@ -6,7 +6,7 @@ import { createGroupStore } from '../../data/artwork-groups.server.ts'
 import { createArtworkStore, HolderRemovedError } from '../../data/artworks.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '../../data/key.server.ts'
-import { NBSP } from '../../domain/public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now } from '../../domain/time.ts'
 import {
   connectDriveAccount,

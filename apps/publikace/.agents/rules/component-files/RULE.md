@@ -4,7 +4,7 @@ description: |
   How components are laid out on disk in this project.
 
   Trigger for:
-  - Creating a component in `app/ui/`
+  - Creating a component in `app/ui/` or `packages/ui/`
   - Adding a sub-component, style or helper to an existing component
   - Splitting or moving an existing component
 

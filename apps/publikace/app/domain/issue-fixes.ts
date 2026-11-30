@@ -7,7 +7,7 @@
  */
 
 import { type Issue, type IssueState, issueState } from './issue.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const RENAME_ISSUE_LABEL = 'Přejmenovat vydání…'
 export const REMOVE_ISSUE_LABEL = 'Odebrat vydání…'

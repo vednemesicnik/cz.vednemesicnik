@@ -1,0 +1,106 @@
+name: UI
+
+# The checks of the shared UI package in packages/ui (@vednemesicnik/ui): the design
+# system's copy and the generic components the Remix apps draw with. Its own tools, as
+# Publikace's: oxlint, oxfmt, tsc and `remix test`. Each job carries the package's name,
+# because the branch-protection ruleset requires checks by job name. The apps that use the
+# package run their own checks against it too (publikace.yml).
+#
+# On a pull request a job runs only when the package or a file it depends on changed. The
+# gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a
+# required check, while a workflow that never starts leaves the check "expected" forever.
+# Called from deploy.yml, every job runs.
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Never cancel a run called from deploy.yml; in a called workflow github.workflow is the
+# caller's name, so the prefix keeps this group apart from the other check workflows.
+concurrency:
+  group: ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ui-changes:
+    runs-on: ubuntu-latest
+    # dorny/paths-filter reads the PR's changed files via the API on pull_request
+    # events; the top-level contents:read alone is not enough.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ui: ${{ steps.filter.outputs.ui }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            ui:
+              - 'packages/ui/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ui.yml'
+
+  ui-lint:
+    needs: ui-changes
+    if: github.event_name != 'pull_request' || needs.ui-changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/ui lint
+
+  ui-format:
+    needs: ui-changes
+    if: github.event_name != 'pull_request' || needs.ui-changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/ui
+      # Its own job because oxfmt formats Markdown, which the pre-commit hook does not glob.
+      - run: pnpm --filter @vednemesicnik/ui format:check
+
+  ui-typecheck:
+    needs: ui-changes
+    if: github.event_name != 'pull_request' || needs.ui-changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/ui typecheck
+
+  ui-test:
+    needs: ui-changes
+    if: github.event_name != 'pull_request' || needs.ui-changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/ui test

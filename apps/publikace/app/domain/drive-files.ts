@@ -1,6 +1,6 @@
 import { documentUrl } from './article.ts'
 import { folderUrl, PRINT_FOLDER_NAME } from './issue.ts'
-import { keepOneLetterWords, tied } from './public/typography.ts'
+import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ARTICLES_LIST,
   ARTWORKS_LIST,

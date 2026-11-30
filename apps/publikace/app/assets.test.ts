@@ -26,8 +26,8 @@ describe('asset server', () => {
   })
 
   it('keeps the light-dark() roles and the light dark scheme for the browser floor', async () => {
-    let semanticHref = await assets.server.getHref('app/ui/public/ds/tokens/semantic.css')
-    let colorsHref = await assets.server.getHref('app/ui/public/ds/tokens/colors.css')
+    let semanticHref = await assets.server.getHref('../../packages/ui/ds/tokens/semantic.css')
+    let colorsHref = await assets.server.getHref('../../packages/ui/ds/tokens/colors.css')
     let semantic = await (await fetchAsset(semanticHref))?.text()
     let colors = await (await fetchAsset(colorsHref))?.text()
 
@@ -38,7 +38,7 @@ describe('asset server', () => {
   })
 
   it('carries the admin page width the layout caps the page at', async () => {
-    let spacingHref = await assets.server.getHref('app/ui/public/ds/tokens/spacing.css')
+    let spacingHref = await assets.server.getHref('../../packages/ui/ds/tokens/spacing.css')
     let spacing = await (await fetchAsset(spacingHref))?.text()
 
     /* Without it `var()` falls back to nothing and the page stretches across the window. */
@@ -46,9 +46,7 @@ describe('asset server', () => {
   })
 
   it('serves the font the stylesheet points at', async () => {
-    let response = await fetchAsset(
-      '/assets/app/ui/public/ds/tokens/font-files/InterVariable.woff2',
-    )
+    let response = await fetchAsset('/assets/ui/ds/tokens/font-files/InterVariable.woff2')
 
     assert.equal(response?.status, 200)
   })
@@ -58,6 +56,24 @@ describe('asset server', () => {
       '/assets/app/data/database.server.ts',
       '/assets/app/actions/controller.tsx',
       '/assets/app/assets.test.ts',
+    ]) {
+      let response = await fetchAsset(path)
+      assert.notEqual(response?.status, 200, path)
+    }
+  })
+
+  it('serves an island of the shared package', async () => {
+    let response = await fetchAsset('/assets/ui/public/copy-button/component.tsx')
+
+    assert.equal(response?.status, 200)
+  })
+
+  it('refuses the rest of the shared package', async () => {
+    for (let path of [
+      '/assets/ui/package.json',
+      '/assets/ui/ds/README.md',
+      '/assets/ui/avatar/component.tsx',
+      '/assets/ui/public/typography.test.ts',
     ]) {
       let response = await fetchAsset(path)
       assert.notEqual(response?.status, 200, path)

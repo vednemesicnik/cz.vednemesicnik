@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { Callout } from '../public/callout/component.tsx'
-import { CsrfField } from '../csrf-field/component.tsx'
-import { Dialog } from '../dialog/component.tsx'
-import { DialogTitle } from '../dialog-title/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingActions } from '../public/pending-actions/component.tsx'
 import { DialogBody } from '../public/dialog-body/component.tsx'
 
