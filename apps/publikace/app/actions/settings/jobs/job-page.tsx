@@ -52,12 +52,12 @@ export type JobPageProps = {
   toasts?: readonly ToastMessage[]
 }
 
-/* `14e` draws a 760 px column. */
+/* `14e` draws the job's detail at the design system's text measure (`33b`). */
 const pageStyle = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '16px',
-  maxWidth: '760px',
+  maxInlineSize: 'var(--detail-main-width)',
   width: '100%',
 })
 

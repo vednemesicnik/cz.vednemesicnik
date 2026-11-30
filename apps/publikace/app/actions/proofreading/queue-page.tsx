@@ -104,16 +104,16 @@ export type ProofreadingPageProps = {
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
 
-const leadStyle = css({ color: 'var(--text-secondary)', fontSize: '15px', margin: 0 })
-
-/* The measure of `13a`: a card wider than this would make the name a line nobody reads. */
-const queueStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxWidth: '860px',
-  width: '100%',
+/* The page's sentence is text, so it takes the design system's text measure; the parts of the
+   queue under it fill the page (`15a`, `33b`). */
+const leadStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: '15px',
+  margin: 0,
+  maxInlineSize: 'var(--detail-main-width)',
 })
+
+const queueStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
 
 const partStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
 

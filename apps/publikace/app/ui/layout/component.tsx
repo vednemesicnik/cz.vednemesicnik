@@ -78,8 +78,9 @@ const sideStyle = css({
 const PAGE = { bottom: 40, gap: 20, inline: 32 }
 const PHONE_PAGE = { bottom: 32, gap: 16, inline: 20 }
 
-/* The toast stands 18 px above the window's bottom edge and 18 px beside the panel, 242 px from
-   the window's left edge; on a phone, with no panel, 16 px from it. */
+/* The toast stands 18 px above the window's bottom edge and 18 px from the page's left edge,
+   beside the panel until the page stops widening (`11f`, `33a`); on a phone, with no panel,
+   16 px from the window's edge. */
 const TOAST_OFFSET = 18
 const PHONE_TOAST_INSET = 16
 
@@ -110,10 +111,21 @@ const MAIN_WITH_TOAST = {
   [PHONE]: { paddingBottom: `${TOAST_OFFSET}px` },
 }
 
+/*
+ * The page stands centred beside the panel, its content at most the design system's admin page
+ * width with the padding around it (`33a`); an area narrower than that it fills. `border-box`
+ * keeps the padding inside the cap, and the full inline size keeps the auto margins from
+ * shrinking a short page to its content. The toast's slot and the banners stand inside, so they
+ * follow the page.
+ */
 const mainStyle = css({
+  boxSizing: 'border-box',
   display: 'flex',
   flexDirection: 'column',
   gap: `${PAGE.gap}px`,
+  inlineSize: '100%',
+  marginInline: 'auto',
+  maxInlineSize: `calc(var(--admin-page-max-width) + ${2 * PAGE.inline}px)`,
   minWidth: 0,
   padding: `28px ${PAGE.inline}px ${PAGE.bottom}px`,
   [PHONE]: {
@@ -131,8 +143,8 @@ const mainWithToastStyle = css(MAIN_WITH_TOAST)
  * the window, where `sticky` alone would leave the toast right under the last content instead of
  * 18 px above the window's edge. The page fills the window's height (`shellStyle`), so the slot
  * then stands at its bottom. The inline margins pull it from the page's padding to the toast's own
- * offset, and give it as much width as `fixed` did, the window less the panel and 18 px on each
- * side. `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an
+ * offset, 18 px from the page's edges, at most the page's width less those 18 px on each side
+ * (`33a`). `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an
  * action or a close button takes them back (`zulb5phd`, `11g`).
  */
 const TOAST_SLOT = {
