@@ -1,0 +1,280 @@
+# Architecture
+
+How Schůzky is built and how it talks to Google and to the association's other apps. The
+rules behind it: [product.md](product.md), [security.md](security.md),
+[google-workspace.md](google-workspace.md).
+
+## Context
+
+```mermaid
+flowchart LR
+  subgraph People
+    DU[Domain user]
+    GU[Guest]
+    AD[Administrator]
+  end
+  subgraph Fly["Fly.io"]
+    APP["Schůzky<br/>Remix 3, Node 26, SQLite"]
+    ACC["Účty<br/>apps/ucty"]
+  end
+  subgraph Google["Google Workspace"]
+    OID[Google sign-in<br/>Internal OAuth client]
+    CAL[Calendar API]
+    PPL[People API]
+    CIG[Cloud Identity<br/>Groups API]
+    GM["SCRIPT__Auth__Group_Membership<br/>(admin@)"]
+    DS["Directory status script<br/>(admin@, new)"]
+    NS["Meeting notice script<br/>(web.app@, new)"]
+    MS["SCRIPT__Mail__Send<br/>(sending mailbox)"]
+  end
+  DU -- browser --> APP
+  GU -- personal link --> APP
+  AD -- Settings --> APP
+  APP --> OID
+  APP -- schuzky.app@ / organiser token --> CAL
+  APP -- schuzky.app@ --> PPL
+  APP -- schuzky.app@ --> CIG
+  APP -- signed --> GM
+  APP -- signed --> DS
+  APP -- signed --> NS
+  NS -- signed --> MS
+  APP -. link, signed status call .-> ACC
+```
+
+## The stack
+
+The same as Publikace and Fakturace, so that Schůzky runs behind the host of the
+`cz.vednemesicnik` monorepo (`apps/schuzky`) as Publikace does:
+
+- **Remix 3** server rendering, Node 26 (`Temporal`, `node:sqlite`, TypeScript stripping).
+- **SQLite** on a Fly.io volume, migrations applied on start, the same `remix db` layout and
+  backup as Publikace.
+- **Design system** copied into `app/ui/public/ds/`, as in Publikace.
+- **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
+  record queue. No job needs Apps Script triggers.
+
+## Identities
+
+| Identity | Used for | Never used for |
+| --- | --- | --- |
+| The signed-in domain user | proving who they are (ID token) | any Google API call |
+| `schuzky.app@vednemesicnik.cz` | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar |
+| The organiser's own token (only if they choose _Můj kalendář_) | the events of their meetings in their calendar | anything else |
+| `admin@` (through two scripts) | group membership checks, account status | — the app never holds its credentials |
+| The sending mailbox (through the meeting notice script and the mail service) | the app's own e-mails | — the app never holds its credentials |
+
+## Data model
+
+```mermaid
+erDiagram
+  USER ||--o{ SESSION : has
+  USER ||--o{ MEETING : organises
+  USER |o--o| ORGANISER_GRANT : "may have"
+  MEETING ||--|{ SLOT : proposes
+  MEETING ||--|{ INVITEE : invites
+  INVITEE ||--o{ VOTE : casts
+  SLOT ||--o{ VOTE : receives
+  INVITEE |o--o| GUEST_LINK : "guest only"
+  MEETING |o--o| CALENDAR_EVENT : "when confirmed"
+  INVITEE }o--|| PERSON : "is"
+  USER {
+    text email PK
+    text name
+    bool admin
+  }
+  SESSION {
+    text id PK
+    text email FK
+    instant expires_at
+  }
+  MEETING {
+    text key PK
+    text organiser_email FK
+    text title
+    text description
+    text place
+    int duration_min
+    bool meet
+    bool votes_visible
+    date deadline
+    text state "voting, pick, confirmed, cancelled, past"
+  }
+  SLOT {
+    int id PK
+    text meeting_key FK
+    plain_datetime starts_at "Europe/Prague"
+  }
+  PERSON {
+    text email PK
+    text name
+    text kind "domain, guest"
+  }
+  INVITEE {
+    int id PK
+    text meeting_key FK
+    text email FK
+    text via_group
+    instant voted_at
+    instant prompt_dismissed_at
+  }
+  VOTE {
+    int invitee_id FK
+    int slot_id FK
+    text value "yes, maybe, no"
+  }
+  GUEST_LINK {
+    int invitee_id FK
+    text token_hash
+    instant expires_at
+    instant revoked_at
+  }
+  CALENDAR_EVENT {
+    text meeting_key FK
+    int slot_id FK
+    text calendar "association, organiser"
+    text calendar_id
+    text event_id
+    text etag
+  }
+  ORGANISER_GRANT {
+    text email FK
+    blob refresh_token_encrypted
+    instant granted_at
+  }
+```
+
+The app account's token, the association's calendar ID, the organiser groups and the groups
+offered for invitation live in a `settings` table, as in Publikace. Free/busy is never stored.
+
+## Flows
+
+### Creating a meeting
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant GM as Group membership script
+  participant P as People / Groups API
+  participant C as Calendar API
+  participant M as Meeting notice script
+  O->>A: GET /new
+  A->>GM: is O in an organiser group? (cached 10 min)
+  GM-->>A: yes
+  O->>A: type "red"
+  A->>P: search people and allowed groups (as schuzky.app@)
+  P-->>A: Redakční rada (7), …
+  O->>A: add dates
+  A->>C: freeBusy for domain invitees, ≤50 per call
+  C-->>A: busy intervals / notFound
+  O->>A: POST /new
+  A->>P: expand groups to members (now, once)
+  A->>A: store meeting, slots, invitees, guest links (hashed)
+  A->>M: one invitation per invitee: data, not HTML (signed)
+  A-->>O: /m/{key}, toast "Pozvánky odešly"
+```
+
+### A guest votes
+
+```mermaid
+sequenceDiagram
+  actor G as Guest
+  participant A as Schůzky
+  G->>A: GET /m/{key}/i/{token}
+  A->>A: hash(token) matches, not expired, not revoked
+  A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
+  G->>A: GET /m/{key}
+  A-->>G: dates, votes of others (no calendar estimate), nudge
+  G->>A: POST vote
+  A-->>G: toast "Hlas je odeslaný"
+```
+
+### Confirming a date
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant GO as Google sign-in
+  participant C as Calendar API
+  O->>A: Vybrat (14a) → dialog (14c)
+  alt association calendar
+    A->>C: events.insert as schuzky.app@, sendUpdates=all, conferenceData
+  else organiser calendar, first time
+    A->>GO: consent, scope calendar.events
+    GO-->>A: code → refresh token (encrypted, stored)
+    A->>C: events.insert as the organiser, sendUpdates=all, conferenceData
+  end
+  C-->>A: event id, etag, Meet pending → success
+  A->>A: meeting → confirmed (only now)
+  A-->>O: 14e, toast
+  Note over C: Google e-mails every guest, external ones too
+```
+
+If `events.insert` fails, nothing changes in the database and nothing is sent: the dialog shows
+the error (`14d`). The event is created first and the state changed second, with the event's
+`requestId` saved before the call so a retry after a lost answer finds the existing event
+instead of creating a second one.
+
+### Keeping the event honest
+
+After confirmation Google Calendar is the source of the date. When a confirmed meeting is opened,
+and once a night for all of them, the app reads its event (`events.get` with the stored `etag`):
+
+- moved in the calendar → the app takes the new time and says _změněno v kalendáři_ (`14e`);
+- deleted in the calendar → the meeting goes back to _Vyberte termín_ and the organiser is told;
+- the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
+  to the organiser, the event stays as it is.
+
+## Background jobs
+
+| Job | When | Does |
+| --- | --- | --- |
+| Reminders | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days) |
+| Event check | every night | the read above for every confirmed, future meeting |
+| Past and abandoned | every night | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
+| Account check | every night | asks the directory status script about every account with a session; ends sessions of suspended or deleted accounts |
+| Retention | every night | deletes meetings, votes, guest links and unused guest names 12 months after the end |
+
+Each run is recorded and shown in Settings (`16a`); two failures in a row put a banner over the
+administrator's screens, as in Publikace.
+
+## E-mail
+
+The app never sends HTML. It posts the data of one e-mail (kind, recipient, meeting title,
+organiser, dates, link) to a new **meeting notice script** under `web.app@`, shaped like
+`SCRIPT__Users__Notice_Send`: it validates, renders one of four templates (invitation,
+reminder, link again, cancellation) and delegates the send to `SCRIPT__Mail__Send` under the
+sending mailbox. The split follows the estate's rule that only the mail service sends and that a
+web app has one set of callers and recipients: this one is the only script whose recipients may
+be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
+organiser) rather than widening Users Notice.
+
+## Účty, the account app
+
+[Účty](../../ucty/docs/architecture.md) (`apps/ucty`, `ucty.vednemesicnik.cz`) is where members
+and editors-in-chief ask for an account on the domain (decided 23 Nov 2026, named 30 Nov 2026).
+Schůzky depends on it only through:
+
+1. a link without personal data (`?from=schuzky`);
+2. `POST /api/v1/requests/status`, in Účty's first version, signed with HMAC like the mail
+   service under Schůzky's own secret (`STATUS_SECRET_SCHUZKY` there), answering whether a request
+   from an address is pending; done, declined or never are all `pending: false`.
+
+Taking over a guest's meetings after the account exists stays in Schůzky (`15d`): on the first
+sign-in the app looks for guests with the same name, sends a code to the old address and, once
+it is entered, rewrites the invitee's address in meetings that are still running.
+
+## Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `AUTHORIZED_DOMAIN` | the domain whose accounts may sign in |
+| `INITIAL_ADMIN_EMAIL` | the first administrator, read while there is none |
+| `APP_ACCOUNT_EMAIL` | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the Internal OAuth client |
+| `TOKEN_KEY`, `SESSION_SECRET` | encryption of refresh tokens, sessions |
+| `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script |
+| `DIRECTORY_STATUS_URL`, `DIRECTORY_STATUS_SECRET` | the account-status script |
+| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET` | the meeting notice script, which renders and hands over to the mail service |
+| `DATABASE_PATH` | SQLite file, `./db/schuzky.sqlite` by default |

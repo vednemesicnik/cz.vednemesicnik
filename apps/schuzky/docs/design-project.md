@@ -1,0 +1,52 @@
+# The design project
+
+The design that decides this app lives in two artifacts on claude.ai, reached through the
+`Artifact` tool.
+
+| What              | Artifact                                          | Holds                                                                                     |
+| ----------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua | _Schůzky._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace and Fakturace |
+
+Each artifact keeps its content under `project/`.
+
+**The design system is the magazine's, not this app's.** The canvas carries a copy of it under
+`project/ds/vednemsnkdesignsystem-4b4840/` and loads the components from its `_ds_bundle.js`.
+Whatever Schůzky needs and the system lacks is added to the system rather than kept here; the
+vote choice and the vote cell (`.vopt`, `.v` in `navrh.css`) are the first candidates, listed on
+`03 K rozhodnutí`.
+
+## Pages
+
+| Page                  | File                           | Anchors  |
+| --------------------- | ------------------------------ | -------- |
+| 00 Úvod a mapa        | `Main.dc.html`                 | 00a–00e  |
+| 03 K rozhodnutí       | `03-K-rozhodnuti.dc.html`      | 03a–03b  |
+| 10 Přihlášení         | `10-Prihlaseni.dc.html`        | 10a–10c  |
+| 11 Schůzky            | `11-Schuzky.dc.html`           | 11a–11d  |
+| 12 Nová schůzka       | `12-Nova-schuzka.dc.html`      | 12a–12c  |
+| 13 Hlasování          | `13-Hlasovani.dc.html`         | 13a–13d  |
+| 14 Výsledky a termín  | `14-Vysledky.dc.html`          | 14a–14e  |
+| 15 Účet na doméně     | `15-Ucet-na-domene.dc.html`    | 15a–15e  |
+| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a      |
+| 30 Tmavý režim        | `30-Tmavy-rezim.dc.html`       | 30a      |
+| Součástky             | `Panel.dc.html`                | —        |
+
+Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
+English (`/m/{key}`), the text of the app is Czech. The page chrome and the conventions
+(`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace uses.
+
+## Written documentation
+
+The canvas draws the screens; the rules behind them are written down here:
+
+- [product.md](product.md) — people, journey, meeting states, notifications, retention
+- [architecture.md](architecture.md) — stack, identities, data model, flows, background jobs
+- [security.md](security.md) — assets, trust boundaries, threats and controls, personal data
+- [google-workspace.md](google-workspace.md) — what Google allows and the Admin console checklist
+- [review-2026-11-23.md](review-2026-11-23.md) — findings of the first review and where the design changed
+
+## Open decisions
+
+`03 K rozhodnutí` lists what the design assumed and who has to confirm it. When one is decided,
+the row moves to _Rozhodnuto ⟨datum⟩_ and the page that draws it is corrected in the same pass.
