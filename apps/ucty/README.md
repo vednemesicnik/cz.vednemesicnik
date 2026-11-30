@@ -10,8 +10,10 @@ The interface is Czech, because the people using it are. The code is English.
 
 **Status: design.** Nothing is built yet, and the folder is not a workspace package: it holds the
 written design and points at the design canvas ([docs/design-project.md](docs/design-project.md)).
-When code arrives it becomes the package `ucty`, with its own `AGENTS.md`, a CI workflow with
-`ucty-…` jobs, the `ucty` issue label and variables prefixed `UCTY_`, as Publikace has.
+Its issues carry the label `ucty` and sit on the board
+[Účty (8)](https://github.com/orgs/vednemesicnik/projects/8); its tags will be semver,
+`ucty-v1.0.0` first. When code arrives it becomes the package `ucty`, with its own `AGENTS.md`,
+a CI workflow with `ucty-…` jobs and variables prefixed `UCTY_`, as Publikace has.
 
 ## How it will work
 
