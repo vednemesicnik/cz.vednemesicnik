@@ -7,7 +7,7 @@
 
 import type { HolderKind } from './artwork.ts'
 import { atTime, formatDayMonth } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type ArticleFolderKind = 'article' | 'artworks' | 'licences'
 

@@ -7,7 +7,7 @@ import { createArtworkStore, HolderRemovedError } from '../../data/artworks.serv
 import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { articleLinkPath, artworksLinkPath, type Link } from '../../domain/link.ts'
-import { NBSP } from '../../domain/public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now } from '../../domain/time.ts'
 import {
   connectDriveAccount,

@@ -15,7 +15,7 @@ import {
   type ForeignFilesWords,
   foreignFilesCallout,
 } from './issue-fixes.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const EDIT_GROUP_LABEL = 'Upravit název a poznámku…'
 export const REMOVE_GROUP_LABEL = 'Odebrat skupinu…'

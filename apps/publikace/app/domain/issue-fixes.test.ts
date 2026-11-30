@@ -12,7 +12,7 @@ import {
   removeDialogText,
   renameDialogText,
 } from './issue-fixes.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 const AT = Temporal.Instant.from('2026-11-24T09:00:00Z')
 

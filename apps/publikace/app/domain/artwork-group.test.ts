@@ -9,7 +9,7 @@ import {
   groupNameKey,
   groupNoteLine,
 } from './artwork-group.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 function plain(text: string): string {
   return text.replaceAll(NBSP, ' ')

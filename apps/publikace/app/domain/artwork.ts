@@ -7,7 +7,7 @@
 
 import type { ApprovedCount } from './issue.ts'
 import { formatDayMonth } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export { SUBMISSIONS_PER_HOUR as SUBMITS_PER_HOUR } from './article.ts'
 

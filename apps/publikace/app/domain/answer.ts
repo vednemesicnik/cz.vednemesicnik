@@ -1,4 +1,4 @@
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { formatDate, formatMoment, atTime } from './time.ts'
 
 /**

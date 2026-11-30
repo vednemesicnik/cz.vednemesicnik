@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import { contentsText, lastFullRunText, printLine } from './print-handoff.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 /* 13:00 in Prague. */
 const TODAY = Temporal.Instant.from('2026-11-23T12:00:00Z')

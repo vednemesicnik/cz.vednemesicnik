@@ -8,7 +8,7 @@
  */
 
 import { type HourlyWindows, RUN_LIMIT_MINUTES } from './job-run.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const ARTICLE_COMMENTS_JOB = 'article-comments'
 export const ARTICLE_COMMENTS_JOB_NAME = 'Připomínky ke článkům'

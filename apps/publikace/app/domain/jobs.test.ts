@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { writeCommentDigestRun } from './article-comments.ts'
 import type { JobRunRecord, JobState } from './job-run.ts'
 import { PROOFREADING_DIGEST_JOB, writeDigestRun } from './proofreading-digest.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import {
   canStartFromList,
   canStartFromPage,

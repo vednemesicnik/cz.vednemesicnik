@@ -9,7 +9,7 @@ import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '../../data/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { newRowId } from '../../data/row-id.server.ts'
-import { NBSP } from '../../domain/public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { testRowId } from '../../test-row-id.ts'
 import {

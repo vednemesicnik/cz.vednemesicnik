@@ -8,8 +8,11 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
-import { Callout } from '../../../ui/public/callout/component.tsx'
-import { type CalloutPart, CalloutParts } from '../../../ui/public/callout-parts/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import {
+  type CalloutPart,
+  CalloutParts,
+} from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,

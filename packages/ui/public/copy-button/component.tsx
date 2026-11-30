@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
-import { tied } from '../../../domain/public/typography.ts'
+import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
   /** Focused on arrival: the link of a fresh issue or a renewed one (`12c`, `02d`). */

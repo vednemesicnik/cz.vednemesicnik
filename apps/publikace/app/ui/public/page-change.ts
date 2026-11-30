@@ -1,4 +1,4 @@
-import { tied } from '../../domain/public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
  * `32a`: the line and the sentence for a screen reader come this long after the first click, so a

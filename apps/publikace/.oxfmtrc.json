@@ -1,9 +1,5 @@
 {
-  "ignorePatterns": [
-    ".agents/skills/modern-web-guidance/**",
-    ".agents/skills/remix/**",
-    "app/ui/public/ds/**"
-  ],
+  "ignorePatterns": [".agents/skills/modern-web-guidance/**", ".agents/skills/remix/**"],
   "printWidth": 100,
   "semi": false,
   "singleQuote": true,

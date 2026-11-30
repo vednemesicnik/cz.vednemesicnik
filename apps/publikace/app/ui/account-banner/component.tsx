@@ -2,8 +2,8 @@ import type { Handle } from 'remix/component'
 
 import { disconnectedBanner, notConnectedBanner } from '../../domain/drive-account.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../public/callout/component.tsx'
-import { tied } from '../../domain/public/typography.ts'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type AccountBannerProps = {
   /** `publikace.app@…`: the account the sentence names. */

@@ -5,7 +5,7 @@
  * database can compare them as text. Every time a person reads is Prague time.
  */
 
-import { keepOneLetterWords } from './public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 const TIME_ZONE = 'Europe/Prague'
 

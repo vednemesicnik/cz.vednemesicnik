@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
-import { tied } from '../../../domain/public/typography.ts'
+import { tied } from '../typography.ts'
 
 /**
  * One item of the menu: a link, which opens a new tab unless it stays in the app; a copy of a

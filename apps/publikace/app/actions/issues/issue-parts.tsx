@@ -18,7 +18,7 @@ import {
   NAME_HINT,
   STATE_LABELS,
 } from '../../domain/issue.ts'
-import type { ActionMenuItem } from '../../ui/public/action-menu/component.tsx'
+import type { ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import {
   canRemove,
   canRename,
@@ -35,15 +35,15 @@ import {
   renameDialogText,
 } from '../../domain/issue-fixes.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/public/callout/component.tsx'
-import { CsrfField } from '../../ui/csrf-field/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '../../ui/public/page-change.ts'
-import { Dialog } from '../../ui/dialog/component.tsx'
-import { DialogTitle } from '../../ui/dialog-title/component.tsx'
-import { CalloutParts } from '../../ui/public/callout-parts/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
+import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
-import { SelectedField } from '../../ui/public/selected-field/component.tsx'
-import { StatusTag, type StatusTone } from '../../ui/status-tag/component.tsx'
+import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
 import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /** `01c`: pink waits for you, blue is in motion, grey is out of play. */
