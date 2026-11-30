@@ -87,11 +87,13 @@ const PHONE_TOAST_INSET = 16
    a toast with an action whose message takes three beside its close button at 390 px (`11g`). */
 const TALLEST_TOAST = 83
 
+/* The tallest pair that can stand at once (`32e`): that toast, the 8 px of `vdm-toast-stack`, and
+   above it the tallest toast of a failed page change, a write's on two lines (`32c`). */
+const TALLEST_TOAST_PAIR = TALLEST_TOAST + 8 + 63
+
 /*
  * The toast of a failed page change is drawn in the browser into a page the server drew without
- * one, so the page and the slot read it from the DOM and take the same room. `:has()` is missing
- * from the oldest browsers of the floor, which have no Navigation API either, so the runtime there
- * loads every page anew and this toast never comes.
+ * one, so the page and the slot read it from the DOM and take the same room.
  */
 const HAS_PAGE_CHANGE_FAILURE = `&:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`
 
@@ -160,17 +162,22 @@ const emptyToastSlotStyle = css({
 
 /* Focus scrolls clear of a toast too (WCAG 2.2, 2.4.11). `scroll-padding` cannot read the
    toast's height, so it takes the tallest toast's room, which `11f` allows: more, never less. */
-function scrollPadding(root: string): string {
+function scrollPadding(root: string, toastHeight: number): string {
   return (
-    `${root} { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PAGE.bottom}px }` +
-    ` ${PHONE} { ${root} { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
+    `${root} { scroll-padding-bottom: ${toastHeight + TOAST_OFFSET + PAGE.bottom}px }` +
+    ` ${PHONE} { ${root} { scroll-padding-bottom: ${toastHeight + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
   )
 }
 
-const TOAST_SCROLL_PADDING = scrollPadding('html')
+const HAS_FAILURE_ROOT = `html:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`
 
-/* The same room once the browser draws the toast of a failed page change. */
-const FAILURE_SCROLL_PADDING = scrollPadding(`html:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`)
+/* The server's toast, and the pair's room while the browser draws the toast of a failed page
+   change above it (`32e`), whether or not the server's is still in sight. */
+const TOAST_SCROLL_PADDING =
+  scrollPadding('html', TALLEST_TOAST) + scrollPadding(HAS_FAILURE_ROOT, TALLEST_TOAST_PAIR)
+
+/* The same room once the browser draws the toast of a failed page change on a page without one. */
+const FAILURE_SCROLL_PADDING = scrollPadding(HAS_FAILURE_ROOT, TALLEST_TOAST)
 
 /* The menu covers the whole screen, so the dialog's own frame, margin and size cap go. */
 const menuDialogStyle = css({

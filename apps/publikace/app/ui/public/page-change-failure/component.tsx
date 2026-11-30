@@ -13,11 +13,14 @@ import { Toast } from '../toast/component.tsx'
 import { ToastActionLink } from '../toast-action-link/component.tsx'
 import { ToastClose } from '../toast-close/component.tsx'
 import { TOAST_CLOSED_ATTRIBUTE } from '../toast-closed.ts'
+import { handOverGoneToasts } from '../toast-stack.ts'
 import { ToastText } from '../toast-text/component.tsx'
 
-/* The mark the layout reads, around the toast and out of its way: the toast stays a flex item of
-   the region, as the server's toasts are. */
-const markStyle = css({ display: 'contents' })
+/* Always drawn, so the island has its node before a failure comes; with no toast in it the
+   region's `vdm-toast-stack` takes its gap back. It carries the mark the layout reads only while a
+   failure stands. A column that keeps the toast at its end, so a held height (`handOverGoneToasts`)
+   puts the room above the toast and the toast 18 px above the window's edge. */
+const markStyle = css({ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' })
 
 export type PageChangeFailureProps = {
   /**
@@ -47,12 +50,16 @@ export const PageChangeFailure = clientEntry(
      * leaves alone, so a new failure opens it again: one the person closed must not hide the next.
      */
     let mark: HTMLElement | null = null
+    /* The room the server's gone toasts gave this one (`32e`), until the next page stands. */
+    let heldHeight: number | null = null
 
     if (typeof window !== 'undefined') {
       watchPageChangeFailures({
         fromUrl: () => handle.props.pageHref,
         report(next) {
           if (next === null && failure === null) return
+          if (next === null) heldHeight = null
+          else if (failure === null && mark !== null) heldHeight = handOverGoneToasts(mark)
           failure = next
           mark
             ?.querySelector(`[${TOAST_CLOSED_ATTRIBUTE}]`)
@@ -63,17 +70,18 @@ export const PageChangeFailure = clientEntry(
       })
     }
 
-    return () =>
-      failure === null ? null : (
-        <div
-          mix={[
-            markStyle,
-            ref((node) => {
-              mark = node as HTMLElement
-            }),
-          ]}
-          {...{ [PAGE_CHANGE_FAILURE_ATTRIBUTE]: '' }}
-        >
+    return () => (
+      <div
+        mix={[
+          markStyle,
+          ref((node) => {
+            mark = node as HTMLElement
+          }),
+        ]}
+        style={heldHeight === null ? undefined : { minBlockSize: `${heldHeight}px` }}
+        {...(failure === null ? {} : { [PAGE_CHANGE_FAILURE_ATTRIBUTE]: '' })}
+      >
+        {failure === null ? null : (
           <Toast tone="error">
             <ToastText>{failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}</ToastText>
             {failure.kind === 'write' && failure.href !== null ? (
@@ -81,7 +89,8 @@ export const PageChangeFailure = clientEntry(
             ) : null}
             <ToastClose />
           </Toast>
-        </div>
-      )
+        )}
+      </div>
+    )
   },
 )

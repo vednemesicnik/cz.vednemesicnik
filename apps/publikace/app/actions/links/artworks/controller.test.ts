@@ -577,7 +577,7 @@ describe('a missing folder of the article (12j, 21a, 12o)', () => {
       let refused = await context.editor.post(dialog, {}, dialog)
       assert.equal(refused.status, 409)
       let html = await refused.text()
-      assert.ok(!html.includes('vdm-toast'))
+      assert.ok(!/class="vdm-toast[ "]/.test(html))
       assert.ok(
         textOf(html).includes('Zkuste dávku zahodit za chvíli znovu. Dávka zůstala, jak byla.'),
       )
@@ -602,7 +602,7 @@ describe('a missing folder of the article (12j, 21a, 12o)', () => {
       let refused = await context.editor.post(dialog, {}, dialog)
       assert.equal(refused.status, 409)
       let html = await refused.text()
-      assert.ok(!html.includes('vdm-toast'))
+      assert.ok(!/class="vdm-toast[ "]/.test(html))
       assert.ok(
         textOf(html).includes(
           'Nejdřív v Nastavení připojte účet publikace.app@vednemesicnik.cz. Pak zkuste dávku zahodit znovu. Dávka zůstala, jak byla.',
