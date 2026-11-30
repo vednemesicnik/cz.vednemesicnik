@@ -154,6 +154,16 @@ describe('the artworks page', () => {
       assert.ok(text.includes('Načtěte stránku znovu, nebo odkaz otevřete v jiném prohlížeči.'))
     }))
 
+  it('holds an empty alert region in the form for a send that gets no answer (21d)', () =>
+    withArtworksLink(async (context) => {
+      let html = await (await context.visitor.get(`/l/${context.key}/artworks`)).text()
+      let form = /<form[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
+
+      assert.match(form, /<div [^>]*role="alert" tabindex="-1"[^>]*><\/div>/)
+      assert.doesNotMatch(html, /data-no-answer/)
+      assert.ok(!textOf(html).includes('Zkuste díla odeslat znovu.'))
+    }))
+
   it('answers 02f for an unknown key and for the article link’s path with this key', () =>
     withArtworksLink(async (context) => {
       let unknown = await context.visitor.get('/l/AAAAAAAAAAAA/artworks')

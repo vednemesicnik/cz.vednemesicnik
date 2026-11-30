@@ -30,6 +30,7 @@ import {
   formatSize,
   INTERRUPTED_TEXT,
   LINK_GONE_AFTER_UPLOAD,
+  NO_ANSWER_MESSAGE,
   MAX_ARTWORKS,
   PROVIDER_EMAIL_HINT,
   PROVIDER_EMAIL_LABEL,
@@ -55,8 +56,10 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { REQUIRED_LEGEND, summaryTitle } from '../../../../domain/public/article-form.ts'
+import { NoAnswerCallout } from '../../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
+import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
+import { watchSendsWithoutAnswer } from '../../../../ui/public/page-change-failures.ts'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
 export type ArtworkCard = { author: string; id: string; name: string; size: number; source: string }
@@ -275,6 +278,12 @@ export const ArtworksForm = clientEntry(
     let nextKey = 0
     let isReady = false
     let isPending = false
+    /* The spinner goes into the button that was pressed: the one at the bottom or the one in the
+       message above the form (`21d`). */
+    let isSentFromNoAnswer = false
+    /* How many sends got no answer, while the message about the last one stands (`21d`). */
+    let noAnswer: number | null = null
+    let noAnswerCount = 0
     let isClosedHere = false
     let isFolderGone = handle.props.isFolderGone
     let shownFolderGone = handle.props.isFolderGone
@@ -320,6 +329,14 @@ export const ArtworksForm = clientEntry(
       },
       form: () => form,
     })
+
+    if (typeof window !== 'undefined') {
+      watchSendsWithoutAnswer(handle.signal, (isWithoutAnswer) => {
+        if (!isWithoutAnswer && noAnswer === null) return
+        noAnswer = isWithoutAnswer ? ++noAnswerCount : null
+        handle.update()
+      })
+    }
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())
@@ -530,12 +547,16 @@ export const ArtworksForm = clientEntry(
       if (!check.ok) {
         event.preventDefault()
         errors = check.errors
+        /* The summary speaks of this attempt; the message about the unanswered one goes. */
+        noAnswer = null
         handle.update()
         handle.queueTask(() => summary?.focus())
         return
       }
       errors = []
       isPending = true
+      isSentFromNoAnswer =
+        (event as SubmitEvent).submitter?.closest(`[${NO_ANSWER_ATTRIBUTE}]`) != null
       handle.update()
     }
 
@@ -846,6 +867,31 @@ export const ArtworksForm = clientEntry(
               </div>
             </div>
           ) : null}
+          <NoAnswerCallout attempt={noAnswer}>
+            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+              {NO_ANSWER_MESSAGE.title}
+            </p>
+            <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
+            {closed ? null : (
+              <div class="vdm-callout__actions">
+                <button
+                  class="vdm-btn vdm-btn--outline"
+                  disabled={isPending || !canSend}
+                  type="submit"
+                  {...OWN_WAIT_MARK}
+                >
+                  {isPending && isSentFromNoAnswer ? (
+                    <>
+                      <span aria-hidden="true" class="vdm-spinner"></span>
+                      {SUBMITTING_ARTWORKS_LABEL}
+                    </>
+                  ) : (
+                    SUBMIT_ARTWORKS_LABEL
+                  )}
+                </button>
+              </div>
+            )}
+          </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
               class="vdm-callout vdm-callout--error vdm-callout--icon"
@@ -990,7 +1036,7 @@ export const ArtworksForm = clientEntry(
                 type="submit"
                 {...OWN_WAIT_MARK}
               >
-                {isPending ? (
+                {isPending && !isSentFromNoAnswer ? (
                   <>
                     <span aria-hidden="true" class="vdm-spinner"></span>
                     {SUBMITTING_ARTWORKS_LABEL}
