@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import {
   type AppFacts,
   allowedSemvers,
+  appPaths,
   decideRelease,
   deployedTag,
   formatNotes,
@@ -333,5 +334,31 @@ describe('pragueDate', () => {
 describe('unstyledApps', () => {
   test('names a folder without a style', () => {
     expect(unstyledApps(['publikace', 'shop', 'web'])).toEqual(['shop'])
+  })
+})
+
+describe('appPaths', () => {
+  const packages = [{ folder: 'ui', name: '@vednemesicnik/ui' }]
+
+  test('counts a workspace package the application depends on as its own', () => {
+    expect(
+      appPaths(
+        'publikace',
+        {
+          dependencies: { '@vednemesicnik/ui': 'workspace:*', remix: '3.2.0' },
+        },
+        packages,
+      ),
+    ).toEqual(['apps/publikace/', 'packages/ui/'])
+  })
+
+  test('leaves out a package the application does not use', () => {
+    expect(
+      appPaths('web', { dependencies: { react: '19.2.0' } }, packages),
+    ).toEqual(['apps/web/'])
+  })
+
+  test('takes only its folder when the application has no manifest yet', () => {
+    expect(appPaths('ucty', undefined, packages)).toEqual(['apps/ucty/'])
   })
 })

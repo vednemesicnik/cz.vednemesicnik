@@ -51,8 +51,9 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
-              # The shared-versions test reads it, and the instrument imports the scrubber.
-              - 'apps/web/package.json'
+              # The shared-versions tests read them, and the instrument imports the scrubber.
+              - 'apps/*/package.json'
+              - 'packages/ui/package.json'
               - 'apps/web/app/utils/sentry/scrub-sentry-event.ts'
               - '.github/workflows/repo.yml'
 
@@ -136,6 +137,7 @@ jobs:
               - 'apps/publikace/package.json'
               - 'apps/publikace/tsconfig.json'
               - 'apps/publikace/remix.json'
+              - 'packages/ui/**'
               - '.github/workflows/repo.yml'
       - uses: docker/setup-buildx-action@v4
         if: steps.changes.outputs.docker == 'true'
