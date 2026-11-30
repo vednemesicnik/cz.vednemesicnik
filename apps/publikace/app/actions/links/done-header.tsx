@@ -13,7 +13,13 @@ export type DoneHeaderProps = {
 /* 4 px under the row, so the lead stands about 10 px from the heading's text, as on the form. */
 const headerStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
-const rowStyle = css({ alignItems: 'center', display: 'flex', gap: '12px' })
+/* The heading wraps beside the check rather than widening the row. */
+const rowStyle = css({
+  '& > :last-child': { minWidth: 0 },
+  alignItems: 'center',
+  display: 'flex',
+  gap: '12px',
+})
 
 const markStyle = css({
   alignItems: 'center',
