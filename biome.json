@@ -18,7 +18,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["./**/*", "!apps/publikace"]
+    "includes": ["./**/*", "!apps/publikace", "!packages/ui"]
   },
   "formatter": {
     "attributePosition": "auto",
