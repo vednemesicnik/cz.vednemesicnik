@@ -39,7 +39,13 @@ export function browserTarget(browsers: string[]): AssetTarget {
   return target
 }
 
-/** The `target` for the floor `.browserslistrc` in `rootDir` names. */
+/**
+ * The `target` for the floor `.browserslistrc` in `rootDir` names. Throws when there is none, as
+ * browserslist would otherwise fall back to its `defaults` without a word.
+ */
 export function floorTarget(rootDir: string): AssetTarget {
+  if (browserslist.loadConfig({ path: rootDir }) === undefined) {
+    throw new Error(`No .browserslistrc for the asset server in ${rootDir}.`)
+  }
   return browserTarget(browserslist(undefined, { path: rootDir }))
 }

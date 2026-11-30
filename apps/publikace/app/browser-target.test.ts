@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
@@ -33,6 +36,15 @@ describe('floorTarget', () => {
 
     for (let name of ['chrome', 'edge', 'firefox', 'ios', 'safari', 'samsung'] as const) {
       assert.match(target[name] ?? '', /^\d+(\.\d+)*$/, name)
+    }
+  })
+
+  it('refuses a directory with no .browserslistrc above it', () => {
+    let dir = mkdtempSync(join(tmpdir(), 'publikace-floor-'))
+    try {
+      assert.throws(() => floorTarget(dir), /No \.browserslistrc/)
+    } finally {
+      rmSync(dir, { recursive: true })
     }
   })
 })

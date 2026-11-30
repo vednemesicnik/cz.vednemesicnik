@@ -28,9 +28,12 @@ switches a form's fields with the page served as HTML.
 
 Check a feature with the `modern-web-guidance` skill first, and hold the versions it names under
 _Supported by_ against the floor in `.browserslistrc` (`npx browserslist` in `apps/publikace`
-prints it). When every browser of the floor has it, use it with no `@supports`, whatever its
-Baseline label says. When some lack it, use it with the fallback that skill gives, rather than
-rebuilding it in JS.
+prints it). A _Supported by_ version can be a later fix of one behaviour: popover is listed from
+iOS 18.3, where tapping outside started to close it, while a manual popover works from iOS 17.
+What counts is the version where the part the code uses shipped (caniuse, MDN), and the comment
+names that part. When every browser of the floor has it, use it with no `@supports`, whatever
+its Baseline label says. When some lack it, use it with the fallback that skill gives, rather
+than rebuilding it in JS.
 
 ```tsx
 // bad — the island measures and decides how it looks
