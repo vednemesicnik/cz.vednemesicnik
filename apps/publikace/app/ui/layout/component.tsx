@@ -93,9 +93,7 @@ const TALLEST_TOAST_PAIR = TALLEST_TOAST + 8 + 63
 
 /*
  * The toast of a failed page change is drawn in the browser into a page the server drew without
- * one, so the page and the slot read it from the DOM and take the same room. `:has()` is missing
- * from the oldest browsers of the floor, which have no Navigation API either, so the runtime there
- * loads every page anew and this toast never comes.
+ * one, so the page and the slot read it from the DOM and take the same room.
  */
 const HAS_PAGE_CHANGE_FAILURE = `&:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`
 
