@@ -34,8 +34,9 @@ const bodyStyle = css({
  * The magazine's design system is the one stylesheet, from the copy in `app/ui/public/ds/`,
  * fonts included, so the page makes no request outside the app. Its roles are `light-dark()`
  * under `color-scheme: light dark`, so the page follows the system's light or dark mode; the
- * `color-scheme` meta lets the browser paint the canvas dark before the stylesheet arrives. The wait of a page change
- * (`32a`) stands first in `body` on every page, so the runtime keeps it from one page to the next.
+ * `color-scheme` meta lets the browser paint the canvas dark before the stylesheet arrives. The
+ * wait of a page change (`32a`) stands first in `body` on every page, so the runtime keeps it
+ * from one page to the next.
  */
 export function Document(handle: Handle<DocumentProps>) {
   return () => {
