@@ -8,12 +8,13 @@ editors-in-chief. Schůzky only links to it.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: design.** Nothing is built yet, and the folder is not a workspace package: it holds the
-written design and points at the design canvas ([docs/design-project.md](docs/design-project.md)).
-Its issues carry the label `ucty` and sit on the board
-[Účty (8)](https://github.com/orgs/vednemesicnik/projects/8); its tags will be semver,
-`ucty-v1.0.0` first. When code arrives it becomes the package `ucty`, with its own `AGENTS.md`,
-a CI workflow with `ucty-…` jobs and variables prefixed `UCTY_`, as Publikace has.
+**Status: designed, being built.** Nothing runs yet: the folder holds the written design, the
+pointer to the design canvas ([docs/design-project.md](docs/design-project.md)) and the guide for
+working in it ([AGENTS.md](AGENTS.md)). The work is the epic
+[#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174); its issues carry the label
+`ucty` and sit on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in
+the milestone `ucty-v1.0.0`, its first tag. Its first step makes the folder the package `ucty`,
+with a CI workflow of `ucty-…` jobs and variables prefixed `UCTY_`, as Publikace has.
 
 ## How it will work
 
