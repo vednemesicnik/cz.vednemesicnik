@@ -21,8 +21,8 @@ Closes #NNN
 <!-- A PR that touches apps/publikace: tick what applies, delete what does not. -->
 - [ ] `pnpm publikace:lint` and `pnpm publikace:format:check` pass. `oxfmt` formats Markdown,
       which the pre-commit hook does not glob, so run `pnpm publikace:format` after a docs change
-- [ ] A PR that touches packages/ui: `pnpm ui:lint` and `pnpm ui:format:check` pass, and
-      Publikace's typecheck and suite with them
+- [ ] A PR that touches packages/ui: `pnpm ui:lint`, `ui:format:check`, `ui:typecheck` and
+      `ui:test` pass, and Publikace's typecheck and suite with them
 - [ ] Publikace's database stays the source of truth: nothing is read back from the Registr or
       an Evidence sheet, a change reaches them only through the record queue after the database,
       and an API change the Apps Script jobs call is versioned

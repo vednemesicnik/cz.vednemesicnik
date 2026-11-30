@@ -263,7 +263,7 @@ such as building UI, is a skill (log 0014).
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
 Publikace's to the web. Each application's guide lists its rules. `packages/ui` has none of its
-own: Publikace's component rules bind it, as its `AGENTS.md` lists.
+own: Publikace's rules bind it, as its `AGENTS.md` lists.
 
 ### Package Versions
 

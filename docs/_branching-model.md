@@ -254,8 +254,8 @@ already include those commits.
 the others are tagged and the run fails for that one. The body is frozen in the event, so a
 re-run fails again: tag it by hand with the next version after the newest tag (the one the
 hotfix took), with `--latest=false` for every application but the web, the notes from its
-folder and the packages it uses (`packages/ui/` for Publikace), and each `@name` in backticks
-so the Release mentions nobody:
+folder and the packages it uses (`packages/ui/` for Publikace; the web uses none, so drop it
+there), and each `@name` in backticks so the Release mentions nobody:
 
 ```bash
 git log --no-merges --format='- %s (%h)' <previous-tag>..<merge-sha> -- apps/<app>/ packages/ui/ |

@@ -38,7 +38,7 @@ is checked by the pages that draw it.
 
 ## Rules
 
-Publikace's component rules bind this package too; read the one that applies before acting:
+Publikace's rules bind this package too; read the one that applies before acting:
 
 - **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
 - **Component Files** — `apps/publikace/.agents/rules/component-files/RULE.md`.
@@ -46,6 +46,7 @@ Publikace's component rules bind this package too; read the one that applies bef
 - **Layout Mechanism** — `apps/publikace/.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — `apps/publikace/.agents/rules/no-layout-shift/RULE.md`.
 - **CSS Before JS** — `apps/publikace/.agents/rules/css-before-js/RULE.md`.
+- **Test Mocks** — `apps/publikace/.agents/rules/test-mocks/RULE.md`.
 
 **One `remix`.** `remix` is a peer dependency at the apps' version, so the islands hydrate on the
 app's component runtime and `CsrfField` reads the app's request context. It is a dependency at
