@@ -8,6 +8,8 @@ application has its own guide, read when the work is inside it:
   administration, React Router v8, Prisma and SQLite.
 - **Publikace** — [apps/publikace/AGENTS.md](apps/publikace/AGENTS.md): the newsroom's
   publication app, Remix 3 on `node:sqlite`.
+- **Účty** — [apps/ucty/AGENTS.md](apps/ucty/AGENTS.md): where people ask for an account on the
+  domain, Remix 3 on `packages/ui`; designed, being built (#1174).
 
 ## Repository Layout
 
