@@ -26,8 +26,10 @@ JS sets a `data-*` attribute, an `aria-*` state or a form control's own state; t
 an animation in JS. Most state needs no island at all: a radio's `:checked` read through `:has()`
 switches a form's fields with the page served as HTML.
 
-Check a feature with the `modern-web-guidance` skill first, and against the floor in
-`.browserslistrc`. Use one that is newly available with the fallback that skill gives, rather than
+Check a feature with the `modern-web-guidance` skill first, and hold the versions it names under
+_Supported by_ against the floor in `.browserslistrc` (`npx browserslist` in `apps/publikace`
+prints it). When every browser of the floor has it, use it with no `@supports`, whatever its
+Baseline label says. When some lack it, use it with the fallback that skill gives, rather than
 rebuilding it in JS.
 
 ```tsx

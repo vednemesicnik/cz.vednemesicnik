@@ -35,9 +35,8 @@ export type ActionMenuProps = {
  *
  * Drawn by the design system's own `.vdm-actionmenu` and `.vdm-menu`, but placed `fixed` from
  * where its trigger is, so a card that rounds its corners with `overflow: hidden` or a table that
- * scrolls sideways cannot cut it off. Not a popover in the top layer: the floor of
- * `.browserslistrc` has neither popovers (Firefox 125) nor anchor positioning to tie one to its
- * row. It opens below `⋯`, above it where the window has no room below, and closes when the page
+ * scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
+ * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`, above it where the window has no room below, and closes when the page
  * scrolls or resizes, which would leave it behind its row.
  */
 

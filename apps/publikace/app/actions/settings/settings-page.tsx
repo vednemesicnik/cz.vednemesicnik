@@ -243,8 +243,8 @@ const groupIconStyle = css({
 
 /*
  * The "⋯" menu opens with no script: a `<details>` keeps the design system's trigger and panel
- * and holds the panel under the trigger, where a popover would need anchor positioning the
- * browser floor (Safari 17.5) does not have.
+ * and holds the panel under the trigger, where a popover would need anchor positioning, which
+ * not every browser of the floor in `.browserslistrc` has.
  */
 const menuStyle = css({
   '& > summary': { listStyle: 'none' },
