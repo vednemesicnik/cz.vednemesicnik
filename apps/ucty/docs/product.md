@@ -127,8 +127,8 @@ the name and the administrator confirms or changes it when marking the request d
 4. the proposal is a hint, not a promise: the screen and the e-mails say the address only once it
    exists.
 
-The form says how the address is made, so that the applicant writes the name the way they want it
-in the address. The app does not check that an address is free (decision 4): the Admin console
+The form shows no address, not even as an example: it only asks for the name as the applicant
+wants it in the address, and the applicant learns the address from the _Účet je založený_ e-mail. The app does not check that an address is free (decision 4): the Admin console
 refuses a taken one.
 
 ## Rules every screen follows
