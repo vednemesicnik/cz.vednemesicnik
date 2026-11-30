@@ -311,7 +311,7 @@ Rules and bind Publikace as well, and the web's rules never apply here.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
   commit messages and issues.** `/issues/new`, `?state=all`, never `/vydani/nove`.
 - **The app's Czech on a screen is written through `` tied`…` ``** from
-  `app/domain/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next word and
+  `@vednemesicnik/ui/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next word and
   puts a `${value}` a person typed in as typed. A string that leaves the app (a Drive name, an
   e-mail subject, a sheet cell, an API answer) stays plain; the e-mails tie their own sentences
   with `keepOneLetterWords`. `app/actions/typography.test.ts` sweeps the main pages for a word
@@ -333,12 +333,18 @@ Rules and bind Publikace as well, and the web's rules never apply here.
 
 ## Things that will bite you
 
-**`app/ui/public/ds/` is a copy of the design system, not its source.** The tokens,
+**`packages/ui/ds/` is a copy of the design system, not its source.** The tokens,
 `components.css` and the fonts come byte for byte from the design system's artifact
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
-A change goes into the design system first and is copied here after, whole; oxfmt leaves the
-folder alone so that a refresh stays a plain copy. A component here writes the design system's
-`vdm-*` markup and lets `components.css` style it.
+A change goes into the design system first and is copied there after, whole, for every Remix
+app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy. A
+component writes the design system's `vdm-*` markup and lets `components.css` style it.
+
+**A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
+system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
+goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), an island under
+its `public/`; the asset server serves only that and `ds/` of the package. A change there is
+checked by the package's gates and by Publikace's typecheck and suite alike.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.

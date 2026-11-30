@@ -10,7 +10,7 @@ description: |
   - Making a screen respond to width
 
   DO NOT trigger for:
-  - Which token a length comes from, which the design system's copy in `app/ui/public/ds/` owns
+  - Which token a length comes from, which the design system's copy in `packages/ui/ds/` owns
   - Markup the design system's `vdm-*` classes already lay out, which `components.css` styles
 ---
 
