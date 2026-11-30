@@ -72,7 +72,7 @@ export async function createAssets(environment: Environment): Promise<Assets> {
      * served only when its extension is listed.
      */
     files: { extensions: ['.woff2', '.jpg'] },
-    /* The browser floor in `.browserslistrc`, which the islands and the stylesheet are compiled for. */
+    /* The floor in `.browserslistrc`, which the islands and stylesheet are compiled for. */
     target: floorTarget(ROOT_DIR),
     sourceMaps: isDevelopment ? 'external' : undefined,
     minify: !isDevelopment,

@@ -35,7 +35,8 @@ floor opens a manual popover. So the wait line goes into the top layer with no g
 
 - A restart or a lockfile update can change what the assets are compiled for, with no deploy
   of new code. So far that means vendor prefixes, added or dropped. browserslist warns at start
-  once its caniuse-lite data is six months old, and a browserslist update brings new data.
+  once its caniuse-lite data is six months old, and updating caniuse-lite and
+  baseline-browser-mapping in the lockfile brings new data.
 - Anchor positioning and invoker commands are not in the floor. `action-menu`, the settings
   "⋯" (`<details>`) and `menu-button` keep their workarounds until they are.
 - Revisit when Baseline's 30 months hold back a feature the newsroom needs, or when the
