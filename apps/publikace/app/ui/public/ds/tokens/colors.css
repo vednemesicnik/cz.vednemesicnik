@@ -17,14 +17,22 @@
    ============================================================ */
 
 :root {
-  color-scheme: light;
+  /* The page follows the system: every role in semantic.css is
+     light-dark(<light>, <dark>) and resolves under this. Put
+     <meta name="color-scheme" content="light dark"> in the head too, so
+     the browser paints the canvas dark before the CSS arrives. A consumer
+     that must stay light (a drawing's own chrome) sets color-scheme: light
+     on its root; a frame drawn dark sets color-scheme: dark on itself.
+     Rozhodnuto 30. 11. 2026 (n5hzy5fr). */
+  color-scheme: light dark;
 
   /* ========================================
      Signature gradient — the one brand gradient
      Violet → emerald (135°). Used clipped behind headlines and on
      dividers, featured banners, and content-thumbnail veils.
+     Dark: each stop one step lighter (violet-400/500, emerald-400/300).
      ======================================== */
-  --gradient-signature: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 25%, #10b981 75%, #34d399 100%); /* @kind color */
+  --gradient-signature: linear-gradient(135deg, light-dark(#8b5cf6, #a78bfa) 0%, light-dark(#7c3aed, #8b5cf6) 25%, light-dark(#10b981, #34d399) 75%, light-dark(#34d399, #6ee7b7) 100%); /* @kind color */
 
   /* ========================================
      Neutral — Charcoal (cool-tinted)

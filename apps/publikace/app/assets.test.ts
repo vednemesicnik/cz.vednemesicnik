@@ -25,6 +25,18 @@ describe('asset server', () => {
     assert.match(response?.headers.get('Content-Type') ?? '', /text\/css/)
   })
 
+  it('keeps the light-dark() roles and the light dark scheme for the browser floor', async () => {
+    let semanticHref = await assets.server.getHref('app/ui/public/ds/tokens/semantic.css')
+    let colorsHref = await assets.server.getHref('app/ui/public/ds/tokens/colors.css')
+    let semantic = await (await fetchAsset(semanticHref))?.text()
+    let colors = await (await fetchAsset(colorsHref))?.text()
+
+    /* Lowered into `--lightningcss-light`/`-dark` toggles, a role would resolve once on `:root`. */
+    assert.match(semantic ?? '', /--bg-primary:\s*light-dark\(/)
+    assert.doesNotMatch(semantic ?? '', /--lightningcss-/)
+    assert.match(colors ?? '', /color-scheme:\s*light dark/)
+  })
+
   it('serves the font the stylesheet points at', async () => {
     let response = await fetchAsset(
       '/assets/app/ui/public/ds/tokens/font-files/InterVariable.woff2',

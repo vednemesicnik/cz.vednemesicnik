@@ -88,6 +88,7 @@ describe('home, the shell', () => {
       assert.match(html, /<title>Vydání · Publikace<\/title>/)
       assert.match(html, /<h1 class="vdm-page-title">Vydání<\/h1>/)
       assert.ok(html.includes(`<link rel="stylesheet" href="${app.assets.stylesheetHref}" />`))
+      assert.ok(html.includes('<meta name="color-scheme" content="light dark" />'))
     } finally {
       await app.close()
     }
