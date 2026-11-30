@@ -2,7 +2,7 @@ name: Release
 
 # Every PR merged into `main` tags each application that changed: the merge commit gets
 # `<app>-<version>` (`web-2026-11-27`, `publikace-v1.1.0`) and a GitHub Release whose notes
-# are the commits that touched apps/<app>/. The deploy is deploy.yml's and ships every
+# are the commits that touched apps/<app>/ and the packages/ it uses. The deploy is deploy.yml's and ships every
 # application either way; this only records what went out.
 #
 # scripts/release-version.ts decides; release-version.yml runs the same script before the

@@ -57,7 +57,7 @@ jobs:
               - 'apps/web/app/utils/sentry/scrub-sentry-event.ts'
               - '.github/workflows/repo.yml'
 
-  # The lockfile, and Biome over every file outside apps/ (each application lints its
+  # The lockfile, and Biome over every file outside apps/ and packages/ (each lints its
   # own). Cheap, so it runs on every PR.
   repo-lint:
     runs-on: ubuntu-latest

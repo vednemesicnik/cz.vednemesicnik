@@ -4,7 +4,7 @@ description: |
   What a component asks its caller for, and what it works out itself.
 
   Trigger for:
-  - Designing the props of a new component, in `app/ui/` or beside a controller
+  - Designing the props of a new component, in `app/ui/`, `packages/ui/` or beside a controller
   - Adding a prop to an existing component
   - Deciding whether something is one component or several, or one with a `variant`
 

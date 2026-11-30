@@ -32,8 +32,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
 `pnpm --filter publikace test`) and to the UI package (`pnpm ui:test`), and each application's
-scripts run with its own folder as the working directory. In the image the repository sits under `/srv` (`/srv/server.ts`,
-`/srv/apps/web`).
+scripts run with its own folder as the working directory. In the image the repository sits
+under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
 `apps/publikace/**` is Publikace's, `packages/ui/**` is the UI package's and is checked by the
@@ -262,7 +262,8 @@ such as building UI, is a skill (log 0014).
 **A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules.
+Publikace's to the web. Each application's guide lists its rules. `packages/ui` has none of its
+own: Publikace's component rules bind it, as its `AGENTS.md` lists.
 
 ### Package Versions
 

@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Every check workflow runs before the deploy: one per application, the shared
-  # UI package's, and the repository's own. Their paths-filter steps need pull-requests:read, and a reusable
-  # workflow can only use permissions the caller grants, so each calling job declares it.
+  # Every check workflow runs before the deploy: one per application, the shared UI
+  # package's, and the repository's own. Their paths-filter steps need pull-requests:read,
+  # and a reusable workflow can only use permissions the caller grants, so each calling job
+  # declares it.
   web-checks:
     permissions:
       contents: read

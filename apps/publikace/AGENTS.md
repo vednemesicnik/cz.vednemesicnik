@@ -216,7 +216,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 
 - **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
   `pnpm app:doctor` here, or `pnpm publikace:<name>` from the root. CI runs them as
-  `publikace-*`, and the pre-push hook runs all five when the push touches Publikace.
+  `publikace-*`, and the pre-push hook runs all five when the push touches Publikace. A change
+  in `packages/ui` runs the package's own too: `pnpm ui:lint`, `ui:format:check`,
+  `ui:typecheck` and `ui:test` from the root, `ui-*` in CI.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44110/_fake`): the app on a fake
   Drive, Mailer and database, no Google, and the page that switches its states. `pnpm app:dev`
   (`http://localhost:44100`) needs the Google sign-in, which an agent cannot drive: say so and
@@ -233,7 +235,7 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   root, where a relative path is read from the folder it was typed in; it parses Publikace's canvas, not the web's.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md). Every Czech string on a
   screen is written through `` tied`…` `` (§ House style); the screens are under
-  `app/actions/` and `app/ui/`.
+  `app/actions/` and `app/ui/`, and the generic components' few words in `packages/ui/`.
 - **Commit scopes** — `publikace` or `publikace/<area>`, the areas as used so far: `issues`,
   `articles`, `artworks`, `links`, `review`, `settings`, `ui`, `data`, `jobs`, `mail`,
   `proofreading`, `copy` — `feat(publikace/issues): …`. The repository's own work keeps its
@@ -289,7 +291,8 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 ## Agent Rules
 
 Mandatory conventions for Publikace's code. Read the relevant rule file before acting. They bind
-`apps/publikace` only; the repository's shared rules (package versions, guidance examples,
+`apps/publikace` and the UI package it draws with, `packages/ui`
+([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules (package versions, guidance examples,
 self-review before a PR, decide and inform) are in the root [AGENTS.md](../../AGENTS.md) § Agent
 Rules and bind Publikace as well, and the web's rules never apply here.
 
@@ -311,8 +314,8 @@ Rules and bind Publikace as well, and the web's rules never apply here.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
   commit messages and issues.** `/issues/new`, `?state=all`, never `/vydani/nove`.
 - **The app's Czech on a screen is written through `` tied`…` ``** from
-  `@vednemesicnik/ui/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next word and
-  puts a `${value}` a person typed in as typed. A string that leaves the app (a Drive name, an
+  `@vednemesicnik/ui/public/typography.ts`, which keeps _v, s, k, z, o, u, a, i_ with the next
+  word and puts a `${value}` a person typed in as typed. A string that leaves the app (a Drive name, an
   e-mail subject, a sheet cell, an API answer) stays plain; the e-mails tie their own sentences
   with `keepOneLetterWords`. `app/actions/typography.test.ts` sweeps the main pages for a word
   left untied.

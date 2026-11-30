@@ -37,8 +37,9 @@ same directory, because the components read the app's request context (`CsrfFiel
 on its component runtime.
 
 **It is never deployed or tagged on its own.** `scripts/release-version.ts` counts a change under
-`packages/<name>/` as a change of every app whose manifest depends on it as `workspace:*`. CI
-checks it as `ui-*` (`.github/workflows/ui.yml`), and Publikace's jobs run on a change there too.
+`packages/<name>/` as a change of every app whose manifest depends on it as `workspace:*`, so
+the app's own tag (log 0089) carries it. CI checks it as `ui-*` (`.github/workflows/ui.yml`),
+and Publikace's jobs run on a change there too.
 
 ## What follows
 
