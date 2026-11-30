@@ -55,6 +55,13 @@ You are the **planning stage** of the issue pipeline:
      without the issue saying why has found a question, not an answer: name it and offer
      `/review-idea` on it.
 
+   **UI work runs `modern-web-guidance` here, unasked.** When the change touches HTML, CSS or
+   client-side JavaScript, search it yourself for each platform feature the plan leans on, as
+   its skill says (`search`, then `retrieve` the guide that fits), and check what it says
+   against the app's browser floor. A feature the floor only half supports, or a known fix a
+   guide names, changes the plan's steps; finding it during `/implement-issue` changes the
+   code after approval.
+
    When the issue names a parent epic, read the epic too — it holds constraints the
    sub-issue leaves out. Prefer reusing existing functions and components over proposing new
    code.

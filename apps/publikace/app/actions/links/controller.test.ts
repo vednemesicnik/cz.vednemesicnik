@@ -107,6 +107,16 @@ describe('the page behind the link (20a)', () => {
       assert.ok(!textOf(html).includes('Zkuste článek vytvořit později'))
     }))
 
+  it('holds an empty alert region in the form for a send that gets no answer (20c)', () =>
+    withLink(async ({ key, visitor }) => {
+      let html = await (await visitor.get(`/l/${key}/article`)).text()
+      let form = /<form[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
+
+      assert.match(form, /<div [^>]*role="alert" tabindex="-1"[^>]*><\/div>/)
+      assert.doesNotMatch(html, /data-no-answer/)
+      assert.ok(!textOf(html).includes('Zkuste článek vytvořit znovu.'))
+    }))
+
   it('warns at once while the account is disconnected', () =>
     withLink(
       async ({ key, visitor }) => {

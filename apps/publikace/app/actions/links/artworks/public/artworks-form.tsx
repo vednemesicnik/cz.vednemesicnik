@@ -30,6 +30,7 @@ import {
   formatSize,
   INTERRUPTED_TEXT,
   LINK_GONE_AFTER_UPLOAD,
+  NO_ANSWER_MESSAGE,
   MAX_ARTWORKS,
   PROVIDER_EMAIL_HINT,
   PROVIDER_EMAIL_LABEL,
@@ -55,8 +56,11 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { REQUIRED_LEGEND, summaryTitle } from '../../../../domain/public/article-form.ts'
+import { Callout } from '../../../../ui/public/callout/component.tsx'
+import { NoAnswerCallout } from '../../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
+import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
+import { watchSendsWithoutAnswer } from '../../../../ui/public/page-change-failures.ts'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
 export type ArtworkCard = { author: string; id: string; name: string; size: number; source: string }
@@ -209,31 +213,6 @@ function Required() {
   )
 }
 
-function WarningCallout(handle: Handle<{ text: string }>) {
-  return () => (
-    <div class="vdm-callout vdm-callout--warning vdm-callout--icon">
-      <svg
-        aria-hidden="true"
-        class="vdm-callout__icon"
-        fill="none"
-        focusable="false"
-        height="16"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-      >
-        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-        <path d="M12 9v4" />
-        <path d="M12 17h.01" />
-      </svg>
-      <div class="vdm-callout__body">{handle.props.text}</div>
-    </div>
-  )
-}
-
 function isUploading(card: Card): boolean {
   return card.state === 'queued' || card.state === 'uploading'
 }
@@ -275,6 +254,12 @@ export const ArtworksForm = clientEntry(
     let nextKey = 0
     let isReady = false
     let isPending = false
+    /* The spinner goes into the button that was pressed: the one at the bottom or the one in the
+       message above the form (`21d`). */
+    let isSentFromNoAnswer = false
+    /* How many sends got no answer, while the message about the last one stands (`21d`). */
+    let noAnswer: number | null = null
+    let noAnswerCount = 0
     let isClosedHere = false
     let isFolderGone = handle.props.isFolderGone
     let shownFolderGone = handle.props.isFolderGone
@@ -320,6 +305,14 @@ export const ArtworksForm = clientEntry(
       },
       form: () => form,
     })
+
+    if (typeof window !== 'undefined') {
+      watchSendsWithoutAnswer(handle.signal, (isWithoutAnswer) => {
+        if (!isWithoutAnswer && noAnswer === null) return
+        noAnswer = isWithoutAnswer ? ++noAnswerCount : null
+        handle.update()
+      })
+    }
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())
@@ -530,12 +523,16 @@ export const ArtworksForm = clientEntry(
       if (!check.ok) {
         event.preventDefault()
         errors = check.errors
+        /* The summary speaks of this attempt; the message about the unanswered one goes. */
+        noAnswer = null
         handle.update()
         handle.queueTask(() => summary?.focus())
         return
       }
       errors = []
       isPending = true
+      isSentFromNoAnswer =
+        (event as SubmitEvent).submitter?.closest(`[${NO_ANSWER_ATTRIBUTE}]`) != null
       handle.update()
     }
 
@@ -823,38 +820,60 @@ export const ArtworksForm = clientEntry(
           />
           <input name="formKey" type="hidden" value={formKey} />
           {/* Gone without a word to a screen reader: only a limit stops applying (`21a`). */}
-          {isFolderGone ? <WarningCallout text={ARTWORKS_FOLDER_GONE_WARNING} /> : null}
+          {isFolderGone ? <Callout tone="warning">{ARTWORKS_FOLDER_GONE_WARNING}</Callout> : null}
           {isReady ? null : (
             <>
               <noscript>
-                <WarningCallout text={SCRIPT_MISSING_WARNING} />
+                <Callout tone="warning">{SCRIPT_MISSING_WARNING}</Callout>
               </noscript>
               <div mix={lateWarningStyle}>
-                <WarningCallout text={SCRIPT_MISSING_WARNING} />
+                <Callout tone="warning">{SCRIPT_MISSING_WARNING}</Callout>
               </div>
             </>
           )}
           {linkGone ? (
             <div id={LINK_GONE_ID} role="alert" tabIndex={-1}>
-              <div class="vdm-callout vdm-callout--error vdm-callout--icon">
-                <div class="vdm-callout__body">
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {LINK_GONE_AFTER_UPLOAD.title}
-                  </p>
-                  <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
-                </div>
-              </div>
+              <Callout tone="error">
+                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+                  {LINK_GONE_AFTER_UPLOAD.title}
+                </p>
+                <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
+              </Callout>
             </div>
           ) : null}
+          <NoAnswerCallout attempt={noAnswer}>
+            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+              {NO_ANSWER_MESSAGE.title}
+            </p>
+            <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
+            {closed ? null : (
+              <div class="vdm-callout__actions">
+                <button
+                  class="vdm-btn vdm-btn--outline"
+                  disabled={isPending || !canSend}
+                  type="submit"
+                  {...OWN_WAIT_MARK}
+                >
+                  {isPending && isSentFromNoAnswer ? (
+                    <>
+                      <span aria-hidden="true" class="vdm-spinner"></span>
+                      {SUBMITTING_ARTWORKS_LABEL}
+                    </>
+                  ) : (
+                    SUBMIT_ARTWORKS_LABEL
+                  )}
+                </button>
+              </div>
+            )}
+          </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
-              class="vdm-callout vdm-callout--error vdm-callout--icon"
               mix={ref((node) => {
                 summary = node as HTMLElement
               })}
               tabIndex={-1}
             >
-              <div class="vdm-callout__body">
+              <Callout tone="error">
                 <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                   {summaryTitle(errors.length)}
                 </p>
@@ -865,7 +884,7 @@ export const ArtworksForm = clientEntry(
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Callout>
             </div>
           )}
           <p class="vdm-form__legend" style={{ margin: 0 }}>
@@ -990,7 +1009,7 @@ export const ArtworksForm = clientEntry(
                 type="submit"
                 {...OWN_WAIT_MARK}
               >
-                {isPending ? (
+                {isPending && !isSentFromNoAnswer ? (
                   <>
                     <span aria-hidden="true" class="vdm-spinner"></span>
                     {SUBMITTING_ARTWORKS_LABEL}

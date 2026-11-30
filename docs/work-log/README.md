@@ -129,3 +129,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0096](0096-only-a-major-version-is-planned-as-a-milestone.md) | Only a major version is planned as a milestone | 2026-11-27 |  |
 | [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 |  |
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
+| [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
+| [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 |  |

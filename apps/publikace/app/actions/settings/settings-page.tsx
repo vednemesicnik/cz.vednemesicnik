@@ -108,13 +108,13 @@ export type SettingsPageProps = {
   today: Temporal.Instant
 }
 
-/* The page column and the parts of Nastavení, as `14-Nastaveni.dc.html` sets them. */
+/* The page column and the parts of Nastavení, as `14-Nastaveni.dc.html` sets them: a form, so
+   the design system's form measure at the page's left edge (`33b`). */
 const columnStyle = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '28px',
-  margin: '0 auto',
-  maxWidth: '640px',
+  maxInlineSize: 'var(--editor-main-width)',
   width: '100%',
 })
 
@@ -243,8 +243,8 @@ const groupIconStyle = css({
 
 /*
  * The "⋯" menu opens with no script: a `<details>` keeps the design system's trigger and panel
- * and holds the panel under the trigger, where a popover would need anchor positioning the
- * browser floor (Safari 17.5) does not have.
+ * and holds the panel under the trigger, where a popover would need anchor positioning, which
+ * not every browser of the floor in `.browserslistrc` has.
  */
 const menuStyle = css({
   '& > summary': { listStyle: 'none' },

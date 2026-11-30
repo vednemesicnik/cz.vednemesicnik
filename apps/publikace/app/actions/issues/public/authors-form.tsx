@@ -8,6 +8,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { Callout } from '../../../ui/public/callout/component.tsx'
 import { type CalloutPart, CalloutParts } from '../../../ui/public/callout-parts/component.tsx'
 import {
   AUTHOR_EMAIL_FIELD,
@@ -54,28 +55,6 @@ const noteStyle = css({
   lineHeight: 1.5,
   margin: 0,
 })
-
-function ErrorIcon() {
-  return () => (
-    <svg
-      aria-hidden="true"
-      class="vdm-callout__icon"
-      fill="none"
-      focusable="false"
-      height="16"
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      viewBox="0 0 24 24"
-      width="16"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 8v4" />
-      <path d="M12 16h.01" />
-    </svg>
-  )
-}
 
 /**
  * The form of _Upravit autory_ (`12y`): the cards of `20a` in the dialog, the sentence over the
@@ -216,29 +195,24 @@ export const AuthorsForm = clientEntry(
           <DialogBody>
             <p class="vdm-dialog__text">{props.lead}</p>
             {props.callout === null ? null : (
-              <div class="vdm-callout vdm-callout--error vdm-callout--icon">
-                <ErrorIcon />
-                <div class="vdm-callout__body">
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    <CalloutParts parts={props.callout.title} />
-                  </p>
-                  <p style={{ margin: 0 }}>
-                    <CalloutParts parts={props.callout.text} />
-                  </p>
-                </div>
-              </div>
+              <Callout tone="error">
+                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+                  <CalloutParts parts={props.callout.title} />
+                </p>
+                <p style={{ margin: 0 }}>
+                  <CalloutParts parts={props.callout.text} />
+                </p>
+              </Callout>
             )}
             {errors.length === 0 ? null : (
               <div
-                class="vdm-callout vdm-callout--error vdm-callout--icon"
                 id={AUTHORS_SUMMARY_ID}
                 mix={ref((node) => {
                   summary = node as HTMLElement
                 })}
                 tabIndex={-1}
               >
-                <ErrorIcon />
-                <div class="vdm-callout__body">
+                <Callout tone="error">
                   <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                     {summaryTitle(errors.length)}
                   </p>
@@ -251,7 +225,7 @@ export const AuthorsForm = clientEntry(
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Callout>
               </div>
             )}
             <p class="vdm-form__legend" style={{ margin: 0 }}>

@@ -65,7 +65,14 @@ export type UnsentAnswer = {
 }
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
 
-const leadStyle = css({ color: 'var(--text-secondary)', fontSize: '15px', margin: 0 })
+/* The page's sentence is text, so it takes the design system's text measure; the queue under it
+   fills the page (`13a`, `33b`). */
+const leadStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: '15px',
+  margin: 0,
+  maxInlineSize: 'var(--detail-main-width)',
+})
 
 /*
  * One line a job (`13i`). A part stays whole and the line breaks between parts, at „·“, unless a
@@ -89,9 +96,6 @@ const barStyle = css({
   flexWrap: 'wrap',
   gap: '12px 20px',
 })
-
-/* The drawing's measure: a card wider than this would make the quote a line nobody reads. */
-const queueStyle = css({ maxWidth: '860px', width: '100%' })
 
 /**
  * _Ke kontrole_ (`13a`): the replies to decide, of articles and of artworks, oldest first, and
@@ -158,16 +162,14 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             </div>
           ) : null}
           {unsent === undefined || unsent === null ? null : (
-            <div mix={queueStyle}>
-              <Callout tone="info">
-                <p class="vdm-callout__title">{unsent.title}</p>
-                {unsent.line === '' ? null : <p style={{ margin: '0 0 8px' }}>{unsent.line}</p>}
-                <div style={{ margin: '0 0 8px' }}>
-                  <CopyButton shown={unsent.text} value={unsent.text} />
-                </div>
-                <p style={{ margin: 0 }}>{unsent.note}</p>
-              </Callout>
-            </div>
+            <Callout tone="info">
+              <p class="vdm-callout__title">{unsent.title}</p>
+              {unsent.line === '' ? null : <p style={{ margin: '0 0 8px' }}>{unsent.line}</p>}
+              <div style={{ margin: '0 0 8px' }}>
+                <CopyButton shown={unsent.text} value={unsent.text} />
+              </div>
+              <p style={{ margin: 0 }}>{unsent.note}</p>
+            </Callout>
           )}
           {cards.length === 0 && kind !== 'all' && hasCards ? (
             <EmptyState>
@@ -186,15 +188,13 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
               </a>
             </EmptyState>
           ) : (
-            <div mix={queueStyle}>
-              <ol class="vdm-queue">
-                {cards.map((card) => (
-                  /* Keyed, so a card that leaves the list does not hand its open form and its
-                     typed text to the card after it. */
-                  <QueueCard card={card} key={card.id} />
-                ))}
-              </ol>
-            </div>
+            <ol class="vdm-queue">
+              {cards.map((card) => (
+                /* Keyed, so a card that leaves the list does not hand its open form and its
+                   typed text to the card after it. */
+                <QueueCard card={card} key={card.id} />
+              ))}
+            </ol>
           )}
         </Layout>
       </Document>

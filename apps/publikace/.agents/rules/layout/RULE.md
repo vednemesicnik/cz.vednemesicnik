@@ -108,9 +108,11 @@ corner instead. Putting it back takes CSS anchor positioning, behind
 is a worse place and never a wrong one. Name the anchor rather than relying on the implicit one
 when the invoker and the thing the panel hangs from are not the same element.
 
-The floor settles whether to use it, not taste: `.browserslistrc` promises Firefox 121, `popover`
-arrives there at 125, and anchor positioning has shipped in fewer engines still. Below that floor a
-menu stays out of the top layer and positions itself; above it, the `@supports` guard is
+The floor in `.browserslistrc` settles it, not taste: every browser there has a manual
+`popover`, light dismiss on iOS only from 18.3, and not every one has anchor positioning. A layer
+fixed to the window and opened by the code, like the wait line, goes into the top layer with no
+guard. A menu that has to hang under its trigger stays out of the top layer
+and positions itself, or puts anchor positioning behind the `@supports` guard, which is then
 load-bearing, not decoration.
 
 ## `css()` goes on a wrapper of a `vdm-*` element
@@ -124,8 +126,8 @@ element the class wins whatever the order. A layout the design system's class al
 A bare `1fr` or a flex row that should be one grid, met while working in a file, is fixed there.
 Do not sweep the rest as a side errand: the same posture as `../comments/RULE.md` on old comments.
 
-**`subgrid` is available and rarely needed.** It clears the floor (Safari 16 against a promise
-of 17.5). Reach for it when rows of separate components must share a header's columns, not before.
+**`subgrid` is available and rarely needed.** Every browser of the floor has it. Reach for it
+when rows of separate components must share a header's columns, not before.
 
 **Whether separate stacked rows should align their trailing items is design's call, not the
 code's.** A grid imposed over them would be this rule inventing a layout nobody drew;

@@ -16,11 +16,13 @@
   /* ========================================
      Shadows — soft, low-contrast elevation
      ======================================== */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+  /* Dark: black, stronger — a white glow reads as a border in dark.
+     light-dark() at each colour, as in semantic.css (n5hzy5fr). */
+  --shadow-xs: 0 1px 2px 0 light-dark(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.4));
+  --shadow-sm: 0 1px 3px 0 light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.5)), 0 1px 2px 0 light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.4));
+  --shadow-md: 0 4px 6px -1px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.5)), 0 2px 4px -1px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.4));
+  --shadow-lg: 0 10px 15px -3px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.55)), 0 4px 6px -2px light-dark(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.4));
+  --shadow-xl: 0 20px 25px -5px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.6)), 0 10px 10px -5px light-dark(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.4));
 
   /* ========================================
      Motion
@@ -59,6 +61,14 @@
   --detail-main-min-width-narrow: 440px; /* every grid nested in the main column must hold here */
   --detail-column-gap-narrow:    32px;
   --detail-aside-width-narrow:  260px;
+  /* Administration page beside the sidebar whose lists gain no columns at width
+     (Publikace, 33a): its content is at most as wide as a detail block
+     (620 + 40 + 300), the page (content and side padding) centred in the area
+     like a detail. Tables and queues fill it; text and forms keep
+     --detail-main-width / --editor-main-width at its left edge.
+     The web's administration does not read it.
+     Rozhodnuto 30. 11. 2026 (71tyg81s, z Publikace). */
+  --admin-page-max-width:      960px;
   /* PartnerLogo (gm5nuxml): logo height on every width, clear space of the plate. */
   --partner-logo-height:  64px;
   --partner-logo-padding: 16px;

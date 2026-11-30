@@ -24,9 +24,10 @@ import {
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
 import { Callout } from '../../../ui/public/callout/component.tsx'
+import { replacedByNoAnswerStyle } from '../../../ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
-import { ArrivalHeading } from '../public/arrival-heading.tsx'
+import { DoneHeader } from '../done-header.tsx'
 import {
   type ArtworkCard,
   ArtworksForm,
@@ -78,17 +79,6 @@ const leadStyle = css({
   fontSize: '16px',
   lineHeight: 1.5,
   margin: 0,
-})
-
-const doneMarkStyle = css({
-  alignItems: 'center',
-  background: 'var(--bg-success)',
-  borderRadius: '999px',
-  color: 'var(--text-success)',
-  display: 'inline-flex',
-  height: '44px',
-  justifyContent: 'center',
-  width: '44px',
 })
 
 const listStyle = css({
@@ -155,7 +145,7 @@ export function ArtworksFormPage(handle: Handle<ArtworksFormPageProps>) {
           <Callout tone="warning">{ARTWORKS_DISCONNECTED_WARNING}</Callout>
         )}
         {props.message === undefined ? null : (
-          <div id={MESSAGE_ID} role="alert" tabIndex={-1}>
+          <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
               <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                 {props.message.title}
@@ -190,24 +180,9 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
     let refused = refusedOnSent(provider.email)
     return (
       <LinkPage preview={preview} title={SENT_TITLE}>
-        <div mix={titleStyle}>
-          <span aria-hidden="true" mix={doneMarkStyle}>
-            <svg
-              fill="none"
-              height="22"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="22"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-          </span>
-          <ArrivalHeading text={SENT_TITLE} />
+        <DoneHeader title={SENT_TITLE}>
           <p mix={leadStyle}>{sentLead(artworks.length, holder)}</p>
-        </div>
+        </DoneHeader>
         {isRefused ? (
           <Callout tone="warning">
             <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
