@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
 import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
@@ -7,6 +6,7 @@ import { Toast, type ToastTone } from '../public/toast/component.tsx'
 import { ToastClose } from '../public/toast-close/component.tsx'
 import { ToastDetail } from '../public/toast-detail/component.tsx'
 import { ToastText } from '../public/toast-text/component.tsx'
+import { TOAST_STACK_ATTRIBUTE } from '../public/toast-stack.ts'
 import { ToastActionForm } from '../toast-action-form/component.tsx'
 
 /**
@@ -41,7 +41,11 @@ export type ToastsProps = {
   messages: readonly ToastMessage[]
 }
 
-/*
+/**
+ * The toasts the previous request left for this page, each composed from `Toast`, and in the alert
+ * region the toast of a page change that fails in the browser (`PageChangeFailure`, `32c`), told
+ * which page this is: the address bar cannot say once a page change failed.
+ *
  * Where the stack stands is the page's to decide (`Layout`), because the room the page leaves
  * for it is counted from the page's own padding.
  *
@@ -51,22 +55,10 @@ export type ToastsProps = {
  * read twice. A confirmation leaves by itself after five seconds, in CSS; an error stays, because
  * it asks for a step and could otherwise leave before it is read.
  *
- * No gap between the regions: a page has one toast at most, because the session carries one
- * message, so one of them is always empty, and a gap beside it would push the toast off its place
- * and give an empty stack a height.
- */
-const stackStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  pointerEvents: 'none',
-})
-
-const regionStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/**
- * The toasts the previous request left for this page, each composed from `Toast`, and in the alert
- * region the toast of a page change that fails in the browser (`PageChangeFailure`, `32c`), told
- * which page this is: the address bar cannot say once a page change failed.
+ * A page has two toasts at most: the one the server left, and above it the toast of a page change
+ * that failed afterwards, first in `alert` (`32e`). Each region is a `vdm-toast-stack` of its
+ * own, so two toasts stand 8 px apart whichever regions they are in, and an empty region takes
+ * its gap back.
  */
 export function Toasts(handle: Handle<ToastsProps>) {
   return () => {
@@ -77,8 +69,8 @@ export function Toasts(handle: Handle<ToastsProps>) {
     let confirmations = messages.filter((toast) => toast.tone === 'neutral')
 
     return (
-      <div mix={stackStyle}>
-        <div mix={regionStyle} role="alert">
+      <div class="vdm-toast-stack" {...{ [TOAST_STACK_ATTRIBUTE]: '' }}>
+        <div class="vdm-toast-stack" role="alert">
           {isUnderDialog === true ? null : <PageChangeFailure pageHref={pageHref} />}
           {errors.map((toast) => (
             <Toast isClosed={toast.isClosed} tone="error">
@@ -90,7 +82,7 @@ export function Toasts(handle: Handle<ToastsProps>) {
             </Toast>
           ))}
         </div>
-        <div mix={regionStyle} role="status">
+        <div class="vdm-toast-stack" role="status">
           {confirmations.map((toast) => (
             <Toast isClosed={toast.isClosed} isLeaving={toast.action === undefined} tone="neutral">
               <ToastText>
