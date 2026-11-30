@@ -482,6 +482,22 @@
    21. 11. 2026 (tlb36tk0). */
 .vdm-toast__text { min-width: 0; text-wrap: pretty; }
 .vdm-toast__detail { display: block; font-variant-numeric: tabular-nums; }
+/* Two toasts at once: a column with 8 px between toasts, each with its own
+   corners and shadow, both as wide as the wider one (on a phone both are the
+   window less 2 x 16 px). The column's children are toasts or wrappers that
+   hold them (a live region); a wrapper that may hold two is a stack itself.
+   A child with no toast in sight (an empty live region, one whose toast is
+   `hidden`) takes the gap back, so it adds no room. A later toast stands
+   above the one in sight, which never moves; a toast that left or was
+   closed keeps its room while one stands above it and gives it up, `hidden`,
+   to a toast that comes after it. The column lets taps through; a toast with
+   an action or a close button takes them back, and the 8 px between two lets
+   them through as the edge of one toast does. Tap areas of two one-line
+   toasts stay 7.6 px apart. Rozhodnuto 30. 11. 2026 (63d280th). */
+.vdm-toast-stack { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.vdm-toast-stack > :not(.vdm-toast):not(:has(.vdm-toast:not([hidden]))) { margin-block-start: -8px; }
+/* The unlayered display: inline-flex above beats the user agent's [hidden] { display: none }, so hidden is restated here. */
+.vdm-toast[hidden] { display: none; }
 
 /* ---------- Preview bar ---------- */
 .vdm-previewbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; background: var(--bg-tertiary); border-bottom: 1px solid var(--border-hover); font-family: var(--font-family); font-size: 13px; line-height: 1.45; color: var(--text-primary); }
