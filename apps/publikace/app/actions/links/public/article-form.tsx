@@ -13,11 +13,14 @@ import {
   CREATING_ARTICLE_LABEL,
   type FieldError,
   fieldLabel,
+  NO_ANSWER_MESSAGE,
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { NoAnswerCallout } from '../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
+import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
+import { watchSendsWithoutAnswer } from '../../../ui/public/page-change-failures.ts'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,
@@ -83,6 +86,12 @@ export const ArticleForm = clientEntry(
     let shownErrors = handle.props.errors
     let shownMessage = handle.props.messageKey
     let isPending = false
+    /* The spinner goes into the button that was pressed: the one at the bottom or the one in the
+       message above the form (`20c`). */
+    let isSentFromNoAnswer = false
+    /* How many sends got no answer, while the message about the last one stands (`20c`). */
+    let noAnswer: number | null = null
+    let noAnswerCount = 0
     let form: HTMLFormElement | null = null
     let summary: HTMLElement | null = null
 
@@ -94,6 +103,14 @@ export const ArticleForm = clientEntry(
       },
       form: () => form,
     })
+
+    if (typeof window !== 'undefined') {
+      watchSendsWithoutAnswer(handle.signal, (isWithoutAnswer) => {
+        if (!isWithoutAnswer && noAnswer === null) return
+        noAnswer = isWithoutAnswer ? ++noAnswerCount : null
+        handle.update()
+      })
+    }
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())
@@ -134,12 +151,16 @@ export const ArticleForm = clientEntry(
            card its number names, as it does in the server's answer. */
         cards = check.authors.map((author) => ({ ...author, id: nextId++ }))
         errors = check.errors
+        /* The summary speaks of this attempt; the message about the unanswered one goes. */
+        noAnswer = null
         handle.update()
         handle.queueTask(() => summary?.focus())
         return
       }
       errors = []
       isPending = true
+      isSentFromNoAnswer =
+        (event as SubmitEvent).submitter?.closest(`[${NO_ANSWER_ATTRIBUTE}]`) != null
       handle.update()
     }
 
@@ -181,6 +202,31 @@ export const ArticleForm = clientEntry(
             value="create"
           />
           <input name="formKey" type="hidden" value={formKey} />
+          <NoAnswerCallout attempt={noAnswer}>
+            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+              {NO_ANSWER_MESSAGE.title}
+            </p>
+            <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
+            <div class="vdm-callout__actions">
+              <button
+                class="vdm-btn vdm-btn--outline"
+                disabled={isPending}
+                name="intent"
+                type="submit"
+                value="create"
+                {...OWN_WAIT_MARK}
+              >
+                {isPending && isSentFromNoAnswer ? (
+                  <>
+                    <span aria-hidden="true" class="vdm-spinner"></span>
+                    {CREATING_ARTICLE_LABEL}
+                  </>
+                ) : (
+                  CREATE_ARTICLE_LABEL
+                )}
+              </button>
+            </div>
+          </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
               class="vdm-callout vdm-callout--error vdm-callout--icon"
@@ -284,7 +330,7 @@ export const ArticleForm = clientEntry(
               value="create"
               {...OWN_WAIT_MARK}
             >
-              {isPending ? (
+              {isPending && !isSentFromNoAnswer ? (
                 <>
                   <span aria-hidden="true" class="vdm-spinner"></span>
                   {CREATING_ARTICLE_LABEL}

@@ -46,6 +46,12 @@ export const PAGE_CHANGE_CALLOUT_ATTRIBUTE = 'data-page-change-callout'
  */
 export const PAGE_CHANGE_STATUS_ATTRIBUTE = 'data-page-change-status'
 
+/**
+ * Marks the region of a link page's message while it says that the page's send got no answer
+ * (`20c`, `21d`): the server's message from an earlier attempt steps aside for it.
+ */
+export const NO_ANSWER_ATTRIBUTE = 'data-no-answer'
+
 /** `32a`, through the copywriter (`rwu57hio`). */
 export const WAITING_ANNOUNCEMENT = tied`Načítá se stránka.`
 

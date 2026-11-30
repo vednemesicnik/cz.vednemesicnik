@@ -11,6 +11,24 @@ function returnHrefOf(event: NavigationEvent): string | null {
 }
 
 /**
+ * `20c`, `21d`: tells `report` `true` when a write of a link page got no answer and `false` once a
+ * page stands. A link page's only page change is its form's send, so a failed `GET` says nothing.
+ */
+export function watchSendsWithoutAnswer(
+  signal: AbortSignal,
+  report: (isWithoutAnswer: boolean) => void,
+): void {
+  watchPageChangeFailures({
+    fromUrl: () => null,
+    report(failure) {
+      if (failure === null) report(false)
+      else if (failure.kind === 'write') report(true)
+    },
+    signal,
+  })
+}
+
+/**
  * Follows the page changes the browser runtime reports and tells `report` what the latest one that
  * failed means (`32c`), and `null` once a page stands. A change that was stopped or replaced
  * reports nothing. The runtime reports each change once per `finished`, a submitter outside its

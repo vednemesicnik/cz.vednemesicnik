@@ -167,6 +167,12 @@ export const CONSENT_SENTENCE = tied`Odesláním formuláře souhlasíte se zas�
 export const CREATE_ARTICLE_LABEL = 'Vytvořit článek'
 export const CREATING_ARTICLE_LABEL = 'Článek se vytváří…'
 
+/** `20c`: _Vytvořit článek_ got no answer, so the page cannot tell whether the article exists. */
+export const NO_ANSWER_MESSAGE = {
+  text: tied`Nevíme, jestli článek vznikl. Stránku neobnovujte. Když to zkusíte znovu tlačítkem níže, druhý článek nevznikne.`,
+  title: tied`Zkuste článek vytvořit znovu.`,
+}
+
 export function authorCardTitle(number: number): string {
   return `Autor ${number}`
 }

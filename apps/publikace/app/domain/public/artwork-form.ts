@@ -250,6 +250,12 @@ export const CHOOSE_LABEL = 'Vybrat díla'
 export const DROP_LEAD = 'Přetáhněte díla sem, nebo'
 export const SUBMIT_ARTWORKS_LABEL = 'Odeslat díla'
 export const SUBMITTING_ARTWORKS_LABEL = 'Díla se odesílají…'
+
+/** `21d`: _Odeslat díla_ got no answer, so the page cannot tell whether the batch exists. */
+export const NO_ANSWER_MESSAGE = {
+  text: tied`Nevíme, jestli jsme díla přijali. Stránku neobnovujte. Soubory tu zůstaly. Při dalším pokusu z téže stránky se díla neodešlou dvakrát.`,
+  title: tied`Zkuste díla odeslat znovu.`,
+}
 export const UPLOADED_LABEL = 'nahráno'
 
 export function artworkCardTitle(number: number): string {

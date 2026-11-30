@@ -24,6 +24,7 @@ import {
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
 import { Callout } from '../../../ui/public/callout/component.tsx'
+import { replacedByNoAnswerStyle } from '../../../ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
 import { ArrivalHeading } from '../public/arrival-heading.tsx'
@@ -155,7 +156,7 @@ export function ArtworksFormPage(handle: Handle<ArtworksFormPageProps>) {
           <Callout tone="warning">{ARTWORKS_DISCONNECTED_WARNING}</Callout>
         )}
         {props.message === undefined ? null : (
-          <div id={MESSAGE_ID} role="alert" tabIndex={-1}>
+          <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
               <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                 {props.message.title}

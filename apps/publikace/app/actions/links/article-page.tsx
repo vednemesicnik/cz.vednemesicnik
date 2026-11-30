@@ -19,6 +19,7 @@ import {
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
 import { Callout } from '../../ui/public/callout/component.tsx'
+import { replacedByNoAnswerStyle } from '../../ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
 import { ArrivalHeading } from './public/arrival-heading.tsx'
@@ -128,7 +129,7 @@ export function ArticleFormPage(handle: Handle<ArticleFormPageProps>) {
           <Callout tone="warning">{warningText(warning)}</Callout>
         )}
         {message === undefined ? null : (
-          <div id={MESSAGE_ID} role="alert" tabIndex={-1}>
+          <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
               <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                 {message.title}
