@@ -2,7 +2,7 @@
 name: implement-issue
 description: Implement the approved plan for a GitHub issue on a feature branch — autonomous edits, typecheck + tests, Conventional Commits (stops before the PR). Use when a plan for an issue is approved and the code has to be written, or when work resumes on a feature branch that already has one.
 argument-hint: [issue-number]
-allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(ls:*), Bash(node --version), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh project item-list:*), Bash(gh project field-list:*), Bash(gh project view:*), Bash(node scripts/board-status.ts:*)
+allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(ls:*), Bash(node --version), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh project item-list:*), Bash(gh project field-list:*), Bash(gh project view:*), Bash(pnpm -s -w board:status:*)
 ---
 
 ## Requested issue number
@@ -78,7 +78,7 @@ before pushing and before the PR — that is `/ship-issue`.
    _In progress_ or _In review_, set it with
    `gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f status='In progress' --jq .status.name`.
    Then move it on the app's board too, whose Status is a field of its own:
-   `node scripts/board-status.ts <number> 'In Progress'`. It moves the item forward only and
+   `pnpm -s -w board:status <number> 'In Progress'`. It moves the item forward only and
    prints where it stands ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md)
    § Priority and effort).
 

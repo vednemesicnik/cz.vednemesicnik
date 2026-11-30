@@ -76,7 +76,7 @@ same path with `-X PATCH -f status=…`, because `gh issue` does not know it yet
 
 An application's board has a Status of its own, which Projects cannot replace with the issue's
 (§ Priority and effort). `/plan-issue` and `/implement-issue` move it with the issue's, to
-_Todo_ and _In Progress_, through `node scripts/board-status.ts <n> <status>`, which never
+_Todo_ and _In Progress_, through `pnpm -s -w board:status <n> <status>`, which never
 moves an item back either.
 
 ## Filing an issue
@@ -185,11 +185,11 @@ The last one reads one page of a hundred; past a hundred open issues, read every
 organisation GitHub Project, which its **Issue weighing** names (Publikace: 7). The skill filing
 an issue adds it there (`gh project item-add <n> --owner vednemesicnik --url <issue-url>`). Its
 Status moves forward from two sides: `/plan-issue` and `/implement-issue` set _Todo_ and _In
-Progress_ with `node scripts/board-status.ts <n> <status>` (log 0098), and the project's own
+Progress_ with `pnpm -s -w board:status <n> <status>` (log 0098), and the project's own
 workflows move it as PRs link and issues close. No skill sets any other field there, and the
-script needs a `gh` token with the `project` scope. Project 7's own `Priority` field (P1, P2, P3) is retired: its values moved to the issue
-field on 27 Nov 2026 (log 0091), and nothing reads it. A new project belongs in its application's
-`AGENTS.md`, never in a skill.
+script needs a `gh` token with the `project` scope. Project 7's own `Priority` field (P1, P2,
+P3) is retired: its values moved to the issue field on 27 Nov 2026 (log 0091), and nothing reads
+it. A new project belongs in its application's `AGENTS.md`, never in a skill.
 
 ## Planning a version
 

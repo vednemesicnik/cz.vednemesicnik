@@ -19,7 +19,7 @@ board can add are Start date and Target date (read on 29 Nov 2026).
 ## Outcome
 
 `/plan-issue` and `/implement-issue` move the board's Status with the issue's, to _Todo_ and _In
-Progress_, through `node scripts/board-status.ts <n> <status>`. The script finds every board the
+Progress_, through `pnpm -s -w board:status <n> <status>`. The script finds every board the
 issue is on and moves the item forward only. It leaves an item that already stands at that
 column or further along, and a board without a column of that name. The project's workflows still
 move the Status when a pull request links and when the issue closes. No skill writes any other

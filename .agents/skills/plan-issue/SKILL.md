@@ -2,7 +2,7 @@
 name: plan-issue
 description: Fetch a GitHub issue and produce a repo-aware implementation plan (plan mode). Use when an issue is about to be worked on and needs a plan before any code is written.
 argument-hint: <issue-number>
-allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh api orgs/vednemesicnik/issue-fields), Bash(node scripts/board-status.ts:*)
+allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh api orgs/vednemesicnik/issue-fields), Bash(pnpm -s -w board:status:*)
 ---
 
 ## Requested issue number
@@ -139,7 +139,7 @@ You are the **planning stage** of the issue pipeline:
    `gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f status=Todo --jq .status.name`. A
    plan redrawn for an issue already _In progress_ or _In review_ never moves it back
    ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § The issue's type and
-   status). Then `node scripts/board-status.ts <number> Todo` for the app's board, whose Status
+   status). Then `pnpm -s -w board:status <number> Todo` for the app's board, whose Status
    is a field of its own: it gives _Todo_ to an item without a Status and leaves the rest where
    they stand.
 
