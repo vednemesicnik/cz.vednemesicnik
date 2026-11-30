@@ -1,0 +1,56 @@
+# The design project
+
+The design that decides this app lives in two artifacts on claude.ai, reached through the
+`Artifact` tool.
+
+| What              | Artifact                                          | Holds                                                                                          |
+| ----------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5 | _Účty._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace and Schůzky |
+
+Each artifact keeps its content under `project/`.
+
+**The design system is the magazine's, not this app's.** The canvas carries a copy of it under
+`project/ds/vednemsnkdesignsystem-4b4840/` and loads the components from its `_ds_bundle.js`.
+Whatever Účty needs and the system lacks is added to the system rather than kept here.
+
+## Where it starts
+
+Schůzky's canvas (https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua), page `15 Účet na doméně`,
+drew a first request before this app existed: `15a` the form, `15b` the confirmation, `15c` the
+e-mail to the administrator, all marked _podklad pro aplikaci účtů_, and `15e` the interface
+Schůzky expects from this app. Those drawings are the starting point, not the answer: the
+request here is the account's, not a meeting's, and the address is proven by a code rather than
+by an invitation.
+
+## Pages
+
+First drawn on 30 Nov 2026. Every screen has an anchor (`10a`) that is never renumbered.
+
+| Page            | File                      | Anchors | What it draws                                                            |
+| --------------- | ------------------------- | ------- | ------------------------------------------------------------------------ |
+| 00 Úvod a mapa  | `Main.dc.html`            | 00a–00d | what the app does, who and how, the map, the legend                      |
+| 03 K rozhodnutí | `03-K-rozhodnuti.dc.html` | 03a–03b | open questions, what is decided                                          |
+| 10 Žádost       | `10-Zadost.dc.html`       | 10a–10e | the form, the code, the request sent, a request already waiting, phone   |
+| 11 E-maily      | `11-E-maily.dc.html`      | 11a–11d | the code, the administrators' notice, account ready, declined            |
+| 20 Správa       | `20-Sprava.dc.html`       | 20a–20f | sign-in, the requests, a request, mark done, decline, Settings           |
+| 30 Napojení     | `30-Napojeni.dc.html`     | 30a–30b | the entry from Schůzky and the status API                                |
+| Součástky       | `Panel.dc.html`           | —       | the panel every administrator's screen imports                           |
+
+URL paths in the drawings are English, the text of the app is Czech; the Czech is working copy
+until the copywriter has been through it. The page chrome and the
+conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace and Schůzky use.
+
+## Written documentation
+
+- [product.md](product.md) — people, journey, request states, rules, limits, decisions
+- [architecture.md](architecture.md) — stack, identities, data model, flows, the status API, the
+  UI shared with Publikace
+- [security.md](security.md) — assets, trust boundaries, threats and controls, personal data
+
+## Open decisions
+
+`03 K rozhodnutí` lists what the design assumed and who has to confirm it (`03a`) and what is
+decided (`03b`), the decisions of [product.md § Decisions](product.md#decisions) included. When one is
+decided, the row moves to _Rozhodnuto ⟨datum⟩_ and the page that draws it is corrected in the
+same pass.
