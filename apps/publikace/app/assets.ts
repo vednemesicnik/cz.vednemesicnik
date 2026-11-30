@@ -5,6 +5,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { createContextKey } from 'remix/router'
 
 import { type Environment, isProduction } from './auth/environment.server.ts'
+import { floorTarget } from './browser-target.ts'
 
 /*
  * The repository, whichever directory the process was started in: a host that runs the app beside
@@ -71,6 +72,8 @@ export async function createAssets(environment: Environment): Promise<Assets> {
      * served only when its extension is listed.
      */
     files: { extensions: ['.woff2', '.jpg'] },
+    /* The floor in `.browserslistrc`, which the islands and stylesheet are compiled for. */
+    target: floorTarget(ROOT_DIR),
     sourceMaps: isDevelopment ? 'external' : undefined,
     minify: !isDevelopment,
     fingerprint: isProduction(environment),

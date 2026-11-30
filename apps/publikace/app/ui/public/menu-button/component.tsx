@@ -10,8 +10,8 @@ export type MenuButtonProps = {
  * _Menu_ in the top bar on a phone (`11e`): opens the panel over the whole screen as a modal
  * `<dialog>`, which takes the page out of reach, closes on Escape and gives focus back here.
  * The dialog closes itself from its own _Zavřít_ (`<form method="dialog">`), so only opening
- * needs this. An invoker button (`command="show-modal"`) would need no script at all, but the
- * floor of `.browserslistrc` does not have it.
+ * needs this. An invoker button (`command="show-modal"`) would need no script at all, but not
+ * every browser of the floor in `.browserslistrc` has it.
  */
 export const MenuButton = clientEntry(
   import.meta.url,

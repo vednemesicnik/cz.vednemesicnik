@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@paralleldrive/cuid2": "3.3.0",
+    "browserslist": "4.29.5",
     "remix": "3.2.0"
   },
   "devDependencies": {
