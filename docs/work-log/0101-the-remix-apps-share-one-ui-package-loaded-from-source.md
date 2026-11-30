@@ -29,10 +29,12 @@ strip types under `node_modules` does not apply. The package has its own `tsconf
 and `public/**`, denying its tests. The stylesheet, fonts and islands get the app's own
 fingerprinted `/assets/ui/…` URLs, compiled for that app's browser floor (log 0099).
 
-**One `remix` instance.** The package takes `remix` as a peer dependency at the apps' version.
-A root test holds the version; a Publikace test holds that the package and the app resolve
-`remix` to the same directory, because the components read the app's request context
-(`CsrfField`) and hydrate on its component runtime.
+**One `remix` instance.** The package takes `remix` as a peer dependency at the apps' version,
+and as a dependency at the same version, because the image's `pnpm install --prod` links no peer
+of a workspace package and the package's own imports of `remix` would find nothing. A root test
+holds the version; a Publikace test holds that the package and the app resolve `remix` to the
+same directory, because the components read the app's request context (`CsrfField`) and hydrate
+on its component runtime.
 
 **It is never deployed or tagged on its own.** `scripts/release-version.ts` counts a change under
 `packages/<name>/` as a change of every app whose manifest depends on it as `workspace:*`. CI

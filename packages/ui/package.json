@@ -14,11 +14,13 @@
     "format": "oxfmt . --write",
     "format:check": "oxfmt . --check"
   },
+  "dependencies": {
+    "remix": "3.2.0"
+  },
   "devDependencies": {
     "@types/node": "26.6.6",
     "oxfmt": "0.78.0",
     "oxlint": "1.93.0",
-    "remix": "3.2.0",
     "typescript": "7.0.2"
   },
   "peerDependencies": {

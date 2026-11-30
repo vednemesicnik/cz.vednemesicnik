@@ -252,8 +252,8 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **Source, not a build.** The package ships `.tsx`, as the apps do, and `remix/node-tsx` loads it
   through its real path (`packages/ui/…`), so Node's refusal to strip types under `node_modules`
   does not apply. Its own `tsconfig.json` gives it `jsxImportSource: "remix/component"`.
-- **One `remix`.** The package takes `remix` as a peer dependency at the apps' version; Účty
-  declares the same version, which a root test holds.
+- **One `remix`.** The package takes `remix` as a peer dependency and a dependency at the apps'
+  version; Účty declares the same version, which a root test holds.
 - **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`, CI `ui-*`), and every
   app that depends on it runs its own on a change there. A change in the package counts as a
   change of Účty for its version once Účty depends on it.

@@ -48,6 +48,8 @@ Publikace's component rules bind this package too; read the one that applies bef
 - **CSS Before JS** — `apps/publikace/.agents/rules/css-before-js/RULE.md`.
 
 **One `remix`.** `remix` is a peer dependency at the apps' version, so the islands hydrate on the
-app's component runtime and `CsrfField` reads the app's request context. A test at the root
-(`server/shared-dependency-versions.test.ts`) holds the version, and one in Publikace
-(`app/ui-package.test.ts`) holds that both resolve to the same copy.
+app's component runtime and `CsrfField` reads the app's request context. It is a dependency at
+the same version too, because the image installs with `--prod`, which links no peer of a
+workspace package: without it the package's imports of `remix` find nothing in production. A
+test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and one in
+Publikace (`app/ui-package.test.ts`) holds that both resolve to the same copy.

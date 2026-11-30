@@ -37,8 +37,8 @@ test('the host and the web declare every shared package at the same version', as
 })
 
 // The Remix apps draw their pages with the components of @vednemesicnik/ui, whose islands
-// hydrate on the apps' component runtime. Every app that declares `remix`, and the package's
-// peer and dev dependency, name one version, so the package never runs on a runtime of its own.
+// hydrate on the apps' component runtime. Every app that declares `remix`, and the package as
+// a dependency and a peer, name one version, so the package never runs on a runtime of its own.
 test('the Remix apps and the shared UI package declare one remix version', async () => {
   const apps = await readdir(new URL('../apps/', import.meta.url))
   const manifests = await Promise.all(
@@ -56,7 +56,7 @@ test('the Remix apps and the shared UI package declare one remix version', async
     new Set([
       ...appVersions,
       ui.peerDependencies?.remix,
-      ui.devDependencies?.remix,
+      ui.dependencies?.remix,
     ]),
   ).toEqual(new Set([appVersions[0]]))
 })
