@@ -22,7 +22,7 @@ import { Callout } from '../../ui/public/callout/component.tsx'
 import { replacedByNoAnswerStyle } from '../../ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
-import { ArrivalHeading } from './public/arrival-heading.tsx'
+import { DoneHeader } from './done-header.tsx'
 
 /** Why the page cannot create an article right now, said under the lead when it opens (`20a`). */
 export type PageWarning = 'disconnected' | 'folder-gone'
@@ -60,17 +60,6 @@ const leadStyle = css({
   fontSize: '16px',
   lineHeight: 1.5,
   margin: 0,
-})
-
-const doneMarkStyle = css({
-  alignItems: 'center',
-  background: 'var(--bg-success)',
-  borderRadius: '999px',
-  color: 'var(--text-success)',
-  display: 'inline-flex',
-  height: '44px',
-  justifyContent: 'center',
-  width: '44px',
 })
 
 const nextStyle = css({
@@ -167,27 +156,12 @@ export function ArticleCreatedPage(handle: Handle<ArticleCreatedPageProps>) {
 
     return (
       <LinkPage preview={preview} title={CREATED_TITLE}>
-        <div mix={titleStyle}>
-          <span aria-hidden="true" mix={doneMarkStyle}>
-            <svg
-              fill="none"
-              height="22"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="22"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-          </span>
-          <ArrivalHeading text={CREATED_TITLE} />
+        <DoneHeader title={CREATED_TITLE}>
           <p mix={leadStyle}>
             {createdLead(articleName, issueName)}
             {isEveryWelcomeSent ? ` ${ALL_WELCOMES_SENT}` : null}
           </p>
-        </div>
+        </DoneHeader>
         <a class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width" href={documentUrl}>
           {OPEN_DOCUMENT_LABEL}
         </a>
