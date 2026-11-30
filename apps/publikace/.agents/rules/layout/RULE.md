@@ -108,7 +108,7 @@ corner instead. Putting it back takes CSS anchor positioning, behind
 is a worse place and never a wrong one. Name the anchor rather than relying on the implicit one
 when the invoker and the thing the panel hangs from are not the same element.
 
-The floor settles whether to use it, not taste: `.browserslistrc` promises Firefox 120, `popover`
+The floor settles whether to use it, not taste: `.browserslistrc` promises Firefox 121, `popover`
 arrives there at 125, and anchor positioning has shipped in fewer engines still. Below that floor a
 menu stays out of the top layer and positions itself; above it, the `@supports` guard is
 load-bearing, not decoration.

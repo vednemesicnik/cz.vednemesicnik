@@ -1,7 +1,8 @@
 import { createContextKey, type Middleware } from 'remix/router'
 import { Session } from 'remix/session'
 
-import type { ToastAction, ToastMessage, ToastTone } from '../ui/toast/component.tsx'
+import type { ToastTone } from '../ui/public/toast/component.tsx'
+import type { ToastAction, ToastMessage } from '../ui/toast/component.tsx'
 
 const TOAST_SESSION_KEY = 'toast'
 

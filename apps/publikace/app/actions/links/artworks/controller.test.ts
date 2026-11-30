@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../../data/articles.server.ts'
 import { createArtworkStore } from '../../../data/artworks.server.ts'
+import { newKey } from '../../../data/key.server.ts'
 import { createLinkStore } from '../../../data/links.server.ts'
 import { now } from '../../../domain/time.ts'
 import {
@@ -19,7 +20,7 @@ const MARIE = 'marie@vednemesicnik.test'
 const TEREZA = { email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }
 const ONDREJ = { email: 'ondrej.benes@external.test', name: 'Ondřej Beneš' }
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
-const FORM = '22222222-2222-4222-8222-222222222222'
+const FORM = newKey()
 
 function textOf(html: string): string {
   return html
@@ -81,7 +82,7 @@ async function withArtworksLink(
     assert.ok(articleLink !== null)
     let visitor = app.browser()
     let body = new URLSearchParams({
-      formKey: '33333333-3333-4333-8333-333333333333',
+      formKey: newKey(),
       intent: 'create',
       name: 'Školní jídelna po roce',
     })
@@ -576,7 +577,7 @@ describe('a missing folder of the article (12j, 21a, 12o)', () => {
       let refused = await context.editor.post(dialog, {}, dialog)
       assert.equal(refused.status, 409)
       let html = await refused.text()
-      assert.ok(!html.includes('vdm-toast'))
+      assert.ok(!/class="vdm-toast[ "]/.test(html))
       assert.ok(
         textOf(html).includes('Zkuste dávku zahodit za chvíli znovu. Dávka zůstala, jak byla.'),
       )
@@ -601,7 +602,7 @@ describe('a missing folder of the article (12j, 21a, 12o)', () => {
       let refused = await context.editor.post(dialog, {}, dialog)
       assert.equal(refused.status, 409)
       let html = await refused.text()
-      assert.ok(!html.includes('vdm-toast'))
+      assert.ok(!/class="vdm-toast[ "]/.test(html))
       assert.ok(
         textOf(html).includes(
           'Nejdřív v Nastavení připojte účet publikace.app@vednemesicnik.cz. Pak zkuste dávku zahodit znovu. Dávka zůstala, jak byla.',

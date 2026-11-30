@@ -19,6 +19,8 @@ describe('storedPerson', () => {
     assert.ok(settled.authorizedUntil <= after + AUTHORIZATION_TTL_MS)
     assert.ok(unsettled.authorizedUntil >= before + UNSETTLED_RETRY_MS)
     assert.ok(unsettled.authorizedUntil <= after + UNSETTLED_RETRY_MS)
+    assert.equal(settled.authorizedUntil - (settled.decidedAt ?? 0), AUTHORIZATION_TTL_MS)
+    assert.equal(unsettled.authorizedUntil - (unsettled.decidedAt ?? 0), UNSETTLED_RETRY_MS)
     assert.deepEqual(
       { isEditor: unsettled.isEditor, isProofreader: unsettled.isProofreader },
       { isEditor: true, isProofreader: false },

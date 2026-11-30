@@ -14,15 +14,11 @@ describe('the keys the app makes', () => {
     assert.notEqual(newKey(), key)
   })
 
-  it('takes a UUID as a form key only, for a page drawn before the CUID keys (#1140)', () => {
-    assert.ok(isFormKey(UUID))
-    assert.ok(!isKey(UUID))
-  })
-
   it('refuses what neither a key nor a form key can be', () => {
     let refused: unknown[] = [
       '',
       'seeded-batch-1',
+      UUID,
       UUID.toUpperCase(),
       newKey().slice(1),
       `${newKey()}a`,

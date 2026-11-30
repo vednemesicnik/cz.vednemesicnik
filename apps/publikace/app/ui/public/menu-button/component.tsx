@@ -19,9 +19,11 @@ export const MenuButton = clientEntry(
     let isOpen = false
 
     /* The next page is drawn into the same document, and an open `<dialog>` keeps its `open`
-       through that, so a menu left open would cover the page it led to. */
+       through that, so a menu left open would cover the page it led to. It closes once the page
+       stands or the change failed, not when it starts: until then the menu stays where the person
+       tapped, under the window's line (`32a`), and a failure's toast shows on the page under it. */
     handle.frame.addEventListener(
-      'reloadStart',
+      'reloadComplete',
       () => {
         let dialog = document.getElementById(handle.props.controls)
         if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()

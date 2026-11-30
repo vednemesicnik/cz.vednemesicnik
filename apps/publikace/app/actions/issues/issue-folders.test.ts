@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
+import { newKey } from '../../data/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import {
   connectDriveAccount,
@@ -59,7 +60,7 @@ async function withIssue(run: (context: Context) => Promise<void>): Promise<void
     assert.ok(newsroom !== null)
     let visitor = app.browser()
     let body = new URLSearchParams({
-      formKey: '33333333-3333-4333-8333-333333333333',
+      formKey: newKey(),
       intent: 'create',
       name: 'Školní jídelna po roce',
     })
@@ -133,7 +134,7 @@ describe('a missing folder of the issue itself (12j, cz.vednemesicnik.publikace#
     withIssue(async (context) => {
       context.app.drive.trash(context.folders.articles)
       let body = new URLSearchParams({
-        formKey: '44444444-4444-4444-8444-444444444444',
+        formKey: newKey(),
         intent: 'create',
         name: 'Druhý článek',
       })

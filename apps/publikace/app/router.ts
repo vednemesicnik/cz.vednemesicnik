@@ -28,6 +28,7 @@ import createDriveAccountController from './actions/settings/account/controller.
 import createSettingsController from './actions/settings/controller.tsx'
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import type { Assets } from './assets.ts'
+import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
 import {
   appOrigin,
   articleTemplateDocumentId,
@@ -141,6 +142,12 @@ declare module 'remix' {
 }
 
 export type AppDependencies = {
+  /**
+   * The answers about access asked in the background, one store for the process:
+   * `createPublikace` and the suite hand in the one whose `idle()` they wait for before the
+   * database closes. Defaults to one of its own.
+   */
+  accessRechecks?: AccessRechecks
   /** The asset server and the addresses every page links to. */
   assets: Assets
   /** Asks about a group. Defaults to the configured service. */
@@ -455,7 +462,12 @@ export function createAppRouter(dependencies: AppDependencies) {
         runs: jobRuns,
         setup: articleSetup,
       }),
-      skipWithoutSession(loadAuth({ origin: articleSetup.origin })),
+      skipWithoutSession(
+        loadAuth({
+          origin: articleSetup.origin,
+          rechecks: dependencies.accessRechecks ?? createAccessRechecks({ reportError }),
+        }),
+      ),
       skipWithoutSession(loadReviewCount(artworksSetup.artworks, articleSetup.articles)),
       skipWithoutSession(loadProofreadingCount(articleSetup.articles)),
       skipWithoutSession(loadFailingJobs(jobRuns, now)),

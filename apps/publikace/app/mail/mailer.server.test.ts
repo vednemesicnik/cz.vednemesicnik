@@ -2,9 +2,11 @@ import { createHmac } from 'node:crypto'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import { newKey } from '../data/key.server.ts'
 import { createMailer, isPermanentRefusal, type MailMessage } from './mailer.server.ts'
 import { welcomeEmail } from './welcome-email.server.ts'
 
+const FORM_KEY = newKey()
 const ENDPOINT = { secret: 'test-secret', url: 'https://mailer.test/exec' }
 const MESSAGE: MailMessage = {
   htmlBody: '<p>Dobrý den</p>',
@@ -80,17 +82,14 @@ describe('the welcome e-mail', () => {
       artworksUrl: 'https://publikace.vednemesicnik.test/l/p3Vd8nL1sQ6e/artworks',
       coauthors: [],
       documentUrl: 'https://docs.google.com/document/d/d-1/edit',
-      formKey: '5b0c7a52-3f1e-4d6a-9c2b-8e4f1a7d6c30',
-      issueName: 'VDM_2026_5',
+      formKey: FORM_KEY,
+      issueName: 'VDM_2003_1',
       to: 'Tereza.Vlkova@external.test',
     })
 
-    assert.equal(message.subject, 'Článek „Jídelna <b>po roce</b>“ je ve vydání VDM_2026_5')
+    assert.equal(message.subject, 'Článek „Jídelna <b>po roce</b>“ je ve vydání VDM_2003_1')
     assert.ok(message.htmlBody.includes('Jídelna &lt;b&gt;po roce&lt;/b&gt;'))
     assert.ok(!message.htmlBody.includes('podílí'))
-    assert.equal(
-      message.idempotencyKey,
-      'article-welcome:5b0c7a52-3f1e-4d6a-9c2b-8e4f1a7d6c30:tereza.vlkova@external.test',
-    )
+    assert.equal(message.idempotencyKey, `article-welcome:${FORM_KEY}:tereza.vlkova@external.test`)
   })
 })

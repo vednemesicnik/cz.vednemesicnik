@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
-// The host's tests and the release script's. The web has its own config in apps/web.
+// The host's tests and the scripts'. The web has its own config in apps/web.
 export default defineConfig({
   test: {
     include: [

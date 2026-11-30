@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
-import { newKey } from '../../data/key.server.ts'
+import { isKey, newKey } from '../../data/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { now } from '../../domain/time.ts'
 import {
@@ -229,21 +229,20 @@ describe('creating an article from the link (20b–20d)', () => {
       assert.equal(app.mail.length, 1)
     }))
 
-  it('keeps the UUID form key of a page drawn before every key was a CUID (#1140)', () =>
+  it('gives a send whose form key is a UUID a key of its own', () =>
     withLink(async ({ app, key, visitor }) => {
-      let drawnBefore = '0b7e3c1a-5d2f-4a8e-9c6b-1f2e3d4c5b6a'
-      let body = articleForm(drawnBefore, 'Školní jídelna po roce', [TEREZA])
-      await visitor.send(`/l/${key}/article`, body)
-      let again = await visitor.send(`/l/${key}/article`, body)
+      let uuid = '0b7e3c1a-5d2f-4a8e-9c6b-1f2e3d4c5b6a'
+      let response = await visitor.send(
+        `/l/${key}/article`,
+        articleForm(uuid, 'Školní jídelna po roce', [TEREZA]),
+      )
 
-      assert.equal(again.status, 200)
+      assert.equal(response.status, 200)
       let link = await createLinkStore(app.database).findByKey(key)
       let articles = await createArticleStore(app.database).listCreated(link?.issueId ?? '')
-      assert.deepEqual(
-        articles.map((article) => article.formKey),
-        [drawnBefore],
-      )
-      assert.equal(app.mail.length, 1)
+      assert.equal(articles.length, 1)
+      assert.ok(isKey(articles[0]?.formKey))
+      assert.notEqual(articles[0]?.formKey, uuid)
     }))
 
   it('refuses the fields with a summary and the sentence at each field, keeping what was typed', () =>
