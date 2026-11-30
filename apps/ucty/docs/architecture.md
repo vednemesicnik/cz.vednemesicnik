@@ -1,0 +1,306 @@
+# Architecture
+
+How Účty will be built and how it talks to Google, the mail service and the other apps. The rules
+behind it are in [product.md](product.md) and [security.md](security.md).
+
+**Status: draft of 30 Nov 2026**, nothing built. It follows Publikace
+([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
+the same thing, so what is said there about the host holds here unless this document says
+otherwise.
+
+## Context
+
+```mermaid
+flowchart LR
+  subgraph People
+    AP["Applicant"]
+    AD["Administrator"]
+  end
+  subgraph Fly["Fly.io · cz-vednemesicnik"]
+    HOST["Front server<br/>routes by Host"]
+    APP["Účty<br/>Remix 3, Node 26, SQLite"]
+    PUB["Publikace"]
+    WEB["The magazine's web"]
+  end
+  SCH["Schůzky<br/>(designed, not built)"]
+  subgraph Google["Google Workspace"]
+    OAUTH["Google sign-in"]
+    MS["SCRIPT__Mail__Send<br/>the sending mailbox"]
+    CONSOLE["Admin console"]
+  end
+  AP -- "/?from=…, code" --> HOST
+  AD -- "session cookie" --> HOST
+  HOST --> APP
+  HOST --> PUB
+  HOST --> WEB
+  APP --> OAUTH
+  APP -- "HMAC envelope" --> MS
+  SCH -- "link ?from=schuzky" --> AP
+  SCH -- "HMAC envelope,<br/>/api/v1/requests/status" --> HOST
+  AD -- "creates the user by hand" --> CONSOLE
+```
+
+The administrator's step in the Admin console is outside the app on purpose: the app holds no
+administrator's right ([product.md](product.md#purpose)).
+
+## The stack and where it runs
+
+- **Remix 3** with server rendering and an island or two (the code field, the copy button), on
+  **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The same tools
+  as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
+- **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
+  Publikace. One process on one machine is the whole deployment.
+- **`createUcty(environment)`** in `app/ucty.server.ts` is the whole app as `{ fetch, close }`;
+  it owns no process and refuses a misconfiguration before anything is opened. `server.ts` is the
+  host for working on the app alone.
+- **Production**: `ucty.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web and Publikace:
+  - its variables are `UCTY_<name>`, handed over without the prefix (`server/ucty-environment.ts`,
+    as `publikace-environment.ts`);
+  - only its start fails alone: a refused configuration leaves its host answering 503;
+  - its errors reach Sentry through the host's `reportError`, tagged `app: ucty`;
+  - its database is `/data/ucty.sqlite`, beside the others, and the host's backup copies it too;
+  - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
+    and the Apps Script fetches reach it;
+  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`).
+- **The UI is shared with Publikace** through a workspace package, see
+  [The UI](#the-ui-shared-with-publikace).
+
+## Identities
+
+| Identity                                          | Used for                                                      | Never used for                           |
+| ------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- |
+| The signed-in administrator                        | proving who they are (OAuth code flow + PKCE, userinfo)       | any Google API call                      |
+| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request            | signing in; anything after the decision  |
+| The sending mailbox (through its mail service)    | every e-mail                                                  | — the app never holds its credentials    |
+| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting           | anything else                            |
+
+**No app account in the first version.** Účty reads no Drive, no directory and no calendar, so it
+needs no `ucty.app@` and takes no Workspace seat. An app account appears only if a later version
+checks that an address is free or that an applicant is a member, and then through scripts under
+`admin@`, as Schůzky's directory checks (product decisions 2 and 4).
+
+## Data model
+
+States are derived from timestamps, never stored as enums.
+
+```mermaid
+erDiagram
+  REQUEST ||--o{ CODE : "proven by"
+  REQUEST ||--o{ REQUEST_EVENT : "history"
+  ADMINISTRATOR ||--o{ REQUEST_EVENT : "acted"
+  ADMINISTRATOR ||--o{ SESSION : "signed in"
+
+  REQUEST {
+    int id PK
+    text first_name
+    text last_name
+    text contact_email "lower case, unique among waiting requests"
+    text kind "member or editor-in-chief"
+    text message "plain text, optional"
+    text source "from=…, only listed values"
+    text proposed_address "computed when verified"
+    instant created_at
+    instant verified_at "null while Neověřená"
+    instant done_at "and created_address"
+    instant declined_at "and decline_reason"
+    int decided_by FK
+  }
+  CODE {
+    int id PK
+    int request_id FK
+    text code_hash "SHA-256, never the code"
+    instant sent_at
+    instant expires_at "15 minutes"
+    int attempts "at most 5"
+    instant used_at
+  }
+  REQUEST_EVENT {
+    int id PK
+    int request_id FK
+    text kind "corrected, done, declined, mail_failed"
+    int administrator_id FK
+    instant at
+  }
+  ADMINISTRATOR {
+    int id PK
+    text email "on AUTHORIZED_DOMAIN"
+    instant added_at
+    instant removed_at
+  }
+  SESSION {
+    text id PK
+    int administrator_id FK
+    instant expires_at "7 days"
+  }
+```
+
+Beside them stand the counters of the limits (codes per address, forms per IP, the daily mail
+cap) and Settings: where the notices go.
+
+**One waiting request per address** is a partial unique index on `contact_email` where
+`verified_at` is set and neither `done_at` nor `declined_at` is.
+
+## Flows
+
+### A request
+
+```mermaid
+sequenceDiagram
+  actor P as Applicant
+  participant A as Účty
+  participant M as Mail service
+  actor S as Administrator
+  P->>A: GET /?from=schuzky
+  A-->>P: the form (10a)
+  P->>A: POST name, contact e-mail, kind, message
+  A->>A: limits per IP and per address, the daily mail cap
+  alt a request from that address is waiting
+    A-->>P: the code step anyway (no answer reveals it yet)
+  end
+  A->>A: insert Neověřená, a code (hash, 15 min)
+  A->>M: the code alone
+  A-->>P: enter the code
+  P->>A: POST code
+  alt wrong or expired
+    A-->>P: try again, 5 attempts
+  else right, and a request is already waiting
+    A->>A: delete this one
+    A-->>P: your request from 23 Nov is waiting
+  else right
+    A->>A: verified_at, proposed address
+    A-->>P: request sent
+    A->>M: notice to the administrators
+  end
+```
+
+The page answers the same way whether a request is waiting or not until the code is entered, so
+the form tells nobody whether an address has asked before.
+
+### A decision
+
+```mermaid
+sequenceDiagram
+  actor S as Administrator
+  participant A as Účty
+  participant G as Admin console
+  participant M as Mail service
+  S->>A: the list, then the request
+  A-->>S: who, kind, message, proposed address
+  S->>G: create the user by hand (link to the console)
+  S->>A: Označit jako založené, with the created address
+  A->>A: done_at, created_address, event
+  A->>M: Účet je založený to the contact address
+  Note over S,A: or Zamítnout with a reason, declined_at, the e-mail with the reason
+```
+
+The e-mail goes after the commit. A mail failure keeps the decision, writes `mail_failed` into the
+history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
+retry is one message.
+
+## The status API
+
+What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
+
+```
+POST /api/v1/requests/status
+{ "timestamp": "…", "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
+```
+
+- **The envelope is the estate's**: HMAC-SHA256 over the timestamp and the payload, the same shape
+  `Toolkit.readSignedRequest` reads and the Mailer takes. A request older than 5 minutes is
+  refused.
+- **One secret per caller** (`STATUS_SECRET_SCHUZKY`, …), so that a leaked one is replaced
+  without touching the others and a log line names the caller.
+- **The answer says only what the caller needs**:
+
+```jsonc
+{ "ok": true, "pending": true, "since": "2026-11-23" }
+{ "ok": true, "pending": false }        // none waiting: never, unverified, done or declined
+{ "ok": false, "error": "invalid_signature" }
+```
+
+  _Done_ and _declined_ are both `pending: false`: the caller learns that it should stop showing
+  the status, not how the request ended.
+- **The API is a contract.** It is versioned, a field is never renamed in place, and a change to
+  what it takes or returns is a change in the caller too.
+
+Schůzky and Účty will run in one process, but the call stays HTTP through the host: the apps stay
+apart and either can move out.
+
+## The UI shared with Publikace
+
+Účty draws the same design system as Publikace, with the same kind of components: Remix 3
+components that write the design system's `vdm-*` markup over its stylesheet. Today all of that
+sits inside Publikace:
+
+- `apps/publikace/app/ui/public/ds/` — the copy of the design system's CSS, tokens and fonts,
+  pinned to a version, served by Publikace's asset server;
+- `apps/publikace/app/ui/` and `app/ui/public/` — the components, some generic (`Callout`,
+  `SignInCard`, `VdmLogo`, `Wordmark`, `Dialog`, `Toast`, `EmptyState`, `ListHeader`, `TableRow`,
+  `Avatar`, `CsrfField`, the `Layout` and `Panel` shell), some Publikace's own (`AuthorCards`,
+  `FinalVersionDialog`, `JobsBanner`, `DocRevisionCheck`…).
+
+A third app (Schůzky) is coming, so a second copy would be the start of three.
+
+**A workspace package `packages/ui`** (`@vednemesicnik/ui`, private), and
+`pnpm-workspace.yaml` takes `packages/*` beside `apps/*`.
+
+| What moves there                  | What stays in the app                                |
+| --------------------------------- | ---------------------------------------------------- |
+| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes |
+| the generic components, each with its tests | the page shell's content: the panel's items, the app's name |
+| the browser floor (`.browserslistrc`), if the apps keep one floor | the app's asset server and its `allowFiles` |
+
+- **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
+  app at once, which is what the design system already means: a token changed there changes all
+  of them. The web keeps its own React components; it is not part of this.
+- **Served by each app's own asset server**, through a mount of the package
+  (`ui: '../../packages/ui'`); `allowPackages` alone refuses its files as outside every mount.
+  Only its `ds/` and its `public/` islands are allowed, never the whole package. Its stylesheet,
+  fonts and islands then get each app's own fingerprinted `/assets` URLs.
+- **Source, not a build.** The package ships `.tsx`, as the apps do, and `remix/node-tsx` loads it
+  through its real path (`packages/ui/…`), so Node's refusal to strip types under `node_modules`
+  does not apply. It needs its own `tsconfig.json` with `jsxImportSource: "remix/component"`;
+  without it the JSX is compiled for React. Both were tried on 30 Nov 2026.
+- **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`) and its own CI job,
+  run whenever it or an app that uses it changes.
+- **Order of work.** Move the design system and the generic components out of Publikace first,
+  with Publikace using them and nothing else changing on its screens; Účty starts on the package.
+
+This is its own piece of work, [#1168](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1168),
+done before Účty's first screen is built. It lists what moves and what stays.
+
+## Background work
+
+All in the app's process:
+
+| Work                  | When         | Does                                                             |
+| --------------------- | ------------ | ---------------------------------------------------------------- |
+| Unverified requests   | every hour   | deletes requests not verified within 24 hours, and their codes   |
+| Retention             | every night  | deletes decided requests 6 months after the decision (product decision 7) |
+| Expired sessions      | every night  | deletes them                                                     |
+
+No Apps Script job talks to Účty.
+
+## Configuration
+
+Each is `UCTY_<name>` in production; `createUcty` refuses to start without the required ones.
+
+| Group      | Variables                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL` |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the administrators' group is in Settings |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                     |
+| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)       |
+| Storage    | `DATABASE_PATH`                                                                                         |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                   |
+
+The Google OAuth client is Účty's own Internal client, not Publikace's with one more redirect
+URI, so a leak of one app's secret does not touch the other.
+
+## Testing without Google
+
+As Publikace: a fake app on fakes of the sign-in and the mail service, bound to `127.0.0.1`, with
+`/_fake` for switching their answers; the suite uses the same fakes. A fake caller signs status
+requests in the tests.

@@ -1,0 +1,37 @@
+# Účty
+
+_Účty._ — the association's app where people ask for an account on the domain
+`@vednemesicnik.cz`, on `ucty.vednemesicnik.cz`. The accounts belong to members of the
+association and to the editors-in-chief, who get one whether or not they are members. A new
+member gets one on admission without asking; Účty is for a member who was missed and for the
+editors-in-chief. Schůzky only links to it.
+
+The interface is Czech, because the people using it are. The code is English.
+
+**Status: design.** Nothing is built yet, and the folder is not a workspace package: it holds the
+written design and points at the design canvas ([docs/design-project.md](docs/design-project.md)).
+When code arrives it becomes the package `ucty`, with its own `AGENTS.md`, a CI workflow with
+`ucty-…` jobs, the `ucty` issue label and variables prefixed `UCTY_`, as Publikace has.
+
+## How it will work
+
+| Who               | How they get in                                    | What they do                                                         |
+| ----------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting         |
+| **Administrator** | Google sign-in on the domain, named in Settings    | see the requests, create the account in Google's Admin console, mark it done or decline it |
+
+- **Remix 3 on Fly.io**: Node 26 and SQLite, one more host behind the front server, like
+  Publikace.
+- **The app creates no account.** Creating one takes an administrator of Google Workspace, and the
+  estate gives no app that right. The app collects a verified request, proposes the address and
+  tells the applicant how it ended.
+- **The address is not the applicant's choice**: `jmeno.prijmeni@vednemesicnik.cz`, with a
+  sequence number only when the name is taken.
+- **Schůzky only links here** (`?from=schuzky`), with no personal data in the link, and asks, by a
+  signed server-to-server call, whether a request from an address is waiting.
+
+The written design: [product](docs/product.md), [architecture](docs/architecture.md) and
+[security](docs/security.md).
+
+Fictional data only, as in every vednemesicnik repository: `vednemesicnik.test` for the
+association, `external.test` for everybody else.
