@@ -171,7 +171,7 @@ export function ArticleCreatedPage(handle: Handle<ArticleCreatedPageProps>) {
           </a>
         )}
         <p mix={nextStyle}>{HAND_OVER_STEP}</p>
-        <a href={anotherHref} mix={anotherStyle}>
+        <a class="vdm-link" href={anotherHref} mix={anotherStyle}>
           {ANOTHER_ARTICLE_LABEL}
         </a>
       </LinkPage>
