@@ -56,7 +56,7 @@ export type AppFacts = {
   app: string
   /** This application's newest tag on a later commit: a late re-run that has been overtaken. */
   coveredBy: string | undefined
-  /** Whether apps/<app>/ or a package it uses changed since `previous`, or in this PR when there is none. */
+  /** Whether `paths` changed since `previous`, or in this PR when there is none. */
   changed: boolean
   /** The day of the merge in Prague, `YYYY-MM-DD`. */
   date: string
@@ -65,6 +65,8 @@ export type AppFacts = {
   kind: 'release' | 'hotfix'
   /** The versions the body names for this application, `1.1.0`. */
   named: string[]
+  /** What counts as the application: `apps/<app>/` and the workspace packages it uses. */
+  paths: string[]
   style: AppStyle
   /** This application's tags in the commit's history, not counting `existing`. */
   tags: string[]
@@ -273,14 +275,14 @@ function decideSemver(facts: AppFacts, previous: string | undefined): Decision {
     if (named === undefined) return skip(app, `unchanged since ${previous}`)
     return fail(
       app,
-      `The body names ${app}-v${named}, and apps/${app}/ has not changed since ${previous}.`,
+      `The body names ${app}-v${named}, and ${facts.paths.join(' or ')} has not changed since ${previous}.`,
     )
   }
 
   if (named === undefined) {
     return fail(
       app,
-      `apps/${app}/ changed since ${previous}: name its version under \`## Versions\`, one of ${list}.`,
+      `${facts.paths.join(' or ')} changed since ${previous}: name its version under \`## Versions\`, one of ${list}.`,
     )
   }
   if (!allowed.includes(named)) {
@@ -487,6 +489,7 @@ function factsAt(
       named: named
         .filter((entry) => entry.app === app)
         .map((entry) => entry.version),
+      paths: pathsOf(app),
       style,
       tags,
     },
@@ -572,7 +575,7 @@ function main(): void {
     if (decision.action === 'tag') {
       const notes = formatNotes(
         commitsTouching(from, sha, app),
-        `No commit in apps/${app}/ since ${previous ?? 'the previous main'}.`,
+        `No commit in ${pathsOf(app).join(' or ')} since ${previous ?? 'the previous main'}.`,
       )
       releases.push({
         app,

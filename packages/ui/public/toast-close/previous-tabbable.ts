@@ -3,7 +3,7 @@ const FOCUSABLE =
 
 /**
  * The element Tab reaches last before `target`: what Shift+Tab from `target` would focus, as long
- * as nobody reorders the page with a positive `tabindex`, which this app never does. Disabled,
+ * as nobody reorders the page with a positive `tabindex`, which the apps never do. Disabled,
  * `inert` and unrendered elements are skipped, a closed `<details>` and a closed `<dialog>`
  * included.
  */

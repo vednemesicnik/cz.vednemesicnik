@@ -23,6 +23,7 @@ const semverFacts = (overrides: Partial<AppFacts> = {}): AppFacts => ({
   existing: undefined,
   kind: 'release',
   named: [],
+  paths: ['apps/publikace/', 'packages/ui/'],
   style: { latest: false, style: 'semver' },
   tags: [],
   ...overrides,
@@ -36,6 +37,7 @@ const dateFacts = (overrides: Partial<AppFacts> = {}): AppFacts => ({
   existing: undefined,
   kind: 'release',
   named: [],
+  paths: ['apps/web/'],
   style: { latest: true, style: 'date' },
   tags: [],
   ...overrides,
@@ -154,6 +156,13 @@ describe('decideRelease, semver', () => {
         semverFacts({ named: ['1.1.0'], tags: ['publikace-v1.0.0'] }),
       ),
     ).toMatchObject({ previous: 'publikace-v1.0.0', tag: 'publikace-v1.1.0' })
+  })
+
+  test('names every path that counts as the application when a version is missing', () => {
+    const decision = decideRelease(semverFacts({ tags: ['publikace-v1.0.0'] }))
+    expect(decision.action === 'fail' && decision.reason).toContain(
+      'apps/publikace/ or packages/ui/ changed since publikace-v1.0.0',
+    )
   })
 
   test('refuses a version that does not follow the newest tag', () => {

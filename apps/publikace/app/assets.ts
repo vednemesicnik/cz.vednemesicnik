@@ -71,14 +71,20 @@ export async function createAssets(environment: Environment): Promise<Assets> {
      * The boundary between server code and the browser. Inside `app/`, a `public/` directory is
      * the whole of what a browser may fetch, so everything else there — controllers, the
      * database, auth — is server-only by being where it is. The shared package keeps the same
-     * boundary: its `public/` and the design system's copy in `ds/`, never the whole package,
-     * whose README, manifest and server components are not the browser's. `denyFiles` takes back
-     * what `public/**` would otherwise hand over: a `.server.` module an island imported by
+     * boundary: its `public/` and the design system's copy in `ds/`, never its server
+     * components or manifest (a README in `ds/` has no extension `files` serves). `denyFiles`
+     * takes back what `public/**` would otherwise hand over, in the app and the package alike,
+     * since every pattern resolves from `rootDir`: a `.server.` module an island imported by
      * mistake, and a test sitting beside the code it tests.
      */
     allowFiles: ['app/routes.ts', 'app/**/public/**', `${UI_DIR}/public/**`, `${UI_DIR}/ds/**`],
     allowPackages: ['remix'],
-    denyFiles: ['**/*.server.*', 'app/**/*.test.*', `${UI_DIR}/**/*.test.*`],
+    denyFiles: [
+      '**/*.server.*',
+      'app/**/*.test.*',
+      `${UI_DIR}/**/*.server.*`,
+      `${UI_DIR}/**/*.test.*`,
+    ],
     /*
      * The design system's stylesheet pulls its two font files through `url()`, and the pages
      * behind a shared link name its share image for a messenger's preview (`02c`). A leaf file is

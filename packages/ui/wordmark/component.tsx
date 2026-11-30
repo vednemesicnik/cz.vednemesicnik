@@ -16,7 +16,7 @@ export type WordmarkProps = {
  * The magazine's name with _měsíčník_ mirrored letter by letter, in the text colour.
  *
  * The design system's `Wordmark` with `tone="text"`, in its final, turned state. The
- * animation and the gradient tone belong to the public web; this app draws the name still.
+ * animation and the gradient tone belong to the public web; the Remix apps draw the name still.
  * The letters are hidden from a screen reader, which reads the name once from the
  * visually-hidden span instead of letter by letter.
  */
