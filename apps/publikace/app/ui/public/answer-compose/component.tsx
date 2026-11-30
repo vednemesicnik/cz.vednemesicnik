@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
+import { Callout } from '../callout/component.tsx'
 import { watchOwnWaitEnd } from '../own-wait.ts'
 import { OWN_WAIT_MARK } from '../page-change.ts'
 
@@ -44,47 +45,6 @@ export type AnswerComposeProps = {
   pendingLabel: string
   submitLabel: string
   text: string
-}
-
-/*
- * The icons of `app/ui/callout`, drawn here again because this form runs in the browser and that
- * component is not served to it.
- */
-function CalloutIcon(handle: Handle<{ tone: 'error' | 'success' | 'warning' }>) {
-  return () => (
-    <svg
-      aria-hidden="true"
-      class="vdm-callout__icon"
-      fill="none"
-      focusable="false"
-      height="16"
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      viewBox="0 0 24 24"
-      width="16"
-    >
-      {handle.props.tone === 'warning' ? (
-        <>
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-        </>
-      ) : handle.props.tone === 'success' ? (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="m9 12 2 2 4-4" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
-        </>
-      )}
-    </svg>
-  )
 }
 
 /* How long a send may take before the card shows that it is waiting (`13d`). */
@@ -268,17 +228,13 @@ export const AnswerCompose = clientEntry(
               )}
             </div>
             {props.callout === null ? null : (
-              <div
-                class={`vdm-callout vdm-callout--${props.callout.tone} vdm-callout--icon`}
-                role={props.callout.tone === 'success' ? 'status' : 'alert'}
-              >
-                <CalloutIcon tone={props.callout.tone} />
-                <div class="vdm-callout__body">
+              <div role={props.callout.tone === 'success' ? 'status' : 'alert'}>
+                <Callout tone={props.callout.tone}>
                   <p class="vdm-callout__title">{props.callout.title}</p>
                   {/* Inline, as the other Callouts write it: `css()` would lose to the design
                     system's own rules for a paragraph in the body. */}
                   <p style={{ margin: 0 }}>{props.callout.text}</p>
-                </div>
+                </Callout>
               </div>
             )}
             <div class="vdm-queue-item__actions">

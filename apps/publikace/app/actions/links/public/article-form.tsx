@@ -17,6 +17,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { Callout } from '../../../ui/public/callout/component.tsx'
 import { NoAnswerCallout } from '../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
@@ -229,30 +230,12 @@ export const ArticleForm = clientEntry(
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
-              class="vdm-callout vdm-callout--error vdm-callout--icon"
               mix={ref((node) => {
                 summary = node as HTMLElement
               })}
               tabIndex={-1}
             >
-              <svg
-                aria-hidden="true"
-                class="vdm-callout__icon"
-                fill="none"
-                focusable="false"
-                height="16"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 8v4" />
-                <path d="M12 16h.01" />
-              </svg>
-              <div class="vdm-callout__body">
+              <Callout tone="error">
                 <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                   {summaryTitle(errors.length)}
                 </p>
@@ -267,7 +250,7 @@ export const ArticleForm = clientEntry(
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Callout>
             </div>
           )}
           <p class="vdm-form__legend" style={{ margin: 0 }}>

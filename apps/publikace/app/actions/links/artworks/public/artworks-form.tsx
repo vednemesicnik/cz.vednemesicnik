@@ -56,6 +56,7 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { REQUIRED_LEGEND, summaryTitle } from '../../../../domain/public/article-form.ts'
+import { Callout } from '../../../../ui/public/callout/component.tsx'
 import { NoAnswerCallout } from '../../../../ui/public/no-answer-callout/component.tsx'
 import { watchOwnWaitEnd } from '../../../../ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
@@ -209,31 +210,6 @@ function Required() {
         *
       </span>
     </>
-  )
-}
-
-function WarningCallout(handle: Handle<{ text: string }>) {
-  return () => (
-    <div class="vdm-callout vdm-callout--warning vdm-callout--icon">
-      <svg
-        aria-hidden="true"
-        class="vdm-callout__icon"
-        fill="none"
-        focusable="false"
-        height="16"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-      >
-        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-        <path d="M12 9v4" />
-        <path d="M12 17h.01" />
-      </svg>
-      <div class="vdm-callout__body">{handle.props.text}</div>
-    </div>
   )
 }
 
@@ -844,27 +820,25 @@ export const ArtworksForm = clientEntry(
           />
           <input name="formKey" type="hidden" value={formKey} />
           {/* Gone without a word to a screen reader: only a limit stops applying (`21a`). */}
-          {isFolderGone ? <WarningCallout text={ARTWORKS_FOLDER_GONE_WARNING} /> : null}
+          {isFolderGone ? <Callout tone="warning">{ARTWORKS_FOLDER_GONE_WARNING}</Callout> : null}
           {isReady ? null : (
             <>
               <noscript>
-                <WarningCallout text={SCRIPT_MISSING_WARNING} />
+                <Callout tone="warning">{SCRIPT_MISSING_WARNING}</Callout>
               </noscript>
               <div mix={lateWarningStyle}>
-                <WarningCallout text={SCRIPT_MISSING_WARNING} />
+                <Callout tone="warning">{SCRIPT_MISSING_WARNING}</Callout>
               </div>
             </>
           )}
           {linkGone ? (
             <div id={LINK_GONE_ID} role="alert" tabIndex={-1}>
-              <div class="vdm-callout vdm-callout--error vdm-callout--icon">
-                <div class="vdm-callout__body">
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {LINK_GONE_AFTER_UPLOAD.title}
-                  </p>
-                  <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
-                </div>
-              </div>
+              <Callout tone="error">
+                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+                  {LINK_GONE_AFTER_UPLOAD.title}
+                </p>
+                <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
+              </Callout>
             </div>
           ) : null}
           <NoAnswerCallout attempt={noAnswer}>
@@ -894,13 +868,12 @@ export const ArtworksForm = clientEntry(
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
-              class="vdm-callout vdm-callout--error vdm-callout--icon"
               mix={ref((node) => {
                 summary = node as HTMLElement
               })}
               tabIndex={-1}
             >
-              <div class="vdm-callout__body">
+              <Callout tone="error">
                 <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                   {summaryTitle(errors.length)}
                 </p>
@@ -911,7 +884,7 @@ export const ArtworksForm = clientEntry(
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Callout>
             </div>
           )}
           <p class="vdm-form__legend" style={{ margin: 0 }}>
