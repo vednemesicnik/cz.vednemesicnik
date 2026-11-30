@@ -154,9 +154,9 @@ refuses a taken one.
 | E-mail                 | To                          | When                                  | Carries                                                    |
 | ---------------------- | --------------------------- | ------------------------------------- | ---------------------------------------------------------- |
 | Code                   | the contact address         | the form is sent                      | the code alone: no name, no link, no Reply-To (as the membership application) |
-| Notice                 | the administrators' group in Settings | the code is entered              | who, which kind, the message, the proposed address, a link to the request |
+| Notice                 | the notice address in Settings | the code is entered              | who, which kind, the message, the proposed address, a link to the request |
 | Account ready          | the contact address         | _Označit jako založené_               | the new address, and that the password comes from Google separately |
-| Declined               | the contact address         | _Zamítnout_                           | the reason as the administrator wrote it, Reply-To the administrators' group |
+| Declined               | the contact address         | _Zamítnout_                           | the reason as the administrator wrote it, Reply-To the notice address |
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
@@ -179,15 +179,17 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 `03 K rozhodnutí` (`03b`), each as _Rozhodnuto 30. 11. 2026_.
 
 1. **Administrators** are named accounts in Settings, the first from `INITIAL_ADMIN_EMAIL`. No
-   group: the list is two or three people, and a named list needs no membership check through
-   Apps Script.
+   group: today the first administrator is the only one, more are added in Settings, and a named
+   list needs no membership check through Apps Script.
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
-   _šéfredaktor(ka)_, the only two kinds, and the administrator decides. Requests from members
+   _šéfredaktor(ka)_, the only two kinds, and the administrator decides; the administrator can
+   open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
    are the exceptions (a new member gets an account on admission), too few to earn two signed
    calls into the membership sheet and Publikace's access list. A later version may show a hint
    _v evidenci členů: ano / ne_.
 3. **Google delivers the first password.** The administrator creates the user in the Admin
-   console and has Google send the sign-in details to the contact address; Google asks for a new
+   console and has Google send the sign-in details to the contact address, which works for an
+   address outside the domain; Google asks for a new
    password at the first sign-in. The app's _Účet je založený_ e-mail says the new address and
    that the password comes from Google separately. No password passes through the app.
 4. **The app does not check that an address is free.** That needs the Admin SDK, an
@@ -198,9 +200,10 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    stays the one separator between first name and surname. An address already on the domain in
    another form stays as it is.
 6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
-   application's. The notice of a new request goes to the administrators' group set in Settings,
-   which is also the Reply-To of the declined e-mail, so the applicant answers the people who
-   decide and the address can change without a deploy.
+   application's. The notice of a new request goes to the notice address set in Settings, which
+   is also the Reply-To of the e-mails to the applicant, so the applicant answers the people who
+   decide. Today it is `admin@`: with one administrator a group would have one member. A group
+   replaces it in Settings, without a deploy, once there are more.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
    after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
    admission, unlike a membership application, which is kept 12 months.
