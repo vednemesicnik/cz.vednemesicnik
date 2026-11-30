@@ -290,7 +290,7 @@ Each is `UCTY_<name>` in production; `createUcty` refuses to start without the r
 | Group      | Variables                                                                                               |
 | ---------- | ------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL` |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the administrators' group is in Settings |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the notice address is in Settings |
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                     |
 | Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)       |
 | Storage    | `DATABASE_PATH`                                                                                         |
