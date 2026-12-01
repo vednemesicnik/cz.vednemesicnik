@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md).
 
 **Status: draft of 1 Dec 2026.** What is settled is the shape: the stack, the sign-in and the
-contract with the sources. The data model waits for the product's open questions.
+contract with the sources. The data model is written with the first issue that stores anything.
 
 ## Context
 
@@ -91,10 +91,12 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   source can take seconds, so its answer is cached for minutes and the dashboard renders without
   waiting for it. A source that fails shows as unavailable on its card.
 - A progress card (Publikace's issue) uses the same endpoint with its own `kind`.
+- A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
+  a source whose items have one (Úkoly).
 
 ## What it keeps
 
 The portal's own database holds only what is its own: sessions, Settings (administrators, which
-group opens which section), the links, the guides with who changed them and when, and the task
-board. The media partnerships and the events stay on Google Drive and are only linked. The data
-model is written once the task board's open questions are answered.
+group opens which section), the links, and the guides with who changed them and when. The media
+partnerships and the events stay on Google Drive and are only linked; the tasks are
+[Úkoly](../../ukoly/docs/architecture.md)'s, asked as a source.
