@@ -41,8 +41,10 @@ jobs:
           filters: |
             publikace:
               - 'apps/publikace/**'
-              # The design system and the generic components Publikace draws with.
+              # The design system and the generic components Publikace draws with, and the
+              # server code it runs on.
               - 'packages/ui/**'
+              - 'packages/server-kit/**'
               # Publikace's typecheck holds createPublikace to the shape the host loads.
               - 'server/start-publikace.ts'
               - 'server/publikace-environment.ts'

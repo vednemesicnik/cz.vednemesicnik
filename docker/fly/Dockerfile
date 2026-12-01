@@ -33,6 +33,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
+ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
 
@@ -45,6 +46,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
+ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --prod --frozen-lockfile
 
@@ -125,6 +127,7 @@ WORKDIR /srv
 COPY --from=production-deps /srv/node_modules /srv/node_modules
 COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_modules
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
+COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
 # from reinstalling the full (dev) dependency tree over the network when the
@@ -161,6 +164,9 @@ COPY apps/publikace/db/migrations apps/publikace/db/migrations
 # The design system's copy and the generic components Publikace draws with, run from their
 # sources like Publikace's own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
+# The server code Publikace runs on (its asset server, database, environment rule), run from
+# its sources the same way.
+COPY packages/server-kit packages/server-kit
 
 # Publikace's tag and commit, from deploy.yml, last so that every layer above stays cached
 # when only the commit changes. Empty outside a deploy; the app then shows the commit alone,

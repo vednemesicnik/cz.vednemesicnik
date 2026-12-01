@@ -41,8 +41,10 @@ jobs:
           filters: |
             ucty:
               - 'apps/ucty/**'
-              # The design system and the generic components Účty draws with.
+              # The design system and the generic components Účty draws with, and the server
+              # code it runs on.
               - 'packages/ui/**'
+              - 'packages/server-kit/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
