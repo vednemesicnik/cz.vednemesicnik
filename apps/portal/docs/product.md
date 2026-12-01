@@ -94,7 +94,8 @@ it can answer.
   sent out keep working, and GitBook's site is switched off.
 - **Links** per group: Publikace, Slack, how a new editor-in-chief gets an account, and what
   each group adds. Members of the association keep them, as the guides.
-- **The task board** (_úkolníček_): what the association needs done, and who has taken it. A
+- **The task board** (_Úkoly_; that the work is voluntary is said by the words around it, such as
+  the button that takes a task): what the association needs done, and who has taken it. A
   member of the association takes a task on, as a proofreader takes a text in Publikace, and
   the others see who has; one task can be taken by more people (decision 5).
 - **Media partnerships** and **events** the newsroom attends stay on Google Drive, where they are
