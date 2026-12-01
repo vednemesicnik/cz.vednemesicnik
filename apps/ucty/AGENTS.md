@@ -42,6 +42,8 @@ pnpm format:check
 **The database is `DATABASE_PATH`, `./db/ucty.sqlite` by default**; `createUcty` applies pending
 migrations from `db/migrations` before its first request, and a migration that has run is never
 edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) holds for Účty too).
+`remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
+[apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app will be
 

@@ -100,6 +100,14 @@ edited; the journal keeps its checksum and both refuse a database whose history 
 [docs/migrations.md](docs/migrations.md) has the layout, the commands and how the SQL is
 written.
 
+**`remix.json` is plain JSON, so its reasons live here.** The default `filename` under `db` is
+the file `app/data/database.server.ts` opens, so `remix db` and the running app agree unless
+`DATABASE_PATH` points both elsewhere. `doctor.strict` is what makes a warning fail
+`pnpm app:doctor`; set in the file rather than as `--strict` in the script, a bare
+`remix doctor` answers what the hook and CI answer, and `--no-strict` is the escape for one run.
+`test.exclude` replaces the runner's default rather than extending it, so it names
+`node_modules/**` again, and `tmp/**` keeps a probe named `*.test.ts` out of the suite.
+
 Publikace is `apps/publikace` in the `cz.vednemesicnik` workspace. The root
 [lefthook.yaml](../../lefthook.yaml) runs lint and format on commit, and lint, format,
 typecheck, the suite and doctor on push, for Publikace's files. The root `postinstall` writes

@@ -32,6 +32,9 @@ pnpm format           # oxfmt --write
 pnpm format:check
 ```
 
+`remix.json`'s `test.exclude` names `node_modules/**` because it replaces the runner's default
+rather than extending it.
+
 CI runs them as `ui-*` (`.github/workflows/ui.yml`) on every PR that touches the package, and
 the apps that use it run their own typecheck and suite on the same change: a component's markup
 is checked by the pages that draw it.
