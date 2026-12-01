@@ -1,0 +1,77 @@
+import { type Assets, createAssets } from './assets.ts'
+import {
+  databasePath,
+  migrateDatabase,
+  type OpenDatabase,
+  openDatabase,
+} from './data/database.server.ts'
+import { checkConfiguration, type Environment } from './environment.server.ts'
+import { ignoreErrors, type ReportError } from './report.server.ts'
+import { createAppRouter } from './router.ts'
+
+/** The running app: what answers its requests and what stops it. */
+export type Ucty = {
+  /** Closes the asset server and the database. A second call does nothing. */
+  close(): Promise<void>
+  /** Answers one request; an error the router let through is a logged 500. */
+  fetch(request: Request): Promise<Response>
+}
+
+/**
+ * Starts the app on the variables it is handed and resolves once it can answer.
+ *
+ * It owns no process: it listens on nothing, installs no signal handler and never exits. A
+ * misconfiguration rejects with its Czech message and leaves nothing open, so a host serving other
+ * sites beside it can answer this one's hostname with an error and keep serving the rest.
+ * `server.ts` is the host for working on Účty alone.
+ *
+ * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
+ *   the log line is all there is.
+ */
+export async function createUcty(
+  environment: Environment,
+  host: { reportError?: ReportError } = {},
+): Promise<Ucty> {
+  let reportError = host.reportError ?? ignoreErrors
+
+  checkConfiguration(environment)
+
+  let database: OpenDatabase = openDatabase(databasePath(environment))
+  let assets: Assets | null = null
+
+  try {
+    /*
+     * Before the first request, so no request meets an old schema. One process on one machine is
+     * the whole deployment, which is what makes migrating at startup safe.
+     */
+    await migrateDatabase(database.database)
+
+    assets = await createAssets(environment)
+    let router = createAppRouter({ assets, environment })
+
+    let openAssets = assets
+    let closing: Promise<void> | null = null
+
+    return {
+      close() {
+        closing ??= Promise.allSettled([openAssets.close(), database.close()]).then(() => {})
+        return closing
+      },
+      async fetch(request) {
+        try {
+          return await router.fetch(request)
+        } catch (error) {
+          // A request the browser gave up on rejects with its own abort reason, which is noise.
+          if (!(request.signal.aborted && error === request.signal.reason)) {
+            console.error(error)
+            reportError(error, 'request')
+          }
+          return new Response('Internal Server Error', { status: 500 })
+        }
+      },
+    }
+  } catch (error) {
+    await Promise.allSettled([assets?.close(), database.close()])
+    throw error
+  }
+}

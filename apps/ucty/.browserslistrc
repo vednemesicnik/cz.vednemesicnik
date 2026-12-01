@@ -1,0 +1,18 @@
+# The browsers this app promises to work in: whatever Baseline calls widely available, a
+# feature in every engine for 30 months, plus the browsers built on those engines (Samsung
+# Internet). On 30 Nov 2026 that is Chrome and Edge 125, Firefox 126, Safari and iOS 17.5 and
+# Samsung 27. Nobody edits a version here: the query is resolved at every start against that
+# day's date and the browser data in the lockfile, so the floor rises as time passes and a
+# restart alone can change what the assets are compiled for.
+#
+# Not `last 2 years`: it would raise Safari to 18, which needs macOS Ventura, and Safari
+# moves only with the system.
+#
+# `app/browser-target.ts` turns the query into the asset server's `target`, so the islands
+# and the design system's stylesheet are compiled for it, in development too. The `css()`
+# mixes are written into the page during SSR and pass through no compiler: they keep the
+# floor by the rule in `.agents/rules/css-before-js/RULE.md`: what every browser here
+# supports, in the part the code uses, needs no `@supports`, and what some lack takes the
+# fallback `modern-web-guidance` gives.
+
+baseline widely available with downstream

@@ -1,0 +1,28 @@
+node_modules/
+
+# Secrets live in .env locally and in `fly secrets` once deployed. `.env.example` is the tracked
+# template and must never hold a real value.
+.env
+.env.*
+!.env.example
+
+# The local database and its WAL files (DATABASE_PATH defaults to db/ucty.sqlite).
+db/*.sqlite
+db/*.sqlite-shm
+db/*.sqlite-wal
+
+# Scratch drafts (/ask-copy questions, probes, saved design files).
+tmp/
+
+.coverage/
+
+# Editors and OS noise.
+.idea
+.DS_Store
+
+# Claude Code's own directory: `skills/` is symlinks into `.agents/skills/`, written by the
+# root's `pnpm claude:skills:link`. Subagents live in the root's `.claude/agents/`.
+.claude/
+
+# Session notes of the Remember plugin.
+.remember/

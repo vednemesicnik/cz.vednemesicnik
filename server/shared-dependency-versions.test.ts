@@ -46,12 +46,17 @@ test('the Remix apps and the shared UI package declare one remix version', async
       readManifest(`../apps/${app}/package.json`).catch(() => undefined),
     ),
   )
+  const remixApps = apps.filter(
+    (_app, index) =>
+      manifests[index] && allDependencies(manifests[index]).remix,
+  )
   const appVersions = manifests
     .map((manifest) => manifest && allDependencies(manifest).remix)
     .filter((version) => version !== undefined)
   const ui = await readManifest('../packages/ui/package.json')
 
-  expect(appVersions).not.toHaveLength(0)
+  // By name, so an app whose manifest went missing cannot pass by not being read.
+  expect(remixApps).toEqual(expect.arrayContaining(['publikace', 'ucty']))
   expect(
     new Set([
       ...appVersions,
