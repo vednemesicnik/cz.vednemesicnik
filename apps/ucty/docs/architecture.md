@@ -71,10 +71,11 @@ administrator's right ([product.md](product.md#purpose)).
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
-  the environment rule and the release gate are `@vednemesicnik/server-kit`
-  (`packages/server-kit`). The Google sign-in, the session, CSRF, the signed envelope and the
-  mail client move there from Publikace when Účty first needs them; who may sign in and how long
-  a session lasts stay Účty's.
+  the environment rule, the release gate and the mechanism of the Google sign-in and the session
+  (`sign-in/`, #1188) are `@vednemesicnik/server-kit` (`packages/server-kit`). The signed
+  envelope and the mail client move there from Publikace when Účty first needs them; CSRF is
+  `remix/middleware/csrf` in Účty's router; who may sign in and how long a session lasts stay
+  Účty's.
 
 ## Identities
 
@@ -99,7 +100,7 @@ erDiagram
   REQUEST ||--o{ CODE : "proven by"
   REQUEST ||--o{ REQUEST_EVENT : "history"
   ADMINISTRATOR ||--o{ REQUEST_EVENT : "acted"
-  ADMINISTRATOR ||--o{ SESSION : "signed in"
+  ADMINISTRATOR ||--o{ SESSION : "signed in, by email"
 
   REQUEST {
     int id PK
@@ -140,8 +141,11 @@ erDiagram
   }
   SESSION {
     text id PK
-    int administrator_id FK
-    instant expires_at "7 days"
+    text email "the administrator's; empty before the sign-in"
+    text data
+    instant created_at
+    instant expires_at "7 days from the insert"
+    instant last_seen_at
   }
 ```
 
