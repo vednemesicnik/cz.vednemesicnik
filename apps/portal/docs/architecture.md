@@ -51,8 +51,21 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   touch another. Signing in to an app the portal links to is one choice of account while the
   Google session lasts.
 - **Groups through `SCRIPT__Auth__Group_Membership`**, as Publikace and Schůzky ask it: which of
-  the groups listed in Settings the account is in. The answer is cached for the session's request
-  and read again at the next sign-in.
+  the groups listed in Settings (`vsichni@`, `sefredaktorstvo@` today) the account is in. The
+  answer is cached for the session's request and read again at the next sign-in.
+
+## Shared guides
+
+The one part of the portal that answers without a session. A shared guide has an address of its
+own, readable by anybody who has it; every other path needs the session.
+
+- **Read only**: the public path renders a guide and nothing else: no form, no dashboard, no list
+  of the other guides. Writing a guide needs the session of a member of the association.
+- **Not indexed**: the public path answers with `X-Robots-Tag: noindex` and the page carries
+  `<meta name="robots" content="noindex">`, so a shared guide reaches only those it was sent to.
+- **The old address keeps working**: the host answers `dokumenty.vednemesicnik.cz` with a
+  permanent redirect to the shared guides, so links sent out while the guides were on GitBook
+  still open. GitBook's site and its DNS record go once the redirect stands.
 
 ## Sources
 
@@ -82,5 +95,6 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 ## What it keeps
 
 The portal's own database holds only what is its own: sessions, Settings (administrators, which
-group opens which section), the links, the guides, and the records the product decides it keeps
-(partnerships, events). Its data model is written once the product's open questions are answered.
+group opens which section), the links, the guides with who changed them and when, and the task
+board. The media partnerships and the events stay on Google Drive and are only linked. The data
+model is written once the task board's open questions are answered.

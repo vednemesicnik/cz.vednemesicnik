@@ -3,7 +3,8 @@
 What the portal does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**, nothing designed or built. The open questions are at the end
+**Status: draft of 1 Dec 2026**, nothing designed or built. The first questions were answered
+the same day ([Decisions](#decisions)); what is still open is at the end
 ([Open questions](#open-questions)).
 
 ## Purpose
@@ -33,15 +34,18 @@ belong to. It grows by adding sections and sources, without a new app for each.
   that owns it. The portal hosts no other app's screens and writes no other app's data.
 - **Not a replacement for Publikace.** Publikace stays the newsroom's tool for the issues; the
   portal shows how an issue stands and links there.
-- **Not public.** Only accounts on the domain sign in. What has to stay public stays on the web.
+- **Not public, except the guides shared out.** Only accounts on the domain sign in and see a
+  dashboard. A guide marked as shared can be read by anybody with its link, because most
+  writers of the newsroom have no account on the domain (decision 4).
 
 ## People
 
 | Who                         | How they get in                                                           | What they see                                                                  |
 | --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Anybody with a link**     | the link to a shared guide, no sign-in                                    | that guide, read only                                                          |
 | **Anybody on the domain**   | Google sign-in, an account on `AUTHORIZED_DOMAIN`                         | the sections of the groups they are in; with none, the links for everybody     |
-| **Member of the association** | in the members' group                                                   | the association's section: what waits for them (a vote, later)                |
-| **Editor-in-chief**         | in the editors-in-chief's group                                           | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links |
+| **Member of the association** | in `vsichni@`                                                           | the association's section: the task board, what waits for them (a vote, later); keeps the guides and the links |
+| **Editor-in-chief**         | in `sefredaktorstvo@`                                                     | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links |
 | **Back-office handler**     | the source decides (an administrator of Účty, the address of a queue)     | the queues that wait for them: account requests, membership applications, donation confirmations |
 | **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`         | Settings: which group sees which section, the links, the guides                 |
 
@@ -57,8 +61,9 @@ A dashboard is made of sections, one per group, and a section of cards. A card i
   when the oldest, and a link to them. No names and no contents.
 - **Progress**: how something stands, such as the issue in progress (articles in it, the share
   that is done), with a link into the app.
-- **Content the portal keeps**: a guide, a list of links, a record such as a media partnership
-  or an event the newsroom attends.
+- **Content the portal keeps**: a guide, a list of links, the task board.
+- **A link into Drive**: a record the association keeps on Google Drive, such as the media
+  partnerships or the events the newsroom attends.
 
 ### Sources
 
@@ -82,11 +87,19 @@ it can answer.
 ### Content the portal keeps
 
 - **Guides**, moved from GitBook (`dokumenty.vednemesicnik.cz`): today _Používání obrázků_ and
-  _Korektorův tahák_. GitBook's site is switched off once they are here.
+  _Korektorův tahák_. A guide is either for a group or shared: a shared guide has an address
+  anybody can open, which the editors-in-chief send to writers without an account. Members of the
+  association write and change the guides in the portal; each change keeps who made it and when.
+  The old address `dokumenty.vednemesicnik.cz` leads to the guides here, so the links already
+  sent out keep working, and GitBook's site is switched off.
 - **Links** per group: Publikace, Slack, how a new editor-in-chief gets an account, and what
-  each group adds.
-- **Media partnerships** and **events** the newsroom attends: kept here only if nothing keeps
-  them today (open question 1).
+  each group adds. Members of the association keep them, as the guides.
+- **The task board** (_úkolníček_): what the association needs done, and who has taken it. A
+  member of the association takes a task on, as a proofreader takes a text in Publikace, and
+  the others see who has; one task can be taken by more people (decision 5).
+- **Media partnerships** and **events** the newsroom attends stay on Google Drive, where they are
+  kept today. The newsroom's section links to them; an overview card follows once a script on
+  that sheet can answer, as the other sheet sources.
 
 ## Rules every screen follows
 
@@ -110,13 +123,28 @@ What can stand without waiting for any other app:
 
 The other sources follow, one issue each, as their owners can answer.
 
+## Decisions
+
+Decided on 1 Dec 2026 from the questions of the first draft.
+
+1. **Media partnerships and events stay on Google Drive.** The portal links to them and does not
+   copy them; a card that counts or lists them needs a script on their sheet, as any sheet source.
+2. **Members of the association keep the guides and the links**, in an editor in the portal, not
+   in files of the repository. What the association needs done goes on a task board, where a
+   member takes a task on.
+3. **The groups**: `vsichni@` stands for the members of the association, `sefredaktorstvo@` for
+   the editors-in-chief. Settings maps each group to its section, so a renamed group needs no
+   deploy.
+4. **A guide can be shared outside the association.** Most writers have no account on the domain,
+   and _Korektorův tahák_ is public today. A shared guide is readable without sign-in at its own
+   address; a guide for a group is not.
+
+5. **A task can be taken by more people.** Each of them takes it on alone, and the board shows
+   everybody who has.
+6. **A shared guide is not indexed.** It is readable by anybody with the link and is never listed
+   for search engines: `noindex` on the page and in the `X-Robots-Tag` header.
+
 ## Open questions
 
-1. **Media partnerships and events**: where are they recorded today, if anywhere? If a sheet keeps
-   them, the portal shows it as a source; if nothing does, the portal keeps them.
-2. **Who keeps the guides and the links**, and how often they change. Editors-in-chief editing
-   them need an editor in the app, not files in the repository.
-3. **Which Google groups** stand for the members of the association and for the editors-in-chief,
-   and whether they exist.
-4. **Links to the guides from outside**: _Korektorův tahák_ is public on GitBook today. Behind a
-   sign-in it is open to proofreaders on the domain only; does anybody without an account need it?
+1. **The task board**: who adds a task (any member, or the editors-in-chief and the
+   administrator), and whether a task has a deadline.
