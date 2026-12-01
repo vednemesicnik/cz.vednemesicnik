@@ -11,7 +11,7 @@
 # `app/browser-target.ts` turns the query into the asset server's `target`, so the islands
 # and the design system's stylesheet are compiled for it, in development too. The `css()`
 # mixes are written into the page during SSR and pass through no compiler: they keep the
-# floor by the rule in `.agents/rules/css-before-js/RULE.md`: what every browser here
+# floor by the rule in `../publikace/.agents/rules/css-before-js/RULE.md`: what every browser here
 # supports, in the part the code uses, needs no `@supports`, and what some lack takes the
 # fallback `modern-web-guidance` gives.
 

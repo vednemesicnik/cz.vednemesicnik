@@ -37,7 +37,9 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logger()` outermost, so what it reports is the status and duration the browser saw, a
-     *     refusal and a static file included,
+     *     refusal and a static file included; it logs the query as it is, so a route with a
+     *     secret in it (Google's callback) needs a redacting logger, as Publikace's
+     *     `logRequests()`,
      *   - `releaseGate()` next, so that in production nothing below it answers, not even a file,
      *   - `compression()` above the static files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
