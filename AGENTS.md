@@ -32,18 +32,22 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server
   ([packages/ui/AGENTS.md](packages/ui/AGENTS.md)). It has its own tools (oxlint, oxfmt,
   `remix test`), is never deployed or tagged on its own, and its change counts as a change of
-  every app that depends on it.
+  every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
+  holds the server code the Remix apps share, the same way: the asset server's factory, the
+  database's opening and migrating, the environment rule, the release gate and the shape of
+  error reporting ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
+  mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
-`pnpm --filter publikace test`), to Účty (`pnpm ucty:test`) and to the UI package
-(`pnpm ui:test`), and each application's
+`pnpm --filter publikace test`), to Účty (`pnpm ucty:test`) and to the shared packages
+(`pnpm ui:test`, `pnpm server-kit:test`), and each application's
 scripts run with its own folder as the working directory. In the image the repository sits
 under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
-`apps/publikace/**` is Publikace's, `apps/ucty/**` is Účty's, `packages/ui/**` is the UI package's and is checked by the
-apps that use it too, and anything else (the host, CI, Docker, the agent setup, the repository
+`apps/publikace/**` is Publikace's, `apps/ucty/**` is Účty's, `packages/ui/**` and
+`packages/server-kit/**` are the shared packages' and are checked by the apps that use them too, and anything else (the host, CI, Docker, the agent setup, the repository
 docs) is the repository's own. An application's rules and tools bind its folder only.
 
 ## Code Editing Workflow
@@ -81,8 +85,9 @@ what it checks. `.github/workflows/web.yml` checks the web: `web-lint`, `web-typ
 `publikace-lint`, `publikace-format`, `publikace-typecheck`, `publikace-test`,
 `publikace-doctor`. `.github/workflows/ucty.yml` checks Účty: `ucty-lint`, `ucty-format`,
 `ucty-typecheck`, `ucty-test`, `ucty-doctor`. `.github/workflows/ui.yml` checks the UI package:
-`ui-lint`, `ui-format`, `ui-typecheck`, `ui-test`; Publikace's and Účty's jobs run on a change
-there too.
+`ui-lint`, `ui-format`, `ui-typecheck`, `ui-test`; `.github/workflows/server-kit.yml` checks the
+server kit: `server-kit-lint`, `server-kit-format`, `server-kit-typecheck`, `server-kit-test`.
+Publikace's and Účty's jobs run on a change in either package too.
 `.github/workflows/repo.yml` checks what belongs to no application: `repo-lint` (the lockfile,
 Biome outside `apps/` and `packages/`), `host-typecheck`, `host-test` and `image` (the one
 Docker image). On a pull request each of these jobs runs only when its files change: a
@@ -270,8 +275,8 @@ such as building UI, is a skill (log 0014).
 **A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules. `packages/ui` and Účty have none of
-their own: Publikace's rules bind them, as their guides list.
+Publikace's to the web. Each application's guide lists its rules. The shared packages and Účty have
+none of their own: Publikace's rules bind them, as their guides list.
 
 ### Package Versions
 

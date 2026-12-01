@@ -5,8 +5,9 @@ behind it are in [product.md](product.md) and [security.md](security.md).
 
 **Status: draft of 30 Nov 2026.** Built so far: the app's skeleton of
 [#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) — `createUcty`, the
-database and its migrations, the assets on `packages/ui` and the release gate — running locally
-only; the rest is the plan. It follows Publikace
+database and its migrations, the assets on `packages/ui` and the release gate, on the server
+code it shares with Publikace (`packages/server-kit`, #1183) — running locally only; the rest is
+the plan. It follows Publikace
 ([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
 the same thing, so what is said there about the host holds here unless this document says
 otherwise.
@@ -69,6 +70,11 @@ administrator's right ([product.md](product.md#purpose)).
   - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`).
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
+- **So is the server code**: the asset server's factory, the database's opening and migrating,
+  the environment rule and the release gate are `@vednemesicnik/server-kit`
+  (`packages/server-kit`). The Google sign-in, the session, CSRF, the signed envelope and the
+  mail client move there from Publikace when Účty first needs them; who may sign in and how long
+  a session lasts stay Účty's.
 
 ## Identities
 
@@ -249,8 +255,9 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
   app at once, which is what the design system already means: a token changed there changes all
   of them. The web keeps its own React components; it is not part of this.
-- **Served by each app's own asset server**, through a mount of the package
-  (`ui: '../../packages/ui'`); `allowPackages` alone refuses its files as outside every mount.
+- **Served by each app's own asset server**, built by the server kit's `createAppAssets`
+  (`packages/server-kit`) with a mount of the package (`ui`, found from the kit's own folder);
+  `allowPackages` alone refuses its files as outside every mount.
   Only its `ds/` and its `public/` are allowed, never the whole package. Its stylesheet, fonts
   and islands get each app's own fingerprinted `/assets/ui/…` URLs, compiled for that app's
   floor.

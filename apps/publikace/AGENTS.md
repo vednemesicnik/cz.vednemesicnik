@@ -225,8 +225,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 - **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
   `pnpm app:doctor` here, or `pnpm publikace:<name>` from the root. CI runs them as
   `publikace-*`, and the pre-push hook runs all five when the push touches Publikace. A change
-  in `packages/ui` runs the package's own too: `pnpm ui:lint`, `ui:format:check`,
-  `ui:typecheck` and `ui:test` from the root, `ui-*` in CI.
+  in `packages/ui` or `packages/server-kit` runs the package's own too: `pnpm ui:<name>` or
+  `pnpm server-kit:<name>` (`lint`, `format:check`, `typecheck`, `test`) from the root, `ui-*` and
+  `server-kit-*` in CI.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44110/_fake`): the app on a fake
   Drive, Mailer and database, no Google, and the page that switches its states. `pnpm app:dev`
   (`http://localhost:44100`) needs the Google sign-in, which an agent cannot drive: say so and
@@ -285,12 +286,11 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   the jobs must change for; a **major** is something the newsroom has to relearn, an
   incompatible change to the API the jobs call, or a data migration that needs somebody to act.
 
-- **Release gate** — `isUnreleased(environment)`, true only where `isProduction()` is false
-  (`NODE_ENV` `development` or `test`); it takes the environment the app was handed, since
-  nothing under `app/` reads `process.env` (log 0102). The one call
-  that hides unreleased work in production and makes its route or action answer 404
+- **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
+  true only where `isProduction()` is false (`NODE_ENV` `development` or `test`); it takes the
+  environment the app was handed, since nothing under `app/` reads `process.env` (log 0102). The
+  one call that hides unreleased work in production and makes its route or action answer 404
   ([docs/\_branching-model.md](../../docs/_branching-model.md) § Unreleased work behind a gate).
-  The first issue that needs it adds it.
 
 - **Traps** — § Things that will bite you below; above all: an applied migration is never
   edited (the journal keeps its checksum and refuses a changed history), and `oxfmt` formats
@@ -359,6 +359,14 @@ system component's markup and imports nothing of Publikace's domain, routes, mid
 goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), an island under
 its `public/`; the asset server serves only that and `ds/` of the package. A change there is
 checked by the package's gates and by Publikace's typecheck and suite alike.
+
+**Server code another Remix app needs lives in `@vednemesicnik/server-kit`.** The asset server's
+factory, the database's opening and migrating, the environment rule, the release gate and
+`ReportError` are there ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md));
+`app/assets.ts`, `app/data/database.server.ts` and `app/auth/environment.server.ts` keep only
+Publikace's defaults and re-export the rest. A mechanism here that Účty or Schůzky comes to need
+(the Google sign-in, the session, CSRF, the signed envelope, the Mailer client) moves into the
+package in the issue that needs it, never copied; its policy stays here.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.

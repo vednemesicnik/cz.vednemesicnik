@@ -133,3 +133,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 |  |
 | [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 |  |
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
+| [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
