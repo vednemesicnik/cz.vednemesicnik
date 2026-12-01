@@ -53,7 +53,7 @@ describe('googleProfile', () => {
 
 describe('failedFinishLine', () => {
   it('is one line of at most 200 characters', () => {
-    let line = failedFinishLine(new Error(`a\nb c${'x'.repeat(300)}`))
+    let line = failedFinishLine(new Error(`a\nb\u2028c${'x'.repeat(300)}`))
     assert.equal(line.startsWith('a b c'), true)
     assert.equal(line.length, 200)
     assert.equal(failedFinishLine('not an error'), 'unknown error')
