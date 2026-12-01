@@ -1,6 +1,12 @@
-import { createCookie } from 'remix/cookie'
+import type { Session } from 'remix/session'
+import {
+  createSessionCookie as createKitSessionCookie,
+  createSignedInUntilCookie as createKitSignedInUntilCookie,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 
-import { type Environment, isProduction, sessionSecrets } from './environment.server.ts'
+import type { Environment } from './environment.server.ts'
+
+export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 
 /**
  * How long a sign-in lasts: seven days from the moment it happened, whatever happens after
@@ -9,8 +15,6 @@ import { type Environment, isProduction, sessionSecrets } from './environment.se
  * instant is added to by exact time, never by calendar days.
  */
 export const SESSION_LIFETIME = Temporal.Duration.from({ hours: 7 * 24 })
-
-const SESSION_LIFETIME_SECONDS = SESSION_LIFETIME.total({ unit: 'seconds' })
 
 /**
  * How long an answer about access is trusted before the next request asks again: ten minutes.
@@ -94,44 +98,20 @@ export function storedPerson(
   }
 }
 
-/**
- * The session cookie: only the id travels, the contents are a row in the database.
- *
- * `Lax` rather than `Strict`, because the return from Google is a top-level navigation from
- * accounts.google.com, and a strict cookie would not come with it.
- */
+const COOKIES = { lifetime: SESSION_LIFETIME, prefix: 'publikace' }
+
+/** The session cookie, `publikace_session`: only the id travels, the contents are a row. */
 export function createSessionCookie(environment: Environment) {
-  return createCookie('publikace_session', {
-    httpOnly: true,
-    maxAge: SESSION_LIFETIME_SECONDS,
-    path: '/',
-    sameSite: 'Lax',
-    secrets: sessionSecrets(environment),
-    secure: isProduction(environment),
-  })
+  return createKitSessionCookie(environment, COOKIES)
 }
 
-/**
- * When the sign-in in this browser ends, kept beside the session so that a browser whose
- * session is gone can tell why (`10a`, `expired`).
- *
- * It holds the expiry instant and nothing about the person. A request with no session whose
- * marker has passed is an expiry; a marker still in the future means the session was ended
- * early — the account removed, signed out elsewhere — and gets no message; no marker is a first
- * visit.
- *
- * It outlives the session by thirty days, because a marker gone together with the session could
- * tell nothing: the browser would forget it at the very moment it is needed.
- */
+/** When the sign-in in this browser ends, for `10a`'s `expired`. */
 export function createSignedInUntilCookie(environment: Environment) {
-  return createCookie('publikace_signed_in_until', {
-    httpOnly: true,
-    maxAge: SESSION_LIFETIME_SECONDS + 30 * 24 * 60 * 60,
-    path: '/',
-    sameSite: 'Lax',
-    secrets: sessionSecrets(environment),
-    secure: isProduction(environment),
-  })
+  return createKitSignedInUntilCookie(environment, COOKIES)
 }
 
-export type SignedInUntilCookie = ReturnType<typeof createSignedInUntilCookie>
+/** The identity column of a session row: the signed-in person's address. */
+export function sessionIdentity(session: Session): string | null {
+  let editor = session.get(EDITOR_SESSION_KEY) as StoredEditor | undefined
+  return typeof editor?.email === 'string' ? editor.email : null
+}
