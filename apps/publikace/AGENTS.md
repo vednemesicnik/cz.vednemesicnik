@@ -428,7 +428,7 @@ serves other sites beside it does that, and `server.ts` is that host for this re
 variable is read in `app/auth/environment.server.ts` from the record the app was handed, so the host
 can pass its own names; one that production requires is added to `checkConfiguration` too. Its
 second argument is what else the host gives: `reportError`, the host's Sentry, which an error no
-retry mends is handed to beside its log line (`app/report.server.ts`).
+retry mends is handed to beside its log line (`@vednemesicnik/server-kit/report.ts`).
 
 **`css()` loses to a `vdm-*` class on the same element.** The mixes sit in the cascade layer
 `rmx`, and the design system's classes are unlayered, so on one element the class wins whatever

@@ -56,8 +56,8 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy and the
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
-  asset server mounts the package (`ui: '../../packages/ui'`) and allows its `ds/**` and
-  `public/**` only. What of Publikace's `Layout` and `Panel` is generic moves into the package
+  asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
+  allows its `ds/**` and `public/**` only. What of Publikace's `Layout` and `Panel` is generic moves into the package
   with Účty's first administrator screens, not before.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the

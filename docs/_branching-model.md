@@ -161,7 +161,7 @@ One deploy ships every application, but each has its own tags and GitHub Release
 
 **After every merge into `main`** `.github/workflows/release.yml` looks at each `apps/<app>/`.
 An application counts as its folder and every workspace package in `packages/` its manifest
-depends on (`workspace:*`; Publikace uses `packages/ui/`). One that changed since its newest tag
+depends on (`workspace:*`; Publikace and Účty use `packages/ui/` and `packages/server-kit/`). One that changed since its newest tag
 (with no tag yet: in the commits the PR brings into `main`) gets a tag `<app>-<version>` on the
 merge commit and a Release of the same name, whose notes are the commits that touched those
 paths. An unchanged application gets nothing, and a package is never tagged on its own.
@@ -254,11 +254,11 @@ already include those commits.
 the others are tagged and the run fails for that one. The body is frozen in the event, so a
 re-run fails again: tag it by hand with the next version after the newest tag (the one the
 hotfix took), with `--latest=false` for every application but the web, the notes from its
-folder and the packages it uses (`packages/ui/` for Publikace; the web uses none, so drop it
+folder and the packages it uses (`packages/ui/ packages/server-kit/` for Publikace and Účty; the web uses none, so drop them
 there), and each `@name` in backticks so the Release mentions nobody:
 
 ```bash
-git log --no-merges --format='- %s (%h)' <previous-tag>..<merge-sha> -- apps/<app>/ packages/ui/ |
+git log --no-merges --format='- %s (%h)' <previous-tag>..<merge-sha> -- apps/<app>/ packages/ui/ packages/server-kit/ |
   sed -E 's/(^|[^[:alnum:]_`])@([[:alnum:]_][[:alnum:]_./-]*)/\1`@\2`/g' > notes.md
 gh release create <app>-v<version> --target <merge-sha> --title <app>-v<version> \
   --notes-file notes.md --latest=false
