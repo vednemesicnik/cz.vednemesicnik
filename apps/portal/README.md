@@ -8,7 +8,8 @@ records of their groups.
 The interface is Czech, because the people using it are. The code is English.
 
 **Status: design.** Nothing is built yet, and nothing is drawn. The folder is not a workspace
-package yet: it holds the written design. When code arrives it becomes the package `portal`,
+package yet: it holds the written design. Its issues carry the label `portal` and sit on the
+board [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9). When code arrives it becomes the package `portal`,
 with its own `AGENTS.md`, a CI workflow with `portal-…` jobs and variables prefixed `PORTAL_`,
 as Účty has.
 
