@@ -8,20 +8,22 @@ editors-in-chief. Schůzky only links to it.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: designed, being built.** Nothing runs yet: the folder holds the written design, the
-pointer to the design canvas ([docs/design-project.md](docs/design-project.md)) and the guide for
-working in it ([AGENTS.md](AGENTS.md)). The work is the epic
+**Status: designed, being built.** The folder is the package `ucty`: a Remix 3 app that runs
+locally (`pnpm ucty:app:dev` from the root) with one placeholder page and none of its screens yet,
+checked in CI by its `ucty-…` jobs. Production does not serve it, and until the first version
+every path answers 404 there. Beside it are the written design, the pointer to the design canvas
+([docs/design-project.md](docs/design-project.md)) and the guide for working in it
+([AGENTS.md](AGENTS.md)). The work is the epic
 [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174); its issues carry the label
 `ucty` and sit on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in
-the milestone `ucty-v1.0.0`, its first tag. Its first step makes the folder the package `ucty`,
-with a CI workflow of `ucty-…` jobs and variables prefixed `UCTY_`, as Publikace has.
+the milestone `ucty-v1.0.0`, its first tag.
 
 ## How it will work
 
-| Who               | How they get in                                    | What they do                                                         |
-| ----------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting         |
-| **Administrator** | Google sign-in on the domain, named in Settings    | see the requests, create the account in Google's Admin console, mark it done or decline it |
+| Who               | How they get in                                        | What they do                                                                               |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                  |
+| **Administrator** | Google sign-in on the domain, named in Settings        | see the requests, create the account in Google's Admin console, mark it done or decline it |
 
 - **Remix 3 on Fly.io**: Node 26 and SQLite, one more host behind the front server, like
   Publikace.

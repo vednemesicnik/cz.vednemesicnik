@@ -35,11 +35,11 @@ The account itself is created by a person in Google's Admin console, never by th
 
 ## People
 
-| Who               | How they get in                                                                          | What they can do                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it             | send a request, see that one from the same address is already waiting                                          |
-| **Administrator** | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Settings; the first from `INITIAL_ADMIN_EMAIL` | see and decide the requests, change Settings (who is an administrator, where the notices go)       |
-| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`               | send a person here; ask whether a request from an address is waiting                                           |
+| Who               | How they get in                                                                                           | What they can do                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it                             | send a request, see that one from the same address is already waiting                        |
+| **Administrator** | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Settings; the first from `INITIAL_ADMIN_EMAIL` | see and decide the requests, change Settings (who is an administrator, where the notices go) |
+| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`                                      | send a person here; ask whether a request from an address is waiting                         |
 
 An administrator of Účty should be a Workspace administrator who can create users, or a person who
 hands the request to one. The app cannot tell, and does not need to.
@@ -151,27 +151,27 @@ refuses a taken one.
 
 ## E-mails
 
-| E-mail                 | To                          | When                                  | Carries                                                    |
-| ---------------------- | --------------------------- | ------------------------------------- | ---------------------------------------------------------- |
-| Code                   | the contact address         | the form is sent                      | the code alone: no name, no link, no Reply-To (as the membership application) |
-| Notice                 | the notice address in Settings | the code is entered              | who, which kind, the message, the proposed address, a link to the request |
-| Account ready          | the contact address         | _Označit jako založené_               | the new address, and that the password comes from Google separately |
-| Declined               | the contact address         | _Zamítnout_                           | the reason as the administrator wrote it, Reply-To the notice address |
+| E-mail        | To                             | When                    | Carries                                                                       |
+| ------------- | ------------------------------ | ----------------------- | ----------------------------------------------------------------------------- |
+| Code          | the contact address            | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application) |
+| Notice        | the notice address in Settings | the code is entered     | who, which kind, the message, the proposed address, a link to the request     |
+| Account ready | the contact address            | _Označit jako založené_ | the new address, and that the password comes from Google separately           |
+| Declined      | the contact address            | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address         |
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                   | Limit                                       |
-| -------------------------------------- | ------------------------------------------- |
-| Name                                   | first and last name, each up to 60 characters |
-| Message for the administrator          | plain text, up to 1 000 characters          |
-| Code                                   | 8 characters, valid 15 minutes, 5 attempts  |
-| Codes to one address                   | 3 in the last 60 minutes                    |
-| Forms from one IP address              | 10 in the last 60 minutes                   |
-| E-mails started from the public page   | `PUBLIC_MAIL_PER_DAY` a day for the whole app |
-| Reason for declining                   | plain text, up to 1 000 characters          |
-| A session (administrators)             | 7 days from sign-in, fixed                  |
+| What                                 | Limit                                         |
+| ------------------------------------ | --------------------------------------------- |
+| Name                                 | first and last name, each up to 60 characters |
+| Message for the administrator        | plain text, up to 1 000 characters            |
+| Code                                 | 8 characters, valid 15 minutes, 5 attempts    |
+| Codes to one address                 | 3 in the last 60 minutes                      |
+| Forms from one IP address            | 10 in the last 60 minutes                     |
+| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` a day for the whole app |
+| Reason for declining                 | plain text, up to 1 000 characters            |
+| A session (administrators)           | 7 days from sign-in, fixed                    |
 
 ## Decisions
 

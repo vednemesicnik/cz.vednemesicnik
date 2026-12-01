@@ -4,7 +4,7 @@ name: UI
 # system's copy and the generic components the Remix apps draw with. Its own tools, as
 # Publikace's: oxlint, oxfmt, tsc and `remix test`. Each job carries the package's name,
 # because the branch-protection ruleset requires checks by job name. The apps that use the
-# package run their own checks against it too (publikace.yml).
+# package run their own checks against it too (publikace.yml, ucty.yml).
 #
 # On a pull request a job runs only when the package or a file it depends on changed. The
 # gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a

@@ -6,10 +6,10 @@
 # install script would do the same and is refused in pnpm-workspace.yaml.
 #
 # One file for the repository; each application's commands check its own files with its
-# own tools. Biome covers the root and the web (biome.json leaves apps/publikace and
-# packages/ui out), Publikace's commands run inside apps/publikace with oxfmt, oxlint, tsc,
-# `remix test` and `remix doctor`, and the shared UI package's inside packages/ui with the
-# same tools but doctor.
+# own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty
+# and packages/ui out), Publikace's and Účty's commands run inside their folders with oxfmt,
+# oxlint, tsc, `remix test` and `remix doctor`, and the shared UI package's inside packages/ui
+# with the same tools but doctor.
 
 pre-push:
   parallel: true
@@ -60,6 +60,34 @@ pre-push:
     publikace-ui-test:
       glob: "packages/ui/**"
       run: pnpm --filter publikace test
+    # Účty's gates, only when the push touches it.
+    ucty-format:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm format:check
+    ucty-lint:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm lint
+    ucty-typecheck:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm typecheck
+    ucty-test:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm test
+    ucty-doctor:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm app:doctor
+    # Účty draws with the shared UI package too.
+    ucty-ui-typecheck:
+      glob: "packages/ui/**"
+      run: pnpm --filter ucty typecheck
+    ucty-ui-test:
+      glob: "packages/ui/**"
+      run: pnpm --filter ucty test
     # The shared UI package's gates, only when the push touches it.
     ui-format:
       root: packages/ui/
@@ -106,6 +134,20 @@ pre-commit:
       glob:
         - "apps/publikace/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/publikace/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    ucty-format:
+      root: apps/ucty/
+      glob:
+        - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    ucty-lint:
+      root: apps/ucty/
+      glob:
+        - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     ui-format:

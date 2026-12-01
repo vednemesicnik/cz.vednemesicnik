@@ -10,25 +10,25 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Designed, not built.** The written design and the canvas were settled on 30 Nov 2026
-([docs/design-project.md](docs/design-project.md)); the decisions are in
+**Designed; the app's skeleton runs locally.** The written design and the canvas were settled on
+30 Nov 2026 ([docs/design-project.md](docs/design-project.md)); the decisions are in
 [docs/product.md § Decisions](docs/product.md#decisions) and on the canvas page `03 K rozhodnutí`.
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
-`ucty-v1.0.0`. Its first step, [#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175),
-makes this folder the workspace package `ucty`; until it lands, nothing below under § Commands
-runs.
+`ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
+the asset server on `packages/ui` and one placeholder page at `/`, every path behind the release
+gate, nothing of the domain yet. The host does not serve it
+([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
 ## Commands
 
-What [#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) sets up, the same as
-Publikace's. Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm install`
-and `pnpm claude:skills:link` run once at the root.
+Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm install` and
+`pnpm claude:skills:link` run once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change
-pnpm app:start        # the same server with NODE_ENV=production
-pnpm app:fake         # the app on a fake sign-in, mail service and database, http://127.0.0.1:44210/_fake
+pnpm app:start        # the same server with NODE_ENV=production: every path answers 404
+pnpm app:fake         # the app on a database in memory, http://127.0.0.1:44210/_fake
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm app:doctor       # remix doctor, strict: a warning fails it
@@ -80,10 +80,12 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   `pnpm app:doctor` here, or `pnpm ucty:<name>` from the root; CI runs them as `ucty-*`
   (`.github/workflows/ucty.yml`). A change in `packages/ui` runs the package's own too
   (`pnpm ui:lint`, `ui:format:check`, `ui:typecheck`, `ui:test`) and Účty's typecheck and suite.
-- **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a fake
-  Google sign-in, a fake mail service and a database of its own, and the page that switches
-  their answers. `pnpm app:dev` needs the real Google sign-in, which an agent cannot drive: say
-  so and hand that check to the user.
+- **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
+  database in memory, and the page of controls where each fake the app calls adds its switches —
+  the Google sign-in with [#1177](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1177),
+  the mail service with [#1178](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1178).
+  Once the sign-in exists, `pnpm app:dev` needs the real Google sign-in, which an agent cannot
+  drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -124,10 +126,13 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   something new nobody has to change for; a **major** is something the administrators have to
   relearn, or an incompatible change to the status API.
 
-- **Release gate** — `isUnreleased()`, true only where `NODE_ENV` is `development` or `test`,
-  added by [#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175). Until
-  `ucty-v1.0.0` every route of Účty is behind it, so production answers 404 on every path; the PR
-  that removes it is the epic's last step and names the version.
+- **Release gate** — `isUnreleased(environment)` in `app/release-gate.ts`, true only where
+  `NODE_ENV` is `development` or `test`. It takes the environment `createUcty` was handed,
+  since nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the whole app is behind
+  it: `releaseGate()`, high in the router (`app/middleware/release-gate.server.ts`), answers 404
+  on every path in production, a file and an asset included. The PR that takes it out is the
+  epic's last step and names the version; work released later is gated by `isUnreleased` where
+  it is drawn and served.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules
@@ -187,7 +192,8 @@ place, and a change to what it takes or returns is a change in the caller too. O
 caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
-It checks the configuration before it opens anything and never listens, exits or handles a
+A variable is read in `app/environment.server.ts`, and one that production requires is added to
+`checkConfiguration` too. `createUcty` checks the configuration before it opens anything and never listens, exits or handles a
 signal: the repository's host does that, and `server.ts` is that host for Účty alone. A refused
 configuration leaves only Účty's host answering 503.
 
