@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { floorTarget } from '@vednemesicnik/server-kit/browser-target.ts'
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
@@ -25,6 +27,14 @@ describe('asset server', () => {
 
     assert.equal(stylesheet?.status, 200)
     assert.equal(entry?.status, 200)
+  })
+
+  it('compiles for every engine the app’s .browserslistrc promises', () => {
+    let target = floorTarget(fileURLToPath(new URL('..', import.meta.url)))
+
+    for (let name of ['chrome', 'edge', 'firefox', 'ios', 'safari', 'samsung'] as const) {
+      assert.match(target[name] ?? '', /^\d+(\.\d+)*$/, name)
+    }
   })
 
   it('refuses server modules, controllers and tests', async () => {

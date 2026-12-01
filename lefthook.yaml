@@ -113,6 +113,11 @@ pre-push:
       root: packages/server-kit/
       glob: "packages/server-kit/**"
       run: pnpm test
+    # The kit's asset tests read the design system in packages/ui; `root` above would filter
+    # those files out.
+    server-kit-ui-test:
+      glob: "packages/ui/**"
+      run: pnpm --filter @vednemesicnik/server-kit test
     # The shared UI package's gates, only when the push touches it.
     ui-format:
       root: packages/ui/
