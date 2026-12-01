@@ -4,8 +4,8 @@ What the portal does, for whom, and the rules every screen follows. How it is bu
 [architecture.md](architecture.md).
 
 **Status: draft of 1 Dec 2026**, nothing designed or built. The first questions were answered
-the same day ([Decisions](#decisions)); what is still open is at the end
-([Open questions](#open-questions)).
+the same day ([Decisions](#decisions)); the task board became an app of its own,
+[Úkoly](../../ukoly/docs/product.md), the same day (decision 7).
 
 ## Purpose
 
@@ -44,7 +44,7 @@ belong to. It grows by adding sections and sources, without a new app for each.
 | --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | **Anybody with a link**     | the link to a shared guide, no sign-in                                    | that guide, read only                                                          |
 | **Anybody on the domain**   | Google sign-in, an account on `AUTHORIZED_DOMAIN`                         | the sections of the groups they are in; with none, the links for everybody     |
-| **Member of the association** | in `vsichni@`                                                           | the association's section: the task board, what waits for them (a vote, later); keeps the guides and the links |
+| **Member of the association** | in `vsichni@`                                                           | the association's section: their tasks in Úkoly, what waits for them (a vote, later); keeps the guides and the links |
 | **Editor-in-chief**         | in `sefredaktorstvo@`                                                     | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links |
 | **Back-office handler**     | the source decides (an administrator of Účty, the address of a queue)     | the queues that wait for them: account requests, membership applications, donation confirmations |
 | **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`         | Settings: which group sees which section, the links, the guides                 |
@@ -61,7 +61,7 @@ A dashboard is made of sections, one per group, and a section of cards. A card i
   when the oldest, and a link to them. No names and no contents.
 - **Progress**: how something stands, such as the issue in progress (articles in it, the share
   that is done), with a link into the app.
-- **Content the portal keeps**: a guide, a list of links, the task board.
+- **Content the portal keeps**: a guide, a list of links.
 - **A link into Drive**: a record the association keeps on Google Drive, such as the media
   partnerships or the events the newsroom attends.
 
@@ -80,6 +80,7 @@ app's database or sheet (decided 1 Dec 2026).
 | Membership applications                      | the membership sheet's script            | applications not yet decided             | who decides them     | the sheet, live; the query is new         |
 | Donation-confirmation requests               | the donation requests' sheet (#1058)     | requests not yet confirmed               | who handles them     | rows arrive; the workflow waits on #1058  |
 | Meeting votes                                | `apps/schuzky`                           | meetings waiting for this invitee's vote | every invitee        | designed, not built                       |
+| Tasks                                        | `apps/ukoly`                             | tasks they solve, free tasks on their boards | members of a board | designed, not built                     |
 
 Each source is its own issue, in the app or the script that owns it, and joins the dashboard when
 it can answer.
@@ -94,10 +95,6 @@ it can answer.
   sent out keep working, and GitBook's site is switched off.
 - **Links** per group: Publikace, Slack, how a new editor-in-chief gets an account, and what
   each group adds. Members of the association keep them, as the guides.
-- **The task board** (_Úkoly_; that the work is voluntary is said by the words around it, such as
-  the button that takes a task): what the association needs done, and who has taken it. A
-  member of the association takes a task on, as a proofreader takes a text in Publikace, and
-  the others see who has; one task can be taken by more people (decision 5).
 - **Media partnerships** and **events** the newsroom attends stay on Google Drive, where they are
   kept today. The newsroom's section links to them; an overview card follows once a script on
   that sheet can answer, as the other sheet sources.
@@ -132,7 +129,7 @@ Decided on 1 Dec 2026 from the questions of the first draft.
    copy them; a card that counts or lists them needs a script on their sheet, as any sheet source.
 2. **Members of the association keep the guides and the links**, in an editor in the portal, not
    in files of the repository. What the association needs done goes on a task board, where a
-   member takes a task on.
+   member takes a task on; the board is Úkoly (decision 7).
 3. **The groups**: `vsichni@` stands for the members of the association, `sefredaktorstvo@` for
    the editors-in-chief. Settings maps each group to its section, so a renamed group needs no
    deploy.
@@ -144,8 +141,8 @@ Decided on 1 Dec 2026 from the questions of the first draft.
    everybody who has.
 6. **A shared guide is not indexed.** It is readable by anybody with the link and is never listed
    for search engines: `noindex` on the page and in the `X-Robots-Tag` header.
-
-## Open questions
-
-1. **The task board**: who adds a task (any member, or the editors-in-chief and the
-   administrator), and whether a task has a deadline.
+7. **The task board is an app of its own, [Úkoly](../../ukoly/docs/product.md)** (decided later
+   on 1 Dec 2026). It has its own users (every board's group), data, rules and release, and it
+   can be built and used before the portal. The portal shows it as a source. Decision 5 and the
+   open question of who adds a task and whether it has a deadline are answered there: any member
+   of the board, and an optional deadline.
