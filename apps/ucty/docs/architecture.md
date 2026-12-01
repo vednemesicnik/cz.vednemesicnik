@@ -135,7 +135,9 @@ erDiagram
   }
   ADMINISTRATOR {
     int id PK
-    text email "on AUTHORIZED_DOMAIN"
+    text email "on AUTHORIZED_DOMAIN, unique among the listed"
+    text display_name "from Google at the sign-in"
+    text added_by "who added them; empty for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at
     instant removed_at
   }
@@ -150,7 +152,14 @@ erDiagram
 ```
 
 Beside them stand the counters of the limits (codes per address, forms per IP, the daily mail
-cap) and Settings: where the notices go.
+cap) and Settings, one row: where the notices go, `admin@` on `AUTHORIZED_DOMAIN` while none is
+stored.
+
+**The sessions are the kit's.** Every Remix app of the repository keeps its sessions as rows of a
+`sessions` table of the same shape, written by the storage in `packages/server-kit/sign-in/`
+(log 0104), so a session names its administrator by address, not by key. Removing an
+administrator deletes their sessions by that address in the same transaction; the list is read on
+every request, so a session whose address is no longer listed is refused even before that.
 
 **One waiting request per address** is a partial unique index on `contact_email` where
 `verified_at` is set and neither `done_at` nor `declined_at` is.
@@ -253,7 +262,8 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 | In the package                                                       | In the app                                                 |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
 | the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes        |
-| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the page shell (`Layout`, `Panel`) and its content         |
+| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the components that know the app's sections and routes     |
+| the page shell: `AppShell`, the panel's parts, the page column       | `Layout` and `Panel`, which put the app's sections in them |
 | `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
@@ -273,8 +283,11 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`, CI `ui-*`), and every
   app that depends on it runs its own on a change there. A change in the package counts as a
   change of Účty for its version once Účty depends on it.
-- **What Publikace kept** — the page shell and the page-change machinery — moves into the package
-  when Účty's first screens show which of it is shared; that is decided then.
+- **The page shell is shared.** `AppShell` (the panel beside the page, the phone's top bar and
+  its menu), the panel's parts (`Panel`, `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`,
+  `PanelUser`, `PanelSignOut`) and the page column are in the package; each app's `Layout` and
+  `Panel` name its sections and what stands over and under its page. Publikace's page-change
+  machinery and its toasts stay Publikace's until another app needs them.
 
 ## Background work
 

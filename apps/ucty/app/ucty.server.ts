@@ -5,13 +5,23 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { checkConfiguration, type Environment } from './environment.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+
+import type { FakeGoogle } from './auth/fake-google.server.ts'
+import { createAdministratorStore } from './data/administrators.server.ts'
+import { now } from './domain/time.ts'
+import {
+  checkConfiguration,
+  type Environment,
+  initialAdminEmail,
+  isProduction,
+} from './environment.server.ts'
+import { type SessionSweep, startSessionSweep } from './jobs/session-sweep.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Ucty = {
-  /** Closes the asset server and the database. A second call does nothing. */
+  /** Stops the nightly job and closes the asset server and the database. A second call does nothing. */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
@@ -25,19 +35,24 @@ export type Ucty = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Účty alone.
  *
+ * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  */
 export async function createUcty(
   environment: Environment,
-  host: { reportError?: ReportError } = {},
+  host: { fakeGoogle?: FakeGoogle; reportError?: ReportError } = {},
 ): Promise<Ucty> {
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  if (host.fakeGoogle !== undefined && isProduction(environment)) {
+    throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
+  let sweep: SessionSweep | null = null
 
   try {
     /*
@@ -46,15 +61,33 @@ export async function createUcty(
      */
     await migrateDatabase(database.database)
 
+    /* The first administrator, only while nobody is listed (`20f`). Production refuses to run
+       with nobody listed, since then nobody could ever sign in. */
+    let administrators = createAdministratorStore(database.database)
+    await administrators.seedInitial(initialAdminEmail(environment), now())
+    if (isProduction(environment) && (await administrators.list()).length === 0) {
+      throw new Error('Účty nemají žádného správce a chybí INITIAL_ADMIN_EMAIL.')
+    }
+
     assets = await createAssets(environment)
-    let router = createAppRouter({ assets, environment })
+    let router = createAppRouter({
+      assets,
+      database: database.database,
+      environment,
+      fakeGoogle: host.fakeGoogle,
+    })
+    sweep = startSessionSweep(database.database, { reportError })
 
     let openAssets = assets
+    let openSweep = sweep
     let closing: Promise<void> | null = null
 
     return {
       close() {
-        closing ??= Promise.allSettled([openAssets.close(), database.close()]).then(() => {})
+        closing ??= openSweep
+          .stop()
+          .then(() => Promise.allSettled([openAssets.close(), database.close()]))
+          .then(() => {})
         return closing
       },
       async fetch(request) {
@@ -71,6 +104,7 @@ export async function createUcty(
       },
     }
   } catch (error) {
+    await sweep?.stop()
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
   }

@@ -9,6 +9,18 @@ import { describe, it } from 'remix/test'
 import type { Environment } from './environment.server.ts'
 import { createUcty } from './ucty.server.ts'
 
+/** Every variable production requires, fictional. */
+const PRODUCTION: Environment = {
+  APP_ORIGIN: 'https://ucty.vednemesicnik.test',
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+  DATABASE_PATH: ':memory:',
+  GOOGLE_CLIENT_ID: 'client-id',
+  GOOGLE_CLIENT_SECRET: 'client-secret',
+  INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
+  NODE_ENV: 'production',
+  SESSION_SECRET: 'session-secret',
+}
+
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
   let directory = await mkdtemp(join(tmpdir(), 'ucty-'))
   try {
@@ -66,8 +78,16 @@ describe('createUcty', () => {
   })
 
   it('answers 404 on every path in production, files and assets included', async () => {
-    await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'production' }, async (fetch) => {
-      for (let path of ['/', '/favicon.svg', '/assets/ui/ds/styles.css', '/anything']) {
+    await withApp(PRODUCTION, async (fetch) => {
+      for (let path of [
+        '/',
+        '/favicon.svg',
+        '/assets/ui/ds/styles.css',
+        '/admin',
+        '/admin/sign-in',
+        '/admin/settings',
+        '/anything',
+      ]) {
         let response = await fetch(path)
         assert.equal(response.status, 404, path)
       }
@@ -75,9 +95,35 @@ describe('createUcty', () => {
   })
 
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ DATABASE_PATH: ':memory:' }, async (fetch) => {
+    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
       assert.equal((await fetch('/')).status, 404)
     })
+  })
+
+  it('refuses production without the sign-in variables', async () => {
+    for (let name of [
+      'APP_ORIGIN',
+      'AUTHORIZED_DOMAIN',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'SESSION_SECRET',
+    ]) {
+      await assert.rejects(createUcty({ ...PRODUCTION, [name]: '' }), new RegExp(name), name)
+    }
+  })
+
+  it('refuses production with nobody to sign in', async () => {
+    await assert.rejects(
+      createUcty({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: '' }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
+  })
+
+  it('refuses a fake Google in production', async () => {
+    await assert.rejects(
+      createUcty(PRODUCTION, { fakeGoogle: { answer: () => new Error('never') } }),
+      /Falešné/,
+    )
   })
 
   it('closes once, however often it is asked', async () => {

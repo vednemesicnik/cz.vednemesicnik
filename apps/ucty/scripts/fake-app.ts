@@ -8,8 +8,7 @@ import { createFakeApp } from '../app/fake-app.server.ts'
  * `pnpm app:fake`: the app on a database in memory, with its controls at `/_fake`
  * (`app/fake-app.server.ts`). Started without `--env-file`, so `.env` is never read.
  *
- * It listens on 127.0.0.1 alone, because the controls will sign anybody in once the fake sign-in
- * is there. The origin is the app's one variable, so that every address the pages print names
+ * It listens on 127.0.0.1 alone, because the controls sign anybody in. The origin is the app's one variable, so that every address the pages print names
  * this server, and the port differs from `app:dev`'s so both can run at once.
  */
 
@@ -41,6 +40,7 @@ server.listen(port, host, () => {
   let addresses = fakeApp.addresses()
   console.log(`Fake app on http://${host}:${port}`)
   console.log(`  controls: ${addresses.controls}`)
+  console.log(`  admin:    ${addresses.admin}`)
   console.log(`  app:      ${addresses.app}`)
 })
 
