@@ -3,9 +3,9 @@
 The design that decides this app lives in two artifacts on claude.ai, reached through the
 `Artifact` tool.
 
-| What              | Artifact                                          | Holds                                                                                          |
-| ----------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5 | _Účty._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
+| What              | Artifact                                          | Holds                                                                                                                |
+| ----------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5 | _Účty._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                        |
 | **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace and Schůzky |
 
 Each artifact keeps its content under `project/`.
@@ -27,15 +27,15 @@ by an invitation.
 
 First drawn on 30 Nov 2026. Every screen has an anchor (`10a`) that is never renumbered.
 
-| Page            | File                      | Anchors | What it draws                                                            |
-| --------------- | ------------------------- | ------- | ------------------------------------------------------------------------ |
-| 00 Úvod a mapa  | `Main.dc.html`            | 00a–00d | what the app does, who and how, the map, the legend                      |
-| 03 K rozhodnutí | `03-K-rozhodnuti.dc.html` | 03a–03b | open questions, what is decided                                          |
-| 10 Žádost       | `10-Zadost.dc.html`       | 10a–10e | the form, the code, the request sent, a request already waiting, phone   |
-| 11 E-maily      | `11-E-maily.dc.html`      | 11a–11d | the code, the administrators' notice, account ready, declined            |
-| 20 Správa       | `20-Sprava.dc.html`       | 20a–20f | sign-in, the requests, a request, mark done, decline, Settings           |
-| 30 Napojení     | `30-Napojeni.dc.html`     | 30a–30b | the entry from Schůzky and the status API                                |
-| Součástky       | `Panel.dc.html`           | —       | the panel every administrator's screen imports                           |
+| Page            | File                      | Anchors | What it draws                                                          |
+| --------------- | ------------------------- | ------- | ---------------------------------------------------------------------- |
+| 00 Úvod a mapa  | `Main.dc.html`            | 00a–00d | what the app does, who and how, the map, the legend                    |
+| 03 K rozhodnutí | `03-K-rozhodnuti.dc.html` | 03a–03b | open questions, what is decided                                        |
+| 10 Žádost       | `10-Zadost.dc.html`       | 10a–10e | the form, the code, the request sent, a request already waiting, phone |
+| 11 E-maily      | `11-E-maily.dc.html`      | 11a–11d | the code, the administrators' notice, account ready, declined          |
+| 20 Správa       | `20-Sprava.dc.html`       | 20a–20f | sign-in, the requests, a request, mark done, decline, Settings         |
+| 30 Napojení     | `30-Napojeni.dc.html`     | 30a–30b | the entry from Schůzky and the status API                              |
+| Součástky       | `Panel.dc.html`           | —       | the panel every administrator's screen imports                         |
 
 URL paths in the drawings are English, the text of the app is Czech; the Czech is working copy
 until the copywriter has been through it. The page chrome and the

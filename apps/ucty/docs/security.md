@@ -8,15 +8,15 @@ named here.
 
 ## What is worth protecting
 
-| Asset                                                                                   | Why it matters                                                                                          | Where it lives                                               |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| A waiting request                                                                       | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                        |
-| Personal data of applicants: name, contact address, kind, message                       | people who may never get an account, under GDPR                                                         | the database, the notice e-mails, the sending mailbox's Sent folder |
-| Codes                                                                                   | each one proves an address                                                                              | `codes`, as SHA-256 only                                     |
-| Sessions and the list of administrators                                                 | decide who sees every request and decides them                                          | `sessions`, `administrators`                                 |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>` | forge a session, send mail as the sending mailbox, ask about any address                              | `.env` locally, `fly secrets` as `UCTY_<name>` in production |
-| The mail budget                                                                         | the sending mailbox's Gmail quota, which other apps need too                                            | the limit counters, `PUBLIC_MAIL_PER_DAY`                    |
-| The status API                                                                          | answers whether an address has asked for an account                                                     | `/api/v1/requests/status`                                    |
+| Asset                                                                                      | Why it matters                                                                                                    | Where it lives                                                      |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A waiting request                                                                          | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
+| Personal data of applicants: name, contact address, kind, message                          | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
+| Codes                                                                                      | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
+| Sessions and the list of administrators                                                    | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `UCTY_<name>` in production        |
+| The mail budget                                                                            | the sending mailbox's Gmail quota, which other apps need too                                                      | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The status API                                                                             | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
 Workspace, no Google token of any account.
@@ -138,14 +138,14 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 
 ## Personal data
 
-| Data                                         | Whose                   | Why it is kept                                     | Kept until                                      |
-| -------------------------------------------- | ----------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| Unverified request and its code hash         | anyone who filled the form | to confirm the code                             | 24 hours                                        |
-| Waiting request: name, address, kind, message | applicants              | the administrator's decision                       | until decided                                   |
-| Decided request, the created address, the reason | applicants           | a later question _did I ask?_; the record of who decided | 6 months after the decision (product decision 7) |
-| Administrators' names on decisions           | the association         | who decided                                        | with the request                                |
-| Limit counters (IP address, contact address) | anyone who filled the form | the limits                                      | 24 hours                                        |
-| Sessions                                     | administrators          | sign-in                                            | deleted after they expire                       |
+| Data                                             | Whose                      | Why it is kept                                           | Kept until                                       |
+| ------------------------------------------------ | -------------------------- | -------------------------------------------------------- | ------------------------------------------------ |
+| Unverified request and its code hash             | anyone who filled the form | to confirm the code                                      | 24 hours                                         |
+| Waiting request: name, address, kind, message    | applicants                 | the administrator's decision                             | until decided                                    |
+| Decided request, the created address, the reason | applicants                 | a later question _did I ask?_; the record of who decided | 6 months after the decision (product decision 7) |
+| Administrators' names on decisions               | the association            | who decided                                              | with the request                                 |
+| Limit counters (IP address, contact address)     | anyone who filled the form | the limits                                               | 24 hours                                         |
+| Sessions                                         | administrators             | sign-in                                                  | deleted after they expire                        |
 
 The form says, above the button, who receives the data and for how long, as the estate's public
 forms do; no separate privacy page.

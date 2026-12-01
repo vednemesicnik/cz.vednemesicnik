@@ -3,7 +3,10 @@
 How Účty will be built and how it talks to Google, the mail service and the other apps. The rules
 behind it are in [product.md](product.md) and [security.md](security.md).
 
-**Status: draft of 30 Nov 2026**, nothing built. It follows Publikace
+**Status: draft of 30 Nov 2026.** Built so far: the app's skeleton of
+[#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) — `createUcty`, the
+database and its migrations, the assets on `packages/ui` and the release gate — running locally
+only; the rest is the plan. It follows Publikace
 ([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
 the same thing, so what is said there about the host holds here unless this document says
 otherwise.
@@ -50,7 +53,8 @@ administrator's right ([product.md](product.md#purpose)).
   as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
   Publikace. One process on one machine is the whole deployment.
-- **`createUcty(environment)`** in `app/ucty.server.ts` is the whole app as `{ fetch, close }`;
+- **`createUcty(environment, { reportError })`** in `app/ucty.server.ts` is the whole app as
+  `{ fetch, close }`;
   it owns no process and refuses a misconfiguration before anything is opened. `server.ts` is the
   host for working on the app alone.
 - **Production**: `ucty.vednemesicnik.cz`, one more host behind the front server in the Fly app
@@ -68,12 +72,12 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## Identities
 
-| Identity                                          | Used for                                                      | Never used for                           |
-| ------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- |
-| The signed-in administrator                        | proving who they are (OAuth code flow + PKCE, userinfo)       | any Google API call                      |
-| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request            | signing in; anything after the decision  |
-| The sending mailbox (through its mail service)    | every e-mail                                                  | — the app never holds its credentials    |
-| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting           | anything else                            |
+| Identity                                          | Used for                                                | Never used for                          |
+| ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
+| The signed-in administrator                       | proving who they are (OAuth code flow + PKCE, userinfo) | any Google API call                     |
+| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request      | signing in; anything after the decision |
+| The sending mailbox (through its mail service)    | every e-mail                                            | — the app never holds its credentials   |
+| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting     | anything else                           |
 
 **No app account in the first version.** Účty reads no Drive, no directory and no calendar, so it
 needs no `ucty.app@` and takes no Workspace seat. An app account appears only if a later version
@@ -220,8 +224,9 @@ POST /api/v1/requests/status
 { "ok": false, "error": "invalid_signature" }
 ```
 
-  _Done_ and _declined_ are both `pending: false`: the caller learns that it should stop showing
-  the status, not how the request ended.
+_Done_ and _declined_ are both `pending: false`: the caller learns that it should stop showing
+the status, not how the request ended.
+
 - **The API is a contract.** It is versioned, a field is never renamed in place, and a change to
   what it takes or returns is a change in the caller too.
 
@@ -235,10 +240,10 @@ components that write the design system's `vdm-*` markup over its stylesheet. Th
 workspace package **`packages/ui`** (`@vednemesicnik/ui`, private), which Publikace draws from
 too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1168)):
 
-| In the package                                                        | In the app                                                  |
-| --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes         |
-| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the page shell (`Layout`, `Panel`) and its content          |
+| In the package                                                       | In the app                                                 |
+| -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes        |
+| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the page shell (`Layout`, `Panel`) and its content         |
 | `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
@@ -264,11 +269,11 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 All in the app's process:
 
-| Work                  | When         | Does                                                             |
-| --------------------- | ------------ | ---------------------------------------------------------------- |
-| Unverified requests   | every hour   | deletes requests not verified within 24 hours, and their codes   |
-| Retention             | every night  | deletes decided requests 6 months after the decision (product decision 7) |
-| Expired sessions      | every night  | deletes them                                                     |
+| Work                | When        | Does                                                                      |
+| ------------------- | ----------- | ------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes            |
+| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7) |
+| Expired sessions    | every night | deletes them                                                              |
 
 No Apps Script job talks to Účty.
 
@@ -276,14 +281,14 @@ No Apps Script job talks to Účty.
 
 Each is `UCTY_<name>` in production; `createUcty` refuses to start without the required ones.
 
-| Group      | Variables                                                                                               |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL` |
+| Group      | Variables                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`                  |
 | Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the notice address is in Settings |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                     |
-| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)       |
-| Storage    | `DATABASE_PATH`                                                                                         |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                   |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                      |
+| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)                                        |
+| Storage    | `DATABASE_PATH`                                                                                                                         |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                   |
 
 The Google OAuth client is Účty's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.

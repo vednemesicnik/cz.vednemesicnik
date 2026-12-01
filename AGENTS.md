@@ -24,6 +24,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 - **Publikace lives in `apps/publikace`** (package `publikace`): a Remix 3 app with its own
   tools (oxlint, oxfmt, `remix test`, `remix doctor`). The host serves it on
   `publikace.vednemesicnik.cz` from its sources, with its variables prefixed `PUBLIKACE_`.
+- **Účty lives in `apps/ucty`** (package `ucty`): a Remix 3 app on Publikace's stack and tools,
+  being built (#1174). It runs locally only, every path behind its release gate; the host does
+  not serve it yet.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server
@@ -33,12 +36,13 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
-`pnpm --filter publikace test`) and to the UI package (`pnpm ui:test`), and each application's
+`pnpm --filter publikace test`), to Účty (`pnpm ucty:test`) and to the UI package
+(`pnpm ui:test`), and each application's
 scripts run with its own folder as the working directory. In the image the repository sits
 under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
-`apps/publikace/**` is Publikace's, `packages/ui/**` is the UI package's and is checked by the
+`apps/publikace/**` is Publikace's, `apps/ucty/**` is Účty's, `packages/ui/**` is the UI package's and is checked by the
 apps that use it too, and anything else (the host, CI, Docker, the agent setup, the repository
 docs) is the repository's own. An application's rules and tools bind its folder only.
 
@@ -75,8 +79,10 @@ The `branch-protection` ruleset requires checks by job name, so every job is nam
 what it checks. `.github/workflows/web.yml` checks the web: `web-lint`, `web-typecheck`,
 `web-test`, `web-build`, `web-storybook`. `.github/workflows/publikace.yml` checks Publikace:
 `publikace-lint`, `publikace-format`, `publikace-typecheck`, `publikace-test`,
-`publikace-doctor`. `.github/workflows/ui.yml` checks the UI package: `ui-lint`, `ui-format`,
-`ui-typecheck`, `ui-test`; Publikace's jobs run on a change there too.
+`publikace-doctor`. `.github/workflows/ucty.yml` checks Účty: `ucty-lint`, `ucty-format`,
+`ucty-typecheck`, `ucty-test`, `ucty-doctor`. `.github/workflows/ui.yml` checks the UI package:
+`ui-lint`, `ui-format`, `ui-typecheck`, `ui-test`; Publikace's and Účty's jobs run on a change
+there too.
 `.github/workflows/repo.yml` checks what belongs to no application: `repo-lint` (the lockfile,
 Biome outside `apps/` and `packages/`), `host-typecheck`, `host-test` and `image` (the one
 Docker image). On a pull request each of these jobs runs only when its files change: a
