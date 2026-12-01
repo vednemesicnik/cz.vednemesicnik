@@ -9,9 +9,9 @@ import { createRouter, type MiddlewareContext } from 'remix/router'
 import createHomeController from './actions/controller.tsx'
 import type { Assets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
-import { serveAssets } from './middleware/assets.server.ts'
+import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
-import { render } from './middleware/render.tsx'
+import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { routes } from './routes.ts'
 
 /* `favicon.svg` and the like, from the app's folder whichever directory the process started in. */

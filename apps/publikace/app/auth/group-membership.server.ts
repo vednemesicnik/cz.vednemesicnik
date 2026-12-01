@@ -1,4 +1,4 @@
-import { ignoreErrors, type ReportError } from '../report.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { GroupMembershipEndpoint } from './environment.server.ts'
 
 /**

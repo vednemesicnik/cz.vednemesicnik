@@ -1,6 +1,6 @@
 import { render as renderComponent } from 'remix/middleware/render'
 
-import type { Assets } from '../assets.ts'
+import type { Assets } from '../assets.server.ts'
 
 /**
  * `context.render` for every route: a Remix component answered as an HTML document.

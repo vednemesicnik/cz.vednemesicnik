@@ -1,7 +1,6 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
@@ -32,15 +31,22 @@ describe('browserTarget', () => {
 
 describe('floorTarget', () => {
   it('reads .browserslistrc into a version for every engine the app promises', () => {
-    let target = floorTarget(fileURLToPath(new URL('..', import.meta.url)))
+    let dir = mkdtempSync(join(tmpdir(), 'server-kit-floor-'))
+    try {
+      /* The query the apps' own `.browserslistrc` names. */
+      writeFileSync(join(dir, '.browserslistrc'), 'baseline widely available with downstream\n')
+      let target = floorTarget(dir)
 
-    for (let name of ['chrome', 'edge', 'firefox', 'ios', 'safari', 'samsung'] as const) {
-      assert.match(target[name] ?? '', /^\d+(\.\d+)*$/, name)
+      for (let name of ['chrome', 'edge', 'firefox', 'ios', 'safari', 'samsung'] as const) {
+        assert.match(target[name] ?? '', /^\d+(\.\d+)*$/, name)
+      }
+    } finally {
+      rmSync(dir, { recursive: true })
     }
   })
 
   it('refuses a directory with no .browserslistrc above it', () => {
-    let dir = mkdtempSync(join(tmpdir(), 'publikace-floor-'))
+    let dir = mkdtempSync(join(tmpdir(), 'server-kit-floor-'))
     try {
       assert.throws(() => floorTarget(dir), /No \.browserslistrc/)
     } finally {

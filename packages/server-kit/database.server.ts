@@ -1,0 +1,63 @@
+import { DatabaseSync } from 'node:sqlite'
+import type { Database } from 'remix/data-table'
+import { loadMigrations } from 'remix/data-table/migrations/node'
+import { createSqliteDatabase } from 'remix/data-table/sqlite'
+
+import type { Environment } from './environment.ts'
+
+/** A database and the connection under it, which the app owns and closes. */
+export type OpenDatabase = {
+  close(): Promise<void>
+  database: Database
+}
+
+/**
+ * Opens an app's SQLite database.
+ *
+ * The connection is opened here rather than handed to `createSqliteDatabase` as a filename,
+ * because its config sets `foreign_keys` but not the journal mode, and WAL is what lets a
+ * background job's writes and the pages' reads overlap. A supplied connection gets none of the
+ * config's settings, so all three are said here:
+ *   - `foreign_keys`, because SQLite leaves it off and every reference in the schema is meant
+ *     to hold,
+ *   - `busy_timeout`, because `node:sqlite` defaults to 0 and a write that meets a lock would
+ *     fail at once instead of waiting; 5 s is the value the config-backed database uses.
+ */
+export function openDatabase(path: string): OpenDatabase {
+  let connection = new DatabaseSync(path)
+  connection.exec('PRAGMA journal_mode = WAL')
+  connection.exec('PRAGMA foreign_keys = ON')
+  connection.exec('PRAGMA busy_timeout = 5000')
+
+  let database = createSqliteDatabase(connection)
+
+  return {
+    async close() {
+      // Closing the data-table database leaves a supplied connection open by design.
+      await database.close()
+      connection.close()
+    },
+    database,
+  }
+}
+
+/**
+ * Applies every pending migration in `directory`, in id order, in one batch.
+ *
+ * An app calls it before its first request, so no request meets an old schema. The run also
+ * creates the journal, which is what `remix db status` reads. Only subdirectories are
+ * migrations, so a folder holding nothing but `.gitkeep` migrates nothing.
+ */
+export async function migrateDatabase(database: Database, directory: string): Promise<void> {
+  let migrations = await loadMigrations(directory)
+  await database.migrate(migrations)
+}
+
+/**
+ * The app's SQLite file: `DATABASE_PATH`, or `fallback`, the same default the app's `remix.json`
+ * gives `remix db`, so the CLI and the running app open one file.
+ */
+export function databasePath(environment: Environment, fallback: string): string {
+  let configured = environment.DATABASE_PATH
+  return configured === undefined || configured === '' ? fallback : configured
+}

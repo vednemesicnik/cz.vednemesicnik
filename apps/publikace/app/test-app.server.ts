@@ -27,7 +27,7 @@ import type { IdentityTokenVerifier, VerifiedIdentity } from './auth/identity-to
 import type { JobStarter } from './jobs/job-starter.server.ts'
 import type { MailMessage } from './mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
-import { ignoreErrors } from './report.server.ts'
+import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
 import { type AppDependencies, createAppRouter, createRecordQueue } from './router.ts'
 
 const FAKE_IDENTITY_PREFIX = 'fake-identity.'

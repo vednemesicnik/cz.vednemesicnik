@@ -1,7 +1,7 @@
 import type { Middleware } from 'remix/router'
 
 import type { Environment } from '../environment.server.ts'
-import { isUnreleased } from '../release-gate.ts'
+import { isUnreleased } from '@vednemesicnik/server-kit/environment.ts'
 
 /**
  * Until `ucty-v1.0.0` the whole app is unreleased: in production every path, a static file and

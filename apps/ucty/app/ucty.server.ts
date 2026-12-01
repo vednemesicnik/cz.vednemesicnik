@@ -6,7 +6,7 @@ import {
   openDatabase,
 } from './data/database.server.ts'
 import { checkConfiguration, type Environment } from './environment.server.ts'
-import { ignoreErrors, type ReportError } from './report.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
