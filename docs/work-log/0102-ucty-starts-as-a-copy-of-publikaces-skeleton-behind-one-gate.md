@@ -1,7 +1,7 @@
 # 0102. Účty starts as a copy of Publikace's skeleton, the whole app behind one gate
 
 - Date: 2026-12-01
-- Issues: #1175
+- Issues: #1175, #1183
 
 ## Context
 
@@ -16,10 +16,11 @@ it.
 
 ## Outcome
 
-**Účty copies Publikace's skeleton**: `app/assets.ts`, `app/browser-target.ts`,
+**Účty copies Publikace's skeleton, for one issue**: `app/assets.ts`, `app/browser-target.ts`,
 `app/data/database.server.ts`, the `isProduction()` rule, `server.ts` and the fake app's shape,
-each with the names and comments of Účty. `packages/ui` stays the one shared package, and it holds
-only what draws.
+each with the names and comments of Účty. The copy lets Účty run now; #1183 moves the shared part
+into a server-only package, `packages/server-kit`, before Účty's next issue. `packages/ui` stays
+the package of what draws.
 
 **The release gate of a Remix app takes the environment**: `isUnreleased(environment)` in
 `app/release-gate.ts`, because nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the
@@ -31,17 +32,23 @@ on every path in production, files and assets included.
 
 ## What follows
 
-- A fix in one copy is a fix to make in the other. The skeleton moves into a package of its own
-  when a third Remix app (Schůzky) is built, or when a change has to land in both at once; until
-  then the copy is cheaper than a package for two apps whose servers will grow apart.
+- The skeleton does not wait for a third app. Účty's next two issues need Publikace's sign-in,
+  session, CSRF, signed envelope and mailer (#1177, #1178), and a copy of security code is where
+  a fix lands in one place and is missed in another. So #1183 moves the skeleton into
+  `packages/server-kit` first, and #1177 and #1178 move the sign-in and the mail client there
+  when Účty needs them, instead of copying them. The mechanism is shared; the policy (who may
+  sign in, how long a session lasts) stays in each app.
+- Until #1183 lands, a fix in one copy is a fix to make in the other.
 - Publikace's first gate takes the environment the same way.
 - The PR that releases Účty's first version takes `releaseGate()` out of the router; anything
   unreleased after that is gated where it is drawn and served.
 
 ## Turned down
 
-- **A shared server package now** (`packages/server`): two apps, one of them a placeholder, do
-  not yet show which parts stay identical; the database and asset code would carry options for
-  differences nobody has met.
+- **Waiting for a third Remix app before sharing**: the sign-in Účty needs next would be copied
+  first, and Schůzky's design already names the same stack.
+- **Moving the sign-in and the mail client into the package with the skeleton**: they move with
+  the issue that first needs them in a second app, where it shows which parts are mechanism and
+  which are one app's policy.
 - **Gating each route instead of the whole app**: every route of Účty is unreleased until the
   first version, so one middleware high in the router says it once and also hides the files.
