@@ -63,9 +63,10 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule and the release gate
   ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Účty keeps only its
-  defaults (`app/assets.ts`, `app/data/database.server.ts`). A mechanism Publikace already has
-  — the Google sign-in, the session, CSRF, the signed envelope, the mail client — moves into
-  the package when Účty first needs it, never copied (#1177, #1178); the policy stays here.
+  defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
+  sign-in and the session is in the kit's `sign-in/` (#1188), which #1177 builds on; what
+  Publikace still has alone — the signed envelope, the mail client — moves into the package
+  when Účty first needs it, never copied (#1178). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.

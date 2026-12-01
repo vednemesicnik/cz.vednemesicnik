@@ -134,3 +134,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 |  |
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
+| [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
