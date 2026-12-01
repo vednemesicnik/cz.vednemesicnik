@@ -4,63 +4,36 @@ import {
   optionalVariable as optional,
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
+import {
+  appOrigin as signInOrigin,
+  authorizedDomain,
+} from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import type { TokenAudiences } from './identity-token.server.ts'
 
+export {
+  authorizedDomain,
+  type GoogleCredentials,
+  googleCredentials,
+  initialAdminEmail,
+  sessionSecrets,
+} from '@vednemesicnik/server-kit/sign-in/environment.ts'
+
 /**
  * The app's configuration, read from the record `createPublikace` was handed and never from
- * `process.env` (`@vednemesicnik/server-kit/environment.ts` holds the rule for every Remix app).
+ * `process.env` (`@vednemesicnik/server-kit/environment.ts` holds the rule for every Remix app,
+ * `@vednemesicnik/server-kit/sign-in/environment.ts` the sign-in's variables).
  *
  * **Production never falls back.** A missing variable throws at startup, where somebody will
- * notice, rather than quietly weakening who may sign in. Outside production the app still
- * starts without Google or the membership service, so it can be worked on with no `.env`;
- * then nobody can sign in, which is the safe way for it to be incomplete.
+ * notice. Outside production the app still starts without Google, the membership service or
+ * Drive, so it can be worked on with no `.env`.
  */
 
 export { type Environment, isProduction }
 
-/** Signs the session cookie. Several, comma-separated, during a rotation: the newest first. */
-export function sessionSecrets(environment: Environment): string[] {
-  if (isProduction(environment)) return required(environment, 'SESSION_SECRET').split(',')
-  return optional(environment, 'SESSION_SECRET', 'development-only-session-secret').split(',')
-}
-
-/** Where the app is reached, for the address Google sends the browser back to. */
+/** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */
 export function appOrigin(environment: Environment): string {
-  if (isProduction(environment)) return required(environment, 'APP_ORIGIN')
-  return optional(environment, 'APP_ORIGIN', 'http://localhost:44100')
-}
-
-export type GoogleCredentials = { clientId: string; clientSecret: string }
-
-/** The Google OAuth client, or `null` outside production when it is not configured. */
-export function googleCredentials(environment: Environment): GoogleCredentials | null {
-  if (isProduction(environment)) {
-    return {
-      clientId: required(environment, 'GOOGLE_CLIENT_ID'),
-      clientSecret: required(environment, 'GOOGLE_CLIENT_SECRET'),
-    }
-  }
-
-  let clientId = optional(environment, 'GOOGLE_CLIENT_ID')
-  let clientSecret = optional(environment, 'GOOGLE_CLIENT_SECRET')
-  return clientId === '' || clientSecret === '' ? null : { clientId, clientSecret }
-}
-
-/**
- * The Workspace domain every account must be on, without the `@`.
- *
- * No default: a domain written into the source would let everybody on it in the moment somebody
- * forgot the variable. Empty means nobody, and production refuses to start with it empty.
- */
-export function authorizedDomain(environment: Environment): string {
-  if (isProduction(environment)) return required(environment, 'AUTHORIZED_DOMAIN').toLowerCase()
-  return optional(environment, 'AUTHORIZED_DOMAIN').toLowerCase()
-}
-
-/** The first administrator, read only while the access list has no named account. */
-export function initialAdminEmail(environment: Environment): string {
-  return optional(environment, 'INITIAL_ADMIN_EMAIL')
+  return signInOrigin(environment, 'http://localhost:44100')
 }
 
 export type GroupMembershipEndpoint = { secret: string; url: string }

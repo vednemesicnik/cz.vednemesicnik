@@ -34,8 +34,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   `remix test`), is never deployed or tagged on its own, and its change counts as a change of
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
   holds the server code the Remix apps share, the same way: the asset server's factory, the
-  database's opening and migrating, the environment rule, the release gate and the shape of
-  error reporting ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
+  database's opening and migrating, the environment rule, the release gate, the shape of
+  error reporting and the mechanism of the Google sign-in and the session (`sign-in/`)
+  ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs

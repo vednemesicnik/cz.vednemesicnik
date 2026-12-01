@@ -1,14 +1,15 @@
-import {
-  completeAuth,
-  createGoogleAuthProvider,
-  finishExternalAuth,
-  startExternalAuth,
-} from 'remix/auth'
+import { completeAuth, finishExternalAuth, startExternalAuth } from 'remix/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
+import {
+  createGoogleProvider,
+  failedFinishLine,
+  googleProfile,
+} from '@vednemesicnik/server-kit/sign-in/google.server.ts'
+import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 
-import { type VerifiedProfile, decideAccess } from '../../../auth/access.server.ts'
+import { decideAccess } from '../../../auth/access.server.ts'
 import type { GoogleCredentials } from '../../../auth/environment.server.ts'
 import {
   EDITOR_SESSION_KEY,
@@ -22,54 +23,14 @@ import { Access } from '../../../middleware/access.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
 import type { SignInError } from '../sign-in-page.tsx'
-import { localPath } from '../controller.tsx'
 
 /** The OAuth client and the origin Google sends the browser back to. */
 export type GoogleSignIn = { credentials: GoogleCredentials | null; origin: string }
-
-/**
- * The Google OAuth client, built on first use, or `null` outside production when no client is
- * configured — then every attempt ends as `oauth`.
- */
-function createProvider({ credentials, origin }: GoogleSignIn) {
-  let cached: ReturnType<typeof createGoogleAuthProvider> | null | undefined
-
-  return (domain: string) => {
-    if (cached === undefined) {
-      cached =
-        credentials === null
-          ? null
-          : createGoogleAuthProvider({
-              authorizationParams: {
-                /* A hint to Google's account chooser, not a check: a personal account can still
-                   come back, which is why `decideAccess` looks at the domain again. */
-                hd: domain,
-                prompt: 'select_account',
-              },
-              clientId: credentials.clientId,
-              clientSecret: credentials.clientSecret,
-              redirectUri: new URL(routes.auth.google.callback.href(), origin),
-            })
-    }
-
-    return cached
-  }
-}
 
 function refuse(error: SignInError, redirectTo: string | undefined): Response {
   let params = new URLSearchParams({ error })
   if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
   return redirect(`${routes.auth.signIn.href()}?${params}`, 303)
-}
-
-/** The claims this app reads off the verified ID token. */
-function toProfile(claims: Record<string, unknown>): VerifiedProfile {
-  return {
-    email: typeof claims.email === 'string' ? claims.email : '',
-    emailVerified: claims.email_verified === true,
-    hostedDomain: typeof claims.hd === 'string' ? claims.hd : null,
-    name: typeof claims.name === 'string' && claims.name !== '' ? claims.name : null,
-  }
 }
 
 /** What happens once Google has vouched for somebody; exported so it is tested without Google. */
@@ -80,7 +41,7 @@ export async function completeGoogleSignIn(
   redirectTo: string | undefined,
 ): Promise<Response> {
   let access = context.get(Access)
-  let decision = await decideAccess(toProfile(claims), access)
+  let decision = await decideAccess(googleProfile(claims), access)
 
   if (!decision.allowed) {
     if (decision.reason === 'notlisted') {
@@ -109,7 +70,11 @@ export default function createGoogleController(
   signedInUntil: SignedInUntilCookie,
   signIn: GoogleSignIn,
 ) {
-  let provider = createProvider(signIn)
+  let provider = createGoogleProvider({
+    callbackPath: routes.auth.google.callback.href(),
+    credentials: signIn.credentials,
+    origin: signIn.origin,
+  })
 
   return createController(routes.auth.google, {
     actions: {
@@ -129,20 +94,7 @@ export default function createGoogleController(
         try {
           finished = await finishExternalAuth(google, context)
         } catch (error) {
-          /* A cancelled consent, an expired or replayed transaction, Google being down — or a
-             misconfigured client, which only this line would ever tell. The message alone, on
-             one bounded line: the error object can carry the token exchange, and the text can
-             come from whoever called the callback. */
-          let message = error instanceof Error ? error.message : 'unknown error'
-          let line = [...message]
-            .map((char) => {
-              let code = char.codePointAt(0) ?? 0
-              let isBreaking = code < 0x20 || (code >= 0x7f && code <= 0x9f)
-              return isBreaking || code === 0x2028 || code === 0x2029 ? ' ' : char
-            })
-            .join('')
-            .slice(0, 200)
-          console.error(`[auth] Google sign-in did not finish: ${line}`)
+          console.error(`[auth] Google sign-in did not finish: ${failedFinishLine(error)}`)
           return refuse('oauth', undefined)
         }
 

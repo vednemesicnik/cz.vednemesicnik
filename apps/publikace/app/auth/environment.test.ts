@@ -6,7 +6,6 @@ import {
   jobStartEndpoints,
   runningVersion,
   scriptTokenAudiences,
-  sessionSecrets,
 } from './environment.server.ts'
 
 describe('isProduction', () => {
@@ -20,18 +19,12 @@ describe('isProduction', () => {
   })
 
   it('refuses the development fallbacks when NODE_ENV is missing', () => {
-    assert.throws(() => sessionSecrets({}), {
-      message: 'Chybí povinná proměnná prostředí SESSION_SECRET.',
-    })
     assert.throws(() => scriptTokenAudiences({}), {
       message: 'Chybí povinná proměnná prostředí SCRIPT_TOKEN_AUDIENCE.',
     })
   })
 
   it('keeps the development fallbacks when NODE_ENV asks for them', () => {
-    assert.deepEqual(sessionSecrets({ NODE_ENV: 'development' }), [
-      'development-only-session-secret',
-    ])
     assert.equal(scriptTokenAudiences({ NODE_ENV: 'test' }), 'any')
   })
 })

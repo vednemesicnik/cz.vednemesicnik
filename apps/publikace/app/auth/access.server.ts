@@ -1,3 +1,5 @@
+import type { GoogleProfile } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
+
 import type { AccessDirectory } from '../data/access.server.ts'
 import { isOnDomain, normalizeEmail } from '../domain/access.ts'
 import type { MembershipCheck } from './group-membership.server.ts'
@@ -12,13 +14,7 @@ import type { MembershipCheck } from './group-membership.server.ts'
  */
 
 /** The identity Google vouched for. */
-export type VerifiedProfile = {
-  email: string
-  emailVerified: boolean
-  /** The Workspace domain of the account, or `null` for a personal one. */
-  hostedDomain: string | null
-  name: string | null
-}
+export type VerifiedProfile = GoogleProfile
 
 export type AccessRefusal = 'domain' | 'notlisted' | 'unavailable'
 
