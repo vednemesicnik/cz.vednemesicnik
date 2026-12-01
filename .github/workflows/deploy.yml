@@ -35,6 +35,12 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/publikace.yml
 
+  ucty-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ucty.yml
+
   ui-checks:
     permissions:
       contents: read
@@ -43,7 +49,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [web-checks, repo-checks, publikace-checks, ui-checks]
+    needs: [web-checks, repo-checks, publikace-checks, ucty-checks, ui-checks]
     # pull-requests: read finds the PR this push merged, for Publikace's version.
     permissions:
       contents: read

@@ -137,6 +137,7 @@ jobs:
               - 'apps/publikace/package.json'
               - 'apps/publikace/tsconfig.json'
               - 'apps/publikace/remix.json'
+              - 'apps/ucty/package.json'
               - 'packages/ui/**'
               - '.github/workflows/repo.yml'
       - uses: docker/setup-buildx-action@v4

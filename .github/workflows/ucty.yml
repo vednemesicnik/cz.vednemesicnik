@@ -1,0 +1,130 @@
+name: Účty
+
+# The checks of Účty in apps/ucty, with its own tools: oxlint, oxfmt, tsc,
+# `remix test` and `remix doctor`. Each job carries the application's name, because the
+# branch-protection ruleset requires checks by job name.
+#
+# On a pull request a job runs only when Účty or a file it depends on changed. The
+# gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a
+# required check, while a workflow that never starts leaves the check "expected" forever.
+# Called from deploy.yml, every job runs.
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Never cancel a run called from deploy.yml; in a called workflow github.workflow is the
+# caller's name, so the prefix keeps this group apart from the other check workflows.
+concurrency:
+  group: ucty-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ucty-changes:
+    runs-on: ubuntu-latest
+    # dorny/paths-filter reads the PR's changed files via the API on pull_request
+    # events; the top-level contents:read alone is not enough.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ucty: ${{ steps.filter.outputs.ucty }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            ucty:
+              - 'apps/ucty/**'
+              # The design system and the generic components Účty draws with.
+              - 'packages/ui/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ucty.yml'
+
+  ucty-lint:
+    needs: ucty-changes
+    if: github.event_name != 'pull_request' || needs.ucty-changes.outputs.ucty == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Účty's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter ucty...
+      - run: pnpm --filter ucty lint
+
+  ucty-format:
+    needs: ucty-changes
+    if: github.event_name != 'pull_request' || needs.ucty-changes.outputs.ucty == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Účty's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter ucty...
+      # Its own job because of how it is usually broken: oxfmt formats Markdown, the
+      # pre-commit hook only globs code, so an unformatted .md commits fine and fails here.
+      - run: pnpm --filter ucty format:check
+
+  ucty-typecheck:
+    needs: ucty-changes
+    if: github.event_name != 'pull_request' || needs.ucty-changes.outputs.ucty == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Účty's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter ucty...
+      - run: pnpm --filter ucty typecheck
+
+  ucty-test:
+    needs: ucty-changes
+    if: github.event_name != 'pull_request' || needs.ucty-changes.outputs.ucty == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Účty's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter ucty...
+      # No database to provision: the store is node:sqlite and every test opens :memory:.
+      - run: pnpm --filter ucty test
+
+  ucty-doctor:
+    needs: ucty-changes
+    if: github.event_name != 'pull_request' || needs.ucty-changes.outputs.ucty == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Účty's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter ucty...
+      # Whether the project still has the shape Remix expects: engines.node against the
+      # runtime, `remix` resolvable, app/routes.ts and every route's controller on disk.
+      # It fails on warnings because doctor.strict in remix.json says so.
+      - run: pnpm --filter ucty app:doctor
