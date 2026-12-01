@@ -277,8 +277,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   the jobs must change for; a **major** is something the newsroom has to relearn, an
   incompatible change to the API the jobs call, or a data migration that needs somebody to act.
 
-- **Release gate** — `isUnreleased()`, true only where `isProduction()` is false (`NODE_ENV`
-  `development` or `test`), the one call
+- **Release gate** — `isUnreleased(environment)`, true only where `isProduction()` is false
+  (`NODE_ENV` `development` or `test`); it takes the environment the app was handed, since
+  nothing under `app/` reads `process.env` (log 0102). The one call
   that hides unreleased work in production and makes its route or action answer 404
   ([docs/\_branching-model.md](../../docs/_branching-model.md) § Unreleased work behind a gate).
   The first issue that needs it adds it.
