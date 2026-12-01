@@ -10,7 +10,7 @@ describe('the shared packages', () => {
    * read the async context of a copy the app's middleware never filled; so would the server
    * kit's `requestAssets()`.
    */
-  it('run on the same copy of remix as the app', async () => {
+  it('each runs on the same copy of remix as the app', async () => {
     let fromApp = await realpath(fileURLToPath(new URL('../node_modules/remix', import.meta.url)))
 
     for (let name of ['ui', 'server-kit']) {
