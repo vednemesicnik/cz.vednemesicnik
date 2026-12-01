@@ -7,9 +7,9 @@
 #
 # One file for the repository; each application's commands check its own files with its
 # own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty
-# and packages/ui out), Publikace's and Účty's commands run inside their folders with oxfmt,
-# oxlint, tsc, `remix test` and `remix doctor`, and the shared UI package's inside packages/ui
-# with the same tools but doctor.
+# and packages/ out), Publikace's and Účty's commands run inside their folders with oxfmt,
+# oxlint, tsc, `remix test` and `remix doctor`, and the shared packages' inside packages/ui and
+# packages/server-kit with the same tools but doctor.
 
 pre-push:
   parallel: true
@@ -52,13 +52,17 @@ pre-push:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm app:doctor
-    # Publikace draws with the shared UI package, so its typecheck and suite run on a change
-    # there too; `root` above would filter these files out.
+    # Publikace draws with the shared UI package and runs on the server kit, so its typecheck
+    # and suite run on a change there too; `root` above would filter these files out.
     publikace-ui-typecheck:
-      glob: "packages/ui/**"
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
       run: pnpm --filter publikace typecheck
     publikace-ui-test:
-      glob: "packages/ui/**"
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
       run: pnpm --filter publikace test
     # Účty's gates, only when the push touches it.
     ucty-format:
@@ -81,13 +85,39 @@ pre-push:
       root: apps/ucty/
       glob: "apps/ucty/**"
       run: pnpm app:doctor
-    # Účty draws with the shared UI package too.
+    # Účty draws with the shared UI package and runs on the server kit too.
     ucty-ui-typecheck:
-      glob: "packages/ui/**"
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
       run: pnpm --filter ucty typecheck
     ucty-ui-test:
-      glob: "packages/ui/**"
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
       run: pnpm --filter ucty test
+    # The server kit's gates, only when the push touches it.
+    server-kit-format:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm format:check
+    server-kit-lint:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm lint
+    server-kit-typecheck:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm typecheck
+    server-kit-test:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm test
+    # The kit's asset tests read the design system in packages/ui; `root` above would filter
+    # those files out.
+    server-kit-ui-test:
+      glob: "packages/ui/**"
+      run: pnpm --filter @vednemesicnik/server-kit test
     # The shared UI package's gates, only when the push touches it.
     ui-format:
       root: packages/ui/
@@ -148,6 +178,20 @@ pre-commit:
       glob:
         - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    server-kit-format:
+      root: packages/server-kit/
+      glob:
+        - "packages/server-kit/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "packages/server-kit/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    server-kit-lint:
+      root: packages/server-kit/
+      glob:
+        - "packages/server-kit/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "packages/server-kit/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     ui-format:

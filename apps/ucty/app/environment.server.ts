@@ -1,28 +1,14 @@
+import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
+
 import { databasePath } from './data/database.server.ts'
 
-/**
- * The app's configuration, read from the record `createUcty` was handed and never from
- * `process.env`, so that a host can give the app values of its own under the names it expects.
- *
- * **Production is the default.** A development fallback applies only when `NODE_ENV` asks for it
- * by name (`isProduction()`), and production never falls back: a variable it requires throws at
- * startup, where somebody will notice.
- */
+export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
 
-/** The variables the app is started with, by the names `.env.example` documents. */
-export type Environment = Readonly<Record<string, string | undefined>>
-
-/**
- * Whether the app runs as production: always, unless `NODE_ENV` is `development` (`app:dev`,
- * `app:fake`) or `test` (`remix test`).
- *
- * Unset, empty or misspelt means production, so a host that forgets the value meets the
- * refusals and the release gate rather than the development fallbacks.
+/*
+ * The app's configuration is the record `createUcty` was handed, never `process.env`
+ * (`@vednemesicnik/server-kit/environment.ts` holds the rule for every Remix app). A variable
+ * is read here, from that record.
  */
-export function isProduction(environment: Environment): boolean {
-  let mode = environment.NODE_ENV
-  return mode !== 'development' && mode !== 'test'
-}
 
 /**
  * Every read that refuses a deployment, before anything is opened, so a host that started the

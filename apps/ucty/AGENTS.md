@@ -56,9 +56,16 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy and the
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
-  asset server mounts the package (`ui: '../../packages/ui'`) and allows its `ds/**` and
-  `public/**` only. What of Publikace's `Layout` and `Panel` is generic moves into the package
+  asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
+  allows its `ds/**` and `public/**` only. What of Publikace's `Layout` and `Panel` is generic moves into the package
   with Účty's first administrator screens, not before.
+- **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
+  Remix apps share: the asset server's factory, the database's opening and migrating, the
+  environment rule and the release gate
+  ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Účty keeps only its
+  defaults (`app/assets.ts`, `app/data/database.server.ts`). A mechanism Publikace already has
+  — the Google sign-in, the session, CSRF, the signed envelope, the mail client — moves into
+  the package when Účty first needs it, never copied (#1177, #1178); the policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
@@ -80,8 +87,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 
 - **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
   `pnpm app:doctor` here, or `pnpm ucty:<name>` from the root; CI runs them as `ucty-*`
-  (`.github/workflows/ucty.yml`). A change in `packages/ui` runs the package's own too
-  (`pnpm ui:lint`, `ui:format:check`, `ui:typecheck`, `ui:test`) and Účty's typecheck and suite.
+  (`.github/workflows/ucty.yml`). A change in `packages/ui` or `packages/server-kit` runs the
+  package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Účty's typecheck and suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
   database in memory, and the page of controls where each fake the app calls adds its switches —
   the Google sign-in with [#1177](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1177),
@@ -128,7 +135,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   something new nobody has to change for; a **major** is something the administrators have to
   relearn, or an incompatible change to the status API.
 
-- **Release gate** — `isUnreleased(environment)` in `app/release-gate.ts`, true only where
+- **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
+  true only where
   `NODE_ENV` is `development` or `test`. It takes the environment `createUcty` was handed,
   since nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the whole app is behind
   it: `releaseGate()`, high in the router (`app/middleware/release-gate.server.ts`), answers 404
@@ -194,7 +202,8 @@ place, and a change to what it takes or returns is a change in the caller too. O
 caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
-A variable is read in `app/environment.server.ts`, and one that production requires is added to
+A variable is read in `app/environment.server.ts` (with `requiredVariable` and
+`optionalVariable` from the server kit), and one that production requires is added to
 `checkConfiguration` too. `createUcty` checks the configuration before it opens anything and never listens, exits or handles a
 signal: the repository's host does that, and `server.ts` is that host for Účty alone. A refused
 configuration leaves only Účty's host answering 503.

@@ -55,5 +55,5 @@ Publikace's rules bind this package too; read the one that applies before acting
 app's component runtime and `CsrfField` reads the app's request context. It is a dependency at
 the same version too, because the image installs with `--prod`, which links no peer of a
 workspace package: without it the package's imports of `remix` find nothing in production. A
-test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and one in
-Publikace (`app/ui-package.test.ts`) holds that both resolve to the same copy.
+test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and each
+app's `app/shared-packages.test.ts` holds that the app and the package resolve to the same copy.

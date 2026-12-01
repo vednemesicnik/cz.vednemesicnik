@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 
 import { decryptToken, encryptToken } from '../auth/token-cipher.server.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
-import { ignoreErrors, type ReportError } from '../report.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 /**
  * The account the app acts as on Drive, `publikace.app@`, and its refresh token.

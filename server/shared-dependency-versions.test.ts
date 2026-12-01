@@ -37,9 +37,11 @@ test('the host and the web declare every shared package at the same version', as
 })
 
 // The Remix apps draw their pages with the components of @vednemesicnik/ui, whose islands
-// hydrate on the apps' component runtime. Every app that declares `remix`, and the package as
-// a dependency and a peer, name one version, so the package never runs on a runtime of its own.
-test('the Remix apps and the shared UI package declare one remix version', async () => {
+// hydrate on the apps' component runtime, and run on the server code of
+// @vednemesicnik/server-kit, which reads their request context. Every app that declares `remix`,
+// and each package as a dependency and a peer, name one version, so no package runs on a
+// runtime of its own.
+test('the Remix apps and the shared packages declare one remix version', async () => {
   const apps = await readdir(new URL('../apps/', import.meta.url))
   const manifests = await Promise.all(
     apps.map((app) =>
@@ -53,15 +55,22 @@ test('the Remix apps and the shared UI package declare one remix version', async
   const appVersions = manifests
     .map((manifest) => manifest && allDependencies(manifest).remix)
     .filter((version) => version !== undefined)
-  const ui = await readManifest('../packages/ui/package.json')
+  const packageNames = ['ui', 'server-kit']
+  const packages = await Promise.all(
+    packageNames.map((name) =>
+      readManifest(`../packages/${name}/package.json`),
+    ),
+  )
 
   // By name, so an app whose manifest went missing cannot pass by not being read.
   expect(remixApps).toEqual(expect.arrayContaining(['publikace', 'ucty']))
   expect(
     new Set([
       ...appVersions,
-      ui.peerDependencies?.remix,
-      ui.dependencies?.remix,
+      ...packages.flatMap((manifest) => [
+        manifest.peerDependencies?.remix,
+        manifest.dependencies?.remix,
+      ]),
     ]),
   ).toEqual(new Set([appVersions[0]]))
 })

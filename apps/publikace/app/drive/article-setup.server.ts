@@ -23,7 +23,7 @@ import { checkIssueFolders } from './issue-folders.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { reservePublicMail } from './artworks-setup.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
-import type { ReportError } from '../report.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 /**
  * Creating an article from the link for the newsroom (`20c`, `20d`).
