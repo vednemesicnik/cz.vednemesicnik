@@ -4,11 +4,12 @@ import {
   optionalVariable as optional,
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
-
 import {
   appOrigin as signInOrigin,
   authorizedDomain,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
+
+import type { TokenAudiences } from './identity-token.server.ts'
 
 export {
   authorizedDomain,
@@ -17,8 +18,6 @@ export {
   initialAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
-
-import type { TokenAudiences } from './identity-token.server.ts'
 
 /**
  * The app's configuration, read from the record `createPublikace` was handed and never from
