@@ -13,7 +13,7 @@ describe('createGoogleProvider', () => {
     assert.equal(provider('vednemesicnik.test'), null)
   })
 
-  it('builds the provider once', () => {
+  it('builds the provider once for each domain', () => {
     let provider = createGoogleProvider({
       callbackPath: '/auth/google/callback',
       credentials: { clientId: 'id', clientSecret: 'secret' },
@@ -22,6 +22,7 @@ describe('createGoogleProvider', () => {
     let first = provider('vednemesicnik.test')
     assert.ok(first !== null)
     assert.equal(provider('vednemesicnik.test'), first)
+    assert.notEqual(provider('external.test'), first)
   })
 })
 

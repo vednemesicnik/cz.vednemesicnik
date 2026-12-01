@@ -12,31 +12,32 @@ export type GoogleSignIn = {
 export type GoogleProvider = ReturnType<typeof createGoogleAuthProvider>
 
 /**
- * The Google OAuth client for a Workspace domain, built on first use, or `null` outside
- * production when no client is configured; then every attempt is refused.
+ * The Google OAuth client for a Workspace domain, built on first use for each domain, or `null`
+ * outside production when no client is configured; then every attempt is refused.
  */
 export function createGoogleProvider({ callbackPath, credentials, origin }: GoogleSignIn) {
-  let cached: GoogleProvider | null | undefined
+  let cached = new Map<string, GoogleProvider>()
 
   return (domain: string): GoogleProvider | null => {
-    if (cached === undefined) {
-      cached =
-        credentials === null
-          ? null
-          : createGoogleAuthProvider({
-              authorizationParams: {
-                /* A hint to Google's account chooser, not a check: a personal account can still
-                   come back, which is why the app looks at the domain of the profile again. */
-                hd: domain,
-                prompt: 'select_account',
-              },
-              clientId: credentials.clientId,
-              clientSecret: credentials.clientSecret,
-              redirectUri: new URL(callbackPath, origin),
-            })
+    if (credentials === null) return null
+
+    let provider = cached.get(domain)
+    if (provider === undefined) {
+      provider = createGoogleAuthProvider({
+        authorizationParams: {
+          /* A hint to Google's account chooser, not a check: a personal account can still come
+             back, which is why the app looks at the domain of the profile again. */
+          hd: domain,
+          prompt: 'select_account',
+        },
+        clientId: credentials.clientId,
+        clientSecret: credentials.clientSecret,
+        redirectUri: new URL(callbackPath, origin),
+      })
+      cached.set(domain, provider)
     }
 
-    return cached
+    return provider
   }
 }
 
