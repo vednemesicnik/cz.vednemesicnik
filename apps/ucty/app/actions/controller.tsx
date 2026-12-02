@@ -1,15 +1,9 @@
 import { createController } from 'remix/router'
 
 import { routes } from '../routes.ts'
-import { PlaceholderPage } from './placeholder-page.tsx'
+import type { Applicant } from './request/applicant.server.tsx'
 
-/** `/`: the placeholder that stands where the applicant's form will be. */
-export default function createHomeController() {
-  return createController(routes, {
-    actions: {
-      home(context) {
-        return context.render(<PlaceholderPage />)
-      },
-    },
-  })
+/** `/`: the applicant's form (`10a`, `10e`). */
+export default function createHomeController(applicant: Applicant) {
+  return createController(routes, { actions: { home: applicant.home } })
 }

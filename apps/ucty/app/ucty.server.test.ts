@@ -14,6 +14,8 @@ const PRODUCTION: Environment = {
   APP_ORIGIN: 'https://ucty.vednemesicnik.test',
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
+  GAS_MAIL_SEND_SECRET: 'mail-secret',
+  GAS_MAIL_SEND_URL: 'https://mail.vednemesicnik.test/exec',
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
   ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
@@ -66,14 +68,14 @@ describe('createUcty', () => {
     })
   })
 
-  it('draws the placeholder with the design system stylesheet outside production', async () => {
+  it('draws the form with the design system stylesheet outside production', async () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
       let response = await fetch('/')
       let body = await response.text()
 
       assert.equal(response.status, 200)
       assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/ds\/[^"]+"/)
-      assert.match(body, /<title>Účty<\/title>/)
+      assert.match(body, /<title>Žádost o účet · Účty<\/title>/)
     })
   })
 
@@ -81,6 +83,8 @@ describe('createUcty', () => {
     await withApp(PRODUCTION, async (fetch) => {
       for (let path of [
         '/',
+        '/code',
+        '/sent',
         '/favicon.svg',
         '/assets/ui/ds/styles.css',
         '/admin',
@@ -100,10 +104,12 @@ describe('createUcty', () => {
     })
   })
 
-  it('refuses production without the sign-in variables', async () => {
+  it('refuses production without the sign-in or the mail variables', async () => {
     for (let name of [
       'APP_ORIGIN',
       'AUTHORIZED_DOMAIN',
+      'GAS_MAIL_SEND_SECRET',
+      'GAS_MAIL_SEND_URL',
       'GOOGLE_CLIENT_ID',
       'GOOGLE_CLIENT_SECRET',
       'SESSION_SECRET',
@@ -143,6 +149,13 @@ describe('createUcty', () => {
     await assert.rejects(
       createUcty(PRODUCTION, { fakeGoogle: { answer: () => new Error('never') } }),
       /Falešné/,
+    )
+  })
+
+  it('refuses a fake mail service in production', async () => {
+    await assert.rejects(
+      createUcty(PRODUCTION, { mailer: async () => ({ ok: true }) }),
+      /Falešná pošta/,
     )
   })
 

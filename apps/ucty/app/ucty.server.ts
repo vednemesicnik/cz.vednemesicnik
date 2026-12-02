@@ -5,6 +5,7 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
+import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { FakeGoogle } from './auth/fake-google.server.ts'
@@ -16,13 +17,15 @@ import {
   type Environment,
   isProduction,
 } from './environment.server.ts'
-import { type SessionSweep, startSessionSweep } from './jobs/session-sweep.server.ts'
+import type { PeriodicJob } from './jobs/periodic.server.ts'
+import { startSessionSweep } from './jobs/session-sweep.server.ts'
+import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Ucty = {
   /**
-   * Stops the nightly job and closes the asset server and the database. A second call does
+   * Stops the background jobs and closes the asset server and the database. A second call does
    * nothing.
    */
   close(): Promise<void>
@@ -39,12 +42,14 @@ export type Ucty = {
  * `server.ts` is the host for working on Účty alone.
  *
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
+ * @param host.mailer The mail service for the suite and the fake app; a host never passes it, and
+ *   the app calls `oznameni@`'s (`GAS_MAIL_SEND_URL`) or, outside production without it, none.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  */
 export async function createUcty(
   environment: Environment,
-  host: { fakeGoogle?: FakeGoogle; reportError?: ReportError } = {},
+  host: { fakeGoogle?: FakeGoogle; mailer?: Mailer; reportError?: ReportError } = {},
 ): Promise<Ucty> {
   let reportError = host.reportError ?? ignoreErrors
 
@@ -52,10 +57,13 @@ export async function createUcty(
   if (host.fakeGoogle !== undefined && isProduction(environment)) {
     throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
   }
+  if (host.mailer !== undefined && isProduction(environment)) {
+    throw new Error('Falešná pošta nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
-  let sweep: SessionSweep | null = null
+  let jobs: PeriodicJob[] = []
 
   try {
     /*
@@ -77,17 +85,20 @@ export async function createUcty(
       database: database.database,
       environment,
       fakeGoogle: host.fakeGoogle,
+      mailer: host.mailer,
     })
-    sweep = startSessionSweep(database.database, { reportError })
+    jobs = [
+      startSessionSweep(database.database, { reportError }),
+      startUnverifiedSweep(database.database, { reportError }),
+    ]
 
     let openAssets = assets
-    let openSweep = sweep
+    let openJobs = jobs
     let closing: Promise<void> | null = null
 
     return {
       close() {
-        closing ??= openSweep
-          .stop()
+        closing ??= Promise.all(openJobs.map((job) => job.stop()))
           .then(() => Promise.allSettled([openAssets.close(), database.close()]))
           .then(() => {})
         return closing
@@ -106,7 +117,7 @@ export async function createUcty(
       },
     }
   } catch (error) {
-    await sweep?.stop()
+    await Promise.all(jobs.map((job) => job.stop()))
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
   }

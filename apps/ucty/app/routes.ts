@@ -11,7 +11,18 @@ import { get, post, route } from 'remix/routes'
  * with a session; the applicant's pages stay without one.
  */
 export const routes = route({
-  home: '/',
+  /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
+  home: get('/'),
+
+  request: {
+    /* The form sent: the code goes out, and the browser continues to the code step. */
+    create: post('/'),
+    code: get('/code'),
+    verify: post('/code'),
+    resend: post('/code/resend'),
+    /* `10c` or `10d`, from what the cookie says once the code was entered. */
+    sent: get('/sent'),
+  },
 
   admin: {
     /* Until the requests' list (`20b`) exists, a signed-in administrator lands in Settings. */

@@ -11,10 +11,20 @@ import {
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
+import {
+  mailSendEndpoint,
+  publicMailPerDay as publicMailPerDayOr,
+} from '@vednemesicnik/server-kit/mail/environment.ts'
+
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
+import { ENTRY_SOURCE_LABELS, type EntrySource } from './domain/entry-sources.ts'
 
 export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
+export {
+  type MailSendEndpoint,
+  mailSendEndpoint,
+} from '@vednemesicnik/server-kit/mail/environment.ts'
 export {
   authorizedDomain,
   type GoogleCredentials,
@@ -56,6 +66,40 @@ export function adminEmail(environment: Environment): string {
 }
 
 /**
+ * The e-mails the public page may start in a day, the codes and their resends (product § Limits).
+ * Účty's own cap on `oznameni@`'s mailbox, which other apps send through too.
+ */
+export const DEFAULT_PUBLIC_MAIL_PER_DAY = 100
+
+export function publicMailPerDay(environment: Environment): number {
+  return publicMailPerDayOr(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
+}
+
+/**
+ * The apps that may send a person here with `?from=` and where each leads back, from
+ * `ENTRY_SOURCES` (`schuzky=https://schuzky.vednemesicnik.cz`, comma-separated). Empty means
+ * none. A key the app has no button label for, or a way back that is not an address (`https` in
+ * production), refuses the deployment: a typo there would quietly drop the way back.
+ */
+export function entrySources(environment: Environment): EntrySource[] {
+  let value = optionalVariable(environment, 'ENTRY_SOURCES')
+  if (value.trim() === '') return []
+  return value.split(',').map((entry) => {
+    let separator = entry.indexOf('=')
+    let key = entry.slice(0, separator).trim()
+    let url = entry.slice(separator + 1).trim()
+    let label = ENTRY_SOURCE_LABELS[key]
+    if (separator === -1 || label === undefined) {
+      throw new Error(`ENTRY_SOURCES zná jen ${Object.keys(ENTRY_SOURCE_LABELS).join(', ')}.`)
+    }
+    let protocol = URL.canParse(url) ? new URL(url).protocol : ''
+    let isAllowed = protocol === 'https:' || (!isProduction(environment) && protocol === 'http:')
+    if (!isAllowed) throw new Error(`ENTRY_SOURCES: ${key} nemá platnou adresu pro návrat.`)
+    return { key, label, url }
+  })
+}
+
+/**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
  * used.
@@ -65,6 +109,9 @@ export function checkConfiguration(environment: Environment): void {
   appOrigin(environment)
   googleCredentials(environment)
   sessionSecrets(environment)
+  mailSendEndpoint(environment)
+  publicMailPerDay(environment)
+  entrySources(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

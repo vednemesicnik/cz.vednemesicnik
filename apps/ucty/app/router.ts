@@ -4,12 +4,18 @@ import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
 import { Auth } from 'remix/middleware/auth'
 import { compression } from 'remix/middleware/compression'
+import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import {
+  createMailer,
+  type Mailer,
+  mailerUnavailable,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 
@@ -17,15 +23,23 @@ import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import type { Assets } from './assets.ts'
+import { createApplicant } from './actions/request/applicant.server.tsx'
+import createRequestController from './actions/request/controller.tsx'
 import type { FakeGoogle } from './auth/fake-google.server.ts'
+import { createRequestCookie } from './auth/request-cookie.server.ts'
 import { createSessionCookie, createSessionStorage } from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
+import { createLimitStore } from './data/limits.server.ts'
+import { createRequestStore } from './data/requests.server.ts'
 import {
   adminEmail,
   appOrigin,
   authorizedDomain,
+  entrySources,
   type Environment,
   googleCredentials,
+  mailSendEndpoint,
+  publicMailPerDay,
 } from './environment.server.ts'
 import { onlyForAdmin } from './middleware/admin-only.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
@@ -63,6 +77,8 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** The suite's and the fake app's mail service, in place of `oznameni@`'s. */
+  mailer?: Mailer
 }
 
 /** The app's router, on the assets, the database and the configuration `createUcty` hands it. */
@@ -71,6 +87,9 @@ export function createAppRouter(dependencies: AppDependencies) {
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let administrators = createAdministratorStore(database)
+  let endpoint = mailSendEndpoint(environment)
+  let mailer =
+    dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
 
   let router = createRouter({
     /*
@@ -78,6 +97,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback loses its query there,
      *   - `releaseGate()` next, so that in production nothing below it answers, not even a file,
+     *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
+     *     by its `Sec-Fetch-Site`, else its `Origin`; the applicant's pages have no session to
+     *     hold a CSRF token, and `/admin` checks its token below as well,
      *   - `compression()` above the static files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
@@ -96,6 +118,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     middleware: [
       logRequests(),
       releaseGate(environment),
+      cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       staticFiles(PUBLIC_DIR, { index: false }),
       serveAssets(dependencies.assets),
@@ -119,7 +142,18 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController())
+  let applicant = createApplicant({
+    cookie: createRequestCookie(environment),
+    domain,
+    environment,
+    limits: createLimitStore(database),
+    mailer,
+    mailPerDay: publicMailPerDay(environment),
+    requests: createRequestStore(database),
+    sources: entrySources(environment),
+  })
+  router.map(routes, createHomeController(applicant))
+  router.map(routes.request, createRequestController(applicant))
   router.map(routes.admin, createAdminController({ adminEmail: adminEmail(environment), domain }))
   router.map(
     routes.admin.google,

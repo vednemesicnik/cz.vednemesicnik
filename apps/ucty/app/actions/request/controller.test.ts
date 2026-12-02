@@ -1,0 +1,504 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import * as assert from 'remix/assert'
+import { after, before, describe, it } from 'remix/test'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+
+import type { Environment } from '../../environment.server.ts'
+import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
+import { createUcty, type Ucty } from '../../ucty.server.ts'
+
+const ORIGIN = 'http://127.0.0.1:44210'
+
+const ENVIRONMENT: Environment = {
+  ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
+  APP_ORIGIN: ORIGIN,
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+  ENTRY_SOURCES: 'schuzky=https://schuzky.vednemesicnik.test',
+  NODE_ENV: 'test',
+}
+
+const PETR = {
+  email: 'petr.maly@external.test',
+  firstName: 'Petr',
+  kind: 'member',
+  lastName: 'Malý',
+  message: 'Píšu za redakci Rozhledů.',
+}
+
+/** One of the app's instances on a database file the test can read and age. */
+type Running = { app: Ucty; database: DatabaseSync; mailer: FakeMailer }
+
+/* Every browser comes from an address of its own, so the limit of forms per IP address counts
+   only the test that is about it. */
+let nextAddress = 1
+
+/** A browser with a cookie jar, following no redirect. */
+function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
+  let jar = new Map<string, string>()
+
+  function keep(response: Response): Response {
+    for (let line of response.headers.getSetCookie()) {
+      let [pair = ''] = line.split(';')
+      let separator = pair.indexOf('=')
+      jar.set(pair.slice(0, separator).trim(), pair.slice(separator + 1).trim())
+    }
+    return response
+  }
+
+  function headers(extra: Record<string, string> = {}): Headers {
+    let all = new Headers({ 'X-Forwarded-For': address, ...extra })
+    if (jar.size > 0) {
+      all.set('Cookie', [...jar].map(([name, value]) => `${name}=${value}`).join('; '))
+    }
+    return all
+  }
+
+  return {
+    hasCookie: () => jar.has('ucty_request'),
+    async get(path: string): Promise<Response> {
+      return keep(await app.fetch(new Request(new URL(path, ORIGIN), { headers: headers() })))
+    },
+    async post(
+      path: string,
+      fields: Record<string, string>,
+      extra: Record<string, string> = { Origin: ORIGIN },
+    ): Promise<Response> {
+      let request = new Request(new URL(path, ORIGIN), {
+        body: new URLSearchParams(fields),
+        headers: headers(extra),
+        method: 'POST',
+      })
+      return keep(await app.fetch(request))
+    },
+  }
+}
+
+type Browser = ReturnType<typeof browserOf>
+
+/** A page as two applicants would compare it: their own address and the logo's per-render id aside. */
+function comparable(body: string, email: string): string {
+  return body.replaceAll(email, '…').replace(/vdm-logo-gradient-[\w-]+/g, 'vdm-logo-gradient')
+}
+
+/** The code of the last e-mail to `to`. */
+function lastCodeTo(mailer: FakeMailer, to: string): string {
+  let message = mailer.sent.findLast((each) => each.to === to)
+  return /^Kód ([A-Z0-9]{8})$/.exec(message?.subject ?? '')?.[1] ?? ''
+}
+
+/** Sends the form and follows to the code step. */
+async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
+  let response = await browser.post('/', { ...PETR, ...fields })
+  assert.equal(response.status, 303, await response.clone().text())
+  assert.equal(response.headers.get('Location'), '/code')
+  return browser.get('/code')
+}
+
+function count(database: DatabaseSync, query: string, ...values: (number | string)[]): number {
+  return Number(database.prepare(query).get(...values)?.['n'])
+}
+
+const directories: string[] = []
+
+async function start(
+  environment: Partial<Environment> = {},
+  onSend?: (message: MailMessage) => void,
+): Promise<Running> {
+  let directory = await mkdtemp(join(tmpdir(), 'ucty-request-'))
+  directories.push(directory)
+  let path = join(directory, 'ucty.sqlite')
+  let mailer = createFakeMailer()
+  let app = await createUcty(
+    { ...ENVIRONMENT, ...environment, DATABASE_PATH: path },
+    {
+      mailer: async (message) => {
+        onSend?.(message)
+        return mailer.send(message)
+      },
+    },
+  )
+  return { app, database: new DatabaseSync(path), mailer }
+}
+
+async function stop(running: Running) {
+  running.database.close()
+  await running.app.close()
+}
+
+let ucty: Running
+/** The codes in the database when each e-mail went, by its idempotency key. */
+let codesAtSend = new Map<string, number>()
+
+describe('the applicant’s request', () => {
+  before(async () => {
+    ucty = await start({}, (message) => {
+      codesAtSend.set(
+        message.idempotencyKey ?? '',
+        count(
+          ucty.database,
+          'SELECT count(*) AS n FROM codes WHERE id = ?',
+          Number(message.idempotencyKey?.split(':')[1]),
+        ),
+      )
+    })
+  })
+
+  after(async () => {
+    await stop(ucty)
+    await Promise.all(directories.map((path) => rm(path, { force: true, recursive: true })))
+  })
+
+  it('draws the form without a sign-in, kept by nobody', async () => {
+    let response = await browserOf(ucty).get('/')
+    let body = await response.text()
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /Účet na doméně spolku/)
+    assert.match(body, /autocomplete="given-name"/)
+    assert.match(body, /maxlength="60"/i)
+    assert.match(body, /Pokračovat/)
+    assert.doesNotMatch(body, /class="vdm-parentlink"/)
+  })
+
+  it('leads back only to an app ENTRY_SOURCES lists', async () => {
+    let known = await (await browserOf(ucty).get('/?from=schuzky')).text()
+    assert.match(known, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
+    assert.match(known, /Zpět do Schůzek/)
+    assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
+
+    let unknown = await (await browserOf(ucty).get('/?from=https://evil.external.test')).text()
+    assert.doesNotMatch(unknown, /class="vdm-parentlink"/)
+    assert.doesNotMatch(unknown, /evil/)
+  })
+
+  it('names what a person can mend and keeps what they typed', async () => {
+    let sent = ucty.mailer.sent.length
+    let response = await browserOf(ucty).post('/', { ...PETR, email: 'petr', firstName: '' })
+    let body = await response.text()
+
+    assert.equal(response.status, 422)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /Napište\sjméno\./)
+    assert.match(body, /Napište\se-mail\sve\stvaru/)
+    assert.match(body, /value="Malý"/)
+    assert.equal(ucty.mailer.sent.length, sent)
+  })
+
+  it('sends no code to an address on the association’s domain', async () => {
+    let response = await browserOf(ucty).post('/', { ...PETR, email: 'petr@vednemesicnik.test' })
+
+    assert.equal(response.status, 422)
+    assert.match(await response.text(), /Na\sadresu\s@vednemesicnik\.test\skód\sneposíláme/)
+  })
+
+  it('refuses a field over its limit before anything is stored', async () => {
+    let requests = count(ucty.database, 'SELECT count(*) AS n FROM requests')
+    let events = count(ucty.database, 'SELECT count(*) AS n FROM limit_events')
+
+    for (let fields of [
+      { firstName: 'a'.repeat(61) },
+      { message: 'a'.repeat(1001) },
+      { kind: 'owner' },
+    ]) {
+      let response = await browserOf(ucty).post('/', { ...PETR, ...fields })
+      assert.equal(response.status, 400)
+    }
+    assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM requests'), requests)
+    assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM limit_events'), events)
+  })
+
+  it('takes the request through the code to “sent”', async () => {
+    let browser = browserOf(ucty)
+    let email = 'jana.novakova@external.test'
+    await browser.get('/?from=schuzky')
+    let response = await browser.post('/', {
+      ...PETR,
+      email: 'Jana.Novakova@External.test',
+      firstName: 'Jana',
+      from: 'schuzky',
+      lastName: 'Nováková Dvořáková',
+    })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+
+    let message = ucty.mailer.sent.at(-1)!
+    let code = lastCodeTo(ucty.mailer, email)
+    assert.equal(message.to, email)
+    assert.equal(message.subject, `Kód ${code}`)
+    assert.deepEqual(Object.keys(message).sort(), [
+      'htmlBody',
+      'idempotencyKey',
+      'name',
+      'subject',
+      'to',
+    ])
+    assert.doesNotMatch(message.htmlBody, /Jana|Nováková|http/)
+    assert.match(message.idempotencyKey ?? '', /^ucty-code:\d+$/)
+    // The code was committed before its e-mail went.
+    assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)
+    // Only its hash is kept.
+    assert.equal(
+      count(ucty.database, 'SELECT count(*) AS n FROM codes WHERE code_hash = ?', code),
+      0,
+    )
+
+    let codeStep = await browser.get('/code')
+    let body = await codeStep.text()
+    assert.equal(codeStep.status, 200)
+    assert.equal(codeStep.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /jana\.novakova@external\.test/)
+    assert.match(body, /autocomplete="one-time-code"/)
+
+    let wrong = await browser.post('/code', { code: 'AAAAAAAA' })
+    assert.equal(wrong.status, 422)
+    assert.match(await wrong.text(), /Kód\snesedí\.\sZbývají\s4\spokusy\./)
+
+    let right = await browser.post('/code', {
+      code: `${code.slice(0, 4).toLowerCase()} ${code.slice(4)}`,
+    })
+    assert.equal(right.status, 303)
+    assert.equal(right.headers.get('Location'), '/sent')
+
+    let sent = await browser.get('/sent')
+    let sentBody = await sent.text()
+    assert.equal(sent.headers.get('Cache-Control'), 'no-store')
+    assert.match(sentBody, /Žádost\sje\sodeslaná/)
+    assert.match(sentBody, /Správci\sspolku\sse\sozvou\sna\sjana\.novakova@external\.test/)
+    assert.match(sentBody, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
+
+    let row = ucty.database
+      .prepare(
+        'SELECT proposed_address, form_token_hash, verified_at, source FROM requests WHERE contact_email = ?',
+      )
+      .get(email)
+    assert.equal(row?.['proposed_address'], 'jana.novakova-dvorakova@vednemesicnik.test')
+    assert.equal(row?.['form_token_hash'], null)
+    assert.equal(row?.['source'], 'schuzky')
+    assert.notEqual(row?.['verified_at'], null)
+
+    // The token went with the outcome: the code step is over.
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/')
+  })
+
+  it('answers the same until the code whether a request from the address waits or not', async () => {
+    let waiting = 'eva.svobodova@external.test'
+    let first = browserOf(ucty)
+    await ask(first, { email: waiting })
+    await first.post('/code', { code: lastCodeTo(ucty.mailer, waiting) })
+
+    let fresh = 'ondrej.kral@external.test'
+    let again = browserOf(ucty)
+    let other = browserOf(ucty)
+    let againPage = await ask(again, { email: waiting })
+    let otherPage = await ask(other, { email: fresh })
+
+    assert.equal(againPage.status, otherPage.status)
+    assert.equal(
+      comparable(await againPage.text(), waiting),
+      comparable(await otherPage.text(), fresh),
+    )
+
+    let since = ucty.database
+      .prepare(
+        'SELECT verified_at FROM requests WHERE contact_email = ? AND verified_at IS NOT NULL',
+      )
+      .get(waiting)?.['verified_at']
+    let date = Temporal.Instant.from(String(since)).toZonedDateTimeISO('Europe/Prague')
+
+    await again.post('/code', { code: lastCodeTo(ucty.mailer, waiting) })
+    let body = await (await again.get('/sent')).text()
+    assert.match(body, /Žádost\suž\sčeká/)
+    assert.match(body, new RegExp(`požádali\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`))
+    assert.doesNotMatch(body, /schuzky\.vednemesicnik\.test/)
+    assert.equal(
+      count(ucty.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', waiting),
+      1,
+    )
+  })
+
+  it('fills the form in again for “Opravit údaje”', async () => {
+    let browser = browserOf(ucty)
+    await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
+
+    let body = await (await browser.get('/')).text()
+    assert.match(body, /value="Karel"/)
+    assert.match(body, /value="karel\.dvorak@external\.test"/)
+    assert.match(body, /Píšu za redakci Rozhledů\./)
+
+    // Sent again, it replaces the unverified request rather than adding one.
+    await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
+    assert.equal(
+      count(
+        ucty.database,
+        'SELECT count(*) AS n FROM requests WHERE contact_email = ?',
+        'karel.dvorak@external.test',
+      ),
+      1,
+    )
+  })
+
+  it('spends a code after the fifth wrong one', async () => {
+    let browser = browserOf(ucty)
+    let email = 'lucie.cerna@external.test'
+    await ask(browser, { email })
+    let code = lastCodeTo(ucty.mailer, email)
+
+    for (let remaining of [4, 3, 2, 1]) {
+      let body = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      assert.match(
+        body,
+        remaining === 1 ? /Zbývá\s1\spokus\./ : new RegExp(`Zbývají\\s${remaining}\\spokusy`),
+      )
+    }
+    let fifth = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+    assert.match(fifth, /Tento\skód\suž\sneplatí/)
+
+    let late = await browser.post('/code', { code })
+    assert.equal(late.status, 422)
+    assert.match(await late.text(), /Tento\skód\suž\sneplatí/)
+  })
+
+  it('spends a code after 15 minutes', async () => {
+    let browser = browserOf(ucty)
+    let email = 'tomas.vesely@external.test'
+    await ask(browser, { email })
+    ucty.database
+      .prepare(
+        `UPDATE codes SET expires_at = '2026-01-01T00:00:00.000Z'
+         WHERE request_id = (SELECT id FROM requests WHERE contact_email = ?)`,
+      )
+      .run(email)
+
+    let body = await (await browser.get('/code')).text()
+    assert.match(body, /Tento\skód\suž\sneplatí\.\sPošlete\ssi\snový\./)
+    assert.doesNotMatch(body, /one-time-code/)
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })).status,
+      422,
+    )
+  })
+
+  it('sends a new code that alone counts, and says so once', async () => {
+    let browser = browserOf(ucty)
+    let email = 'adela.mala@external.test'
+    await ask(browser, { email })
+    let old = lastCodeTo(ucty.mailer, email)
+
+    let resend = await browser.post('/code/resend', {})
+    assert.equal(resend.status, 303)
+    assert.equal(resend.headers.get('Location'), '/code')
+    let fresh = lastCodeTo(ucty.mailer, email)
+    assert.notEqual(fresh, old)
+
+    assert.match(await (await browser.get('/code')).text(), /Nový\skód\sje\sna\scestě/)
+    assert.doesNotMatch(await (await browser.get('/code')).text(), /Nový\skód\sje\sna\scestě/)
+
+    assert.equal((await browser.post('/code', { code: old })).status, 422)
+    assert.equal((await browser.post('/code', { code: fresh })).status, 303)
+  })
+
+  it('sends three codes to an address in an hour and says when the next can go', async () => {
+    let email = 'filip.horak@external.test'
+    let browser = browserOf(ucty)
+    await ask(browser, { email })
+    await browser.post('/code/resend', {})
+    await browser.post('/code/resend', {})
+
+    let refused = await browser.post('/code/resend', {})
+    assert.equal(refused.status, 429)
+    assert.match(await refused.text(), /Další\skód\svám\spošleme\snejdřív\sv\s\d{1,2}:\d{2}\./)
+
+    let form = await browserOf(ucty).post('/', { ...PETR, email })
+    assert.equal(form.status, 429)
+    assert.match(await form.text(), /nejdřív\sv\s\d{1,2}:\d{2}/)
+    assert.equal(ucty.mailer.sent.filter((message) => message.to === email).length, 3)
+  })
+
+  it('takes ten forms an hour from one IP address', async () => {
+    let address = '198.51.100.7'
+    for (let index = 0; index < 10; index += 1) {
+      let response = await browserOf(ucty, address).post('/', {
+        ...PETR,
+        email: `ip${index}@external.test`,
+      })
+      assert.equal(response.status, 303, String(index))
+    }
+    let refused = await browserOf(ucty, address).post('/', { ...PETR, email: 'ip10@external.test' })
+    assert.equal(refused.status, 429)
+    assert.match(await refused.text(), /Z\stohoto\spřipojení\spřišlo/)
+  })
+
+  it('sends nothing to an empty cookie, and the code step only to its own browser', async () => {
+    let stranger = browserOf(ucty)
+    for (let response of [
+      await stranger.get('/code'),
+      await stranger.post('/code', { code: 'AAAAAAAA' }),
+      await stranger.post('/code/resend', {}),
+      await stranger.get('/sent'),
+    ]) {
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/')
+    }
+  })
+
+  it('refuses a form sent from another site', async () => {
+    let browser = browserOf(ucty)
+    let requests = count(ucty.database, 'SELECT count(*) AS n FROM requests')
+
+    let byOrigin = await browser.post('/', PETR, { Origin: 'https://evil.external.test' })
+    let byFetchSite = await browser.post('/', PETR, { 'Sec-Fetch-Site': 'cross-site' })
+
+    assert.equal(byOrigin.status, 403)
+    assert.equal(byFetchSite.status, 403)
+    assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM requests'), requests)
+  })
+
+  it('keeps the request when the mail service fails and offers a new code', async () => {
+    let browser = browserOf(ucty)
+    let email = 'marek.benes@external.test'
+    ucty.mailer.fail(true)
+    try {
+      let codeStep = await ask(browser, { email })
+      assert.match(await codeStep.text(), /Kód\sse\snepodařilo\sodeslat/)
+      assert.equal(
+        count(
+          ucty.database,
+          'SELECT count(*) AS n FROM requests WHERE contact_email = ? AND verified_at IS NULL',
+          email,
+        ),
+        1,
+      )
+    } finally {
+      ucty.mailer.fail(false)
+    }
+
+    await browser.post('/code/resend', {})
+    let body = await (await browser.get('/code')).text()
+    assert.doesNotMatch(body, /nepodařilo/)
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })).status,
+      303,
+    )
+  })
+})
+
+describe('the daily cap of the public page', () => {
+  it('stops the codes for everybody once it is reached', async () => {
+    let capped = await start({ PUBLIC_MAIL_PER_DAY: '2' })
+    try {
+      await ask(browserOf(capped), { email: 'a@external.test' })
+      await ask(browserOf(capped), { email: 'b@external.test' })
+
+      let refused = await browserOf(capped).post('/', { ...PETR, email: 'c@external.test' })
+      assert.equal(refused.status, 429)
+      assert.match(await refused.text(), /Dnes\suž\sdalší\skód\sposlat\snejde/)
+      assert.equal(capped.mailer.sent.length, 2)
+    } finally {
+      await stop(capped)
+    }
+  })
+})
