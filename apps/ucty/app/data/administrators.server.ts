@@ -46,11 +46,13 @@ function toAdministrator(row: Row): Administrator {
   }
 }
 
-/* Who added each one, by the name they have in the list when they have one. */
+/* Who added each one, by the name Google last gave them, removed since or not. */
 const SELECT = sql`
-  SELECT a.id, a.email, a.display_name, a.added_by, a.added_at, b.display_name AS added_by_name
+  SELECT a.id, a.email, a.display_name, a.added_by, a.added_at,
+    (SELECT b.display_name FROM administrators b
+     WHERE b.email = a.added_by AND b.display_name IS NOT NULL
+     ORDER BY b.id DESC LIMIT 1) AS added_by_name
   FROM administrators a
-  LEFT JOIN administrators b ON b.email = a.added_by AND b.removed_at IS NULL
   WHERE a.removed_at IS NULL`
 
 export function createAdministratorStore(database: Database): AdministratorStore {

@@ -39,10 +39,10 @@ function refuse(error: SignInRefusal, redirectTo: string | undefined): Response 
 }
 
 /**
- * What happens once Google has vouched for somebody (`20a`); exported so the suite and the fake
- * app sign in without Google.
+ * What happens once Google has vouched for somebody (`20a`), whether it was Google or the fake
+ * Google that answered.
  */
-export async function completeGoogleSignIn(
+async function completeGoogleSignIn(
   context: AppContext,
   { administrators, domain }: Pick<GoogleSignIn, 'administrators' | 'domain'>,
   claims: Record<string, unknown>,

@@ -8,8 +8,9 @@ import { createFakeApp } from '../app/fake-app.server.ts'
  * `pnpm app:fake`: the app on a database in memory, with its controls at `/_fake`
  * (`app/fake-app.server.ts`). Started without `--env-file`, so `.env` is never read.
  *
- * It listens on 127.0.0.1 alone, because the controls sign anybody in. The origin is the app's one variable, so that every address the pages print names
- * this server, and the port differs from `app:dev`'s so both can run at once.
+ * It listens on 127.0.0.1 alone, because the controls sign anybody in. The origin is the app's
+ * one variable, so that every address the pages print names this server, and the port differs
+ * from `app:dev`'s so both can run at once.
  */
 
 /* An unset `NODE_ENV` is production too, so the guard asks the app's own rule. */

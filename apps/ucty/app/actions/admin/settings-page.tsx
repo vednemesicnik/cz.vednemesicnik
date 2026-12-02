@@ -70,27 +70,45 @@ const valueStyle = css({
   '& small': { color: 'var(--text-secondary)', fontSize: '13px' },
 })
 
-function SettingsBox(handle: Handle<{ children?: RemixNode; title: string }>) {
+type SettingsBoxContext = { titleId: string }
+
+/** A box of `20f`, a region named by its `SettingsBoxTitle`. */
+function SettingsBox(handle: Handle<{ children?: RemixNode }, SettingsBoxContext>) {
+  let titleId = `settings-box-title-${handle.id}`
+  handle.context.set({ titleId })
+
   return () => (
-    <section mix={boxStyle}>
-      <div mix={boxHeadStyle}>
-        <h2>{handle.props.title}</h2>
-      </div>
+    <section aria-labelledby={titleId} mix={boxStyle}>
       {handle.props.children}
     </section>
   )
 }
 
-function SettingsRow(handle: Handle<{ label: string; note: string; value: string }>) {
+/** The box's head and the heading that names it. */
+function SettingsBoxTitle(handle: Handle<{ children?: RemixNode }>) {
   return () => (
-    <div mix={rowStyle}>
-      <span>{handle.props.label}</span>
-      <span mix={valueStyle}>
-        {handle.props.value}
-        <small>{handle.props.note}</small>
-      </span>
+    <div mix={boxHeadStyle}>
+      <h2 id={handle.context.get(SettingsBox).titleId}>{handle.props.children}</h2>
     </div>
   )
+}
+
+/** One line of a box: a `SettingsRowLabel` and a `SettingsRowValue`. */
+function SettingsRow(handle: Handle<{ children?: RemixNode }>) {
+  return () => <div mix={rowStyle}>{handle.props.children}</div>
+}
+
+function SettingsRowLabel(handle: Handle<{ children?: RemixNode }>) {
+  return () => <span>{handle.props.children}</span>
+}
+
+/** The value, with its `SettingsRowNote` under it. */
+function SettingsRowValue(handle: Handle<{ children?: RemixNode }>) {
+  return () => <span mix={valueStyle}>{handle.props.children}</span>
+}
+
+function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
+  return () => <small>{handle.props.children}</small>
 }
 
 /**
@@ -118,22 +136,31 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             <h1 class="vdm-page-title" mix={titleStyle}>
               Nastavení
             </h1>
-            <SettingsBox title="Správci">
+            <SettingsBox>
+              <SettingsBoxTitle>Správci</SettingsBoxTitle>
               {administrators.map((listed) => (
-                <SettingsRow
-                  key={listed.email}
-                  label={listed.displayName ?? tied`Dosud bez přihlášení`}
-                  note={addedNote(listed)}
-                  value={listed.email}
-                />
+                <SettingsRow key={listed.email}>
+                  <SettingsRowLabel>
+                    {listed.displayName ?? tied`Dosud bez přihlášení`}
+                  </SettingsRowLabel>
+                  <SettingsRowValue>
+                    {listed.email}
+                    <SettingsRowNote>{addedNote(listed)}</SettingsRowNote>
+                  </SettingsRowValue>
+                </SettingsRow>
               ))}
             </SettingsBox>
-            <SettingsBox title="Upozornění na žádosti">
-              <SettingsRow
-                label={tied`Adresa pro upozornění`}
-                note={tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
-                value={noticeEmail}
-              />
+            <SettingsBox>
+              <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
+              <SettingsRow>
+                <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
+                <SettingsRowValue>
+                  {noticeEmail}
+                  <SettingsRowNote>
+                    {tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
+                  </SettingsRowNote>
+                </SettingsRowValue>
+              </SettingsRow>
             </SettingsBox>
           </div>
         </Layout>

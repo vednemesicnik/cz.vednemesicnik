@@ -136,6 +136,10 @@ describe('the administrators’ sign-in', () => {
     assert.match(body, /Marie Horáková/)
     assert.match(body, /admin@vednemesicnik\.test/)
     assert.match(body, /Odhlásit se/)
+    for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
+      assert.match(body, new RegExp(`<h2 id="${id}">`), id)
+    }
+    assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 2)
   })
 
   it('follows the page it was headed to, and only within the app', async () => {
@@ -279,6 +283,49 @@ describe('the first administrator', () => {
       }
     } finally {
       await rm(folder, { force: true, recursive: true })
+    }
+  })
+})
+
+describe('the way to Google itself', () => {
+  it('refuses with oauth when no client is configured', async () => {
+    let app = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: ':memory:' })
+    try {
+      let browser = browserOf(app)
+      let start = await browser.get('/admin/sign-in/google')
+      assert.equal(start.headers.get('Location'), '/admin/sign-in?error=oauth')
+      let callback = await browser.get('/admin/sign-in/google/callback?code=x&state=y')
+      assert.equal(callback.headers.get('Location'), '/admin/sign-in?error=oauth')
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('sends the browser to Google with state and PKCE, and refuses a return it did not start', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let app = await createUcty({
+      ...ENVIRONMENT,
+      DATABASE_PATH: ':memory:',
+      GOOGLE_CLIENT_ID: 'client-id',
+      GOOGLE_CLIENT_SECRET: 'client-secret',
+    })
+    try {
+      let browser = browserOf(app)
+      let start = await browser.get('/admin/sign-in/google?redirectTo=%2Fadmin%2Fsettings')
+      let location = new URL(start.headers.get('Location') ?? '')
+      assert.equal(location.hostname, 'accounts.google.com')
+      assert.ok(location.searchParams.get('state'))
+      assert.equal(location.searchParams.get('code_challenge_method'), 'S256')
+      assert.equal(location.searchParams.get('hd'), 'vednemesicnik.test')
+      assert.equal(
+        location.searchParams.get('redirect_uri'),
+        `${ORIGIN}/admin/sign-in/google/callback`,
+      )
+
+      let forged = await browserOf(app).get('/admin/sign-in/google/callback?code=x&state=forged')
+      assert.equal(forged.headers.get('Location'), '/admin/sign-in?error=oauth')
+    } finally {
+      await app.close()
     }
   })
 })

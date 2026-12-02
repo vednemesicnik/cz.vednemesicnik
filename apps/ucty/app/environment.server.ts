@@ -3,10 +3,12 @@ import {
   appOrigin as signInOrigin,
   authorizedDomain,
   googleCredentials,
+  initialAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import { databasePath } from './data/database.server.ts'
+import { emailDomain } from './domain/email.ts'
 
 export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
 export {
@@ -37,7 +39,14 @@ export function appOrigin(environment: Environment): string {
 export function checkConfiguration(environment: Environment): void {
   databasePath(environment)
   appOrigin(environment)
-  authorizedDomain(environment)
   googleCredentials(environment)
   sessionSecrets(environment)
+
+  /* The first administrator off the domain would be a list nobody can sign in with, and the
+     variable is never read again once somebody is listed. */
+  let domain = authorizedDomain(environment)
+  let initial = initialAdminEmail(environment)
+  if (domain !== '' && initial !== '' && emailDomain(initial.trim()) !== domain) {
+    throw new Error(`INITIAL_ADMIN_EMAIL musí být adresa na doméně ${domain}.`)
+  }
 }

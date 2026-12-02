@@ -112,6 +112,13 @@ describe('createUcty', () => {
     }
   })
 
+  it('refuses a first administrator off the domain', async () => {
+    await assert.rejects(
+      createUcty({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: 'marie.horakova@external.test' }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
+  })
+
   it('refuses production with nobody to sign in', async () => {
     await assert.rejects(
       createUcty({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: '' }),

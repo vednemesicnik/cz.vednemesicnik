@@ -69,8 +69,7 @@ které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 
 ## Formáty a typografie
 
-- Datum `1. 12. 2026`, čas `9:12`; návrh místy píše měsíc slovem (_1. prosince 2026_), o tom se
-  rozhoduje ve vlákně.
+- Datum `1. 12. 2026`, čas `9:12`, i v seznamech a poznámkách; měsíc slovem se nepíše.
 - Pomlčka ve větě je em dash `—` s mezerami. Uvozovky české „…“.
 - Jednopísmenná předložka nebo spojka (_v, s, k, z, o, u, a, i_) zůstává na řádku se slovem za
   ní. Zařídí to aplikace, v textu se píše obyčejná mezera. Jméno nebo adresa, které někdo zadal,

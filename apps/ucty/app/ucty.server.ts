@@ -21,7 +21,10 @@ import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Ucty = {
-  /** Stops the nightly job and closes the asset server and the database. A second call does nothing. */
+  /**
+   * Stops the nightly job and closes the asset server and the database. A second call does
+   * nothing.
+   */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
