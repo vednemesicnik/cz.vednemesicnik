@@ -50,18 +50,18 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 function attemptsLeft(remaining: number) {
   return remaining === 1
-    ? tied`Kód nesedí. Zbývá 1 pokus.`
-    : tied`Kód nesedí. Zbývají ${remaining} pokusy.`
+    ? tied`Zkontrolujte kód. Zbývá 1 pokus.`
+    : tied`Zkontrolujte kód. Zbývají ${remaining} pokusy.`
 }
 
 function resendRefusalText(refusal: FormRefusal) {
   switch (refusal.kind) {
     case 'address':
-      return tied`Další kód vám pošleme nejdřív v ${refusal.at}.`
+      return tied`O další kód požádejte nejdřív v ${refusal.at}.`
     case 'daily-cap':
-      return tied`Dnes už další kód poslat nejde. Zkuste to zítra.`
+      return tied`O kód zkuste požádat později.`
     case 'network':
-      return tied`Z tohoto připojení přišlo v poslední hodině moc žádostí. Zkuste to za hodinu.`
+      return tied`Zkuste to znovu za hodinu. Z tohoto připojení už přišlo příliš mnoho žádostí.`
   }
 }
 
@@ -96,14 +96,14 @@ export function CodePage(handle: Handle<CodePageProps>) {
         <CardPage>
           <SignInCard title="Zadejte kód z e-mailu">
             {isSpent ? (
-              <Callout tone="error">{tied`Tento kód už neplatí. Pošlete si nový.`}</Callout>
+              <Callout tone="error">{tied`Pošlete si nový kód. Tento už neplatí.`}</Callout>
             ) : null}
             {notice === 'resent' ? (
-              <Callout tone="info">{tied`Nový kód je na cestě. Ten předchozí už neplatí.`}</Callout>
+              <Callout tone="info">{tied`Nový kód byl odeslán. Předchozí už neplatí.`}</Callout>
             ) : null}
             {notice === 'unsent' ? (
               <Callout tone="error">
-                {tied`Kód se nepodařilo odeslat. Zkuste to za chvíli znovu.`}
+                {tied`Pošlete si nový kód. Kód na ${email} se nepodařilo odeslat.`}
               </Callout>
             ) : null}
             {resendRefusal === null ? null : (
@@ -111,7 +111,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
             )}
             {/* Only a code that went out was sent anywhere. */}
             {notice === 'unsent' ? null : (
-              <p class="vdm-signin__text">{tied`Poslali jsme ho na ${email}. Platí 15 minut.`}</p>
+              <p class="vdm-signin__text">{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</p>
             )}
             {isSpent ? (
               resend

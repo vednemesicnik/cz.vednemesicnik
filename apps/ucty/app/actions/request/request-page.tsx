@@ -84,20 +84,20 @@ function problemText(
       return tied`Napište příjmení.`
     case 'email':
       if (problem === 'association') {
-        return tied`Na adresu @${domain} kód neposíláme. Napište adresu, kterou máte mimo spolek.`
+        return tied`Napište kontaktní e-mail mimo doménu @${domain}.`
       }
-      return tied`Napište e-mail ve tvaru jmeno@domena.cz.`
+      return tied`Napište platnou e-mailovou adresu.`
   }
 }
 
 function refusalText(refusal: FormRefusal) {
   switch (refusal.kind) {
     case 'network':
-      return tied`Z tohoto připojení přišlo v poslední hodině moc žádostí. Zkuste to za hodinu.`
+      return tied`Zkuste to znovu za hodinu. Z tohoto připojení už přišlo příliš mnoho žádostí.`
     case 'daily-cap':
-      return tied`Dnes už další kód poslat nejde. Zkuste to zítra.`
+      return tied`O kód zkuste požádat později.`
     case 'address':
-      return tied`Další kód vám pošleme nejdřív v ${refusal.at}.`
+      return tied`O další kód požádejte nejdřív v ${refusal.at}.`
   }
 }
 
@@ -182,7 +182,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           )}
           <h1 class="vdm-page-title">{tied`Účet na doméně spolku`}</h1>
           <p mix={leadStyle}>
-            {tied`Účet @${domain} mají členové spolku a šéfredaktoři. Pokud vám ho ještě nikdo nezaložil, požádejte o něj tady.`}
+            {tied`O účet na doméně @${domain} mohou požádat členové spolku a šéfredaktoři.`}
           </p>
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
@@ -214,7 +214,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             </span>
             {field('email', {
               autocomplete: 'email',
-              hint: tied`Pošleme na něj kód. Sem se vám pak ozve správce.`,
+              hint: tied`Na tuto adresu se odešle kód i zpráva o vyřízení žádosti.`,
               label: 'Kontaktní e-mail',
               maxLength: EMAIL_MAX_LENGTH,
               type: 'email',
@@ -254,12 +254,12 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 id="request-message"
                 maxLength={MESSAGE_MAX_LENGTH}
                 name="message"
-                placeholder="Třeba od kdy jste ve spolku nebo kterou redakci vedete"
+                placeholder="Můžete doplnit, od kdy jste ve spolku nebo od kdy vedete redakci."
                 rows={3}
               />
             </div>
             <p mix={noticeStyle}>
-              {tied`Údaje uvidí jen správci účtů spolku. Neověřenou žádost smažeme po 24 hodinách, vyřízenou 6 měsíců po rozhodnutí.`}
+              {tied`Po potvrzení kontaktního e-mailu žádost uvidí správce. Neověřená žádost se smaže po 24 hodinách, vyřízená 6 měsíců po rozhodnutí.`}
             </p>
             {refusal === null ? null : <Callout tone="error">{refusalText(refusal)}</Callout>}
             <button class="vdm-btn vdm-btn--primary vdm-btn--full-width" type="submit">

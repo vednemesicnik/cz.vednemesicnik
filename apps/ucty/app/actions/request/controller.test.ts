@@ -183,7 +183,7 @@ describe('the applicant’s request', () => {
     assert.equal(response.status, 422)
     assert.equal(response.headers.get('Cache-Control'), 'no-store')
     assert.match(body, /Napište\sjméno\./)
-    assert.match(body, /Napište\se-mail\sve\stvaru/)
+    assert.match(body, /Napište\splatnou\se-mailovou\sadresu\./)
     assert.match(body, /value="Malý"/)
     assert.equal(ucty.mailer.sent.length, sent)
   })
@@ -192,7 +192,10 @@ describe('the applicant’s request', () => {
     let response = await browserOf(ucty).post('/', { ...PETR, email: 'petr@vednemesicnik.test' })
 
     assert.equal(response.status, 422)
-    assert.match(await response.text(), /Na\sadresu\s@vednemesicnik\.test\skód\sneposíláme/)
+    assert.match(
+      await response.text(),
+      /Napište\skontaktní\se-mail\smimo\sdoménu\s@vednemesicnik\.test\./,
+    )
   })
 
   it('refuses a field over its limit before anything is stored', async () => {
@@ -255,7 +258,7 @@ describe('the applicant’s request', () => {
 
     let wrong = await browser.post('/code', { code: 'AAAAAAAA' })
     assert.equal(wrong.status, 422)
-    assert.match(await wrong.text(), /Kód\snesedí\.\sZbývají\s4\spokusy\./)
+    assert.match(await wrong.text(), /Zkontrolujte\skód\.\sZbývají\s4\spokusy\./)
 
     let right = await browser.post('/code', {
       code: `${code.slice(0, 4).toLowerCase()} ${code.slice(4)}`,
@@ -267,7 +270,10 @@ describe('the applicant’s request', () => {
     let sentBody = await sent.text()
     assert.equal(sent.headers.get('Cache-Control'), 'no-store')
     assert.match(sentBody, /Žádost\sje\sodeslaná/)
-    assert.match(sentBody, /Správci\sspolku\sse\sozvou\sna\sjana\.novakova@external\.test/)
+    assert.match(
+      sentBody,
+      /Zpráva\so\svyřízení\sžádosti\sse\sodešle\sna\sjana\.novakova@external\.test\./,
+    )
     assert.match(sentBody, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
 
     let row = ucty.database
@@ -312,7 +318,10 @@ describe('the applicant’s request', () => {
     await again.post('/code', { code: lastCodeTo(ucty.mailer, waiting) })
     let body = await (await again.get('/sent')).text()
     assert.match(body, /Žádost\suž\sčeká/)
-    assert.match(body, new RegExp(`požádali\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`))
+    assert.match(
+      body,
+      new RegExp(`čeká\\sna\\svyřízení\\sod\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`),
+    )
     assert.doesNotMatch(body, /schuzky\.vednemesicnik\.test/)
     assert.equal(
       count(ucty.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', waiting),
@@ -355,11 +364,11 @@ describe('the applicant’s request', () => {
       )
     }
     let fifth = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
-    assert.match(fifth, /Tento\skód\suž\sneplatí/)
+    assert.match(fifth, /Tento\suž\sneplatí/)
 
     let late = await browser.post('/code', { code })
     assert.equal(late.status, 422)
-    assert.match(await late.text(), /Tento\skód\suž\sneplatí/)
+    assert.match(await late.text(), /Tento\suž\sneplatí/)
   })
 
   it('spends a code after 15 minutes', async () => {
@@ -374,7 +383,7 @@ describe('the applicant’s request', () => {
       .run(email)
 
     let body = await (await browser.get('/code')).text()
-    assert.match(body, /Tento\skód\suž\sneplatí\.\sPošlete\ssi\snový\./)
+    assert.match(body, /Pošlete\ssi\snový\skód\.\sTento\suž\sneplatí\./)
     assert.doesNotMatch(body, /one-time-code/)
     assert.equal(
       (await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })).status,
@@ -394,8 +403,8 @@ describe('the applicant’s request', () => {
     let fresh = lastCodeTo(ucty.mailer, email)
     assert.notEqual(fresh, old)
 
-    assert.match(await (await browser.get('/code')).text(), /Nový\skód\sje\sna\scestě/)
-    assert.doesNotMatch(await (await browser.get('/code')).text(), /Nový\skód\sje\sna\scestě/)
+    assert.match(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
+    assert.doesNotMatch(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
 
     assert.equal((await browser.post('/code', { code: old })).status, 422)
     assert.equal((await browser.post('/code', { code: fresh })).status, 303)
@@ -410,7 +419,7 @@ describe('the applicant’s request', () => {
 
     let refused = await browser.post('/code/resend', {})
     assert.equal(refused.status, 429)
-    assert.match(await refused.text(), /Další\skód\svám\spošleme\snejdřív\sv\s\d{1,2}:\d{2}\./)
+    assert.match(await refused.text(), /O\sdalší\skód\spožádejte\snejdřív\sv\s\d{1,2}:\d{2}\./)
 
     let form = await browserOf(ucty).post('/', { ...PETR, email })
     assert.equal(form.status, 429)
@@ -429,7 +438,7 @@ describe('the applicant’s request', () => {
     }
     let refused = await browserOf(ucty, address).post('/', { ...PETR, email: 'ip10@external.test' })
     assert.equal(refused.status, 429)
-    assert.match(await refused.text(), /Z\stohoto\spřipojení\spřišlo/)
+    assert.match(await refused.text(), /Zkuste\sto\sznovu\sza\shodinu\.\sZ\stohoto\spřipojení/)
   })
 
   it('sends nothing to an empty cookie, and the code step only to its own browser', async () => {
@@ -463,7 +472,10 @@ describe('the applicant’s request', () => {
     ucty.mailer.fail(true)
     try {
       let codeStep = await ask(browser, { email })
-      assert.match(await codeStep.text(), /Kód\sse\snepodařilo\sodeslat/)
+      assert.match(
+        await codeStep.text(),
+        /Pošlete\ssi\snový\skód\.\sKód\sna\smarek\.benes@external\.test\sse\snepodařilo\sodeslat\./,
+      )
       assert.equal(
         count(
           ucty.database,
@@ -495,7 +507,7 @@ describe('the daily cap of the public page', () => {
 
       let refused = await browserOf(capped).post('/', { ...PETR, email: 'c@external.test' })
       assert.equal(refused.status, 429)
-      assert.match(await refused.text(), /Dnes\suž\sdalší\skód\sposlat\snejde/)
+      assert.match(await refused.text(), /O\skód\szkuste\spožádat\spozději\./)
       assert.equal(capped.mailer.sent.length, 2)
     } finally {
       await stop(capped)

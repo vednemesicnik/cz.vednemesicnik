@@ -33,14 +33,14 @@ export function SentPage(handle: Handle<SentPageProps>) {
           {outcome.kind === 'sent' ? (
             <SignInCard title="Žádost je odeslaná">
               <p class="vdm-signin__text">
-                {tied`Správci spolku se ozvou na ${email}, obvykle do pár dní.`}
+                {tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}
               </p>
               {back}
             </SignInCard>
           ) : (
             <SignInCard title="Žádost už čeká">
               <p class="vdm-signin__text">
-                {tied`Z adresy ${email} jste o účet požádali ${outcome.since}. Správci se ozvou na ni.`}
+                {tied`Žádost s kontaktním e-mailem ${email} čeká na vyřízení od ${outcome.since}.`}
               </p>
               {back}
             </SignInCard>
