@@ -89,7 +89,8 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   donor reaches the portal.
 - **Short timeouts and a cache.** An app in the process answers in milliseconds; an Apps Script
   source can take seconds, so its answer is cached for minutes and the dashboard renders without
-  waiting for it. A source that fails shows as unavailable on its card.
+  waiting for it. A source that fails shows as unavailable on its card, where its last answer
+  for that address put it; with no earlier answer, nothing shows.
 - A progress card (Publikace's issue) uses the same endpoint with its own `kind`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
   a source whose items have one (Úkoly).
@@ -97,6 +98,8 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 ## What it keeps
 
 The portal's own database holds only what is its own: sessions, Settings (administrators, which
-group opens which section), the links, and the guides with who changed them and when. The media
+group opens which section), the links, the guides with who changed them and when, and the last
+answer of each source for each address (kind, count, time and link, no names), so a source that
+fails keeps its card in place as unavailable ([product.md](product.md) decision 14). The media
 partnerships and the events stay on Google Drive and are only linked; the tasks are
 [Úkoly](../../ukoly/docs/architecture.md)'s, asked as a source.
