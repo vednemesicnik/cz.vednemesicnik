@@ -1,0 +1,40 @@
+import { logger, type LoggerOptions } from 'remix/middleware/logger'
+
+/**
+ * What a log line about this request must lose: a function that rewrites the finished line, or
+ * `null` when the line is logged as it is. The app decides, by the request's URL.
+ */
+export type LogRedaction = (url: URL) => ((message: string) => string) | null
+
+/**
+ * Remix's `logger()`, with whatever the app's `redaction` says left out of the line: a Google
+ * callback's `code` and `state`, a shared link's key. Logs are read and exported for other
+ * reasons, and on Fly.io they leave the machine.
+ *
+ * The logger offers no hook for the path, only the finished line, so a request to redact gets a
+ * `log` that rewrites that request's own string (`%path` is the pathname followed by the query)
+ * rather than a pattern that would guess where a secret is. The same `log` is `context.logger`,
+ * so whatever a controller logs for that request loses it too.
+ */
+export function logRequests(
+  redaction: LogRedaction,
+  options: LoggerOptions = {},
+): ReturnType<typeof logger> {
+  let log = options.log ?? console.log
+  let everyRequest = logger(options)
+  return (context, next) => {
+    let redact = redaction(context.url)
+    if (redact === null) return everyRequest(context, next)
+    let redactedRequest = logger({ ...options, log: (message) => log(redact(message)) })
+    return redactedRequest(context, next)
+  }
+}
+
+/** A redaction that drops the whole query of the paths given, Google's callbacks among them. */
+export function withoutQueryOf(paths: Iterable<string>): LogRedaction {
+  let leftOut = new Set(paths)
+  return ({ pathname, search }) =>
+    leftOut.has(pathname) && search !== ''
+      ? (message) => message.replaceAll(pathname + search, pathname)
+      : null
+}

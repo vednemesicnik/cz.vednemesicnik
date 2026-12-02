@@ -77,7 +77,7 @@ const mainWithToastStyle = css(MAIN_WITH_TOAST)
  * The padding above the toast adds to the page's gap up to its usual bottom padding; it is
  * padding rather than margin so that the `auto` margin can take the rest of a page shorter than
  * the window, where `sticky` alone would leave the toast right under the last content instead of
- * 18 px above the window's edge. The page fills the window's height (`shellStyle`), so the slot
+ * 18 px above the window's edge. The page fills the window's height (the grid of `AppShell`), so the slot
  * then stands at its bottom. The inline margins pull it from the page's padding to the toast's own
  * offset, 18 px from the page's edges, at most the page's width less those 18 px on each side
  * (`33a`). `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an
