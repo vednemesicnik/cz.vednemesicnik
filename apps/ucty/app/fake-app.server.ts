@@ -14,7 +14,7 @@ import { createUcty, type Ucty } from './ucty.server.ts'
 
 export const CONTROLS_PATH = '/_fake'
 
-/** The domain of the fake deployment, and its first administrator. */
+/** The domain of the fake deployment, and its administrator. */
 export const FAKE_DOMAIN = 'vednemesicnik.test'
 
 /** Who the fake Google can come back as, by the key the controls send. */
@@ -85,7 +85,7 @@ function controlsPage(current: AnswerKey): Response {
         <p>A database in memory, gone when the process stops.</p>
         <h2>Google sign-in</h2>
         <p>
-          What <em>Přihlásit se přes Google</em> comes back with. The first administrator is
+          What <em>Přihlásit se přes Google</em> comes back with. The administrator is
           ${FAKE_ACCOUNTS.administrator.email}.
         </p>
         <ul>
@@ -110,7 +110,7 @@ function isAnswerKey(value: unknown): value is AnswerKey {
 
 /**
  * Starts the app on the variables given, with its database in memory whatever `DATABASE_PATH`
- * says, the fake Google signing in as the first administrator until the controls say otherwise,
+ * says, the fake Google signing in as the administrator until the controls say otherwise,
  * and the controls in front of it.
  */
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
@@ -119,7 +119,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let app: Ucty = await createUcty(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
-      INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
     },

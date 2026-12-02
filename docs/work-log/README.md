@@ -135,3 +135,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
+| [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 |  |

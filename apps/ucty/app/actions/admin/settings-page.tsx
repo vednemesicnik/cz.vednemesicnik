@@ -3,16 +3,15 @@ import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { Administrator } from '../../data/administrators.server.ts'
-import { formatDate } from '../../domain/time.ts'
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 
 export type SettingsPageProps = {
+  /** The signed-in administrator, for the page's frame. */
   administrator: SignedInAdministrator
-  administrators: readonly Administrator[]
-  noticeEmail: string
+  /** `ADMIN_EMAIL`: the administrator and the notice address. */
+  adminEmail: string
 }
 
 /* `20f`'s column and its boxes, `.det` and `.st` in `20-Sprava.dc.html`. */
@@ -45,19 +44,19 @@ const boxHeadStyle = css({
   '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
 })
 
-/* The label, the value and room for the row's button (#1189), as the drawing's three tracks; on
-   a phone the label stands over the value. */
+/* The label and the value, as the drawing's two tracks; on a phone the label stands over the
+   value. */
 const rowStyle = css({
   alignItems: 'center',
   borderBottom: '1px solid var(--border)',
   display: 'grid',
   fontSize: '14px',
   gap: '6px 20px',
-  gridTemplateColumns: '200px minmax(0, 1fr) auto',
+  gridTemplateColumns: '200px minmax(0, 1fr)',
   padding: '12px 20px',
   '&:last-child': { borderBottom: 0 },
   '& > :first-child': { color: 'var(--text-secondary)' },
-  [PHONE]: { gridTemplateColumns: 'minmax(0, 1fr) auto' },
+  [PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)' },
 })
 
 const valueStyle = css({
@@ -66,7 +65,6 @@ const valueStyle = css({
   gap: '2px',
   minWidth: 0,
   overflowWrap: 'anywhere',
-  [PHONE]: { gridColumn: '1' },
   '& small': { color: 'var(--text-secondary)', fontSize: '13px' },
 })
 
@@ -111,23 +109,30 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
   return () => <small>{handle.props.children}</small>
 }
 
-/**
- * Who added an administrator and when, under the address (`20f`), in the copywriter's words. The
- * app knows nobody's gender, so no verb guesses it.
- */
-function addedNote(administrator: Administrator): string {
-  if (administrator.addedBy === null) return tied`Nastaveno při spuštění aplikace`
-  return tied`Přidáno ${formatDate(administrator.addedAt)} · ${administrator.addedBy}`
+/** Breaks a long address before the `@` first, as `20f` asks; one span, one flex item. */
+function Address(handle: Handle<{ email: string }>) {
+  return () => {
+    let { email } = handle.props
+    let at = email.indexOf('@')
+    return at === -1 ? (
+      <span>{email}</span>
+    ) : (
+      <span>
+        {email.slice(0, at)}
+        <wbr />@{email.slice(at + 1)}
+      </span>
+    )
+  }
 }
 
 /**
- * `20f`, read only: who administers the app and where the notices go. Adding, removing and
- * changing are #1189, which waits on the design of what their buttons open; _Napojení_ joins with
- * the entry from other apps and the status API.
+ * `20f`, read only: who administers the app and where the notices go, both `ADMIN_EMAIL`, which
+ * only a deploy changes and the page never names. _Napojení_ joins with the entry from other apps
+ * and the status API.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { administrator, administrators, noticeEmail } = handle.props
+    let { administrator, adminEmail } = handle.props
 
     return (
       <Document title="Nastavení">
@@ -137,28 +142,25 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               Nastavení
             </h1>
             <SettingsBox>
-              <SettingsBoxTitle>Správci</SettingsBoxTitle>
-              {administrators.map((listed) => (
-                <SettingsRow key={listed.email}>
-                  <SettingsRowLabel>
-                    {listed.displayName ?? tied`Dosud bez přihlášení`}
-                  </SettingsRowLabel>
-                  <SettingsRowValue>
-                    {listed.email}
-                    <SettingsRowNote>{addedNote(listed)}</SettingsRowNote>
-                  </SettingsRowValue>
-                </SettingsRow>
-              ))}
+              <SettingsBoxTitle>{tied`Přístup do správy`}</SettingsBoxTitle>
+              <SettingsRow>
+                <SettingsRowLabel>Správce</SettingsRowLabel>
+                <SettingsRowValue>
+                  <Address email={adminEmail} />
+                  <SettingsRowNote>{tied`Přístup do správy má jen tento účet.`}</SettingsRowNote>
+                </SettingsRowValue>
+              </SettingsRow>
             </SettingsBox>
             <SettingsBox>
               <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
               <SettingsRow>
                 <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
                 <SettingsRowValue>
-                  {noticeEmail}
+                  <Address email={adminEmail} />
                   <SettingsRowNote>
                     {tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
                   </SettingsRowNote>
+                  <SettingsRowNote>{tied`Vždy se používá adresa správce.`}</SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>

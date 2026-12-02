@@ -16,7 +16,7 @@ const PRODUCTION: Environment = {
   DATABASE_PATH: ':memory:',
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
-  INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
+  ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
   SESSION_SECRET: 'session-secret',
 }
@@ -112,18 +112,31 @@ describe('createUcty', () => {
     }
   })
 
-  it('refuses a first administrator off the domain', async () => {
+  it('refuses an administrator off the domain', async () => {
     await assert.rejects(
-      createUcty({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: 'marie.horakova@external.test' }),
-      /INITIAL_ADMIN_EMAIL/,
+      createUcty({ ...PRODUCTION, ADMIN_EMAIL: 'marie.horakova@external.test' }),
+      /ADMIN_EMAIL/,
     )
   })
 
   it('refuses production with nobody to sign in', async () => {
-    await assert.rejects(
-      createUcty({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: '' }),
-      /INITIAL_ADMIN_EMAIL/,
-    )
+    await assert.rejects(createUcty({ ...PRODUCTION, ADMIN_EMAIL: '' }), /ADMIN_EMAIL/)
+    await assert.rejects(createUcty({ ...PRODUCTION, ADMIN_EMAIL: '   ' }), /ADMIN_EMAIL/)
+  })
+
+  it('refuses an administrator that is not one address', async () => {
+    for (let value of [
+      'marie.horakova',
+      'marie@horakova@vednemesicnik.test',
+      'marie.horakova@',
+      'marie horakova@vednemesicnik.test',
+    ]) {
+      await assert.rejects(
+        createUcty({ ...PRODUCTION, ADMIN_EMAIL: value }),
+        /jedna e-mailová adresa/,
+        value,
+      )
+    }
   })
 
   it('refuses a fake Google in production', async () => {

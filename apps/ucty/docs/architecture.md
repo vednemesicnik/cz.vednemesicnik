@@ -137,7 +137,7 @@ erDiagram
     int id PK
     text email "on AUTHORIZED_DOMAIN, unique among the listed"
     text display_name "from Google at the sign-in"
-    text added_by "who added them; empty for the first, from INITIAL_ADMIN_EMAIL"
+    text added_by "always empty: the administrator comes from ADMIN_EMAIL"
     instant added_at
     instant removed_at
   }
@@ -152,12 +152,19 @@ erDiagram
 ```
 
 Beside them stand the counters of the limits (codes per address, forms per IP, the daily mail
-cap) and Settings, one row: where the notices go, `admin@` on `AUTHORIZED_DOMAIN` while none is
-stored.
+cap).
+
+**`ADMIN_EMAIL` decides who is listed, at every start.** `createUcty` makes the list match the
+variable before the first request, in one transaction: with nobody listed it adds the address;
+with another address listed it marks that row removed, deletes its sessions and adds the new
+one; with the same address it changes nothing. Changing the secret restarts the machine, so the
+replaced account is signed out at once. Nothing else adds or removes an administrator, and
+nothing is stored in place of the notice address: it is `ADMIN_EMAIL` too (product decisions 1
+and 6).
 
 **The sessions are the kit's.** Every Remix app of the repository keeps its sessions as rows of a
 `sessions` table of the same shape, written by the storage in `packages/server-kit/sign-in/`
-(log 0104), so a session names its administrator by address, not by key. Removing an
+(log 0104), so a session names its administrator by address, not by key. Replacing the
 administrator deletes their sessions by that address in the same transaction; the list is read on
 every request, so a session whose address is no longer listed is refused even before that.
 
@@ -193,7 +200,7 @@ sequenceDiagram
   else right
     A->>A: verified_at, proposed address
     A-->>P: request sent
-    A->>M: notice to the administrators
+    A->>M: notice to the administrator
   end
 ```
 
@@ -305,14 +312,14 @@ No Apps Script job talks to Účty.
 
 Each is `UCTY_<name>` in production; `createUcty` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`                  |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the notice address is in Settings |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                      |
-| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)                                        |
-| Storage    | `DATABASE_PATH`                                                                                                                         |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                   |
+| Group      | Variables                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                            |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the notice address is `ADMIN_EMAIL` |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                        |
+| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)                                          |
+| Storage    | `DATABASE_PATH`                                                                                                                           |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                     |
 
 The Google OAuth client is Účty's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.

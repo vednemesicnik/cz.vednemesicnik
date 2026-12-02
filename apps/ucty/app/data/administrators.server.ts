@@ -2,18 +2,16 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { normalizeEmail } from '../domain/email.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
 
 /**
- * The administrators of Účty: named accounts, read on every request, so a removal counts from
- * the very next one (`20f`). Adding and removing are #1189; here the list is read, the first
- * administrator comes from `INITIAL_ADMIN_EMAIL`, and a sign-in records the name Google gave.
+ * The administrator of Účty: the one account `ADMIN_EMAIL` names (product decision 1), listed
+ * at every start and read on every request, so an account the variable replaced is out from the
+ * very next one. A replaced administrator keeps the row with `removed_at`, because a decision on
+ * a request names who made it.
  */
 
 export type Administrator = {
-  addedAt: Temporal.Instant
-  /** Who added them, by name when they signed in once, else by address; `null` for the first. */
-  addedBy: string | null
   displayName: string | null
   email: string
   id: number
@@ -22,52 +20,36 @@ export type Administrator = {
 export type AdministratorStore = {
   /** The listed administrator with this address, or `null`. */
   find(email: string): Promise<Administrator | null>
-  /** Every listed administrator, in the order they were added. */
-  list(): Promise<Administrator[]>
   /** Keeps the name Google gives at each sign-in. */
   recordSignIn(email: string, displayName: string | null): Promise<void>
-  /** Adds the first administrator when nobody is listed. Answers whether it did. */
-  seedInitial(email: string, when: Temporal.Instant): Promise<boolean>
+  /**
+   * Makes the list match `email` in one transaction: every other listed address is marked
+   * removed and its sessions are deleted, and `email` is listed unless it already is. An empty
+   * `email` lists nobody.
+   */
+  reconcile(email: string, when: Temporal.Instant): Promise<void>
 }
 
 type Row = Record<string, unknown>
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
-
 function toAdministrator(row: Row): Administrator {
+  let displayName = row['display_name']
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    addedBy: text(row['added_by_name']) ?? text(row['added_by']),
-    displayName: text(row['display_name']),
+    displayName: typeof displayName === 'string' && displayName !== '' ? displayName : null,
     email: String(row['email']),
     id: Number(row['id']),
   }
 }
 
-/* Who added each one, by the name Google last gave them, removed since or not. */
-const SELECT = sql`
-  SELECT a.id, a.email, a.display_name, a.added_by, a.added_at,
-    (SELECT b.display_name FROM administrators b
-     WHERE b.email = a.added_by AND b.display_name IS NOT NULL
-     ORDER BY b.id DESC LIMIT 1) AS added_by_name
-  FROM administrators a
-  WHERE a.removed_at IS NULL`
-
 export function createAdministratorStore(database: Database): AdministratorStore {
   return {
     async find(email) {
       let result = await database.exec(
-        sql`${SELECT} AND a.email = ${normalizeEmail(email)} LIMIT 1`,
+        sql`SELECT id, email, display_name FROM administrators
+            WHERE removed_at IS NULL AND email = ${normalizeEmail(email)} LIMIT 1`,
       )
       let row = result.rows?.[0]
       return row === undefined ? null : toAdministrator(row)
-    },
-
-    async list() {
-      let result = await database.exec(sql`${SELECT} ORDER BY a.added_at, a.id`)
-      return (result.rows ?? []).map(toAdministrator)
     },
 
     async recordSignIn(email, displayName) {
@@ -78,15 +60,31 @@ export function createAdministratorStore(database: Database): AdministratorStore
       )
     },
 
-    async seedInitial(email, when) {
+    async reconcile(email, when) {
       let address = normalizeEmail(email)
-      if (address === '') return false
-      let result = await database.exec(
-        sql`INSERT INTO administrators (email, added_at)
-            SELECT ${address}, ${stamp(when)}
-            WHERE NOT EXISTS (SELECT 1 FROM administrators WHERE removed_at IS NULL)`,
-      )
-      return (result.affectedRows ?? 0) > 0
+      await database.transaction(async (transaction) => {
+        let listed = await transaction.exec(
+          sql`SELECT email FROM administrators WHERE removed_at IS NULL`,
+        )
+        let isListed = false
+        for (let row of listed.rows ?? []) {
+          let other = String(row['email'])
+          if (other === address) {
+            isListed = true
+            continue
+          }
+          await transaction.exec(
+            sql`UPDATE administrators SET removed_at = ${stamp(when)}
+                WHERE email = ${other} AND removed_at IS NULL`,
+          )
+          await transaction.exec(sql`DELETE FROM sessions WHERE email = ${other}`)
+        }
+        if (address !== '' && !isListed) {
+          await transaction.exec(
+            sql`INSERT INTO administrators (email, added_at) VALUES (${address}, ${stamp(when)})`,
+          )
+        }
+      })
     },
   }
 }

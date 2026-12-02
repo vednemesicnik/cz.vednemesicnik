@@ -35,11 +35,11 @@ The account itself is created by a person in Google's Admin console, never by th
 
 ## People
 
-| Who               | How they get in                                                                                           | What they can do                                                                             |
-| ----------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it                             | send a request, see that one from the same address is already waiting                        |
-| **Administrator** | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Settings; the first from `INITIAL_ADMIN_EMAIL` | see and decide the requests, change Settings (who is an administrator, where the notices go) |
-| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`                                      | send a person here; ask whether a request from an address is waiting                         |
+| Who               | How they get in                                                               | What they can do                                                                     |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it | send a request, see that one from the same address is already waiting                |
+| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names   | see and decide the requests; Settings shows who administers and where the notices go |
+| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`          | send a person here; ask whether a request from an address is waiting                 |
 
 An administrator of Účty should be a Workspace administrator who can create users, or a person who
 hands the request to one. The app cannot tell, and does not need to.
@@ -151,12 +151,12 @@ refuses a taken one.
 
 ## E-mails
 
-| E-mail        | To                             | When                    | Carries                                                                       |
-| ------------- | ------------------------------ | ----------------------- | ----------------------------------------------------------------------------- |
-| Code          | the contact address            | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application) |
-| Notice        | the notice address in Settings | the code is entered     | who, which kind, the message, the proposed address, a link to the request     |
-| Account ready | the contact address            | _Označit jako založené_ | the new address, and that the password comes from Google separately           |
-| Declined      | the contact address            | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address         |
+| E-mail        | To                                          | When                    | Carries                                                                                      |
+| ------------- | ------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request                    |
+| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                        |
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
@@ -178,9 +178,11 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists them on
 `03 K rozhodnutí` (`03b`), each as _Rozhodnuto 30. 11. 2026_.
 
-1. **Administrators** are named accounts in Settings, the first from `INITIAL_ADMIN_EMAIL`. No
-   group: today the first administrator is the only one, more are added in Settings, and a named
-   list needs no membership check through Apps Script.
+1. **One administrator**, the account `ADMIN_EMAIL` names, today `admin@`: acting on a request
+   takes the Admin console, which needs a Workspace administrator, and the estate keeps that right
+   in `admin@` (decision 4). Nobody is added or removed in the app; another account is another
+   deploy, and the app makes its list match the variable at every start. Decided 30 Nov, changed
+   2 Dec 2026 (#1189).
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
    _šéfredaktor(ka)_, the only two kinds, and the administrator decides; the administrator can
    open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
@@ -200,14 +202,13 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    stays the one separator between first name and surname. An address already on the domain in
    another form stays as it is.
 6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
-   application's. The notice of a new request goes to the notice address set in Settings, which
-   is also the Reply-To of the e-mails to the applicant, so the applicant answers the people who
-   decide. Today it is `admin@`: with one administrator a group would have one member. A group
-   replaces it in Settings, without a deploy, once there are more.
+   application's. The notice of a new request goes to the administrator's address
+   (`ADMIN_EMAIL`), which is also the Reply-To of the e-mails saying how a request ended (never
+   the code's), so the applicant answers the one who decided. Changing it is a deploy.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
    after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
    admission, unlike a membership application, which is kept 12 months.
-8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrators
+8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrator
    can find the editors-in-chief's accounts later. What happens to an account when an
    editor-in-chief stops is the association's policy, decided outside this app.
 9. **The status API comes with the first version.** It is one query and one signed endpoint, and

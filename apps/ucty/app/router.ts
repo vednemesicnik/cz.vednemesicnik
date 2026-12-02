@@ -20,8 +20,8 @@ import type { Assets } from './assets.ts'
 import type { FakeGoogle } from './auth/fake-google.server.ts'
 import { createSessionCookie, createSessionStorage } from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
-import { readSettings } from './data/settings.server.ts'
 import {
+  adminEmail,
   appOrigin,
   authorizedDomain,
   type Environment,
@@ -120,14 +120,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
 
   router.map(routes, createHomeController())
-  router.map(
-    routes.admin,
-    createAdminController({
-      administrators,
-      domain,
-      settings: () => readSettings(database, domain),
-    }),
-  )
+  router.map(routes.admin, createAdminController({ adminEmail: adminEmail(environment), domain }))
   router.map(
     routes.admin.google,
     createGoogleController({
