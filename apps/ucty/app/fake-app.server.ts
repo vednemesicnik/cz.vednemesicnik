@@ -1,3 +1,4 @@
+import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import { html } from 'remix/html-template'
 
 import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
@@ -67,29 +68,12 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
   let sent = [...mailer.sent]
     .reverse()
     .map((message) => html`<li><code>${message.to}</code>: ${message.subject}</li>`)
-  let document = html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Fake app controls</title>
-        <style>
-          body {
-            font:
-              15px/1.5 system-ui,
-              sans-serif;
-            margin: 2rem auto;
-            max-width: 48rem;
-            padding: 0 1rem;
-          }
-          li {
-            margin-block: 0.5rem;
-          }
-        </style>
-      </head>
-      <body>
-        <h1>Účty on fakes</h1>
-        <p>A database in memory, gone when the process stops.</p>
+  return fakeControlsPage(
+    'Účty',
+    html`
+      <h1>Účty on fakes</h1>
+      <p>A database in memory, gone when the process stops.</p>
+      <section>
         <h2>Google sign-in</h2>
         <p>
           What <em>Přihlásit se přes Google</em> comes back with. The administrator is
@@ -98,6 +82,8 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
         <ul>
           ${answers}
         </ul>
+      </section>
+      <section>
         <h2>Mail service</h2>
         <p>
           ${
@@ -118,14 +104,17 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
                 ${sent}
               </ul>`
         }
+      </section>
+      <section>
+        <h2>Pages</h2>
         <p>
           <a href="${routes.admin.signIn.href()}">Sign in</a> ·
           <a href="${routes.home.href()}">The applicant's page</a> ·
           <a href="${routes.home.href()}?from=schuzky">The applicant's page from Schůzky</a>
         </p>
-      </body>
-    </html>`
-  return new Response(String(document), { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+      </section>
+    `,
+  )
 }
 
 function answerOf(key: AnswerKey): FakeAccount | Error {
