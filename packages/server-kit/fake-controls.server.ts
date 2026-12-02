@@ -21,20 +21,23 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           :root {
             color-scheme: dark;
             --paper: #1d4f8f;
+            --panel: rgb(29 79 143 / 0.88);
             --ink: #f4f8ff;
             --line: rgb(244 248 255 / 0.85);
-            --faint: rgb(244 248 255 / 0.75);
+            --faint: rgb(244 248 255 / 0.88);
             --rule: rgb(244 248 255 / 0.3);
             --grid-minor: rgb(244 248 255 / 0.07);
             --grid-major: rgb(244 248 255 / 0.17);
             --mark: #ffd25a;
+            --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
           }
           @media (prefers-color-scheme: dark) {
             :root {
               --paper: #0a1a33;
+              --panel: rgb(10 26 51 / 0.88);
               --ink: #dcf2ff;
               --line: #6fd3ff;
-              --faint: rgb(143 220 255 / 0.75);
+              --faint: rgb(143 220 255 / 0.88);
               --rule: rgb(111 211 255 / 0.3);
               --grid-minor: rgb(111 211 255 / 0.06);
               --grid-major: rgb(111 211 255 / 0.15);
@@ -54,16 +57,14 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
               16px 16px;
             color: var(--ink);
           }
+          /* Running text in the system's sans, which reads easier at length; the drawing's
+             labels, buttons and code in monospace. */
           body {
             font:
-              13px/1.6 ui-monospace,
-              'SF Mono',
-              'Cascadia Mono',
-              Menlo,
-              Consolas,
-              monospace;
+              15px/1.6 system-ui,
+              sans-serif;
             margin: 2rem auto;
-            max-width: 60rem;
+            max-width: 68rem;
             padding: 0 1rem;
           }
           .sheet {
@@ -73,6 +74,14 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           ::selection {
             background: var(--mark);
             color: var(--paper);
+          }
+          h1,
+          h2,
+          h3,
+          button,
+          code,
+          footer {
+            font-family: var(--mono);
           }
           h1 {
             font-size: 1.5rem;
@@ -92,7 +101,9 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
             height: 9px;
             margin-top: 0.5rem;
           }
+          /* A panel's own paper mutes the grid behind its text. */
           section {
+            background: var(--panel);
             border: 1px solid var(--line);
             counter-increment: panel;
             margin-block: 2.25rem;
@@ -102,7 +113,7 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           /* The panel's name sits on its frame, on a patch of plain paper. */
           section > h2 {
             background: var(--paper);
-            font-size: 0.8rem;
+            font-size: 0.875rem;
             font-weight: 600;
             left: 0.75rem;
             letter-spacing: 0.14em;
@@ -139,7 +150,7 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           h3 {
             border-bottom: 1px dashed var(--rule);
             color: var(--faint);
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             font-weight: 600;
             letter-spacing: 0.12em;
             margin: 1.25rem 0 0.5rem;
@@ -148,6 +159,7 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           }
           p {
             margin-block: 0 0.75rem;
+            max-width: 75ch;
           }
           ul {
             list-style-type: '+ ';
@@ -155,14 +167,14 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
             padding-left: 1.5rem;
           }
           li {
-            margin-block: 0.25rem;
+            margin-block: 0.4rem;
           }
           li::marker {
             color: var(--mark);
           }
           a {
             color: var(--ink);
-            text-decoration-style: dotted;
+            text-decoration-color: var(--faint);
             text-underline-offset: 0.2em;
           }
           a:hover {
@@ -174,6 +186,7 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           }
           code {
             border: 1px dashed var(--rule);
+            font-size: 0.875em;
             padding: 0 0.3em;
           }
           form {
@@ -186,10 +199,10 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
             border-radius: 0;
             color: var(--ink);
             cursor: pointer;
-            font: inherit;
-            font-size: 0.75rem;
-            letter-spacing: 0.04em;
-            padding: 0.3rem 0.7rem;
+            font-size: 0.875rem;
+            line-height: 1.4;
+            padding: 0.4rem 0.8rem;
+            white-space: nowrap;
           }
           button:hover {
             background: var(--line);
@@ -213,8 +226,8 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           }
           td {
             border-top: 1px solid var(--rule);
-            font-size: 0.75rem;
-            padding: 0.35rem 0.75rem 0.35rem 0;
+            font-size: 0.875rem;
+            padding: 0.5rem 0.75rem 0.5rem 0;
             vertical-align: top;
           }
           /* The title block, in the sheet's bottom right corner as on a drawing. */
@@ -231,11 +244,12 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
           }
           footer dt {
             color: var(--faint);
-            font-size: 0.65rem;
-            letter-spacing: 0.14em;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
           }
           footer dd {
+            font-size: 0.875rem;
             font-weight: 600;
             margin: 0;
           }
