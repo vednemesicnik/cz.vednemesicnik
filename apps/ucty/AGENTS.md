@@ -76,8 +76,8 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
   sign-in and proves the contact address by a code. An administrator signs in with Google on
-  `AUTHORIZED_DOMAIN` and must be named in Settings; the first one comes from
-  `INITIAL_ADMIN_EMAIL`. Another app links to `/?from=<app>` and asks
+  `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every
+  start (Settings only shows it). Another app links to `/?from=<app>` and asks
   `/api/v1/requests/status` with a signed envelope and a secret of its own.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)).

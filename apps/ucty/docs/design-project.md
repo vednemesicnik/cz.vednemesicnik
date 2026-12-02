@@ -37,6 +37,9 @@ First drawn on 30 Nov 2026. Every screen has an anchor (`10a`) that is never ren
 | 30 Napojení     | `30-Napojeni.dc.html`     | 30a–30b | the entry from Schůzky and the status API                              |
 | Součástky       | `Panel.dc.html`           | —       | the panel every administrator's screen imports                         |
 
+`20g`–`20j` (adding and removing administrators, changing the notice address) are retired and never
+reused: one administrator comes from the deployment, and Settings only shows it (yc1nagfb, #1189).
+
 URL paths in the drawings are English, the text of the app is Czech; the Czech is working copy
 until the copywriter has been through it. The page chrome and the
 conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace and Schůzky use.

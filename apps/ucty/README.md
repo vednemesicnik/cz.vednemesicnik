@@ -23,7 +23,7 @@ the milestone `ucty-v1.0.0`, its first tag.
 | Who               | How they get in                                        | What they do                                                                               |
 | ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                  |
-| **Administrator** | Google sign-in on the domain, named in Settings        | see the requests, create the account in Google's Admin console, mark it done or decline it |
+| **Administrator** | Google sign-in as the account the deployment names     | see the requests, create the account in Google's Admin console, mark it done or decline it |
 
 - **Remix 3 on Fly.io**: Node 26 and SQLite, one more host behind the front server, like
   Publikace.

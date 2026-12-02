@@ -98,8 +98,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   administrator. The domain alone is not enough: every member is on it.
 - A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`;
   the id is rotated at sign-in and sign-out, and sign-out is a `POST`. The administrator list is
-  read on every request, and removing an administrator deletes their sessions in the same
-  transaction. The last administrator cannot be removed.
+  read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
+  marked removed and its sessions are deleted in the same transaction. Changing who administers
+  needs the deployment's secrets; no request can.
 - Every screen but the public form, the code and the sign-in is behind `requireAdministrator()`.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages; the public
   form carries a token bound to its unverified request instead, since it has no session.
@@ -138,15 +139,15 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 
 ## Personal data
 
-| Data                                                            | Whose                                                            | Why it is kept                                               | Kept until                                                   |
-| --------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Unverified request and its code hash                            | anyone who filled the form                                       | to confirm the code                                          | 24 hours                                                     |
-| Waiting request: name, address, kind, message                   | applicants                                                       | the administrator's decision                                 | until decided                                                |
-| Decided request, the created address, the reason                | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)             |
-| Administrators: address, name from Google, who added them, when | administrators                                                   | who may sign in, and who decided                             | while listed; once removed, as long as a decision names them |
-| Administrators' names on decisions                              | the association                                                  | who decided                                                  | with the request                                             |
-| Limit counters (IP address, contact address)                    | anyone who filled the form                                       | the limits                                                   | 24 hours                                                     |
-| Sessions                                                        | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                           |
+| Data                                                   | Whose                                                            | Why it is kept                                               | Kept until                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Unverified request and its code hash                   | anyone who filled the form                                       | to confirm the code                                          | 24 hours                                                      |
+| Waiting request: name, address, kind, message          | applicants                                                       | the administrator's decision                                 | until decided                                                 |
+| Decided request, the created address, the reason       | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
+| Administrators: address, name from Google, when listed | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
+| Administrators' names on decisions                     | the association                                                  | who decided                                                  | with the request                                              |
+| Limit counters (IP address, contact address)           | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
+| Sessions                                               | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |
 
 The form says, above the button, who receives the data and for how long, as the estate's public
 forms do; no separate privacy page.
