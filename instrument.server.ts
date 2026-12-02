@@ -12,15 +12,18 @@ import { scrubSentryEvent } from './apps/web/app/utils/sentry/scrub-sentry-event
 if (process.env.SENTRY_DSN) {
   Sentry.init({
     beforeSend: scrubSentryEvent,
+    // The SDK collects all of these by default: no IP or user, no cookies, no query
+    // strings (sign-in links carry tokens), no bodies (a sign-in POST carries the
+    // typed password).
+    dataCollection: {
+      cookies: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      userInfo: false,
+    },
     dsn: process.env.SENTRY_DSN,
     // Publikace shares the process and the project; its reporter tags `app: publikace`.
     initialScope: { tags: { app: 'web' } },
-    // The SDK keeps incoming bodies for its events by default, whatever
-    // sendDefaultPii says; a sign-in POST carries the typed password.
-    integrations: [
-      Sentry.httpIntegration({ maxIncomingRequestBodySize: 'none' }),
-    ],
-    sendDefaultPii: false, // no IP/cookies auto-attached (consistent with auth-log: never trust spoofable IPs)
     tracesSampleRate: 0, // error capture only, no performance tracing
   })
 }
