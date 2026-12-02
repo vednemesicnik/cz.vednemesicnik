@@ -7,11 +7,15 @@ import { ProofreadingCount } from '../../middleware/proofreading-count.server.ts
 import { ReviewCount } from '../../middleware/review-count.server.ts'
 import { RunningVersionKey } from '../../middleware/running-version.server.ts'
 import { routes } from '../../routes.ts'
-import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import { VdmLogo } from '@vednemesicnik/ui/vdm-logo/component.tsx'
-import { Wordmark } from '@vednemesicnik/ui/wordmark/component.tsx'
+import { Panel as SharedPanel } from '@vednemesicnik/ui/panel/component.tsx'
+import { PanelBrand } from '@vednemesicnik/ui/panel-brand/component.tsx'
+import { PanelFoot } from '@vednemesicnik/ui/panel-foot/component.tsx'
+import { PanelItem } from '@vednemesicnik/ui/panel-item/component.tsx'
+import { PanelNav } from '@vednemesicnik/ui/panel-nav/component.tsx'
+import { PanelSeparator } from '@vednemesicnik/ui/panel-separator/component.tsx'
+import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
+import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
 import { versionLink } from './version-link.ts'
 
 /** `null` on a page that belongs to no section: the refusal of `10d`. */
@@ -36,26 +40,8 @@ export type PanelProps = {
   person: PanelPerson
 }
 
-/* Inline, as `Panel.dc.html` writes them: `css()` would lose to `.vdm-sidebar__item`. */
-const ITEM_WITH_COUNT = {
-  alignItems: 'center',
-  display: 'flex',
-  gap: '8px',
-  justifyContent: 'space-between',
-} as const
-const COUNT_STYLE = {
-  color: 'var(--state-attention-text)',
-  fontSize: '13px',
-  fontVariantNumeric: 'tabular-nums',
-  fontWeight: 600,
-} as const
-
 /* The line's own gap spaces the icon, as `Panel.dc.html` draws it, so the mark's margin goes. */
 const versionStyle = css({ '& svg': { marginLeft: 0 } })
-
-function itemClass(isActive: boolean): string {
-  return isActive ? 'vdm-sidebar__item vdm-sidebar__item--active' : 'vdm-sidebar__item'
-}
 
 /**
  * The sidebar, as `Panel.dc.html` draws it: the magazine's mark and name over _Publikace_, the
@@ -67,9 +53,8 @@ function itemClass(isActive: boolean): string {
  * not even greyed out: they never open them (`10d`). An editor-in-chief has _Korektura_ after _Ke
  * kontrole_.
  *
- * Markup and class names are the design system's `AdminSidebar`, so its `components.css`
- * styles it unchanged. _Odhlásit se_ is a button in a form, `POST /sign-out`, never a link
- * (`03`, rozhodnuto 17. 11. 2026); `.vdm-sidebar__form` gives it the row's look. _Ke kontrole_
+ * The parts are the shared panel's (`@vednemesicnik/ui/panel`); _Odhlásit se_ posts to
+ * `/sign-out` (`03`, rozhodnuto 17. 11. 2026). _Ke kontrole_
  * carries the number of its cards, read from the request the panel is drawn in, and none when
  * the queue is empty. _Korektura_ carries the articles waiting for a proofreader, only for a
  * proofreader: the handover waits on them, not on the editors-in-chief (`15b`).
@@ -82,89 +67,44 @@ export function Panel(handle: Handle<PanelProps>) {
     let version = getContext().get(RunningVersionKey)
     let link = version === null ? null : versionLink(version)
     let proofreading = (
-      <a
-        aria-current={active === 'proofreading' ? 'page' : undefined}
-        class={itemClass(active === 'proofreading')}
+      <PanelItem
+        count={person.isProofreader ? proofreadingCount : 0}
         href={routes.proofreading.index.href()}
-        style={ITEM_WITH_COUNT}
+        isActive={active === 'proofreading'}
       >
         Korektura
-        {person.isProofreader && proofreadingCount > 0 ? (
-          <span style={COUNT_STYLE}>{String(proofreadingCount)}</span>
-        ) : null}
-      </a>
+      </PanelItem>
     )
 
     return (
-      <aside
-        aria-label="Panel aplikace"
-        class={isMenu ? 'vdm-sidebar vdm-sidebar--menu' : 'vdm-sidebar'}
-      >
-        <div class="vdm-sidebar__head">
-          <div class="vdm-sidebar__brand">
-            <VdmLogo size={isMenu ? 28 : 30} />
-            <div class="vdm-sidebar__brandtext">
-              <Wordmark />
-              <span class="vdm-sidebar__product">Publikace</span>
-            </div>
-            {/* `method="dialog"` closes the dialog it is in with no script, and the browser
-                runtime leaves such a form alone. */}
-            {isMenu ? (
-              <form class="vdm-sidebar__close" method="dialog">
-                <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" type="submit">
-                  Zavřít
-                </button>
-              </form>
-            ) : null}
-          </div>
-        </div>
-        <nav aria-label="Sekce aplikace" class="vdm-sidebar__nav">
+      <SharedPanel isMenu={isMenu}>
+        <PanelBrand>Publikace</PanelBrand>
+        <PanelNav>
           {person.isEditor ? (
             <>
-              <a
-                aria-current={active === 'issues' ? 'page' : undefined}
-                class={itemClass(active === 'issues')}
-                href={routes.home.href()}
-              >
+              <PanelItem href={routes.home.href()} isActive={active === 'issues'}>
                 Vydání
-              </a>
-              <a
-                aria-current={active === 'review' ? 'page' : undefined}
-                class={itemClass(active === 'review')}
+              </PanelItem>
+              <PanelItem
+                count={reviewCount}
                 href={routes.review.index.href()}
-                style={ITEM_WITH_COUNT}
+                isActive={active === 'review'}
               >
                 Ke kontrole
-                {reviewCount > 0 ? <span style={COUNT_STYLE}>{String(reviewCount)}</span> : null}
-              </a>
+              </PanelItem>
               {proofreading}
-              <span class="vdm-sidebar__sep" role="separator"></span>
-              <a
-                aria-current={active === 'settings' ? 'page' : undefined}
-                class={itemClass(active === 'settings')}
-                href={routes.settings.index.href()}
-              >
+              <PanelSeparator />
+              <PanelItem href={routes.settings.index.href()} isActive={active === 'settings'}>
                 Nastavení
-              </a>
+              </PanelItem>
             </>
           ) : (
             proofreading
           )}
-        </nav>
-        <div class="vdm-sidebar__foot">
-          <div class="vdm-sidebar__user">
-            <Avatar name={person.displayName} size={32} />
-            <div class="vdm-sidebar__usertext">
-              <span class="vdm-sidebar__username">{person.displayName}</span>
-              <span class="vdm-sidebar__role">{person.email}</span>
-            </div>
-          </div>
-          <form action={routes.auth.signOut.href()} class="vdm-sidebar__form" method="post">
-            <CsrfField />
-            <button class="vdm-sidebar__link vdm-sidebar__row" type="submit">
-              Odhlásit se
-            </button>
-          </form>
+        </PanelNav>
+        <PanelFoot>
+          <PanelUser displayName={person.displayName} email={person.email} />
+          <PanelSignOut action={routes.auth.signOut.href()} />
           {link !== null ? (
             <a
               class="vdm-sidebar__version"
@@ -179,8 +119,8 @@ export function Panel(handle: Handle<PanelProps>) {
           ) : version?.kind === 'development' ? (
             <span class="vdm-sidebar__version">{tied`Vývojové prostředí`}</span>
           ) : null}
-        </div>
-      </aside>
+        </PanelFoot>
+      </SharedPanel>
     )
   }
 }

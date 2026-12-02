@@ -1,5 +1,6 @@
 import { html } from 'remix/html-template'
 
+import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
 import type { Environment } from './environment.server.ts'
 import { routes } from './routes.ts'
 import { createUcty, type Ucty } from './ucty.server.ts'
@@ -7,22 +8,58 @@ import { createUcty, type Ucty } from './ucty.server.ts'
 /*
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
- * and nothing in this file is reachable from `createUcty`. The fakes of what the app calls — the
- * Google sign-in, the mail service — join it with the issues that make the app call them, each
- * with its switches on this page.
+ * and nothing in this file is reachable from `createUcty`. Each fake of what the app calls has its
+ * switches on this page: the Google sign-in now, the mail service with #1178.
  */
 
 export const CONTROLS_PATH = '/_fake'
 
+/** The domain of the fake deployment, and its first administrator. */
+export const FAKE_DOMAIN = 'vednemesicnik.test'
+
+/** Who the fake Google can come back as, by the key the controls send. */
+export const FAKE_ACCOUNTS = {
+  administrator: {
+    email: 'marie.horakova@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Marie Horáková',
+  },
+  member: {
+    email: 'jakub.novak@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Jakub Novák',
+  },
+  personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
+} satisfies Record<string, FakeAccount>
+
+type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
+
+const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
+  { key: 'administrator', label: `${FAKE_ACCOUNTS.administrator.email} (an administrator)` },
+  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, not an administrator)` },
+  { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
+  { key: 'fail', label: 'Google fails (the return does not finish)' },
+]
+
 export type FakeApp = {
-  /** The controls and the app's first page, as absolute addresses. */
-  addresses(): { app: string; controls: string }
+  /** The controls and the app's first pages, as absolute addresses. */
+  addresses(): { admin: string; app: string; controls: string }
   close(): Promise<void>
   /** The controls under `/_fake`; everything else is the app's. */
   fetch(request: Request): Promise<Response>
 }
 
-function controlsPage(): Response {
+function controlsPage(current: AnswerKey): Response {
+  let answers = ANSWERS.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/google">
+          <input type="hidden" name="as" value="${key}" />
+          <button type="submit" ${key === current ? html`disabled` : ''}>${label}</button>
+          ${key === current ? html`<strong>← next answer</strong>` : ''}
+        </form>
+      </li>`,
+  )
   let document = html`<!doctype html>
     <html lang="en">
       <head>
@@ -38,34 +75,75 @@ function controlsPage(): Response {
             max-width: 48rem;
             padding: 0 1rem;
           }
+          li {
+            margin-block: 0.5rem;
+          }
         </style>
       </head>
       <body>
         <h1>Účty on fakes</h1>
-        <p>A database in memory, gone when the process stops. No fake service yet.</p>
-        <p><a href="${routes.home.href()}">The app</a></p>
+        <p>A database in memory, gone when the process stops.</p>
+        <h2>Google sign-in</h2>
+        <p>
+          What <em>Přihlásit se přes Google</em> comes back with. The first administrator is
+          ${FAKE_ACCOUNTS.administrator.email}.
+        </p>
+        <ul>
+          ${answers}
+        </ul>
+        <p>
+          <a href="${routes.admin.signIn.href()}">Sign in</a> ·
+          <a href="${routes.home.href()}">The applicant's page</a>
+        </p>
       </body>
     </html>`
   return new Response(String(document), { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
+function answerOf(key: AnswerKey): FakeAccount | Error {
+  return key === 'fail' ? new Error('the fake Google is failing') : FAKE_ACCOUNTS[key]
+}
+
+function isAnswerKey(value: unknown): value is AnswerKey {
+  return ANSWERS.some((answer) => answer.key === value)
+}
+
 /**
  * Starts the app on the variables given, with its database in memory whatever `DATABASE_PATH`
- * says, and the controls in front of it.
+ * says, the fake Google signing in as the first administrator until the controls say otherwise,
+ * and the controls in front of it.
  */
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
-  let app: Ucty = await createUcty({ ...environment, DATABASE_PATH: ':memory:' })
+  let current: AnswerKey = 'administrator'
+  let google = createFakeGoogle(answerOf(current))
+  let app: Ucty = await createUcty(
+    {
+      AUTHORIZED_DOMAIN: FAKE_DOMAIN,
+      INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      ...environment,
+      DATABASE_PATH: ':memory:',
+    },
+    { fakeGoogle: google },
+  )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
 
   return {
     addresses: () => ({
+      admin: new URL(routes.admin.index.href(), origin).href,
       app: new URL(routes.home.href(), origin).href,
       controls: new URL(CONTROLS_PATH, origin).href,
     }),
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage()
+      if (pathname === CONTROLS_PATH) return controlsPage(current)
+      if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('as')
+        if (!isAnswerKey(chosen)) return new Response('Unknown answer', { status: 400 })
+        current = chosen
+        google.answerAs(answerOf(chosen))
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
         return new Response('Not Found', { status: 404 })
       return app.fetch(request)

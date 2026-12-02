@@ -16,8 +16,8 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
-the asset server on `packages/ui` and one placeholder page at `/`, every path behind the release
-gate, nothing of the domain yet. The host does not serve it
+the asset server on `packages/ui`, a placeholder page at `/`, and the administrators' sign-in
+with a read-only Settings under `/admin`, every path behind the release gate. The host does not serve it
 ([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
 ## Commands
@@ -57,14 +57,15 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
   asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
-  allows its `ds/**` and `public/**` only. What of Publikace's `Layout` and `Panel` is generic moves into the package
-  with Účty's first administrator screens, not before.
+  allows its `ds/**` and `public/**` only. The page shell is the package's (`AppShell`, the
+  panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel` put Účty's sections in it.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule and the release gate
   ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Účty keeps only its
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
-  sign-in and the session is in the kit's `sign-in/` (#1188), which #1177 builds on; what
+  sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
+  (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. What
   Publikace still has alone — the signed envelope, the mail client — moves into the package
   when Účty first needs it, never copied (#1178). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
@@ -91,11 +92,13 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   (`.github/workflows/ucty.yml`). A change in `packages/ui` or `packages/server-kit` runs the
   package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Účty's typecheck and suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
-  database in memory, and the page of controls where each fake the app calls adds its switches —
-  the Google sign-in with [#1177](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1177),
-  the mail service with [#1178](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1178).
-  Once the sign-in exists, `pnpm app:dev` needs the real Google sign-in, which an agent cannot
-  drive: say so and hand that check to the user.
+  database in memory, and the page of controls where each fake the app calls adds its switches.
+  The fake Google answers _Přihlásit se přes Google_ as the first administrator
+  (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
+  domain, or a return that fails; the suite signs in through the same fake. The mail service
+  joins with [#1178](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1178).
+  `pnpm app:dev` signs in with the real Google, which an agent cannot drive: say so and hand
+  that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -104,10 +107,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   pages follow the same conventions as Publikace's (`.sec`, `.dec`, `.anno`), so Publikace's
   screen cutter reads them: `pnpm publikace:design:screen "<saved file>" 10a` from the root.
   Schůzky's canvas page `15` drew the first request; it is a starting point, not the answer.
-- **Copy context** — `docs/copy-context.md`, written by the first issue that takes strings
-  through `/ask-copy`, on the model of
-  [apps/publikace/docs/copy-context.md](../publikace/docs/copy-context.md). Until the copywriter
-  has been through it, the Czech in the canvas is working copy.
+- **Copy context** — [docs/copy-context.md](docs/copy-context.md). Until the copywriter has
+  been through a string, the Czech in the canvas and in the code is working copy.
 - **Commit scopes** — `ucty` or `ucty/<area>`: `request`, `admin`, `settings`, `mail`, `api`,
   `data`, `jobs`, `ui`, `copy` — `feat(ucty/request): …`. The repository's own work keeps its
   scopes.

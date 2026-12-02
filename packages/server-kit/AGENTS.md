@@ -13,7 +13,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   with only `ds/**` and `public/**` allowed, compiled for the app's `.browserslistrc`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
-  puts above its pages.
+  puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
+  says left out of the line (a callback's query, a shared link's key).
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
   `migrateDatabase(database, directory)` and `databasePath(environment, fallback)`.

@@ -10,7 +10,11 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 
 - **`ds/`** — the design system's copy, byte for byte, pinned to a version; its
   [README.md](ds/README.md) says which and how it is refreshed. oxfmt and oxlint leave it alone.
-- **A component at the top** (`avatar/component.tsx`) renders on the server only.
+- **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
+  shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
+  phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
+  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`) and
+  `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
 - **`public/`** is the whole of what a browser may fetch: the islands
   (`public/copy-button/component.tsx`), what they import, and `public/typography.ts`
   (`` tied`…` `` and `keepOneLetterWords`). An app's asset server allows `ds/**` and
