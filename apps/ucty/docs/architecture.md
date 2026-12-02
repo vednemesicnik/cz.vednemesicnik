@@ -6,8 +6,8 @@ behind it are in [product.md](product.md) and [security.md](security.md).
 **Status: draft of 30 Nov 2026.** Built so far: the app's skeleton of
 [#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) — `createUcty`, the
 database and its migrations, the assets on `packages/ui` and the release gate, on the server
-code it shares with Publikace (`packages/server-kit`, #1183) — running locally only; the rest is
-the plan. It follows Publikace
+code it shares with Publikace (`packages/server-kit`, #1183), and the applicant's request with
+its code (#1178) — running locally only; the rest is the plan. It follows Publikace
 ([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
 the same thing, so what is said there about the host holds here unless this document says
 otherwise.
@@ -71,11 +71,11 @@ administrator's right ([product.md](product.md#purpose)).
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
-  the environment rule, the release gate and the mechanism of the Google sign-in and the session
-  (`sign-in/`, #1188) are `@vednemesicnik/server-kit` (`packages/server-kit`). The signed
-  envelope and the mail client move there from Publikace when Účty first needs them; CSRF is
-  `remix/middleware/csrf` in Účty's router; who may sign in and how long a session lasts stay
-  Účty's.
+  the environment rule, the release gate, the mechanism of the Google sign-in and the session
+  (`sign-in/`, #1188), the signed envelope and the Mailer client (`mail/`, #1178) are
+  `@vednemesicnik/server-kit` (`packages/server-kit`). CSRF is `remix/middleware/csrf` under
+  `/admin` and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
+  what an e-mail says stay Účty's.
 
 ## Identities
 
@@ -110,6 +110,7 @@ erDiagram
     text kind "member or editor-in-chief"
     text message "plain text, optional"
     text source "from=…, only listed values"
+    text form_token_hash "SHA-256 of the cookie's token, while Neověřená"
     text proposed_address "computed when verified"
     instant created_at
     instant verified_at "null while Neověřená"
@@ -121,7 +122,7 @@ erDiagram
     int id PK
     int request_id FK
     text code_hash "SHA-256, never the code"
-    instant sent_at
+    instant sent_at "when the mail service took it; null after a failure"
     instant expires_at "15 minutes"
     int attempts "at most 5"
     instant used_at
@@ -152,7 +153,9 @@ erDiagram
 ```
 
 Beside them stand the counters of the limits (codes per address, forms per IP, the daily mail
-cap).
+cap): `limit_events`, one row per counted event with its kind, its key (the address, the IP, or
+empty for the cap) and its time, kept 24 hours. Counting and adding is one step for the whole
+process, and so is every transaction: the app's one SQLite connection runs one at a time.
 
 **`ADMIN_EMAIL` decides who is listed, at every start.** `createUcty` makes the list match the
 variable before the first request, in one transaction: with nobody listed it adds the address;
@@ -300,11 +303,11 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 All in the app's process:
 
-| Work                | When        | Does                                                                      |
-| ------------------- | ----------- | ------------------------------------------------------------------------- |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes            |
-| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7) |
-| Expired sessions    | every night | deletes them                                                              |
+| Work                | When        | Does                                                                                                         |
+| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, and the limits' counters older than 24 hours |
+| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                    |
+| Expired sessions    | every night | deletes them                                                                                                 |
 
 No Apps Script job talks to Účty.
 
@@ -312,14 +315,14 @@ No Apps Script job talks to Účty.
 
 Each is `UCTY_<name>` in production; `createUcty` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                            |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY`; the notice address is `ADMIN_EMAIL` |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                        |
-| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`)                                          |
-| Storage    | `DATABASE_PATH`                                                                                                                           |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                     |
+| Group      | Variables                                                                                                                                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                  |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                      |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                                                                                              |
+| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`); the button's words are in code (`app/domain/entry-sources.ts`), and a key without them refuses the deployment |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                 |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                           |
 
 The Google OAuth client is Účty's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.

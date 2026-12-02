@@ -123,7 +123,9 @@ the name and the administrator confirms or changes it when marking the request d
 
 1. first name and last name, lower case, without diacritics: `Petr Malý` → `petr.maly`;
 2. two surnames joined by a hyphen: `jana.novakova-dvorakova`;
-3. a number only when that address is taken, with no separator: `petr.maly2` (decision 5);
+3. a number only when that address is taken, with no separator: `petr.maly2` (decision 5). The
+   app proposes the base form, since it cannot see which addresses are taken; the number is the
+   administrator's, in the Admin console;
 4. the proposal is a hint, not a promise: the screen and the e-mails say the address only once it
    exists.
 
@@ -162,16 +164,17 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                 | Limit                                         |
-| ------------------------------------ | --------------------------------------------- |
-| Name                                 | first and last name, each up to 60 characters |
-| Message for the administrator        | plain text, up to 1 000 characters            |
-| Code                                 | 8 characters, valid 15 minutes, 5 attempts    |
-| Codes to one address                 | 3 in the last 60 minutes                      |
-| Forms from one IP address            | 10 in the last 60 minutes                     |
-| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` a day for the whole app |
-| Reason for declining                 | plain text, up to 1 000 characters            |
-| A session (administrators)           | 7 days from sign-in, fixed                    |
+| What                                 | Limit                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| Name                                 | first and last name, each up to 60 characters                           |
+| Message for the administrator        | plain text, up to 1 000 characters                                      |
+| Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts      |
+| Contact address                      | never on the association's domain                                       |
+| Codes to one address                 | 3 in the last 60 minutes                                                |
+| Forms from one IP address            | 10 in the last 60 minutes                                               |
+| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set |
+| Reason for declining                 | plain text, up to 1 000 characters                                      |
+| A session (administrators)           | 7 days from sign-in, fixed                                              |
 
 ## Decisions
 

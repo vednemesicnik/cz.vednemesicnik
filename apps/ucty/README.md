@@ -9,7 +9,8 @@ editors-in-chief. Schůzky only links to it.
 The interface is Czech, because the people using it are. The code is English.
 
 **Status: designed, being built.** The folder is the package `ucty`: a Remix 3 app that runs
-locally (`pnpm ucty:app:dev` from the root) with one placeholder page and none of its screens yet,
+locally (`pnpm ucty:app:dev` from the root) with the applicant's form and code step and the
+administrators' sign-in,
 checked in CI by its `ucty-…` jobs. Production does not serve it, and until the first version
 every path answers 404 there. Beside it are the written design, the pointer to the design canvas
 ([docs/design-project.md](docs/design-project.md)) and the guide for working in it

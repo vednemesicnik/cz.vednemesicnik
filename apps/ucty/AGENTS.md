@@ -16,7 +16,7 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
-the asset server on `packages/ui`, a placeholder page at `/`, and the administrators' sign-in
+the asset server on `packages/ui`, the applicant's form and code step at `/`, and the administrators' sign-in
 with a read-only Settings under `/admin`, every path behind the release gate. The host does not serve it
 ([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
@@ -65,9 +65,9 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Účty keeps only its
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
-  (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. What
-  Publikace still has alone — the signed envelope, the mail client — moves into the package
-  when Účty first needs it, never copied (#1178). The policy stays here.
+  (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
+  signed envelope and the mail client are the kit's too (`signed-envelope.server.ts`, `mail/`);
+  what each e-mail says is Účty's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
@@ -95,8 +95,9 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   database in memory, and the page of controls where each fake the app calls adds its switches.
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
-  domain, or a return that fails; the suite signs in through the same fake. The mail service
-  joins with [#1178](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1178).
+  domain, or a return that fails; the suite signs in through the same fake. The fake mail service
+  lists every e-mail it took, so the code the form sent can be read and typed in, and can be
+  switched to fail as the real one does; `/?from=schuzky` leads back to a fake Schůzky.
   `pnpm app:dev` signs in with the real Google, which an agent cannot drive: say so and hand
   that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
@@ -202,6 +203,11 @@ decision back.
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per
 caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
+
+**One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
+another request's transaction waits on an `await` fails. A transaction, or a count that decides a
+write, goes through `oneAtATime` (`app/data/one-at-a-time.server.ts`); nothing inside it waits on
+another call of it.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
 A variable is read in `app/environment.server.ts` (with `requiredVariable` and
