@@ -200,7 +200,7 @@ sequenceDiagram
   else right
     A->>A: verified_at, proposed address
     A-->>P: request sent
-    A->>M: notice to the administrators
+    A->>M: notice to the administrator
   end
 ```
 

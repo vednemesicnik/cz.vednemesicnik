@@ -93,7 +93,7 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Účty's typecheck and suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
   database in memory, and the page of controls where each fake the app calls adds its switches.
-  The fake Google answers _Přihlásit se přes Google_ as the first administrator
+  The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
   domain, or a return that fails; the suite signs in through the same fake. The mail service
   joins with [#1178](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1178).

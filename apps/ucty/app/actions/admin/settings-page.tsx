@@ -109,9 +109,25 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
   return () => <small>{handle.props.children}</small>
 }
 
+/** Breaks a long address before the `@` first, as `20f` asks; one span, one flex item. */
+function Address(handle: Handle<{ email: string }>) {
+  return () => {
+    let [local, domain] = handle.props.email.split('@')
+    return domain === undefined ? (
+      <span>{local}</span>
+    ) : (
+      <span>
+        {local}
+        <wbr />@{domain}
+      </span>
+    )
+  }
+}
+
 /**
  * `20f`, read only: who administers the app and where the notices go, both `ADMIN_EMAIL`, which
- * only a deploy changes. _Napojení_ joins with the entry from other apps and the status API.
+ * only a deploy changes and the page never names. _Napojení_ joins with the entry from other apps
+ * and the status API.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -129,7 +145,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <SettingsRow>
                 <SettingsRowLabel>Správce</SettingsRowLabel>
                 <SettingsRowValue>
-                  {adminEmail}
+                  <Address email={adminEmail} />
                   <SettingsRowNote>{tied`Přístup do správy má jen tento účet.`}</SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
@@ -139,7 +155,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <SettingsRow>
                 <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
                 <SettingsRowValue>
-                  {adminEmail}
+                  <Address email={adminEmail} />
                   <SettingsRowNote>
                     {tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
                   </SettingsRowNote>

@@ -151,12 +151,12 @@ refuses a taken one.
 
 ## E-mails
 
-| E-mail        | To                                          | When                    | Carries                                                                       |
-| ------------- | ------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application) |
-| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request     |
-| Account ready | the contact address                         | _Označit jako založené_ | the new address, and that the password comes from Google separately           |
-| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address         |
+| E-mail        | To                                          | When                    | Carries                                                                                      |
+| ------------- | ------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request                    |
+| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                        |
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
@@ -208,7 +208,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
    after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
    admission, unlike a membership application, which is kept 12 months.
-8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrators
+8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrator
    can find the editors-in-chief's accounts later. What happens to an account when an
    editor-in-chief stops is the association's policy, decided outside this app.
 9. **The status API comes with the first version.** It is one query and one signed endpoint, and

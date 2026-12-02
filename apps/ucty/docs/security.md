@@ -133,7 +133,7 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
   mail service that already caps and keys what it sends.
 - **A request can carry a false name.** The code proves the address, not the person; the
   administrator decides.
-- **The notice e-mail copies personal data into the administrators' inboxes**, where the app's
+- **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
   free text in it.
 
