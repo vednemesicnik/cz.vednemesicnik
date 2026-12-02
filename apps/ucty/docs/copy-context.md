@@ -62,7 +62,8 @@ které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 - **Text nese to, co čtenář potřebuje teď.** Co mu později řekne jiné místo (další e-mail, další
   obrazovka), text neohlašuje.
 - **Chybová věta začíná tím, co udělat.** Když udělat nejde nic, řekne, co platí.
-- **Nikdy nepojmenuje stroj.** Žádný server, token, databáze, relace, OAuth.
+- **Nikdy nepojmenuje stroj.** Žádný server, token, databáze, relace, OAuth, ani proměnná nasazení
+  (`ADMIN_EMAIL`).
 - **Aplikace nezná rod.** O správci ví jen adresu a po přihlášení jméno z Googlu. Věta o něm
   nesmí rod ani pád jména odhadovat: _přidáno 1. 12. 2026_, ne _přidala_.
 - **Aplikace ví, že e-mail odešel, ne že došel.**

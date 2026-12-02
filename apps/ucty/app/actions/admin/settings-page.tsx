@@ -130,9 +130,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 <SettingsRowLabel>Správce</SettingsRowLabel>
                 <SettingsRowValue>
                   {adminEmail}
-                  <SettingsRowNote>
-                    {tied`Přístup do správy má jen tento účet`} (<code>ADMIN_EMAIL</code>).
-                  </SettingsRowNote>
+                  <SettingsRowNote>{tied`Přístup do správy má jen tento účet.`}</SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>
