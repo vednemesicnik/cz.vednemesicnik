@@ -5,26 +5,20 @@ import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 
 import { ADMINISTRATOR_SESSION_KEY, REFUSED_EMAIL_SESSION_KEY } from '../../auth/session.server.ts'
 import { SIGN_IN_REFUSALS } from '../../auth/sign-in.ts'
-import type { AdministratorStore } from '../../data/administrators.server.ts'
-import type { Settings } from '../../data/settings.server.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { SettingsPage } from './settings-page.tsx'
 import { SignInPage } from './sign-in-page.tsx'
 
 export type AdminControllerDependencies = {
-  administrators: AdministratorStore
+  /** The administrator and the notice address, from the deployment. */
+  adminEmail: string
   /** Without the `@`. */
   domain: string
-  settings: () => Promise<Settings>
 }
 
 /** `/admin/**` but the return from Google: the sign-in (`20a`), the sign-out and Settings (`20f`). */
-export default function createAdminController({
-  administrators,
-  domain,
-  settings,
-}: AdminControllerDependencies) {
+export default function createAdminController({ adminEmail, domain }: AdminControllerDependencies) {
   return createController(routes.admin, {
     actions: {
       /* Until the requests' list (`20b`) exists, the administrators' first page is Settings. */
@@ -65,13 +59,9 @@ export default function createAdminController({
 
       settings: {
         middleware: [requireAdministrator()],
-        async handler(context) {
+        handler(context) {
           return context.render(
-            <SettingsPage
-              administrator={context.auth.identity}
-              administrators={await administrators.list()}
-              noticeEmail={(await settings()).noticeEmail}
-            />,
+            <SettingsPage administrator={context.auth.identity} adminEmail={adminEmail} />,
           )
         },
       },

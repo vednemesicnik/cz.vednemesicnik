@@ -1,21 +1,24 @@
-import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
+import {
+  type Environment,
+  isProduction,
+  optionalVariable,
+  requiredVariable,
+} from '@vednemesicnik/server-kit/environment.ts'
 import {
   appOrigin as signInOrigin,
   authorizedDomain,
   googleCredentials,
-  initialAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import { databasePath } from './data/database.server.ts'
-import { emailDomain } from './domain/email.ts'
+import { emailDomain, normalizeEmail } from './domain/email.ts'
 
 export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
 export {
   authorizedDomain,
   type GoogleCredentials,
   googleCredentials,
-  initialAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
@@ -32,6 +35,18 @@ export function appOrigin(environment: Environment): string {
 }
 
 /**
+ * The one administrator of Účty, and the address their notices go to and the applicants answer
+ * (product decisions 1 and 6), trimmed and lower-cased. Required in production; elsewhere empty
+ * lists nobody.
+ */
+export function adminEmail(environment: Environment): string {
+  let value = isProduction(environment)
+    ? requiredVariable(environment, 'ADMIN_EMAIL')
+    : optionalVariable(environment, 'ADMIN_EMAIL')
+  return normalizeEmail(value)
+}
+
+/**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
  * used.
@@ -42,11 +57,11 @@ export function checkConfiguration(environment: Environment): void {
   googleCredentials(environment)
   sessionSecrets(environment)
 
-  /* The first administrator off the domain would be a list nobody can sign in with, and the
-     variable is never read again once somebody is listed. */
+  /* An administrator off the domain could never sign in, and the app would list them at every
+     start. */
   let domain = authorizedDomain(environment)
-  let initial = initialAdminEmail(environment)
-  if (domain !== '' && initial !== '' && emailDomain(initial.trim()) !== domain) {
-    throw new Error(`INITIAL_ADMIN_EMAIL musí být adresa na doméně ${domain}.`)
+  let admin = adminEmail(environment)
+  if (domain !== '' && admin !== '' && emailDomain(admin) !== domain) {
+    throw new Error(`ADMIN_EMAIL musí být adresa na doméně ${domain}.`)
   }
 }

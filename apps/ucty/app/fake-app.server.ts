@@ -119,7 +119,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let app: Ucty = await createUcty(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
-      INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
     },

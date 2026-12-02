@@ -11,9 +11,9 @@ import type { FakeGoogle } from './auth/fake-google.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
 import { now } from './domain/time.ts'
 import {
+  adminEmail,
   checkConfiguration,
   type Environment,
-  initialAdminEmail,
   isProduction,
 } from './environment.server.ts'
 import { type SessionSweep, startSessionSweep } from './jobs/session-sweep.server.ts'
@@ -64,13 +64,12 @@ export async function createUcty(
      */
     await migrateDatabase(database.database)
 
-    /* The first administrator, only while nobody is listed (`20f`). Production refuses to run
-       with nobody listed, since then nobody could ever sign in. */
-    let administrators = createAdministratorStore(database.database)
-    await administrators.seedInitial(initialAdminEmail(environment), now())
-    if (isProduction(environment) && (await administrators.list()).length === 0) {
-      throw new Error('Účty nemají žádného správce a chybí INITIAL_ADMIN_EMAIL.')
-    }
+    /*
+     * `ADMIN_EMAIL` decides who is listed, at every start (`20f`): nobody listed adds it, another
+     * address listed is replaced and signed out, the same one changes nothing. Production has
+     * already refused to start without it.
+     */
+    await createAdministratorStore(database.database).reconcile(adminEmail(environment), now())
 
     assets = await createAssets(environment)
     let router = createAppRouter({

@@ -30,7 +30,7 @@ const PETR: FakeAccount = {
 const ENVIRONMENT: Environment = {
   APP_ORIGIN: ORIGIN,
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
-  INITIAL_ADMIN_EMAIL: MARIE.email,
+  ADMIN_EMAIL: MARIE.email,
   NODE_ENV: 'test',
 }
 
@@ -134,7 +134,11 @@ describe('the administrators’ sign-in', () => {
     let body = await settings.text()
     assert.equal(settings.status, 200)
     assert.match(body, /Marie Horáková/)
-    assert.match(body, /admin@vednemesicnik\.test/)
+    assert.equal(body.split(`${MARIE.email}<small>`).length - 1, 2)
+    assert.match(body, /nasazuje/)
+    assert.match(body, /Vždy se používá adresa správce/)
+    assert.equal([...body.matchAll(/<code>ADMIN_EMAIL<\/code>/g)].length, 2)
+    assert.doesNotMatch(body, /Přidáno|Správci|Odebrat|Změnit/)
     assert.match(body, /Odhlásit se/)
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
       assert.match(body, new RegExp(`<h2 id="${id}">`), id)
@@ -257,33 +261,92 @@ describe('the administrators’ sign-in', () => {
   })
 })
 
-describe('the first administrator', () => {
-  it('comes from INITIAL_ADMIN_EMAIL only while nobody is listed', async () => {
-    let folder = await mkdtemp(join(tmpdir(), 'ucty-seed-'))
-    let file = join(folder, 'ucty.sqlite')
+describe('the administrator from ADMIN_EMAIL', () => {
+  /** The listed and the removed administrators, and whose sessions are left, on `file`. */
+  function stored(file: string) {
+    let connection = new DatabaseSync(file)
     try {
-      let first = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: file })
-      await first.close()
-      let second = await createUcty({
-        ...ENVIRONMENT,
-        DATABASE_PATH: file,
-        INITIAL_ADMIN_EMAIL: JAKUB.email,
-      })
-      await second.close()
-
-      let connection = new DatabaseSync(file)
-      try {
-        let emails = connection
-          .prepare('SELECT email, added_by FROM administrators')
+      return {
+        listed: connection
+          .prepare('SELECT email, added_by FROM administrators WHERE removed_at IS NULL')
           .all()
-          .map((row) => [row.email, row.added_by])
-        assert.deepEqual(emails, [[MARIE.email, null]])
-      } finally {
-        connection.close()
+          .map((row) => [row.email, row.added_by]),
+        removed: connection
+          .prepare('SELECT email FROM administrators WHERE removed_at IS NOT NULL')
+          .all()
+          .map((row) => row.email),
+        sessions: connection
+          .prepare("SELECT email FROM sessions WHERE email IS NOT NULL AND email != ''")
+          .all()
+          .map((row) => row.email),
       }
+    } finally {
+      connection.close()
+    }
+  }
+
+  async function inDatabase(run: (file: string) => Promise<void>): Promise<void> {
+    let folder = await mkdtemp(join(tmpdir(), 'ucty-admin-email-'))
+    try {
+      await run(join(folder, 'ucty.sqlite'))
     } finally {
       await rm(folder, { force: true, recursive: true })
     }
+  }
+
+  it('changes nothing on a restart with the same address', async () => {
+    await inDatabase(async (file) => {
+      await (await createUcty({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
+      await (await createUcty({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
+
+      assert.deepEqual(stored(file), { listed: [[MARIE.email, null]], removed: [], sessions: [] })
+    })
+  })
+
+  it('replaces the listed administrator with another address and signs them out', async () => {
+    await inDatabase(async (file) => {
+      let google = createFakeGoogle(MARIE)
+      let first = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: file }, { fakeGoogle: google })
+      let cookie: string
+      try {
+        let browser = browserOf(first)
+        await browser.signIn()
+        assert.equal((await browser.get('/admin/settings')).status, 200)
+        cookie = browser.cookie('ucty_session') ?? ''
+      } finally {
+        await first.close()
+      }
+      assert.deepEqual(stored(file).sessions, [MARIE.email])
+
+      let second = await createUcty(
+        { ...ENVIRONMENT, ADMIN_EMAIL: JAKUB.email, DATABASE_PATH: file },
+        { fakeGoogle: google },
+      )
+      try {
+        assert.deepEqual(stored(file), {
+          listed: [[JAKUB.email, null]],
+          removed: [MARIE.email],
+          sessions: [],
+        })
+        let replay = await second.fetch(
+          new Request(new URL('/admin/settings', ORIGIN), {
+            headers: { Cookie: `ucty_session=${cookie}` },
+          }),
+        )
+        assert.equal(replay.status, 303)
+      } finally {
+        await second.close()
+      }
+    })
+  })
+
+  it('lists nobody outside production when it is empty', async () => {
+    await inDatabase(async (file) => {
+      await (await createUcty({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
+      await (await createUcty({ ...ENVIRONMENT, ADMIN_EMAIL: '', DATABASE_PATH: file })).close()
+
+      assert.deepEqual(stored(file), { listed: [], removed: [MARIE.email], sessions: [] })
+    })
   })
 })
 
