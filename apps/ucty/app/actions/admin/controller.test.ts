@@ -135,9 +135,9 @@ describe('the administrators’ sign-in', () => {
     assert.equal(settings.status, 200)
     assert.match(body, /Marie Horáková/)
     assert.equal(body.split(`${MARIE.email}<small>`).length - 1, 2)
-    assert.match(body, /nasazuje/)
-    assert.match(body, /Vždy se používá adresa správce/)
-    assert.equal([...body.matchAll(/<code>ADMIN_EMAIL<\/code>/g)].length, 2)
+    assert.match(body, /Přístup do správy má jen tento účet \(<code>ADMIN_EMAIL<\/code>\)\./)
+    assert.match(body, /Vždy se používá adresa správce\./)
+    assert.equal([...body.matchAll(/<code>ADMIN_EMAIL<\/code>/g)].length, 1)
     assert.doesNotMatch(body, /Přidáno|Správci|Odebrat|Změnit/)
     assert.match(body, /Odhlásit se/)
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {

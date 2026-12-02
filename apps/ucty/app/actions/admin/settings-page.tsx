@@ -131,8 +131,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 <SettingsRowValue>
                   {adminEmail}
                   <SettingsRowNote>
-                    {tied`Adresu může změnit jen ten, kdo aplikaci nasazuje`} (
-                    <code>ADMIN_EMAIL</code>).
+                    {tied`Přístup do správy má jen tento účet`} (<code>ADMIN_EMAIL</code>).
                   </SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
@@ -146,9 +145,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   <SettingsRowNote>
                     {tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
                   </SettingsRowNote>
-                  <SettingsRowNote>
-                    {tied`Vždy se používá adresa správce`} (<code>ADMIN_EMAIL</code>).
-                  </SettingsRowNote>
+                  <SettingsRowNote>{tied`Vždy se používá adresa správce.`}</SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>
