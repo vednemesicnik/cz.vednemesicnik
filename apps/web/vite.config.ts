@@ -4,7 +4,7 @@ import { reactRouter } from '@react-router/dev/vite'
 import {
   type SentryReactRouterBuildOptions,
   sentryReactRouter,
-} from '@sentry/react-router'
+} from '@sentry/react-router/vite'
 import { defineConfig } from 'vite'
 
 // Build-time only (never runtime secrets). Present solely on deploy, where the Fly

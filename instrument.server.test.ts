@@ -13,19 +13,19 @@ const PATH = '/administration/sign-in/password'
 // An application under the real instrument, the way `app:start-with-sentry` runs
 // one. It prints the port it listens on, and reports an error for every request,
 // with the tags in PROBE_TAGS when they are set, as Publikace's reporter does.
+// It awaits the body as the host does: since Sentry 11 an error reported from a
+// stream's 'end' listener loses the request.
 const APPLICATION = `
 import { createServer } from 'node:http'
 import * as Sentry from '@sentry/react-router'
 
 const tags = process.env.PROBE_TAGS ? JSON.parse(process.env.PROBE_TAGS) : undefined
 
-const server = createServer((request, response) => {
-  request.on('data', () => {})
-  request.on('end', async () => {
-    Sentry.captureException(new Error('probe'), tags ? { tags } : undefined)
-    await Sentry.flush(5000)
-    response.end()
-  })
+const server = createServer(async (request, response) => {
+  for await (const _chunk of request) {}
+  Sentry.captureException(new Error('probe'), tags ? { tags } : undefined)
+  await Sentry.flush(5000)
+  response.end()
 })
 server.listen(0, '127.0.0.1', () => console.log(server.address().port))
 `
