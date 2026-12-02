@@ -20,11 +20,11 @@ export type SignInPageProps = {
 function refusalMessage(error: SignInRefusal, domain: string, refusedEmail: string | undefined) {
   switch (error) {
     case 'domain':
-      return tied`Přihlaste se účtem @${domain}. Jiným účtem se do správy přihlásit nelze.`
+      return tied`Vyberte účet Google s ověřenou adresou na doméně @${domain}.`
     case 'not-admin':
       return refusedEmail === undefined
-        ? tied`Účet mezi správci účtů není.`
-        : tied`Účet ${refusedEmail} mezi správci účtů není.`
+        ? tied`Tento účet nemá přístup do správy.`
+        : tied`Účet ${refusedEmail} nemá přístup do správy.`
     case 'oauth':
       return tied`Zkuste přihlášení přes Google znovu.`
   }
@@ -54,9 +54,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <a class="vdm-btn vdm-btn--primary" data-rmx-document href={start}>
               Přihlásit se přes Google
             </a>
-            <p class="vdm-signin__note vdm-signin__note--quiet">
-              {tied`Jen pro správce účtů spolku.`}
-            </p>
+            <p class="vdm-signin__note vdm-signin__note--quiet">{tied`Jen pro správce.`}</p>
           </SignInCard>
         </CardPage>
       </Document>

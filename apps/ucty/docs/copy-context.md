@@ -47,6 +47,7 @@ adresu odpovídají žadatelé, když odpoví na e-mail od aplikace.
 | **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                 |
 | **adresa pro upozornění**        | Kam jde upozornění na novou žádost a kam odpovídají žadatelé. Mění ji správce v Nastavení.     |
 | **přihlásit se**, **přihlášení** | Jen správce, přes Google. Žadatel se nepřihlašuje nikdy.                                       |
+| **přístup do správy**            | Co má jmenovitý správce: smí se přihlásit. Účet na doméně ho sám nedává. Ne „oprávnění“.       |
 
 ## Stavy: přesná jména
 

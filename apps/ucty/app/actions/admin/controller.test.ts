@@ -155,6 +155,7 @@ describe('the administrators’ sign-in', () => {
     assert.equal(response.headers.get('Location'), '/admin/sign-in?error=not-admin')
     let page = await (await browser.get('/admin/sign-in?error=not-admin')).text()
     assert.match(page, /jakub\.novak@vednemesicnik\.test/)
+    assert.match(page, /nemá přístup do správy/)
     assert.equal((await browser.get('/admin/settings')).status, 303)
   })
 

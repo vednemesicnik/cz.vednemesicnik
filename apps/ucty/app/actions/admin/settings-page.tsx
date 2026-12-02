@@ -4,7 +4,7 @@ import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Administrator } from '../../data/administrators.server.ts'
-import { formatLongDate } from '../../domain/time.ts'
+import { formatDate } from '../../domain/time.ts'
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
@@ -94,12 +94,12 @@ function SettingsRow(handle: Handle<{ label: string; note: string; value: string
 }
 
 /**
- * Who added an administrator and when, under the address (`20f`). The app knows nobody's gender,
- * so the sentence names the date and the person without a verb that would guess it.
+ * Who added an administrator and when, under the address (`20f`), in the copywriter's words. The
+ * app knows nobody's gender, so no verb guesses it.
  */
 function addedNote(administrator: Administrator): string {
-  if (administrator.addedBy === null) return tied`první správce z nasazení`
-  return tied`přidáno ${formatLongDate(administrator.addedAt)} · ${administrator.addedBy}`
+  if (administrator.addedBy === null) return tied`Nastaveno při spuštění aplikace`
+  return tied`Přidáno ${formatDate(administrator.addedAt)} · ${administrator.addedBy}`
 }
 
 /**
@@ -122,7 +122,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               {administrators.map((listed) => (
                 <SettingsRow
                   key={listed.email}
-                  label={listed.displayName ?? listed.email}
+                  label={listed.displayName ?? tied`Dosud bez přihlášení`}
                   note={addedNote(listed)}
                   value={listed.email}
                 />
@@ -130,8 +130,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </SettingsBox>
             <SettingsBox title="Upozornění na žádosti">
               <SettingsRow
-                label="Adresa"
-                note={tied`dostává upozornění na novou žádost · na ni odpovídají žadatelé`}
+                label={tied`Adresa pro upozornění`}
+                note={tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
                 value={noticeEmail}
               />
             </SettingsBox>

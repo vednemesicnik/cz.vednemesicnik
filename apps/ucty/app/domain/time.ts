@@ -18,23 +18,8 @@ export function parseStamp(value: unknown): Temporal.Instant | null {
   }
 }
 
-const MONTHS = [
-  'ledna',
-  'února',
-  'března',
-  'dubna',
-  'května',
-  'června',
-  'července',
-  'srpna',
-  'září',
-  'října',
-  'listopadu',
-  'prosince',
-]
-
-/** `1. prosince 2026`, the day in Prague, as Settings dates an addition (`20f`). */
-export function formatLongDate(instant: Temporal.Instant): string {
+/** `1. 12. 2026`, the day in Prague, as Settings dates an addition (`20f`). */
+export function formatDate(instant: Temporal.Instant): string {
   let date = instant.toZonedDateTimeISO('Europe/Prague')
-  return `${date.day}. ${MONTHS[date.month - 1]} ${date.year}`
+  return `${date.day}. ${date.month}. ${date.year}`
 }
