@@ -112,13 +112,14 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
 /** Breaks a long address before the `@` first, as `20f` asks; one span, one flex item. */
 function Address(handle: Handle<{ email: string }>) {
   return () => {
-    let [local, domain] = handle.props.email.split('@')
-    return domain === undefined ? (
-      <span>{local}</span>
+    let { email } = handle.props
+    let at = email.indexOf('@')
+    return at === -1 ? (
+      <span>{email}</span>
     ) : (
       <span>
-        {local}
-        <wbr />@{domain}
+        {email.slice(0, at)}
+        <wbr />@{email.slice(at + 1)}
       </span>
     )
   }

@@ -121,6 +121,22 @@ describe('createUcty', () => {
 
   it('refuses production with nobody to sign in', async () => {
     await assert.rejects(createUcty({ ...PRODUCTION, ADMIN_EMAIL: '' }), /ADMIN_EMAIL/)
+    await assert.rejects(createUcty({ ...PRODUCTION, ADMIN_EMAIL: '   ' }), /ADMIN_EMAIL/)
+  })
+
+  it('refuses an administrator that is not one address', async () => {
+    for (let value of [
+      'marie.horakova',
+      'marie@horakova@vednemesicnik.test',
+      'marie.horakova@',
+      'marie horakova@vednemesicnik.test',
+    ]) {
+      await assert.rejects(
+        createUcty({ ...PRODUCTION, ADMIN_EMAIL: value }),
+        /jedna e-mailová adresa/,
+        value,
+      )
+    }
   })
 
   it('refuses a fake Google in production', async () => {

@@ -37,13 +37,22 @@ export function appOrigin(environment: Environment): string {
 /**
  * The one administrator of Účty, and the address their notices go to and the applicants answer
  * (product decisions 1 and 6), trimmed and lower-cased. Required in production; elsewhere empty
- * lists nobody.
+ * lists nobody. A value that is not one address, with something on each side of a single `@`,
+ * is refused.
  */
 export function adminEmail(environment: Environment): string {
-  let value = isProduction(environment)
-    ? requiredVariable(environment, 'ADMIN_EMAIL')
-    : optionalVariable(environment, 'ADMIN_EMAIL')
-  return normalizeEmail(value)
+  let value = normalizeEmail(
+    isProduction(environment)
+      ? requiredVariable(environment, 'ADMIN_EMAIL')
+      : optionalVariable(environment, 'ADMIN_EMAIL'),
+  )
+  if (value === '' && isProduction(environment)) {
+    throw new Error('Chybí povinná proměnná prostředí ADMIN_EMAIL.')
+  }
+  if (value !== '' && !/^[^@\s]+@[^@\s]+$/.test(value)) {
+    throw new Error('ADMIN_EMAIL musí být jedna e-mailová adresa.')
+  }
+  return value
 }
 
 /**

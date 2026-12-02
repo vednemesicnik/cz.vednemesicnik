@@ -134,10 +134,7 @@ describe('the administrators’ sign-in', () => {
     let body = await settings.text()
     assert.equal(settings.status, 200)
     assert.match(body, /Marie Horáková/)
-    assert.equal(
-      body.split('<span>marie.horakova<wbr />@vednemesicnik.test</span><small>').length - 1,
-      2,
-    )
+    assert.equal([...body.matchAll(/marie\.horakova<wbr\s*\/?>@vednemesicnik\.test/g)].length, 2)
     assert.match(body, /Přístup do správy má jen tento účet\./)
     assert.match(body, /Vždy se používá adresa správce\./)
     assert.doesNotMatch(body, /ADMIN_EMAIL/)
