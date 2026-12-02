@@ -1,9 +1,10 @@
-import type { MailSendEndpoint } from '../auth/environment.server.ts'
-import { signEnvelope } from '../auth/signed-envelope.server.ts'
+import { signEnvelope } from '../signed-envelope.server.ts'
+import type { MailSendEndpoint } from './environment.ts'
 
 /**
- * The Mailer of the `publikace@` mailbox, `SCRIPT__Mail__Send`: one message per request, sent
- * natively as that account. The app reaches Gmail through it and never with a token of its own.
+ * A mailbox's Mailer, `SCRIPT__Mail__Send`, deployed once per mailbox: one message per request,
+ * sent natively as that account. An app reaches Gmail through it and never with a token of its
+ * own.
  *
  * The message travels in a signed envelope (`signEnvelope`), which the Mailer refuses once it is
  * older than five minutes.
@@ -20,9 +21,9 @@ export type MailMessage = {
   /** The sender's display name. */
   name: string
   /**
-   * The Gmail message this one answers, inside its thread: the provider's latest reply as the
-   * reply check reports it (`13h`). `to` must then be that message's sender, nothing may be
-   * copied, and Gmail sends the thread's own subject with `Re:`, so `subject` goes unused.
+   * The Gmail message this one answers, inside its thread. `to` must then be that message's
+   * sender, nothing may be copied, and Gmail sends the thread's own subject with `Re:`, so
+   * `subject` goes unused.
    */
   replyToMessageId?: string
   subject: string
@@ -43,7 +44,7 @@ const PERMANENT_REFUSALS = new Set([
   'invalid_recipient',
   'invalid_request',
   'missing_fields',
-  /* A reply the Mailer will not send into that thread: one outside the consent requests, a `to`
+  /* A reply the Mailer will not send into that thread: one outside the threads it allows, a `to`
      that is not the message's sender, or a message Gmail does not find. */
   'reply_not_allowed',
   'too_many_recipients',

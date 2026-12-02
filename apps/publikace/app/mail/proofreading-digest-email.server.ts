@@ -10,7 +10,7 @@ import {
   PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
-import type { MailMessage } from './mailer.server.ts'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { WELCOME_QUESTION_LINE } from './welcome-email.server.ts'
 
 /**

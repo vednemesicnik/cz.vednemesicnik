@@ -55,7 +55,7 @@ import {
   verifiedToast,
 } from '../../domain/review.ts'
 import { formatMoment, now } from '../../domain/time.ts'
-import type { Mailer } from '../../mail/mailer.server.ts'
+import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { requireEditor } from '../../middleware/auth.server.ts'
 import { flashToast, Toasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'

@@ -12,6 +12,11 @@ import {
 import type { TokenAudiences } from './identity-token.server.ts'
 
 export {
+  type MailSendEndpoint,
+  mailSendEndpoint,
+  publicMailPerDay,
+} from '@vednemesicnik/server-kit/mail/environment.ts'
+export {
   authorizedDomain,
   type GoogleCredentials,
   googleCredentials,
@@ -118,40 +123,6 @@ export function articleTemplateDocumentId(environment: Environment): string {
   return isProduction(environment)
     ? required(environment, 'ARTICLE_TEMPLATE_DOCUMENT_ID')
     : optional(environment, 'ARTICLE_TEMPLATE_DOCUMENT_ID')
-}
-
-export type MailSendEndpoint = { secret: string; url: string }
-
-/**
- * The Mailer of the `publikace@` mailbox (`SCRIPT__Mail__Send`), or `null` outside production
- * when it is not configured: an article is then created and its welcome e-mails are logged as
- * not sent.
- */
-export function mailSendEndpoint(environment: Environment): MailSendEndpoint | null {
-  if (isProduction(environment)) {
-    return {
-      secret: required(environment, 'GAS_MAIL_SEND_SECRET'),
-      url: required(environment, 'GAS_MAIL_SEND_URL'),
-    }
-  }
-  let url = optional(environment, 'GAS_MAIL_SEND_URL')
-  let secret = optional(environment, 'GAS_MAIL_SEND_SECRET')
-  return url === '' || secret === '' ? null : { secret, url }
-}
-
-/**
- * The most e-mails the public pages may start in a day, resends included (`02a`, _Ochrana_). A
- * value that is not a positive whole number throws, in production and outside it alike: a cap
- * that silently became no cap is the failure this exists against.
- */
-export function publicMailPerDay(environment: Environment, fallback: number): number {
-  let value = optional(environment, 'PUBLIC_MAIL_PER_DAY')
-  if (value === '') return fallback
-  let parsed = Number(value)
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error('PUBLIC_MAIL_PER_DAY musí být kladné celé číslo.')
-  }
-  return parsed
 }
 
 /**

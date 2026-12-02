@@ -30,7 +30,11 @@ import type { Link } from '../domain/link.ts'
 import { linkState } from '../domain/link.ts'
 import { ARTWORK_TYPES, claimedType, MAX_FILE_BYTES } from '../domain/public/artwork-form.ts'
 import { consentEmail, licenceAttachment } from '../mail/consent-email.server.ts'
-import { isPermanentRefusal, type MailAttachment, type Mailer } from '../mail/mailer.server.ts'
+import {
+  isPermanentRefusal,
+  type MailAttachment,
+  type Mailer,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import { type ArticleFoldersDeps, checkArticleFolders } from './article-folders.server.ts'
 import type { ArtworkFiles, Bytes } from './artwork-files.server.ts'

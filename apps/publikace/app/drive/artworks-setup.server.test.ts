@@ -10,7 +10,7 @@ import { newKey } from '../data/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createPublicMailLog } from '../data/public-mail.server.ts'
 import { UPLOADS_PER_HOUR_PER_LINK } from '../domain/artwork.ts'
-import type { MailMessage, MailResult } from '../mail/mailer.server.ts'
+import type { MailMessage, MailResult } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import {
   createTestApp,
   forgettingDrive,

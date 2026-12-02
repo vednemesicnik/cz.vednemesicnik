@@ -10,7 +10,7 @@ import {
   SMALL_STYLE,
 } from './association.server.ts'
 import { CONSENT_QUESTION_LINE, CONSENT_REASON_LINE } from './consent-email.server.ts'
-import type { MailMessage } from './mailer.server.ts'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
  * Why an author got the e-mail, word for word as the e-mail with the final version ends (`20f`),
