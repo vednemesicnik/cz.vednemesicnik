@@ -3,9 +3,10 @@
 What the portal does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**, nothing designed or built. The first questions were answered
-the same day ([Decisions](#decisions)); the task board became an app of its own,
-[Úkoly](../../ukoly/docs/product.md), the same day (decision 7).
+**Status: draft of 1 Dec 2026**, nothing built. The first questions were answered the same day
+([Decisions](#decisions)); the task board became an app of its own,
+[Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
+2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16.
 
 ## Purpose
 
@@ -47,7 +48,7 @@ belong to. It grows by adding sections and sources, without a new app for each.
 | **Member of the association** | in `vsichni@`                                                           | the association's section: their tasks in Úkoly, what waits for them (a vote, later); keeps the guides and the links |
 | **Editor-in-chief**         | in `sefredaktorstvo@`                                                     | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links |
 | **Back-office handler**     | the source decides (an administrator of Účty, the address of a queue)     | the queues that wait for them: account requests, membership applications, donation confirmations |
-| **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`         | Settings: which group sees which section, the links, the guides                 |
+| **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`         | Settings: which group opens which section, and the administrators (decision 8)  |
 
 A person in several groups sees several sections on one dashboard. Technical accounts on the
 domain (`publikace.app@`, `web.app@`, `oznameni@`…) can sign in and see only the links for
@@ -146,3 +147,30 @@ Decided on 1 Dec 2026 from the questions of the first draft.
    can be built and used before the portal. The portal shows it as a source. Decision 5 and the
    open question of who adds a task and whether it has a deadline are answered there: any member
    of the board, and an optional deadline.
+
+Decided on 2 Dec 2026 while the screens were drawn (canvas question `kpz6a7si`).
+
+8. **A member of the association keeps the guides and the links of the sections whose groups
+   they are in**, plus the links for everybody and the shared guides. Nobody edits what they
+   cannot see. The administrator keeps only Settings: the sections, their groups and the
+   administrators.
+9. **The sources' cards stand above the group sections**, in two bands: what waits for the
+   person, and how things stand. A source answers by address, not by group, so its card belongs
+   to no section.
+10. **A shared guide belongs to no section.** It stands under _Pro všechny_ and every signed-in
+    person sees it. Its key is readable (`korektoruv-tahak`) and never changes, and `/shared/{key}`
+    uses the same key, so the GitBook addresses redirect simply. A shared guide is therefore in
+    effect public and holds nothing that is not.
+11. **A guide is written in Markdown** (headings, lists, emphasis, links, tables), up to 40 000
+    characters, with a preview that works without script. No uploaded images in the first
+    version.
+12. **A save never silently overwrites another's**: the one who saved first wins, the other sees
+    the guide as it is now and their unsaved text. The history keeps who changed it and when.
+13. **A member may delete a guide**, after a confirmation; it goes together with its history.
+14. **An unavailable source keeps its place**: the portal keeps the last answer of each source
+    for an address (kind, count, time and link, no names) and shows the card as unavailable where
+    it stood; with no earlier answer it shows nothing.
+15. **When the group service does not answer**, the sources' cards and the links for everybody
+    still show, the group sections say they cannot be checked now, and nobody is signed out.
+16. **The domain administrator manages the groups.** A person in no group is told to write to
+    them at `admin@`.
