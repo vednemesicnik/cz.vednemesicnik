@@ -3,7 +3,11 @@ import type { Handle, RemixNode } from 'remix/component'
 export type PanelItemProps = {
   /** The section's name. */
   children?: RemixNode
-  /** How many wait in the section, drawn after its name; none when `0` or not given. */
+  /**
+   * How many wait in the section, drawn after its name when above `0`. Given at all, even as
+   * `0`, it lays the item out as a row with room for the number, so the name does not move when
+   * the number appears; a section that never counts leaves it out.
+   */
   count?: number
   href: string
   /** The section the page belongs to. */
