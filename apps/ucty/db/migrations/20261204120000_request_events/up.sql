@@ -2,7 +2,7 @@
 -- (#1209). Times are UTC instants as ISO 8601 text with milliseconds, as in the first migration.
 --
 -- `mail` says which e-mail failed, and only a `mail_failed` has one. `administrator_id` is who
--- did it; a failed e-mail has nobody.
+-- did it: every other event has one, a failed e-mail has nobody.
 CREATE TABLE request_events (
   id INTEGER PRIMARY KEY,
   request_id INTEGER NOT NULL REFERENCES requests (id) ON DELETE CASCADE,
@@ -11,7 +11,7 @@ CREATE TABLE request_events (
   administrator_id INTEGER REFERENCES administrators (id),
   at TEXT NOT NULL,
   CHECK ((kind = 'mail_failed') = (mail IS NOT NULL)),
-  CHECK (kind <> 'mail_failed' OR administrator_id IS NULL)
+  CHECK ((kind = 'mail_failed') = (administrator_id IS NULL))
 ) STRICT;
 
 CREATE INDEX request_events_request ON request_events (request_id);
