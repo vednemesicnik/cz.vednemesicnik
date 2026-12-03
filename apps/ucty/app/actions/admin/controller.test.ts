@@ -513,6 +513,12 @@ describe('the requests', () => {
     assert.doesNotMatch(dialog, /<input(?![^>]*name="_csrf")|<textarea/)
     assert.match(dialog, new RegExp(`<a autofocus[^>]*href="/requests/${id}"[^>]*>Zrušit</a>`))
     assert.match(dialog, /Označit a\u00a0poslat e-mail/)
+    // `20d` waits through the island: the same row as served, its submit marked (09150jo4).
+    assert.match(
+      dialog,
+      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--primary vdm-btn--sm"[^>]*>Označit a\u00a0poslat e-mail</,
+    )
+    assert.match(dialog, /<span role="status" class="vdm-sr-only"><\/span>/)
 
     let token = await browser.csrfToken(`/requests/${id}/done`)
     let marked = await browser.post(`/requests/${id}/done`, { _csrf: token })
@@ -569,6 +575,10 @@ describe('the requests', () => {
     let longBody = await long.text()
     assert.match(longBody, /Zkraťte důvod na nejvýš 1\u00a0000 znaků\./)
     assert.match(longBody, new RegExp(`>${'a'.repeat(1001)}</textarea>`))
+    assert.match(
+      longBody,
+      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--danger vdm-btn--sm"[^>]*>Zamítnout a\u00a0poslat e-mail</,
+    )
 
     let declined = await browser.post(`/requests/${id}/decline`, {
       _csrf: token,
@@ -617,6 +627,10 @@ describe('the requests', () => {
       assert.match(failed, /aria-label="Zavřít hlášku"/)
       assert.match(failed, /E-mail o\u00a0založení účtu se nepodařilo odeslat/)
       assert.match(failed, new RegExp(`action="/requests/${id}/resend"`))
+      assert.match(
+        failed,
+        /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--outline vdm-btn--sm"[^>]*>Poslat znovu</,
+      )
       assert.match(failed, /Nepodařilo se odeslat e-mail o\u00a0založení účtu/)
       assert.equal((await browser.get('/requests?state=done')).status, 200)
 

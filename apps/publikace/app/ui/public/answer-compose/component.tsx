@@ -2,8 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { watchOwnWaitEnd } from '../own-wait.ts'
-import { OWN_WAIT_MARK } from '../page-change.ts'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 /**
  * What the form says and does in each moment of `13d`/`13e`:

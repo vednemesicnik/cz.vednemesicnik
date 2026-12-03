@@ -100,9 +100,9 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
   domain, or a return that fails; the suite signs in through the same fake. The fake mail service
   lists every e-mail it took, so the code the form sent can be read and typed in, and can be
-  switched to fail as the real one does; `/?from=schuzky` leads back to a fake Schůzky.
-  `pnpm app:dev` signs in with the real Google, which an agent cannot drive: say so and hand
-  that check to the user.
+  switched to fail as the real one does, or to answer after 2 s, so a wait can be seen;
+  `/?from=schuzky` leads back to a fake Schůzky. `pnpm app:dev` signs in with the real Google,
+  which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.

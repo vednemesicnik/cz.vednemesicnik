@@ -2,8 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
-import { watchOwnWaitEnd } from '../own-wait.ts'
-import { OWN_WAIT_MARK } from '../page-change.ts'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type FolderCheckProps = {
   /**

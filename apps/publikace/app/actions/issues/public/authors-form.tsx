@@ -19,8 +19,8 @@ import {
   type AuthorCardView,
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
-import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK, returnMark } from '../../../ui/public/page-change.ts'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+import { returnMark } from '../../../ui/public/page-change.ts'
 import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
 export type AuthorsFormProps = {
