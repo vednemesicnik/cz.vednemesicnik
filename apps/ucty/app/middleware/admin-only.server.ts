@@ -1,3 +1,4 @@
+import { RoutePattern } from 'remix/route-pattern'
 import type { Middleware } from 'remix/router'
 
 import { routes } from '../routes.ts'
@@ -14,12 +15,11 @@ import { routes } from '../routes.ts'
  * scope with it.
  */
 
-/* A route is `{ method, pattern }`, whose pattern's `source` is the path as written
-   (`/sign-in/google`); anything else in the group is a group of its own. */
+/* A route is `{ method, pattern }`, whose pattern serializes its pathname without the leading `/`
+   (`sign-in/google`); anything else in the group is a group of its own. */
 function firstSegments(tree: object): string[] {
-  if ('pattern' in tree) {
-    let { source } = tree.pattern as { source: string }
-    return [source.split('/')[1] ?? '']
+  if ('pattern' in tree && tree.pattern instanceof RoutePattern) {
+    return [tree.pattern.toJSON().pathname.split('/')[0] ?? '']
   }
   return Object.values(tree).flatMap(firstSegments)
 }
