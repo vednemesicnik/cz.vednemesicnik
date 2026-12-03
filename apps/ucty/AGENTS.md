@@ -18,7 +18,9 @@ on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and 
 `ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
 the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
-_Opravit jméno_ and a read-only Settings, every path behind the release gate. The host does not serve it
+_Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
+znovu_, the nightly deletion of requests decided six months ago, and a read-only Settings, every
+path behind the release gate. The host does not serve it
 ([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
 ## Commands
