@@ -340,12 +340,7 @@ describe('the requests as the administrator reads them', () => {
   it('leaves the name of a decided request, and of none that is verified', async () => {
     let id = await waiting({ contactEmail: 'karel.novy@external.test' }, AT)
     let decidedAt = Temporal.Instant.from('2026-12-02T08:00:00Z')
-    await requests.decide(
-      id,
-      { createdAddress: 'karel.novy@vednemesicnik.test', kind: 'done' },
-      administratorId,
-      decidedAt,
-    )
+    await requests.decide(id, { kind: 'done' }, administratorId, decidedAt)
     let name = { firstName: 'Karel', lastName: 'Starý', proposedAddress: null }
 
     assert.deepEqual(await requests.correctName(id, name, administratorId, AT), {
@@ -360,16 +355,11 @@ describe('the requests as the administrator reads them', () => {
     assert.equal((await requests.countByState()).done, 1)
   })
 
-  it('marks a waiting request done with the created address, once', async () => {
+  it('marks a waiting request done, once, and stores no address', async () => {
     let id = await waiting({ contactEmail: 'pavel.zeleny@external.test' }, AT)
     let decidedAt = AT.add({ hours: 3 })
 
-    let recorded = await requests.decide(
-      id,
-      { createdAddress: 'pavel.zeleny2@vednemesicnik.test', kind: 'done' },
-      administratorId,
-      decidedAt,
-    )
+    let recorded = await requests.decide(id, { kind: 'done' }, administratorId, decidedAt)
     let second = await requests.decide(
       id,
       { kind: 'declined', reason: 'Pozdě.' },
@@ -384,10 +374,13 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(found?.decision, {
       at: decidedAt,
       by: 'Marie Horáková',
-      createdAddress: 'pavel.zeleny2@vednemesicnik.test',
       kind: 'done',
       mailedAt: null,
     })
+    let stored = await opened.database.exec(
+      sql`SELECT created_address FROM requests WHERE id = ${id}`,
+    )
+    assert.equal(stored.rows?.[0]?.['created_address'], null)
     assert.deepEqual(
       (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
       [{ administrator: 'Marie Horáková', at: decidedAt, id: 0, kind: 'done' }],
@@ -480,12 +473,7 @@ describe('the decided requests as they age', () => {
     }
     let [old, recent, open] = ids as [number, number, number]
     await requests.decide(old, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
-    await requests.decide(
-      recent,
-      { createdAddress: 'novy@vednemesicnik.test', kind: 'done' },
-      administratorId,
-      AT.add({ hours: 2 }),
-    )
+    await requests.decide(recent, { kind: 'done' }, administratorId, AT.add({ hours: 2 }))
 
     let deleted = await requests.sweepDecided(AT.add({ hours: 1 }))
 

@@ -1,9 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { parseDeclineForm, parseDoneForm } from './decision-form.ts'
-
-const DOMAIN = 'vednemesicnik.test'
+import { parseDeclineForm } from './decision-form.ts'
 
 function form(name: string, value: string): FormData {
   let data = new FormData()
@@ -11,28 +9,7 @@ function form(name: string, value: string): FormData {
   return data
 }
 
-describe('the decision forms', () => {
-  it('reads the created address trimmed and lower-cased', () => {
-    assert.deepEqual(
-      parseDoneForm(form('createdAddress', '  Petr.Maly2@VEDNEMESICNIK.test '), DOMAIN),
-      { errors: {}, values: { createdAddress: 'petr.maly2@vednemesicnik.test' } },
-    )
-  })
-
-  it('names one problem of the address, in the drawn order', () => {
-    let problemOf = (value: string) =>
-      parseDoneForm(form('createdAddress', value), DOMAIN).errors.createdAddress
-
-    assert.equal(problemOf('   '), 'missing')
-    assert.equal(problemOf(`${'a'.repeat(250)}@x.cz`), 'long')
-    assert.equal(problemOf('petr.maly'), 'format')
-    assert.equal(problemOf('@vednemesicnik.test'), 'format')
-    assert.equal(problemOf('petr maly@vednemesicnik.test'), 'format')
-    assert.equal(problemOf('petr@maly@vednemesicnik.test'), 'format')
-    assert.equal(problemOf('petr.maly@external.test'), 'domain')
-    assert.equal(problemOf('petr.maly@'), 'domain')
-  })
-
+describe('the decline form', () => {
   it('reads the reason trimmed, with its line breaks as the applicant sees them', () => {
     assert.deepEqual(parseDeclineForm(form('reason', '  Nejste členem.\r\nNapište nám. ')), {
       errors: {},

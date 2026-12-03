@@ -14,7 +14,7 @@ import type {
   VerifiedRequest,
 } from '../../data/requests.server.ts'
 import { proposeAddress } from '../../domain/address.ts'
-import { parseDeclineForm, parseDoneForm } from '../../domain/decision-form.ts'
+import { parseDeclineForm } from '../../domain/decision-form.ts'
 import { hasErrors, parseNameForm } from '../../domain/request-form.ts'
 import { listedStateOf } from '../../domain/request-state.ts'
 import { now } from '../../domain/time.ts'
@@ -124,7 +124,10 @@ export default function createAdminController({
         toast={dialog === undefined ? takeToast(context) : undefined}
         waiting={counts.waiting}
       />,
-      { status: dialog !== undefined && hasErrors(dialog.form.errors) ? 422 : 200 },
+      {
+        status:
+          dialog !== undefined && 'form' in dialog && hasErrors(dialog.form.errors) ? 422 : 200,
+      },
     )
   }
 
@@ -288,17 +291,13 @@ export default function createAdminController({
         },
       },
 
-      /* `20d`, the field filled with the proposed address, or empty without one (`20m`). */
+      /* `20d`, a confirmation with no field: the app does not ask for the created address. */
       doneDialog: {
         middleware: [requireAdministrator()],
         async handler(context) {
           let found = await waitingRequest(context.params.id)
           if (found instanceof Response) return found
-          return requestPage(context, found.id, {
-            domain,
-            form: { errors: {}, values: { createdAddress: found.request.proposedAddress ?? '' } },
-            kind: 'done',
-          })
+          return requestPage(context, found.id, { kind: 'done' })
         },
       },
 
@@ -307,13 +306,7 @@ export default function createAdminController({
         async handler(context) {
           let found = await waitingDecision(context)
           if (found instanceof Response) return found
-          let form = parseDoneForm(context.get(FormData) as FormData, domain)
-          if (hasErrors(form.errors))
-            return requestPage(context, found.id, { domain, form, kind: 'done' })
-          return decide(context, found.request, {
-            createdAddress: form.values.createdAddress,
-            kind: 'done',
-          })
+          return decide(context, found.request, { kind: 'done' })
         },
       },
 

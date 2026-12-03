@@ -6,8 +6,9 @@ import { stamp } from '../domain/time.ts'
 import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.server.ts'
 
 /**
- * The e-mail that tells the applicant how a request ended: the account created (`11c`) or the
- * request declined with the reason (`11d`). It goes only after the decision is stored, and
+ * The e-mail that tells the applicant how a request ended: the account created (`11c`), without
+ * its address, which the app does not know (#1222), or the request declined with the reason
+ * (`11d`). It goes only after the decision is stored, and
  * _Poslat znovu_ (`20p`) sends the same one with the same key.
  *
  * Its Reply-To is `ADMIN_EMAIL`, the address the administrator reads. The reason is the one free
@@ -54,9 +55,9 @@ export function decisionEmail(details: {
   let middle =
     decision.kind === 'done'
       ? [
-          `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('založili jsme vám účet'))} <b>${escapeHtml(decision.createdAddress)}</b>.</p>`,
+          paragraph('založili jsme vám účet.'),
           paragraph(
-            'Přihlašovací údaje hledejte v samostatném e-mailu od Googlu. Při prvním přihlášení si nastavíte vlastní heslo.',
+            'Přihlašovací údaje hledejte v samostatném e-mailu od Googlu. Pokud vám adresa účtu chybí, odpovězte nám na tento e-mail. Při prvním přihlášení si nastavíte vlastní heslo.',
           ),
         ]
       : [
