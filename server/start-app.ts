@@ -60,7 +60,7 @@ const unavailable = () =>
  * @param options.environment The app's record, or why the host refuses to start it.
  * @param options.load Imports the app's entry.
  * @param options.logError Where the reason a start failed goes; `console.error` by default.
- * @param options.name The app's name in the log, `publications` or `accounts`.
+ * @param options.name The app's name in the log, `publikace` or `ucty`.
  * @param options.reportError The host's error tracking: a failed start, and everything the app
  *   reports once running. Nothing by default.
  */

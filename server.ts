@@ -11,7 +11,7 @@ import { createRequestListener } from '@remix-run/node-fetch-server'
 import type { ServerBuild } from 'react-router'
 
 import { appEnvironment } from './server/app-environment.ts'
-import { ACCOUNTS_HOSTS, PUBLICATIONS_HOSTS } from './server/app-hosts.ts'
+import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './server/app-hosts.ts'
 import {
   type AppRoute,
   createHostHandler,
@@ -36,17 +36,13 @@ const build = (await import(buildUrl.href)) as ServerBuild
 
 const webHandler = createWebHandler(build, process.env.NODE_ENV)
 
-// An app's own names (its folder, entry, export and variables) are what the app and the
-// deployment call it; the host's code and log call it by an English name.
 type AppEntry = {
-  /** The entry's export the host calls. */
-  exportName: string
   /** Its entry module under the folder's app/. */
   entry: string
-  /** Its folder under apps/, and its `app` tag in Sentry. */
-  folder: string
+  /** The entry's export the host calls. */
+  exportName: string
   hosts: ReadonlySet<string>
-  /** Its name in the host's log. */
+  /** Its folder under apps/, its name in the log and its `app` tag in Sentry. */
   name: string
   /** The prefix of its variables in this process. */
   prefix: string
@@ -56,17 +52,15 @@ const APPS: readonly AppEntry[] = [
   {
     entry: 'publikace.server.ts',
     exportName: 'createPublikace',
-    folder: 'publikace',
-    hosts: PUBLICATIONS_HOSTS,
-    name: 'publications',
+    hosts: PUBLIKACE_HOSTS,
+    name: 'publikace',
     prefix: 'PUBLIKACE_',
   },
   {
     entry: 'ucty.server.ts',
     exportName: 'createUcty',
-    folder: 'ucty',
-    hosts: ACCOUNTS_HOSTS,
-    name: 'accounts',
+    hosts: UCTY_HOSTS,
+    name: 'ucty',
     prefix: 'UCTY_',
   },
 ]
@@ -76,14 +70,14 @@ const APPS: readonly AppEntry[] = [
 // nothing else in the process is transformed.
 const loadApp = (app: AppEntry) => async () => {
   const appRequire = createRequire(
-    new URL(`./apps/${app.folder}/package.json`, import.meta.url),
+    new URL(`./apps/${app.name}/package.json`, import.meta.url),
   )
   const { loadModule } = (await import(
     pathToFileURL(appRequire.resolve('remix/node-tsx/load-module')).href
   )) as { loadModule: (specifier: string, parent: URL) => Promise<unknown> }
   const appModule = (await loadModule(
     fileURLToPath(
-      new URL(`./apps/${app.folder}/app/${app.entry}`, import.meta.url),
+      new URL(`./apps/${app.name}/app/${app.entry}`, import.meta.url),
     ),
     new URL(import.meta.url),
   )) as Record<string, CreateApp>
@@ -99,7 +93,7 @@ const hostedApps: (AppRoute & HostedApp)[] = APPS.map((app) => {
     load: loadApp(app),
     name: app.name,
     reportError: createAppErrorReporter({
-      app: app.folder,
+      app: app.name,
       commit: process.env[`${app.prefix}COMMIT`],
       version: process.env[`${app.prefix}VERSION`],
     }),

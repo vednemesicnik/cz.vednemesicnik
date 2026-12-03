@@ -1,4 +1,4 @@
-import { ACCOUNTS_HOSTS, PUBLICATIONS_HOSTS } from './app-hosts.ts'
+import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
 
 // The hosts that reach the web on Fly: the domain, its www (both behind Cloudflare) and the
 // origin itself, which the deploy smoke test calls.
@@ -18,8 +18,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
  * @returns `true` for the web's hosts.
  */
 export function isWebHost(hostname: string): boolean {
-  if (PUBLICATIONS_HOSTS.has(hostname) || ACCOUNTS_HOSTS.has(hostname))
-    return false
+  if (PUBLIKACE_HOSTS.has(hostname) || UCTY_HOSTS.has(hostname)) return false
 
   return (
     PRODUCTION_HOSTS.has(hostname) ||

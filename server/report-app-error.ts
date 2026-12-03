@@ -9,12 +9,12 @@ type Capture = (
 
 /**
  * An app's errors in the web's Sentry project, through the client `instrument.server.ts`
- * initialised and its scrubber. Tagged with the app's folder (`app: publikace`, `app: ucty`) over
+ * initialised and its scrubber. Tagged with the app's name (`app: publikace`, `app: ucty`) over
  * the web's `app: web`, with the area the app names, and with the tag and commit of the running
  * build when the image has them, so that a report says which version it happened in. Without
  * `SENTRY_DSN` the client is inert and this sends nothing.
  *
- * @param options.app The app's folder under apps/, its `app` tag.
+ * @param options.app The app's name, its `app` tag.
  * @param options.capture Sentry's `captureException`; a test hands its own.
  * @param options.commit `<PREFIX>COMMIT`, the short commit the deploy built.
  * @param options.version `<PREFIX>VERSION`, the tag it runs, `publikace-v1.1.1`.

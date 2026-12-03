@@ -3,13 +3,13 @@
 // hostname.
 
 /** Publikace's hosts. */
-export const PUBLICATIONS_HOSTS: ReadonlySet<string> = new Set([
+export const PUBLIKACE_HOSTS: ReadonlySet<string> = new Set([
   'publikace.vednemesicnik.cz',
   'publikace.localhost',
 ])
 
 /** Účty's hosts. */
-export const ACCOUNTS_HOSTS: ReadonlySet<string> = new Set([
+export const UCTY_HOSTS: ReadonlySet<string> = new Set([
   'ucty.vednemesicnik.cz',
   'ucty.localhost',
 ])

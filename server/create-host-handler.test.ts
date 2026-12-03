@@ -4,13 +4,13 @@ import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
-import { ACCOUNTS_HOSTS, PUBLICATIONS_HOSTS } from './app-hosts.ts'
+import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
 import { createHostHandler } from './create-host-handler.ts'
 
 const ORIGIN = 'http://web.localhost'
 const UNKNOWN_ORIGIN = 'http://unknown.test'
-const PUBLICATIONS_ORIGIN = 'http://publikace.localhost'
-const ACCOUNTS_ORIGIN = 'https://ucty.vednemesicnik.cz'
+const PUBLIKACE_ORIGIN = 'http://publikace.localhost'
+const UCTY_ORIGIN = 'https://ucty.vednemesicnik.cz'
 const LARGE_SCRIPT = `export const text = '${'a'.repeat(4096)}'\n`
 
 let clientDirectory: string
@@ -34,20 +34,20 @@ const setUp = () => {
     async () =>
       new Response('web', { headers: { 'Content-Type': 'text/plain' } }),
   )
-  const publicationsHandler = vi.fn(async () => new Response('publikace'))
-  const accountsHandler = vi.fn(async () => new Response('ucty'))
+  const publikaceHandler = vi.fn(async () => new Response('publikace'))
+  const uctyHandler = vi.fn(async () => new Response('ucty'))
   const log = vi.fn()
   const handler = createHostHandler({
     apps: [
-      { fetch: publicationsHandler, hosts: PUBLICATIONS_HOSTS },
-      { fetch: accountsHandler, hosts: ACCOUNTS_HOSTS },
+      { fetch: publikaceHandler, hosts: PUBLIKACE_HOSTS },
+      { fetch: uctyHandler, hosts: UCTY_HOSTS },
     ],
     clientDirectory,
     log,
     webHandler,
   })
 
-  return { accountsHandler, handler, log, publicationsHandler, webHandler }
+  return { handler, log, publikaceHandler, uctyHandler, webHandler }
 }
 
 describe('createHostHandler', () => {
@@ -168,53 +168,47 @@ describe('createHostHandler', () => {
   })
 
   test('hands a request for Publikace to Publikace as it came', async () => {
-    const { handler, log, publicationsHandler, webHandler } = setUp()
-    const request = new Request(
-      `${PUBLICATIONS_ORIGIN}/assets/entry-abc123.js`,
-      {
-        headers: { 'Accept-Encoding': 'br' },
-      },
-    )
+    const { handler, log, publikaceHandler, webHandler } = setUp()
+    const request = new Request(`${PUBLIKACE_ORIGIN}/assets/entry-abc123.js`, {
+      headers: { 'Accept-Encoding': 'br' },
+    })
 
     const response = await handler(request)
 
     expect(await response.text()).toBe('publikace')
     expect(response.headers.get('Content-Encoding')).toBeNull()
-    expect(publicationsHandler).toHaveBeenCalledWith(request)
+    expect(publikaceHandler).toHaveBeenCalledWith(request)
     expect(webHandler).not.toHaveBeenCalled()
     expect(log).not.toHaveBeenCalled()
   })
 
   test('hands a request for Účty to Účty alone', async () => {
-    const { handler, publicationsHandler, accountsHandler, webHandler } =
-      setUp()
-    const request = new Request(`${ACCOUNTS_ORIGIN}/`)
+    const { handler, publikaceHandler, uctyHandler, webHandler } = setUp()
+    const request = new Request(`${UCTY_ORIGIN}/`)
 
     const response = await handler(request)
 
     expect(await response.text()).toBe('ucty')
-    expect(accountsHandler).toHaveBeenCalledWith(request)
-    expect(publicationsHandler).not.toHaveBeenCalled()
+    expect(uctyHandler).toHaveBeenCalledWith(request)
+    expect(publikaceHandler).not.toHaveBeenCalled()
     expect(webHandler).not.toHaveBeenCalled()
   })
 
   test('keeps a request for the web away from every app', async () => {
-    const { handler, publicationsHandler, accountsHandler } = setUp()
+    const { handler, publikaceHandler, uctyHandler } = setUp()
 
     const response = await handler(new Request(`${ORIGIN}/articles`))
 
     expect(await response.text()).toBe('web')
-    expect(publicationsHandler).not.toHaveBeenCalled()
-    expect(accountsHandler).not.toHaveBeenCalled()
+    expect(publikaceHandler).not.toHaveBeenCalled()
+    expect(uctyHandler).not.toHaveBeenCalled()
   })
 
   test('answers 404 to Publikace’s hosts when it is not served', async () => {
     const webHandler = vi.fn(async () => new Response('web'))
     const handler = createHostHandler({ clientDirectory, webHandler })
 
-    const response = await handler(
-      new Request(`${PUBLICATIONS_ORIGIN}/sign-in`),
-    )
+    const response = await handler(new Request(`${PUBLIKACE_ORIGIN}/sign-in`))
 
     expect(response.status).toBe(404)
     expect(webHandler).not.toHaveBeenCalled()

@@ -30,7 +30,7 @@ describe('startApp', () => {
     const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => create,
-      name: 'publications',
+      name: 'publikace',
       reportError,
     })
 
@@ -55,7 +55,7 @@ describe('startApp', () => {
         throw failure
       },
       logError,
-      name: 'publications',
+      name: 'publikace',
       reportError,
     })
 
@@ -76,7 +76,7 @@ describe('startApp', () => {
       environment: { environment: null, refusal: 'NODE_ENV is unset on Fly' },
       load,
       logError,
-      name: 'publications',
+      name: 'publikace',
       reportError,
     })
 
@@ -85,30 +85,30 @@ describe('startApp', () => {
     expect(response.status).toBe(503)
     expect(load).not.toHaveBeenCalled()
     expect(logError).toHaveBeenCalledWith(
-      '[publications] not started: NODE_ENV is unset on Fly',
+      '[publikace] not started: NODE_ENV is unset on Fly',
     )
     expect(reportError).toHaveBeenCalledExactlyOnceWith(
-      new Error('publications not started: NODE_ENV is unset on Fly'),
+      new Error('publikace not started: NODE_ENV is unset on Fly'),
       'startup',
     )
   })
 
   test('names the app whose start failed', async () => {
     const logError = vi.fn()
-    const accounts = startApp({
+    const ucty = startApp({
       environment: ENVIRONMENT,
       load: async () => async () => {
         throw new Error('Chybí povinná proměnná prostředí ADMIN_EMAIL.')
       },
       logError,
-      name: 'accounts',
+      name: 'ucty',
     })
 
-    const response = await accounts.fetch(new Request('http://ucty.localhost/'))
+    const response = await ucty.fetch(new Request('http://ucty.localhost/'))
 
     expect(response.status).toBe(503)
     expect(logError).toHaveBeenCalledWith(
-      '[accounts] the start failed:',
+      '[ucty] the start failed:',
       expect.any(Error),
     )
   })
@@ -119,7 +119,7 @@ describe('startApp', () => {
     const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => () => promise,
-      name: 'publications',
+      name: 'publikace',
     })
 
     const pending = hosted.fetch(new Request(REQUEST_URL))
@@ -134,7 +134,7 @@ describe('startApp', () => {
     const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => () => promise,
-      name: 'publications',
+      name: 'publikace',
     })
 
     const closing = hosted.close()
@@ -151,7 +151,7 @@ describe('startApp', () => {
         throw new Error('missing module')
       },
       logError: vi.fn(),
-      name: 'publications',
+      name: 'publikace',
     })
 
     await expect(hosted.close()).resolves.toBeUndefined()

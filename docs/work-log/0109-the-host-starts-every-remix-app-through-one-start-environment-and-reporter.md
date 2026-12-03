@@ -30,10 +30,10 @@ all started, before any of them compiled an asset.
   `<PREFIX><name>` variables without the prefix, adds the host's `NODE_ENV`, and refuses anything
   but `production` on Fly.
 - `createAppErrorReporter({ app, … })` (`server/report-app-error.ts`) tags Sentry with
-  `app: <folder>`.
+  `app: <name>`.
 - `server/app-hosts.ts` lists each app's hosts.
 
-`server.ts` keeps one table of the apps: folder, entry, export, hosts, prefix and name.
+`server.ts` keeps one table of the apps: name, entry, export, hosts and prefix.
 `createHostHandler` takes a list of apps and gives a request to the one whose hosts hold its
 hostname.
 
@@ -46,12 +46,10 @@ contract reads.
 fails alone. Účty's are `ucty.vednemesicnik.cz` and `ucty.localhost`, `UCTY_`, and
 `/data/ucty.sqlite`, which the backup script copies beside the others.
 
-**The host's code calls the apps by English names; what names a real thing keeps the app's.**
-The host's constants and its log say `PUBLICATIONS_HOSTS`, `ACCOUNTS_HOSTS`, `[publications]`
-and `[accounts]`, as the rest of its code is English. The folder, the entry and its export,
-the domain, the variables' prefix and the Sentry tag stay `publikace` and `ucty`. The prefix
-names `fly secrets` already set for Publikace, and the tag the issues and filters Sentry
-already holds for it, so neither changes with the host's code.
+**An app is called by its own name everywhere, the host's code included.** `publikace` and
+`ucty` are the folder, the package, the domain, the variables' prefix, the log's `[ucty]`, the
+Sentry tag and the host's `PUBLIKACE_HOSTS` and `UCTY_HOSTS` alike: a proper name, not a Czech
+word to translate, so a log line or a Sentry tag leads straight to the folder.
 
 ## What follows
 
@@ -60,9 +58,9 @@ A fourth Remix app joins with one row in `APPS`, one set in `server/app-hosts.ts
 the backup script and a contract test of its own. Nothing in `server/` is copied.
 
 Until the go-live sets Účty's secrets, its start is refused in production. So
-`ucty.vednemesicnik.cz` answers 503, and each machine start logs one `[accounts] the start
-failed` line and sends one Sentry event (`app: ucty`, `area: startup`). The deploy's smoke test for Účty waits for
-that go-live, since today it would test a 503.
+`ucty.vednemesicnik.cz` answers 503, and each machine start logs one `[ucty] the start failed`
+line and sends one Sentry event (`app: ucty`, `area: startup`). The deploy's smoke test for Účty
+waits for that go-live, since today it would test a 503.
 
 The memory figures are from rest. Log 0092's 448 MB for the web and Publikace included
 Publikace's compiled assets, and the web's production peak was 471 MB of 965. Watch the
@@ -72,8 +70,8 @@ machine's memory after the go-live, when Účty compiles its own.
 
 - **A copy of the four files for Účty**, as the issue worded it. Two copies of the same start
   would drift, and a third app would make three.
-- **An English Sentry tag** (`app: publications`). Publikace's new errors would leave the issues
-  and filters under `app: publikace`.
-- **Renaming the apps' own identifiers** (`createUcty`, `createPublikace`) in this change. They
-  belong to the apps, whose code calls itself by its name throughout; moving that convention
-  is a change of both apps, not of the host.
+- **English names for the apps** (`accounts` for Účty, `publications` for Publikace), in the
+  host's code alone or in the apps too. In the host alone they put two names on one app in one
+  table; in the apps they would rename Publikace's live `PUBLIKACE_*` secrets and its Sentry
+  tag, while the folder, the package, the label, the release tag and the domain kept the Czech
+  one.
