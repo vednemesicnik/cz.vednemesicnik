@@ -37,8 +37,9 @@ export type LayoutProps = {
 const TOAST_OFFSET = 18
 const PHONE_TOAST_INSET = 16
 
-/* Room for the tallest toast Publikace draws (`11f`): Účty's take two lines at most on a phone
-   (`20p`), and the room may be more than the toast, never less. */
+/* Room for the tallest toast: Účty's, the error toast after a decision, takes three lines on a
+   phone (`20p`), as Publikace's tallest does (`11f`). The room may be more than the toast, never
+   less. */
 const TALLEST_TOAST = 83
 
 const mainStyle = css(PAGE_COLUMN)

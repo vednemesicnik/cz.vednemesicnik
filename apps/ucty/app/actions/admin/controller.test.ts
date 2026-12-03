@@ -541,10 +541,10 @@ describe('the requests', () => {
     assert.match(message?.htmlBody ?? '', /<b>tomas\.kral2@vednemesicnik\.test<\/b>/)
 
     let done = await (await browser.get(`/requests/${id}`)).text()
-    assert.match(done, /Žádost je označená jako založená a e-mail byl odeslán\./)
+    assert.match(done, /Žádost je označená jako založená a\u00a0e-mail byl odeslán\./)
     assert.match(done, /Adresa založeného účtu<\/dt><dd>/)
     assert.match(done, /tomas\.kral2@vednemesicnik\.test/)
-    assert.match(done, /E-mail o založení účtu odeslán/)
+    assert.match(done, /E-mail o\u00a0založení účtu odeslán/)
     assert.match(
       done,
       /Žádost označena jako založená<span class="vdm-history__who"> · Marie Horáková/,
@@ -595,11 +595,11 @@ describe('the requests', () => {
     assert.match(message?.htmlBody ?? '', /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\.<\/p>/)
 
     let page = await (await browser.get(`/requests/${id}`)).text()
-    assert.match(page, /Žádost je zamítnutá a e-mail byl odeslán\./)
+    assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
     assert.match(page, /Žádost zamítnuta<span class="vdm-history__who"> · Marie Horáková/)
-    assert.match(page, /E-mail o zamítnutí žádosti odeslán/)
+    assert.match(page, /E-mail o\u00a0zamítnutí žádosti odeslán/)
   })
 
   it('keeps the decision when its e-mail fails, and sends it again once', async () => {
@@ -633,15 +633,18 @@ describe('the requests', () => {
         /role="alert"[^>]*>.*Žádost je označená jako založená, ale e-mail se nepodařilo odeslat\./s,
       )
       assert.match(failed, /aria-label="Zavřít hlášku"/)
-      assert.match(failed, /E-mail o založení účtu se nepodařilo odeslat/)
+      assert.match(failed, /E-mail o\u00a0založení účtu se nepodařilo odeslat/)
       assert.match(failed, new RegExp(`action="/requests/${id}/resend"`))
-      assert.match(failed, /Nepodařilo se odeslat e-mail o založení účtu/)
+      assert.match(failed, /Nepodařilo se odeslat e-mail o\u00a0založení účtu/)
       assert.equal((await browser.get('/requests?state=done')).status, 200)
 
       await browser.post(`/requests/${id}/resend`, { _csrf: token })
       let again = await (await browser.get(`/requests/${id}`)).text()
       assert.match(again, /Zkuste e-mail poslat později\. Ani tentokrát se ho nepodařilo odeslat\./)
-      assert.equal([...again.matchAll(/Nepodařilo se odeslat e-mail o založení účtu/g)].length, 2)
+      assert.equal(
+        [...again.matchAll(/Nepodařilo se odeslat e-mail o\u00a0založení účtu/g)].length,
+        2,
+      )
     } finally {
       mailer.fail(false)
     }
@@ -650,8 +653,8 @@ describe('the requests', () => {
     assert.equal(mailer.sent.length, sentBefore + 1)
     assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^ucty-done:${id}:`))
     let sent = await (await browser.get(`/requests/${id}`)).text()
-    assert.match(sent, /E-mail o založení účtu byl odeslán\./)
-    assert.match(sent, /E-mail o založení účtu odeslán/)
+    assert.match(sent, /E-mail o\u00a0založení účtu byl odeslán\./)
+    assert.match(sent, /E-mail o\u00a0založení účtu odeslán/)
     assert.doesNotMatch(sent, /se nepodařilo odeslat<\/strong>|\/resend"/)
 
     await browser.post(`/requests/${id}/resend`, { _csrf: token })

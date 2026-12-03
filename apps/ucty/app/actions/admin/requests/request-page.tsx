@@ -141,21 +141,21 @@ function historyTime(instant: Temporal.Instant): string {
 
 /* The e-mail a `mail_failed` row names: the notice to the administrator, or one to the applicant. */
 const MAIL_FAILED: Record<FailedMail, string> = {
-  declined: 'Nepodařilo se odeslat e-mail o zamítnutí žádosti',
-  done: 'Nepodařilo se odeslat e-mail o založení účtu',
+  declined: tied`Nepodařilo se odeslat e-mail o zamítnutí žádosti`,
+  done: tied`Nepodařilo se odeslat e-mail o založení účtu`,
   notice: 'Nepodařilo se odeslat upozornění na žádost',
 }
 
 /* The history's row for the decision's e-mail once the mail service took it (`20n`, `20p`). */
 const DECISION_MAILED: Record<Decision['kind'], string> = {
-  declined: 'E-mail o zamítnutí žádosti odeslán',
-  done: 'E-mail o založení účtu odeslán',
+  declined: tied`E-mail o zamítnutí žádosti odeslán`,
+  done: tied`E-mail o založení účtu odeslán`,
 }
 
 /* The title of the callout while the decision's e-mail has not gone (`20p`). */
 const DECISION_UNSENT: Record<Decision['kind'], string> = {
-  declined: 'E-mail o zamítnutí žádosti se nepodařilo odeslat',
-  done: 'E-mail o založení účtu se nepodařilo odeslat',
+  declined: tied`E-mail o zamítnutí žádosti se nepodařilo odeslat`,
+  done: tied`E-mail o založení účtu se nepodařilo odeslat`,
 }
 
 function eventText(event: RequestEvent): string {
@@ -335,60 +335,39 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
   }
 }
 
-/**
- * The one field of `20d` and `20e`: label, error, then the hint, which says where the text goes
- * and stays under the error. Focus starts in it, as in every dialog with a field; no asterisk,
- * as a dialog with one field has none (`20d`).
- */
-function DecisionField(
-  handle: Handle<{
-    error?: string
-    hint: string
-    id: string
-    label: string
-    name: string
-    value: string
-    variant: 'address' | 'reason'
-  }>,
+/** What `20d` and `20e` give their one field: label, error, then the hint, which says where the text goes. */
+type DecisionFieldProps = {
+  error?: string
+  hint: string
+  label: string
+  name: string
+  value: string
+}
+
+/** The ids and the class the field, its error and its hint share; the id comes from the name. */
+function decisionFieldParts({ error, name }: Pick<DecisionFieldProps, 'error' | 'name'>) {
+  let id = `decision-${name}`
+  let errorId = `${id}-error`
+  let hintId = `${id}-hint`
+  return {
+    describedBy: error === undefined ? hintId : `${errorId} ${hintId}`,
+    errorId,
+    hintId,
+    id,
+    inputClass:
+      error === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error',
+  }
+}
+
+/** The error under the field, then the hint, which stays under it. */
+function DecisionFieldNotes(
+  handle: Handle<{ error?: string; errorId: string; hint: string; hintId: string }>,
 ) {
   return () => {
-    let { error, hint, id, label, name, value, variant } = handle.props
-    let errorId = `${id}-error`
-    let hintId = `${id}-hint`
-    let describedBy = error === undefined ? hintId : `${errorId} ${hintId}`
-    let inputClass =
-      error === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error'
+    let { error, errorId, hint, hintId } = handle.props
 
     return (
-      <div class="vdm-field">
-        <label class="vdm-field__label" for={id}>
-          {label}
-        </label>
-        {variant === 'address' ? (
-          <input
-            aria-describedby={describedBy}
-            aria-invalid={error === undefined ? undefined : 'true'}
-            autocomplete="off"
-            autofocus
-            class={inputClass}
-            id={id}
-            name={name}
-            spellcheck="false"
-            type="email"
-            value={value}
-          />
-        ) : (
-          <textarea
-            aria-describedby={describedBy}
-            aria-invalid={error === undefined ? undefined : 'true'}
-            autofocus
-            class={`${inputClass} vdm-field__textarea`}
-            defaultValue={value}
-            id={id}
-            name={name}
-            rows={5}
-          />
-        )}
+      <>
         {error === undefined ? null : (
           <span class="vdm-field__error" id={errorId}>
             {error}
@@ -397,6 +376,65 @@ function DecisionField(
         <span class="vdm-field__hint" id={hintId}>
           {hint}
         </span>
+      </>
+    )
+  }
+}
+
+/**
+ * `20d`'s one field, the created address. Focus starts in it, as in every dialog with a field; no
+ * asterisk, as a dialog with one field has none.
+ */
+function AddressField(handle: Handle<DecisionFieldProps>) {
+  return () => {
+    let { error, hint, label, name, value } = handle.props
+    let { describedBy, errorId, hintId, id, inputClass } = decisionFieldParts({ error, name })
+
+    return (
+      <div class="vdm-field">
+        <label class="vdm-field__label" for={id}>
+          {label}
+        </label>
+        <input
+          aria-describedby={describedBy}
+          aria-invalid={error === undefined ? undefined : 'true'}
+          autocomplete="off"
+          autofocus
+          class={inputClass}
+          id={id}
+          name={name}
+          spellcheck="false"
+          type="email"
+          value={value}
+        />
+        <DecisionFieldNotes error={error} errorId={errorId} hint={hint} hintId={hintId} />
+      </div>
+    )
+  }
+}
+
+/** `20e`'s one field, the reason, with the same focus and no asterisk. */
+function ReasonField(handle: Handle<DecisionFieldProps>) {
+  return () => {
+    let { error, hint, label, name, value } = handle.props
+    let { describedBy, errorId, hintId, id, inputClass } = decisionFieldParts({ error, name })
+
+    return (
+      <div class="vdm-field">
+        <label class="vdm-field__label" for={id}>
+          {label}
+        </label>
+        <textarea
+          aria-describedby={describedBy}
+          aria-invalid={error === undefined ? undefined : 'true'}
+          autofocus
+          class={`${inputClass} vdm-field__textarea`}
+          defaultValue={value}
+          id={id}
+          name={name}
+          rows={5}
+        />
+        <DecisionFieldNotes error={error} errorId={errorId} hint={hint} hintId={hintId} />
       </div>
     )
   }
@@ -417,14 +455,12 @@ function DoneDialog(
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí ani adresu nejde později změnit.`}</p>
-            <DecisionField
+            <AddressField
               error={problem === undefined ? undefined : addressProblemText(problem, domain)}
               hint={tied`Aplikace ji odešle žadateli na ${contactEmail}.`}
-              id="done-address"
               label={tied`Adresa založeného účtu`}
               name="createdAddress"
               value={form.values.createdAddress}
-              variant="address"
             />
           </div>
           <div class="vdm-dialog__actions">
@@ -459,14 +495,12 @@ function DeclineDialog(
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí ani důvod nejde později změnit.`}</p>
-            <DecisionField
+            <ReasonField
               error={problem === undefined ? undefined : reasonProblemText(problem)}
               hint={tied`Aplikace odešle důvod beze změn na ${contactEmail}.`}
-              id="decline-reason"
               label={tied`Důvod pro žadatele`}
               name="reason"
               value={form.values.reason}
-              variant="reason"
             />
           </div>
           <div class="vdm-dialog__actions">
@@ -521,7 +555,7 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
     let { kind, requestId } = handle.props
     return (
       <Callout tone="error">
-        <strong class="vdm-callout__title">{tied`${DECISION_UNSENT[kind]}`}</strong>
+        <strong class="vdm-callout__title">{DECISION_UNSENT[kind]}</strong>
         <span>{tied`Rozhodnutí platí.`}</span>
         <form
           action={routes.admin.resendMail.href({ id: requestId })}

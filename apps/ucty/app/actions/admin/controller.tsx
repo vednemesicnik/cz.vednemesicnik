@@ -3,6 +3,7 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { ADMINISTRATOR_SESSION_KEY, REFUSED_EMAIL_SESSION_KEY } from '../../auth/session.server.ts'
 import { SIGN_IN_REFUSALS } from '../../auth/sign-in.ts'
@@ -43,24 +44,24 @@ const TOAST_SESSION_KEY = 'toast'
 /* What a decision or _Poslat znovu_ reports, by the e-mail it is about (`20n`, `20o`, `20p`). */
 const DECIDED_TOASTS: Record<Decision['kind'], { failed: string; sent: string }> = {
   declined: {
-    failed: 'Žádost je zamítnutá, ale e-mail se nepodařilo odeslat.',
-    sent: 'Žádost je zamítnutá a e-mail byl odeslán.',
+    failed: tied`Žádost je zamítnutá, ale e-mail se nepodařilo odeslat.`,
+    sent: tied`Žádost je zamítnutá a e-mail byl odeslán.`,
   },
   done: {
-    failed: 'Žádost je označená jako založená, ale e-mail se nepodařilo odeslat.',
-    sent: 'Žádost je označená jako založená a e-mail byl odeslán.',
+    failed: tied`Žádost je označená jako založená, ale e-mail se nepodařilo odeslat.`,
+    sent: tied`Žádost je označená jako založená a e-mail byl odeslán.`,
   },
 }
 
 const RESENT_TOASTS: Record<Decision['kind'], string> = {
-  declined: 'E-mail o zamítnutí žádosti byl odeslán.',
-  done: 'E-mail o založení účtu byl odeslán.',
+  declined: tied`E-mail o zamítnutí žádosti byl odeslán.`,
+  done: tied`E-mail o založení účtu byl odeslán.`,
 }
 
-const RESEND_FAILED_TOAST = 'Zkuste e-mail poslat později. Ani tentokrát se ho nepodařilo odeslat.'
+const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát se ho nepodařilo odeslat.`
 
 /* Another window decided the request first: nothing was written (`20d`, `20e`, `20k`). */
-const ALREADY_DECIDED_TOAST = 'Žádost už je vyřízená.'
+const ALREADY_DECIDED_TOAST = tied`Žádost už je vyřízená.`
 
 const NOT_FOUND = () => new Response('Not Found', { status: 404 })
 
