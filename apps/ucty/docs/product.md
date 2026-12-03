@@ -66,7 +66,7 @@ flowchart TB
     L["List of requests"]
     D["The request: who, proposed address"]
     G["Create the user<br/>in Google's Admin console"]
-    OK["Mark done with the address"]
+    OK["Mark done"]
     NO["Decline with a reason"]
   end
   subgraph Mail["E-mails to the applicant"]
@@ -99,7 +99,7 @@ stateDiagram-v2
   [*] --> unverified: form sent, code mailed
   unverified --> waiting: the right code within 15 minutes
   unverified --> [*]: no code within 24 hours, deleted
-  waiting --> done: Označit jako založené, with the address
+  waiting --> done: Označit jako založené
   waiting --> declined: Zamítnout, with a reason
   done --> [*]: deleted after the retention period
   declined --> [*]: deleted after the retention period
@@ -108,8 +108,8 @@ stateDiagram-v2
 - **Neověřená** is not a request yet. The administrator never sees it and no other app hears of
   it. It exists only so that the code has something to confirm.
 - **Čeká** is what the list shows and what the status API answers _yes_ to.
-- **Založeno** keeps the address the administrator created, which may differ from the proposed
-  one.
+- **Založeno** keeps who marked it done and when. The address the administrator created lives in
+  the Admin console, not in the app (decision 3).
 - **Zamítnuto** keeps the reason, which goes to the applicant word for word.
 
 A request that is _Čeká_ can be corrected by an administrator (a typo in the name), never by the
@@ -119,20 +119,21 @@ instead.
 ## The address
 
 The applicant does not choose the address (decided 23 Nov 2026). The app **proposes** one from
-the name and the administrator confirms or changes it when marking the request done:
+the name, and the administrator creates it, or another, in the Admin console:
 
 1. first name and last name, lower case, without diacritics: `Petr Malý` → `petr.maly`;
 2. two surnames joined by a hyphen: `jana.novakova-dvorakova`;
 3. a number only when that address is taken, with no separator: `petr.maly2` (decision 5). The
    app proposes the base form, since it cannot see which addresses are taken; the number is the
    administrator's, in the Admin console;
-4. the proposal is a hint, not a promise: the screen and the e-mails say the address only once it
-   exists.
+4. the proposal is a hint, not a promise, and only the administrator's screens and the notice
+   e-mail show it. The app never learns which address was created, so no screen and no e-mail to
+   the applicant says it.
 
 The form shows no address, not even as an example: it only asks for the name as the applicant
-wants it in the address, and the applicant learns the address from the _Účet je založený_ e-mail. The app does not check that an address is free (decision 4): the Admin console
-refuses a taken one. What the administrator marks as created must have a part before one `@`, no
-space, and the association's domain; the app stores it trimmed and in lower case.
+wants it in the address. The sign-in details come in Google's own e-mail, and an applicant who
+does not find the address there answers _Účet je založený_, which goes to the administrator. The
+app does not check that an address is free (decision 4): the Admin console refuses a taken one.
 
 ## Rules every screen follows
 
@@ -154,12 +155,12 @@ space, and the association's domain; the app stores it trimmed and in lower case
 
 ## E-mails
 
-| E-mail        | To                                          | When                    | Carries                                                                                                                 |
-| ------------- | ------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                           |
-| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved |
-| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address                            |
-| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                   |
+| E-mail        | To                                          | When                    | Carries                                                                                                                                             |
+| ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                                                       |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
+| Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
 
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
@@ -176,7 +177,6 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Message for the administrator        | plain text, up to 1 000 characters                                                                                                                 |
 | Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
 | Contact address                      | never on the association's domain                                                                                                                  |
-| Address of the created account       | a part before one `@`, no space, on the association's domain, up to 254 characters; stored trimmed and lower-cased                                 |
 | Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
 | Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
 | E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
@@ -202,8 +202,10 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 3. **Google delivers the first password.** The administrator creates the user in the Admin
    console and has Google send the sign-in details to the contact address, which works for an
    address outside the domain; Google asks for a new
-   password at the first sign-in. The app's _Účet je založený_ e-mail says the new address and
-   that the password comes from Google separately. No password passes through the app.
+   password at the first sign-in. The app's _Účet je založený_ e-mail says that the account is
+   created, that the sign-in details come in a separate e-mail from Google, and to answer it if the
+   address is missing. The app neither asks for nor keeps the created address, which it could not
+   check (#1222, log 0108). No password passes through the app.
 4. **The app does not check that an address is free.** That needs the Admin SDK, an
    administrator's right the estate keeps in scripts under `admin@`. The Admin console refuses a
    taken address, and the administrator picks another there.

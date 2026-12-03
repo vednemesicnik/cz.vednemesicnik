@@ -10,7 +10,6 @@ const DONE: DecidedRequest = {
   decision: {
     at: AT,
     by: 'Marie Horáková',
-    createdAddress: 'petr.maly2@vednemesicnik.test',
     kind: 'done',
     mailedAt: null,
   },
@@ -30,15 +29,20 @@ const DECLINED: DecidedRequest = {
 }
 
 describe('the e-mails about a decision', () => {
-  it('tells the applicant the created address, with answers going to the administrator', () => {
+  it('tells the applicant the account is created, without an address, with answers going to the administrator', () => {
     let message = decisionEmail({ replyTo: 'admin@vednemesicnik.test', request: DONE })
 
     assert.equal(message.to, 'petr.maly@external.test')
     assert.equal(message.replyTo, 'admin@vednemesicnik.test')
     assert.equal(message.subject, 'Váš účet na doméně spolku je založený')
     assert.equal(message.idempotencyKey, 'ucty-done:12:2026-12-03T09:12:00.000Z')
-    assert.match(message.htmlBody, /<b>petr\.maly2@vednemesicnik\.test<\/b>\./)
-    assert.match(message.htmlBody, /samostatném e-mailu od Googlu/)
+    assert.match(message.htmlBody, /založili jsme vám účet\./)
+    assert.match(
+      message.htmlBody,
+      /Přihlašovací údaje hledejte v\u00a0samostatném e-mailu od Googlu\./,
+    )
+    assert.match(message.htmlBody, /Pokud vám adresa účtu chybí, odpovězte nám na tento e-mail\./)
+    assert.doesNotMatch(message.htmlBody, /@vednemesicnik/)
     assert.match(message.htmlBody, /Pokud nám chcete napsat, odpovězte na tento e-mail\./)
   })
 

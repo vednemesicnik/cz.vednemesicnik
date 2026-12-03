@@ -16,15 +16,9 @@ import type {
   VerifiedRequest,
 } from '../../../data/requests.server.ts'
 import { NO_PROPOSED_ADDRESS } from '../../../domain/address.ts'
-import {
-  type AddressProblem,
-  type DeclineForm,
-  type DoneForm,
-  type ReasonProblem,
-} from '../../../domain/decision-form.ts'
+import { type DeclineForm, type ReasonProblem } from '../../../domain/decision-form.ts'
 import { entrySourceOrigin } from '../../../domain/entry-sources.ts'
 import {
-  EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
   type NameForm,
   type NameProblem,
@@ -42,8 +36,8 @@ import { RequestStatus } from './request-status.tsx'
 export type RequestDialog =
   /** _Opravit jméno_ (`20k`). */
   | { form: NameForm; kind: 'name' }
-  /** _Označit jako založené_ (`20d`); `domain` is the association's, without the `@`. */
-  | { domain: string; form: DoneForm; kind: 'done' }
+  /** _Označit jako založené_ (`20d`), a confirmation with no field. */
+  | { kind: 'done' }
   /** _Zamítnout žádost_ (`20e`). */
   | { form: DeclineForm; kind: 'decline' }
 
@@ -168,19 +162,6 @@ function decidedText(decision: Decision): string {
     : tied`${calendarDate(at)} v ${clockTime(at)} · ${by}`
 }
 
-function addressProblemText(problem: AddressProblem, domain: string): string {
-  switch (problem) {
-    case 'missing':
-      return tied`Napište adresu založeného účtu.`
-    case 'long':
-      return tied`Zkontrolujte adresu účtu. Může mít nejvýš ${String(EMAIL_MAX_LENGTH)} znaků.`
-    case 'format':
-      return tied`Napište platnou adresu, například jmeno.prijmeni@${domain}.`
-    case 'domain':
-      return tied`Napište adresu na doméně @${domain}.`
-  }
-}
-
 function reasonProblemText(problem: ReasonProblem): string {
   return problem === 'missing'
     ? tied`Napište důvod pro žadatele.`
@@ -223,7 +204,7 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
           <li>
             <b>{tied`Označte žádost jako založenou.`}</b>{' '}
-            {tied`Aplikace odešle žadateli adresu účtu.`}
+            {tied`Aplikace odešle žadateli e-mail o založení účtu.`}
           </li>
         </ol>
         <div mix={actionsStyle}>
@@ -371,38 +352,9 @@ function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'h
 }
 
 /**
- * `20d`'s one field, the created address. Focus starts in it, as in every dialog with a field; no
- * asterisk, as a dialog with one field has none.
+ * `20e`'s one field, the reason. Focus starts in it, as in every dialog with a field; no asterisk,
+ * as a dialog with one field has none.
  */
-function AddressField(handle: Handle<DecisionFieldProps>) {
-  return () => {
-    let { error, hint, label, name, value } = handle.props
-    let { describedBy, id, inputClass } = decisionFieldParts({ error, name })
-
-    return (
-      <div class="vdm-field">
-        <label class="vdm-field__label" for={id}>
-          {label}
-        </label>
-        <input
-          aria-describedby={describedBy}
-          aria-invalid={error === undefined ? undefined : 'true'}
-          autocomplete="off"
-          autofocus
-          class={inputClass}
-          id={id}
-          name={name}
-          spellcheck="false"
-          type="email"
-          value={value}
-        />
-        <DecisionFieldNotes error={error} hint={hint} name={name} />
-      </div>
-    )
-  }
-}
-
-/** `20e`'s one field, the reason, with the same focus and no asterisk. */
 function ReasonField(handle: Handle<DecisionFieldProps>) {
   return () => {
     let { error, hint, label, name, value } = handle.props
@@ -429,31 +381,28 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
   }
 }
 
-/** `20d`: the address created in the Admin console, sent to the applicant once it is stored. */
-function DoneDialog(
-  handle: Handle<{ contactEmail: string; domain: string; form: DoneForm; requestId: string }>,
-) {
+/**
+ * `20d`: a confirmation with no field, since the app does not know the address created in the
+ * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing.
+ */
+function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>) {
   return () => {
-    let { contactEmail, domain, form, requestId } = handle.props
-    let problem = form.errors.createdAddress
+    let { contactEmail, requestId } = handle.props
 
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
-        <form action={routes.admin.markDone.href({ id: requestId })} method="post" noValidate>
+        <form action={routes.admin.markDone.href({ id: requestId })} method="post">
           <CsrfField />
           <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Rozhodnutí ani adresu nejde později změnit.`}</p>
-            <AddressField
-              error={problem === undefined ? undefined : addressProblemText(problem, domain)}
-              hint={tied`Aplikace ji odešle žadateli na ${contactEmail}.`}
-              label={tied`Adresa založeného účtu`}
-              name="createdAddress"
-              value={form.values.createdAddress}
-            />
+            <p class="vdm-dialog__text">{tied`Rozhodnutí nejde později změnit.`}</p>
+            <p class="vdm-dialog__text">
+              {tied`Aplikace odešle e-mail o založení účtu na ${contactEmail}. Zkontrolujte, že jste v Admin konzoli zvolili odeslání přihlašovacích údajů na tuto adresu.`}
+            </p>
           </div>
           <div class="vdm-dialog__actions">
             <a
+              autofocus
               class="vdm-btn vdm-btn--ghost vdm-btn--sm"
               href={routes.admin.request.href({ id: requestId })}
             >
@@ -510,8 +459,9 @@ function DeclineDialog(
 }
 
 /**
- * `20n`, `20o`: how the request ended, in place of the steps. The address the applicant got with
- * _Kopírovat_, or the reason in full, and who decided when.
+ * `20n`, `20o`: how the request ended, in place of the steps: who decided when, and for a decline
+ * the reason in full. A done request shows no address, even when its row holds one in
+ * `created_address`.
  */
 function DecisionFacts(handle: Handle<{ decision: Decision }>) {
   return () => {
@@ -519,15 +469,11 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
     return (
       <div mix={boxStyle}>
         <dl mix={factsStyle}>
-          {decision.kind === 'done' ? (
-            <Fact label={tied`Adresa založeného účtu`}>
-              <CopyButton shown={decision.createdAddress} value={decision.createdAddress} />
-            </Fact>
-          ) : (
+          {decision.kind === 'declined' ? (
             <Fact label={tied`Důvod zamítnutí`}>
               <span mix={reasonStyle}>{decision.reason}</span>
             </Fact>
-          )}
+          ) : null}
           <Fact label="Vyřízeno">{decidedText(decision)}</Fact>
         </dl>
       </div>
@@ -669,12 +615,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
         </Layout>
         {dialog?.kind === 'name' ? <NameDialog form={dialog.form} requestId={id} /> : null}
         {dialog?.kind === 'done' ? (
-          <DoneDialog
-            contactEmail={request.contactEmail}
-            domain={dialog.domain}
-            form={dialog.form}
-            requestId={id}
-          />
+          <DoneDialog contactEmail={request.contactEmail} requestId={id} />
         ) : null}
         {dialog?.kind === 'decline' ? (
           <DeclineDialog contactEmail={request.contactEmail} form={dialog.form} requestId={id} />

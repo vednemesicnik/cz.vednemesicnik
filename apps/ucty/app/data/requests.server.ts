@@ -61,10 +61,11 @@ export type Verification =
   /** A newer code was asked for while this one was entered: only the newest counts. */
   | { outcome: 'stale' }
 
-/** What an administrator decides about a waiting request (`20d`, `20e`). */
-export type DecisionInput =
-  | { createdAddress: string; kind: 'done' }
-  | { kind: 'declined'; reason: string }
+/**
+ * What an administrator decides about a waiting request (`20d`, `20e`). Marking done carries no
+ * address: the app does not know the one created in the Admin console (#1222).
+ */
+export type DecisionInput = { kind: 'done' } | { kind: 'declined'; reason: string }
 
 /**
  * How a request ended (`20n`, `20o`): what the applicant was told, by whom and when, and when
@@ -155,8 +156,8 @@ export type RequestStore = {
   countByState(): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
   currentCode(requestId: number): Promise<CurrentCode | null>
   /**
-   * Marks a waiting request done with the address created, or declined with the reason, and
-   * writes who did it into the history, in one transaction. A decision is never changed.
+   * Marks a waiting request done, or declined with the reason, and writes who did it into the
+   * history, in one transaction. A decision is never changed.
    */
   decide(
     id: number,
@@ -372,7 +373,7 @@ export function createRequestStore(database: Database): RequestStore {
     async findVerified(id) {
       let result = await database.exec(
         sql`SELECT requests.id, first_name, last_name, contact_email, kind, message, source,
-              proposed_address, verified_at, done_at, created_address, declined_at,
+              proposed_address, verified_at, done_at, declined_at,
               decline_reason, decision_mailed_at,
               coalesce(administrators.display_name, administrators.email) AS decided_by
             FROM requests LEFT JOIN administrators ON administrators.id = requests.decided_by
@@ -390,12 +391,7 @@ export function createRequestStore(database: Database): RequestStore {
       }
       let decision: Decision | null =
         doneAt !== null
-          ? {
-              ...decided,
-              at: doneAt,
-              createdAddress: textOrNull(row['created_address']) ?? '',
-              kind: 'done',
-            }
+          ? { ...decided, at: doneAt, kind: 'done' }
           : declinedAt !== null
             ? {
                 ...decided,
@@ -425,8 +421,7 @@ export function createRequestStore(database: Database): RequestStore {
           let result = await transaction.exec(
             decision.kind === 'done'
               ? sql`UPDATE requests
-                  SET done_at = ${stamp(at)}, created_address = ${decision.createdAddress},
-                      decided_by = ${administratorId}
+                  SET done_at = ${stamp(at)}, decided_by = ${administratorId}
                   WHERE id = ${id} AND verified_at IS NOT NULL
                     AND done_at IS NULL AND declined_at IS NULL`
               : sql`UPDATE requests

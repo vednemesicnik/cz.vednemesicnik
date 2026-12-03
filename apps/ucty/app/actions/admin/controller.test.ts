@@ -446,6 +446,7 @@ describe('the requests', () => {
   })
 
   it('corrects no name once the request was decided, and says who decided', async () => {
+    /* A row whose `created_address` is set; the page shows none. */
     let id = waiting({
       email: 'karel.novy@external.test',
       firstName: 'Karel',
@@ -483,9 +484,10 @@ describe('the requests', () => {
     assert.match(body, /Karel Nový/)
     assert.match(body, /Vyřízeno<\/dt><dd>3\. 12\. 2026 v\u00a09:12 · Marie Horáková/)
     assert.doesNotMatch(body, /Opravit jméno|Admin konzoli|Navržená adresa/)
+    assert.doesNotMatch(body, /karel\.novy@vednemesicnik\.test|Adresa založeného účtu/)
   })
 
-  it('marks a request done with the address created and tells the applicant once', async () => {
+  it('marks a request done without asking for an address and tells the applicant once', async () => {
     let id = waiting({
       email: 'tomas.kral@external.test',
       firstName: 'Tomáš',
@@ -503,34 +505,17 @@ describe('the requests', () => {
 
     let dialog = await (await browser.get(`/requests/${id}/done`)).text()
     assert.match(dialog, /role="dialog"/)
-    assert.match(dialog, /value="tomas\.kral@vednemesicnik\.test"/)
-    assert.match(dialog, /Aplikace ji odešle žadateli na tomas\.kral@external\.test\./)
-    assert.doesNotMatch(dialog, /maxlength/i)
+    assert.match(dialog, /Rozhodnutí nejde později změnit\./)
+    assert.match(
+      dialog,
+      /Aplikace odešle e-mail o\u00a0založení účtu na tomas\.kral@external\.test\./,
+    )
+    assert.doesNotMatch(dialog, /<input(?![^>]*name="_csrf")|<textarea/)
+    assert.match(dialog, new RegExp(`<a autofocus[^>]*href="/requests/${id}"[^>]*>Zrušit</a>`))
+    assert.match(dialog, /Označit a\u00a0poslat e-mail/)
 
     let token = await browser.csrfToken(`/requests/${id}/done`)
-    let empty = await browser.post(`/requests/${id}/done`, { _csrf: token, createdAddress: ' ' })
-    assert.equal(empty.status, 422)
-    assert.match(await empty.text(), /Napište adresu založeného účtu\./)
-    let shapeless = await browser.post(`/requests/${id}/done`, {
-      _csrf: token,
-      createdAddress: 'tomas kral',
-    })
-    assert.match(
-      await shapeless.text(),
-      /Napište platnou adresu, například jmeno\.prijmeni@vednemesicnik\.test\./,
-    )
-    let foreign = await browser.post(`/requests/${id}/done`, {
-      _csrf: token,
-      createdAddress: 'tomas.kral@external.test',
-    })
-    assert.equal(foreign.status, 422)
-    assert.match(await foreign.text(), /Napište adresu na doméně @vednemesicnik\.test\./)
-    assert.equal(mailer.sent.length, sentBefore)
-
-    let marked = await browser.post(`/requests/${id}/done`, {
-      _csrf: token,
-      createdAddress: ' Tomas.Kral2@Vednemesicnik.test ',
-    })
+    let marked = await browser.post(`/requests/${id}/done`, { _csrf: token })
     assert.equal(marked.status, 303)
     assert.equal(marked.headers.get('Location'), `/requests/${id}`)
     assert.equal(mailer.sent.length, sentBefore + 1)
@@ -538,12 +523,12 @@ describe('the requests', () => {
     assert.equal(message?.to, 'tomas.kral@external.test')
     assert.equal(message?.replyTo, MARIE.email)
     assert.equal(message?.subject, 'Váš účet na doméně spolku je založený')
-    assert.match(message?.htmlBody ?? '', /<b>tomas\.kral2@vednemesicnik\.test<\/b>/)
+    assert.doesNotMatch(message?.htmlBody ?? '', /@vednemesicnik/)
 
     let done = await (await browser.get(`/requests/${id}`)).text()
     assert.match(done, /Žádost je označená jako založená a\u00a0e-mail byl odeslán\./)
-    assert.match(done, /Adresa založeného účtu<\/dt><dd>/)
-    assert.match(done, /tomas\.kral2@vednemesicnik\.test/)
+    assert.match(done, /Vyřízeno<\/dt><dd>/)
+    assert.doesNotMatch(done, /Adresa založeného účtu/)
     assert.match(done, /E-mail o\u00a0založení účtu odeslán/)
     assert.match(
       done,
@@ -623,10 +608,7 @@ describe('the requests', () => {
 
     mailer.fail(true)
     try {
-      await browser.post(`/requests/${id}/done`, {
-        _csrf: token,
-        createdAddress: 'jiri.modry@vednemesicnik.test',
-      })
+      await browser.post(`/requests/${id}/done`, { _csrf: token })
       let failed = await (await browser.get(`/requests/${id}`)).text()
       assert.match(
         failed,
