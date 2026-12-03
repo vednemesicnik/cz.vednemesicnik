@@ -30,6 +30,10 @@ export type LayoutProps = {
 const TOAST_OFFSET = 18
 const PHONE_TOAST_INSET = 16
 
+/* Room for the tallest toast Publikace draws (`11f`): Účty's are one line, and the room may be
+   more than the toast, never less. */
+const TALLEST_TOAST = 83
+
 const mainStyle = css(PAGE_COLUMN)
 
 /* The page keeps room for the toast until the next load, even once it left (8oz79qvl): the toast
@@ -39,7 +43,7 @@ const mainWithToastStyle = css({
   [PHONE]: { paddingBottom: `${TOAST_OFFSET}px` },
 })
 
-const toastSlotStyle = css({
+const TOAST_SLOT = {
   alignSelf: 'start',
   bottom: `${TOAST_OFFSET}px`,
   marginBlockStart: 'auto',
@@ -52,7 +56,21 @@ const toastSlotStyle = css({
     marginInline: `${PHONE_TOAST_INSET - PHONE_PAGE.inline}px`,
     paddingBlockStart: `${PHONE_PAGE.bottom - PHONE_PAGE.gap}px`,
   },
+}
+
+const toastSlotStyle = css(TOAST_SLOT)
+
+/* With no toast the slot holds only the empty live region, which must be in the page before a
+   message is put into it, or a screen reader skips it; the margin takes back the gap it adds. */
+const emptyToastSlotStyle = css({
+  marginBlockStart: `-${PAGE.gap}px`,
+  [PHONE]: { marginBlockStart: `-${PHONE_PAGE.gap}px` },
 })
+
+/* Focus scrolls clear of the toast (WCAG 2.2, 2.4.11), as in Publikace. */
+const TOAST_SCROLL_PADDING =
+  `html { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PAGE.bottom}px }` +
+  ` ${PHONE} { html { scroll-padding-bottom: ${TALLEST_TOAST + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
 
 /** A screen of the administrators: Účty's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
@@ -69,13 +87,16 @@ export function Layout(handle: Handle<LayoutProps>) {
       >
         <main mix={toast === undefined ? mainStyle : [mainStyle, mainWithToastStyle]}>
           {children}
-          {toast === undefined ? null : (
-            <div class="vdm-toast-stack" mix={toastSlotStyle} role="status">
-              <Toast isLeaving tone="neutral">
-                <ToastText>{toast}</ToastText>
-              </Toast>
+          <div mix={toast === undefined ? emptyToastSlotStyle : toastSlotStyle}>
+            {toast === undefined ? null : <style>{TOAST_SCROLL_PADDING}</style>}
+            <div class="vdm-toast-stack" role="status">
+              {toast === undefined ? null : (
+                <Toast isLeaving tone="neutral">
+                  <ToastText>{toast}</ToastText>
+                </Toast>
+              )}
             </div>
-          )}
+          </div>
         </main>
       </AppShell>
     )

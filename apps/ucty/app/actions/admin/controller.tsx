@@ -133,7 +133,15 @@ export default function createAdminController({
           let id = requestIdOf(context.params.id)
           if (id === null) return NOT_FOUND()
           let form = parseNameForm(context.get(FormData) as FormData)
-          if (hasErrors(form.errors)) return requestPage(context, id, form)
+          if (hasErrors(form.errors)) {
+            /* A request that stopped waiting meanwhile gets no dialog back, as on `GET` (`20k`). */
+            let request = await requests.findVerified(id)
+            if (request === null) return NOT_FOUND()
+            if (request.state !== 'waiting') {
+              return redirect(routes.admin.request.href({ id: String(id) }), 303)
+            }
+            return requestPage(context, id, form)
+          }
 
           let { firstName, lastName } = form.values
           let correction = await requests.correctName(

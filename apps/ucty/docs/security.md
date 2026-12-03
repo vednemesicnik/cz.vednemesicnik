@@ -86,7 +86,9 @@ The dotted line is the one step the app leaves to a person: creating the account
 ### Abuse of the public page
 
 - Limits per IP, per address and a daily cap on all e-mails started from the public page
-  ([product.md](product.md#limits)).
+  ([product.md](product.md#limits)). The notice to the administrator takes no place under the
+  cap: each one follows a code e-mail the cap counted, at most one per request, and a full cap
+  would otherwise drop the notice of a request already stored.
 - A form or a code with a field over its limit is refused before anything is stored.
 - A contact address on `AUTHORIZED_DOMAIN` is refused: whoever has one already has an account,
   and a code is never sent into the association's own mailboxes.

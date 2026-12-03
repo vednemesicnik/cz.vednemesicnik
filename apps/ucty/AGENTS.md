@@ -198,8 +198,9 @@ carries the code alone: no name, no link, no Reply-To, so that a forged form put
 forger's into a stranger's inbox.
 
 **An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
-decision, writes `mail_failed` into the history and offers _Poslat znovu_; it never rolls the
-decision back.
+request or the decision, writes `mail_failed` into the history and never rolls anything back.
+Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
+administrator goes once and is never repeated.
 
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per

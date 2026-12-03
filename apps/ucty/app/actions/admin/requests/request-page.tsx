@@ -7,18 +7,19 @@ import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { FailedMail, RequestEvent, VerifiedRequest } from '../../../data/requests.server.ts'
+import { NO_PROPOSED_ADDRESS } from '../../../domain/address.ts'
 import { entrySourceOrigin } from '../../../domain/entry-sources.ts'
 import {
+  NAME_MAX_LENGTH,
   type NameForm,
   type NameProblem,
   REQUEST_KIND_LABELS,
 } from '../../../domain/request-form.ts'
 import { calendarDate, clockTime } from '../../../domain/time.ts'
 import type { SignedInAdministrator } from '../../../middleware/auth.server.ts'
-import { NO_PROPOSED_ADDRESS } from '../../../mail/notice-email.server.ts'
 import { routes } from '../../../routes.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -134,15 +135,17 @@ function eventText(event: RequestEvent): string {
 
 /** Who decided and when, in place of the steps once the request no longer waits (`20c`). */
 function decidedText(decision: NonNullable<VerifiedRequest['decision']>): string {
-  let when = `${calendarDate(decision.at)} v ${clockTime(decision.at)}`
-  return decision.by === null ? tied`Vyřízeno ${when}` : tied`Vyřízeno ${when} · ${decision.by}`
+  let { at, by } = decision
+  return by === null
+    ? tied`Vyřízeno ${calendarDate(at)} v ${clockTime(at)}`
+    : tied`Vyřízeno ${calendarDate(at)} v ${clockTime(at)} · ${by}`
 }
 
 function nameProblemText(field: 'firstName' | 'lastName', problem: NameProblem): string {
   if (problem === 'missing') return field === 'firstName' ? 'Napište jméno.' : 'Napište příjmení.'
   return field === 'firstName'
-    ? 'Zkraťte jméno na nejvýš 60 znaků.'
-    : 'Zkraťte příjmení na nejvýš 60 znaků.'
+    ? `Zkraťte jméno na nejvýš ${NAME_MAX_LENGTH} znaků.`
+    : `Zkraťte příjmení na nejvýš ${NAME_MAX_LENGTH} znaků.`
 }
 
 /** One fact of the request: a `<dt>` and its `<dd>`. */
@@ -279,6 +282,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     let name = `${request.firstName} ${request.lastName}`
     let isWaiting = request.state === 'waiting'
     let since = request.decision?.at ?? request.verifiedAt
+    let origin = entrySourceOrigin(request.source)
 
     return (
       <Document title={name}>
@@ -307,9 +311,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                   {request.contactEmail} <span mix={metaStyle}>· ověřený kódem</span>
                 </Fact>
                 <Fact label="Účet chce jako">{REQUEST_KIND_LABELS[request.kind]}</Fact>
-                {request.source === null ? null : (
-                  <Fact label="Odkud žádost přišla">{entrySourceOrigin(request.source)}</Fact>
-                )}
+                {origin === null ? null : <Fact label="Odkud žádost přišla">{origin}</Fact>}
                 {request.message === '' ? null : (
                   <Fact label="Zpráva">
                     <span mix={messageStyle}>{request.message}</span>
@@ -317,7 +319,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 )}
                 <Fact label="Navržená adresa">
                   {request.proposedAddress === null ? (
-                    <span mix={metaStyle}>{tied`${NO_PROPOSED_ADDRESS}`}</span>
+                    <span mix={metaStyle}>{keepOneLetterWords(NO_PROPOSED_ADDRESS)}</span>
                   ) : (
                     <CopyButton shown={request.proposedAddress} value={request.proposedAddress} />
                   )}

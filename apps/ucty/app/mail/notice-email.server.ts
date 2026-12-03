@@ -1,6 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
+import { NO_PROPOSED_ADDRESS } from '../domain/address.ts'
 import { entrySourceOrigin } from '../domain/entry-sources.ts'
 import { REQUEST_KIND_LABELS, type RequestKind } from '../domain/request-form.ts'
 import { stamp } from '../domain/time.ts'
@@ -26,9 +27,6 @@ export type NoticeRequest = {
   source: string | null
   verifiedAt: Temporal.Instant
 }
-
-/** The row of the proposed address when the name gives none, word for word as on `20m`. */
-export const NO_PROPOSED_ADDRESS = 'Z tohoto jména ji navrhnout nelze.'
 
 const TABLE_STYLE = 'margin:0 0 24px;border-collapse:collapse;font-size:15px;line-height:1.5'
 
@@ -73,11 +71,14 @@ export function noticeEmail(details: {
       VALUE_STYLE,
     ],
     ['Účet chce jako', escapeHtml(REQUEST_KIND_LABELS[request.kind]), VALUE_STYLE],
-    ['Navržená adresa', escapeHtml(request.proposedAddress ?? NO_PROPOSED_ADDRESS), VALUE_STYLE],
+    [
+      'Navržená adresa',
+      escapeHtml(request.proposedAddress ?? keepOneLetterWords(NO_PROPOSED_ADDRESS)),
+      VALUE_STYLE,
+    ],
   ]
-  if (request.source !== null) {
-    rows.push(['Odkud žádost přišla', escapeHtml(entrySourceOrigin(request.source)), VALUE_STYLE])
-  }
+  let origin = entrySourceOrigin(request.source)
+  if (origin !== null) rows.push(['Odkud žádost přišla', escapeHtml(origin), VALUE_STYLE])
   if (request.message !== '') rows.push(['Zpráva', escapeHtml(request.message), MESSAGE_STYLE])
 
   let body = [

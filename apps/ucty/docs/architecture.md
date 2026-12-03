@@ -236,7 +236,8 @@ sequenceDiagram
 
 The e-mail goes after the commit. A mail failure keeps the decision, writes `mail_failed` into the
 history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
-retry is one message.
+retry is one message. The notice of a new request fails the same way, without _Poslat znovu_: it
+goes once.
 
 ## The status API
 

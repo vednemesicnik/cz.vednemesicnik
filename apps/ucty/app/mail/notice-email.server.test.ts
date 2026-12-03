@@ -40,7 +40,17 @@ describe('the notice to the administrator', () => {
     })
 
     assert.doesNotMatch(message.htmlBody, /Odkud žádost přišla|Zpráva/)
-    assert.match(message.htmlBody, /Z tohoto jména ji navrhnout nelze\./)
+    assert.match(message.htmlBody, /Z\u00a0tohoto jména ji navrhnout nelze\./)
+  })
+
+  it('leaves out a source the app no longer names', () => {
+    let message = noticeEmail({
+      href: HREF,
+      request: { ...REQUEST, source: 'zpravodaj' },
+      to: 'admin@vednemesicnik.test',
+    })
+
+    assert.doesNotMatch(message.htmlBody, /Odkud žádost přišla|zpravodaj/)
   })
 
   it('keeps what the applicant typed as text', () => {

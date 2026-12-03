@@ -361,7 +361,7 @@ describe('the requests', () => {
     assert.equal(page.status, 200)
     assert.match(body, /Олена Ковальчук/)
     assert.match(body, /od 2\. 12\. 2026/)
-    assert.match(body, /Z tohoto jména ji navrhnout nelze\./)
+    assert.match(body, /Z\u00a0tohoto jména ji navrhnout nelze\./)
     assert.match(body, /vzoru jmeno\.prijmeni/)
     assert.doesNotMatch(body, /Odkud žádost přišla|Zpráva/)
     assert.match(
@@ -401,6 +401,14 @@ describe('the requests', () => {
     })
     assert.equal(empty.status, 422)
     assert.match(await empty.text(), /Napište příjmení\./)
+
+    let long = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'P'.repeat(61),
+      lastName: 'Malý',
+    })
+    assert.equal(long.status, 422)
+    assert.match(await long.text(), /Zkraťte jméno na nejvýš 60 znaků\./)
 
     let saved = await browser.post(`/requests/${id}/name`, {
       _csrf: token,
@@ -454,10 +462,17 @@ describe('the requests', () => {
       lastName: 'Starý',
     })
     assert.equal(refused.headers.get('Location'), `/requests/${id}`)
+    let invalid = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'Karel',
+      lastName: '',
+    })
+    assert.equal(invalid.status, 303)
+    assert.equal(invalid.headers.get('Location'), `/requests/${id}`)
 
     let body = await (await browser.get(`/requests/${id}`)).text()
     assert.match(body, /Karel Nový/)
-    assert.match(body, /Vyřízeno 3\. 12\. 2026 v 9:12 · Marie Horáková/)
+    assert.match(body, /Vyřízeno 3\. 12\. 2026 v\u00a09:12 · Marie Horáková/)
     assert.doesNotMatch(body, /Opravit jméno|Admin konzoli/)
   })
 

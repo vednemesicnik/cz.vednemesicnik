@@ -190,7 +190,7 @@ function textOrNull(value: unknown): string | null {
 /* The ordering column of each state: the one waiting longest, or decided longest ago, first. */
 const LISTS = {
   declined: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE declined_at IS NOT NULL ORDER BY declined_at, id`,
+    WHERE declined_at IS NOT NULL AND done_at IS NULL ORDER BY declined_at, id`,
   done: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
     WHERE done_at IS NOT NULL ORDER BY done_at, id`,
   waiting: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
@@ -300,7 +300,7 @@ export function createRequestStore(database: Database): RequestStore {
         sql`SELECT
               count(*) FILTER (WHERE done_at IS NULL AND declined_at IS NULL) AS waiting,
               count(done_at) AS done,
-              count(declined_at) AS declined
+              count(*) FILTER (WHERE declined_at IS NOT NULL AND done_at IS NULL) AS declined
             FROM requests WHERE verified_at IS NOT NULL`,
       )
       let row = result.rows?.[0] ?? {}
