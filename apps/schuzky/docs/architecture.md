@@ -260,7 +260,8 @@ Schůzky depends on it only through:
 1. a link without personal data (`?from=schuzky`);
 2. `POST /api/v1/requests/status`, in Účty's first version, signed with HMAC like the mail
    service under Schůzky's own secret (`STATUS_SECRET_SCHUZKY` there), answering whether a request
-   from an address is pending; done, declined or never are all `pending: false`.
+   from an address is pending and since which day (`13d`); done, declined or never are all
+   `pending: false`.
 
 Taking over a guest's meetings after the account exists stays in Schůzky (`15d`): on the first
 sign-in the app looks for guests with the same name, sends a code to the old address and, once
