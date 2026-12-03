@@ -22,7 +22,7 @@ const itemStyle = css({ textDecoration: 'none' })
 
 /**
  * The design system's `StateFilter` as links: each item is an address, so a filter can be
- * bookmarked and the back button undoes it (`11a`, _Volba, v adrese_).
+ * bookmarked and the back button undoes it (Publikace `11a`, _Volba, v adrese_; Účty `20b`).
  */
 export function StateFilter(handle: Handle<StateFilterProps>) {
   return () => (

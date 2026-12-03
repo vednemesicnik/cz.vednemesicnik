@@ -153,28 +153,33 @@ refuses a taken one.
 
 ## E-mails
 
-| E-mail        | To                                          | When                    | Carries                                                                                      |
-| ------------- | ------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                |
-| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request                    |
-| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address |
-| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                        |
+| E-mail        | To                                          | When                    | Carries                                                                                                                 |
+| ------------- | ------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                           |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved |
+| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address                            |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                   |
+
+The notice goes once per request and is never repeated: the panel's count of waiting requests
+stands in for a reminder. When the mail service does not take it, the request still waits, the
+applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
+Only an e-mail to the applicant after a decision offers _Poslat znovu_.
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                 | Limit                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------- |
-| Name                                 | first and last name, each up to 60 characters                           |
-| Message for the administrator        | plain text, up to 1 000 characters                                      |
-| Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts      |
-| Contact address                      | never on the association's domain                                       |
-| Codes to one address                 | 3 in the last 60 minutes                                                |
-| Forms from one IP address            | 10 in the last 60 minutes                                               |
-| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set |
-| Reason for declining                 | plain text, up to 1 000 characters                                      |
-| A session (administrators)           | 7 days from sign-in, fixed                                              |
+| What                                 | Limit                                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                 | first and last name, each up to 60 characters                                                                                                      |
+| Message for the administrator        | plain text, up to 1 000 characters                                                                                                                 |
+| Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
+| Contact address                      | never on the association's domain                                                                                                                  |
+| Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
+| Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
+| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
+| Reason for declining                 | plain text, up to 1 000 characters                                                                                                                 |
+| A session (administrators)           | 7 days from sign-in, fixed                                                                                                                         |
 
 ## Decisions
 

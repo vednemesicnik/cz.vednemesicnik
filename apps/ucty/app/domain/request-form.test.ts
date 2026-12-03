@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { contactEmail, parseRequestForm } from './request-form.ts'
+import { contactEmail, parseNameForm, parseRequestForm } from './request-form.ts'
 
 const DOMAIN = 'vednemesicnik.test'
 
@@ -69,5 +69,22 @@ describe('the request form', () => {
   it('compares the contact address in lower case', () => {
     let parsed = parseRequestForm(form({ email: 'Petr.Maly@External.test' }), DOMAIN)
     assert.equal(parsed.refused === false && contactEmail(parsed.values), 'petr.maly@external.test')
+  })
+})
+
+describe('the name the administrator corrects', () => {
+  it('reads it trimmed and names an empty or a long field', () => {
+    let data = new FormData()
+    data.set('firstName', '  Petr ')
+    data.set('lastName', 'M'.repeat(61))
+
+    assert.deepEqual(parseNameForm(data), {
+      errors: { lastName: 'long' },
+      values: { firstName: 'Petr', lastName: 'M'.repeat(61) },
+    })
+    assert.deepEqual(parseNameForm(new FormData()).errors, {
+      firstName: 'missing',
+      lastName: 'missing',
+    })
   })
 })

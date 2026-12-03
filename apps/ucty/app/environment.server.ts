@@ -88,7 +88,7 @@ export function entrySources(environment: Environment): EntrySource[] {
     let separator = entry.indexOf('=')
     let key = entry.slice(0, separator).trim()
     let url = entry.slice(separator + 1).trim()
-    let label = ENTRY_SOURCE_LABELS[key]
+    let label = ENTRY_SOURCE_LABELS[key]?.back
     if (separator === -1 || label === undefined) {
       throw new Error(`ENTRY_SOURCES zná jen ${Object.keys(ENTRY_SOURCE_LABELS).join(', ')}.`)
     }

@@ -29,6 +29,7 @@ import {
 import { calendarDate, clockTime, now } from '../../domain/time.ts'
 import type { Environment } from '../../environment.server.ts'
 import { codeEmail } from '../../mail/code-email.server.ts'
+import { noticeEmail } from '../../mail/notice-email.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { clientAddress } from './client-address.server.ts'
@@ -43,6 +44,8 @@ const FORM_LIMIT: Limit = { cap: 10, window: HOUR }
 const CODE_LIMIT: Limit = { cap: 3, window: HOUR }
 
 export type ApplicantDependencies = {
+  /** `ADMIN_EMAIL`, where the notice of a new request goes. */
+  adminEmail: string
   cookie: RequestCookie
   /** The association's domain, without the `@`. */
   domain: string
@@ -51,6 +54,8 @@ export type ApplicantDependencies = {
   mailer: Mailer
   /** `PUBLIC_MAIL_PER_DAY`: the e-mails the public page may start in any 24 hours. */
   mailPerDay: number
+  /** `APP_ORIGIN`, for the link in the notice. */
+  origin: string
   requests: RequestStore
   sources: readonly EntrySource[]
 }
@@ -87,7 +92,8 @@ export type Applicant = ReturnType<typeof createApplicant>
  * waiting: the same limits, the same e-mail, the same code step (`10d`).
  */
 export function createApplicant(dependencies: ApplicantDependencies) {
-  let { cookie, domain, environment, limits, mailer, requests, sources } = dependencies
+  let { adminEmail, cookie, domain, environment, limits, mailer, origin, requests, sources } =
+    dependencies
   let mailCap: Limit = {
     cap: dependencies.mailPerDay,
     window: Temporal.Duration.from({ hours: 24 }),
@@ -106,6 +112,25 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     let result = await mailer(codeEmail({ code, codeId, to }))
     if (result.ok) await requests.markSent(codeId, now())
     return result.ok
+  }
+
+  /**
+   * Tells the administrator a request waits (`11b`). A failure keeps the request and the
+   * applicant's confirmation; it is only written into the request's history (`20l`).
+   */
+  async function sendNotice(
+    request: UnverifiedRequest,
+    proposedAddress: string | null,
+    verifiedAt: Temporal.Instant,
+  ) {
+    let result = await mailer(
+      noticeEmail({
+        href: origin + routes.admin.request.href({ id: request.id }),
+        request: { ...request, proposedAddress, verifiedAt },
+        to: adminEmail,
+      }),
+    )
+    if (!result.ok) await requests.recordMailFailed(request.id, 'notice', now())
   }
 
   /**
@@ -295,14 +320,14 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       }
 
       let { firstName, lastName } = current.request
-      let verification = await requests.verify(
-        current.request,
-        code.id,
-        proposeAddress(firstName, lastName, domain),
-        at,
-      )
+      let proposedAddress = proposeAddress(firstName, lastName, domain)
+      let verification = await requests.verify(current.request, code.id, proposedAddress, at)
       if (verification.outcome === 'gone') return seeOther(routes.home.href())
       if (verification.outcome === 'stale') return seeOther(routes.request.code.href())
+      // After the commit, and only for the submit that verified it: one notice per request.
+      if (verification.outcome === 'sent' && verification.isNew) {
+        await sendNotice(current.request, proposedAddress, verification.verifiedAt)
+      }
       let outcome: RequestCookieValue =
         verification.outcome === 'sent'
           ? { email, outcome: 'sent', source: current.request.source }

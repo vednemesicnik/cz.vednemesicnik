@@ -125,7 +125,7 @@ describe('the requests', () => {
       AT,
     )
 
-    assert.deepEqual(verification, { outcome: 'sent' })
+    assert.deepEqual(verification, { isNew: true, outcome: 'sent', verifiedAt: AT })
     assert.equal(await requests.findUnverified(request.tokenHash), null)
     let row = await opened.database.exec(
       sql`SELECT proposed_address, verified_at FROM requests WHERE id = ${requestId}`,
@@ -174,7 +174,10 @@ describe('the requests', () => {
       requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
     ])
 
-    assert.deepEqual(outcomes, [{ outcome: 'sent' }, { outcome: 'sent' }])
+    assert.deepEqual(outcomes, [
+      { isNew: true, outcome: 'sent', verifiedAt: AT },
+      { isNew: false, outcome: 'sent', verifiedAt: AT },
+    ])
     let row = await opened.database.exec(
       sql`SELECT verified_at FROM requests WHERE id = ${requestId}`,
     )
@@ -235,6 +238,136 @@ describe('the requests', () => {
     assert.deepEqual(
       (left.rows ?? []).map((row) => row['contact_email']),
       ['eva.svobodova@external.test', 'jana.novakova@external.test', 'petr.maly@external.test'],
+    )
+  })
+})
+
+describe('the requests as the administrator reads them', () => {
+  let administratorId = 0
+
+  /** A request that waits from `at`, with its proposed address. */
+  async function waiting(
+    fields: Partial<NewUnverifiedRequest>,
+    at: Temporal.Instant,
+  ): Promise<number> {
+    let request = newRequest(fields)
+    let { codeId, requestId } = await requests.createUnverified(request, at)
+    await requests.verify(
+      { contactEmail: request.contactEmail, id: requestId },
+      codeId,
+      'petr.maly@vednemesicnik.test',
+      at,
+    )
+    return requestId
+  }
+
+  before(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    requests = createRequestStore(opened.database)
+    let inserted = await opened.database.exec(
+      sql`INSERT INTO administrators (email, display_name, added_at)
+          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
+          RETURNING id`,
+    )
+    administratorId = Number(inserted.rows?.[0]?.['id'])
+  })
+
+  after(async () => {
+    await opened.close()
+  })
+
+  it('lists the waiting requests oldest first, never an unverified one, and counts them', async () => {
+    let later = await waiting({ contactEmail: 'jana.novakova@external.test' }, AT.add({ hours: 2 }))
+    let earlier = await waiting({ contactEmail: 'petr.maly@external.test' }, AT)
+    let { requestId: unverified } = await requests.createUnverified(
+      newRequest({ contactEmail: 'eva.svobodova@external.test' }),
+      AT,
+    )
+    /* No step decides an unverified request; the lists keep it out even so. */
+    await opened.database.exec(
+      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${unverified}`,
+    )
+
+    let listed = await requests.listByState('waiting')
+
+    assert.deepEqual(
+      listed.map((request) => request.id),
+      [earlier, later],
+    )
+    assert.deepEqual(await requests.countByState(), { declined: 0, done: 0, waiting: 2 })
+    assert.deepEqual(await requests.listByState('done'), [])
+  })
+
+  it('finds a verified request with its state, and none that is unverified', async () => {
+    let id = await waiting({ contactEmail: 'tomas.kral@external.test', source: 'schuzky' }, AT)
+    let { requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: 'ondrej.cerny@external.test' }),
+      AT,
+    )
+
+    let found = await requests.findVerified(id)
+
+    assert.equal(found?.state, 'waiting')
+    assert.equal(found?.source, 'schuzky')
+    assert.equal(found?.message, '')
+    assert.equal(found?.decision, null)
+    assert.deepEqual(found?.verifiedAt, AT)
+    assert.equal(await requests.findVerified(requestId), null)
+    assert.equal(await requests.findVerified(9999), null)
+  })
+
+  it('corrects the name while the request waits and writes who did it', async () => {
+    let id = await waiting({ contactEmail: 'lucie.dvorakova@external.test', lastName: 'Mlaý' }, AT)
+    let name = {
+      firstName: 'Petr',
+      lastName: 'Malý',
+      proposedAddress: 'petr.maly@vednemesicnik.test',
+    }
+
+    let corrected = await requests.correctName(id, name, administratorId, AT.add({ hours: 1 }))
+    let unchanged = await requests.correctName(id, name, administratorId, AT.add({ hours: 2 }))
+
+    assert.deepEqual(corrected, { outcome: 'corrected' })
+    assert.deepEqual(unchanged, { outcome: 'unchanged' })
+    assert.equal((await requests.findVerified(id))?.lastName, 'Malý')
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: 0, kind: 'corrected' }],
+    )
+  })
+
+  it('leaves the name of a decided request, and of none that is verified', async () => {
+    let id = await waiting({ contactEmail: 'karel.novy@external.test' }, AT)
+    await opened.database.exec(
+      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'}, decided_by = ${administratorId}
+          WHERE id = ${id}`,
+    )
+    let name = { firstName: 'Karel', lastName: 'Starý', proposedAddress: null }
+
+    assert.deepEqual(await requests.correctName(id, name, administratorId, AT), {
+      outcome: 'decided',
+    })
+    assert.deepEqual(await requests.correctName(9999, name, administratorId, AT), {
+      outcome: 'gone',
+    })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'done')
+    assert.deepEqual(found?.decision, {
+      at: Temporal.Instant.from('2026-12-02T08:00:00Z'),
+      by: 'Marie Horáková',
+    })
+    assert.equal((await requests.countByState()).done, 1)
+  })
+
+  it('writes a failed notice into the history, with nobody', async () => {
+    let id = await waiting({ contactEmail: 'alena.mala@external.test' }, AT)
+
+    await requests.recordMailFailed(id, 'notice', AT)
+
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
     )
   })
 })

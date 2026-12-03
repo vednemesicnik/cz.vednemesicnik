@@ -5,13 +5,13 @@ import { describe, it } from 'remix/test'
 import { createMailer, isPermanentRefusal, type MailMessage } from './mailer.server.ts'
 
 const ENDPOINT = { secret: 'test-secret', url: 'https://mailer.test/exec' }
-const MESSAGE: MailMessage = {
+const MESSAGE = {
   htmlBody: '<p>Dobrý den</p>',
   idempotencyKey: 'welcome:1:tereza.vlkova@external.test',
   name: 'Vedneměsíčník',
   subject: 'Vítejte',
   to: 'tereza.vlkova@external.test',
-}
+} satisfies MailMessage
 
 describe('the Mailer', () => {
   it('sends the message in an envelope signed over the exact payload', async () => {
@@ -60,6 +60,20 @@ describe('the Mailer', () => {
     assert.equal(isPermanentRefusal(result), true)
     let payload = JSON.parse((sent as { payload: string }).payload) as Record<string, unknown>
     assert.equal(payload['replyToMessageId'], 'm-1')
+  })
+
+  it('sends the Reply-To the message names', async () => {
+    let sent: unknown
+    let mailer = createMailer(ENDPOINT, {
+      fetch: async (_url, init) => {
+        sent = JSON.parse(String(init?.body))
+        return Response.json({ ok: true })
+      },
+    })
+    let result = await mailer({ ...MESSAGE, replyTo: 'petr.maly@external.test' })
+    assert.equal(result.ok, true)
+    let payload = JSON.parse((sent as { payload: string }).payload) as Record<string, unknown>
+    assert.equal(payload['replyTo'], 'petr.maly@external.test')
   })
 
   it('turns a network failure into a refusal instead of throwing', async () => {

@@ -86,7 +86,9 @@ The dotted line is the one step the app leaves to a person: creating the account
 ### Abuse of the public page
 
 - Limits per IP, per address and a daily cap on all e-mails started from the public page
-  ([product.md](product.md#limits)).
+  ([product.md](product.md#limits)). The notice to the administrator takes no place under the
+  cap: each one follows a code e-mail the cap counted, at most one per request, and a full cap
+  would otherwise drop the notice of a request already stored.
 - A form or a code with a field over its limit is refused before anything is stored.
 - A contact address on `AUTHORIZED_DOMAIN` is refused: whoever has one already has an account,
   and a code is never sent into the association's own mailboxes.
@@ -143,7 +145,8 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
   administrator decides.
 - **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
-  free text in it.
+  free text in it. Its Reply-To is the contact address, which the code proved, so an answer
+  reaches the person who asked and nobody a forged form named.
 
 ## Personal data
 

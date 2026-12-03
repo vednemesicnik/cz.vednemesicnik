@@ -7,6 +7,9 @@
  * `null` when a name keeps no letter or digit once its diacritics are gone, as one written in
  * another script would: the administrator then writes the address themselves.
  */
+/** What stands for the proposed address when the name gives none, on the page and in the notice (`20m`, `11e`). */
+export const NO_PROPOSED_ADDRESS = 'Z tohoto jména ji navrhnout nelze.'
+
 export function proposeAddress(firstName: string, lastName: string, domain: string): string | null {
   let first = addressPart(firstName)
   let last = addressPart(lastName)

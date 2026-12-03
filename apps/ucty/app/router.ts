@@ -144,19 +144,25 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
+  let requests = createRequestStore(database)
   let applicant = createApplicant({
+    adminEmail: adminEmail(environment),
     cookie: createRequestCookie(environment),
     domain,
     environment,
     limits: createLimitStore(database),
     mailer,
     mailPerDay: publicMailPerDay(environment),
-    requests: createRequestStore(database),
+    origin,
+    requests,
     sources: entrySources(environment),
   })
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))
-  router.map(routes.admin, createAdminController({ adminEmail: adminEmail(environment), domain }))
+  router.map(
+    routes.admin,
+    createAdminController({ adminEmail: adminEmail(environment), domain, requests }),
+  )
   router.map(
     routes.admin.google,
     createGoogleController({

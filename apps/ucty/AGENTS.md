@@ -16,8 +16,9 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
-the asset server on `packages/ui`, the applicant's form and code step at `/`, and the administrators' sign-in
-with a read-only Settings, every path behind the release gate. The host does not serve it
+the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
+administrator, and the administrators' sign-in, the requests' list, one request's page with
+_Opravit jméno_ and a read-only Settings, every path behind the release gate. The host does not serve it
 ([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
 ## Commands
@@ -197,8 +198,9 @@ carries the code alone: no name, no link, no Reply-To, so that a forged form put
 forger's into a stranger's inbox.
 
 **An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
-decision, writes `mail_failed` into the history and offers _Poslat znovu_; it never rolls the
-decision back.
+request or the decision, writes `mail_failed` into the history and never rolls anything back.
+Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
+administrator goes once and is never repeated.
 
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per

@@ -10,13 +10,15 @@ import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 
-/** The section a page belongs to. _Žádosti_ joins with the requests' list (`20b`). */
-export type PanelSection = 'settings'
+/** The section a page belongs to. */
+export type PanelSection = 'requests' | 'settings'
 
 export type PanelProps = {
   active: PanelSection
   administrator: SignedInAdministrator
   isMenu?: boolean
+  /** The requests waiting, after _Žádosti_ in the ink of attention (`20b`). */
+  waiting: number
 }
 
 /**
@@ -25,12 +27,19 @@ export type PanelProps = {
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
-    let { active, administrator, isMenu } = handle.props
+    let { active, administrator, isMenu, waiting } = handle.props
 
     return (
       <SharedPanel isMenu={isMenu}>
         <PanelBrand>Účty</PanelBrand>
         <PanelNav>
+          <PanelItem
+            count={waiting}
+            href={routes.admin.index.href()}
+            isActive={active === 'requests'}
+          >
+            Žádosti
+          </PanelItem>
           <PanelItem href={routes.admin.settings.href()} isActive={active === 'settings'}>
             Nastavení
           </PanelItem>
