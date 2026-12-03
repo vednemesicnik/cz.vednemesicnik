@@ -4,6 +4,7 @@ import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
+import { DETAIL_COLUMN } from '../../ui/detail-column.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 
@@ -12,16 +13,12 @@ export type SettingsPageProps = {
   administrator: SignedInAdministrator
   /** `ADMIN_EMAIL`: the administrator and the notice address. */
   adminEmail: string
+  /** The requests waiting, for the panel. */
+  waiting: number
 }
 
 /* `20f`'s column and its boxes, `.det` and `.st` in `20-Sprava.dc.html`. */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '24px',
-  maxInlineSize: '860px',
-  width: '100%',
-})
+const columnStyle = css(DETAIL_COLUMN)
 
 const titleStyle = css({ margin: 0 })
 
@@ -132,11 +129,11 @@ function Address(handle: Handle<{ email: string }>) {
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { administrator, adminEmail } = handle.props
+    let { administrator, adminEmail, waiting } = handle.props
 
     return (
       <Document title="Nastavení">
-        <Layout active="settings" administrator={administrator} title="Nastavení">
+        <Layout active="settings" administrator={administrator} title="Nastavení" waiting={waiting}>
           <div mix={columnStyle}>
             <h1 class="vdm-page-title" mix={titleStyle}>
               Nastavení

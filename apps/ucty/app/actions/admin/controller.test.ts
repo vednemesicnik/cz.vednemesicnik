@@ -116,7 +116,7 @@ describe('the administrators’ sign-in', () => {
     )
   })
 
-  it('lets a listed administrator in, rotating the id, and lands in Settings', async () => {
+  it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
     await browser.get('/sign-in')
@@ -128,7 +128,8 @@ describe('the administrators’ sign-in', () => {
     assert.notEqual(browser.cookie('ucty_session'), before)
 
     let landing = await browser.get('/requests')
-    assert.equal(landing.headers.get('Location'), '/settings')
+    assert.equal(landing.status, 200)
+    assert.match(await landing.text(), /Žádná žádost nečeká/)
 
     let settings = await browser.get('/settings')
     let body = await settings.text()
@@ -258,6 +259,209 @@ describe('the administrators’ sign-in', () => {
     let response = await browserOf(app).get('/')
     assert.equal(response.status, 200)
     assert.deepEqual(response.headers.getSetCookie(), [])
+  })
+})
+
+describe('the requests', () => {
+  let connection: DatabaseSync
+
+  /** A request whose code was entered at `verifiedAt`, as the applicant's pages leave it. */
+  function waiting(fields: {
+    email: string
+    firstName: string
+    lastName: string
+    message?: string
+    proposed?: string | null
+    source?: string | null
+    verifiedAt: string
+  }): number {
+    let row = connection
+      .prepare(
+        `INSERT INTO requests
+           (first_name, last_name, contact_email, kind, message, source, proposed_address,
+            created_at, verified_at)
+         VALUES (?, ?, ?, 'member', ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .get(
+        fields.firstName,
+        fields.lastName,
+        fields.email,
+        fields.message ?? null,
+        fields.source ?? null,
+        fields.proposed === undefined ? 'petr.maly@vednemesicnik.test' : fields.proposed,
+        fields.verifiedAt,
+        fields.verifiedAt,
+      ) as { id: number }
+    return row.id
+  }
+
+  before(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'ucty-requests-'))
+    databaseFile = join(directory, 'ucty.sqlite')
+    google = createFakeGoogle(MARIE)
+    app = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: databaseFile }, { fakeGoogle: google })
+    connection = new DatabaseSync(databaseFile)
+  })
+
+  after(async () => {
+    connection.close()
+    await app.close()
+    await rm(directory, { force: true, recursive: true })
+  })
+
+  it('lists the waiting requests oldest first, never an unverified one, and counts them in the panel', async () => {
+    waiting({
+      email: 'jana.novakova@external.test',
+      firstName: 'Jana',
+      lastName: 'Nováková',
+      verifiedAt: '2026-12-02T08:00:00.000Z',
+    })
+    waiting({
+      email: 'petr.maly@external.test',
+      firstName: 'Petr',
+      lastName: 'Malý',
+      verifiedAt: '2026-11-30T20:14:00.000Z',
+    })
+    connection
+      .prepare(
+        `INSERT INTO requests (first_name, last_name, contact_email, kind, created_at)
+         VALUES ('Eva', 'Svobodová', 'eva.svobodova@external.test', 'member', ?)`,
+      )
+      .run('2026-12-01T08:00:00.000Z')
+    let browser = browserOf(app)
+    await browser.signIn()
+
+    let body = await (await browser.get('/requests')).text()
+
+    assert.ok(body.indexOf('Petr Malý') < body.indexOf('Jana Nováková'))
+    assert.doesNotMatch(body, /Svobodová/)
+    assert.match(body, /30\. 11\. 2026/)
+    assert.match(body, /aria-current="page"[^>]*>Žádosti<span[^>]*>2<\/span>/)
+
+    let done = await (await browser.get('/requests?state=done')).text()
+    assert.match(done, /Žádná založená žádost/)
+    let unknown = await (await browser.get('/requests?state=anything')).text()
+    assert.match(unknown, /Petr Malý/)
+  })
+
+  it('shows one request, without the facts it has no value for, and 404 for any other', async () => {
+    let id = waiting({
+      email: 'olena.kovalchuk@external.test',
+      firstName: 'Олена',
+      lastName: 'Ковальчук',
+      proposed: null,
+      verifiedAt: '2026-12-02T17:05:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+
+    let page = await browser.get(`/requests/${id}`)
+    let body = await page.text()
+
+    assert.equal(page.status, 200)
+    assert.match(body, /Олена Ковальчук/)
+    assert.match(body, /od 2\. 12\. 2026/)
+    assert.match(body, /Z tohoto jména ji navrhnout nelze\./)
+    assert.match(body, /vzoru jmeno\.prijmeni/)
+    assert.doesNotMatch(body, /Přišel ze|Zpráva/)
+    assert.match(body, /2\. 12\. 2026, 18:05<\/span><span class="vdm-history__event">Ověřeno kódem/)
+    assert.match(
+      body,
+      /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
+    )
+    assert.equal((await browser.get('/requests/9999')).status, 404)
+    assert.equal((await browser.get('/requests/abc')).status, 404)
+  })
+
+  it('corrects the name in a dialog, computes the address again and says so once', async () => {
+    let id = waiting({
+      email: 'lucie.dvorakova@external.test',
+      firstName: 'Petr',
+      lastName: 'Mlaý',
+      message: 'Jsem ve spolku od září.',
+      source: 'schuzky',
+      verifiedAt: '2026-11-30T20:14:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+
+    let dialog = await (await browser.get(`/requests/${id}/name`)).text()
+    assert.match(dialog, /role="dialog"/)
+    assert.match(dialog, /value="Mlaý"/)
+    assert.doesNotMatch(dialog, /maxlength/i)
+
+    let token = await browser.csrfToken(`/requests/${id}/name`)
+    let empty = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'Petr',
+      lastName: '  ',
+    })
+    assert.equal(empty.status, 422)
+    assert.match(await empty.text(), /Napište příjmení\./)
+
+    let saved = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'Petr',
+      lastName: 'Malý',
+    })
+    assert.equal(saved.status, 303)
+    assert.equal(saved.headers.get('Location'), `/requests/${id}`)
+
+    let after = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(after, /Jméno je opravené\./)
+    assert.match(after, /petr\.maly@vednemesicnik\.test/)
+    assert.match(after, /Opraveno jméno<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(after, /Schůzek/)
+    assert.match(after, /Jsem ve spolku od září\./)
+    assert.doesNotMatch(await (await browser.get(`/requests/${id}`)).text(), /Jméno je opravené/)
+
+    let again = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'Petr',
+      lastName: 'Malý',
+    })
+    assert.equal(again.status, 303)
+    let unchanged = await (await browser.get(`/requests/${id}`)).text()
+    assert.doesNotMatch(unchanged, /Jméno je opravené/)
+    assert.equal([...unchanged.matchAll(/Opraveno jméno/g)].length, 1)
+  })
+
+  it('corrects no name once the request was decided, and says who decided', async () => {
+    let id = waiting({
+      email: 'karel.novy@external.test',
+      firstName: 'Karel',
+      lastName: 'Nový',
+      verifiedAt: '2026-11-30T20:14:00.000Z',
+    })
+    let administrator = connection
+      .prepare('SELECT id FROM administrators WHERE email = ?')
+      .get(MARIE.email) as { id: number }
+    connection
+      .prepare('UPDATE requests SET done_at = ?, decided_by = ? WHERE id = ?')
+      .run('2026-12-03T08:12:00.000Z', administrator.id, id)
+    let browser = browserOf(app)
+    await browser.signIn()
+
+    let dialog = await browser.get(`/requests/${id}/name`)
+    assert.equal(dialog.headers.get('Location'), `/requests/${id}`)
+    let token = await browser.csrfToken(`/requests/${id}`)
+    let refused = await browser.post(`/requests/${id}/name`, {
+      _csrf: token,
+      firstName: 'Karel',
+      lastName: 'Starý',
+    })
+    assert.equal(refused.headers.get('Location'), `/requests/${id}`)
+
+    let body = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(body, /Karel Nový/)
+    assert.match(body, /Žádost už vyřídil Marie Horáková 3\. 12\. 2026 v 9:12\./)
+    assert.doesNotMatch(body, /Opravit jméno|Admin konzoli/)
+  })
+
+  it('lets nobody without a sign-in see a request', async () => {
+    let response = await browserOf(app).get('/requests/1')
+    assert.equal(response.status, 303)
+    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/)
   })
 })
 

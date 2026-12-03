@@ -473,6 +473,63 @@ describe('the applicant’s request', () => {
     assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM requests'), requests)
   })
 
+  it('tells the administrator once a request waits, and never of a second one', async () => {
+    let email = 'tereza.kralova@external.test'
+    let notices = () => ucty.mailer.sent.filter((message) => message.subject.startsWith('Žádost'))
+    let before = notices().length
+    let first = browserOf(ucty)
+    await ask(first, {
+      email,
+      firstName: 'Tereza',
+      lastName: 'Králová',
+      message: 'Ahoj <b>\nredakce',
+    })
+    await first.post('/code', { code: lastCodeTo(ucty.mailer, email) })
+
+    let id = ucty.database.prepare('SELECT id FROM requests WHERE contact_email = ?').get(email)?.[
+      'id'
+    ]
+    let notice = notices().at(-1)!
+    assert.equal(notices().length, before + 1)
+    assert.equal(notice.to, ENVIRONMENT.ADMIN_EMAIL)
+    assert.equal(notice.replyTo, email)
+    assert.equal(notice.subject, 'Žádost o účet: Tereza Králová')
+    assert.match(notice.idempotencyKey, new RegExp(`^ucty-notice:${id}:\\d{4}-`))
+    assert.match(notice.htmlBody, new RegExp(`href="${ORIGIN}/requests/${id}"`))
+    assert.match(notice.htmlBody, /Ahoj &lt;b&gt;\nredakce/)
+
+    let second = browserOf(ucty)
+    await ask(second, { email })
+    await second.post('/code', { code: lastCodeTo(ucty.mailer, email) })
+    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    assert.equal(notices().length, before + 1)
+  })
+
+  it('keeps the request and the confirmation when the notice fails, and writes it down', async () => {
+    let email = 'pavel.cerny@external.test'
+    let browser = browserOf(ucty)
+    await ask(browser, { email })
+    ucty.mailer.fail(true)
+    try {
+      let right = await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })
+      assert.equal(right.headers.get('Location'), '/sent')
+    } finally {
+      ucty.mailer.fail(false)
+    }
+
+    assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+    assert.equal(
+      count(
+        ucty.database,
+        `SELECT count(*) AS n FROM request_events JOIN requests ON requests.id = request_id
+         WHERE contact_email = ? AND request_events.kind = 'mail_failed' AND mail = 'notice'
+           AND administrator_id IS NULL`,
+        email,
+      ),
+      1,
+    )
+  })
+
   it('keeps the request when the mail service fails and offers a new code', async () => {
     let browser = browserOf(ucty)
     let email = 'marek.benes@external.test'

@@ -27,8 +27,12 @@ export const routes = route({
   },
 
   admin: {
-    /* The requests' list (`20b`); until it exists, a signed-in administrator lands in Settings. */
+    /* The requests' list (`20b`), `?state=waiting|done|declined`: the administrators' first page. */
     index: get('/requests'),
+    request: get('/requests/:id'),
+    /* _Opravit jméno_ (`20k`), a dialog at its own address over the request. */
+    nameDialog: get('/requests/:id/name'),
+    correctName: post('/requests/:id/name'),
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */

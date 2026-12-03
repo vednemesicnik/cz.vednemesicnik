@@ -153,12 +153,12 @@ refuses a taken one.
 
 ## E-mails
 
-| E-mail        | To                                          | When                    | Carries                                                                                      |
-| ------------- | ------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                |
-| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request                    |
-| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address |
-| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                        |
+| E-mail        | To                                          | When                    | Carries                                                                                                                 |
+| ------------- | ------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                           |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved |
+| Account ready | the contact address                         | _Označit jako založené_ | the new address, that the password comes from Google separately, Reply-To the notice address                            |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                   |
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 

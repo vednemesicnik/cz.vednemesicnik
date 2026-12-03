@@ -7,7 +7,12 @@ import type { AdministratorStore } from '../data/administrators.server.ts'
 import { routes } from '../routes.ts'
 
 /** The signed-in administrator, as every controller behind `requireAdministrator()` sees them. */
-export type SignedInAdministrator = { displayName: string; email: string }
+export type SignedInAdministrator = {
+  displayName: string
+  email: string
+  /** Who a correction or a decision names in the history. */
+  id: number
+}
 
 /**
  * Resolves the administrator from the session and asks the list on every request (`20f`): an
@@ -27,7 +32,11 @@ export function loadAdministrator(administrators: AdministratorStore) {
         async verify(stored) {
           let listed = await administrators.find(stored.email)
           if (listed === null) return null
-          return { displayName: listed.displayName ?? stored.displayName, email: listed.email }
+          return {
+            displayName: listed.displayName ?? stored.displayName,
+            email: listed.email,
+            id: listed.id,
+          }
         },
       }),
     ],

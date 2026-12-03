@@ -16,8 +16,9 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
-the asset server on `packages/ui`, the applicant's form and code step at `/`, and the administrators' sign-in
-with a read-only Settings, every path behind the release gate. The host does not serve it
+the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
+administrator, and the administrators' sign-in, the requests' list, one request's page with
+_Opravit jméno_ and a read-only Settings, every path behind the release gate. The host does not serve it
 ([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
 
 ## Commands

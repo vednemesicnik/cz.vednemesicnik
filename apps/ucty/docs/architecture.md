@@ -131,7 +131,8 @@ erDiagram
     int id PK
     int request_id FK
     text kind "corrected, done, declined, mail_failed"
-    int administrator_id FK
+    text mail "notice, done or declined: only on mail_failed"
+    int administrator_id FK "empty on mail_failed"
     instant at
   }
   ADMINISTRATOR {
@@ -173,6 +174,12 @@ every request, so a session whose address is no longer listed is refused even be
 
 **One waiting request per address** is a partial unique index on `contact_email` where
 `verified_at` is set and neither `done_at` nor `declined_at` is.
+
+**`request_events` is a request's history beside `verified_at`**: a corrected name, a decision
+and an e-mail the mail service did not take, newest first on the request's page. A correction and
+a decision name the administrator; a failed e-mail names which one it was and nobody. A
+correction is written in the same transaction as the new name and the new proposed address, and
+only while the request waits.
 
 ## Flows
 

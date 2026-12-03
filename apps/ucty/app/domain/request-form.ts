@@ -14,6 +14,12 @@ export const REQUEST_KINDS = ['member', 'editor_in_chief'] as const
 
 export type RequestKind = (typeof REQUEST_KINDS)[number]
 
+/** What the account is for, as the administrator reads it after _Účet chce jako_ (`20b`, `11b`). */
+export const REQUEST_KIND_LABELS: Readonly<Record<RequestKind, string>> = {
+  editor_in_chief: 'šéfredaktor',
+  member: 'člen spolku',
+}
+
 /** The form's values, trimmed; `email` as typed, so a re-drawn form shows it unchanged. */
 export type RequestFormValues = {
   email: string
@@ -63,12 +69,35 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   return { errors, refused: false, values: { email, firstName, kind, lastName, message } }
 }
 
+/** What is wrong with a name the administrator corrects (`20k`). */
+export type NameProblem = 'long' | 'missing'
+
+export type NameForm = {
+  errors: Partial<Record<'firstName' | 'lastName', NameProblem>>
+  values: { firstName: string; lastName: string }
+}
+
+/**
+ * Reads _Opravit jméno_ (`20k`) by the applicant's own limits, trimmed. A name over the limit is
+ * a problem to mend here, not a forged form: the fields have no `maxlength`, so a pasted name is
+ * never cut short unseen.
+ */
+export function parseNameForm(form: FormData): NameForm {
+  let values = { firstName: text(form, 'firstName'), lastName: text(form, 'lastName') }
+  let errors: NameForm['errors'] = {}
+  for (let field of ['firstName', 'lastName'] as const) {
+    if (values[field] === '') errors[field] = 'missing'
+    else if (values[field].length > NAME_MAX_LENGTH) errors[field] = 'long'
+  }
+  return { errors, values }
+}
+
 /** The contact address as the app stores and compares it. */
 export function contactEmail(values: RequestFormValues): string {
   return normalizeEmail(values.email)
 }
 
-export function hasErrors(errors: FieldErrors): boolean {
+export function hasErrors(errors: object): boolean {
   return Object.keys(errors).length > 0
 }
 

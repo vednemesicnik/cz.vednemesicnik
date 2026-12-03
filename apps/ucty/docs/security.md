@@ -143,7 +143,8 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
   administrator decides.
 - **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
-  free text in it.
+  free text in it. Its Reply-To is the contact address, which the code proved, so an answer
+  reaches the person who asked and nobody a forged form named.
 
 ## Personal data
 
