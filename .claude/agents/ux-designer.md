@@ -34,9 +34,10 @@ where it keeps its copy of the design system, and how to read and write. Read it
   notes on how documents are split, where the canvas has one;
 - the screens next to the one you will draw, for their conventions;
 - the design system artifact's `project/README.md`, for tokens and components;
-- **how the other canvases solve the same thing.** Each app's guide (`AGENTS.md` § For the workflow
-  skills → Design project) names its design-project document, which names its canvas, its
-  screen cutter and any other canvas it draws on. Save their pages and search them for the
+- **how the other canvases solve the same thing.** Every app's design-project document
+  (`apps/*/docs/*design-project.md`) names its canvas; together they are the list of canvases.
+  Publikace's screen cutter reads the canvases that follow its page conventions, as their
+  documents say, and the web's cutter reads the web's. Save their pages and search them for the
   pattern you will draw (its `vdm-*` class, the component's name, the kind of value), then cut
   only the screens that hit. Don't read whole canvases. A canvas that already met the edge case you face (the longest value, a phone,
   an error) has the answer, or the mistake not to repeat.
@@ -70,9 +71,10 @@ take the likeliest reading and list it under assumptions.
 - **A pattern a second app needs goes into the design system,** with the edge cases its canvases
   met, rather than being drawn again in this canvas. The other canvas keeps its own drawing until
   its app asks; name it in the answer as what now differs from the system.
-- **Wording another canvas settled is the draft.** A label, a state's name or an error that
-  another app already shows for the same thing is reused as it stands there, so the copywriter
-  weighs one wording across the apps instead of two.
+- **Settled wording is the draft.** A label, a state's name or an error that another app's code
+  ships, or that another canvas took through the copywriter, is reused as it stands for the same
+  thing, so the copywriter weighs one wording across the apps instead of two. A canvas's working
+  copy is not settled.
 - **One pattern across widths.** No per-breakpoint variant unless it is unavoidable.
 - **Against a widespread UX convention, bring evidence** from sources with tests, not plausible
   reasoning. Mark reasoning as reasoning.

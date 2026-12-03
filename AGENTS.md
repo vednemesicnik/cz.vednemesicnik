@@ -38,9 +38,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   error reporting and the mechanism of the Google sign-in and the session (`sign-in/`)
   ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
-  **What a second Remix app needs moves into a package** in the change that needs it, rather than
-  being copied: one app's code stays in the app until then, since one use cannot show what is
-  generic (log 0107).
+  A generic component goes into `packages/ui` from the start, as its guide says. **Code written
+  for one app moves into a package when a second Remix app needs it**, in the change that needs
+  it, rather than being copied (logs 0101, 0103, 0107).
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs

@@ -42,11 +42,12 @@ or a token, read the design system as well: `README.md`, `components/`, `tokens/
 What the system already defines is half the answer, and quoting it keeps the question from being
 re-litigated later.
 
-**Then look at how the other apps solve it.** Each app's guide names its design-project document,
-its canvas and its screen cutter: search their saved pages for the same pattern (a `vdm-*` class, a
-component, the kind of value) and cut the screens that hit. Do the same in their code, `apps/*/app`
-and `packages/`. A pattern another app already drew or built, with the edge cases it met, goes into
-the brief: the designer either takes it into the design system or says why this app differs.
+**Then look at how the other apps solve it.** Every app's design-project document
+(`apps/*/docs/*design-project.md`) names its canvas and how its pages are cut: search their saved
+pages for the same pattern (a `vdm-*` class, a component, the kind of value) and cut the screens
+that hit. Do the same in their code, `apps/*/app` and `packages/`. A pattern another app already
+drew or built, with the edge cases it met, goes into the brief as a fact, under _Co už design
+říká_ or _Dnes_. What to do with it is the designer's call, by its own rules.
 
 Two rules about what comes back:
 
@@ -126,6 +127,7 @@ Položeno <datum>, k #<issue>.
 ## Dnes
 
 - <co aplikace dělá, `file:line`; u otázky na konvenci i zdroje>
+- jiná aplikace, `apps/<jiná>/…:<řádek>` — <co tam stejná věc dělá>
 
 ## Co už design říká
 
@@ -196,6 +198,9 @@ system too. Read the files, not the agent's report. Report:
 - **every claim about today's app checked against the code** — the designer's are unverified until
   then;
 - which code the answer moves, with paths — the list from step 3, now with a verdict;
+- a pattern the answer took into the design system that another canvas still draws its own way,
+  with the app it belongs to. The answer is retired later, so the difference lasts only as an
+  issue for that app, filed through the follow-up gate, or a line saying why it needs none;
 - whether anyone has seen it rendered. The browser pane can't open the artifact, so say when only
   the markup was checked.
 
