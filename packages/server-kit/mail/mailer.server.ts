@@ -26,6 +26,8 @@ export type MailMessage = {
    * `subject` goes unused.
    */
   replyToMessageId?: string
+  /** Where an answer goes, when not to the sender. The Mailer refuses it with `replyToMessageId`. */
+  replyTo?: string
   subject: string
   to: string
 }
