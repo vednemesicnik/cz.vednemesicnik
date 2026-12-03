@@ -339,7 +339,7 @@ describe('the requests', () => {
     assert.match(body, /aria-current="page"[^>]*>Žádosti<span[^>]*>2<\/span>/)
 
     let done = await (await browser.get('/requests?state=done')).text()
-    assert.match(done, /Žádná založená žádost/)
+    assert.match(done, /Žádná žádost ve stavu Založeno/)
     let unknown = await (await browser.get('/requests?state=anything')).text()
     assert.match(unknown, /Petr Malý/)
   })
@@ -363,8 +363,11 @@ describe('the requests', () => {
     assert.match(body, /od 2\. 12\. 2026/)
     assert.match(body, /Z tohoto jména ji navrhnout nelze\./)
     assert.match(body, /vzoru jmeno\.prijmeni/)
-    assert.doesNotMatch(body, /Přišel ze|Zpráva/)
-    assert.match(body, /2\. 12\. 2026, 18:05<\/span><span class="vdm-history__event">Ověřeno kódem/)
+    assert.doesNotMatch(body, /Odkud žádost přišla|Zpráva/)
+    assert.match(
+      body,
+      /2\. 12\. 2026, 18:05<\/span><span class="vdm-history__event">Kontaktní e-mail ověřen kódem/,
+    )
     assert.match(
       body,
       /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
@@ -411,7 +414,7 @@ describe('the requests', () => {
     assert.match(after, /Jméno je opravené\./)
     assert.match(after, /petr\.maly@vednemesicnik\.test/)
     assert.match(after, /Opraveno jméno<span class="vdm-history__who"> · Marie Horáková/)
-    assert.match(after, /Schůzek/)
+    assert.match(after, /Ze Schůzek/)
     assert.match(after, /Jsem ve spolku od září\./)
     assert.doesNotMatch(await (await browser.get(`/requests/${id}`)).text(), /Jméno je opravené/)
 
@@ -454,7 +457,7 @@ describe('the requests', () => {
 
     let body = await (await browser.get(`/requests/${id}`)).text()
     assert.match(body, /Karel Nový/)
-    assert.match(body, /Žádost už vyřídil Marie Horáková 3\. 12\. 2026 v 9:12\./)
+    assert.match(body, /Vyřízeno 3\. 12\. 2026 v 9:12 · Marie Horáková/)
     assert.doesNotMatch(body, /Opravit jméno|Admin konzoli/)
   })
 

@@ -53,13 +53,15 @@ function Empty(handle: Handle<{ adminEmail: string; state: ListedState }>) {
         return (
           <EmptyState>
             <EmptyStateTitle>{tied`Žádná žádost nečeká`}</EmptyStateTitle>
-            <EmptyStateText>{tied`Až někdo požádá, přijde upozornění na ${adminEmail}.`}</EmptyStateText>
+            <EmptyStateText>
+              {tied`Žádost se tu objeví po ověření kontaktního e-mailu kódem. Upozornění na nové žádosti se posílají na ${adminEmail}.`}
+            </EmptyStateText>
           </EmptyState>
         )
       case 'done':
         return (
           <EmptyState>
-            <EmptyStateTitle>{tied`Žádná založená žádost`}</EmptyStateTitle>
+            <EmptyStateTitle>{tied`Žádná žádost ve stavu Založeno`}</EmptyStateTitle>
             <EmptyStateText>
               {tied`Žádost se sem přesune, až ji označíte jako založenou. Zůstane tu 6 měsíců od rozhodnutí.`}
             </EmptyStateText>

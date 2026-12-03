@@ -27,7 +27,7 @@ describe('the notice to the administrator', () => {
     assert.equal(message.idempotencyKey, 'ucty-notice:12:2026-11-30T20:14:00.000Z')
     assert.match(message.htmlBody, /člen spolku/)
     assert.match(message.htmlBody, /petr\.maly@vednemesicnik\.test/)
-    assert.match(message.htmlBody, /Schůzek/)
+    assert.match(message.htmlBody, /Ze Schůzek/)
     assert.match(message.htmlBody, /white-space:pre-wrap">Jsem ve spolku od září\.\nÚčet/)
     assert.match(message.htmlBody, /href="https:\/\/ucty\.vednemesicnik\.test\/requests\/12"/)
   })
@@ -39,7 +39,7 @@ describe('the notice to the administrator', () => {
       to: 'admin@vednemesicnik.test',
     })
 
-    assert.doesNotMatch(message.htmlBody, /Přišel ze|Zpráva/)
+    assert.doesNotMatch(message.htmlBody, /Odkud žádost přišla|Zpráva/)
     assert.match(message.htmlBody, /Z tohoto jména ji navrhnout nelze\./)
   })
 

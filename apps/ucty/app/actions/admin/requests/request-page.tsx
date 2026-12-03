@@ -9,7 +9,7 @@ import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { RequestEvent, VerifiedRequest } from '../../../data/requests.server.ts'
+import type { FailedMail, RequestEvent, VerifiedRequest } from '../../../data/requests.server.ts'
 import { entrySourceOrigin } from '../../../domain/entry-sources.ts'
 import {
   type NameForm,
@@ -112,27 +112,30 @@ function historyTime(instant: Temporal.Instant): string {
   return `${calendarDate(instant)}, ${clockTime(instant)}`
 }
 
+/* The e-mail a `mail_failed` row names: the notice to the administrator, or one to the applicant. */
+const MAIL_FAILED: Record<FailedMail, string> = {
+  declined: 'Nepodařilo se odeslat e-mail o zamítnutí žádosti',
+  done: 'Nepodařilo se odeslat e-mail o založení účtu',
+  notice: 'Nepodařilo se odeslat upozornění na žádost',
+}
+
 function eventText(event: RequestEvent): string {
   switch (event.kind) {
     case 'corrected':
       return 'Opraveno jméno'
     case 'done':
-      return 'Označeno jako založené'
+      return 'Žádost označena jako založená'
     case 'declined':
       return 'Zamítnuto'
     case 'mail_failed':
-      return event.mail === 'notice'
-        ? 'Nepodařilo se odeslat upozornění na žádost'
-        : 'Nepodařilo se odeslat e-mail žadateli'
+      return MAIL_FAILED[event.mail]
   }
 }
 
 /** Who decided and when, in place of the steps once the request no longer waits (`20c`). */
 function decidedText(decision: NonNullable<VerifiedRequest['decision']>): string {
   let when = `${calendarDate(decision.at)} v ${clockTime(decision.at)}`
-  return decision.by === null
-    ? tied`Žádost už je vyřízená, ${when}.`
-    : tied`Žádost už vyřídil ${decision.by} ${when}.`
+  return decision.by === null ? tied`Vyřízeno ${when}` : tied`Vyřízeno ${when} · ${decision.by}`
 }
 
 function nameProblemText(field: 'firstName' | 'lastName', problem: NameProblem): string {
@@ -169,7 +172,7 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
           <li>
             <b>{tied`Označte žádost jako založenou.`}</b>{' '}
-            {tied`Žadateli pošleme adresu, heslo mu pošle Google.`}
+            {tied`Aplikace odešle žadateli adresu účtu.`}
           </li>
         </ol>
         <div mix={actionsStyle}>
@@ -237,9 +240,7 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
         <form action={routes.admin.correctName.href({ id: requestId })} method="post" noValidate>
           <CsrfField />
           <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">
-              {tied`Navržená adresa se po uložení spočítá z opraveného jména.`}
-            </p>
+            <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
             <p class="vdm-form__legend">
               {tied`Pole označená `}
               <span class="vdm-field__required">*</span>
@@ -307,7 +308,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 </Fact>
                 <Fact label="Účet chce jako">{REQUEST_KIND_LABELS[request.kind]}</Fact>
                 {request.source === null ? null : (
-                  <Fact label="Přišel ze">{entrySourceOrigin(request.source)}</Fact>
+                  <Fact label="Odkud žádost přišla">{entrySourceOrigin(request.source)}</Fact>
                 )}
                 {request.message === '' ? null : (
                   <Fact label="Zpráva">
@@ -354,7 +355,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                   ))}
                   <li class="vdm-history__item">
                     <span class="vdm-history__time">{historyTime(request.verifiedAt)}</span>
-                    <span class="vdm-history__event">Ověřeno kódem</span>
+                    <span class="vdm-history__event">Kontaktní e-mail ověřen kódem</span>
                   </li>
                 </ol>
               </div>

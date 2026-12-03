@@ -76,7 +76,7 @@ export function noticeEmail(details: {
     ['Navržená adresa', escapeHtml(request.proposedAddress ?? NO_PROPOSED_ADDRESS), VALUE_STYLE],
   ]
   if (request.source !== null) {
-    rows.push(['Přišel ze', escapeHtml(entrySourceOrigin(request.source)), VALUE_STYLE])
+    rows.push(['Odkud žádost přišla', escapeHtml(entrySourceOrigin(request.source)), VALUE_STYLE])
   }
   if (request.message !== '') rows.push(['Zpráva', escapeHtml(request.message), MESSAGE_STYLE])
 

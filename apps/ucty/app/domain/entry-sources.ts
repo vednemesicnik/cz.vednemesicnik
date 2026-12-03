@@ -7,12 +7,15 @@ export const ENTRY_SOURCE_LABELS: Readonly<Record<string, string>> = {
   schuzky: 'Zpět do Schůzek',
 }
 
-/** Where the applicant came from, after _Přišel ze_ (`20c`, `11b`): the app's name in the genitive. */
+/**
+ * Where the request came from, after _Odkud žádost přišla_ (`20c`, `11b`): the app's name with
+ * its preposition, both declined by hand.
+ */
 export const ENTRY_SOURCE_ORIGINS: Readonly<Record<string, string>> = {
-  schuzky: 'Schůzek',
+  schuzky: 'Ze Schůzek',
 }
 
-/** The genitive of a stored `from` key; a key the code no longer names shows as itself. */
+/** Where a stored `from` key came from; a key the code no longer names shows as itself. */
 export function entrySourceOrigin(key: string): string {
   return ENTRY_SOURCE_ORIGINS[key] ?? key
 }
