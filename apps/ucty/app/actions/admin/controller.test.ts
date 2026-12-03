@@ -7,6 +7,7 @@ import { after, before, describe, it } from 'remix/test'
 
 import { createFakeGoogle, type FakeAccount } from '../../auth/fake-google.server.ts'
 import type { Environment } from '../../environment.server.ts'
+import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
@@ -264,6 +265,7 @@ describe('the administrators’ sign-in', () => {
 
 describe('the requests', () => {
   let connection: DatabaseSync
+  let mailer: FakeMailer
 
   /** A request whose code was entered at `verifiedAt`, as the applicant's pages leave it. */
   function waiting(fields: {
@@ -299,7 +301,11 @@ describe('the requests', () => {
     directory = await mkdtemp(join(tmpdir(), 'ucty-requests-'))
     databaseFile = join(directory, 'ucty.sqlite')
     google = createFakeGoogle(MARIE)
-    app = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: databaseFile }, { fakeGoogle: google })
+    mailer = createFakeMailer()
+    app = await createUcty(
+      { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
+      { fakeGoogle: google, mailer: mailer.send },
+    )
     connection = new DatabaseSync(databaseFile)
   })
 
@@ -450,8 +456,8 @@ describe('the requests', () => {
       .prepare('SELECT id FROM administrators WHERE email = ?')
       .get(MARIE.email) as { id: number }
     connection
-      .prepare('UPDATE requests SET done_at = ?, decided_by = ? WHERE id = ?')
-      .run('2026-12-03T08:12:00.000Z', administrator.id, id)
+      .prepare('UPDATE requests SET done_at = ?, created_address = ?, decided_by = ? WHERE id = ?')
+      .run('2026-12-03T08:12:00.000Z', 'karel.novy@vednemesicnik.test', administrator.id, id)
     let browser = browserOf(app)
     await browser.signIn()
 
@@ -464,6 +470,7 @@ describe('the requests', () => {
       lastName: 'Starý',
     })
     assert.equal(refused.headers.get('Location'), `/requests/${id}`)
+    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Žádost už je vyřízená\./)
     let invalid = await browser.post(`/requests/${id}/name`, {
       _csrf: token,
       firstName: 'Karel',
@@ -474,8 +481,201 @@ describe('the requests', () => {
 
     let body = await (await browser.get(`/requests/${id}`)).text()
     assert.match(body, /Karel Nový/)
-    assert.match(body, /Vyřízeno 3\. 12\. 2026 v\u00a09:12 · Marie Horáková/)
-    assert.doesNotMatch(body, /Opravit jméno|Admin konzoli/)
+    assert.match(body, /Vyřízeno<\/dt><dd>3\. 12\. 2026 v\u00a09:12 · Marie Horáková/)
+    assert.doesNotMatch(body, /Opravit jméno|Admin konzoli|Navržená adresa/)
+  })
+
+  it('marks a request done with the address created and tells the applicant once', async () => {
+    let id = waiting({
+      email: 'tomas.kral@external.test',
+      firstName: 'Tomáš',
+      lastName: 'Král',
+      proposed: 'tomas.kral@vednemesicnik.test',
+      verifiedAt: '2026-12-01T09:00:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+    let sentBefore = mailer.sent.length
+
+    let page = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(page, new RegExp(`href="/requests/${id}/done"`))
+    assert.match(page, new RegExp(`href="/requests/${id}/decline"`))
+
+    let dialog = await (await browser.get(`/requests/${id}/done`)).text()
+    assert.match(dialog, /role="dialog"/)
+    assert.match(dialog, /value="tomas\.kral@vednemesicnik\.test"/)
+    assert.match(dialog, /Aplikace ji odešle žadateli na tomas\.kral@external\.test\./)
+    assert.doesNotMatch(dialog, /maxlength/i)
+
+    let token = await browser.csrfToken(`/requests/${id}/done`)
+    let empty = await browser.post(`/requests/${id}/done`, { _csrf: token, createdAddress: ' ' })
+    assert.equal(empty.status, 422)
+    assert.match(await empty.text(), /Napište adresu založeného účtu\./)
+    let shapeless = await browser.post(`/requests/${id}/done`, {
+      _csrf: token,
+      createdAddress: 'tomas kral',
+    })
+    assert.match(
+      await shapeless.text(),
+      /Napište platnou adresu, například jmeno\.prijmeni@vednemesicnik\.test\./,
+    )
+    let foreign = await browser.post(`/requests/${id}/done`, {
+      _csrf: token,
+      createdAddress: 'tomas.kral@external.test',
+    })
+    assert.equal(foreign.status, 422)
+    assert.match(await foreign.text(), /Napište adresu na doméně @vednemesicnik\.test\./)
+    assert.equal(mailer.sent.length, sentBefore)
+
+    let marked = await browser.post(`/requests/${id}/done`, {
+      _csrf: token,
+      createdAddress: ' Tomas.Kral2@Vednemesicnik.test ',
+    })
+    assert.equal(marked.status, 303)
+    assert.equal(marked.headers.get('Location'), `/requests/${id}`)
+    assert.equal(mailer.sent.length, sentBefore + 1)
+    let message = mailer.sent.at(-1)
+    assert.equal(message?.to, 'tomas.kral@external.test')
+    assert.equal(message?.replyTo, MARIE.email)
+    assert.equal(message?.subject, 'Váš účet na doméně spolku je založený')
+    assert.match(message?.htmlBody ?? '', /<b>tomas\.kral2@vednemesicnik\.test<\/b>/)
+
+    let done = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(done, /Žádost je označená jako založená a e-mail byl odeslán\./)
+    assert.match(done, /Adresa založeného účtu<\/dt><dd>/)
+    assert.match(done, /tomas\.kral2@vednemesicnik\.test/)
+    assert.match(done, /E-mail o založení účtu odeslán/)
+    assert.match(
+      done,
+      /Žádost označena jako založená<span class="vdm-history__who"> · Marie Horáková/,
+    )
+    assert.doesNotMatch(done, /Navržená adresa|Admin konzoli|Opravit jméno|nepodařilo/i)
+
+    let second = await browser.post(`/requests/${id}/decline`, { _csrf: token, reason: 'Ne.' })
+    assert.equal(second.headers.get('Location'), `/requests/${id}`)
+    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Žádost už je vyřízená\./)
+    assert.equal(mailer.sent.length, sentBefore + 1)
+    assert.equal(
+      (await browser.get(`/requests/${id}/done`)).headers.get('Location'),
+      `/requests/${id}`,
+    )
+    assert.match(await (await browser.get('/requests?state=done')).text(), /Tomáš Král/)
+  })
+
+  it('declines a request with the reason sent word for word', async () => {
+    let id = waiting({
+      email: 'tereza.mala@external.test',
+      firstName: 'Tereza',
+      lastName: 'Malá',
+      verifiedAt: '2026-11-24T09:02:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+    let token = await browser.csrfToken(`/requests/${id}/decline`)
+
+    let empty = await browser.post(`/requests/${id}/decline`, { _csrf: token, reason: ' \n ' })
+    assert.equal(empty.status, 422)
+    assert.match(await empty.text(), /Napište důvod pro žadatele\./)
+    let long = await browser.post(`/requests/${id}/decline`, {
+      _csrf: token,
+      reason: 'a'.repeat(1001),
+    })
+    assert.equal(long.status, 422)
+    let longBody = await long.text()
+    assert.match(longBody, /Zkraťte důvod na nejvýš 1\u00a0000 znaků\./)
+    assert.match(longBody, new RegExp(`>${'a'.repeat(1001)}</textarea>`))
+
+    let declined = await browser.post(`/requests/${id}/decline`, {
+      _csrf: token,
+      reason: 'V evidenci členů vás nenacházíme.\r\n<b>Napište</b> nám.',
+    })
+    assert.equal(declined.status, 303)
+    let message = mailer.sent.at(-1)
+    assert.equal(message?.to, 'tereza.mala@external.test')
+    assert.match(message?.htmlBody ?? '', /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\.<\/p>/)
+
+    let page = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(page, /Žádost je zamítnutá a e-mail byl odeslán\./)
+    assert.match(page, /Důvod zamítnutí<\/dt>/)
+    assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
+    assert.match(page, /Žádost zamítnuta<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(page, /E-mail o zamítnutí žádosti odeslán/)
+  })
+
+  it('keeps the decision when its e-mail fails, and sends it again once', async () => {
+    let id = waiting({
+      email: 'jiri.modry@external.test',
+      firstName: 'Jiří',
+      lastName: 'Modrý',
+      proposed: 'jiri.modry@vednemesicnik.test',
+      verifiedAt: '2026-12-01T10:00:00.000Z',
+    })
+    let open = waiting({
+      email: 'hana.seda@external.test',
+      firstName: 'Hana',
+      lastName: 'Šedá',
+      verifiedAt: '2026-12-01T10:00:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+    let token = await browser.csrfToken(`/requests/${id}/done`)
+    let sentBefore = mailer.sent.length
+
+    mailer.fail(true)
+    try {
+      await browser.post(`/requests/${id}/done`, {
+        _csrf: token,
+        createdAddress: 'jiri.modry@vednemesicnik.test',
+      })
+      let failed = await (await browser.get(`/requests/${id}`)).text()
+      assert.match(
+        failed,
+        /role="alert"[^>]*>.*Žádost je označená jako založená, ale e-mail se nepodařilo odeslat\./s,
+      )
+      assert.match(failed, /aria-label="Zavřít hlášku"/)
+      assert.match(failed, /E-mail o založení účtu se nepodařilo odeslat/)
+      assert.match(failed, new RegExp(`action="/requests/${id}/resend"`))
+      assert.match(failed, /Nepodařilo se odeslat e-mail o založení účtu/)
+      assert.equal((await browser.get('/requests?state=done')).status, 200)
+
+      await browser.post(`/requests/${id}/resend`, { _csrf: token })
+      let again = await (await browser.get(`/requests/${id}`)).text()
+      assert.match(again, /Zkuste e-mail poslat později\. Ani tentokrát se ho nepodařilo odeslat\./)
+      assert.equal([...again.matchAll(/Nepodařilo se odeslat e-mail o založení účtu/g)].length, 2)
+    } finally {
+      mailer.fail(false)
+    }
+
+    await browser.post(`/requests/${id}/resend`, { _csrf: token })
+    assert.equal(mailer.sent.length, sentBefore + 1)
+    assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^ucty-done:${id}:`))
+    let sent = await (await browser.get(`/requests/${id}`)).text()
+    assert.match(sent, /E-mail o založení účtu byl odeslán\./)
+    assert.match(sent, /E-mail o založení účtu odeslán/)
+    assert.doesNotMatch(sent, /se nepodařilo odeslat<\/strong>|\/resend"/)
+
+    await browser.post(`/requests/${id}/resend`, { _csrf: token })
+    await browser.post(`/requests/${open}/resend`, { _csrf: token })
+    assert.equal(mailer.sent.length, sentBefore + 1)
+    assert.doesNotMatch(await (await browser.get(`/requests/${open}`)).text(), /odeslán/)
+  })
+
+  it('decides nothing without a sign-in or without the form’s token', async () => {
+    let id = waiting({
+      email: 'alena.mala@external.test',
+      firstName: 'Alena',
+      lastName: 'Malá',
+      verifiedAt: '2026-12-01T10:00:00.000Z',
+    })
+    let stranger = await browserOf(app).post(`/requests/${id}/decline`, { reason: 'Ne.' })
+    assert.equal(stranger.status, 303)
+    assert.match(stranger.headers.get('Location') ?? '', /^\/sign-in\?/)
+
+    let browser = browserOf(app)
+    await browser.signIn()
+    let tokenless = await browser.post(`/requests/${id}/decline`, { reason: 'Ne.' })
+    assert.equal(tokenless.status, 403)
+    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Čeká/)
   })
 
   it('lets nobody without a sign-in see a request', async () => {

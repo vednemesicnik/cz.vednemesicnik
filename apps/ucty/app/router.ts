@@ -161,7 +161,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.request, createRequestController(applicant))
   router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, requests }),
+    createAdminController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
   )
   router.map(
     routes.admin.google,
