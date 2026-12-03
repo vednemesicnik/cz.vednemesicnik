@@ -65,9 +65,11 @@ export function createLimitStore(database: Database): LimitStore {
       })
     },
 
-    async sweep(before) {
-      let result = await database.exec(sql`DELETE FROM limit_events WHERE at < ${stamp(before)}`)
-      return result.affectedRows ?? 0
+    sweep(before) {
+      return oneAtATime(async () => {
+        let result = await database.exec(sql`DELETE FROM limit_events WHERE at < ${stamp(before)}`)
+        return result.affectedRows ?? 0
+      })
     },
   }
 }

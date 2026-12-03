@@ -17,15 +17,24 @@ export function startPeriodicJob(
   options: { failure: string; intervalMs: number; reportError: ReportError },
 ): PeriodicJob {
   let running: Promise<void> = Promise.resolve()
+  let isRunning = false
 
+  /* A run that outlasts the interval is never joined by the next one: that tick is skipped, so
+     `running` is always the one run `stop()` has to wait for. */
   function tick() {
-    running = run().then(
-      () => {},
-      (error) => {
-        console.error(`[jobs] ${options.failure}`, error)
-        options.reportError(error, 'jobs')
-      },
-    )
+    if (isRunning) return
+    isRunning = true
+    running = run()
+      .then(
+        () => {},
+        (error) => {
+          console.error(`[jobs] ${options.failure}`, error)
+          options.reportError(error, 'jobs')
+        },
+      )
+      .finally(() => {
+        isRunning = false
+      })
   }
 
   tick()

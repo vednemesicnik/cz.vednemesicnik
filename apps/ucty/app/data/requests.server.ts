@@ -125,13 +125,15 @@ export function createRequestStore(database: Database): RequestStore {
   }
 
   return {
-    async addCode(requestId, codeHash, at) {
-      let result = await database.exec(
-        sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
-            VALUES (${requestId}, ${codeHash}, ${stamp(at)}, ${stamp(at.add(CODE_LIFETIME))})
-            RETURNING id`,
-      )
-      return idOf(result.rows)
+    addCode(requestId, codeHash, at) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
+              VALUES (${requestId}, ${codeHash}, ${stamp(at)}, ${stamp(at.add(CODE_LIFETIME))})
+              RETURNING id`,
+        )
+        return idOf(result.rows)
+      })
     },
 
     createUnverified(request, at) {
@@ -198,25 +200,31 @@ export function createRequestStore(database: Database): RequestStore {
       }
     },
 
-    async markSent(codeId, at) {
-      await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
+    markSent(codeId, at) {
+      return oneAtATime(async () => {
+        await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
+      })
     },
 
-    async takeAttempt(codeId, at) {
-      let result = await database.exec(
-        sql`UPDATE codes SET attempts = attempts + 1
-              WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
-              RETURNING attempts`,
-      )
-      let row = result.rows?.[0]
-      return row === undefined ? null : Number(row['attempts'])
+    takeAttempt(codeId, at) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`UPDATE codes SET attempts = attempts + 1
+                WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
+                RETURNING attempts`,
+        )
+        let row = result.rows?.[0]
+        return row === undefined ? null : Number(row['attempts'])
+      })
     },
 
-    async sweepUnverified(before) {
-      let result = await database.exec(
-        sql`DELETE FROM requests WHERE verified_at IS NULL AND created_at < ${stamp(before)}`,
-      )
-      return result.affectedRows ?? 0
+    sweepUnverified(before) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`DELETE FROM requests WHERE verified_at IS NULL AND created_at < ${stamp(before)}`,
+        )
+        return result.affectedRows ?? 0
+      })
     },
 
     /* In the queue as a whole, so two codes for one address entered at once are read one after

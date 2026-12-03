@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import { oneAtATime } from '../data/one-at-a-time.server.ts'
 import { now, stamp } from '../domain/time.ts'
 import { type PeriodicJob, startPeriodicJob } from './periodic.server.ts'
 
@@ -10,12 +11,14 @@ import { type PeriodicJob, startPeriodicJob } from './periodic.server.ts'
 export const SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 /** Deletes every session whose seven days are over. Answers how many went. */
-export async function sweepExpiredSessions(
+export function sweepExpiredSessions(
   database: Database,
   at: Temporal.Instant = now(),
 ): Promise<number> {
-  let result = await database.exec(sql`DELETE FROM sessions WHERE expires_at <= ${stamp(at)}`)
-  return result.affectedRows ?? 0
+  return oneAtATime(async () => {
+    let result = await database.exec(sql`DELETE FROM sessions WHERE expires_at <= ${stamp(at)}`)
+    return result.affectedRows ?? 0
+  })
 }
 
 /** The nightly deletion of expired sessions: once at the start and then every day. */

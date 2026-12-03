@@ -205,9 +205,10 @@ place, and a change to what it takes or returns is a change in the caller too. O
 caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
 
 **One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
-another request's transaction waits on an `await` fails. A transaction, or a count that decides a
-write, goes through `oneAtATime` (`app/data/one-at-a-time.server.ts`); nothing inside it waits on
-another call of it.
+another request's transaction waits on an `await` fails, and a lone write in the meantime joins
+that transaction and rolls back with it. Every write of Účty's stores goes through `oneAtATime`
+(`app/data/one-at-a-time.server.ts`); nothing inside it waits on another call of it. The kit's
+session storage still writes outside it.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
 A variable is read in `app/environment.server.ts` (with `requiredVariable` and
