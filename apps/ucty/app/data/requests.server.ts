@@ -51,6 +51,8 @@ export type Verification =
   | { outcome: 'sent' }
   /** A request from the address was already waiting: this one is gone, that one stays. */
   | { outcome: 'waiting'; since: Temporal.Instant }
+  /** The request is no longer there: the sweep took it before the code came. */
+  | { outcome: 'gone' }
 
 export type RequestStore = {
   /** Adds a newer code for a request; the older ones stop counting. Answers its id. */
@@ -105,11 +107,14 @@ function idOf(rows: Row[] | undefined): number {
 }
 
 export function createRequestStore(database: Database): RequestStore {
-  async function waitingSince(contactEmail: string): Promise<Temporal.Instant | null> {
+  async function waitingSince(
+    contactEmail: string,
+    exceptId: number,
+  ): Promise<Temporal.Instant | null> {
     let result = await database.exec(
       sql`SELECT verified_at FROM requests
-          WHERE contact_email = ${contactEmail} AND verified_at IS NOT NULL
-            AND done_at IS NULL AND declined_at IS NULL
+          WHERE contact_email = ${contactEmail} AND id <> ${exceptId}
+            AND verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
           LIMIT 1`,
     )
     return instantOf(result.rows?.[0]?.['verified_at'])
@@ -220,7 +225,16 @@ export function createRequestStore(database: Database): RequestStore {
     proposedAddress: string | null,
     at: Temporal.Instant,
   ): Promise<Verification> {
-    let since = await waitingSince(request.contactEmail)
+    /* Read again in the queue: a second submit of the same code finds its request verified by
+       the first and must leave it standing. */
+    let current = await database.exec(
+      sql`SELECT verified_at FROM requests WHERE id = ${request.id}`,
+    )
+    let row = current.rows?.[0]
+    if (row !== undefined && instantOf(row['verified_at']) !== null) return { outcome: 'sent' }
+
+    let since = await waitingSince(request.contactEmail, request.id)
+    if (since === null && row === undefined) return { outcome: 'gone' }
     if (since === null) {
       try {
         await database.transaction(async (transaction) => {
@@ -228,7 +242,7 @@ export function createRequestStore(database: Database): RequestStore {
             sql`UPDATE requests
                   SET verified_at = ${stamp(at)}, proposed_address = ${proposedAddress},
                       form_token_hash = NULL
-                  WHERE id = ${request.id}`,
+                  WHERE id = ${request.id} AND verified_at IS NULL`,
           )
           await transaction.exec(sql`UPDATE codes SET used_at = ${stamp(at)} WHERE id = ${codeId}`)
         })
@@ -237,7 +251,7 @@ export function createRequestStore(database: Database): RequestStore {
         /* The queue keeps two verifications apart; the index of waiting requests is the last word
            should anything else ever write one: the loser is the second request `10d` describes. */
         if (!isUniqueViolation(error)) throw error
-        since = await waitingSince(request.contactEmail)
+        since = await waitingSince(request.contactEmail, request.id)
         if (since === null) throw error
       }
     }

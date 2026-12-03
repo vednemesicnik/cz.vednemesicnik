@@ -135,6 +135,43 @@ describe('the requests', () => {
     assert.deepEqual(outcomes.map((each) => each.outcome).sort(), ['sent', 'waiting'])
   })
 
+  it('keeps a request whose right code is sent twice at once', async () => {
+    let email = 'petr.maly@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+
+    let outcomes = await Promise.all([
+      requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+      requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+    ])
+
+    assert.deepEqual(outcomes, [{ outcome: 'sent' }, { outcome: 'sent' }])
+    let row = await opened.database.exec(
+      sql`SELECT verified_at FROM requests WHERE id = ${requestId}`,
+    )
+    assert.equal(row.rows?.length, 1)
+  })
+
+  it('answers gone for a request the sweep took before the code', async () => {
+    let email = 'tomas.kral@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+
+    let verification = await requests.verify(
+      { contactEmail: email, id: requestId },
+      codeId,
+      null,
+      AT,
+    )
+
+    assert.deepEqual(verification, { outcome: 'gone' })
+  })
+
   it('keeps one waiting request per address in the schema too', async () => {
     let { requestId } = await requests.createUnverified(
       newRequest({ contactEmail: 'jana.novakova@external.test' }),
@@ -163,14 +200,14 @@ describe('the requests', () => {
     assert.equal(deleted, 1)
     assert.equal(await count('requests'), requestsBefore - 1)
     assert.equal(await count('codes'), codesBefore - 1)
-    // Jana's and Eva's requests wait; a sweep long after leaves only them.
+    // Jana's, Eva's and Petr's requests wait; a sweep long after leaves only them.
     await requests.sweepUnverified(AT.add({ hours: 720 }))
     let left = await opened.database.exec(
       sql`SELECT contact_email FROM requests ORDER BY contact_email`,
     )
     assert.deepEqual(
       (left.rows ?? []).map((row) => row['contact_email']),
-      ['eva.svobodova@external.test', 'jana.novakova@external.test'],
+      ['eva.svobodova@external.test', 'jana.novakova@external.test', 'petr.maly@external.test'],
     )
   })
 })

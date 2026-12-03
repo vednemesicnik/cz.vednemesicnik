@@ -269,6 +269,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         proposeAddress(firstName, lastName, domain),
         at,
       )
+      if (verification.outcome === 'gone') return seeOther(routes.home.href())
       let outcome: RequestCookieValue =
         verification.outcome === 'sent'
           ? { email, outcome: 'sent', source: current.request.source }
