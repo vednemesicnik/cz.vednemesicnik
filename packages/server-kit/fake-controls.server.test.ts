@@ -17,6 +17,8 @@ describe('fakeControlsPage', () => {
 
   it('escapes the app name', async () => {
     let text = await fakeControlsPage('<b>', html``).text()
-    assert.ok(!text.includes('<dd><b></dd>'))
+    assert.match(text, /<title>&lt;b&gt; · fake app controls<\/title>/)
+    assert.match(text, /<dt>Project<\/dt>\s*<dd>&lt;b&gt;<\/dd>/)
+    assert.ok(!text.includes('<b>'))
   })
 })
