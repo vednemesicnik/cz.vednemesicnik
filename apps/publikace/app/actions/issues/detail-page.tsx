@@ -96,7 +96,7 @@ import {
 import { EDIT_GROUP_LABEL, REMOVE_GROUP_LABEL } from '../../domain/group-fixes.ts'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { ShareButton } from '../../ui/public/share-button/component.tsx'
-import { StateFilter } from '../../ui/state-filter/component.tsx'
+import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
