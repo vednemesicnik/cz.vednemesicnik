@@ -195,9 +195,10 @@ function textOrNull(value: unknown): string | null {
 /* The ordering column of each state: the one waiting longest, or decided longest ago, first. */
 const LISTS = {
   declined: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE declined_at IS NOT NULL AND done_at IS NULL ORDER BY declined_at, id`,
+    WHERE verified_at IS NOT NULL AND declined_at IS NOT NULL AND done_at IS NULL
+    ORDER BY declined_at, id`,
   done: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE done_at IS NOT NULL ORDER BY done_at, id`,
+    WHERE verified_at IS NOT NULL AND done_at IS NOT NULL ORDER BY done_at, id`,
   waiting: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
     WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
     ORDER BY verified_at, id`,

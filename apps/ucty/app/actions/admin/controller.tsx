@@ -33,7 +33,9 @@ const NOT_FOUND = () => new Response('Not Found', { status: 404 })
 
 /** The id in the address, when it is one a request could have. */
 function requestIdOf(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
+  if (value === undefined || !/^[1-9][0-9]{0,15}$/.test(value)) return null
+  let id = Number(value)
+  return Number.isSafeInteger(id) ? id : null
 }
 
 /** What a page of a signed-in administrator draws with, whatever its route's params. */

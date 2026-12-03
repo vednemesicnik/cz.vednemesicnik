@@ -374,6 +374,8 @@ describe('the requests', () => {
     )
     assert.equal((await browser.get('/requests/9999')).status, 404)
     assert.equal((await browser.get('/requests/abc')).status, 404)
+    /* Past `Number.MAX_SAFE_INTEGER`, the address would name another id than it says. */
+    assert.equal((await browser.get('/requests/9007199254740993')).status, 404)
   })
 
   it('corrects the name in a dialog, computes the address again and says so once', async () => {

@@ -280,7 +280,14 @@ describe('the requests as the administrator reads them', () => {
   it('lists the waiting requests oldest first, never an unverified one, and counts them', async () => {
     let later = await waiting({ contactEmail: 'jana.novakova@external.test' }, AT.add({ hours: 2 }))
     let earlier = await waiting({ contactEmail: 'petr.maly@external.test' }, AT)
-    await requests.createUnverified(newRequest({ contactEmail: 'eva.svobodova@external.test' }), AT)
+    let { requestId: unverified } = await requests.createUnverified(
+      newRequest({ contactEmail: 'eva.svobodova@external.test' }),
+      AT,
+    )
+    /* No step decides an unverified request; the lists keep it out even so. */
+    await opened.database.exec(
+      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${unverified}`,
+    )
 
     let listed = await requests.listByState('waiting')
 
