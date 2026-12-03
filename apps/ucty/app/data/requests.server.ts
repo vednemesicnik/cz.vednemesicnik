@@ -69,8 +69,12 @@ export type RequestStore = {
   /** The unverified request a cookie's token is bound to, or `null`. */
   findUnverified(tokenHash: string): Promise<UnverifiedRequest | null>
   markSent(codeId: number, at: Temporal.Instant): Promise<void>
-  /** Counts a wrong code. Answers the attempts it has used. */
-  recordWrongAttempt(codeId: number): Promise<number>
+  /**
+   * Takes one of the code's attempts before the typed code is compared, in one statement, so
+   * codes sent at once cannot share an attempt. Answers the attempts used with this one, or null
+   * when the code has none left or has expired.
+   */
+  takeAttempt(codeId: number, at: Temporal.Instant): Promise<number | null>
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
   sweepUnverified(before: Temporal.Instant): Promise<number>
   /**
@@ -198,11 +202,14 @@ export function createRequestStore(database: Database): RequestStore {
       await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
     },
 
-    async recordWrongAttempt(codeId) {
+    async takeAttempt(codeId, at) {
       let result = await database.exec(
-        sql`UPDATE codes SET attempts = attempts + 1 WHERE id = ${codeId} RETURNING attempts`,
+        sql`UPDATE codes SET attempts = attempts + 1
+              WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
+              RETURNING attempts`,
       )
-      return Number(result.rows?.[0]?.['attempts'] ?? CODE_ATTEMPTS)
+      let row = result.rows?.[0]
+      return row === undefined ? null : Number(row['attempts'])
     },
 
     async sweepUnverified(before) {

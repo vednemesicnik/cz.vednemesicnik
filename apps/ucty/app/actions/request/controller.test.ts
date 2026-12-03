@@ -240,7 +240,7 @@ describe('the applicant’s request', () => {
       'to',
     ])
     assert.doesNotMatch(message.htmlBody, /Jana|Nováková|http/)
-    assert.match(message.idempotencyKey ?? '', /^ucty-code:\d+$/)
+    assert.match(message.idempotencyKey ?? '', /^ucty-code:\d+:[0-9a-f-]{36}$/)
     // The code was committed before its e-mail went.
     assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)
     // Only its hash is kept.
@@ -348,6 +348,11 @@ describe('the applicant’s request', () => {
       ),
       1,
     )
+    // The new code is mailed under a key of its own, whatever id SQLite gives it.
+    assert.equal(
+      ucty.mailer.sent.filter((each) => each.to === 'karel.dvorak@external.test').length,
+      2,
+    )
   })
 
   it('spends a code after the fifth wrong one', async () => {
@@ -356,6 +361,8 @@ describe('the applicant’s request', () => {
     await ask(browser, { email })
     let code = lastCodeTo(ucty.mailer, email)
 
+    // A code longer than any code is refused and takes no attempt.
+    assert.equal((await browser.post('/code', { code: 'AAAA-AAAA-AA' })).status, 400)
     for (let remaining of [4, 3, 2, 1]) {
       let body = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
       assert.match(
@@ -484,6 +491,10 @@ describe('the applicant’s request', () => {
         ),
         1,
       )
+      // A wrong code typed meanwhile still says nothing went out.
+      let wrong = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      assert.match(wrong, /se\snepodařilo\sodeslat/)
+      assert.doesNotMatch(wrong, /Kód\sbyl\sodeslán/)
     } finally {
       ucty.mailer.fail(false)
     }

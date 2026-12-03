@@ -28,6 +28,8 @@ export function createFakeMailer(): FakeMailer {
     },
     async send(message) {
       if (isFailing) return { error: 'server_error', ok: false }
+      // As the real one: a key it has seen answers ok and mails nobody.
+      if (sent.some((each) => each.idempotencyKey === message.idempotencyKey)) return { ok: true }
       sent.push(message)
       return { ok: true }
     },

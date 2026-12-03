@@ -81,10 +81,20 @@ describe('the requests', () => {
     assert.equal(isCodeUsable(code, AT.add({ minutes: 15 })), true)
     assert.equal(isCodeUsable(code, AT.add({ minutes: 16 })), false)
 
+    assert.equal(await requests.takeAttempt(newer, AT.add({ minutes: 16 })), null)
     for (let attempt = 1; attempt <= 5; attempt += 1) {
-      assert.equal(await requests.recordWrongAttempt(newer), attempt)
+      assert.equal(await requests.takeAttempt(newer, AT), attempt)
     }
+    assert.equal(await requests.takeAttempt(newer, AT), null)
     assert.equal(isCodeUsable((await requests.currentCode(requestId))!, AT), false)
+  })
+
+  it('gives codes sent at once no more than the five attempts', async () => {
+    let { codeId } = await requests.createUnverified(newRequest(), AT)
+
+    let taken = await Promise.all(Array.from({ length: 8 }, () => requests.takeAttempt(codeId, AT)))
+
+    assert.deepEqual(taken.filter((attempt) => attempt !== null).sort(), [1, 2, 3, 4, 5])
   })
 
   it('verifies a request with its proposed address', async () => {

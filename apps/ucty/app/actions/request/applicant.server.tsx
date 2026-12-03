@@ -10,7 +10,14 @@ import {
   type UnverifiedRequest,
 } from '../../data/requests.server.ts'
 import { proposeAddress } from '../../domain/address.ts'
-import { CODE_ATTEMPTS, codeMatches, hashSecret, newCode } from '../../domain/code.ts'
+import {
+  CODE_ATTEMPTS,
+  CODE_LENGTH,
+  codeMatches,
+  hashSecret,
+  newCode,
+  normalizeCodeInput,
+} from '../../domain/code.ts'
 import { type EntrySource, entrySourceOf } from '../../domain/entry-sources.ts'
 import {
   contactEmail,
@@ -141,7 +148,12 @@ export function createApplicant(dependencies: ApplicantDependencies) {
 
   async function codeStateOf(unverified: UnverifiedRequest, at: Temporal.Instant) {
     let code = await requests.currentCode(unverified.id)
-    return { code, state: code !== null && isCodeUsable(code, at) ? 'ready' : 'spent' } as const
+    return {
+      code,
+      // Only a code that went out was sent anywhere: every render of `10b` says so.
+      isUnsent: code?.sentAt === null,
+      state: code !== null && isCodeUsable(code, at) ? 'ready' : 'spent',
+    } as const
   }
 
   return {
@@ -215,9 +227,12 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let current = await pending(context.request)
       if (current === null) return seeOther(routes.home.href())
 
-      let { code, state } = await codeStateOf(current.request, now())
-      let notice: 'resent' | 'unsent' | null =
-        code?.sentAt === null ? 'unsent' : current.cookie.notice === 'resent' ? 'resent' : null
+      let { isUnsent, state } = await codeStateOf(current.request, now())
+      let notice: 'resent' | 'unsent' | null = isUnsent
+        ? 'unsent'
+        : current.cookie.notice === 'resent'
+          ? 'resent'
+          : null
       // The callout is said once: a reload no longer claims a new code is on its way.
       let setCookie =
         current.cookie.notice === undefined
@@ -241,23 +256,32 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let current = await pending(context.request)
       if (current === null) return seeOther(routes.home.href())
 
+      // Like a field of the form over its limit: refused before anything is stored.
+      let typed = formField(context, 'code') ?? ''
+      if (normalizeCodeInput(typed).length > CODE_LENGTH) {
+        return new Response('Bad Request', { headers: NO_STORE, status: 400 })
+      }
+
       let at = now()
-      let { code, state } = await codeStateOf(current.request, at)
+      let { code, isUnsent } = await codeStateOf(current.request, at)
       let email = current.request.contactEmail
-      if (code === null || state === 'spent') {
+      let notice = isUnsent ? ('unsent' as const) : null
+      // The attempt is taken before the comparison, so codes sent at once share none.
+      let attempt = code === null ? null : await requests.takeAttempt(code.id, at)
+      if (code === null || attempt === null) {
         return page(
           context,
-          <CodePage email={email} notice={null} resendRefusal={null} state={{ kind: 'spent' }} />,
+          <CodePage email={email} notice={notice} resendRefusal={null} state={{ kind: 'spent' }} />,
           422,
         )
       }
 
-      if (!codeMatches(formField(context, 'code') ?? '', code.codeHash)) {
-        let remaining = CODE_ATTEMPTS - (await requests.recordWrongAttempt(code.id))
+      if (!codeMatches(typed, code.codeHash)) {
+        let remaining = CODE_ATTEMPTS - attempt
         let wrong: CodeState = remaining > 0 ? { kind: 'wrong', remaining } : { kind: 'spent' }
         return page(
           context,
-          <CodePage email={email} notice={null} resendRefusal={null} state={wrong} />,
+          <CodePage email={email} notice={notice} resendRefusal={null} state={wrong} />,
           422,
         )
       }
@@ -291,10 +315,15 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let email = current.request.contactEmail
       let refusal = await reserveCode(email, at)
       if (refusal !== null) {
-        let { state } = await codeStateOf(current.request, at)
+        let { isUnsent, state } = await codeStateOf(current.request, at)
         return page(
           context,
-          <CodePage email={email} notice={null} resendRefusal={refusal} state={{ kind: state }} />,
+          <CodePage
+            email={email}
+            notice={isUnsent ? 'unsent' : null}
+            resendRefusal={refusal}
+            state={{ kind: state }}
+          />,
           429,
         )
       }
