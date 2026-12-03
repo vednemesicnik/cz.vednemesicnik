@@ -62,17 +62,6 @@ const ADMIN_CONSOLE_URL = 'https://admin.google.com/ac/users'
 
 const columnStyle = css(DETAIL_COLUMN)
 
-/* `.bar` in `navrh.css`: the name and its state on one line, wrapping on a phone. */
-const barStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  justifyContent: 'space-between',
-})
-
-const titleStyle = css({ margin: 0, minWidth: 0, overflowWrap: 'anywhere' })
-
 /* `.box` in `navrh.css`. */
 const boxStyle = css({
   background: 'var(--card-bg)',
@@ -603,10 +592,9 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               <span aria-hidden="true">‹</span>
               <span>Žádosti</span>
             </a>
-            <div mix={barStyle}>
-              <h1 class="vdm-page-title" mix={titleStyle}>
-                {name}
-              </h1>
+            {/* The name and its state on one row at every width; the name wraps (`20r`). */}
+            <div class="vdm-detail-header">
+              <h1 class="vdm-page-title">{name}</h1>
               <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
             </div>
             {decision !== null && decision.mailedAt === null ? (
