@@ -137,3 +137,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
 | [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 |  |
 | [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 |  |
+| [0107](0107-a-design-or-copy-question-looks-first-at-how-the-other-apps-solve-it.md) | A design or copy question looks first at how the other apps solve it | 2026-12-03 |  |
