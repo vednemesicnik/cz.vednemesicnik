@@ -39,8 +39,9 @@ function typedFields(form: HTMLFormElement): (HTMLInputElement | HTMLTextAreaEle
  * replaces the first.
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
- * place, or as soon as another page change replaces the write. Without the browser runtime it is
- * an ordinary form and the browser shows the wait.
+ * place, as soon as another page change replaces the write, or when the browser brings the page
+ * back from its cache. Without the browser runtime it is an ordinary form and the browser shows
+ * the wait.
  */
 export const PendingSubmit = clientEntry(
   import.meta.url,
@@ -71,18 +72,17 @@ export const PendingSubmit = clientEntry(
       lockedFields = []
     }
 
-    watchOwnWaitEnd(handle, {
-      end: () => {
-        clearTimeout(timer)
-        if (!isSent) return
-        isSent = false
-        unlockFields()
-        if (!isWaiting) return
-        isWaiting = false
-        handle.update()
-      },
-      form: () => form,
-    })
+    function end(): void {
+      clearTimeout(timer)
+      if (!isSent) return
+      isSent = false
+      unlockFields()
+      if (!isWaiting) return
+      isWaiting = false
+      handle.update()
+    }
+
+    watchOwnWaitEnd(handle, { end, form: () => form })
 
     return () => {
       let { cancel, emphasis, label, pendingLabel } = handle.props
@@ -120,6 +120,15 @@ export const PendingSubmit = clientEntry(
                     lockFields()
                     handle.update()
                   }, WAIT_DELAY_MS)
+                },
+                { signal },
+              )
+              /* Without the Navigation API the form posts natively and no page change ends the
+                 wait; a page the browser brings back from its cache on Back would stand locked. */
+              window.addEventListener(
+                'pageshow',
+                (event) => {
+                  if (event.persisted) end()
                 },
                 { signal },
               )
