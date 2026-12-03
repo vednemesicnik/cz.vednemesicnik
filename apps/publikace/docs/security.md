@@ -167,7 +167,7 @@ that needs a session belongs behind a guard instead.
   the access list.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,
   never a `PUBLIKACE_NODE_ENV`, and refuses to start it when the machine is on Fly and that value
-  is not `production` (`server/publikace-environment.ts`). Any other host that forgets it gets
+  is not `production` (`server/app-environment.ts`). Any other host that forgets it gets
   production and its refusals.
 - **The fake app never runs as production**, an unset `NODE_ENV` included, and binds only to
   `127.0.0.1`.

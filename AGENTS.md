@@ -25,8 +25,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools (oxlint, oxfmt, `remix test`, `remix doctor`). The host serves it on
   `publikace.vednemesicnik.cz` from its sources, with its variables prefixed `PUBLIKACE_`.
 - **Účty lives in `apps/ucty`** (package `ucty`): a Remix 3 app on Publikace's stack and tools,
-  being built (#1174). It runs locally only, every path behind its release gate; the host does
-  not serve it yet.
+  being built (#1174). The host serves it on `ucty.vednemesicnik.cz` from its sources, with its
+  variables prefixed `UCTY_`; every path stays behind its release gate until `ucty-v1.0.0`.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server

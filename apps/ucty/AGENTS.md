@@ -20,8 +20,8 @@ the asset server on `packages/ui`, the applicant's form and code step at `/` wit
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
 znovu_, the nightly deletion of requests decided six months ago, and a read-only Settings, every
-path behind the release gate. The host does not serve it
-([#1176](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1176)).
+path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
+variables, and refuses its start until the go-live sets them, so production answers 503 there.
 
 ## Commands
 
