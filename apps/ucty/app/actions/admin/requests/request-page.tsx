@@ -7,6 +7,7 @@ import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -138,6 +139,13 @@ const DECISION_MAILED: Record<Decision['kind'], string> = {
   declined: tied`E-mail o zamítnutí žádosti odeslán`,
   done: tied`E-mail o založení účtu odeslán`,
 }
+
+/*
+ * What _Označit a poslat e-mail_, _Zamítnout a poslat e-mail_ and _Poslat znovu_ say while their
+ * form waits: each waits on the mail service alone, since the decision is written first (09150jo4,
+ * through the copywriter in `sk926xvr`).
+ */
+const SENDING_MAIL = tied`Odesílá se e-mail…`
 
 /* The title of the callout while the decision's e-mail has not gone (`20p`). */
 const DECISION_UNSENT: Record<Decision['kind'], string> = {
@@ -387,7 +395,9 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
 
 /**
  * `20d`: a confirmation with no field, since the app does not know the address created in the
- * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing.
+ * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing. While the
+ * decision's e-mail goes, both are locked: the decision is already written, and _Zrušit_ would
+ * open the request's `20p` callout about an e-mail still on its way (09150jo4).
  */
 function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>) {
   return () => {
@@ -405,16 +415,16 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
             </p>
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              autofocus
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-              href={routes.admin.request.href({ id: requestId })}
-            >
-              Zrušit
-            </a>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
-              {tied`Označit a poslat e-mail`}
-            </button>
+            <PendingSubmit
+              cancel={{
+                hasFocus: true,
+                href: routes.admin.request.href({ id: requestId }),
+                label: 'Zrušit',
+              }}
+              emphasis="primary"
+              label={tied`Označit a poslat e-mail`}
+              pendingLabel={SENDING_MAIL}
+            />
           </div>
         </form>
       </Dialog>
@@ -446,15 +456,12 @@ function DeclineDialog(
             />
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-              href={routes.admin.request.href({ id: requestId })}
-            >
-              Zrušit
-            </a>
-            <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
-              {tied`Zamítnout a poslat e-mail`}
-            </button>
+            <PendingSubmit
+              cancel={{ href: routes.admin.request.href({ id: requestId }), label: 'Zrušit' }}
+              emphasis="danger"
+              label={tied`Zamítnout a poslat e-mail`}
+              pendingLabel={SENDING_MAIL}
+            />
           </div>
         </form>
       </Dialog>
@@ -487,7 +494,8 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
 
 /**
  * `20p`: the decision stands, its e-mail has not gone. It stays on every visit until the mail
- * service takes it; _Poslat znovu_ sends the same e-mail with the same key.
+ * service takes it; _Poslat znovu_ sends the same e-mail with the same key, and waits as the
+ * dialogs' submits do.
  */
 function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: string }>) {
   return () => {
@@ -502,9 +510,7 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
           method="post"
         >
           <CsrfField />
-          <button class="vdm-btn vdm-btn--outline vdm-btn--sm" type="submit">
-            Poslat znovu
-          </button>
+          <PendingSubmit emphasis="outline" label="Poslat znovu" pendingLabel={SENDING_MAIL} />
         </form>
       </Callout>
     )

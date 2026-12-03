@@ -49,9 +49,10 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## The stack and where it runs
 
-- **Remix 3** with server rendering and an island or two (the code field, the copy button), on
-  **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The same tools
-  as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
+- **Remix 3** with server rendering and a few islands (the code field, the copy button, the wait
+  of a submit that calls the mail service), on **Node 26**: `Temporal`, `node:sqlite`,
+  TypeScript stripping with no build step. The same tools as Publikace: oxlint, oxfmt,
+  `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
   Publikace. One process on one machine is the whole deployment.
 - **`createUcty(environment, { reportError })`** in `app/ucty.server.ts` is the whole app as
