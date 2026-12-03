@@ -126,8 +126,9 @@ the name, and the administrator creates it, or another, in the Admin console:
 3. a number only when that address is taken, with no separator: `petr.maly2` (decision 5). The
    app proposes the base form, since it cannot see which addresses are taken; the number is the
    administrator's, in the Admin console;
-4. the proposal is a hint, not a promise, and only the administrator's screens show it. The app
-   never learns which address was created, so no screen and no e-mail to the applicant says it.
+4. the proposal is a hint, not a promise, and only the administrator's screens and the notice
+   e-mail show it. The app never learns which address was created, so no screen and no e-mail to
+   the applicant says it.
 
 The form shows no address, not even as an example: it only asks for the name as the applicant
 wants it in the address. The sign-in details come in Google's own e-mail, and an applicant who

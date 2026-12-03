@@ -156,8 +156,8 @@ export type RequestStore = {
   countByState(): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
   currentCode(requestId: number): Promise<CurrentCode | null>
   /**
-   * Marks a waiting request done, or declined with the reason, and
-   * writes who did it into the history, in one transaction. A decision is never changed.
+   * Marks a waiting request done, or declined with the reason, and writes who did it into the
+   * history, in one transaction. A decision is never changed.
    */
   decide(
     id: number,

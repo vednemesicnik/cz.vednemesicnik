@@ -8,8 +8,8 @@ import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.s
 /**
  * The e-mail that tells the applicant how a request ended: the account created (`11c`), without
  * its address, which the app does not know (#1222), or the request declined with the reason
- * (`11d`). It goes only after the decision is stored, and
- * _Poslat znovu_ (`20p`) sends the same one with the same key.
+ * (`11d`). It goes only after the decision is stored, and _Poslat znovu_ (`20p`) sends the same
+ * one with the same key.
  *
  * Its Reply-To is `ADMIN_EMAIL`, the address the administrator reads. The reason is the one free
  * text and goes in as plain text with its line breaks.

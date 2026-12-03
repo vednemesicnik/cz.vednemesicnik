@@ -446,7 +446,7 @@ describe('the requests', () => {
   })
 
   it('corrects no name once the request was decided, and says who decided', async () => {
-    /* A row decided before #1222 still holds the created address; the page shows none. */
+    /* A row whose `created_address` is set; the page shows none. */
     let id = waiting({
       email: 'karel.novy@external.test',
       firstName: 'Karel',

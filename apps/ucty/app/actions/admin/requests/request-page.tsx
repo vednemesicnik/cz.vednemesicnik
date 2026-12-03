@@ -460,7 +460,8 @@ function DeclineDialog(
 
 /**
  * `20n`, `20o`: how the request ended, in place of the steps: who decided when, and for a decline
- * the reason in full. A done request shows no address, not even one stored before #1222.
+ * the reason in full. A done request shows no address, even when its row holds one in
+ * `created_address`.
  */
 function DecisionFacts(handle: Handle<{ decision: Decision }>) {
   return () => {
