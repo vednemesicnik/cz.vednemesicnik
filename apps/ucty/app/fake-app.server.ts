@@ -3,7 +3,7 @@ import { html } from 'remix/html-template'
 
 import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
 import type { Environment } from './environment.server.ts'
-import { createFakeMailer, type FakeMailer } from './mail/fake-mailer.server.ts'
+import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'
 import { routes } from './routes.ts'
 import { createUcty, type Ucty } from './ucty.server.ts'
 
@@ -95,7 +95,7 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
         <p>
           ${
             mailer.isSlow
-              ? html`Every e-mail takes <strong>2 s</strong> before the answer.`
+              ? html`Every e-mail takes <strong>${SLOW_MAIL_MS / 1000} s</strong> before the answer.`
               : html`Every e-mail is answered at once.`
           }
         </p>
