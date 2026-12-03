@@ -1,8 +1,9 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
-import { watchOwnWaitEnd } from '../own-wait.ts'
-import { OWN_WAIT_MARK, returnMark } from '../page-change.ts'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+
+import { returnMark } from '../page-change.ts'
 
 export type PendingActionsProps = {
   /**

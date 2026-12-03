@@ -1,8 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
-import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK } from '../../../ui/public/page-change.ts'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type GroupEditActionsProps = {
   cancelHref: string

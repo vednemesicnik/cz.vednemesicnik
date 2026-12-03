@@ -1,20 +1,5 @@
+import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-
-/**
- * `32a`: the line and the sentence for a screen reader come this long after the first click, so a
- * page change that is quicker draws nothing. The same threshold as a write's line (`13b`).
- */
-export const WAIT_DELAY_MS = 300
-
-/**
- * Set on the submit button of an island that draws its own wait, a spinner in the button or a line
- * on the part that changes: the window line stays away from its write, a redirect included
- * (`32d`).
- */
-export const OWN_WAIT_ATTRIBUTE = 'data-own-wait'
-
-/** `OWN_WAIT_ATTRIBUTE`, to spread onto that button. */
-export const OWN_WAIT_MARK = { [OWN_WAIT_ATTRIBUTE]: '' }
 
 /**
  * Set on a form at a dialog's own address: where _Otevřít stránku_ leads after its write went
@@ -113,21 +98,9 @@ export function failureOf(change: {
 }
 
 /**
- * `32d`: whether a page change the runtime reports ends the own wait of `form`'s write. A link, a
- * step in the history or another form replaces the write, so its mark goes; the form's own
- * submission and a change inside a named frame, which leaves the page's change running, do not.
- */
-export function endsOwnWait(
-  change: { element: object | null; frameTarget: string | undefined },
-  form: object | null,
-): boolean {
-  if (change.frameTarget !== undefined) return false
-  return form === null || change.element !== form
-}
-
-/**
- * How much of `WAIT_DELAY_MS` is left at `now`, counted from the first click of the episode: a
- * page change that replaces a waiting one does not start the count again (`32a`).
+ * How much of `WAIT_DELAY_MS` is left at `now`, counted from the first click of the episode: the
+ * window line and its sentence for a screen reader come that long after it (`32a`), and a page
+ * change that replaces a waiting one does not start the count again.
  */
 export function delayLeft(startedAt: number, now: number): number {
   return Math.max(0, WAIT_DELAY_MS - (now - startedAt))

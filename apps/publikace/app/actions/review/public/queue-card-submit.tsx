@@ -1,8 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
-import { watchOwnWaitEnd } from '../../../ui/public/own-wait.ts'
-import { OWN_WAIT_MARK, WAIT_DELAY_MS } from '../../../ui/public/page-change.ts'
+import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type QueueCardSubmitProps = {
   /** The card's anchor: the button is described by `reply-{anchor}-about`, which says which reply. */

@@ -1,10 +1,10 @@
 import type { Handle, NavigationEvent } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
+import { OWN_WAIT_ATTRIBUTE } from '@vednemesicnik/ui/public/own-wait.ts'
 
 import {
   delayLeft,
   isRepeat,
-  OWN_WAIT_ATTRIBUTE,
   PAGE_CHANGE_STATUS_ATTRIBUTE,
   type PageChange,
   WAITING_ANNOUNCEMENT,
