@@ -92,9 +92,20 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
               : html`Every e-mail is accepted and listed below; nothing leaves the process.`
           }
         </p>
+        <p>
+          ${
+            mailer.isSlow
+              ? html`Every e-mail takes <strong>2 s</strong> before the answer.`
+              : html`Every e-mail is answered at once.`
+          }
+        </p>
         <form method="post" action="${CONTROLS_PATH}/mail">
           <input type="hidden" name="fail" value="${mailer.isFailing ? 'no' : 'yes'}" />
           <button type="submit">${mailer.isFailing ? 'Accept e-mails' : 'Fail e-mails'}</button>
+        </form>
+        <form method="post" action="${CONTROLS_PATH}/mail">
+          <input type="hidden" name="slow" value="${mailer.isSlow ? 'no' : 'yes'}" />
+          <button type="submit">${mailer.isSlow ? 'Answer at once' : 'Answer slowly'}</button>
         </form>
         <h3>Sent, newest first</h3>
         ${
@@ -165,7 +176,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {
-        mailer.fail((await request.formData()).get('fail') === 'yes')
+        let form = await request.formData()
+        if (form.has('fail')) mailer.fail(form.get('fail') === 'yes')
+        if (form.has('slow')) mailer.slow(form.get('slow') === 'yes')
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
