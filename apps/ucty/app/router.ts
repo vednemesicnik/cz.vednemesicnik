@@ -51,7 +51,8 @@ import { routes } from './routes.ts'
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
 
 /**
- * The context every controller sees. Outside `/admin` the session, the sign-in and CSRF are not
+ * The context every controller sees. Outside the administrators' pages the session, the sign-in
+ * and CSRF are not
  * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
  * and the applicant's pages read nothing of them.
  */
@@ -99,7 +100,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `releaseGate()` next, so that in production nothing below it answers, not even a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`; the applicant's pages have no session to
-     *     hold a CSRF token, and `/admin` checks its token below as well,
+     *     hold a CSRF token, and the administrators' pages check theirs below as well,
      *   - `compression()` above the static files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
@@ -113,7 +114,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     before `csrf()`, whose token lives in it,
      *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
-     * The session, the sign-in and CSRF run for `/admin` only (`admin-only.server.ts`).
+     * The session, the sign-in and CSRF run for the administrators' pages only
+     * (`admin-only.server.ts`).
      */
     middleware: [
       logRequests(),

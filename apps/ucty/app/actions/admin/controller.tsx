@@ -17,7 +17,10 @@ export type AdminControllerDependencies = {
   domain: string
 }
 
-/** `/admin/**` but the return from Google: the sign-in (`20a`), the sign-out and Settings (`20f`). */
+/**
+ * The administrators' pages: the sign-in (`20a`), the sign-out and Settings (`20f`). Google's
+ * sign-in and its return have a controller of their own (`google/controller.tsx`).
+ */
 export default function createAdminController({ adminEmail, domain }: AdminControllerDependencies) {
   return createController(routes.admin, {
     actions: {

@@ -7,8 +7,10 @@ import { get, post, route } from 'remix/routes'
  * The built client modules are not a route: `serveAssets()` answers them above the routes, so
  * nothing here names `/assets`.
  *
- * Everything of the administrators sits under `/admin` (`20a`–`20f`), the only part of the app
- * with a session; the applicant's pages stay without one.
+ * A path says what is on it, not who may see it: the administrators' pages (`20a`–`20f`) are the
+ * group `admin`, the only part of the app with a session, and the applicant's pages stay without
+ * one. The session runs by the group's first segments (`/requests`, `/sign-in`, …), so no public
+ * page may start with one of them (`admin-only.server.ts`).
  */
 export const routes = route({
   /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
@@ -25,16 +27,16 @@ export const routes = route({
   },
 
   admin: {
-    /* Until the requests' list (`20b`) exists, a signed-in administrator lands in Settings. */
-    index: get('/admin'),
-    signIn: get('/admin/sign-in'),
+    /* The requests' list (`20b`); until it exists, a signed-in administrator lands in Settings. */
+    index: get('/requests'),
+    signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */
-    signOut: post('/admin/sign-out'),
+    signOut: post('/sign-out'),
     google: {
-      start: get('/admin/sign-in/google'),
-      callback: get('/admin/sign-in/google/callback'),
+      start: get('/sign-in/google'),
+      callback: get('/sign-in/google/callback'),
     },
-    settings: get('/admin/settings'),
+    settings: get('/settings'),
   },
 })
