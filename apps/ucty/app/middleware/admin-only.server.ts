@@ -1,18 +1,34 @@
 import type { Middleware } from 'remix/router'
 
+import { routes } from '../routes.ts'
+
 /*
- * Only the administrators' pages under `/admin` have a session (`20a`–`20f`). The applicant's
- * pages are public, so the session, the sign-in and CSRF, whose token lives in the session, do
- * not run for them at all: a session middleware that ran would answer with a session cookie. Their
- * own cookie, `ucty_request`, binds the code step to its unverified request, and `cop()` refuses
- * a POST from another site on every path.
+ * Only the administrators' pages have a session (`20a`–`20f`). The applicant's pages are public,
+ * so the session, the sign-in and CSRF, whose token lives in the session, do not run for them at
+ * all: a session middleware that ran would answer with a session cookie. Their own cookie,
+ * `ucty_request`, binds the code step to its unverified request, and `cop()` refuses a POST from
+ * another site on every path.
+ *
+ * The administrators' paths are those of the group `routes.admin`, known by their first segment
+ * (`/requests`, `/settings`, `/sign-in`, `/sign-out`), so a page added to the group carries its
+ * scope with it.
  */
 
-const ADMIN_PREFIX = '/admin'
+/* A route is `{ method, pattern }`, whose pattern's `source` is the path as written
+   (`/sign-in/google`); anything else in the group is a group of its own. */
+function firstSegments(tree: object): string[] {
+  if ('pattern' in tree) {
+    let { source } = tree.pattern as { source: string }
+    return [source.split('/')[1] ?? '']
+  }
+  return Object.values(tree).flatMap(firstSegments)
+}
 
-/** Whether the path is one of the administrators', `/admin` itself included. */
+const ADMIN_SEGMENTS = new Set(firstSegments(routes.admin))
+
+/** Whether the path is one of the administrators'. */
 export function isAdminPath(pathname: string): boolean {
-  return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`)
+  return ADMIN_SEGMENTS.has(pathname.split('/')[1] ?? '')
 }
 
 /** Runs `middleware` for the administrators' paths only. */

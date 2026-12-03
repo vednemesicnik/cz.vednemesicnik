@@ -87,9 +87,9 @@ describe('createUcty', () => {
         '/sent',
         '/favicon.svg',
         '/assets/ui/ds/styles.css',
-        '/admin',
-        '/admin/sign-in',
-        '/admin/settings',
+        '/requests',
+        '/sign-in',
+        '/settings',
         '/anything',
       ]) {
         let response = await fetch(path)

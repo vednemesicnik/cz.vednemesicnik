@@ -76,9 +76,9 @@ function browserOf(app: Ucty) {
     },
     /** `Přihlásit se přes Google` and the return from the fake Google, as a browser follows them. */
     async signIn(redirectTo?: string): Promise<Response> {
-      await get('/admin/sign-in')
+      await get('/sign-in')
       let query = redirectTo === undefined ? '' : `?${new URLSearchParams({ redirectTo })}`
-      let start = await get(`/admin/sign-in/google${query}`)
+      let start = await get(`/sign-in/google${query}`)
       return get(start.headers.get('Location') ?? '')
     },
     async csrfToken(from: string): Promise<string> {
@@ -107,30 +107,30 @@ describe('the administrators’ sign-in', () => {
   })
 
   it('sends a visitor without a session to the sign-in, keeping where they were headed', async () => {
-    let response = await browserOf(app).get('/admin/settings')
+    let response = await browserOf(app).get('/settings')
 
     assert.equal(response.status, 303)
     assert.equal(
       response.headers.get('Location'),
-      `/admin/sign-in?${new URLSearchParams({ redirectTo: '/admin/settings' })}`,
+      `/sign-in?${new URLSearchParams({ redirectTo: '/settings' })}`,
     )
   })
 
   it('lets a listed administrator in, rotating the id, and lands in Settings', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
-    await browser.get('/admin/sign-in')
+    await browser.get('/sign-in')
     let before = browser.cookie('ucty_session')
 
     let response = await browser.signIn()
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), '/admin')
+    assert.equal(response.headers.get('Location'), '/requests')
     assert.notEqual(browser.cookie('ucty_session'), before)
 
-    let landing = await browser.get('/admin')
-    assert.equal(landing.headers.get('Location'), '/admin/settings')
+    let landing = await browser.get('/requests')
+    assert.equal(landing.headers.get('Location'), '/settings')
 
-    let settings = await browser.get('/admin/settings')
+    let settings = await browser.get('/settings')
     let body = await settings.text()
     assert.equal(settings.status, 200)
     assert.match(body, /Marie Horáková/)
@@ -148,11 +148,11 @@ describe('the administrators’ sign-in', () => {
 
   it('follows the page it was headed to, and only within the app', async () => {
     google.answerAs(MARIE)
-    let local = await browserOf(app).signIn('/admin/settings')
-    assert.equal(local.headers.get('Location'), '/admin/settings')
+    let local = await browserOf(app).signIn('/settings')
+    assert.equal(local.headers.get('Location'), '/settings')
 
     let foreign = await browserOf(app).signIn('//external.test/')
-    assert.equal(foreign.headers.get('Location'), '/admin')
+    assert.equal(foreign.headers.get('Location'), '/requests')
   })
 
   it('refuses an account on the domain that is not listed, naming it on the page', async () => {
@@ -160,17 +160,17 @@ describe('the administrators’ sign-in', () => {
     let browser = browserOf(app)
     let response = await browser.signIn()
 
-    assert.equal(response.headers.get('Location'), '/admin/sign-in?error=not-admin')
-    let page = await (await browser.get('/admin/sign-in?error=not-admin')).text()
+    assert.equal(response.headers.get('Location'), '/sign-in?error=not-admin')
+    let page = await (await browser.get('/sign-in?error=not-admin')).text()
     assert.match(page, /jakub\.novak@vednemesicnik\.test/)
     assert.match(page, /nemá přístup do správy/)
-    assert.equal((await browser.get('/admin/settings')).status, 303)
+    assert.equal((await browser.get('/settings')).status, 303)
   })
 
   it('refuses an account off the domain, and one whose address Google did not verify', async () => {
     google.answerAs(PETR)
     let personal = await browserOf(app).signIn()
-    assert.equal(personal.headers.get('Location'), '/admin/sign-in?error=domain')
+    assert.equal(personal.headers.get('Location'), '/sign-in?error=domain')
 
     let unverified = createFakeGoogle(MARIE)
     let other = await createUcty(
@@ -183,7 +183,7 @@ describe('the administrators’ sign-in', () => {
     )
     try {
       let response = await browserOf(other).signIn()
-      assert.equal(response.headers.get('Location'), '/admin/sign-in?error=domain')
+      assert.equal(response.headers.get('Location'), '/sign-in?error=domain')
     } finally {
       await other.close()
     }
@@ -196,7 +196,7 @@ describe('the administrators’ sign-in', () => {
     })
     google.answerAs(new Error('denied'))
     let response = await browserOf(app).signIn()
-    assert.equal(response.headers.get('Location'), '/admin/sign-in?error=oauth')
+    assert.equal(response.headers.get('Location'), '/sign-in?error=oauth')
     assert.deepEqual(errors, ['[auth] Google sign-in did not finish: denied'])
   })
 
@@ -206,17 +206,17 @@ describe('the administrators’ sign-in', () => {
     await browser.signIn()
     let signedIn = browser.cookie('ucty_session') ?? ''
 
-    assert.notEqual((await browser.get('/admin/sign-out')).status, 303)
+    assert.notEqual((await browser.get('/sign-out')).status, 303)
 
-    let token = await browser.csrfToken('/admin/settings')
-    let response = await browser.post('/admin/sign-out', { _csrf: token })
+    let token = await browser.csrfToken('/settings')
+    let response = await browser.post('/sign-out', { _csrf: token })
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), '/admin/sign-in')
+    assert.equal(response.headers.get('Location'), '/sign-in')
     assert.notEqual(browser.cookie('ucty_session'), signedIn)
-    assert.equal((await browser.get('/admin/settings')).status, 303)
+    assert.equal((await browser.get('/settings')).status, 303)
 
     let replay = await app.fetch(
-      new Request(new URL('/admin/settings', ORIGIN), {
+      new Request(new URL('/settings', ORIGIN), {
         headers: { Cookie: `ucty_session=${signedIn}` },
       }),
     )
@@ -227,27 +227,27 @@ describe('the administrators’ sign-in', () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
     await browser.signIn()
-    let token = await browser.csrfToken('/admin/settings')
+    let token = await browser.csrfToken('/settings')
 
-    let foreign = await browser.post('/admin/sign-out', { _csrf: token }, 'https://external.test')
+    let foreign = await browser.post('/sign-out', { _csrf: token }, 'https://external.test')
     assert.equal(foreign.status, 403)
-    let tokenless = await browser.post('/admin/sign-out', {})
+    let tokenless = await browser.post('/sign-out', {})
     assert.equal(tokenless.status, 403)
-    assert.equal((await browser.get('/admin/settings')).status, 200)
+    assert.equal((await browser.get('/settings')).status, 200)
   })
 
   it('reads the list on every request: a removed administrator is out at once', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
     await browser.signIn()
-    assert.equal((await browser.get('/admin/settings')).status, 200)
+    assert.equal((await browser.get('/settings')).status, 200)
 
     let connection = new DatabaseSync(databaseFile)
     try {
       connection
         .prepare('UPDATE administrators SET removed_at = ? WHERE email = ?')
         .run('2026-12-01T08:00:00.000Z', MARIE.email)
-      assert.equal((await browser.get('/admin/settings')).status, 303)
+      assert.equal((await browser.get('/settings')).status, 303)
     } finally {
       connection.prepare('UPDATE administrators SET removed_at = NULL').run()
       connection.close()
@@ -311,7 +311,7 @@ describe('the administrator from ADMIN_EMAIL', () => {
       try {
         let browser = browserOf(first)
         await browser.signIn()
-        assert.equal((await browser.get('/admin/settings')).status, 200)
+        assert.equal((await browser.get('/settings')).status, 200)
         cookie = browser.cookie('ucty_session') ?? ''
       } finally {
         await first.close()
@@ -329,7 +329,7 @@ describe('the administrator from ADMIN_EMAIL', () => {
           sessions: [],
         })
         let replay = await second.fetch(
-          new Request(new URL('/admin/settings', ORIGIN), {
+          new Request(new URL('/settings', ORIGIN), {
             headers: { Cookie: `ucty_session=${cookie}` },
           }),
         )
@@ -355,10 +355,10 @@ describe('the way to Google itself', () => {
     let app = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: ':memory:' })
     try {
       let browser = browserOf(app)
-      let start = await browser.get('/admin/sign-in/google')
-      assert.equal(start.headers.get('Location'), '/admin/sign-in?error=oauth')
-      let callback = await browser.get('/admin/sign-in/google/callback?code=x&state=y')
-      assert.equal(callback.headers.get('Location'), '/admin/sign-in?error=oauth')
+      let start = await browser.get('/sign-in/google')
+      assert.equal(start.headers.get('Location'), '/sign-in?error=oauth')
+      let callback = await browser.get('/sign-in/google/callback?code=x&state=y')
+      assert.equal(callback.headers.get('Location'), '/sign-in?error=oauth')
     } finally {
       await app.close()
     }
@@ -374,19 +374,16 @@ describe('the way to Google itself', () => {
     })
     try {
       let browser = browserOf(app)
-      let start = await browser.get('/admin/sign-in/google?redirectTo=%2Fadmin%2Fsettings')
+      let start = await browser.get('/sign-in/google?redirectTo=%2Fsettings')
       let location = new URL(start.headers.get('Location') ?? '')
       assert.equal(location.hostname, 'accounts.google.com')
       assert.ok(location.searchParams.get('state'))
       assert.equal(location.searchParams.get('code_challenge_method'), 'S256')
       assert.equal(location.searchParams.get('hd'), 'vednemesicnik.test')
-      assert.equal(
-        location.searchParams.get('redirect_uri'),
-        `${ORIGIN}/admin/sign-in/google/callback`,
-      )
+      assert.equal(location.searchParams.get('redirect_uri'), `${ORIGIN}/sign-in/google/callback`)
 
-      let forged = await browserOf(app).get('/admin/sign-in/google/callback?code=x&state=forged')
-      assert.equal(forged.headers.get('Location'), '/admin/sign-in?error=oauth')
+      let forged = await browserOf(app).get('/sign-in/google/callback?code=x&state=forged')
+      assert.equal(forged.headers.get('Location'), '/sign-in?error=oauth')
     } finally {
       await app.close()
     }

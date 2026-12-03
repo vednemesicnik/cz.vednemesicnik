@@ -22,15 +22,15 @@ function loggedRouter() {
 describe('logRequests', () => {
   it('logs the return from Google without its code and state', async () => {
     let { lines, router } = loggedRouter()
-    await router.fetch(`http://localhost/admin/sign-in/google/callback?code=${CODE}&state=${STATE}`)
+    await router.fetch(`http://localhost/sign-in/google/callback?code=${CODE}&state=${STATE}`)
     assert.equal(lines.length, 1)
-    assert.match(lines[0]!, / GET \/admin\/sign-in\/google\/callback 200 /)
+    assert.match(lines[0]!, / GET \/sign-in\/google\/callback 200 /)
     assert.equal(lines[0]!.includes(CODE) || lines[0]!.includes(STATE), false)
   })
 
   it('logs any other query as it is', async () => {
     let { lines, router } = loggedRouter()
-    await router.fetch('http://localhost/admin/sign-in?error=not-admin')
-    assert.match(lines[0]!, / GET \/admin\/sign-in\?error=not-admin 200 /)
+    await router.fetch('http://localhost/sign-in?error=not-admin')
+    assert.match(lines[0]!, / GET \/sign-in\?error=not-admin 200 /)
   })
 })
