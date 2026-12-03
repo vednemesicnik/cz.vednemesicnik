@@ -1,13 +1,24 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { createPublikaceErrorReporter } from './report-publikace-error.ts'
+import { createAppErrorReporter } from './report-app-error.ts'
 
-describe('createPublikaceErrorReporter', () => {
+describe('createAppErrorReporter', () => {
+  test('tags the error with the app it came from', () => {
+    const capture = vi.fn()
+    const error = new Error('the decision e-mail was not sent')
+
+    createAppErrorReporter({ app: 'ucty', capture })(error, 'request')
+
+    expect(capture).toHaveBeenCalledExactlyOnceWith(error, {
+      tags: { app: 'ucty', area: 'request' },
+    })
+  })
+
   test('captures the error tagged as Publikace and its area', () => {
     const capture = vi.fn()
     const error = new Error('the Registr was not written')
 
-    createPublikaceErrorReporter({ capture })(error, 'record')
+    createAppErrorReporter({ app: 'publikace', capture })(error, 'record')
 
     expect(capture).toHaveBeenCalledExactlyOnceWith(error, {
       tags: { app: 'publikace', area: 'record' },
@@ -17,7 +28,7 @@ describe('createPublikaceErrorReporter', () => {
   test('wraps a thrown value that is not an Error', () => {
     const capture = vi.fn()
 
-    createPublikaceErrorReporter({ capture })('busy', 'request')
+    createAppErrorReporter({ app: 'publikace', capture })('busy', 'request')
 
     expect(capture).toHaveBeenCalledExactlyOnceWith(new Error('busy'), {
       tags: { app: 'publikace', area: 'request' },
@@ -27,7 +38,8 @@ describe('createPublikaceErrorReporter', () => {
   test('tags the tag and commit of the running build', () => {
     const capture = vi.fn()
 
-    createPublikaceErrorReporter({
+    createAppErrorReporter({
+      app: 'publikace',
       capture,
       commit: '7a62267',
       version: 'publikace-v1.1.1',

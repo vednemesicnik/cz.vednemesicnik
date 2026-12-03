@@ -255,7 +255,7 @@ The host serves Publikace (`apps/publikace`) on `publikace.vednemesicnik.cz` fro
 machine and the same process as the web ([apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md#the-stack-and-where-it-runs),
 log 0092). Every variable of [apps/publikace/.env.example](../apps/publikace/.env.example) is set
 as `PUBLIKACE_<name>`; the host hands it over without the prefix
-(`server/publikace-environment.ts`) and adds its own `NODE_ENV`. A Publikace that cannot start
+(`server/app-environment.ts`) and adds its own `NODE_ENV`. A Publikace that cannot start
 answers 503 on its hosts, and the web keeps serving.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PUBLIKACE_APP_ORIGIN`,
@@ -326,6 +326,45 @@ Fly origin (`--connect-to`, so it never meets Cloudflare):
 
 A local Publikace never writes the real Registr: each write puts the app's whole list from one
 database, so a local `.env` names the `Registr` in the root of _Publikace (test)_.
+
+## Účty
+
+The host serves Účty (`apps/ucty`) on `ucty.vednemesicnik.cz` from the same machine and the
+same process, as it serves Publikace
+([apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md#the-stack-and-where-it-runs),
+log 0109). Every variable of [apps/ucty/.env.example](../apps/ucty/.env.example) is set as
+`UCTY_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
+its own `NODE_ENV`. An Účty that cannot start answers 503 on its hosts, and the web and
+Publikace keep serving. Until `ucty-v1.0.0` every path is behind its release gate, so a running
+Účty answers 404 in production.
+
+**Not secret, in the image** (`docker/fly/Dockerfile`): `UCTY_APP_ORIGIN`,
+`UCTY_AUTHORIZED_DOMAIN` and `UCTY_DATABASE_PATH` (`/data/ucty.sqlite`).
+
+**Secret, `fly secrets`, set at the go-live**: `UCTY_GOOGLE_CLIENT_ID`,
+`UCTY_GOOGLE_CLIENT_SECRET`, `UCTY_SESSION_SECRET`, `UCTY_ADMIN_EMAIL`, `UCTY_GAS_MAIL_SEND_URL`
+and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production; `UCTY_ENTRY_SOURCES` is optional,
+and `UCTY_PUBLIC_MAIL_PER_DAY` keeps its default of 100 unless set. **Until they are set, Účty's
+start is refused and `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed`
+line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+
+### Before the go-live
+
+Hand steps, once, in any order before the release that turns Účty on:
+
+1. **DNS** in Cloudflare: `CNAME ucty → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied,
+   as Publikace's: other apps' servers call its status API, and the zone's bot protection
+   answers datacenter addresses with 403.
+2. **The certificate**, then wait for _Issued_:
+   ```shell
+   fly certs add ucty.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs show ucty.vednemesicnik.cz --app cz-vednemesicnik
+   ```
+
+The go-live itself (Účty's OAuth client with
+`https://ucty.vednemesicnik.cz/sign-in/google/callback`, the staged secrets, the deploy's smoke
+test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
+at `/data/ucty.sqlite` at Účty's first start.
 
 ## Image store
 

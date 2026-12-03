@@ -13,12 +13,15 @@ apps/web/generated
 # Ignore environment variables
 **/.env
 
-# Ignore local data volumes (SQLite DB + image store) and Publikace's local databases
+# Ignore local data volumes (SQLite DB + image store) and the Remix apps' local databases
 data
 apps/web/data
 apps/publikace/db/*.sqlite
 apps/publikace/db/*.sqlite-shm
 apps/publikace/db/*.sqlite-wal
+apps/ucty/db/*.sqlite
+apps/ucty/db/*.sqlite-shm
+apps/ucty/db/*.sqlite-wal
 
 # Ignore local development files
 .idea

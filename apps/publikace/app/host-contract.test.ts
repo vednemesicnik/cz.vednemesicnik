@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import type { CreatePublikace } from '../../../server/start-publikace.ts'
+import type { CreateApp } from '../../../server/start-app.ts'
 import { createPublikace } from './publikace.server.ts'
 
 /*
@@ -10,7 +10,7 @@ import { createPublikace } from './publikace.server.ts'
  */
 describe('the host contract', () => {
   it('exports createPublikace in the shape the host loads', () => {
-    let loaded: CreatePublikace = createPublikace
+    let loaded: CreateApp = createPublikace
     assert.equal(typeof loaded, 'function')
   })
 })

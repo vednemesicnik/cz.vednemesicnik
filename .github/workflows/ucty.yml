@@ -45,6 +45,9 @@ jobs:
               # code it runs on.
               - 'packages/ui/**'
               - 'packages/server-kit/**'
+              # Účty's typecheck holds createUcty to the shape the host loads.
+              - 'server/start-app.ts'
+              - 'server/app-environment.ts'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'

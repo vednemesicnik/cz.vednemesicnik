@@ -16,7 +16,7 @@ type ShutdownOptions = {
  * Closes the server on SIGTERM or SIGINT and ends the process.
  *
  * Requests in flight finish and idle keep-alive connections close at once. What else must stop
- * (Publikace's queue and database) stops at the same time, not after the server, since the
+ * (each app's jobs and database) stops at the same time, not after the server, since the
  * administration's server-sent events never end and would hold `close` open. The process exits
  * once both are done, or after the grace period regardless, inside Fly's five-second kill
  * timeout.

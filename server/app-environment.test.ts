@@ -1,8 +1,31 @@
 import { describe, expect, test } from 'vitest'
 
-import { publikaceEnvironment } from './publikace-environment.ts'
+import { appEnvironment } from './app-environment.ts'
 
-describe('publikaceEnvironment', () => {
+const publikaceEnvironment = (
+  processEnvironment: Readonly<Record<string, string | undefined>>,
+) => appEnvironment('PUBLIKACE_', processEnvironment)
+
+describe('appEnvironment', () => {
+  test("hands each app its own prefix's variables only", () => {
+    const processEnvironment = {
+      NODE_ENV: 'production',
+      PUBLIKACE_SESSION_SECRET: 'publikace-secret',
+      UCTY_ADMIN_EMAIL: 'spravce@vednemesicnik.test',
+      UCTY_SESSION_SECRET: 'ucty-secret',
+    }
+
+    expect(appEnvironment('UCTY_', processEnvironment).environment).toEqual({
+      ADMIN_EMAIL: 'spravce@vednemesicnik.test',
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'ucty-secret',
+    })
+    expect(publikaceEnvironment(processEnvironment).environment).toEqual({
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'publikace-secret',
+    })
+  })
+
   test('hands over the PUBLIKACE_ variables by their own names', () => {
     const result = publikaceEnvironment({
       NODE_ENV: 'production',

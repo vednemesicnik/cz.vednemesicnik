@@ -96,9 +96,9 @@ jobs:
           MODE=version APP=publikace node scripts/release-version.ts
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
-      # Publikace's in createPublikace), so back up the still-running old machine
-      # BEFORE deploying when this push ships new migrations of either; the backup
-      # covers both databases. base: main is required — paths-filter's default base is the
+      # Publikace's in createPublikace, Účty's in createUcty), so back up the still-running
+      # old machine BEFORE deploying when this push ships new migrations of any; the backup
+      # covers every database. base: main is required — paths-filter's default base is the
       # repo default branch (dev), so without it the release diffs against
       # merge-base(dev, main), which is empty at a dev→main merge and skips the
       # backup every release. When base names the branch that was pushed to,
@@ -113,6 +113,7 @@ jobs:
             migrations:
               - 'apps/web/prisma/migrations/**'
               - 'apps/publikace/db/migrations/**'
+              - 'apps/ucty/db/migrations/**'
       - name: Pre-migration database backup
         if: steps.changes.outputs.migrations == 'true'
         # No continue-on-error: a failed backup must block the deploy.

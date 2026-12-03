@@ -46,8 +46,8 @@ jobs:
               - 'packages/ui/**'
               - 'packages/server-kit/**'
               # Publikace's typecheck holds createPublikace to the shape the host loads.
-              - 'server/start-publikace.ts'
-              - 'server/publikace-environment.ts'
+              - 'server/start-app.ts'
+              - 'server/app-environment.ts'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'

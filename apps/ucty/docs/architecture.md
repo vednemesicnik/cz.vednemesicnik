@@ -60,10 +60,14 @@ administrator's right ([product.md](product.md#purpose)).
   host for working on the app alone.
 - **Production**: `ucty.vednemesicnik.cz`, one more host behind the front server in the Fly app
   `cz-vednemesicnik`, in the same process as the web and Publikace:
-  - its variables are `UCTY_<name>`, handed over without the prefix (`server/ucty-environment.ts`,
-    as `publikace-environment.ts`);
-  - only its start fails alone: a refused configuration leaves its host answering 503;
-  - its errors reach Sentry through the host's `reportError`, tagged `app: ucty`;
+  - its variables are `UCTY_<name>`, handed over without the prefix by the host's one rule for
+    every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
+    `production` is refused;
+  - only its start fails alone: a refused configuration leaves its host answering 503, so until
+    the go-live sets its secrets `ucty.vednemesicnik.cz` answers 503 rather than the gate's 404;
+  - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
+    tagged `app: ucty`; `app/host-contract.test.ts` holds `createUcty` to the shape the host
+    loads;
   - its database is `/data/ucty.sqlite`, beside the others, and the host's backup copies it too;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;

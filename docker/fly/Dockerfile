@@ -98,14 +98,17 @@ ENV IMAGE_STORE_PATH="/data/images"
 ENV PDF_STORE_PATH="/data/pdfs"
 ENV HOST="0.0.0.0"
 ENV PORT="8080"
-# Publikace's configuration that is not secret, under the prefix the host strips
-# (server/publikace-environment.ts); its secrets are fly secrets, listed in
-# docs/_deploy-to-fly.md. Its database is a file of its own on the same volume.
+# Each app's configuration that is not secret, under the prefix the host strips
+# (server/app-environment.ts); their secrets are fly secrets, listed in
+# docs/_deploy-to-fly.md. Each database is a file of its own on the same volume.
 ENV PUBLIKACE_APP_ORIGIN="https://publikace.vednemesicnik.cz"
 ENV PUBLIKACE_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV PUBLIKACE_DATABASE_PATH="/data/publikace.sqlite"
 ENV PUBLIKACE_DRIVE_ACCOUNT_EMAIL="publikace.app@vednemesicnik.cz"
 ENV PUBLIKACE_SCRIPT_JOB_ACCOUNT="publikace.app@vednemesicnik.cz"
+ENV UCTY_APP_ORIGIN="https://ucty.vednemesicnik.cz"
+ENV UCTY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV UCTY_DATABASE_PATH="/data/ucty.sqlite"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
@@ -127,6 +130,7 @@ WORKDIR /srv
 COPY --from=production-deps /srv/node_modules /srv/node_modules
 COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_modules
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
+COPY --from=production-deps /srv/apps/ucty/node_modules /srv/apps/ucty/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
@@ -161,10 +165,15 @@ COPY apps/publikace/package.json apps/publikace/tsconfig.json apps/publikace/rem
 COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/public apps/publikace/public
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
-# The design system's copy and the generic components Publikace draws with, run from their
-# sources like Publikace's own, with the tsconfig.json that gives them the JSX runtime.
+# Účty runs from its sources the same way, from the same files.
+COPY apps/ucty/package.json apps/ucty/tsconfig.json apps/ucty/remix.json apps/ucty/.browserslistrc apps/ucty/
+COPY apps/ucty/app apps/ucty/app
+COPY apps/ucty/public apps/ucty/public
+COPY apps/ucty/db/migrations apps/ucty/db/migrations
+# The design system's copy and the generic components the apps draw with, run from their
+# sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
-# The server code Publikace runs on (its asset server, database, environment rule), run from
+# The server code the apps run on (the asset server, database, environment rule), run from
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
