@@ -24,7 +24,8 @@ export function startPeriodicJob(
   function tick() {
     if (isRunning) return
     isRunning = true
-    running = run()
+    // A run that throws before its promise is a failure like any other, never a stuck job.
+    running = new Promise<unknown>((resolve) => resolve(run()))
       .then(
         () => {},
         (error) => {

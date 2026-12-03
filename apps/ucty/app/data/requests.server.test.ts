@@ -97,6 +97,23 @@ describe('the requests', () => {
     assert.deepEqual(taken.filter((attempt) => attempt !== null).sort(), [1, 2, 3, 4, 5])
   })
 
+  it('neither counts nor verifies a code once a newer one was asked for', async () => {
+    let email = 'tomas.kral@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+    await requests.addCode(requestId, hashSecret('NEWER234'), AT)
+
+    assert.equal(await requests.takeAttempt(codeId, AT), null)
+    assert.deepEqual(
+      await requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+      { outcome: 'stale' },
+    )
+    assert.equal((await requests.currentCode(requestId))?.attempts, 0)
+    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+  })
+
   it('verifies a request with its proposed address', async () => {
     let request = newRequest({ contactEmail: 'jana.novakova@external.test' })
     let { codeId, requestId } = await requests.createUnverified(request, AT)

@@ -53,6 +53,8 @@ export type Verification =
   | { outcome: 'waiting'; since: Temporal.Instant }
   /** The request is no longer there: the sweep took it before the code came. */
   | { outcome: 'gone' }
+  /** A newer code was asked for while this one was entered: only the newest counts. */
+  | { outcome: 'stale' }
 
 export type RequestStore = {
   /** Adds a newer code for a request; the older ones stop counting. Answers its id. */
@@ -72,7 +74,7 @@ export type RequestStore = {
   /**
    * Takes one of the code's attempts before the typed code is compared, in one statement, so
    * codes sent at once cannot share an attempt. Answers the attempts used with this one, or null
-   * when the code has none left or has expired.
+   * when the code has none left, has expired or is no longer the request's newest.
    */
   takeAttempt(codeId: number, at: Temporal.Instant): Promise<number | null>
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
@@ -122,6 +124,13 @@ export function createRequestStore(database: Database): RequestStore {
           LIMIT 1`,
     )
     return instantOf(result.rows?.[0]?.['verified_at'])
+  }
+
+  async function isNewest(requestId: number, codeId: number): Promise<boolean> {
+    let result = await database.exec(
+      sql`SELECT max(id) AS id FROM codes WHERE request_id = ${requestId}`,
+    )
+    return idOf(result.rows) === codeId
   }
 
   return {
@@ -211,6 +220,8 @@ export function createRequestStore(database: Database): RequestStore {
         let result = await database.exec(
           sql`UPDATE codes SET attempts = attempts + 1
                 WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
+                  AND id = (SELECT max(id) FROM codes AS newest
+                            WHERE newest.request_id = codes.request_id)
                 RETURNING attempts`,
         )
         let row = result.rows?.[0]
@@ -250,6 +261,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     let since = await waitingSince(request.contactEmail, request.id)
     if (since === null && row === undefined) return { outcome: 'gone' }
+    if (row !== undefined && !(await isNewest(request.id, codeId))) return { outcome: 'stale' }
     if (since === null) {
       try {
         await database.transaction(async (transaction) => {

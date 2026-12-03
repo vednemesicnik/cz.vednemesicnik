@@ -268,6 +268,14 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let notice = isUnsent ? ('unsent' as const) : null
       // The attempt is taken before the comparison, so codes sent at once share none.
       let attempt = code === null ? null : await requests.takeAttempt(code.id, at)
+      // A newer code was asked for in the meantime: the step shows it ready, as after a resend.
+      if (
+        code !== null &&
+        attempt === null &&
+        (await requests.currentCode(current.request.id))?.id !== code.id
+      ) {
+        return seeOther(routes.request.code.href())
+      }
       if (code === null || attempt === null) {
         return page(
           context,
@@ -294,6 +302,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         at,
       )
       if (verification.outcome === 'gone') return seeOther(routes.home.href())
+      if (verification.outcome === 'stale') return seeOther(routes.request.code.href())
       let outcome: RequestCookieValue =
         verification.outcome === 'sent'
           ? { email, outcome: 'sent', source: current.request.source }
