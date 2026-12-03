@@ -1164,8 +1164,14 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    queue of replies or submissions in the magazine's administration or in
    Fakturace. A card surface (--card-bg, --card-border, --radius-lg,
    --shadow-sm) without overflow: hidden, so the "⋯" menu is never clipped.
-   __head wraps: the tag stands right of the text while the text keeps 280 px,
-   below it on a narrower card. __quote keeps the sender's line breaks and
+   __head decides by its own width, the same for every card on a screen
+   (xubfvf4o): from 438 px (280 px of text, the 16 px gap and 142 px, the
+   widest tag) the StatusTag stands at the end beside the text, level with
+   its top, and the tag and its detail are flush to the end, as in
+   .vdm-detail-header; the block takes at most what 280 px of text leave and
+   a longer detail wraps inside it. Below 438 px it stands under the text at
+   the start, both flush to the start, as a StatusTag does elsewhere.
+   __quote keeps the sender's line breaks and
    breaks anywhere inside a long address; --clamp cuts it at 12 lines and
    __more opens the rest. __sent holds the replies the app already sent,
    closed, newest first. __compose is the reply form and stands in place of
@@ -1174,8 +1180,9 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-queue { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
 .vdm-queue-item { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); font-family: var(--font-family); color: var(--text-primary); }
 .vdm-queue-item--settled { background: var(--bg-accent); border-color: var(--border-accent); box-shadow: none; }
-.vdm-queue-item__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
-.vdm-queue-item__about { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vdm-queue-item__head { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.vdm-queue-item__about { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+@container (width >= 438px) { .vdm-queue-item__about { flex-basis: 0; } .vdm-queue-item__head > .vdm-status { flex: 0 1 auto; max-width: calc(100% - 296px); } .vdm-queue-item__head > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; } }
 .vdm-queue-item__kind { font-size: var(--font-size-xs); color: var(--text-tertiary); }
 .vdm-queue-item--settled .vdm-queue-item__kind { color: var(--text-secondary); }
 .vdm-queue-item__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.35; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; text-wrap: pretty; }
