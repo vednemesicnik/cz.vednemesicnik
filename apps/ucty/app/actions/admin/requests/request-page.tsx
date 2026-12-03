@@ -88,7 +88,10 @@ const messageStyle = css({ whiteSpace: 'pre-wrap' })
 
 const correctStyle = css({ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 14px' })
 
-/* `.steps` and `.acts` of `20-Sprava.dc.html`. */
+/*
+ * `.steps` and `.acts` of `20-Sprava.dc.html`. A word with no space (the contact address, the
+ * numbered address) breaks anywhere, as in the facts and in the design system's Dialog.
+ */
 const stepsStyle = css({
   color: 'var(--text-secondary)',
   display: 'flex',
@@ -97,6 +100,7 @@ const stepsStyle = css({
   gap: '8px',
   lineHeight: 1.55,
   margin: 0,
+  overflowWrap: 'anywhere',
   padding: '16px 20px 16px 40px',
   '& b': { color: 'var(--text-primary)', fontWeight: 600 },
 })
