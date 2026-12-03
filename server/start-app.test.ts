@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { type PublikaceApp, startPublikace } from './start-publikace.ts'
+import { type RunningApp, startApp } from './start-app.ts'
 
 // Promise.withResolvers, which the host's ES2022 lib doesn't type.
 const deferred = <T>() => {
@@ -17,23 +17,24 @@ const ENVIRONMENT = {
   refusal: null,
 } as const
 
-const runningApp = (): PublikaceApp => ({
+const runningApp = (): RunningApp => ({
   close: vi.fn(async () => {}),
   fetch: vi.fn(async () => new Response('publikace')),
 })
 
-describe('startPublikace', () => {
+describe('startApp', () => {
   test('hands each request to Publikace once it has started', async () => {
     const app = runningApp()
     const create = vi.fn(async () => app)
     const reportError = vi.fn()
-    const publikace = startPublikace({
+    const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => create,
+      name: 'publications',
       reportError,
     })
 
-    const response = await publikace.fetch(new Request(REQUEST_URL))
+    const response = await hosted.fetch(new Request(REQUEST_URL))
 
     expect(await response.text()).toBe('publikace')
     expect(create).toHaveBeenCalledWith(
@@ -48,17 +49,18 @@ describe('startPublikace', () => {
     )
     const logError = vi.fn()
     const reportError = vi.fn()
-    const publikace = startPublikace({
+    const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => async () => {
         throw failure
       },
       logError,
+      name: 'publications',
       reportError,
     })
 
-    const first = await publikace.fetch(new Request(REQUEST_URL))
-    const second = await publikace.fetch(new Request(REQUEST_URL))
+    const first = await hosted.fetch(new Request(REQUEST_URL))
+    const second = await hosted.fetch(new Request(REQUEST_URL))
 
     expect(first.status).toBe(503)
     expect(second.status).toBe(503)
@@ -70,35 +72,57 @@ describe('startPublikace', () => {
     const load = vi.fn()
     const logError = vi.fn()
     const reportError = vi.fn()
-    const publikace = startPublikace({
+    const hosted = startApp({
       environment: { environment: null, refusal: 'NODE_ENV is unset on Fly' },
       load,
       logError,
+      name: 'publications',
       reportError,
     })
 
-    const response = await publikace.fetch(new Request(REQUEST_URL))
+    const response = await hosted.fetch(new Request(REQUEST_URL))
 
     expect(response.status).toBe(503)
     expect(load).not.toHaveBeenCalled()
     expect(logError).toHaveBeenCalledWith(
-      '[publikace] not started: NODE_ENV is unset on Fly',
+      '[publications] not started: NODE_ENV is unset on Fly',
     )
     expect(reportError).toHaveBeenCalledExactlyOnceWith(
-      new Error('Publikace not started: NODE_ENV is unset on Fly'),
+      new Error('publications not started: NODE_ENV is unset on Fly'),
       'startup',
+    )
+  })
+
+  test('names the app whose start failed', async () => {
+    const logError = vi.fn()
+    const accounts = startApp({
+      environment: ENVIRONMENT,
+      load: async () => async () => {
+        throw new Error('Chybí povinná proměnná prostředí ADMIN_EMAIL.')
+      },
+      logError,
+      name: 'accounts',
+    })
+
+    const response = await accounts.fetch(new Request('http://ucty.localhost/'))
+
+    expect(response.status).toBe(503)
+    expect(logError).toHaveBeenCalledWith(
+      '[accounts] the start failed:',
+      expect.any(Error),
     )
   })
 
   test('holds a request until the start finishes', async () => {
     const app = runningApp()
-    const { promise, resolve } = deferred<PublikaceApp>()
-    const publikace = startPublikace({
+    const { promise, resolve } = deferred<RunningApp>()
+    const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => () => promise,
+      name: 'publications',
     })
 
-    const pending = publikace.fetch(new Request(REQUEST_URL))
+    const pending = hosted.fetch(new Request(REQUEST_URL))
     resolve(app)
 
     expect((await pending).status).toBe(200)
@@ -106,13 +130,14 @@ describe('startPublikace', () => {
 
   test('closes Publikace after a start still under way', async () => {
     const app = runningApp()
-    const { promise, resolve } = deferred<PublikaceApp>()
-    const publikace = startPublikace({
+    const { promise, resolve } = deferred<RunningApp>()
+    const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => () => promise,
+      name: 'publications',
     })
 
-    const closing = publikace.close()
+    const closing = hosted.close()
     resolve(app)
     await closing
 
@@ -120,14 +145,15 @@ describe('startPublikace', () => {
   })
 
   test('closes nothing after a failed start', async () => {
-    const publikace = startPublikace({
+    const hosted = startApp({
       environment: ENVIRONMENT,
       load: async () => {
         throw new Error('missing module')
       },
       logError: vi.fn(),
+      name: 'publications',
     })
 
-    await expect(publikace.close()).resolves.toBeUndefined()
+    await expect(hosted.close()).resolves.toBeUndefined()
   })
 })
