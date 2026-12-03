@@ -13,21 +13,30 @@ import type { MailSendEndpoint } from './environment.ts'
 /** A file attached as the Mailer's schema takes it: at most 20, 25 MB decoded in all. */
 export type MailAttachment = { data: string; filename: string; mimeType: string }
 
-export type MailMessage = {
+/** An answer inside a thread, or a new message whose answers go elsewhere: the Mailer takes one. */
+type MailReply =
+  | {
+      /**
+       * The Gmail message this one answers, inside its thread. `to` must then be that message's
+       * sender, nothing may be copied, and Gmail sends the thread's own subject with `Re:`, so
+       * `subject` goes unused.
+       */
+      replyToMessageId?: string
+      replyTo?: never
+    }
+  | {
+      replyToMessageId?: never
+      /** Where an answer goes, when not to the sender. */
+      replyTo?: string
+    }
+
+export type MailMessage = MailReply & {
   attachments?: MailAttachment[]
   htmlBody: string
   /** The same on every attempt at one logical send: a repeat mails nobody (`Schema.gs`). */
   idempotencyKey: string
   /** The sender's display name. */
   name: string
-  /**
-   * The Gmail message this one answers, inside its thread. `to` must then be that message's
-   * sender, nothing may be copied, and Gmail sends the thread's own subject with `Re:`, so
-   * `subject` goes unused.
-   */
-  replyToMessageId?: string
-  /** Where an answer goes, when not to the sender. The Mailer refuses it with `replyToMessageId`. */
-  replyTo?: string
   subject: string
   to: string
 }

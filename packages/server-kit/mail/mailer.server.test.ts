@@ -5,13 +5,13 @@ import { describe, it } from 'remix/test'
 import { createMailer, isPermanentRefusal, type MailMessage } from './mailer.server.ts'
 
 const ENDPOINT = { secret: 'test-secret', url: 'https://mailer.test/exec' }
-const MESSAGE: MailMessage = {
+const MESSAGE = {
   htmlBody: '<p>Dobrý den</p>',
   idempotencyKey: 'welcome:1:tereza.vlkova@external.test',
   name: 'Vedneměsíčník',
   subject: 'Vítejte',
   to: 'tereza.vlkova@external.test',
-}
+} satisfies MailMessage
 
 describe('the Mailer', () => {
   it('sends the message in an envelope signed over the exact payload', async () => {
