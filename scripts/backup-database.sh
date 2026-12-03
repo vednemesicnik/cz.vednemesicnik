@@ -1,13 +1,13 @@
 #!/bin/sh
 
-# Backs up the production SQLite databases (the web's and Publikace's) to the Tigris
-# bucket under db/.
+# Backs up the production SQLite databases (the web's, Publikace's and Účty's) to the
+# Tigris bucket under db/.
 # Runs the whole payload on the app machine (fast egress) over `fly ssh console`:
 # sqlite3 .backup -> gzip -> integrity check -> upload -> verify -> prune. The S3
 # parts use the in-image `object-store` CLI (apps/web/scripts/object-store-cli.ts over
 # @aws-sdk, baked in as /usr/local/bin/object-store) — the image ships no `aws`
-# binary. The machine already has $DATABASE_URL, $PUBLIKACE_DATABASE_PATH, $BUCKET_NAME
-# and the Tigris credentials in its environment.
+# binary. The machine already has $DATABASE_URL, $PUBLIKACE_DATABASE_PATH,
+# $UCTY_DATABASE_PATH, $BUCKET_NAME and the Tigris credentials in its environment.
 #
 # Usage: sh ./scripts/backup-database.sh [key-suffix]   (pnpm db:backup)
 #   key-suffix — optional, e.g. -pre-migration for the deploy-time backup.
@@ -31,15 +31,16 @@ esac
 FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 
 # Remote payload. Everything here runs on the machine: $DATABASE_URL,
-# $PUBLIKACE_DATABASE_PATH, $STAMP and the object-store credentials expand THERE (kept
-# literal inside single quotes below); only ${SUFFIX} is spliced in locally. Prints
-# BACKUP_OK as the final line iff every backup + upload + verify succeeded — the caller
-# greps for it so a failure (or a truncated stream) can never masquerade as success.
-# Two databases share the volume: the web's under db/backup-…, Publikace's under
-# db/publikace-backup-…, one timestamp for both. A machine whose image predates
-# Publikace has no PUBLIKACE_DATABASE_PATH, and a Publikace that never started (its
-# configuration refused) has no file yet; either skips Publikace with a line, so a
-# Publikace problem never blocks the web's backup. Publikace creates the file at the
+# $PUBLIKACE_DATABASE_PATH, $UCTY_DATABASE_PATH, $STAMP and the object-store credentials
+# expand THERE (kept literal inside single quotes below); only ${SUFFIX} is spliced in
+# locally. Prints BACKUP_OK as the final line iff every backup + upload + verify
+# succeeded — the caller greps for it so a failure (or a truncated stream) can never
+# masquerade as success.
+# Three databases share the volume: the web's under db/backup-…, Publikace's under
+# db/publikace-backup-… and Účty's under db/ucty-backup-…, one timestamp for all. A
+# machine whose image predates an app has no <APP>_DATABASE_PATH, and an app that never
+# started (its configuration refused) has no file yet; either skips that app with a line,
+# so an app's problem never blocks the web's backup. Each app creates its file at the
 # path this reads, so the two cannot point at different files.
 # The key carries a full timestamp (not just the date) so a second migration deploy
 # on the same day can't overwrite the morning's backup; the temp files are PID-scoped
@@ -49,7 +50,8 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 REMOTE_SCRIPT='set -e
 WEB=/tmp/backup-$$-web.db
 PUBLIKACE=/tmp/backup-$$-publikace.db
-trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz" 0
+UCTY=/tmp/backup-$$-ucty.db
+trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $UCTY $UCTY.gz" 0
 STAMP=$(date +%F-%H%M%S)
 backup() {
   sqlite3 "$1" ".backup $2"
@@ -60,22 +62,27 @@ backup() {
   rm -f "$2.gz"
   echo "Uploaded $3"
 }
+backup_app() {
+  if [ -z "$1" ]; then
+    echo "No ${2}_DATABASE_PATH on this machine; $2 skipped."
+  elif [ ! -f "$1" ]; then
+    echo "WARNING: $1 does not exist ($2 never started); $2 skipped."
+  else
+    backup "$1" "$3" "$4"
+  fi
+}
 backup "$DATABASE_URL" "$WEB" "db/backup-$STAMP'"$SUFFIX"'.db.gz"
-if [ -z "$PUBLIKACE_DATABASE_PATH" ]; then
-  echo "No PUBLIKACE_DATABASE_PATH on this machine; Publikace skipped."
-elif [ ! -f "$PUBLIKACE_DATABASE_PATH" ]; then
-  echo "WARNING: $PUBLIKACE_DATABASE_PATH does not exist (Publikace never started); Publikace skipped."
-else
-  backup "$PUBLIKACE_DATABASE_PATH" "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
-fi
+backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
+backup_app "$UCTY_DATABASE_PATH" UCTY "$UCTY" "db/ucty-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the
 # job, the backups above already succeeded. ISO date -> YYYYMMDD integer compare;
-# the date starts right after each prefix (10 and 20 characters).
+# the date starts right after each prefix (10, 20 and 15 characters).
 CUTOFF=$(date -d "-2 years" +%Y%m%d)
 object-store ls db/ | while read -r _ NAME; do
   case "$NAME" in
     db/backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c11-20 | tr -d -) ;;
     db/publikace-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c21-30 | tr -d -) ;;
+    db/ucty-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c16-25 | tr -d -) ;;
     *) continue ;;
   esac
   case "$D" in

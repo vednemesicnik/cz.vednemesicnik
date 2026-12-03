@@ -138,6 +138,8 @@ jobs:
               - 'apps/publikace/tsconfig.json'
               - 'apps/publikace/remix.json'
               - 'apps/ucty/package.json'
+              - 'apps/ucty/tsconfig.json'
+              - 'apps/ucty/remix.json'
               - 'packages/ui/**'
               - 'packages/server-kit/**'
               - '.github/workflows/repo.yml'
