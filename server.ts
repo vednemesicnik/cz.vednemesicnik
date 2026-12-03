@@ -127,8 +127,12 @@ registerShutdown({
     const closed = await Promise.allSettled(
       hostedApps.map((app) => app.close()),
     )
-    const failed = closed.find((result) => result.status === 'rejected')
-    if (failed) throw failed.reason
+    const failures = closed.flatMap((result) =>
+      result.status === 'rejected' ? [result.reason] : [],
+    )
+    if (failures.length === 1) throw failures[0]
+    if (failures.length > 1)
+      throw new AggregateError(failures, 'apps failed to close')
   },
   server,
 })
