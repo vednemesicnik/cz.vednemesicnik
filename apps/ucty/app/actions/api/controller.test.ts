@@ -157,21 +157,24 @@ describe('the status API', () => {
     let chunked = await app.fetch(new Request(new URL(PATH, ORIGIN), init))
     assert.equal(chunked.status, 413)
 
-    /* A form's content type must not hand the body to a parser with a larger limit first. */
-    let asForm = await app.fetch(
-      new Request(new URL(PATH, ORIGIN), {
-        ...init,
-        body: new ReadableStream<Uint8Array>({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode(`a=${'x'.repeat(STATUS_BODY_LIMIT)}`))
-            controller.close()
-          },
+    /* A form's content type must not hand the body to a parser with a larger limit first, on the
+       path as written or percent-encoded, which the router decodes before it matches. */
+    for (let path of [PATH, PATH.replace('/api/', '/%61pi/')]) {
+      let asForm = await app.fetch(
+        new Request(new URL(path, ORIGIN), {
+          ...init,
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(`a=${'x'.repeat(STATUS_BODY_LIMIT)}`))
+              controller.close()
+            },
+          }),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         }),
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      }),
-    )
-    assert.equal(asForm.status, 413)
-    assert.deepEqual(await asForm.json(), { error: 'too_large', ok: false })
+      )
+      assert.equal(asForm.status, 413, path)
+      assert.deepEqual(await asForm.json(), { error: 'too_large', ok: false })
+    }
   })
 
   it('lets a server’s call through and refuses a browser’s from another site', async () => {

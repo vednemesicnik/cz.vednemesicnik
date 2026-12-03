@@ -57,7 +57,8 @@ const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
  * The context every controller sees. Outside the administrators' pages the session, the sign-in
  * and CSRF are not
  * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
- * and the applicant's pages read nothing of them.
+ * and the applicant's pages read nothing of them. On the status API's paths the parsed form is
+ * not there either (`outsideApi()`): the API reads its own body.
  */
 export type AppContext = MiddlewareContext<
   [

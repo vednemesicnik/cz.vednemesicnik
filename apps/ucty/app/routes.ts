@@ -10,7 +10,9 @@ import { get, post, route } from 'remix/routes'
  * A path says what is on it, not who may see it: the administrators' pages (`20a`–`20f`) are the
  * group `admin`, the only part of the app with a session, and the applicant's pages stay without
  * one. The session runs by the group's first segments (`/requests`, `/sign-in`, …), so no public
- * page may start with one of them (`admin-only.server.ts`).
+ * page may start with one of them (`admin-only.server.ts`). Likewise the form parser runs
+ * everywhere but the group `api` (`/api`), which reads its own body (`outside-api.server.ts`), so
+ * nothing but the API may start with `/api`.
  */
 export const routes = route({
   /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
