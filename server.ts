@@ -123,7 +123,12 @@ else server.listen(port, onListen)
 
 registerShutdown({
   onShutdown: async () => {
-    await Promise.all(hostedApps.map((app) => app.close()))
+    // Every app finishes closing before the exit, even when another one's close rejects.
+    const closed = await Promise.allSettled(
+      hostedApps.map((app) => app.close()),
+    )
+    const failed = closed.find((result) => result.status === 'rejected')
+    if (failed) throw failed.reason
   },
   server,
 })
