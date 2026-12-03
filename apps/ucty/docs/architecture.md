@@ -254,14 +254,18 @@ What Schůzky asked for (`15e` in its canvas), open to any app of the estate tha
 
 ```
 POST /api/v1/requests/status
-{ "timestamp": "…", "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
+{ "timestamp": 1764537600, "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
 ```
 
-- **The envelope is the estate's**: HMAC-SHA256 over the timestamp and the payload, the same shape
-  `Toolkit.readSignedRequest` reads and the Mailer takes. A request older than 5 minutes is
-  refused.
+- **The envelope is the estate's**, the same shape `Toolkit.readSignedRequest` reads and the
+  Mailer takes: `timestamp` is Unix seconds, as `signEnvelope` in the server kit writes it, and
+  `signature` is HMAC-SHA256 of `${timestamp}.${payload}` in hex. A request more than 5 minutes
+  off, either way, is refused. Účty verifies it in `app/api/signed-envelope.server.ts`, which
+  moves into the kit beside the signer when a second app verifies one.
 - **One secret per caller** (`STATUS_SECRET_SCHUZKY`, …), so that a leaked one is replaced
-  without touching the others and a log line names the caller.
+  without touching the others and a log line names the caller. The request names no caller:
+  Účty tries every configured secret, and the one that matches names it. With none configured,
+  every call is refused.
 - **The answer says only what the caller needs**:
 
 ```jsonc
@@ -271,7 +275,16 @@ POST /api/v1/requests/status
 ```
 
 _Done_ and _declined_ are both `pending: false`: the caller learns that it should stop showing
-the status, not how the request ended.
+the status, not how the request ended. `since` is the day the request started waiting, its code
+entered, as a Europe/Prague date; Schůzky shows it (its `13d`).
+
+| Status | `error`             | When                                                                                         |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------- |
+| 413    | `too_large`         | the body is over 4 KiB, refused before it is read                                            |
+| 401    | `invalid_signature` | the envelope cannot be read, it is more than 5 minutes off, or no configured secret signs it |
+| 400    | `invalid_payload`   | after the signature passed, the payload is not `{ "email": "…" }` with one address           |
+
+Every answer, a refusal included, carries `Cache-Control: no-store`.
 
 - **The API is a contract.** It is versioned, a field is never renamed in place, and a change to
   what it takes or returns is a change in the caller too.
@@ -336,7 +349,7 @@ Each is `UCTY_<name>` in production; `createUcty` refuses to start without the r
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                  |
 | Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                      |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                                                                                              |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                    |
 | Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`); the button's words are in code (`app/domain/entry-sources.ts`), and a key without them refuses the deployment |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                                                 |
 | Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                           |
@@ -348,4 +361,5 @@ URI, so a leak of one app's secret does not touch the other.
 
 As Publikace: a fake app on fakes of the sign-in and the mail service, bound to `127.0.0.1`, with
 `/_fake` for switching their answers; the suite uses the same fakes. A fake caller signs status
-requests in the tests.
+requests with `signEnvelope` in the tests, and the fake app's controls ask the status API as
+Schůzky would, under the fake deployment's own secret.

@@ -19,8 +19,8 @@ on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and 
 the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, and a read-only Settings, every
-path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
+znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the status
+API Schůzky asks (`/api/v1/requests/status`), every path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
 variables, and refuses its start until the go-live sets them, so production answers 503 there.
 
 ## Commands
@@ -101,7 +101,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   domain, or a return that fails; the suite signs in through the same fake. The fake mail service
   lists every e-mail it took, so the code the form sent can be read and typed in, and can be
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen;
-  `/?from=schuzky` leads back to a fake Schůzky. `pnpm app:dev` signs in with the real Google,
+  `/?from=schuzky` leads back to a fake Schůzky, and the controls ask the status API as Schůzky
+  would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They

@@ -117,10 +117,15 @@ The dotted line is the one step the app leaves to a person: creating the account
 
 ### The status API
 
-- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; older
-  than 5 minutes is refused. The secret is checked before the payload is parsed, and a body over
-  4 KiB is refused.
-- One secret per caller; the log names the caller, never the asked address in the clear.
+- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; more
+  than 5 minutes off, either way, is refused. The secret is checked before the payload is parsed,
+  and a body over 4 KiB is refused before it is read.
+- The path lies outside the administrators' group, so no session, sign-in or CSRF runs for it.
+  `cop()` lets a request with neither `Sec-Fetch-Site` nor `Origin` through, which is what a
+  server's `fetch` sends, and refuses a browser's cross-site `POST`.
+- One secret per caller, at least 32 characters; the log names the caller and the answer, never
+  the asked address.
+- No rate limit: only a holder of a secret gets an answer, and the answer is one bit and a date.
 - A replay within 5 minutes only repeats a yes or a no.
 
 ### Outbound calls
