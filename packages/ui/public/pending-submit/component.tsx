@@ -124,7 +124,8 @@ export const PendingSubmit = clientEntry(
                 { signal },
               )
               /* Without the Navigation API the form posts natively and no page change ends the
-                 wait; a page the browser brings back from its cache on Back would stand locked. */
+                 wait; a page the browser brings back from its cache on Back would stand locked.
+                 Here, since `ref` runs only in the browser. */
               window.addEventListener(
                 'pageshow',
                 (event) => {
