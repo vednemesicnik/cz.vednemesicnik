@@ -80,8 +80,8 @@ The dotted line is the one step the app leaves to a person: creating the account
 
 - **The form answers the same way** whether a request from the address is waiting or not, until
   the code is entered. Only the owner of the address learns it.
-- **The status API answers only callers with a secret**, and only _waiting or not_. It never says
-  done or declined, the name, or the kind.
+- **The status API answers only callers with a secret**, and only _waiting or not_, and since
+  which day. It never says done or declined, the name, or the kind.
 
 ### Abuse of the public page
 
@@ -119,7 +119,8 @@ The dotted line is the one step the app leaves to a person: creating the account
 
 - The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; more
   than 5 minutes off, either way, is refused. The secret is checked before the payload is parsed,
-  and a body over 4 KiB is refused before it is read.
+  and a body over 4 KiB is refused before it is read; the form parser, with its far larger limit,
+  runs on every path but the API's, so no content type hands the body to it first.
 - The path lies outside the administrators' group, so no session, sign-in or CSRF runs for it.
   `cop()` lets a request with neither `Sec-Fetch-Site` nor `Origin` through, which is what a
   server's `fetch` sends, and refuses a browser's cross-site `POST`.

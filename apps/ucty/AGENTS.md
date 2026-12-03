@@ -19,9 +19,10 @@ on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and 
 the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the status
-API Schůzky asks (`/api/v1/requests/status`), every path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
-variables, and refuses its start until the go-live sets them, so production answers 503 there.
+znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the
+status API Schůzky asks (`/api/v1/requests/status`), every path behind the release gate. The host
+serves it on `ucty.vednemesicnik.cz` with its `UCTY_` variables, and refuses its start until the
+go-live sets them, so production answers 503 there.
 
 ## Commands
 
@@ -102,8 +103,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   lists every e-mail it took, so the code the form sent can be read and typed in, and can be
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen;
   `/?from=schuzky` leads back to a fake Schůzky, and the controls ask the status API as Schůzky
-  would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in with the real Google,
-  which an agent cannot drive: say so and hand that check to the user.
+  would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in
+  with the real Google, which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -193,8 +194,8 @@ question first, never a Google scope added in passing.
 
 **The form must not tell whether an address has asked.** Until the right code is entered, the
 page answers the same way whether a request from the address is waiting or not; only then does
-it say _a request is already waiting_. The status API says only _waiting or not_, never done,
-declined, the name or the kind.
+it say _a request is already waiting_. The status API says only _waiting or not_, and since
+which day, never done, declined, the name or the kind.
 
 **A code is stored as its SHA-256 only**, never in the clear and never in a log. The code e-mail
 carries the code alone: no name, no link, no Reply-To, so that a forged form puts nothing of the
