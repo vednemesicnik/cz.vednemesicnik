@@ -884,6 +884,20 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-list-header > .vdm-page-title { min-width: 0; }
 .vdm-list-header__action { flex: none; display: flex; align-items: center; gap: 8px; }
 
+/* ---------- Detail header (7svesjn7) ----------
+   One record's page title and its StatusTag on one row at every width, like
+   .vdm-list-header: the row never wraps, so the state stands in the same place
+   whatever the length of the title. The title takes the rest of the row and
+   wraps inside itself, a word without a space anywhere. The tag stays at the
+   end, level with the top of the title's first line, never under it; inside its
+   block the tag and its detail are flush to the end, so the row has one clean
+   end edge whichever of the two is wider. Elsewhere a StatusTag keeps them at
+   the start. Rozhodnuto 3. 12. 2026 (7svesjn7), z Účtů. */
+.vdm-detail-header { display: flex; align-items: flex-start; gap: 16px; }
+.vdm-detail-header > .vdm-page-title { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.vdm-detail-header > .vdm-status { flex: none; }
+.vdm-detail-header > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; }
+
 /* ---------- Page title (kh6gf6k6) ---------- */
 .vdm-page-title { margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
 
