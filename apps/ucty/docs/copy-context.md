@@ -23,7 +23,8 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. �
 - **Správce** je jeden: účet, který určí nasazení aplikace (dnes `admin@`). Přihlašuje se přes
   Google; účet na doméně má každý člen, doména sama nestačí. Nastavení správce jen ukazuje, nikdo
   ho v aplikaci nepřidá ani neodebere. Správce vidí všechny žádosti, ověří, kdo žádá, založí účet
-  **ručně v administraci Googlu** a žádost označí jako vyřízenou, nebo ji zamítne.
+  **ručně v administraci Googlu** a žádost označí jako založenou, nebo ji zamítne. Rozhodnutí
+  nejde vzít zpět ani změnit.
 - **Žadatel se dozví, jak to dopadlo**: e-mailem, když je účet založený, nebo když je žádost
   zamítnutá, s důvodem, jak ho správce napsal.
 

@@ -61,11 +61,26 @@ export type Verification =
   /** A newer code was asked for while this one was entered: only the newest counts. */
   | { outcome: 'stale' }
 
+/** What an administrator decides about a waiting request (`20d`, `20e`). */
+export type DecisionInput =
+  | { createdAddress: string; kind: 'done' }
+  | { kind: 'declined'; reason: string }
+
+/**
+ * How a request ended (`20n`, `20o`): what the applicant was told, by whom and when, and when
+ * the mail service took the e-mail saying so (`null` until it did, `20p`).
+ */
+export type Decision = DecisionInput & {
+  at: Temporal.Instant
+  by: string | null
+  mailedAt: Temporal.Instant | null
+}
+
 /** A request whose code was entered, as the administrators' pages read it (`20b`, `20c`). */
 export type VerifiedRequest = {
   contactEmail: string
-  /** When the request was done or declined, and by whom; `null` while it waits. */
-  decision: { at: Temporal.Instant; by: string | null } | null
+  /** `null` while the request waits. */
+  decision: Decision | null
   firstName: string
   id: number
   kind: RequestKind
@@ -108,6 +123,13 @@ export type NameCorrection =
   /** No verified request has the id. */
   | { outcome: 'gone' }
 
+export type DecisionRecord =
+  | { outcome: 'recorded' }
+  /** Another window decided first: nothing is written (`20d`, `20e`). */
+  | { outcome: 'decided' }
+  /** No verified request has the id. */
+  | { outcome: 'gone' }
+
 export type RequestStore = {
   /** Adds a newer code for a request; the older ones stop counting. Answers its id. */
   addCode(requestId: number, codeHash: string, at: Temporal.Instant): Promise<number>
@@ -132,6 +154,16 @@ export type RequestStore = {
   /** How many verified requests are in each state, for the filter and the panel. */
   countByState(): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
   currentCode(requestId: number): Promise<CurrentCode | null>
+  /**
+   * Marks a waiting request done with the address created, or declined with the reason, and
+   * writes who did it into the history, in one transaction. A decision is never changed.
+   */
+  decide(
+    id: number,
+    decision: DecisionInput,
+    administratorId: number,
+    at: Temporal.Instant,
+  ): Promise<DecisionRecord>
   /** The request with this id once its code was entered, or `null`. */
   findVerified(id: number): Promise<VerifiedRequest | null>
   /** The unverified request a cookie's token is bound to, or `null`. */
@@ -140,6 +172,8 @@ export type RequestStore = {
   history(id: number): Promise<RequestEvent[]>
   /** The requests in a state, the one waiting longest first (`20b`). */
   listByState(state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
+  /** The mail service took the e-mail about the decision; the first time is the one kept. */
+  markDecisionMailed(id: number, at: Temporal.Instant): Promise<void>
   markSent(codeId: number, at: Temporal.Instant): Promise<void>
   /** Writes into the history that an e-mail about the request did not go. */
   recordMailFailed(id: number, mail: FailedMail, at: Temporal.Instant): Promise<void>
@@ -149,6 +183,8 @@ export type RequestStore = {
    * when the code has none left, has expired or is no longer the request's newest.
    */
   takeAttempt(codeId: number, at: Temporal.Instant): Promise<number | null>
+  /** Deletes requests decided before `before`, with their history. Answers how many went. */
+  sweepDecided(before: Temporal.Instant): Promise<number>
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
   sweepUnverified(before: Temporal.Instant): Promise<number>
   /**
@@ -336,7 +372,8 @@ export function createRequestStore(database: Database): RequestStore {
     async findVerified(id) {
       let result = await database.exec(
         sql`SELECT requests.id, first_name, last_name, contact_email, kind, message, source,
-              proposed_address, verified_at, done_at, declined_at,
+              proposed_address, verified_at, done_at, created_address, declined_at,
+              decline_reason, decision_mailed_at,
               coalesce(administrators.display_name, administrators.email) AS decided_by
             FROM requests LEFT JOIN administrators ON administrators.id = requests.decided_by
             WHERE requests.id = ${id} AND verified_at IS NOT NULL`,
@@ -347,10 +384,29 @@ export function createRequestStore(database: Database): RequestStore {
       let doneAt = instantOf(row['done_at'])
       let declinedAt = instantOf(row['declined_at'])
       let state = requestStateOf({ declinedAt, doneAt, verifiedAt })
-      let decidedAt = doneAt ?? declinedAt
+      let decided = {
+        by: textOrNull(row['decided_by']),
+        mailedAt: instantOf(row['decision_mailed_at']),
+      }
+      let decision: Decision | null =
+        doneAt !== null
+          ? {
+              ...decided,
+              at: doneAt,
+              createdAddress: textOrNull(row['created_address']) ?? '',
+              kind: 'done',
+            }
+          : declinedAt !== null
+            ? {
+                ...decided,
+                at: declinedAt,
+                kind: 'declined',
+                reason: textOrNull(row['decline_reason']) ?? '',
+              }
+            : null
       return {
         contactEmail: String(row['contact_email']),
-        decision: decidedAt === null ? null : { at: decidedAt, by: textOrNull(row['decided_by']) },
+        decision,
         firstName: String(row['first_name']),
         id: Number(row['id']),
         kind: kindOf(row['kind']),
@@ -361,6 +417,37 @@ export function createRequestStore(database: Database): RequestStore {
         state: state === 'unverified' ? 'waiting' : state,
         verifiedAt,
       }
+    },
+
+    decide(id, decision, administratorId, at) {
+      return oneAtATime(() =>
+        database.transaction(async (transaction): Promise<DecisionRecord> => {
+          let result = await transaction.exec(
+            decision.kind === 'done'
+              ? sql`UPDATE requests
+                  SET done_at = ${stamp(at)}, created_address = ${decision.createdAddress},
+                      decided_by = ${administratorId}
+                  WHERE id = ${id} AND verified_at IS NOT NULL
+                    AND done_at IS NULL AND declined_at IS NULL`
+              : sql`UPDATE requests
+                  SET declined_at = ${stamp(at)}, decline_reason = ${decision.reason},
+                      decided_by = ${administratorId}
+                  WHERE id = ${id} AND verified_at IS NOT NULL
+                    AND done_at IS NULL AND declined_at IS NULL`,
+          )
+          if ((result.affectedRows ?? 0) === 0) {
+            let existing = await transaction.exec(
+              sql`SELECT id FROM requests WHERE id = ${id} AND verified_at IS NOT NULL`,
+            )
+            return existing.rows?.[0] === undefined ? { outcome: 'gone' } : { outcome: 'decided' }
+          }
+          await transaction.exec(
+            sql`INSERT INTO request_events (request_id, kind, administrator_id, at)
+                VALUES (${id}, ${decision.kind}, ${administratorId}, ${stamp(at)})`,
+          )
+          return { outcome: 'recorded' }
+        }),
+      )
     },
 
     async findUnverified(tokenHash) {
@@ -416,6 +503,16 @@ export function createRequestStore(database: Database): RequestStore {
       }))
     },
 
+    markDecisionMailed(id, at) {
+      return oneAtATime(async () => {
+        await database.exec(
+          sql`UPDATE requests SET decision_mailed_at = ${stamp(at)}
+              WHERE id = ${id} AND decision_mailed_at IS NULL
+                AND (done_at IS NOT NULL OR declined_at IS NOT NULL)`,
+        )
+      })
+    },
+
     markSent(codeId, at) {
       return oneAtATime(async () => {
         await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
@@ -442,6 +539,15 @@ export function createRequestStore(database: Database): RequestStore {
         )
         let row = result.rows?.[0]
         return row === undefined ? null : Number(row['attempts'])
+      })
+    },
+
+    sweepDecided(before) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`DELETE FROM requests WHERE coalesce(done_at, declined_at) < ${stamp(before)}`,
+        )
+        return result.affectedRows ?? 0
       })
     },
 

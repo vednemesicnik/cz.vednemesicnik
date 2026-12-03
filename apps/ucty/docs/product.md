@@ -131,7 +131,8 @@ the name and the administrator confirms or changes it when marking the request d
 
 The form shows no address, not even as an example: it only asks for the name as the applicant
 wants it in the address, and the applicant learns the address from the _Účet je založený_ e-mail. The app does not check that an address is free (decision 4): the Admin console
-refuses a taken one.
+refuses a taken one. What the administrator marks as created must have a part before one `@`, no
+space, and the association's domain; the app stores it trimmed and in lower case.
 
 ## Rules every screen follows
 
@@ -175,6 +176,7 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Message for the administrator        | plain text, up to 1 000 characters                                                                                                                 |
 | Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
 | Contact address                      | never on the association's domain                                                                                                                  |
+| Address of the created account       | a part before one `@`, no space, on the association's domain, up to 254 characters; stored trimmed and lower-cased                                 |
 | Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
 | Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
 | E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |

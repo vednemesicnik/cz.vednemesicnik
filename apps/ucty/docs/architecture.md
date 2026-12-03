@@ -117,6 +117,7 @@ erDiagram
     instant done_at "and created_address"
     instant declined_at "and decline_reason"
     int decided_by FK
+    instant decision_mailed_at "when the mail service took the decision's e-mail; null until then"
   }
   CODE {
     int id PK
@@ -236,8 +237,10 @@ sequenceDiagram
 
 The e-mail goes after the commit. A mail failure keeps the decision, writes `mail_failed` into the
 history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
-retry is one message. The notice of a new request fails the same way, without _Poslat znovu_: it
-goes once.
+retry is one message. A sent decision e-mail stamps `decision_mailed_at`; the request's page offers
+_Poslat znovu_ while a decided request has none, and every failed attempt is one more `mail_failed`
+row. A decision is never changed: one posted for a request another window decided first writes
+nothing. The notice of a new request fails the same way, without _Poslat znovu_: it goes once.
 
 ## The status API
 
