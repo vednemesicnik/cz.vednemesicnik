@@ -16,9 +16,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`) and
   `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
 - **`public/`** is the whole of what a browser may fetch: the islands
-  (`public/copy-button/component.tsx`), what they import, and `public/typography.ts`
-  (`` tied`…` `` and `keepOneLetterWords`). An app's asset server allows `ds/**` and
-  `public/**` of the package and denies its tests; nothing else of it is served.
+  (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
+  (`` tied`…` `` and `keepOneLetterWords`) and `public/own-wait.ts`, the threshold, the mark and
+  the end of a write's own wait, which every app's islands share. An app's asset server allows
+  `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
 
 **A module belongs here** when it writes a design-system component's markup and imports nothing
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
