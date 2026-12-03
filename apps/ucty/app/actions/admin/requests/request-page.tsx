@@ -143,7 +143,7 @@ function historyTime(instant: Temporal.Instant): string {
 const MAIL_FAILED: Record<FailedMail, string> = {
   declined: tied`Nepodařilo se odeslat e-mail o zamítnutí žádosti`,
   done: tied`Nepodařilo se odeslat e-mail o založení účtu`,
-  notice: 'Nepodařilo se odeslat upozornění na žádost',
+  notice: tied`Nepodařilo se odeslat upozornění na žádost`,
 }
 
 /* The history's row for the decision's e-mail once the mail service took it (`20n`, `20p`). */
@@ -199,10 +199,11 @@ function reasonProblemText(problem: ReasonProblem): string {
 }
 
 function nameProblemText(field: 'firstName' | 'lastName', problem: NameProblem): string {
-  if (problem === 'missing') return field === 'firstName' ? 'Napište jméno.' : 'Napište příjmení.'
+  if (problem === 'missing')
+    return field === 'firstName' ? tied`Napište jméno.` : tied`Napište příjmení.`
   return field === 'firstName'
-    ? `Zkraťte jméno na nejvýš ${NAME_MAX_LENGTH} znaků.`
-    : `Zkraťte příjmení na nejvýš ${NAME_MAX_LENGTH} znaků.`
+    ? tied`Zkraťte jméno na nejvýš ${NAME_MAX_LENGTH} znaků.`
+    : tied`Zkraťte příjmení na nejvýš ${NAME_MAX_LENGTH} znaků.`
 }
 
 /** One fact of the request: a `<dt>` and its `<dd>`. */
@@ -296,7 +297,7 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           />
           {problem === undefined ? null : (
             <span class="vdm-field__error" id={errorId}>
-              {tied`${nameProblemText(name, problem)}`}
+              {nameProblemText(name, problem)}
             </span>
           )}
         </div>
@@ -359,12 +360,11 @@ function decisionFieldParts({ error, name }: Pick<DecisionFieldProps, 'error' | 
   }
 }
 
-/** The error under the field, then the hint, which stays under it. */
-function DecisionFieldNotes(
-  handle: Handle<{ error?: string; errorId: string; hint: string; hintId: string }>,
-) {
+/** The error under the field, then the hint, which stays under it; their ids come from the name. */
+function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'hint' | 'name'>>) {
   return () => {
-    let { error, errorId, hint, hintId } = handle.props
+    let { error, hint, name } = handle.props
+    let { errorId, hintId } = decisionFieldParts({ error, name })
 
     return (
       <>
@@ -388,7 +388,7 @@ function DecisionFieldNotes(
 function AddressField(handle: Handle<DecisionFieldProps>) {
   return () => {
     let { error, hint, label, name, value } = handle.props
-    let { describedBy, errorId, hintId, id, inputClass } = decisionFieldParts({ error, name })
+    let { describedBy, id, inputClass } = decisionFieldParts({ error, name })
 
     return (
       <div class="vdm-field">
@@ -407,7 +407,7 @@ function AddressField(handle: Handle<DecisionFieldProps>) {
           type="email"
           value={value}
         />
-        <DecisionFieldNotes error={error} errorId={errorId} hint={hint} hintId={hintId} />
+        <DecisionFieldNotes error={error} hint={hint} name={name} />
       </div>
     )
   }
@@ -417,7 +417,7 @@ function AddressField(handle: Handle<DecisionFieldProps>) {
 function ReasonField(handle: Handle<DecisionFieldProps>) {
   return () => {
     let { error, hint, label, name, value } = handle.props
-    let { describedBy, errorId, hintId, id, inputClass } = decisionFieldParts({ error, name })
+    let { describedBy, id, inputClass } = decisionFieldParts({ error, name })
 
     return (
       <div class="vdm-field">
@@ -434,7 +434,7 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
           name={name}
           rows={5}
         />
-        <DecisionFieldNotes error={error} errorId={errorId} hint={hint} hintId={hintId} />
+        <DecisionFieldNotes error={error} hint={hint} name={name} />
       </div>
     )
   }
