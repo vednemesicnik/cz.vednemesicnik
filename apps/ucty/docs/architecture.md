@@ -114,7 +114,8 @@ erDiagram
     text proposed_address "computed when verified"
     instant created_at
     instant verified_at "null while Neověřená"
-    instant done_at "and created_address"
+    instant done_at
+    text created_address "unused since #1222; a later contract migration drops it"
     instant declined_at "and decline_reason"
     int decided_by FK
     instant decision_mailed_at "when the mail service took the decision's e-mail; null until then"
@@ -229,8 +230,8 @@ sequenceDiagram
   S->>A: the list, then the request
   A-->>S: who, kind, message, proposed address
   S->>G: create the user by hand (link to the console)
-  S->>A: Označit jako založené, with the created address
-  A->>A: done_at, created_address, event
+  S->>A: Označit jako založené
+  A->>A: done_at, event
   A->>M: Účet je založený to the contact address
   Note over S,A: or Zamítnout with a reason, declined_at, the e-mail with the reason
 ```

@@ -29,8 +29,10 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. �
   zamítnutá, s důvodem, jak ho správce napsal.
 
 **Aplikace účet nezakládá.** Nevidí do administrace Googlu, neví, jestli je adresa volná, a nezná
-evidenci členů. První heslo doručí Google, ne aplikace. Text proto nikdy neslibuje, že aplikace
-účet založí nebo že něco ověří v Googlu.
+evidenci členů. První heslo doručí Google, ne aplikace. Adresu, kterou správce v administraci
+Googlu založí, aplikace nezná: nikde se na ni neptá a nikam ji nepošle. Text proto nikdy neslibuje,
+že aplikace účet založí nebo že něco ověří v Googlu, a netvrdí, co přesně Google v e-mailu
+s přihlašovacími údaji pošle.
 
 Upozornění na novou žádost jde na **adresu pro upozornění**, což je vždy adresa správce z nasazení
 (dnes `admin@`). Na tutéž adresu odpovídají žadatelé, když odpoví na e-mail o vyřízení žádosti;
