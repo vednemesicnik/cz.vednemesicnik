@@ -6,7 +6,7 @@
  */
 
 import { type ArticleStep, whoOf } from './article.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { formatDayMonth, formatMoment } from './time.ts'
 
 export const HAND_OVER_LABEL = 'Předat ke korektuře'

@@ -49,9 +49,16 @@ flowchart LR
 - **SQLite** at `DATABASE_PATH`. `createPublikace` applies pending migrations from
   `db/migrations` before the app answers ([migrations.md](migrations.md)). One process on one
   machine is the whole deployment, which is what makes migrating at startup safe.
-- **The design system** is copied into `app/ui/public/ds/`. Components write its `vdm-*` markup.
-  The app follows the system's light or dark mode through the design system's `light-dark()`
-  roles, and has no switch of its own.
+- **The design system's copy and the generic components** that write its `vdm-*` markup come
+  from the workspace package `@vednemesicnik/ui` (`packages/ui`), which the other Remix apps
+  share. The app's asset server serves its `ds/` and `public/` through a mount, `/assets/ui/…`;
+  the components that know Publikace's domain or routes stay in `app/ui/`. The app follows the
+  system's light or dark mode through the design system's `light-dark()` roles, and has no
+  switch of its own.
+- **The server code the Remix apps share** — the asset server's factory, the database's opening
+  and migrating, the environment rule and the release gate — comes from the workspace package
+  `@vednemesicnik/server-kit` (`packages/server-kit`), as the UI comes from `@vednemesicnik/ui`.
+  Publikace keeps its defaults (its root, its database file, its migrations) and its policy.
 - **`createPublikace(environment)`** in `app/publikace.server.ts` is the whole app as
   `{ fetch, close }`. It owns no process. A misconfiguration rejects before anything is opened.
   `server.ts` is the host for working on this repository alone (port 44100).
@@ -62,13 +69,14 @@ flowchart LR
   - **Its variables are `PUBLIKACE_<name>`**, because one Fly app has one namespace and the web
     already reads `SESSION_SECRET` and `GOOGLE_CLIENT_ID`. The host hands them over without the
     prefix, with its own `NODE_ENV` and nothing else of its environment
-    (`server/publikace-environment.ts`). What is not secret is an `ENV` line of the image
+    (`server/app-environment.ts`). What is not secret is an `ENV` line of the image
     (`docker/fly/Dockerfile`); the rest are `fly secrets`.
   - **Only its start fails alone.** A refused configuration, or `NODE_ENV` other than
     `production` on Fly, leaves Publikace's hosts answering 503 while the web serves on. Once
-    started it shares one event loop with the web: an uncaught exception ends both.
+    started it shares one event loop with the web and Účty: an uncaught exception ends all of
+    them.
   - **Its errors reach the web's Sentry through the host.** `createPublikace`'s second argument
-    carries the host's `reportError` (`server/report-publikace-error.ts`), and Publikace calls it
+    carries the host's `reportError` (`server/report-app-error.ts`), and Publikace calls it
     beside the log line for what no retry or person mends: a 500, a record that failed three
     times in a row, the startup cleanup, a refused membership request, a Drive token that does
     not decrypt, a database write that should not fail. An outage of Drive, Google or the Mailer

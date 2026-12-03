@@ -4,7 +4,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { failingJobsBanner, SHOW_JOBS_LABEL } from '../../domain/jobs.ts'
 import { FailingJobs } from '../../middleware/failing-jobs.server.ts'
 import { routes } from '../../routes.ts'
-import { Callout } from '../public/callout/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 
 /**
  * The banner over every screen of the editors-in-chief once a job failed twice in a row or stopped

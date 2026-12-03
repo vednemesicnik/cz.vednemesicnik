@@ -1,0 +1,63 @@
+# AGENTS.md — @vednemesicnik/ui
+
+The design system's copy and the generic components the Remix apps of the repository draw with.
+A private workspace package, never deployed or tagged on its own: each app loads it from its
+sources and serves what the browser may fetch through a mount of its own asset server. The
+repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the first app on it, is
+[apps/publikace/AGENTS.md](../../apps/publikace/AGENTS.md).
+
+## What lives here
+
+- **`ds/`** — the design system's copy, byte for byte, pinned to a version; its
+  [README.md](ds/README.md) says which and how it is refreshed. oxfmt and oxlint leave it alone.
+- **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
+  shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
+  phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
+  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`) and
+  `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
+- **`public/`** is the whole of what a browser may fetch: the islands
+  (`public/copy-button/component.tsx`), what they import, and `public/typography.ts`
+  (`` tied`…` `` and `keepOneLetterWords`). An app's asset server allows `ds/**` and
+  `public/**` of the package and denies its tests; nothing else of it is served.
+
+**A module belongs here** when it writes a design-system component's markup and imports nothing
+from an app's domain, routes, middleware or auth. A component that knows one app stays in that
+app's `app/ui/`. An app imports by file, `@vednemesicnik/ui/public/callout/component.tsx`.
+
+## Commands
+
+Here in `packages/ui`, or from the root as `pnpm ui:<name>`:
+
+```sh
+pnpm typecheck        # tsc --noEmit
+pnpm test             # remix test --type server
+pnpm lint             # oxlint
+pnpm format           # oxfmt --write
+pnpm format:check
+```
+
+`remix.json`'s `test.exclude` names `node_modules/**` because it replaces the runner's default
+rather than extending it.
+
+CI runs them as `ui-*` (`.github/workflows/ui.yml`) on every PR that touches the package, and
+the apps that use it run their own typecheck and suite on the same change: a component's markup
+is checked by the pages that draw it.
+
+## Rules
+
+Publikace's rules bind this package too; read the one that applies before acting:
+
+- **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **Component Files** — `apps/publikace/.agents/rules/component-files/RULE.md`.
+- **Component API** — `apps/publikace/.agents/rules/component-api/RULE.md`.
+- **Layout Mechanism** — `apps/publikace/.agents/rules/layout/RULE.md`.
+- **No Layout Shift** — `apps/publikace/.agents/rules/no-layout-shift/RULE.md`.
+- **CSS Before JS** — `apps/publikace/.agents/rules/css-before-js/RULE.md`.
+- **Test Mocks** — `apps/publikace/.agents/rules/test-mocks/RULE.md`.
+
+**One `remix`.** `remix` is a peer dependency at the apps' version, so the islands hydrate on the
+app's component runtime and `CsrfField` reads the app's request context. It is a dependency at
+the same version too, because the image installs with `--prod`, which links no peer of a
+workspace package: without it the package's imports of `remix` find nothing in production. A
+test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and each
+app's `app/shared-packages.test.ts` holds that the app and the package resolve to the same copy.

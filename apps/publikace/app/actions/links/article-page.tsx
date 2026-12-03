@@ -18,7 +18,7 @@ import {
   UPLOAD_ARTWORKS_LABEL,
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
-import { Callout } from '../../ui/public/callout/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { replacedByNoAnswerStyle } from '../../ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'

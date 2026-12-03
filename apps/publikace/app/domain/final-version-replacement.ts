@@ -11,7 +11,7 @@
 import type { ClauseDetail } from './approvals.ts'
 import { type ArticleStep, type FinalVersion, whoOf } from './article.ts'
 import type { RaceToast } from './handover.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { formatDayMonth, formatMoment } from './time.ts'
 
 /** Whether an editor-in-chief may mark a new version in place of this one (`12r`). */

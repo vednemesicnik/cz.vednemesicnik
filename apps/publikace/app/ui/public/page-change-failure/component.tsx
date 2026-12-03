@@ -9,12 +9,12 @@ import {
   WRITE_FAILED,
 } from '../page-change.ts'
 import { watchPageChangeFailures } from '../page-change-failures.ts'
-import { Toast } from '../toast/component.tsx'
-import { ToastActionLink } from '../toast-action-link/component.tsx'
-import { ToastClose } from '../toast-close/component.tsx'
-import { TOAST_CLOSED_ATTRIBUTE } from '../toast-closed.ts'
-import { handOverGoneToasts } from '../toast-stack.ts'
-import { ToastText } from '../toast-text/component.tsx'
+import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { ToastActionLink } from '@vednemesicnik/ui/public/toast-action-link/component.tsx'
+import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
+import { TOAST_CLOSED_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-closed.ts'
+import { handOverGoneToasts } from '@vednemesicnik/ui/public/toast-stack.ts'
+import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
 /* Always drawn, so the island has its node before a failure comes; with no toast in it the
    region's `vdm-toast-stack` takes its gap back. It carries the mark the layout reads only while a

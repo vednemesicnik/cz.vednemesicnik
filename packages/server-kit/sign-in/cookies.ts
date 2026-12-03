@@ -1,0 +1,54 @@
+import { createCookie } from 'remix/cookie'
+
+import { type Environment, isProduction } from '../environment.ts'
+import { sessionSecrets } from './environment.ts'
+
+/** What names an app's cookies and how long its sign-in lasts: the app's policy. */
+export type SignInCookieOptions = {
+  /** How long a sign-in lasts, from the moment it happened. */
+  lifetime: Temporal.Duration
+  /** The app's name, which prefixes its cookies: `<prefix>_session`. */
+  prefix: string
+}
+
+/**
+ * The session cookie: only the id travels, the contents are a row in the database.
+ *
+ * `Lax` rather than `Strict`, because the return from Google is a top-level navigation from
+ * accounts.google.com, and a strict cookie would not come with it.
+ */
+export function createSessionCookie(environment: Environment, options: SignInCookieOptions) {
+  return createCookie(`${options.prefix}_session`, {
+    httpOnly: true,
+    maxAge: options.lifetime.total({ unit: 'seconds' }),
+    path: '/',
+    sameSite: 'Lax',
+    secrets: sessionSecrets(environment),
+    secure: isProduction(environment),
+  })
+}
+
+/**
+ * When the sign-in in this browser ends, kept beside the session so that a browser whose
+ * session is gone can tell why.
+ *
+ * It holds the expiry instant and nothing about the person. A request with no session whose
+ * marker has passed is an expiry; a marker still in the future means the session was ended
+ * early — the account removed, signed out elsewhere — and gets no message; no marker is a first
+ * visit.
+ *
+ * It outlives the session by thirty days, because a marker gone together with the session could
+ * tell nothing: the browser would forget it at the very moment it is needed.
+ */
+export function createSignedInUntilCookie(environment: Environment, options: SignInCookieOptions) {
+  return createCookie(`${options.prefix}_signed_in_until`, {
+    httpOnly: true,
+    maxAge: options.lifetime.total({ unit: 'seconds' }) + 30 * 24 * 60 * 60,
+    path: '/',
+    sameSite: 'Lax',
+    secrets: sessionSecrets(environment),
+    secure: isProduction(environment),
+  })
+}
+
+export type SignedInUntilCookie = ReturnType<typeof createSignedInUntilCookie>

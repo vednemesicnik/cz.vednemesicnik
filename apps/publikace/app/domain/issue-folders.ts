@@ -6,7 +6,7 @@
 
 import type { Issue, IssueFolderKind } from './issue.ts'
 import { atTime, formatDayMonth } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const ARTICLES_LINK_STOPPED_TEXT = tied`Z odkazu pro redakci teď nejde založit článek.`
 export const ISSUE_LINKS_STOPPED_TEXT = tied`Z odkazů tohoto vydání teď nejde založit článek ani odeslat díla.`

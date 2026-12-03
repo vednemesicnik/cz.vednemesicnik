@@ -1,0 +1,486 @@
+import * as assert from 'remix/assert'
+import { sql } from 'remix/data-table'
+import { after, before, describe, it } from 'remix/test'
+
+import { hashSecret } from '../domain/code.ts'
+import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import {
+  createRequestStore,
+  isCodeUsable,
+  type NewUnverifiedRequest,
+  type RequestStore,
+} from './requests.server.ts'
+
+const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
+
+function newRequest(fields: Partial<NewUnverifiedRequest> = {}): NewUnverifiedRequest {
+  return {
+    codeHash: hashSecret('K7M29XQP'),
+    contactEmail: 'petr.maly@external.test',
+    firstName: 'Petr',
+    kind: 'member',
+    lastName: 'Malý',
+    message: '',
+    replacesTokenHash: null,
+    source: null,
+    tokenHash: hashSecret(`token-${Math.random()}`),
+    ...fields,
+  }
+}
+
+let opened: OpenDatabase
+let requests: RequestStore
+
+async function count(table: 'codes' | 'requests'): Promise<number> {
+  let result = await opened.database.exec(
+    table === 'codes'
+      ? sql`SELECT count(*) AS n FROM codes`
+      : sql`SELECT count(*) AS n FROM requests`,
+  )
+  return Number(result.rows?.[0]?.['n'])
+}
+
+describe('the requests', () => {
+  before(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    requests = createRequestStore(opened.database)
+  })
+
+  after(async () => {
+    await opened.close()
+  })
+
+  it('finds an unverified request by its token, and replaces the browser’s earlier one', async () => {
+    let first = newRequest({ tokenHash: hashSecret('first') })
+    await requests.createUnverified(first, AT)
+    let found = await requests.findUnverified(hashSecret('first'))
+    assert.equal(found?.firstName, 'Petr')
+    assert.equal(found?.message, '')
+
+    let { requestId } = await requests.createUnverified(
+      newRequest({ replacesTokenHash: hashSecret('first'), tokenHash: hashSecret('second') }),
+      AT,
+    )
+    assert.equal(await requests.findUnverified(hashSecret('first')), null)
+    assert.equal((await requests.findUnverified(hashSecret('second')))?.id, requestId)
+  })
+
+  it('counts only the newest code, until it expires or its attempts run out', async () => {
+    let { codeId, requestId } = await requests.createUnverified(newRequest(), AT)
+    let newer = await requests.addCode(requestId, hashSecret('NEWER234'), AT.add({ minutes: 1 }))
+    let current = await requests.currentCode(requestId)
+    assert.notEqual(newer, codeId)
+    assert.equal(current?.id, newer)
+    assert.equal(current?.sentAt, null)
+
+    await requests.markSent(newer, AT)
+    assert.deepEqual((await requests.currentCode(requestId))?.sentAt, AT)
+
+    let code = (await requests.currentCode(requestId))!
+    assert.equal(isCodeUsable(code, AT.add({ minutes: 15 })), true)
+    assert.equal(isCodeUsable(code, AT.add({ minutes: 16 })), false)
+
+    assert.equal(await requests.takeAttempt(newer, AT.add({ minutes: 16 })), null)
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      assert.equal(await requests.takeAttempt(newer, AT), attempt)
+    }
+    assert.equal(await requests.takeAttempt(newer, AT), null)
+    assert.equal(isCodeUsable((await requests.currentCode(requestId))!, AT), false)
+  })
+
+  it('gives codes sent at once no more than the five attempts', async () => {
+    let { codeId } = await requests.createUnverified(newRequest(), AT)
+
+    let taken = await Promise.all(Array.from({ length: 8 }, () => requests.takeAttempt(codeId, AT)))
+
+    assert.deepEqual(taken.filter((attempt) => attempt !== null).sort(), [1, 2, 3, 4, 5])
+  })
+
+  it('neither counts nor verifies a code once a newer one was asked for', async () => {
+    let email = 'tomas.kral@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+    await requests.addCode(requestId, hashSecret('NEWER234'), AT)
+
+    assert.equal(await requests.takeAttempt(codeId, AT), null)
+    assert.deepEqual(
+      await requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+      { outcome: 'stale' },
+    )
+    assert.equal((await requests.currentCode(requestId))?.attempts, 0)
+    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+  })
+
+  it('verifies a request with its proposed address', async () => {
+    let request = newRequest({ contactEmail: 'jana.novakova@external.test' })
+    let { codeId, requestId } = await requests.createUnverified(request, AT)
+
+    let verification = await requests.verify(
+      { contactEmail: request.contactEmail, id: requestId },
+      codeId,
+      'jana.novakova@vednemesicnik.test',
+      AT,
+    )
+
+    assert.deepEqual(verification, { isNew: true, outcome: 'sent', verifiedAt: AT })
+    assert.equal(await requests.findUnverified(request.tokenHash), null)
+    let row = await opened.database.exec(
+      sql`SELECT proposed_address, verified_at FROM requests WHERE id = ${requestId}`,
+    )
+    assert.equal(row.rows?.[0]?.['proposed_address'], 'jana.novakova@vednemesicnik.test')
+  })
+
+  it('deletes a second request from a waiting address and says since when the first waits', async () => {
+    let second = newRequest({ contactEmail: 'jana.novakova@external.test' })
+    let { codeId, requestId } = await requests.createUnverified(second, AT.add({ hours: 24 }))
+
+    let verification = await requests.verify(
+      { contactEmail: second.contactEmail, id: requestId },
+      codeId,
+      null,
+      AT.add({ hours: 24 }),
+    )
+
+    assert.deepEqual(verification, { outcome: 'waiting', since: AT })
+    let row = await opened.database.exec(sql`SELECT id FROM requests WHERE id = ${requestId}`)
+    assert.equal(row.rows?.length, 0)
+  })
+
+  it('lets one of two codes entered at once through and reads the other as waiting', async () => {
+    let email = 'eva.svobodova@external.test'
+    let first = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
+    let second = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
+
+    let outcomes = await Promise.all([
+      requests.verify({ contactEmail: email, id: first.requestId }, first.codeId, null, AT),
+      requests.verify({ contactEmail: email, id: second.requestId }, second.codeId, null, AT),
+    ])
+
+    assert.deepEqual(outcomes.map((each) => each.outcome).sort(), ['sent', 'waiting'])
+  })
+
+  it('keeps a request whose right code is sent twice at once', async () => {
+    let email = 'petr.maly@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+
+    let outcomes = await Promise.all([
+      requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+      requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
+    ])
+
+    assert.deepEqual(outcomes, [
+      { isNew: true, outcome: 'sent', verifiedAt: AT },
+      { isNew: false, outcome: 'sent', verifiedAt: AT },
+    ])
+    let row = await opened.database.exec(
+      sql`SELECT verified_at FROM requests WHERE id = ${requestId}`,
+    )
+    assert.equal(row.rows?.length, 1)
+  })
+
+  it('answers gone for a request the sweep took before the code', async () => {
+    let email = 'tomas.kral@external.test'
+    let { codeId, requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: email }),
+      AT,
+    )
+    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+
+    let verification = await requests.verify(
+      { contactEmail: email, id: requestId },
+      codeId,
+      null,
+      AT,
+    )
+
+    assert.deepEqual(verification, { outcome: 'gone' })
+  })
+
+  it('keeps one waiting request per address in the schema too', async () => {
+    let { requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: 'jana.novakova@external.test' }),
+      AT,
+    )
+    let error = await opened.database
+      .exec(
+        sql`UPDATE requests SET verified_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${requestId}`,
+      )
+      .then(
+        () => null,
+        (reason: unknown) => reason,
+      )
+    assert.ok(error instanceof Error)
+    assert.match(String(error.cause), /UNIQUE constraint failed: requests\.contact_email/)
+  })
+
+  it('sweeps unverified requests with their codes, never a verified one', async () => {
+    let old = Temporal.Instant.from('2026-11-01T08:00:00Z')
+    await requests.createUnverified(newRequest(), old)
+    let requestsBefore = await count('requests')
+    let codesBefore = await count('codes')
+
+    let deleted = await requests.sweepUnverified(old.add({ seconds: 1 }))
+
+    assert.equal(deleted, 1)
+    assert.equal(await count('requests'), requestsBefore - 1)
+    assert.equal(await count('codes'), codesBefore - 1)
+    // Jana's, Eva's and Petr's requests wait; a sweep long after leaves only them.
+    await requests.sweepUnverified(AT.add({ hours: 720 }))
+    let left = await opened.database.exec(
+      sql`SELECT contact_email FROM requests ORDER BY contact_email`,
+    )
+    assert.deepEqual(
+      (left.rows ?? []).map((row) => row['contact_email']),
+      ['eva.svobodova@external.test', 'jana.novakova@external.test', 'petr.maly@external.test'],
+    )
+  })
+})
+
+describe('the requests as the administrator reads them', () => {
+  let administratorId = 0
+
+  /** A request that waits from `at`, with its proposed address. */
+  async function waiting(
+    fields: Partial<NewUnverifiedRequest>,
+    at: Temporal.Instant,
+  ): Promise<number> {
+    let request = newRequest(fields)
+    let { codeId, requestId } = await requests.createUnverified(request, at)
+    await requests.verify(
+      { contactEmail: request.contactEmail, id: requestId },
+      codeId,
+      'petr.maly@vednemesicnik.test',
+      at,
+    )
+    return requestId
+  }
+
+  before(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    requests = createRequestStore(opened.database)
+    let inserted = await opened.database.exec(
+      sql`INSERT INTO administrators (email, display_name, added_at)
+          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
+          RETURNING id`,
+    )
+    administratorId = Number(inserted.rows?.[0]?.['id'])
+  })
+
+  after(async () => {
+    await opened.close()
+  })
+
+  it('lists the waiting requests oldest first, never an unverified one, and counts them', async () => {
+    let later = await waiting({ contactEmail: 'jana.novakova@external.test' }, AT.add({ hours: 2 }))
+    let earlier = await waiting({ contactEmail: 'petr.maly@external.test' }, AT)
+    let { requestId: unverified } = await requests.createUnverified(
+      newRequest({ contactEmail: 'eva.svobodova@external.test' }),
+      AT,
+    )
+    /* No step decides an unverified request; the lists keep it out even so. */
+    await opened.database.exec(
+      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${unverified}`,
+    )
+
+    let listed = await requests.listByState('waiting')
+
+    assert.deepEqual(
+      listed.map((request) => request.id),
+      [earlier, later],
+    )
+    assert.deepEqual(await requests.countByState(), { declined: 0, done: 0, waiting: 2 })
+    assert.deepEqual(await requests.listByState('done'), [])
+  })
+
+  it('finds a verified request with its state, and none that is unverified', async () => {
+    let id = await waiting({ contactEmail: 'tomas.kral@external.test', source: 'schuzky' }, AT)
+    let { requestId } = await requests.createUnverified(
+      newRequest({ contactEmail: 'ondrej.cerny@external.test' }),
+      AT,
+    )
+
+    let found = await requests.findVerified(id)
+
+    assert.equal(found?.state, 'waiting')
+    assert.equal(found?.source, 'schuzky')
+    assert.equal(found?.message, '')
+    assert.equal(found?.decision, null)
+    assert.deepEqual(found?.verifiedAt, AT)
+    assert.equal(await requests.findVerified(requestId), null)
+    assert.equal(await requests.findVerified(9999), null)
+  })
+
+  it('corrects the name while the request waits and writes who did it', async () => {
+    let id = await waiting({ contactEmail: 'lucie.dvorakova@external.test', lastName: 'Mlaý' }, AT)
+    let name = {
+      firstName: 'Petr',
+      lastName: 'Malý',
+      proposedAddress: 'petr.maly@vednemesicnik.test',
+    }
+
+    let corrected = await requests.correctName(id, name, administratorId, AT.add({ hours: 1 }))
+    let unchanged = await requests.correctName(id, name, administratorId, AT.add({ hours: 2 }))
+
+    assert.deepEqual(corrected, { outcome: 'corrected' })
+    assert.deepEqual(unchanged, { outcome: 'unchanged' })
+    assert.equal((await requests.findVerified(id))?.lastName, 'Malý')
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: 0, kind: 'corrected' }],
+    )
+  })
+
+  it('leaves the name of a decided request, and of none that is verified', async () => {
+    let id = await waiting({ contactEmail: 'karel.novy@external.test' }, AT)
+    let decidedAt = Temporal.Instant.from('2026-12-02T08:00:00Z')
+    await requests.decide(id, { kind: 'done' }, administratorId, decidedAt)
+    let name = { firstName: 'Karel', lastName: 'Starý', proposedAddress: null }
+
+    assert.deepEqual(await requests.correctName(id, name, administratorId, AT), {
+      outcome: 'decided',
+    })
+    assert.deepEqual(await requests.correctName(9999, name, administratorId, AT), {
+      outcome: 'gone',
+    })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'done')
+    assert.equal(found?.lastName, 'Malý')
+    assert.equal((await requests.countByState()).done, 1)
+  })
+
+  it('marks a waiting request done, once, and stores no address', async () => {
+    let id = await waiting({ contactEmail: 'pavel.zeleny@external.test' }, AT)
+    let decidedAt = AT.add({ hours: 3 })
+
+    let recorded = await requests.decide(id, { kind: 'done' }, administratorId, decidedAt)
+    let second = await requests.decide(
+      id,
+      { kind: 'declined', reason: 'Pozdě.' },
+      administratorId,
+      decidedAt.add({ hours: 1 }),
+    )
+
+    assert.deepEqual(recorded, { outcome: 'recorded' })
+    assert.deepEqual(second, { outcome: 'decided' })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'done')
+    assert.deepEqual(found?.decision, {
+      at: decidedAt,
+      by: 'Marie Horáková',
+      kind: 'done',
+      mailedAt: null,
+    })
+    let stored = await opened.database.exec(
+      sql`SELECT created_address FROM requests WHERE id = ${id}`,
+    )
+    assert.equal(stored.rows?.[0]?.['created_address'], null)
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ administrator: 'Marie Horáková', at: decidedAt, id: 0, kind: 'done' }],
+    )
+  })
+
+  it('declines a waiting request with the reason as typed, and frees the address', async () => {
+    let id = await waiting({ contactEmail: 'olga.bila@external.test' }, AT)
+    let reason = 'Účet dostávají jen členové.\nNapište nám, až se přihlásíte.'
+
+    let recorded = await requests.decide(
+      id,
+      { kind: 'declined', reason },
+      administratorId,
+      AT.add({ hours: 1 }),
+    )
+    let again = await waiting({ contactEmail: 'olga.bila@external.test' }, AT.add({ hours: 2 }))
+
+    assert.deepEqual(recorded, { outcome: 'recorded' })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'declined')
+    assert.deepEqual(found?.decision, {
+      at: AT.add({ hours: 1 }),
+      by: 'Marie Horáková',
+      kind: 'declined',
+      mailedAt: null,
+      reason,
+    })
+    assert.equal((await requests.findVerified(again))?.state, 'waiting')
+    assert.deepEqual(
+      await requests.decide(9999, { kind: 'declined', reason }, administratorId, AT),
+      { outcome: 'gone' },
+    )
+  })
+
+  it('stamps the decision e-mail once, and never on a waiting request', async () => {
+    let decided = await waiting({ contactEmail: 'jiri.modry@external.test' }, AT)
+    let open = await waiting({ contactEmail: 'hana.seda@external.test' }, AT)
+    await requests.decide(decided, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
+
+    await requests.markDecisionMailed(decided, AT.add({ minutes: 1 }))
+    await requests.markDecisionMailed(decided, AT.add({ minutes: 5 }))
+    await requests.markDecisionMailed(open, AT.add({ minutes: 1 }))
+
+    assert.deepEqual(
+      (await requests.findVerified(decided))?.decision?.mailedAt,
+      AT.add({ minutes: 1 }),
+    )
+    assert.equal((await requests.findVerified(open))?.decision, null)
+  })
+
+  it('writes a failed notice into the history, with nobody', async () => {
+    let id = await waiting({ contactEmail: 'alena.mala@external.test' }, AT)
+
+    await requests.recordMailFailed(id, 'notice', AT)
+
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
+    )
+  })
+})
+
+describe('the decided requests as they age', () => {
+  let administratorId = 0
+
+  before(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    requests = createRequestStore(opened.database)
+    let inserted = await opened.database.exec(
+      sql`INSERT INTO administrators (email, display_name, added_at)
+          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
+          RETURNING id`,
+    )
+    administratorId = Number(inserted.rows?.[0]?.['id'])
+  })
+
+  after(async () => {
+    await opened.close()
+  })
+
+  it('deletes the requests decided before the cut-off, with their history, and keeps the rest', async () => {
+    let ids: Array<number> = []
+    for (let contactEmail of ['stary@external.test', 'novy@external.test', 'ceka@external.test']) {
+      let request = newRequest({ contactEmail })
+      let { codeId, requestId } = await requests.createUnverified(request, AT)
+      await requests.verify({ contactEmail, id: requestId }, codeId, null, AT)
+      ids.push(requestId)
+    }
+    let [old, recent, open] = ids as [number, number, number]
+    await requests.decide(old, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
+    await requests.decide(recent, { kind: 'done' }, administratorId, AT.add({ hours: 2 }))
+
+    let deleted = await requests.sweepDecided(AT.add({ hours: 1 }))
+
+    assert.equal(deleted, 1)
+    assert.equal(await requests.findVerified(old), null)
+    assert.deepEqual(await requests.history(old), [])
+    assert.equal((await requests.findVerified(recent))?.state, 'done')
+    assert.equal((await requests.findVerified(open))?.state, 'waiting')
+  })
+})

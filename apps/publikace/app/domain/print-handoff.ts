@@ -10,7 +10,7 @@
 import type { JobState } from './job-run.ts'
 import { RUN_LIMIT_MINUTES } from './job-run.ts'
 import { atTime, clockTime, formatDate, formatDayMonth, formatDay, pragueYear } from './time.ts'
-import { NBSP, tied } from './public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job, as `job_runs` names it, and what a person reads of it (`14d`). */
 export const PRINT_HANDOFF_JOB = 'print-handoff'

@@ -2,10 +2,10 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
-import { Callout } from '../../ui/public/callout/component.tsx'
-import { SignInCard } from '../../ui/sign-in-card/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
 import { Document } from '../document.tsx'
-import { tied } from '../../domain/public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The refusals `10a` has a sentence for, as they come in `?error=`. */
 export type SignInError = 'domain' | 'expired' | 'notlisted' | 'oauth' | 'unavailable'

@@ -6,9 +6,10 @@
 # install script would do the same and is refused in pnpm-workspace.yaml.
 #
 # One file for the repository; each application's commands check its own files with its
-# own tools. Biome covers the root and the web (biome.json leaves apps/publikace out), and
-# Publikace's commands run inside apps/publikace with oxfmt, oxlint, tsc, `remix test` and
-# `remix doctor`.
+# own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty
+# and packages/ out), Publikace's and Účty's commands run inside their folders with oxfmt,
+# oxlint, tsc, `remix test` and `remix doctor`, and the shared packages' inside packages/ui and
+# packages/server-kit with the same tools but doctor.
 
 pre-push:
   parallel: true
@@ -36,13 +37,13 @@ pre-push:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm typecheck
-    # The host's half of its contract with createPublikace, which Publikace's typecheck
-    # holds (app/host-contract.test.ts); `root` above would filter these files out.
-    publikace-host-contract:
+    # The host's half of its contract with createPublikace and createUcty, which each app's
+    # typecheck holds (app/host-contract.test.ts); `root` above would filter these files out.
+    host-contract:
       glob:
-        - "server/start-publikace.ts"
-        - "server/publikace-environment.ts"
-      run: pnpm --filter publikace typecheck
+        - "server/start-app.ts"
+        - "server/app-environment.ts"
+      run: pnpm --filter publikace typecheck && pnpm --filter ucty typecheck
     publikace-test:
       root: apps/publikace/
       glob: "apps/publikace/**"
@@ -51,6 +52,89 @@ pre-push:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm app:doctor
+    # Publikace draws with the shared UI package and runs on the server kit, so its typecheck
+    # and suite run on a change there too; `root` above would filter these files out.
+    publikace-ui-typecheck:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter publikace typecheck
+    publikace-ui-test:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter publikace test
+    # Účty's gates, only when the push touches it.
+    ucty-format:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm format:check
+    ucty-lint:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm lint
+    ucty-typecheck:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm typecheck
+    ucty-test:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm test
+    ucty-doctor:
+      root: apps/ucty/
+      glob: "apps/ucty/**"
+      run: pnpm app:doctor
+    # Účty draws with the shared UI package and runs on the server kit too.
+    ucty-ui-typecheck:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter ucty typecheck
+    ucty-ui-test:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter ucty test
+    # The server kit's gates, only when the push touches it.
+    server-kit-format:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm format:check
+    server-kit-lint:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm lint
+    server-kit-typecheck:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm typecheck
+    server-kit-test:
+      root: packages/server-kit/
+      glob: "packages/server-kit/**"
+      run: pnpm test
+    # The kit's asset tests read the design system in packages/ui; `root` above would filter
+    # those files out.
+    server-kit-ui-test:
+      glob: "packages/ui/**"
+      run: pnpm --filter @vednemesicnik/server-kit test
+    # The shared UI package's gates, only when the push touches it.
+    ui-format:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm format:check
+    ui-lint:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm lint
+    ui-typecheck:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm typecheck
+    ui-test:
+      root: packages/ui/
+      glob: "packages/ui/**"
+      run: pnpm test
 
 pre-commit:
   parallel: true
@@ -80,5 +164,47 @@ pre-commit:
       glob:
         - "apps/publikace/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/publikace/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    ucty-format:
+      root: apps/ucty/
+      glob:
+        - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    ucty-lint:
+      root: apps/ucty/
+      glob:
+        - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    server-kit-format:
+      root: packages/server-kit/
+      glob:
+        - "packages/server-kit/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "packages/server-kit/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    server-kit-lint:
+      root: packages/server-kit/
+      glob:
+        - "packages/server-kit/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "packages/server-kit/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    ui-format:
+      root: packages/ui/
+      glob:
+        - "packages/ui/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "packages/ui/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    ui-lint:
+      root: packages/ui/
+      glob:
+        - "packages/ui/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "packages/ui/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true

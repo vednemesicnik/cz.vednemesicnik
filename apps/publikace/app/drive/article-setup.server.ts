@@ -13,7 +13,7 @@ import {
 import { ARTWORKS_FOLDER_NAME, LICENCES_FOLDER_NAME } from '../domain/article-folders.ts'
 import type { Issue } from '../domain/issue.ts'
 import { absoluteUrl, artworksLinkPath, linkState } from '../domain/link.ts'
-import type { Mailer } from '../mail/mailer.server.ts'
+import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { welcomeEmail } from '../mail/welcome-email.server.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import type { ArticleFiles } from './article-files.server.ts'
@@ -23,7 +23,7 @@ import { checkIssueFolders } from './issue-folders.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { reservePublicMail } from './artworks-setup.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
-import type { ReportError } from '../report.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 /**
  * Creating an article from the link for the newsroom (`20c`, `20d`).

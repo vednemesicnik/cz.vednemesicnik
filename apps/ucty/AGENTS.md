@@ -1,0 +1,245 @@
+# AGENTS.md — Účty
+
+The association's app where people ask for an account on `@vednemesicnik.cz`, on
+`ucty.vednemesicnik.cz`: `apps/ucty` in the `cz.vednemesicnik` workspace. The repository's own
+guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
+is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Účty alone, and paths below
+are relative to `apps/ucty`. [README.md](README.md) explains what it does; the plan of how it
+works, with diagrams, is [docs/product.md](docs/product.md),
+[docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
+
+## Where the project stands
+
+**Designed; the app's skeleton runs locally.** The written design and the canvas were settled on
+30 Nov 2026 ([docs/design-project.md](docs/design-project.md)); the decisions are in
+[docs/product.md § Decisions](docs/product.md#decisions) and on the canvas page `03 K rozhodnutí`.
+The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
+on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
+`ucty-v1.0.0`. This folder is the workspace package `ucty`: `createUcty`, its SQLite database,
+the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
+administrator, and the administrators' sign-in, the requests' list, one request's page with
+_Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
+znovu_, the nightly deletion of requests decided six months ago, and a read-only Settings, every
+path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
+variables, and refuses its start until the go-live sets them, so production answers 503 there.
+
+## Commands
+
+Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm install` and
+`pnpm claude:skills:link` run once at the root.
+
+```sh
+pnpm app:dev          # http://localhost:44200, restarts on change
+pnpm app:start        # the same server with NODE_ENV=production: every path answers 404
+pnpm app:fake         # the app on a database in memory, http://127.0.0.1:44210/_fake
+pnpm typecheck        # tsc --noEmit
+pnpm test             # remix test --type server
+pnpm app:doctor       # remix doctor, strict: a warning fails it
+pnpm db:status        # remix db status — also db:migrate, db:rollback
+pnpm lint             # oxlint
+pnpm format           # oxfmt --write
+pnpm format:check
+```
+
+**Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping.
+**The database is `DATABASE_PATH`, `./db/ucty.sqlite` by default**; `createUcty` applies pending
+migrations from `db/migrations` before its first request, and a migration that has run is never
+edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) holds for Účty too).
+`remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
+[apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
+
+## What the app will be
+
+- **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web and Publikace, with its own SQLite file
+  (`/data/ucty.sqlite`) and variables `UCTY_<name>`
+  ([docs/architecture.md § The stack](docs/architecture.md#the-stack-and-where-it-runs)). Refer
+  to the `remix` skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by
+  `pnpm claude:skills:link`).
+- **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy and the
+  generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
+  declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
+  asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
+  allows its `ds/**` and `public/**` only. The page shell is the package's (`AppShell`, the
+  panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel` put Účty's sections in it.
+- **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
+  Remix apps share: the asset server's factory, the database's opening and migrating, the
+  environment rule and the release gate
+  ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Účty keeps only its
+  defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
+  sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
+  (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
+  signed envelope and the mail client are the kit's too (`signed-envelope.server.ts`, `mail/`);
+  what each e-mail says is Účty's (`app/mail/`). The policy stays here.
+- **The app creates no account.** The administrator creates the user in Google's Admin console by
+  hand and marks the request done; Google, not the app, delivers the first password. No password,
+  no Workspace administrator's right and no Google token of any account ever reaches the app.
+- **No app account in the first version.** Účty calls no Google API beyond the administrators'
+  sign-in, so there is no `ucty.app@`; its e-mails go through the mail service of `oznameni@`
+  (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
+- **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
+  sign-in and proves the contact address by a code. An administrator signs in with Google on
+  `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every
+  start (Settings only shows it). Another app links to `/?from=<app>` and asks
+  `/api/v1/requests/status` with a signed envelope and a secret of its own.
+- **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
+  ([docs/product.md § States](docs/product.md#states)).
+
+## For the workflow skills
+
+What the repository's workflow skills read for Účty. Their map is the repository's
+[docs/\_workflow-skills.md](../../docs/_workflow-skills.md).
+
+- **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
+  `pnpm app:doctor` here, or `pnpm ucty:<name>` from the root; CI runs them as `ucty-*`
+  (`.github/workflows/ucty.yml`). A change in `packages/ui` or `packages/server-kit` runs the
+  package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Účty's typecheck and suite.
+- **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
+  database in memory, and the page of controls where each fake the app calls adds its switches.
+  The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
+  (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
+  domain, or a return that fails; the suite signs in through the same fake. The fake mail service
+  lists every e-mail it took, so the code the form sent can be read and typed in, and can be
+  switched to fail as the real one does; `/?from=schuzky` leads back to a fake Schůzky.
+  `pnpm app:dev` signs in with the real Google, which an agent cannot drive: say so and hand
+  that check to the user.
+- **Written design** — [docs/product.md](docs/product.md),
+  [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
+  change in the PR that changes what they describe.
+- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Účty._),
+  the shared design system, the page map with its anchors (`10a`) and `03 K rozhodnutí`. Účty's
+  pages follow the same conventions as Publikace's (`.sec`, `.dec`, `.anno`), so Publikace's
+  screen cutter reads them: `pnpm publikace:design:screen "<saved file>" 10a` from the root.
+  Schůzky's canvas page `15` drew the first request; it is a starting point, not the answer.
+- **Copy context** — [docs/copy-context.md](docs/copy-context.md). Until the copywriter has
+  been through a string, the Czech in the canvas and in the code is working copy.
+- **Commit scopes** — `ucty` or `ucty/<area>`: `request`, `admin`, `settings`, `mail`, `api`,
+  `data`, `jobs`, `ui`, `copy` — `feat(ucty/request): …`. The repository's own work keeps its
+  scopes.
+- **Rules** — Účty's rules (§ Agent Rules below) and the repository's shared rules; the `remix`
+  skill and `modern-web-guidance`.
+- **Issue weighing** — the organisation's **Priority** on every issue labelled `ucty`
+  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
+  against **the first version in production, `ucty-v1.0.0`**: an applicant asks and proves the
+  address, an administrator decides, the applicant hears how it ended, and Schůzky can ask
+  whether a request waits.
+  - **Urgent** — production is broken once Účty is live: a hotfix;
+  - **High** — the first version needs it and other work of it waits on it, or it loses data,
+    sends a wrong e-mail or leaves a door [docs/security.md](docs/security.md) does not guard;
+  - **Medium** — the first version needs it, nothing waits on it;
+  - **Low** — after the first version: the hint _v evidenci členů_, polish, a second way to do
+    what works.
+
+  Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
+  Priority and Effort itself, opens it with `--label ucty`, adds it to the board
+  [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and, while the first version is
+  being built, to the milestone `ucty-v1.0.0`. Once it is live, this guide names what Priority is
+  weighed against next.
+
+  A version moves by what a release does to the applicants, the administrators and the apps that
+  call the status API: a **patch** carries only fixes or only gated work; a **minor** turns on
+  something new nobody has to change for; a **major** is something the administrators have to
+  relearn, or an incompatible change to the status API.
+
+- **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
+  true only where
+  `NODE_ENV` is `development` or `test`. It takes the environment `createUcty` was handed,
+  since nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the whole app is behind
+  it: `releaseGate()`, high in the router (`app/middleware/release-gate.server.ts`), answers 404
+  on every path in production, a file and an asset included. The PR that takes it out is the
+  epic's last step and names the version; work released later is gated by `isUnreleased` where
+  it is drawn and served.
+- **Traps** — § Things that will bite you below.
+
+## Agent Rules
+
+Účty is built on the stack, the tools and the UI package of Publikace, so **Publikace's rules
+bind it**, as they bind `packages/ui`. Read the one that applies before acting; the repository's
+shared rules (root [AGENTS.md](../../AGENTS.md) § Agent Rules) bind Účty as well, and the web's
+rules never apply here. When Účty needs a rule Publikace does not have, it gets
+`.agents/rules/` of its own.
+
+- **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
+- **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
+- **Component API** — `../publikace/.agents/rules/component-api/RULE.md`.
+- **Test Mocks** — `../publikace/.agents/rules/test-mocks/RULE.md`.
+- **Layout Mechanism** — `../publikace/.agents/rules/layout/RULE.md`.
+- **No Layout Shift** — `../publikace/.agents/rules/no-layout-shift/RULE.md`.
+- **CSS Before JS** — `../publikace/.agents/rules/css-before-js/RULE.md`.
+
+## House style
+
+As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md#house-style)):
+
+- `let` inside function bodies, `const` only for module-level constants; a boolean is a question
+  (`is`, `has`, `can`); comments explain the code as it stands.
+- **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
+  commit messages and issues.** `/requests/12`, `?from=schuzky`, never `/zadosti`.
+- **Czech on a screen is written through `` tied`…` ``** from
+  `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
+  API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.
+- An issue title is a plain English sentence about the problem; `type(scope):` belongs to commits
+  and PR titles.
+- The terms are fixed: _žádost_, _účet_, _správce_ (the administrator), _člen spolku_,
+  _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_.
+
+## Things that will bite you
+
+**The app never touches the account.** Creating a user, checking that an address is free and
+checking membership all need a Workspace administrator's right or the membership records, which
+the app does not hold (decisions 2–4). A feature that seems to need one is an `/review-idea`
+question first, never a Google scope added in passing.
+
+**The form must not tell whether an address has asked.** Until the right code is entered, the
+page answers the same way whether a request from the address is waiting or not; only then does
+it say _a request is already waiting_. The status API says only _waiting or not_, never done,
+declined, the name or the kind.
+
+**A code is stored as its SHA-256 only**, never in the clear and never in a log. The code e-mail
+carries the code alone: no name, no link, no Reply-To, so that a forged form puts nothing of the
+forger's into a stranger's inbox.
+
+**An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
+request or the decision, writes `mail_failed` into the history and never rolls anything back.
+Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
+administrator goes once and is never repeated.
+
+**The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
+place, and a change to what it takes or returns is a change in the caller too. One secret per
+caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
+
+**One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
+another request's transaction waits on an `await` fails, and a lone write in the meantime joins
+that transaction and rolls back with it. Every write of Účty's stores goes through `oneAtATime`
+(`app/data/one-at-a-time.server.ts`); nothing inside it waits on another call of it. The kit's
+session storage still writes outside it.
+
+**The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
+A variable is read in `app/environment.server.ts` (with `requiredVariable` and
+`optionalVariable` from the server kit), and one that production requires is added to
+`checkConfiguration` too. `createUcty` checks the configuration before it opens anything and never listens, exits or handles a
+signal: the repository's host does that, and `server.ts` is that host for Účty alone. A refused
+configuration leaves only Účty's host answering 503.
+
+**`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
+design system first and is copied there whole, for every Remix app at once. A component that
+knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one goes into the package.
+
+**`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
+a change in `docs/` or the push fails on `format:check`.
+
+**`css()` loses to a `vdm-*` class on the same element**, and **a hydrated island's
+`<input value>` is controlled**: Publikace's § Things that will bite you has both.
+
+## Data rules
+
+**This repository is public. No real data belongs in it** — not in fixtures, tests, comments or
+the design. Names and addresses are fictional, on two reserved `.test` domains:
+`vednemesicnik.test` for the association (administrators, the created accounts, the notice
+address) and `external.test` for everybody outside it (applicants' contact addresses). A proposed
+address in a test is `petr.maly@vednemesicnik.test`, never on the real domain.
+
+**Never open `.env`.** It will hold live secrets (the Google OAuth client, the session secret, the
+mail service's secret, the status API's secrets); on Fly.io they are `fly secrets` as
+`UCTY_<name>`. `.env.example` documents every variable by name and purpose — read that instead,
+and beware of `grep -r` from the repository root, which reads `.env` before you can filter it out.

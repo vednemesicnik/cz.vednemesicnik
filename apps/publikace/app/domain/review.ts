@@ -17,7 +17,7 @@ import {
   fromMoment,
   pragueYear,
 } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const REVIEW_TITLE = 'Ke kontrole'
 export const REVIEW_LEAD = tied`Odpovědi, které systém nepoznal jako souhlas. Přečtěte je a rozhodněte.`

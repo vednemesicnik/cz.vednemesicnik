@@ -30,7 +30,11 @@ import type { Link } from '../domain/link.ts'
 import { linkState } from '../domain/link.ts'
 import { ARTWORK_TYPES, claimedType, MAX_FILE_BYTES } from '../domain/public/artwork-form.ts'
 import { consentEmail, licenceAttachment } from '../mail/consent-email.server.ts'
-import { isPermanentRefusal, type MailAttachment, type Mailer } from '../mail/mailer.server.ts'
+import {
+  isPermanentRefusal,
+  type MailAttachment,
+  type Mailer,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import { type ArticleFoldersDeps, checkArticleFolders } from './article-folders.server.ts'
 import type { ArtworkFiles, Bytes } from './artwork-files.server.ts'
@@ -39,7 +43,7 @@ import type { DriveFolders } from './folders.server.ts'
 import { licenceDocName, licenceHtml, PREVIEW_SIZE } from './licence.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
-import type { ReportError } from '../report.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 /**
  * The artworks sent through an article's or an artwork group's link (`21a`–`21d`), and what the

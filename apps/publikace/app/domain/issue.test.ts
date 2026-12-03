@@ -25,7 +25,7 @@ import {
   closeWarningText,
   closedCalloutText,
 } from './issue.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The tied text as typed: `tied` keeps one-letter words with the next one. */
 function plain(text: string): string {

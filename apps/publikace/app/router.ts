@@ -89,10 +89,14 @@ import { createLock } from './drive/one-at-a-time.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
 import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
-import { createMailer, type Mailer, mailerUnavailable } from './mail/mailer.server.ts'
+import {
+  createMailer,
+  type Mailer,
+  mailerUnavailable,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
-import { serveAssets } from './middleware/assets.server.ts'
+import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { loadAuth, signInRedirect } from './middleware/auth.server.ts'
 import { loadDriveAccount } from './middleware/drive-account.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
@@ -100,11 +104,11 @@ import { loadIssues } from './middleware/issues.server.ts'
 import { loadProofreadingCount } from './middleware/proofreading-count.server.ts'
 import { loadReviewCount } from './middleware/review-count.server.ts'
 import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.server.ts'
-import { render } from './middleware/render.tsx'
+import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { provideRunningVersion } from './middleware/running-version.server.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
-import { ignoreErrors, type ReportError } from './report.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { routes } from './routes.ts'
 
 /* `favicon.svg` and the like, from the repository whichever directory the process started in. */

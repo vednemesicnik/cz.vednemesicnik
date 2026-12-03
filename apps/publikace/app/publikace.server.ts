@@ -32,7 +32,7 @@ import { cleanUpAbandoned } from './drive/article-setup.server.ts'
 import { cleanUpAbandonedArtworks } from './drive/artworks-setup.server.ts'
 import { cleanUpAbandonedGroups, groupSetupOf } from './drive/group-setup.server.ts'
 import { startRecordQueue } from './drive/record-queue.server.ts'
-import { ignoreErrors, type ReportError } from './report.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import {
   createAppRouter,
   createArticleSetup,

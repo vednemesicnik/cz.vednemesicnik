@@ -1,4 +1,4 @@
-import type { ReportError } from '../report.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { AccessDecision, AccessRefusal } from './access.server.ts'
 import {
   AUTHORIZATION_TTL_MS,

@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
-import { Callout } from '../callout/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import {
   OPEN_PAGE,
   PAGE_CHANGE_CALLOUT_ATTRIBUTE,

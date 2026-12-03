@@ -18,7 +18,13 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["./**/*", "!apps/publikace"]
+    "includes": [
+      "./**/*",
+      "!apps/publikace",
+      "!apps/ucty",
+      "!packages/server-kit",
+      "!packages/ui"
+    ]
   },
   "formatter": {
     "attributePosition": "auto",

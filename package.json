@@ -5,15 +5,15 @@
     "@remix-run/logger-middleware": "1.0.1",
     "@remix-run/node-fetch-server": "1.0.1",
     "@remix-run/static-middleware": "1.0.3",
-    "@sentry/react-router": "10.72.0",
-    "react-router": "8.5.1"
+    "@sentry/react-router": "11.20.0",
+    "react-router": "8.5.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
-    "@types/node": "26.6.6",
-    "lefthook": "2.2.2",
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.11",
+    "lefthook": "2.2.4",
     "typescript": "7.0.2",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=26.0.0"
@@ -76,9 +76,33 @@
     "publikace:test": "pnpm --filter publikace test",
     "publikace:typecheck": "pnpm --filter publikace typecheck",
     "secret:generate": "sh ./scripts/generate-secret.sh",
+    "server-kit:format": "pnpm --filter @vednemesicnik/server-kit format",
+    "server-kit:format:check": "pnpm --filter @vednemesicnik/server-kit format:check",
+    "server-kit:lint": "pnpm --filter @vednemesicnik/server-kit lint",
+    "server-kit:lint:fix": "pnpm --filter @vednemesicnik/server-kit lint:fix",
+    "server-kit:test": "pnpm --filter @vednemesicnik/server-kit test",
+    "server-kit:typecheck": "pnpm --filter @vednemesicnik/server-kit typecheck",
     "sql:generate": "pnpm --filter web sql:generate",
     "storybook": "pnpm --filter web storybook",
-    "test": "pnpm --filter web test && vitest run"
+    "test": "pnpm --filter web test && vitest run",
+    "ucty:app:dev": "pnpm --filter ucty app:dev",
+    "ucty:app:doctor": "pnpm --filter ucty app:doctor",
+    "ucty:app:fake": "pnpm --filter ucty app:fake",
+    "ucty:app:start": "pnpm --filter ucty app:start",
+    "ucty:db:migrate": "pnpm --filter ucty db:migrate",
+    "ucty:db:rollback": "pnpm --filter ucty db:rollback",
+    "ucty:db:status": "pnpm --filter ucty db:status",
+    "ucty:format": "pnpm --filter ucty format",
+    "ucty:format:check": "pnpm --filter ucty format:check",
+    "ucty:lint": "pnpm --filter ucty lint",
+    "ucty:lint:fix": "pnpm --filter ucty lint:fix",
+    "ucty:test": "pnpm --filter ucty test",
+    "ucty:typecheck": "pnpm --filter ucty typecheck",
+    "ui:format": "pnpm --filter @vednemesicnik/ui format",
+    "ui:format:check": "pnpm --filter @vednemesicnik/ui format:check",
+    "ui:lint": "pnpm --filter @vednemesicnik/ui lint",
+    "ui:test": "pnpm --filter @vednemesicnik/ui test",
+    "ui:typecheck": "pnpm --filter @vednemesicnik/ui typecheck"
   },
   "type": "module"
 }

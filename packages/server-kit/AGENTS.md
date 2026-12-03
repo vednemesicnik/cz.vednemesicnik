@@ -1,0 +1,93 @@
+# AGENTS.md — @vednemesicnik/server-kit
+
+The server code the Remix apps of the repository share: what runs a Remix app here before its
+first screen, and later the mechanisms more than one app needs. A private workspace package,
+never deployed or tagged on its own: each app imports it from its sources, as it imports
+`@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
+on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/ucty/AGENTS.md).
+
+## What lives here
+
+- **`assets.server.ts`** — `createAppAssets({ environment, rootDir, scriptEntry })`, an app's
+  asset server: its `app/`, its `node_modules/`, and `packages/ui` mounted at `/assets/ui/…`
+  with only `ds/**` and `public/**` allowed, compiled for the app's `.browserslistrc`; the
+  `AppAssets` context key and `requestAssets()` for the page shell.
+- **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
+  puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
+  says left out of the line (a callback's query, a shared link's key).
+- **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
+- **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
+  `migrateDatabase(database, directory)` and `databasePath(environment, fallback)`.
+- **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
+  `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
+- **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
+- **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
+  web app: HMAC-SHA256 over `${timestamp}.${payload}`, which `Toolkit.readSignedRequest` checks.
+- **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
+  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
+    and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
+  - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
+    `publicMailPerDay(environment, fallback)`.
+
+  Which mailbox, what an e-mail says and the cap's default stay in each app.
+
+- **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
+  - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
+    `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
+  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix
+    and as long as its lifetime;
+  - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
+    the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
+    the app hands in the lifetime and the reader of the `email` column;
+  - `google.server.ts` — the OAuth provider for a Workspace domain, the profile read off the
+    verified token, and the one-line log of a return that did not finish;
+  - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows.
+
+  Who may sign in, how long a session lasts, the session's keys, the controllers and the pages
+  stay in each app.
+
+- **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
+  fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
+  markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
+  is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
+  for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
+  app's `fake-app.server.ts` imports it, never its router.
+
+**A module belongs here** when two apps need the same mechanism and it knows no app's domain,
+routes, screens or policy. The policy stays in the app: who may sign in, how long a session
+lasts, an app's defaults (its database file, its migrations folder, its root). Each app keeps a
+thin module where it has such defaults (`app/assets.ts`, `app/data/database.server.ts`) and
+imports the rest from here by file, `@vednemesicnik/server-kit/environment.ts`.
+
+**Nothing here is served.** No asset server mounts this package, so none of it reaches a
+browser; a module a browser needs belongs in `packages/ui/public/`.
+
+## Commands
+
+Here in `packages/server-kit`, or from the root as `pnpm server-kit:<name>`:
+
+```sh
+pnpm typecheck        # tsc --noEmit
+pnpm test             # remix test --type server
+pnpm lint             # oxlint
+pnpm format           # oxfmt --write
+pnpm format:check
+```
+
+CI runs them as `server-kit-*` (`.github/workflows/server-kit.yml`) on every PR that touches the
+package or `packages/ui`, whose design system its asset tests read, and the apps run their own
+typecheck and suite on the same change. The asset tests build a server for
+`fixtures/app-root`, an app's folder with a browser floor and an entry and nothing else.
+
+## Rules
+
+Publikace's rules bind this package too; read the one that applies before acting:
+
+- **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **Test Mocks** — `apps/publikace/.agents/rules/test-mocks/RULE.md`.
+
+**One `remix`.** `remix` is a peer dependency at the apps' version, so `requestAssets()` reads
+the app's async context and not a copy of its own. It is a dependency at the same version too,
+because the image installs with `--prod`, which links no peer of a workspace package. A test at
+the root (`server/shared-dependency-versions.test.ts`) holds the version, and each app's
+`app/shared-packages.test.ts` holds that both packages resolve to the app's copy.

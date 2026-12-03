@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import { driveFileRows, driveFilesIntro } from './drive-files.ts'
-import { NBSP } from './public/typography.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 const IDS = {
   issuesFolderId: 'folder-issues-test',

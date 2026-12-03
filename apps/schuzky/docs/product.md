@@ -1,0 +1,138 @@
+# Product
+
+What Schůzky does, for whom, and the rules every screen follows. The screens themselves are in
+the design canvas ([design-project.md](design-project.md)); anchors such as `13a` point there.
+Open questions are on the canvas page `03 K rozhodnutí` and in [review-2026-11-23.md](review-2026-11-23.md).
+
+## Purpose
+
+Agree on a date for a meeting of the association (Vedneměsíčník, z. s.) without e-mail
+threads, and nudge people who work with the association to ask for an account on the domain
+`@vednemesicnik.cz`, while staying usable without one.
+
+Accounts on the domain are held by members of the association **and by the editors-in-chief**,
+who get one whether or not they are members. A domain account therefore means "works with the
+association", not "is a member".
+
+## People
+
+| Who | Identity | Can |
+| --- | --- | --- |
+| **Domain user** | Google sign-in, account on `AUTHORIZED_DOMAIN` | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
+| **Organiser** | a domain user who created the meeting | everything above, plus invite more people, edit, choose the date and the calendar, cancel |
+| **Guest** | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account |
+| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings) | connect the app account, pick the association's calendar, decide who may organise, see job runs |
+
+Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `schuzky.app@`…) can
+sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
+*organise* is a list of groups in Settings (`16a`), so a technical account cannot create
+meetings either.
+
+## The journey
+
+```mermaid
+flowchart LR
+  A[Organiser creates meeting<br/>12a] --> B[App e-mails every invitee<br/>10b]
+  B --> C{Domain account?}
+  C -- yes --> D[Google sign-in<br/>10a]
+  C -- no --> E[Personal link<br/>10b]
+  D --> F[Vote with own calendar<br/>13a]
+  E --> G[Vote without calendar<br/>13b]
+  G -. optional .-> H[Request a domain account<br/>Účty, 15e]
+  F --> I[Organiser sees votes<br/>14a]
+  G --> I
+  I --> J[Organiser confirms date<br/>and calendar 14c]
+  J --> K[Google Calendar event<br/>with guests and Meet 14e]
+  K --> L[Google sends invitations;<br/>RSVP lives in the calendar]
+```
+
+## Meeting states
+
+```mermaid
+stateDiagram-v2
+  [*] --> Voting: created (12a)
+  Voting --> Voting: vote, edit, invite more
+  Voting --> PickDate: voting deadline passed (14b)
+  PickDate --> Voting: deadline extended
+  Voting --> Confirmed: organiser confirms (14c)
+  PickDate --> Confirmed: organiser confirms (14c)
+  Confirmed --> Confirmed: date changed, same event (14e)
+  Confirmed --> PickDate: event deleted in Google Calendar
+  Voting --> Cancelled: organiser cancels
+  PickDate --> Cancelled: organiser cancels / 14 days after the last proposed date
+  Confirmed --> Cancelled: organiser cancels (event deleted)
+  Confirmed --> Past: end of the confirmed date
+  Past --> [*]: deleted after retention
+  Cancelled --> [*]: deleted after retention
+```
+
+| State | Tag (`StatusTag tone`) | Shown as | Who acts |
+| --- | --- | --- | --- |
+| Voting | `running` | _Hlasuje se_ | nobody has to |
+| Voting, invitee has not voted | `waiting` | _Čeká na váš hlas_ | the invitee |
+| PickDate | `waiting` (organiser), `running` (others) | _Vyberte termín_ / _Hlasování skončilo_ | the organiser |
+| Confirmed | `done` | _Potvrzeno_ | nobody |
+| Past, Cancelled | `neutral` | _Proběhlo_, _Zrušeno_ | nobody, archive only (`11d`) |
+
+## Votes and what stands in for one
+
+A vote is per invitee and per date: **Můžu**, **Když to bude nutné**, **Nemůžu**. It is sent as a
+whole (`13a`) and can be changed until the meeting leaves Voting.
+
+Before a domain user votes, the overview shows what their calendar says: **volno** or
+**obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows
+**nevíme**.
+
+**Who sees the calendar estimate** (review finding P-04): the organiser and invitees with a
+domain account, who could read the same free/busy in Google Calendar anyway. A guest sees a
+domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
+the domain and the app must not widen that.
+
+"Nejvíc hlasů" counts _Můžu_ only; ties go to fewer _Nemůžu_, then more _Když to bude nutné_.
+
+## Notifications
+
+| Event | To | Channel | Sender |
+| --- | --- | --- | --- |
+| Meeting created | every invitee | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
+| Invitee added later | that invitee | e-mail from the app | same |
+| Date added or removed while voting | invitees who already voted | e-mail from the app | same |
+| One day before the voting deadline | invitees who have not voted | e-mail from the app | same |
+| _Připomenout_ by the organiser (max once a day) | invitees who have not voted | e-mail from the app | same |
+| Voting deadline passed, no date chosen | the organiser, then every 2 days | e-mail from the app | same |
+| Date confirmed, changed, meeting cancelled after confirmation | every invitee | Google Calendar invitation / update / cancellation | Google |
+| Meeting cancelled before confirmation | every invitee | e-mail from the app | same |
+| Personal link requested again (`10c`) | that address, if invited | e-mail from the app | same |
+
+Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
+title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody
+reads.
+
+## The account on the domain — Účty
+
+Requesting an account is **not part of Schůzky** (decided 23 Nov 2026). It is
+[Účty](../../ucty/docs/product.md) (`apps/ucty`), for the members whose account was not created on
+admission and for the editors-in-chief. Schůzky is the only app that links to it (`13b`, `15e`),
+and asks it whether a request from an address is pending, to swap the nudge for the request's
+status (`13d`).
+
+What Schůzky needs from it, all in Účty's design ([its canvas](https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), page 30):
+
+- a public entry URL that takes no personal data in the query string;
+- its own e-mail verification (Schůzky does not vouch for a guest's address);
+- a signed server-to-server call `pending request for <address>? → yes / no`, in its first version;
+- the first sign-in on the new account offers to take over the meetings of the old address
+  (`15d`), which stays in Schůzky because only Schůzky knows those meetings.
+
+## Rules that are easy to forget
+
+- **Time zone.** Every date is Europe/Prague and is shown without a zone. A guest abroad is
+  rare enough for a line in the invitation: _Časy jsou pražské._
+- **One length per meeting.** All proposed dates have the same duration (`12a`).
+- **The organiser is an invitee** and votes like everybody else.
+- **Groups expand when invited.** Later changes in the group do not change the invitees.
+- **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
+  people who voted for it are told.
+- **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted
+  12 months after it ended. A guest's name remembered for later meetings goes with the last
+  meeting that used it.

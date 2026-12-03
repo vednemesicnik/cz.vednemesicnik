@@ -1,0 +1,54 @@
+import type { Handle } from 'remix/component'
+import { Panel as SharedPanel } from '@vednemesicnik/ui/panel/component.tsx'
+import { PanelBrand } from '@vednemesicnik/ui/panel-brand/component.tsx'
+import { PanelFoot } from '@vednemesicnik/ui/panel-foot/component.tsx'
+import { PanelItem } from '@vednemesicnik/ui/panel-item/component.tsx'
+import { PanelNav } from '@vednemesicnik/ui/panel-nav/component.tsx'
+import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
+import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
+
+import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
+import { routes } from '../../routes.ts'
+
+/** The section a page belongs to. */
+export type PanelSection = 'requests' | 'settings'
+
+export type PanelProps = {
+  active: PanelSection
+  administrator: SignedInAdministrator
+  isMenu?: boolean
+  /** The requests waiting, after _Žádosti_ in the ink of attention (`20b`). */
+  waiting: number
+}
+
+/**
+ * Účty's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Účty_, the
+ * sections, and the signed-in administrator with _Odhlásit se_ in the foot.
+ */
+export function Panel(handle: Handle<PanelProps>) {
+  return () => {
+    let { active, administrator, isMenu, waiting } = handle.props
+
+    return (
+      <SharedPanel isMenu={isMenu}>
+        <PanelBrand>Účty</PanelBrand>
+        <PanelNav>
+          <PanelItem
+            count={waiting}
+            href={routes.admin.index.href()}
+            isActive={active === 'requests'}
+          >
+            Žádosti
+          </PanelItem>
+          <PanelItem href={routes.admin.settings.href()} isActive={active === 'settings'}>
+            Nastavení
+          </PanelItem>
+        </PanelNav>
+        <PanelFoot>
+          <PanelUser displayName={administrator.displayName} email={administrator.email} />
+          <PanelSignOut action={routes.admin.signOut.href()} />
+        </PanelFoot>
+      </SharedPanel>
+    )
+  }
+}

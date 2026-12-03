@@ -1,5 +1,5 @@
 import { type AnswerKind, quoteIntro, SIGNATURE_NEWSROOM } from '../domain/answer.ts'
-import { keepOneLetterWords } from '../domain/public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ASSOCIATION_ID,
   ASSOCIATION_NAME,
@@ -10,7 +10,7 @@ import {
   SMALL_STYLE,
 } from './association.server.ts'
 import { CONSENT_QUESTION_LINE, CONSENT_REASON_LINE } from './consent-email.server.ts'
-import type { MailMessage } from './mailer.server.ts'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
  * Why an author got the e-mail, word for word as the e-mail with the final version ends (`20f`),

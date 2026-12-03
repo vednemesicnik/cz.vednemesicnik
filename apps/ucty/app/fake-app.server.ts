@@ -1,0 +1,176 @@
+import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { html } from 'remix/html-template'
+
+import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
+import type { Environment } from './environment.server.ts'
+import { createFakeMailer, type FakeMailer } from './mail/fake-mailer.server.ts'
+import { routes } from './routes.ts'
+import { createUcty, type Ucty } from './ucty.server.ts'
+
+/*
+ * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
+ * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
+ * and nothing in this file is reachable from `createUcty`. Each fake of what the app calls has its
+ * switches on this page: the Google sign-in and the mail service.
+ */
+
+export const CONTROLS_PATH = '/_fake'
+
+/** The domain of the fake deployment, and its administrator. */
+export const FAKE_DOMAIN = 'vednemesicnik.test'
+
+/** Where `?from=schuzky` leads back to in the fake deployment. */
+export const FAKE_ENTRY_SOURCES = 'schuzky=https://schuzky.vednemesicnik.test'
+
+/** Who the fake Google can come back as, by the key the controls send. */
+export const FAKE_ACCOUNTS = {
+  administrator: {
+    email: 'marie.horakova@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Marie Horáková',
+  },
+  member: {
+    email: 'jakub.novak@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Jakub Novák',
+  },
+  personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
+} satisfies Record<string, FakeAccount>
+
+type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
+
+const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
+  { key: 'administrator', label: `${FAKE_ACCOUNTS.administrator.email} (an administrator)` },
+  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, not an administrator)` },
+  { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
+  { key: 'fail', label: 'Google fails (the return does not finish)' },
+]
+
+export type FakeApp = {
+  /** The controls and the app's first pages, as absolute addresses. */
+  addresses(): { admin: string; app: string; controls: string }
+  close(): Promise<void>
+  /** The controls under `/_fake`; everything else is the app's. */
+  fetch(request: Request): Promise<Response>
+}
+
+function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
+  let answers = ANSWERS.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/google">
+          <input type="hidden" name="as" value="${key}" />
+          <button type="submit" ${key === current ? html`disabled` : ''}>${label}</button>
+          ${key === current ? html`<strong>← next answer</strong>` : ''}
+        </form>
+      </li>`,
+  )
+  let sent = [...mailer.sent]
+    .reverse()
+    .map((message) => html`<li><code>${message.to}</code>: ${message.subject}</li>`)
+  return fakeControlsPage(
+    'Účty',
+    html`
+      <h1>Účty on fakes</h1>
+      <p>A database in memory, gone when the process stops.</p>
+      <section>
+        <h2>Google sign-in</h2>
+        <p>
+          What <em>Přihlásit se přes Google</em> comes back with. The administrator is
+          ${FAKE_ACCOUNTS.administrator.email}.
+        </p>
+        <ul>
+          ${answers}
+        </ul>
+      </section>
+      <section>
+        <h2>Mail service</h2>
+        <p>
+          ${
+            mailer.isFailing
+              ? html`Every e-mail <strong>fails</strong>, as when the mail service refuses it.`
+              : html`Every e-mail is accepted and listed below; nothing leaves the process.`
+          }
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/mail">
+          <input type="hidden" name="fail" value="${mailer.isFailing ? 'no' : 'yes'}" />
+          <button type="submit">${mailer.isFailing ? 'Accept e-mails' : 'Fail e-mails'}</button>
+        </form>
+        <h3>Sent, newest first</h3>
+        ${
+          sent.length === 0
+            ? html`<p>Nothing yet.</p>`
+            : html`<ul>
+                ${sent}
+              </ul>`
+        }
+      </section>
+      <section>
+        <h2>Pages</h2>
+        <p>
+          <a href="${routes.admin.signIn.href()}">Sign in</a> ·
+          <a href="${routes.home.href()}">The applicant's page</a> ·
+          <a href="${routes.home.href()}?from=schuzky">The applicant's page from Schůzky</a>
+        </p>
+      </section>
+    `,
+  )
+}
+
+function answerOf(key: AnswerKey): FakeAccount | Error {
+  return key === 'fail' ? new Error('the fake Google is failing') : FAKE_ACCOUNTS[key]
+}
+
+function isAnswerKey(value: unknown): value is AnswerKey {
+  return ANSWERS.some((answer) => answer.key === value)
+}
+
+/**
+ * Starts the app on the variables given, with its database in memory whatever `DATABASE_PATH`
+ * says, the fake Google signing in as the administrator until the controls say otherwise, the
+ * fake mail service accepting every e-mail until they say otherwise, and the controls in front
+ * of it.
+ */
+export async function createFakeApp(environment: Environment): Promise<FakeApp> {
+  let current: AnswerKey = 'administrator'
+  let google = createFakeGoogle(answerOf(current))
+  let mailer = createFakeMailer()
+  let app: Ucty = await createUcty(
+    {
+      AUTHORIZED_DOMAIN: FAKE_DOMAIN,
+      ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      ENTRY_SOURCES: FAKE_ENTRY_SOURCES,
+      ...environment,
+      DATABASE_PATH: ':memory:',
+    },
+    { fakeGoogle: google, mailer: mailer.send },
+  )
+  let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
+
+  return {
+    addresses: () => ({
+      admin: new URL(routes.admin.index.href(), origin).href,
+      app: new URL(routes.home.href(), origin).href,
+      controls: new URL(CONTROLS_PATH, origin).href,
+    }),
+    close: () => app.close(),
+    async fetch(request) {
+      let { pathname } = new URL(request.url)
+      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer)
+      if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('as')
+        if (!isAnswerKey(chosen)) return new Response('Unknown answer', { status: 400 })
+        current = chosen
+        google.answerAs(answerOf(chosen))
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {
+        mailer.fail((await request.formData()).get('fail') === 'yes')
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname.startsWith(`${CONTROLS_PATH}/`))
+        return new Response('Not Found', { status: 404 })
+      return app.fetch(request)
+    },
+  }
+}

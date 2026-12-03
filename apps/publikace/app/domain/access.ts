@@ -4,7 +4,7 @@
  * Pure, so the field messages are tested here rather than through a page.
  */
 
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** What the add form adds: a named account or a Google group. Both are an e-mail address. */
 export type AccessKind = 'account' | 'group'

@@ -4,7 +4,7 @@ import {
   OPEN_DOCUMENT_LABEL,
   UPLOAD_ARTWORKS_LABEL,
 } from '../domain/article.ts'
-import { keepOneLetterWords } from '../domain/public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   escapeHtml,
   houseEnding,
@@ -12,7 +12,7 @@ import {
   PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
-import type { MailMessage } from './mailer.server.ts'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
  * The welcome e-mail every author of a new article gets (`20d`), formal and in the newsroom's

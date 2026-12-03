@@ -8,7 +8,7 @@ import type { PublicMailLog } from '../../data/public-mail.server.ts'
 import { checkAnswer, signatureOf } from '../../domain/answer.ts'
 import { reservePublicMail } from '../../drive/artworks-setup.server.ts'
 import { answerEmail } from '../../mail/answer-email.server.ts'
-import { isPermanentRefusal, type Mailer } from '../../mail/mailer.server.ts'
+import { isPermanentRefusal, type Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 export type AnswerDependencies = {
   answers: AnswerStore

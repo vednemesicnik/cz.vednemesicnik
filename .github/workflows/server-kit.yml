@@ -1,0 +1,108 @@
+name: Server kit
+
+# The checks of the server kit in packages/server-kit (@vednemesicnik/server-kit): the server
+# code the Remix apps share. Its own tools, as Publikace's: oxlint, oxfmt, tsc and
+# `remix test`; its asset tests read the design system in packages/ui, so that package is
+# installed and watched too. Each job carries the package's name,
+# because the branch-protection ruleset requires checks by job name. The apps that use the
+# package run their own checks against it too (publikace.yml, ucty.yml).
+#
+# On a pull request a job runs only when the package or a file it depends on changed. The
+# gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a
+# required check, while a workflow that never starts leaves the check "expected" forever.
+# Called from deploy.yml, every job runs.
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Never cancel a run called from deploy.yml; in a called workflow github.workflow is the
+# caller's name, so the prefix keeps this group apart from the other check workflows.
+concurrency:
+  group: server-kit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  server-kit-changes:
+    runs-on: ubuntu-latest
+    # dorny/paths-filter reads the PR's changed files via the API on pull_request
+    # events; the top-level contents:read alone is not enough.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      kit: ${{ steps.filter.outputs.kit }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            kit:
+              - 'packages/server-kit/**'
+              - 'packages/ui/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/server-kit.yml'
+
+  server-kit-lint:
+    needs: server-kit-changes
+    if: github.event_name != 'pull_request' || needs.server-kit-changes.outputs.kit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/server-kit --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/server-kit lint
+
+  server-kit-format:
+    needs: server-kit-changes
+    if: github.event_name != 'pull_request' || needs.server-kit-changes.outputs.kit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/server-kit --filter @vednemesicnik/ui
+      # Its own job because oxfmt formats Markdown, which the pre-commit hook does not glob.
+      - run: pnpm --filter @vednemesicnik/server-kit format:check
+
+  server-kit-typecheck:
+    needs: server-kit-changes
+    if: github.event_name != 'pull_request' || needs.server-kit-changes.outputs.kit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/server-kit --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/server-kit typecheck
+
+  server-kit-test:
+    needs: server-kit-changes
+    if: github.event_name != 'pull_request' || needs.server-kit-changes.outputs.kit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @vednemesicnik/server-kit --filter @vednemesicnik/ui
+      - run: pnpm --filter @vednemesicnik/server-kit test

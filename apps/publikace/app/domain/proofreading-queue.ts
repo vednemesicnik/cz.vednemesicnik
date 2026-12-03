@@ -13,7 +13,7 @@ import {
   whoOf,
 } from './article.ts'
 import { alreadyProofreadingToast, type RaceToast } from './handover.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { compareIds } from './row-id.ts'
 import { formatMoment } from './time.ts'
 

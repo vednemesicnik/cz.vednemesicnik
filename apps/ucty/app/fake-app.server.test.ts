@@ -1,0 +1,83 @@
+import * as assert from 'remix/assert'
+import { after, before, describe, it } from 'remix/test'
+
+import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+
+let fakeApp: FakeApp
+
+function fetchPath(path: string) {
+  return fakeApp.fetch(new Request(new URL(path, 'http://127.0.0.1:44210')))
+}
+
+describe('the fake app', () => {
+  before(async () => {
+    fakeApp = await createFakeApp({
+      APP_ORIGIN: 'http://127.0.0.1:44210',
+      DATABASE_PATH: './db/never-opened.sqlite',
+      NODE_ENV: 'test',
+    })
+  })
+
+  after(async () => {
+    await fakeApp.close()
+  })
+
+  it('answers its controls itself', async () => {
+    let response = await fetchPath(CONTROLS_PATH)
+
+    assert.equal(response.status, 200)
+    assert.match(await response.text(), /Účty on fakes/)
+  })
+
+  it('passes every other path to the app', async () => {
+    let response = await fetchPath('/')
+
+    assert.equal(response.status, 200)
+    assert.match(await response.text(), /<title>Žádost o účet · Účty<\/title>/)
+  })
+
+  it('lists the codes it sent and fails e-mails on demand', async () => {
+    let form = new URLSearchParams({
+      email: 'petr.maly@external.test',
+      firstName: 'Petr',
+      kind: 'member',
+      lastName: 'Malý',
+    })
+    let sent = await fakeApp.fetch(
+      new Request('http://127.0.0.1:44210/', {
+        body: form,
+        headers: { Origin: 'http://127.0.0.1:44210' },
+        method: 'POST',
+      }),
+    )
+    assert.equal(sent.status, 303)
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /<code>petr\.maly@external\.test<\/code>: Kód [A-Z0-9]{8}/,
+    )
+
+    let failing = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
+        body: new URLSearchParams({ fail: 'yes' }),
+        method: 'POST',
+      }),
+    )
+    assert.equal(failing.status, 303)
+    assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /<strong>fails<\/strong>/)
+  })
+
+  it('leads back to the fake Schůzky', async () => {
+    assert.match(
+      await (await fetchPath('/?from=schuzky')).text(),
+      /href="https:\/\/schuzky\.vednemesicnik\.test"/,
+    )
+  })
+
+  it('prints the addresses on its own origin', () => {
+    assert.deepEqual(fakeApp.addresses(), {
+      admin: 'http://127.0.0.1:44210/requests',
+      app: 'http://127.0.0.1:44210/',
+      controls: 'http://127.0.0.1:44210/_fake',
+    })
+  })
+})

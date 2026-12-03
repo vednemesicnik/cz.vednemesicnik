@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /*
@@ -17,7 +17,9 @@ import { join } from 'node:path'
  *   v1.0.0; until a release names it the application stays untagged.
  *
  * An application is tagged when its folder changed since its newest tag, or, with no tag yet,
- * in the commits this PR brings into `main`.
+ * in the commits this PR brings into `main`. A workspace package in packages/ it depends on
+ * (`workspace:*`) counts as its folder: the package is never deployed or tagged on its own, so
+ * a change there is a change of every application that uses it.
  *
  * Modes (`MODE`): `check-apps` checks the folders against the table (PRs into `dev`), `check`
  * is the gate (PRs into `main`), `release` writes `releases` and `failed` to `$GITHUB_OUTPUT`
@@ -40,7 +42,11 @@ export type AppStyle = {
 
 /** Every folder in apps/ and its style; a new application picks one here. */
 export const RELEASE_STYLES: Record<string, AppStyle> = {
+  portal: { latest: false, style: 'semver' },
   publikace: { latest: false, style: 'semver' },
+  schuzky: { latest: false, style: 'semver' },
+  ucty: { latest: false, style: 'semver' },
+  ukoly: { latest: false, style: 'semver' },
   web: { latest: true, style: 'date' },
 }
 
@@ -52,7 +58,7 @@ export type AppFacts = {
   app: string
   /** This application's newest tag on a later commit: a late re-run that has been overtaken. */
   coveredBy: string | undefined
-  /** Whether apps/<app>/ changed since `previous`, or in this PR when there is none. */
+  /** Whether `paths` changed since `previous`, or in this PR when there is none. */
   changed: boolean
   /** The day of the merge in Prague, `YYYY-MM-DD`. */
   date: string
@@ -61,6 +67,8 @@ export type AppFacts = {
   kind: 'release' | 'hotfix'
   /** The versions the body names for this application, `1.1.0`. */
   named: string[]
+  /** What counts as the application: `apps/<app>/` and the workspace packages it uses. */
+  paths: string[]
   style: AppStyle
   /** This application's tags in the commit's history, not counting `existing`. */
   tags: string[]
@@ -269,14 +277,14 @@ function decideSemver(facts: AppFacts, previous: string | undefined): Decision {
     if (named === undefined) return skip(app, `unchanged since ${previous}`)
     return fail(
       app,
-      `The body names ${app}-v${named}, and apps/${app}/ has not changed since ${previous}.`,
+      `The body names ${app}-v${named}, and ${facts.paths.join(' or ')} has not changed since ${previous}.`,
     )
   }
 
   if (named === undefined) {
     return fail(
       app,
-      `apps/${app}/ changed since ${previous}: name its version under \`## Versions\`, one of ${list}.`,
+      `${facts.paths.join(' or ')} changed since ${previous}: name its version under \`## Versions\`, one of ${list}.`,
     )
   }
   if (!allowed.includes(named)) {
@@ -376,11 +384,60 @@ function appFolders(): string[] {
     .sort()
 }
 
+type Manifest = {
+  dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+  name?: string
+}
+
+/**
+ * The paths whose change is a change of the application: its folder and the folder of every
+ * workspace package its manifest depends on.
+ *
+ * @param app The folder name in apps/.
+ * @param manifest The application's package.json, none for an app that has no code yet.
+ * @param packages The workspace packages in packages/, by folder and package name.
+ */
+export function appPaths(
+  app: string,
+  manifest: Manifest | undefined,
+  packages: readonly { folder: string; name: string }[],
+): string[] {
+  const dependencies = {
+    ...manifest?.devDependencies,
+    ...manifest?.dependencies,
+  }
+  const shared = packages
+    .filter(({ name }) => dependencies[name]?.startsWith('workspace:'))
+    .map(({ folder }) => `packages/${folder}/`)
+  return [`apps/${app}/`, ...shared]
+}
+
+function readManifest(path: string): Manifest | undefined {
+  const file = join(ROOT, path, 'package.json')
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
+}
+
+function workspacePackages(): { folder: string; name: string }[] {
+  const folder = join(ROOT, 'packages')
+  if (!existsSync(folder)) return []
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({
+      folder: entry.name,
+      name: readManifest(`packages/${entry.name}`)?.name ?? '',
+    }))
+}
+
+function pathsOf(app: string): string[] {
+  return appPaths(app, readManifest(`apps/${app}`), workspacePackages())
+}
+
 /* `git diff --quiet` exits 1 for a difference; anything else non-zero is git failing. */
 function folderChanged(from: string, sha: string, app: string): boolean {
   const result = spawnSync(
     'git',
-    ['diff', '--quiet', from, sha, '--', `apps/${app}/`],
+    ['diff', '--quiet', from, sha, '--', ...pathsOf(app)],
     { cwd: ROOT, encoding: 'utf8' },
   )
   if (result.status === 0) return false
@@ -396,7 +453,7 @@ function commitsTouching(from: string, sha: string, app: string) {
       '--format=%h%x09%s',
       `${from}..${sha}`,
       '--',
-      `apps/${app}/`,
+      ...pathsOf(app),
     ]),
   ).map((line) => {
     const [hash, ...subject] = line.split('\t')
@@ -434,6 +491,7 @@ function factsAt(
       named: named
         .filter((entry) => entry.app === app)
         .map((entry) => entry.version),
+      paths: pathsOf(app),
       style,
       tags,
     },
@@ -519,7 +577,7 @@ function main(): void {
     if (decision.action === 'tag') {
       const notes = formatNotes(
         commitsTouching(from, sha, app),
-        `No commit in apps/${app}/ since ${previous ?? 'the previous main'}.`,
+        `No commit in ${pathsOf(app).join(' or ')} since ${previous ?? 'the previous main'}.`,
       )
       releases.push({
         app,

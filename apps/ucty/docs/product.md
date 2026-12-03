@@ -1,0 +1,232 @@
+# Product
+
+What Účty does, for whom, and the rules every screen follows. The screens are in the design
+canvas ([design-project.md](design-project.md)); anchors such as `10a` point to it. How it is built:
+[architecture.md](architecture.md). What it protects: [security.md](security.md).
+
+**Status: draft of 30 Nov 2026**, nothing built. The questions it raised were decided the same
+day ([Decisions](#decisions)).
+
+## Purpose
+
+An account on `@vednemesicnik.cz` is the association's working identity: e-mail, Drive, Calendar
+and one-click sign-in to its apps. Two kinds of people hold one:
+
+- **members of the association**;
+- **editors-in-chief**, whether or not they are members, as a bonus for running the newsroom and
+  for easier communication.
+
+**A new member gets an account without asking**: it is created on admission, outside this app.
+Účty is for the rest: a member whose account was never created, who joined before that rule or
+was missed, and an editor-in-chief, who need not be a member at all.
+
+Until now, asking for an account meant writing to somebody who knew whom to ask. Schůzky nudges
+its guests towards an account, and the editors-in-chief need the same path, so the
+request needs one home of its own (decided 23 Nov 2026 in Schůzky's design, `15e`). Účty is that
+home, on `ucty.vednemesicnik.cz`. There:
+
+- an applicant asks for an account and proves their contact address by a code;
+- an administrator sees every request in one list, checks who it is, creates the account in
+  Google's Admin console and marks the request done, or declines it;
+- the applicant hears how it ended;
+- Schůzky sends people here and asks whether a request is waiting.
+
+The account itself is created by a person in Google's Admin console, never by the app.
+
+## People
+
+| Who               | How they get in                                                               | What they can do                                                                     |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it | send a request, see that one from the same address is already waiting                |
+| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names   | see and decide the requests; Settings shows who administers and where the notices go |
+| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`          | send a person here; ask whether a request from an address is waiting                 |
+
+An administrator of Účty should be a Workspace administrator who can create users, or a person who
+hands the request to one. The app cannot tell, and does not need to.
+
+The app has no Google account of its own in the first version: it calls no Google API beyond the
+administrators' sign-in. Its e-mails go through a mail service in Apps Script, like every e-mail
+of the estate ([architecture.md](architecture.md#identities)).
+
+## The journey
+
+```mermaid
+flowchart TB
+  subgraph Elsewhere["Schůzky, or a person who passes the address on"]
+    N["Požádat o účet<br/>link to /?from=…"]
+  end
+  subgraph Applicant
+    F["Form: name, contact e-mail,<br/>member or editor-in-chief, message"]
+    C["Code from the e-mail"]
+    S["Request sent"]
+    W["A request is already waiting"]
+  end
+  subgraph Admin["Administrator"]
+    E["Notice e-mail"]
+    L["List of requests"]
+    D["The request: who, proposed address"]
+    G["Create the user<br/>in Google's Admin console"]
+    OK["Mark done"]
+    NO["Decline with a reason"]
+  end
+  subgraph Mail["E-mails to the applicant"]
+    R["Účet je založený"]
+    X["Žádost zamítnutá"]
+  end
+  N --> F --> C --> S
+  C -- "a waiting request<br/>from that address" --> W
+  S --> E --> L --> D
+  D --> G --> OK --> R
+  D --> NO --> X
+```
+
+What happens outside the app is drawn too: the administrator creates the user in Google's Admin
+console, and Google, not the app, delivers the first password (decision 3).
+
+## States
+
+### Request
+
+The state is derived from timestamps, as in Publikace, and never stored as an enum.
+
+```mermaid
+stateDiagram-v2
+  state "Neověřená" as unverified
+  state "Čeká" as waiting
+  state "Založeno" as done
+  state "Zamítnuto" as declined
+
+  [*] --> unverified: form sent, code mailed
+  unverified --> waiting: the right code within 15 minutes
+  unverified --> [*]: no code within 24 hours, deleted
+  waiting --> done: Označit jako založené
+  waiting --> declined: Zamítnout, with a reason
+  done --> [*]: deleted after the retention period
+  declined --> [*]: deleted after the retention period
+```
+
+- **Neověřená** is not a request yet. The administrator never sees it and no other app hears of
+  it. It exists only so that the code has something to confirm.
+- **Čeká** is what the list shows and what the status API answers _yes_ to.
+- **Založeno** keeps who marked it done and when. The address the administrator created lives in
+  the Admin console, not in the app (decision 3).
+- **Zamítnuto** keeps the reason, which goes to the applicant word for word.
+
+A request that is _Čeká_ can be corrected by an administrator (a typo in the name), never by the
+applicant: a second request from the same address is refused and the waiting one is shown
+instead.
+
+## The address
+
+The applicant does not choose the address (decided 23 Nov 2026). The app **proposes** one from
+the name, and the administrator creates it, or another, in the Admin console:
+
+1. first name and last name, lower case, without diacritics: `Petr Malý` → `petr.maly`;
+2. two surnames joined by a hyphen: `jana.novakova-dvorakova`;
+3. a number only when that address is taken, with no separator: `petr.maly2` (decision 5). The
+   app proposes the base form, since it cannot see which addresses are taken; the number is the
+   administrator's, in the Admin console;
+4. the proposal is a hint, not a promise, and only the administrator's screens and the notice
+   e-mail show it. The app never learns which address was created, so no screen and no e-mail to
+   the applicant says it.
+
+The form shows no address, not even as an example: it only asks for the name as the applicant
+wants it in the address. The sign-in details come in Google's own e-mail, and an applicant who
+does not find the address there answers _Účet je založený_, which goes to the administrator. The
+app does not check that an address is free (decision 4): the Admin console refuses a taken one.
+
+## Rules every screen follows
+
+- **No personal data in a link.** Another app links to `/?from=<app>` and nothing else; `from`
+  only says where to lead back and which app sent the person. An unknown `from` is ignored.
+- **The address is proven before anybody sees the request.** Neither the administrator nor
+  another app learns of a request whose code was not entered.
+- **One waiting request per address.** A second one is not a new request; the page says the first
+  is waiting and since when.
+- **The app creates no account and holds no password.** A password never passes through the app,
+  its database or its e-mails.
+- **An e-mail goes only after the change is committed**, because it cannot be taken back.
+- **Texts carry only the next step.** The confirmation says that an administrator will write; the
+  e-mail that the account exists says where the password comes from; nothing announces steps
+  further ahead.
+- **Eligibility is the administrator's decision.** The applicant says whether they are a member or
+  an editor-in-chief; the app checks nothing against the membership records in the first version
+  (decision 2).
+
+## E-mails
+
+| E-mail        | To                                          | When                    | Carries                                                                                                                                             |
+| ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                                                       |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
+| Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
+| Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
+
+The notice goes once per request and is never repeated: the panel's count of waiting requests
+stands in for a reminder. When the mail service does not take it, the request still waits, the
+applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
+Only an e-mail to the applicant after a decision offers _Poslat znovu_.
+
+The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
+
+## Limits
+
+| What                                 | Limit                                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                 | first and last name, each up to 60 characters                                                                                                      |
+| Message for the administrator        | plain text, up to 1 000 characters                                                                                                                 |
+| Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
+| Contact address                      | never on the association's domain                                                                                                                  |
+| Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
+| Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
+| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
+| Reason for declining                 | plain text, up to 1 000 characters                                                                                                                 |
+| A session (administrators)           | 7 days from sign-in, fixed                                                                                                                         |
+
+## Decisions
+
+Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists them on
+`03 K rozhodnutí` (`03b`), each as _Rozhodnuto 30. 11. 2026_.
+
+1. **One administrator**, the account `ADMIN_EMAIL` names, today `admin@`: acting on a request
+   takes the Admin console, which needs a Workspace administrator, and the estate keeps that right
+   in `admin@` (decision 4). Nobody is added or removed in the app; another account is another
+   deploy, and the app makes its list match the variable at every start. Decided 30 Nov, changed
+   2 Dec 2026 (#1189).
+2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
+   _šéfredaktor(ka)_, the only two kinds, and the administrator decides; the administrator can
+   open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
+   are the exceptions (a new member gets an account on admission), too few to earn two signed
+   calls into the membership sheet and Publikace's access list. A later version may show a hint
+   _v evidenci členů: ano / ne_.
+3. **Google delivers the first password.** The administrator creates the user in the Admin
+   console and has Google send the sign-in details to the contact address, which works for an
+   address outside the domain; Google asks for a new
+   password at the first sign-in. The app's _Účet je založený_ e-mail says that the account is
+   created, that the sign-in details come in a separate e-mail from Google, and to answer it if the
+   address is missing. The app neither asks for nor keeps the created address, which it could not
+   check (#1222, log 0108). No password passes through the app.
+4. **The app does not check that an address is free.** That needs the Admin SDK, an
+   administrator's right the estate keeps in scripts under `admin@`. The Admin console refuses a
+   taken address, and the administrator picks another there.
+5. **The address pattern.** A repeated name takes a number with no separator, the first repeat
+   `2`: `petr.maly2`. Two surnames are joined by a hyphen: `jana.novakova-dvorakova`. The dot
+   stays the one separator between first name and surname. An address already on the domain in
+   another form stays as it is.
+6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
+   application's. The notice of a new request goes to the administrator's address
+   (`ADMIN_EMAIL`), which is also the Reply-To of the e-mails saying how a request ended (never
+   the code's), so the applicant answers the one who decided. Changing it is a deploy.
+7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
+   after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
+   admission, unlike a membership application, which is kept 12 months.
+8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrator
+   can find the editors-in-chief's accounts later. What happens to an account when an
+   editor-in-chief stops is the association's policy, decided outside this app.
+9. **The status API comes with the first version.** It is one query and one signed endpoint, and
+   Schůzky needs it for `13d`.
+10. **Only Schůzky links here** (`13b`), as Schůzky's own issue. Not the membership approval
+    e-mail, since a new member gets an account on admission; not the website's membership page;
+    not Publikace, whose users already have one. An editor-in-chief learns the address from
+    another editor-in-chief or from the member of the association who looks after the
+    communication with the editors-in-chief.

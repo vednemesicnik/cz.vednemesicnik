@@ -4,7 +4,7 @@
  * browser may load it, and free of anything it could not.
  */
 
-import { tied } from './typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const MAX_ARTICLE_NAME_LENGTH = 200
 export const MAX_AUTHOR_NAME_LENGTH = 200

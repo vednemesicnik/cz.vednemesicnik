@@ -7,7 +7,7 @@
 import { mayArchive, UNCONFIRMED_SEND_LINE } from './artwork.ts'
 import { type JobHealth, RUN_LIMIT_MINUTES } from './job-run.ts'
 import { clockTime, formatDayMonth, formatMoment, stamp } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job, as `job_runs` names it, and what a person reads of it (`14d`). */
 export const APPROVAL_SEND_JOB = 'approval-send'

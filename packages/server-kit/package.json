@@ -1,0 +1,33 @@
+{
+  "name": "@vednemesicnik/server-kit",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./*": "./*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "remix test --type server",
+    "lint": "oxlint . --max-warnings=0",
+    "lint:fix": "oxlint . --fix --max-warnings=0",
+    "format": "oxfmt . --write",
+    "format:check": "oxfmt . --check"
+  },
+  "dependencies": {
+    "browserslist": "4.29.6",
+    "remix": "3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "remix": "3.3.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

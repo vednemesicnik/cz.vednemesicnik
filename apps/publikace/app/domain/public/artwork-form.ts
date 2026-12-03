@@ -7,7 +7,7 @@
  * _stejná pole, formáty a limity_ (`21a`).
  */
 
-import { tied } from './typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const MAX_ARTWORKS = 20
 export const MAX_FILE_MEGABYTES = 15

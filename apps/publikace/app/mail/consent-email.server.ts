@@ -1,5 +1,5 @@
 import { consentIdempotencyKey, consentSubject, type HolderName } from '../domain/artwork.ts'
-import { keepOneLetterWords } from '../domain/public/typography.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ASSOCIATION_ID,
   escapeHtml,
@@ -8,7 +8,7 @@ import {
   PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
-import type { MailAttachment, MailMessage } from './mailer.server.ts'
+import type { MailAttachment, MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
  * The consent request a provider gets for one batch (`21c`): the licence terms in the body, in a

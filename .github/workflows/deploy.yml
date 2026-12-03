@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Every check workflow runs before the deploy: one per application, and the
-  # repository's own. Their paths-filter steps need pull-requests:read, and a reusable
-  # workflow can only use permissions the caller grants, so each calling job declares it.
+  # Every check workflow runs before the deploy: one per application, the shared UI
+  # package's, and the repository's own. Their paths-filter steps need pull-requests:read,
+  # and a reusable workflow can only use permissions the caller grants, so each calling job
+  # declares it.
   web-checks:
     permissions:
       contents: read
@@ -34,9 +35,27 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/publikace.yml
 
+  ucty-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ucty.yml
+
+  ui-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ui.yml
+
+  server-kit-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/server-kit.yml
+
   deploy:
     runs-on: ubuntu-latest
-    needs: [web-checks, repo-checks, publikace-checks]
+    needs: [web-checks, repo-checks, publikace-checks, ucty-checks, ui-checks, server-kit-checks]
     # pull-requests: read finds the PR this push merged, for Publikace's version.
     permissions:
       contents: read
@@ -77,9 +96,9 @@ jobs:
           MODE=version APP=publikace node scripts/release-version.ts
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
-      # Publikace's in createPublikace), so back up the still-running old machine
-      # BEFORE deploying when this push ships new migrations of either; the backup
-      # covers both databases. base: main is required — paths-filter's default base is the
+      # Publikace's in createPublikace, Účty's in createUcty), so back up the still-running
+      # old machine BEFORE deploying when this push ships new migrations of any; the backup
+      # covers every database. base: main is required — paths-filter's default base is the
       # repo default branch (dev), so without it the release diffs against
       # merge-base(dev, main), which is empty at a dev→main merge and skips the
       # backup every release. When base names the branch that was pushed to,
@@ -94,6 +113,7 @@ jobs:
             migrations:
               - 'apps/web/prisma/migrations/**'
               - 'apps/publikace/db/migrations/**'
+              - 'apps/ucty/db/migrations/**'
       - name: Pre-migration database backup
         if: steps.changes.outputs.migrations == 'true'
         # No continue-on-error: a failed backup must block the deploy.

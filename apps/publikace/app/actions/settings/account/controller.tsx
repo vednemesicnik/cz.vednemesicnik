@@ -2,6 +2,7 @@ import { createGoogleAuthProvider, finishExternalAuth, startExternalAuth } from 
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
+import { failedFinishLine } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
 
 import type { GoogleCredentials } from '../../../auth/environment.server.ts'
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
@@ -160,18 +161,8 @@ export default function createDriveAccountController(
         } catch (error) {
           /* A cancelled consent comes back as `error=access_denied` and grants nothing, so it is
              told like a missing Drive permission (`14h`). The rest — an expired transaction,
-             Google being down — can only be tried again. The message alone, on one bounded
-             line: the error object can carry the token exchange. */
-          let message = error instanceof Error ? error.message : 'unknown error'
-          let line = [...message]
-            .map((char) => {
-              let code = char.codePointAt(0) ?? 0
-              let isBreaking = code < 0x20 || (code >= 0x7f && code <= 0x9f)
-              return isBreaking || code === 0x2028 || code === 0x2029 ? ' ' : char
-            })
-            .join('')
-            .slice(0, 200)
-          console.error(`[drive] connecting the account did not finish: ${line}`)
+             Google being down — can only be tried again. */
+          console.error(`[drive] connecting the account did not finish: ${failedFinishLine(error)}`)
           let isCancelled = context.url.searchParams.get('error') === 'access_denied'
           flashConnectRefusal(context.get(Session), {
             reason: isCancelled ? 'no-drive-scope' : 'failed',

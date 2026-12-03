@@ -18,6 +18,8 @@ describe('isWebHost', () => {
   test.each([
     'publikace.vednemesicnik.cz',
     'publikace.localhost',
+    'ucty.vednemesicnik.cz',
+    'ucty.localhost',
     'other-app.fly.dev',
     'unknown.test',
     'localhost.unknown.test',

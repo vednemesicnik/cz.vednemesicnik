@@ -15,7 +15,7 @@ import {
   REGISTRY_LIST,
   registryRows,
 } from '../domain/record.ts'
-import type { ReportError } from '../report.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { createLock } from './one-at-a-time.server.ts'

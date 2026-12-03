@@ -9,7 +9,7 @@
  */
 
 import type { DailyWindow, JobRunRecord } from './job-run.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { compareIds } from './row-id.ts'
 
 export const PROOFREADING_DIGEST_JOB = 'proofreading-digest'

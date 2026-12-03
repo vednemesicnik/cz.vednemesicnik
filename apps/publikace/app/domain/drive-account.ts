@@ -6,7 +6,7 @@
  */
 
 import { normalizeEmail } from './access.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The scope the app asks for. Anything narrower cannot create in a folder it did not create. */
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'

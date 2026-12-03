@@ -1,4 +1,4 @@
-import { isPublikaceHost } from './is-publikace-host.ts'
+import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
 
 // The hosts that reach the web on Fly: the domain, its www (both behind Cloudflare) and the
 // origin itself, which the deploy smoke test calls.
@@ -12,13 +12,13 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /**
  * Whether the web answers this host: a production host, or one on this computer, where a
- * `*.localhost` name gives a test session a cookie jar of its own, Publikace's excepted.
+ * `*.localhost` name gives a test session a cookie jar of its own, the other apps' excepted.
  *
  * @param hostname The request URL's hostname, lower-case as `URL` gives it.
  * @returns `true` for the web's hosts.
  */
 export function isWebHost(hostname: string): boolean {
-  if (isPublikaceHost(hostname)) return false
+  if (PUBLIKACE_HOSTS.has(hostname) || UCTY_HOSTS.has(hostname)) return false
 
   return (
     PRODUCTION_HOSTS.has(hostname) ||

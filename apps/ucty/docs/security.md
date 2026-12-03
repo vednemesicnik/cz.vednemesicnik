@@ -1,0 +1,165 @@
+# Security and privacy
+
+What Účty protects, from whom, and how. Read it with [architecture.md](architecture.md).
+
+**Status: draft of 30 Nov 2026**, nothing built. Where Účty does what Publikace does, the control
+is Publikace's ([apps/publikace/docs/security.md](../../publikace/docs/security.md)) and is only
+named here.
+
+## What is worth protecting
+
+| Asset                                                                                      | Why it matters                                                                                                    | Where it lives                                                      |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A waiting request                                                                          | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
+| Personal data of applicants: name, contact address, kind, message                          | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
+| Codes                                                                                      | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
+| Sessions and the list of administrators                                                    | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `UCTY_<name>` in production        |
+| The mail budget                                                                            | the sending mailbox's Gmail quota, which other apps need too                                                      | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The status API                                                                             | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
+
+What the app does **not** hold is part of the design: no password, no administrator's right in
+Workspace, no Google token of any account.
+
+## Trust boundaries
+
+```mermaid
+flowchart TB
+  subgraph Internet
+    ANON["Anyone<br/>the public form"]
+    ADM["Administrator<br/>with a session"]
+    CALLER["Another app's server<br/>with its secret"]
+  end
+  subgraph Host["Fly.io machine, one process"]
+    HOST["The host<br/>routes by Host"]
+    APP["Účty<br/>createUcty(environment)"]
+    OTHER["The web, Publikace"]
+    DB[("SQLite<br/>on the volume")]
+  end
+  subgraph Google["Google"]
+    OAUTH["Google sign-in"]
+    MAIL["Mail service<br/>the sending mailbox"]
+  end
+  CONSOLE["Admin console<br/>(a person, by hand)"]
+  ANON -- "form, code, no cookie" --> HOST
+  ADM -- "session cookie, CSRF" --> HOST
+  CALLER -- "HMAC envelope" --> HOST
+  HOST -- "ucty.vednemesicnik.cz" --> APP
+  HOST --> OTHER
+  APP --> DB
+  APP -- "code + PKCE, then userinfo" --> OAUTH
+  APP -- "HMAC with a timestamp" --> MAIL
+  ADM -.-> CONSOLE
+```
+
+The dotted line is the one step the app leaves to a person: creating the account.
+
+## Threats and controls
+
+### A request for somebody else
+
+- **The contact address is proven by a code** before anybody sees the request. Whoever cannot
+  read that mailbox cannot send a request in its name.
+- **The name is not proven**, and cannot be: an applicant could ask as somebody else from their
+  own address. The administrator's check of who it is (product decision 2) is the control; the
+  notice shows the contact address beside the name for that reason.
+- **The account's first password never goes through the app.** Google sends the sign-in details
+  to the contact address when the administrator creates the user, and asks for a new password at
+  the first sign-in (product decision 3).
+
+### The code
+
+- **8 characters from an alphabet without look-alikes**, drawn from a CSPRNG; stored as SHA-256,
+  never in the clear, never in a log.
+- **Valid 15 minutes, 5 attempts**, then a new code is needed, and only the newest code counts.
+  At most 3 codes to one address an hour, so a stranger cannot flood a mailbox.
+- **The code e-mail carries the code alone**: no name, no link, no Reply-To, as the membership
+  application's, so that a forged form puts nothing of the forger's into a stranger's inbox.
+
+### Telling whether an address has asked
+
+- **The form answers the same way** whether a request from the address is waiting or not, until
+  the code is entered. Only the owner of the address learns it.
+- **The status API answers only callers with a secret**, and only _waiting or not_. It never says
+  done or declined, the name, or the kind.
+
+### Abuse of the public page
+
+- Limits per IP, per address and a daily cap on all e-mails started from the public page
+  ([product.md](product.md#limits)). The notice to the administrator takes no place under the
+  cap: each one follows a code e-mail the cap counted, at most one per request, and a full cap
+  would otherwise drop the notice of a request already stored.
+- A form or a code with a field over its limit is refused before anything is stored.
+- A contact address on `AUTHORIZED_DOMAIN` is refused: whoever has one already has an account,
+  and a code is never sent into the association's own mailboxes.
+- The IP address the limit counts is `Fly-Client-IP`, which Fly sets and a client cannot; Účty's
+  DNS record is not proxied by Cloudflare, so it is the applicant's.
+- `/` answers `no-store`; the `from` parameter is matched against `ENTRY_SOURCES` and an unknown
+  value is ignored, so it can neither inject a way back nor end up in a link.
+
+### Signing in, and who sees what
+
+- As Publikace: Google's OAuth code flow with `state` and PKCE, userinfo over the back channel,
+  `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must be a listed
+  administrator. The domain alone is not enough: every member is on it.
+- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`;
+  the id is rotated at sign-in and sign-out, and sign-out is a `POST`. The administrator list is
+  read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
+  marked removed and its sessions are deleted in the same transaction. Changing who administers
+  needs the deployment's secrets; no request can.
+- Every screen but the public form, the code and the sign-in is behind `requireAdministrator()`.
+- CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
+  pages have no session: every `POST` is refused when it comes from another site, by its
+  `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by
+  a cookie of its own, `ucty_request` (`HttpOnly`, `SameSite=Lax`, signed, `Secure` in
+  production): it holds a random token, and the request stores only the token's SHA-256. The
+  cookie is no session; a cross-site `POST` arrives without it.
+
+### The status API
+
+- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; older
+  than 5 minutes is refused. The secret is checked before the payload is parsed, and a body over
+  4 KiB is refused.
+- One secret per caller; the log names the caller, never the asked address in the clear.
+- A replay within 5 minutes only repeats a yes or a no.
+
+### Outbound calls
+
+- **The mail service** gets the estate's signed envelope; every e-mail carries an idempotency key,
+  so a retry after a lost answer is one message.
+- **Text from a form is escaped wherever it lands**: pages through JSX, e-mails through
+  `escapeHtml`. The decline reason goes into the e-mail as plain text.
+
+### Startup and configuration
+
+As Publikace: production is the default, production never falls back, the host never starts the
+app outside production on Fly, the fake app binds only to `127.0.0.1`, `.env` is never opened by
+tools or agents, and the repository holds only fictional data on the `.test` domains.
+
+## Accepted risks
+
+- **The web's process holds Účty's secrets**, as it holds Publikace's (log 0084). Účty adds little
+  to that reach: it holds no Google token, and its most sensitive secret sends e-mail through a
+  mail service that already caps and keys what it sends.
+- **A request can carry a false name.** The code proves the address, not the person; the
+  administrator decides.
+- **The notice e-mail copies personal data into the administrator's inbox**, where the app's
+  retention does not reach. It carries what a decision needs and a link; the message is the only
+  free text in it. Its Reply-To is the contact address, which the code proved, so an answer
+  reaches the person who asked and nobody a forged form named.
+
+## Personal data
+
+| Data                                                   | Whose                                                            | Why it is kept                                               | Kept until                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Unverified request and its code hash                   | anyone who filled the form                                       | to confirm the code                                          | 24 hours                                                      |
+| Waiting request: name, address, kind, message          | applicants                                                       | the administrator's decision                                 | until decided                                                 |
+| Decided request, the reason                            | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
+| Administrators: address, name from Google, when listed | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
+| Administrators' names on decisions                     | the association                                                  | who decided                                                  | with the request                                              |
+| Limit counters (IP address, contact address)           | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
+| The `ucty_request` cookie, in the applicant's browser  | the applicant                                                    | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome              |
+| Sessions                                               | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |
+
+The form says, above the button, who receives the data and for how long, as the estate's public
+forms do; no separate privacy page.

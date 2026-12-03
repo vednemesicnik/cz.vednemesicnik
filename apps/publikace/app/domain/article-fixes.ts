@@ -17,7 +17,7 @@ import {
 } from './issue-fixes.ts'
 import { type ArticleStep, whoOf } from './article.ts'
 import { formatDayMonth, formatMoment } from './time.ts'
-import { tied } from './public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const RENAME_ARTICLE_LABEL = 'Přejmenovat článek…'
 export const EDIT_AUTHORS_LABEL = 'Upravit autory…'
