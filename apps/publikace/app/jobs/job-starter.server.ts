@@ -1,5 +1,5 @@
 import type { JobStartEndpoint } from '../auth/environment.server.ts'
-import { signEnvelope } from '../auth/signed-envelope.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 /**
  * Starts a background job once, by hand (`14d`, `14e`): a signed call to the `doPost` of the

@@ -13,7 +13,7 @@ import {
 import { ARTWORKS_FOLDER_NAME, LICENCES_FOLDER_NAME } from '../domain/article-folders.ts'
 import type { Issue } from '../domain/issue.ts'
 import { absoluteUrl, artworksLinkPath, linkState } from '../domain/link.ts'
-import type { Mailer } from '../mail/mailer.server.ts'
+import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { welcomeEmail } from '../mail/welcome-email.server.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import type { ArticleFiles } from './article-files.server.ts'

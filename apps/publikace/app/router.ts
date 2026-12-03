@@ -89,7 +89,11 @@ import { createLock } from './drive/one-at-a-time.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
 import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
-import { createMailer, type Mailer, mailerUnavailable } from './mail/mailer.server.ts'
+import {
+  createMailer,
+  type Mailer,
+  mailerUnavailable,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'

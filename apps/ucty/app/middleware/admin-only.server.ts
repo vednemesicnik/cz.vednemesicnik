@@ -2,9 +2,10 @@ import type { Middleware } from 'remix/router'
 
 /*
  * Only the administrators' pages under `/admin` have a session (`20a`–`20f`). The applicant's
- * pages are public and set no cookie, so the session, the sign-in and CSRF, whose token lives in
- * the session, do not run for them at all: a session middleware that ran would answer with a
- * cookie. The public form gets a token of its own with #1178.
+ * pages are public, so the session, the sign-in and CSRF, whose token lives in the session, do
+ * not run for them at all: a session middleware that ran would answer with a session cookie. Their
+ * own cookie, `ucty_request`, binds the code step to its unverified request, and `cop()` refuses
+ * a POST from another site on every path.
  */
 
 const ADMIN_PREFIX = '/admin'

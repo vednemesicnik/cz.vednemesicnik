@@ -12,7 +12,7 @@ import {
   PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
-import type { MailMessage } from './mailer.server.ts'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
  * The welcome e-mail every author of a new article gets (`20d`), formal and in the newsroom's

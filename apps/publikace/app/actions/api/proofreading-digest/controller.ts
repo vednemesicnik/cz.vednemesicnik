@@ -14,7 +14,7 @@ import {
 } from '../../../domain/proofreading-digest.ts'
 import type { Lock } from '../../../drive/one-at-a-time.server.ts'
 import { digestEmail } from '../../../mail/proofreading-digest-email.server.ts'
-import type { Mailer } from '../../../mail/mailer.server.ts'
+import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { routes } from '../../../routes.ts'
 import { bodyOf, intervalOf, json, openRun, refusal } from '../job-request.ts'
 

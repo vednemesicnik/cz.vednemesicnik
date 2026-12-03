@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 
 import { normalizeEmail } from '../domain/email.ts'
 import { stamp } from '../domain/time.ts'
+import { oneAtATime } from './one-at-a-time.server.ts'
 
 /**
  * The administrator of Účty: the one account `ADMIN_EMAIL` names (product decision 1), listed
@@ -54,37 +55,41 @@ export function createAdministratorStore(database: Database): AdministratorStore
 
     async recordSignIn(email, displayName) {
       if (displayName === null) return
-      await database.exec(
-        sql`UPDATE administrators SET display_name = ${displayName}
-            WHERE email = ${normalizeEmail(email)} AND removed_at IS NULL`,
+      await oneAtATime(() =>
+        database.exec(
+          sql`UPDATE administrators SET display_name = ${displayName}
+              WHERE email = ${normalizeEmail(email)} AND removed_at IS NULL`,
+        ),
       )
     },
 
     async reconcile(email, when) {
       let address = normalizeEmail(email)
-      await database.transaction(async (transaction) => {
-        let listed = await transaction.exec(
-          sql`SELECT email FROM administrators WHERE removed_at IS NULL`,
-        )
-        let isListed = false
-        for (let row of listed.rows ?? []) {
-          let other = String(row['email'])
-          if (other === address) {
-            isListed = true
-            continue
-          }
-          await transaction.exec(
-            sql`UPDATE administrators SET removed_at = ${stamp(when)}
+      await oneAtATime(() =>
+        database.transaction(async (transaction) => {
+          let listed = await transaction.exec(
+            sql`SELECT email FROM administrators WHERE removed_at IS NULL`,
+          )
+          let isListed = false
+          for (let row of listed.rows ?? []) {
+            let other = String(row['email'])
+            if (other === address) {
+              isListed = true
+              continue
+            }
+            await transaction.exec(
+              sql`UPDATE administrators SET removed_at = ${stamp(when)}
                 WHERE email = ${other} AND removed_at IS NULL`,
-          )
-          await transaction.exec(sql`DELETE FROM sessions WHERE email = ${other}`)
-        }
-        if (address !== '' && !isListed) {
-          await transaction.exec(
-            sql`INSERT INTO administrators (email, added_at) VALUES (${address}, ${stamp(when)})`,
-          )
-        }
-      })
+            )
+            await transaction.exec(sql`DELETE FROM sessions WHERE email = ${other}`)
+          }
+          if (address !== '' && !isListed) {
+            await transaction.exec(
+              sql`INSERT INTO administrators (email, added_at) VALUES (${address}, ${stamp(when)})`,
+            )
+          }
+        }),
+      )
     },
   }
 }

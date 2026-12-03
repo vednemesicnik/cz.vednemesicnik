@@ -21,6 +21,16 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
+- **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
+  web app: HMAC-SHA256 over `${timestamp}.${payload}`, which `Toolkit.readSignedRequest` checks.
+- **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
+  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
+    and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
+  - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
+    `publicMailPerDay(environment, fallback)`.
+
+  Which mailbox, what an e-mail says and the cap's default stay in each app.
+
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;

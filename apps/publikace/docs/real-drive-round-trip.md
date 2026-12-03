@@ -165,7 +165,7 @@ In order: each check uses what the one before it made.
 
 9. **The reply check finds the reply.** Reply _Souhlasím_ to the request from the provider's
    mailbox. Send `SCRIPT__Mail__Reply_Check` one signed `check` item. Sign it the way
-   `signEnvelope()` in `app/mail/mailer.server.ts` signs the Mailer's, under the reply check's
+   `signEnvelope()` in `@vednemesicnik/server-kit/signed-envelope.server.ts` signs the Mailer's, under the reply check's
    own secret. Its fields: `sender` is the provider's address, `subjectPrefix` is the prefix
    above, `subjectTag` is the tag without its brackets, and `expectedReply` is `souhlasím`. The
    script that signs it reads the secret from the environment, typed with `read -s`, so it
