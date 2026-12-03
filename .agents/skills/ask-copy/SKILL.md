@@ -82,7 +82,10 @@ prompt owes what is true of _these_ strings:
 - **What it competes with for length.**
 - **When it appears** — always, or only after a failure, or only for one state or role.
 - **Terms at stake** the copy context document does not list.
-- **What the app already says for the same thing elsewhere.** Grep it; consistency beats novelty.
+- **What the apps already say for the same thing elsewhere** — this app, the other apps
+  (`apps/*/app`) and the shared components (`packages/ui`). Grep them all and quote the wording
+  with where it stands: consistency beats novelty, and a wording another app settled is the
+  candidate to beat. The copywriter cannot read those files, so the thread has to carry it.
 
 ## 3. State what makes _this_ wording false
 
