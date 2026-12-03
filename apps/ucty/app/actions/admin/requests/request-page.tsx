@@ -345,7 +345,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               <div mix={historyBoxStyle}>
                 <ol aria-label="Historie žádosti" class="vdm-history">
                   {history.map((event) => (
-                    <li class="vdm-history__item">
+                    <li class="vdm-history__item" key={event.id}>
                       <span class="vdm-history__time">{historyTime(event.at)}</span>
                       <span class="vdm-history__event">
                         {eventText(event)}

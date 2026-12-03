@@ -123,7 +123,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
                 <span role="columnheader">Stav</span>
               </TableRow>
               {requests.map((request, index) => (
-                <TableRow columns={COLUMNS} isLast={index === requests.length - 1}>
+                <TableRow columns={COLUMNS} isLast={index === requests.length - 1} key={request.id}>
                   <TableRowTitle
                     href={routes.admin.request.href({ id: String(request.id) })}
                     sub={request.contactEmail}

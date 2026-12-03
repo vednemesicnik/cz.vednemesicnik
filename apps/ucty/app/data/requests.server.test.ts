@@ -324,9 +324,10 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(corrected, { outcome: 'corrected' })
     assert.deepEqual(unchanged, { outcome: 'unchanged' })
     assert.equal((await requests.findVerified(id))?.lastName, 'Malý')
-    assert.deepEqual(await requests.history(id), [
-      { administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), kind: 'corrected' },
-    ])
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: 0, kind: 'corrected' }],
+    )
   })
 
   it('leaves the name of a decided request, and of none that is verified', async () => {
@@ -357,6 +358,9 @@ describe('the requests as the administrator reads them', () => {
 
     await requests.recordMailFailed(id, 'notice', AT)
 
-    assert.deepEqual(await requests.history(id), [{ at: AT, kind: 'mail_failed', mail: 'notice' }])
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
+    )
   })
 })

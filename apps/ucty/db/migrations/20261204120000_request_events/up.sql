@@ -10,7 +10,8 @@ CREATE TABLE request_events (
   mail TEXT CHECK (mail IN ('notice', 'done', 'declined')),
   administrator_id INTEGER REFERENCES administrators (id),
   at TEXT NOT NULL,
-  CHECK ((kind = 'mail_failed') = (mail IS NOT NULL))
+  CHECK ((kind = 'mail_failed') = (mail IS NOT NULL)),
+  CHECK (kind <> 'mail_failed' OR administrator_id IS NULL)
 ) STRICT;
 
 CREATE INDEX request_events_request ON request_events (request_id);

@@ -53,6 +53,16 @@ describe('the notice to the administrator', () => {
     assert.doesNotMatch(message.htmlBody, /Odkud žádost přišla|zpravodaj/)
   })
 
+  it('keeps a line break of a forged name out of the subject', () => {
+    let message = noticeEmail({
+      href: HREF,
+      request: { ...REQUEST, lastName: 'Malý\r\nBcc: x@external.test' },
+      to: 'admin@vednemesicnik.test',
+    })
+
+    assert.equal(message.subject, 'Žádost o účet: Petr Malý Bcc: x@external.test')
+  })
+
   it('keeps what the applicant typed as text', () => {
     let message = noticeEmail({
       href: HREF,

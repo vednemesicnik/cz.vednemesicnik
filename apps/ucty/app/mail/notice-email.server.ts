@@ -61,7 +61,8 @@ export function noticeEmail(details: {
 }): MailMessage {
   let { href, request, to } = details
   let name = `${request.firstName} ${request.lastName}`
-  let subject = `Žádost o účet: ${name}`
+  /* A name is only trimmed, so a forged form could carry a line break into a header. */
+  let subject = `Žádost o účet: ${name.replace(/\p{Cc}+/gu, ' ')}`
 
   let rows: [string, string, string][] = [
     ['Jméno', escapeHtml(name), VALUE_STYLE],

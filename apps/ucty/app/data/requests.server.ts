@@ -91,8 +91,13 @@ export type FailedMail = 'declined' | 'done' | 'notice'
 
 /** One line of a request's history, newest first (`20l`). */
 export type RequestEvent =
-  | { administrator: string | null; at: Temporal.Instant; kind: 'corrected' | DecidedState }
-  | { at: Temporal.Instant; kind: 'mail_failed'; mail: FailedMail }
+  | {
+      administrator: string | null
+      at: Temporal.Instant
+      id: number
+      kind: 'corrected' | DecidedState
+    }
+  | { at: Temporal.Instant; id: number; kind: 'mail_failed'; mail: FailedMail }
 
 export type NameCorrection =
   | { outcome: 'corrected' }
@@ -377,7 +382,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     async history(id) {
       let result = await database.exec(
-        sql`SELECT request_events.kind, request_events.mail, request_events.at,
+        sql`SELECT request_events.id, request_events.kind, request_events.mail, request_events.at,
               coalesce(administrators.display_name, administrators.email) AS administrator
             FROM request_events
               LEFT JOIN administrators ON administrators.id = request_events.administrator_id
@@ -385,13 +390,14 @@ export function createRequestStore(database: Database): RequestStore {
       )
       return (result.rows ?? []).flatMap((row): RequestEvent[] => {
         let at = Temporal.Instant.from(String(row['at']))
+        let id = Number(row['id'])
         let kind = row['kind']
         if (kind === 'mail_failed') {
           let mail = FAILED_MAILS.find((each) => each === row['mail'])
-          return mail === undefined ? [] : [{ at, kind, mail }]
+          return mail === undefined ? [] : [{ at, id, kind, mail }]
         }
         if (kind === 'corrected' || kind === 'done' || kind === 'declined') {
-          return [{ administrator: textOrNull(row['administrator']), at, kind }]
+          return [{ administrator: textOrNull(row['administrator']), at, id, kind }]
         }
         return []
       })
