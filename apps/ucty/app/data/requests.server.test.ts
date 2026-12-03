@@ -442,6 +442,26 @@ describe('the requests as the administrator reads them', () => {
       [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
     )
   })
+
+  it('tells since when an address waits, and nothing for one that does not', async () => {
+    let waitingSince = AT.add({ hours: 5 })
+    await waiting({ contactEmail: 'ondrej.cerny@external.test' }, waitingSince)
+    let done = await waiting({ contactEmail: 'lenka.hola@external.test' }, AT)
+    let declined = await waiting({ contactEmail: 'tomas.dvorak@external.test' }, AT)
+    await requests.createUnverified(newRequest({ contactEmail: 'anna.vesela@external.test' }), AT)
+    await requests.decide(done, { kind: 'done' }, administratorId, AT)
+    await requests.decide(declined, { kind: 'declined', reason: 'Neznáme.' }, administratorId, AT)
+
+    assert.deepEqual(await requests.waitingSince(' Ondrej.Cerny@External.test '), waitingSince)
+    for (let email of [
+      'lenka.hola@external.test',
+      'tomas.dvorak@external.test',
+      'anna.vesela@external.test',
+      'nikdo@external.test',
+    ]) {
+      assert.equal(await requests.waitingSince(email), null, email)
+    }
+  })
 })
 
 describe('the decided requests as they age', () => {

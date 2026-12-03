@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
+import { normalizeEmail } from '../domain/email.ts'
 import type { RequestKind } from '../domain/request-form.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { stamp } from '../domain/time.ts'
@@ -198,6 +199,14 @@ export type RequestStore = {
     proposedAddress: string | null,
     at: Temporal.Instant,
   ): Promise<Verification>
+  /**
+   * When the request from this address started waiting, or `null` when none is _Čeká_: never
+   * asked, not verified, done and declined alike (the status API, `30b`).
+   *
+   * @param contactEmail The address in any case; it is compared lower-cased, as it is stored.
+   * @returns The instant its code was entered, or `null`.
+   */
+  waitingSince(contactEmail: string): Promise<Temporal.Instant | null>
 }
 
 /** Whether the code can still be entered: not expired and with attempts left. */
@@ -246,11 +255,11 @@ const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
     contactEmail: string,
-    exceptId: number,
+    exceptId?: number,
   ): Promise<Temporal.Instant | null> {
     let result = await database.exec(
       sql`SELECT verified_at FROM requests
-          WHERE contact_email = ${contactEmail} AND id <> ${exceptId}
+          WHERE contact_email = ${contactEmail} AND id IS NOT ${exceptId ?? null}
             AND verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
           LIMIT 1`,
     )
@@ -559,6 +568,10 @@ export function createRequestStore(database: Database): RequestStore {
        the other: the second sees the first waiting. */
     verify(request, codeId, proposedAddress, at) {
       return oneAtATime(() => verifyNow(request, codeId, proposedAddress, at))
+    },
+
+    waitingSince(contactEmail) {
+      return waitingSince(normalizeEmail(contactEmail))
     },
   }
 

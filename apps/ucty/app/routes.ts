@@ -50,4 +50,10 @@ export const routes = route({
     },
     settings: get('/settings'),
   },
+
+  api: {
+    /* The status API (`30b`), another app's server asking whether a request from an address
+       waits. A contract versioned in its path: a different shape is a `/v2` beside this one. */
+    requestStatus: post('/api/v1/requests/status'),
+  },
 })

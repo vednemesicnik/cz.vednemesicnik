@@ -22,6 +22,7 @@ import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
+import createStatusController from './actions/api/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
@@ -40,6 +41,7 @@ import {
   googleCredentials,
   mailSendEndpoint,
   publicMailPerDay,
+  statusCallers,
 } from './environment.server.ts'
 import { onlyForAdmin } from './middleware/admin-only.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
@@ -159,6 +161,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))
+  router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
     createAdminController({ adminEmail: adminEmail(environment), domain, mailer, requests }),

@@ -1,4 +1,5 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { html } from 'remix/html-template'
 
 import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
@@ -11,7 +12,8 @@ import { createUcty, type Ucty } from './ucty.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createUcty`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in and the mail service.
+ * switches on this page: the Google sign-in and the mail service. A fake caller of the status API
+ * asks it as Schůzky would.
  */
 
 export const CONTROLS_PATH = '/_fake'
@@ -21,6 +23,15 @@ export const FAKE_DOMAIN = 'vednemesicnik.test'
 
 /** Where `?from=schuzky` leads back to in the fake deployment. */
 export const FAKE_ENTRY_SOURCES = 'schuzky=https://schuzky.vednemesicnik.test'
+
+/**
+ * The status API's secret for Schůzky in the fake deployment, public like everything here: the
+ * controls sign with it to ask as Schůzky would.
+ */
+export const FAKE_STATUS_SECRET = 'fake-schuzky-status-secret-not-for-production'
+
+/** What the status API answered the controls last, as they show it. */
+type StatusCall = { body: string; email: string; status: number }
 
 /** Who the fake Google can come back as, by the key the controls send. */
 export const FAKE_ACCOUNTS = {
@@ -54,7 +65,11 @@ export type FakeApp = {
   fetch(request: Request): Promise<Response>
 }
 
-function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
+function controlsPage(
+  current: AnswerKey,
+  mailer: FakeMailer,
+  lastStatus: StatusCall | null,
+): Response {
   let answers = ANSWERS.map(
     ({ key, label }) =>
       html`<li>
@@ -117,6 +132,25 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
         }
       </section>
       <section>
+        <h2>Status API</h2>
+        <p>
+          Asks <code>${routes.api.requestStatus.href()}</code> as Schůzky's server would, signed
+          with the fake deployment's own secret.
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/status">
+          <input type="email" name="email" required value="${lastStatus?.email ?? ''}" />
+          <button type="submit">Ask</button>
+        </form>
+        ${
+          lastStatus === null
+            ? html``
+            : html`<p>
+                <code>${lastStatus.email}</code> → ${lastStatus.status}
+                <code>${lastStatus.body}</code>
+              </p>`
+        }
+      </section>
+      <section>
         <h2>Pages</h2>
         <p>
           <a href="${routes.admin.signIn.href()}">Sign in</a> ·
@@ -144,6 +178,7 @@ function isAnswerKey(value: unknown): value is AnswerKey {
  */
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
+  let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
   let mailer = createFakeMailer()
   let app: Ucty = await createUcty(
@@ -153,6 +188,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ENTRY_SOURCES: FAKE_ENTRY_SOURCES,
       ...environment,
       DATABASE_PATH: ':memory:',
+      STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     { fakeGoogle: google, mailer: mailer.send },
   )
@@ -167,7 +203,21 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer)
+      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer, lastStatus)
+      if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {
+        let email = String((await request.formData()).get('email') ?? '')
+        let timestamp = Math.floor(Date.now() / 1000)
+        let envelope = signEnvelope(FAKE_STATUS_SECRET, JSON.stringify({ email }), timestamp)
+        let answer = await app.fetch(
+          new Request(new URL(routes.api.requestStatus.href(), request.url), {
+            body: JSON.stringify(envelope),
+            headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+          }),
+        )
+        lastStatus = { body: await answer.text(), email, status: answer.status }
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isAnswerKey(chosen)) return new Response('Unknown answer', { status: 400 })
