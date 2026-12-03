@@ -33,6 +33,13 @@ export const routes = route({
     /* _Opravit jméno_ (`20k`), a dialog at its own address over the request. */
     nameDialog: get('/requests/:id/name'),
     correctName: post('/requests/:id/name'),
+    /* _Označit jako založené_ (`20d`) and _Zamítnout_ (`20e`), dialogs at their own addresses. */
+    doneDialog: get('/requests/:id/done'),
+    markDone: post('/requests/:id/done'),
+    declineDialog: get('/requests/:id/decline'),
+    decline: post('/requests/:id/decline'),
+    /* _Poslat znovu_ (`20p`): the decision's e-mail again, with the same key. */
+    resendMail: post('/requests/:id/resend'),
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */

@@ -18,6 +18,7 @@ import {
   isProduction,
 } from './environment.server.ts'
 import type { PeriodicJob } from './jobs/periodic.server.ts'
+import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
 import { createAppRouter } from './router.ts'
@@ -88,6 +89,7 @@ export async function createUcty(
       mailer: host.mailer,
     })
     jobs = [
+      startRetention(database.database, { reportError }),
       startSessionSweep(database.database, { reportError }),
       startUnverifiedSweep(database.database, { reportError }),
     ]

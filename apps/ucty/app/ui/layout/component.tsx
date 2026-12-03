@@ -2,11 +2,18 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/app-shell/component.tsx'
 import { PAGE, PAGE_COLUMN, PHONE, PHONE_PAGE } from '@vednemesicnik/ui/page-column.ts'
-import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
+
+/**
+ * The one-line report a request leaves for the page after it (`20l`, `20n`, `20p`): a neutral one
+ * leaves by itself, an error one stays with its close button until the next load.
+ */
+export type PageToast = { message: string; tone: ToastTone }
 
 export type LayoutProps = {
   active: PanelSection
@@ -19,8 +26,8 @@ export type LayoutProps = {
   isInert?: boolean
   /** The name in the top bar on a phone. */
   title: string
-  /** The one-line report the previous request left for this page (`20l`). */
-  toast?: string
+  /** The report the previous request left for this page. */
+  toast?: PageToast
   /** The requests waiting, for the panel's count. */
   waiting: number
 }
@@ -30,8 +37,9 @@ export type LayoutProps = {
 const TOAST_OFFSET = 18
 const PHONE_TOAST_INSET = 16
 
-/* Room for the tallest toast Publikace draws (`11f`): Účty's are one line, and the room may be
-   more than the toast, never less. */
+/* Room for the tallest toast: Účty's, the error toasts after a decision and after _Poslat
+   znovu_, take three lines at most on a phone (`20p`), as Publikace's tallest does (`11f`). The
+   room may be more than the toast, never less. */
 const TALLEST_TOAST = 83
 
 const mainStyle = css(PAGE_COLUMN)
@@ -89,12 +97,22 @@ export function Layout(handle: Handle<LayoutProps>) {
           {children}
           <div mix={toast === undefined ? emptyToastSlotStyle : toastSlotStyle}>
             {toast === undefined ? null : <style>{TOAST_SCROLL_PADDING}</style>}
-            <div class="vdm-toast-stack" role="status">
-              {toast === undefined ? null : (
-                <Toast isLeaving tone="neutral">
-                  <ToastText>{toast}</ToastText>
-                </Toast>
-              )}
+            <div class="vdm-toast-stack">
+              <div class="vdm-toast-stack" role="alert">
+                {toast?.tone === 'error' ? (
+                  <Toast tone="error">
+                    <ToastText>{toast.message}</ToastText>
+                    <ToastClose />
+                  </Toast>
+                ) : null}
+              </div>
+              <div class="vdm-toast-stack" role="status">
+                {toast?.tone === 'neutral' ? (
+                  <Toast isLeaving tone="neutral">
+                    <ToastText>{toast.message}</ToastText>
+                  </Toast>
+                ) : null}
+              </div>
             </div>
           </div>
         </main>

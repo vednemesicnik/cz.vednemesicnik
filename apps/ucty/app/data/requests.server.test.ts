@@ -339,9 +339,12 @@ describe('the requests as the administrator reads them', () => {
 
   it('leaves the name of a decided request, and of none that is verified', async () => {
     let id = await waiting({ contactEmail: 'karel.novy@external.test' }, AT)
-    await opened.database.exec(
-      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'}, decided_by = ${administratorId}
-          WHERE id = ${id}`,
+    let decidedAt = Temporal.Instant.from('2026-12-02T08:00:00Z')
+    await requests.decide(
+      id,
+      { createdAddress: 'karel.novy@vednemesicnik.test', kind: 'done' },
+      administratorId,
+      decidedAt,
     )
     let name = { firstName: 'Karel', lastName: 'Starý', proposedAddress: null }
 
@@ -353,11 +356,87 @@ describe('the requests as the administrator reads them', () => {
     })
     let found = await requests.findVerified(id)
     assert.equal(found?.state, 'done')
-    assert.deepEqual(found?.decision, {
-      at: Temporal.Instant.from('2026-12-02T08:00:00Z'),
-      by: 'Marie Horáková',
-    })
+    assert.equal(found?.lastName, 'Malý')
     assert.equal((await requests.countByState()).done, 1)
+  })
+
+  it('marks a waiting request done with the created address, once', async () => {
+    let id = await waiting({ contactEmail: 'pavel.zeleny@external.test' }, AT)
+    let decidedAt = AT.add({ hours: 3 })
+
+    let recorded = await requests.decide(
+      id,
+      { createdAddress: 'pavel.zeleny2@vednemesicnik.test', kind: 'done' },
+      administratorId,
+      decidedAt,
+    )
+    let second = await requests.decide(
+      id,
+      { kind: 'declined', reason: 'Pozdě.' },
+      administratorId,
+      decidedAt.add({ hours: 1 }),
+    )
+
+    assert.deepEqual(recorded, { outcome: 'recorded' })
+    assert.deepEqual(second, { outcome: 'decided' })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'done')
+    assert.deepEqual(found?.decision, {
+      at: decidedAt,
+      by: 'Marie Horáková',
+      createdAddress: 'pavel.zeleny2@vednemesicnik.test',
+      kind: 'done',
+      mailedAt: null,
+    })
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
+      [{ administrator: 'Marie Horáková', at: decidedAt, id: 0, kind: 'done' }],
+    )
+  })
+
+  it('declines a waiting request with the reason as typed, and frees the address', async () => {
+    let id = await waiting({ contactEmail: 'olga.bila@external.test' }, AT)
+    let reason = 'Účet dostávají jen členové.\nNapište nám, až se přihlásíte.'
+
+    let recorded = await requests.decide(
+      id,
+      { kind: 'declined', reason },
+      administratorId,
+      AT.add({ hours: 1 }),
+    )
+    let again = await waiting({ contactEmail: 'olga.bila@external.test' }, AT.add({ hours: 2 }))
+
+    assert.deepEqual(recorded, { outcome: 'recorded' })
+    let found = await requests.findVerified(id)
+    assert.equal(found?.state, 'declined')
+    assert.deepEqual(found?.decision, {
+      at: AT.add({ hours: 1 }),
+      by: 'Marie Horáková',
+      kind: 'declined',
+      mailedAt: null,
+      reason,
+    })
+    assert.equal((await requests.findVerified(again))?.state, 'waiting')
+    assert.deepEqual(
+      await requests.decide(9999, { kind: 'declined', reason }, administratorId, AT),
+      { outcome: 'gone' },
+    )
+  })
+
+  it('stamps the decision e-mail once, and never on a waiting request', async () => {
+    let decided = await waiting({ contactEmail: 'jiri.modry@external.test' }, AT)
+    let open = await waiting({ contactEmail: 'hana.seda@external.test' }, AT)
+    await requests.decide(decided, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
+
+    await requests.markDecisionMailed(decided, AT.add({ minutes: 1 }))
+    await requests.markDecisionMailed(decided, AT.add({ minutes: 5 }))
+    await requests.markDecisionMailed(open, AT.add({ minutes: 1 }))
+
+    assert.deepEqual(
+      (await requests.findVerified(decided))?.decision?.mailedAt,
+      AT.add({ minutes: 1 }),
+    )
+    assert.equal((await requests.findVerified(open))?.decision, null)
   })
 
   it('writes a failed notice into the history, with nobody', async () => {
@@ -369,5 +448,51 @@ describe('the requests as the administrator reads them', () => {
       (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
       [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
     )
+  })
+})
+
+describe('the decided requests as they age', () => {
+  let administratorId = 0
+
+  before(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    requests = createRequestStore(opened.database)
+    let inserted = await opened.database.exec(
+      sql`INSERT INTO administrators (email, display_name, added_at)
+          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
+          RETURNING id`,
+    )
+    administratorId = Number(inserted.rows?.[0]?.['id'])
+  })
+
+  after(async () => {
+    await opened.close()
+  })
+
+  it('deletes the requests decided before the cut-off, with their history, and keeps the rest', async () => {
+    let ids: Array<number> = []
+    for (let contactEmail of ['stary@external.test', 'novy@external.test', 'ceka@external.test']) {
+      let request = newRequest({ contactEmail })
+      let { codeId, requestId } = await requests.createUnverified(request, AT)
+      await requests.verify({ contactEmail, id: requestId }, codeId, null, AT)
+      ids.push(requestId)
+    }
+    let [old, recent, open] = ids as [number, number, number]
+    await requests.decide(old, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
+    await requests.decide(
+      recent,
+      { createdAddress: 'novy@vednemesicnik.test', kind: 'done' },
+      administratorId,
+      AT.add({ hours: 2 }),
+    )
+
+    let deleted = await requests.sweepDecided(AT.add({ hours: 1 }))
+
+    assert.equal(deleted, 1)
+    assert.equal(await requests.findVerified(old), null)
+    assert.deepEqual(await requests.history(old), [])
+    assert.equal((await requests.findVerified(recent))?.state, 'done')
+    assert.equal((await requests.findVerified(open))?.state, 'waiting')
   })
 })
