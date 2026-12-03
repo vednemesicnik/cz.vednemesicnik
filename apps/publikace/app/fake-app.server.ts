@@ -1,3 +1,4 @@
+import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import { sql } from 'remix/data-table'
 import { html, type SafeHtml } from 'remix/html-template'
 
@@ -64,49 +65,6 @@ function isFakeStep(value: unknown): value is FakeStep {
 
 function backToControls(): Response {
   return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
-}
-
-function page(body: SafeHtml): Response {
-  let document = html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Fake app controls</title>
-        <style>
-          body {
-            font:
-              15px/1.5 system-ui,
-              sans-serif;
-            margin: 2rem auto;
-            max-width: 48rem;
-            padding: 0 1rem;
-          }
-          h2 {
-            font-size: 1rem;
-            margin-top: 2rem;
-          }
-          form {
-            display: inline-block;
-            margin: 0 0.5rem 0.5rem 0;
-          }
-          td {
-            font-size: 13px;
-          }
-          table {
-            border-collapse: collapse;
-          }
-          td {
-            border-top: 1px solid #ddd;
-            padding: 0.25rem 0.75rem 0.25rem 0;
-          }
-        </style>
-      </head>
-      <body>
-        ${body}
-      </body>
-    </html>`
-  return new Response(String(document), { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
 function button(path: string, label: string, fields: Record<string, string> = {}): SafeHtml {
@@ -354,170 +312,200 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         </tr>`,
     )
 
-    return page(html`
-      <h1>Fake app</h1>
-      <p>
-        ${ISSUE_NAME} on a fake Drive, a fake Mailer and an in-memory database. A restart starts
-        from the seed again, with new keys;
-        <a href="${CONTROLS_PATH}/article">/_fake/article</a> and
-        <a href="${CONTROLS_PATH}/artworks">/_fake/artworks</a> always lead to the current ones.
-      </p>
+    return fakeControlsPage(
+      'Publikace',
+      html`
+        <h1>Fake app</h1>
+        <p>
+          ${ISSUE_NAME} on a fake Drive, a fake Mailer and an in-memory database. A restart starts
+          from the seed again, with new keys;
+          <a href="${CONTROLS_PATH}/article">/_fake/article</a> and
+          <a href="${CONTROLS_PATH}/artworks">/_fake/artworks</a> always lead to the current ones.
+        </p>
 
-      <h2>Pages</h2>
-      <p>Article page: <a href="${article}">${article}</a></p>
-      <table>
-        ${artworksRows}
-      </table>
-      <p>Groups, made with <em>Nová skupina</em> in the issue's detail or its row's „⋯“:</p>
-      <table>
-        ${
-          groupRows.length === 0
-            ? html`<tr>
-                <td>none yet</td>
-              </tr>`
-            : groupRows
-        }
-      </table>
-      <p>
-        ${button('/sign-in', `Sign in as ${MARIE.email}`)}
-        ${button('/sign-in/proofreader', `Sign in as ${LENKA.email}, a proofreader`)}
-      </p>
+        <section>
+          <h2>Pages</h2>
+          <p>Article page: <a href="${article}">${article}</a></p>
+          <table>
+            ${artworksRows}
+          </table>
+          <p>Groups, made with <em>Nová skupina</em> in the issue's detail or its row's „⋯“:</p>
+          <table>
+            ${
+              groupRows.length === 0
+                ? html`<tr>
+                    <td>none yet</td>
+                  </tr>`
+                : groupRows
+            }
+          </table>
+          <p>
+            ${button('/sign-in', `Sign in as ${MARIE.email}`)}
+            ${button('/sign-in/proofreader', `Sign in as ${LENKA.email}, a proofreader`)}
+          </p>
+        </section>
 
-      <h2>Link</h2>
-      ${button('/link/renew', 'Renew the article link')}
+        <section>
+          <h2>Link</h2>
+          ${button('/link/renew', 'Renew the article link')}
+        </section>
 
-      <h2>Drive</h2>
-      <p>
-        ${isDriveDown ? 'Down. ' : ''}Failing steps:
-        ${failingSteps.size === 0 ? 'none' : [...failingSteps].join(', ')}
-      </p>
-      <p>
-        Fail every call of a step until healed:
-        ${FAKE_STEPS.map((step) => button('/drive/fail', step, { step }))}
-      </p>
-      <p>
-        Do the next call of a step but lose its reply:
-        ${FAKE_STEPS.map((step) => button('/drive/lose', step, { step }))}
-      </p>
-      <p>${button('/drive/down', 'Take Drive down')} ${button('/drive/heal', 'Heal Drive')}</p>
-      <p>
-        The issue's Články folder is ${isFolderTrashed ? 'in the bin' : 'there'}.
-        ${
-          isFolderTrashed
-            ? button('/folder/restore', 'Restore Články')
-            : button('/folder/trash', 'Trash Články')
-        }
-      </p>
+        <section>
+          <h2>Drive</h2>
+          <p>
+            ${isDriveDown ? 'Down. ' : ''}Failing steps:
+            ${failingSteps.size === 0 ? 'none' : [...failingSteps].join(', ')}
+          </p>
+          <p>
+            Fail every call of a step until healed:
+            ${FAKE_STEPS.map((step) => button('/drive/fail', step, { step }))}
+          </p>
+          <p>
+            Do the next call of a step but lose its reply:
+            ${FAKE_STEPS.map((step) => button('/drive/lose', step, { step }))}
+          </p>
+          <p>${button('/drive/down', 'Take Drive down')} ${button('/drive/heal', 'Heal Drive')}</p>
+          <p>
+            The issue's Články folder is ${isFolderTrashed ? 'in the bin' : 'there'}.
+            ${
+              isFolderTrashed
+                ? button('/folder/restore', 'Restore Články')
+                : button('/folder/trash', 'Trash Články')
+            }
+          </p>
+        </section>
 
-      <h2>Drive account</h2>
-      <p>
-        ${account.status}
-        ${
-          account.status === 'connected'
-            ? button('/account/disconnect', 'Disconnect')
-            : button('/account/connect', 'Connect')
-        }
-      </p>
+        <section>
+          <h2>Drive account</h2>
+          <p>
+            ${account.status}
+            ${
+              account.status === 'connected'
+                ? button('/account/disconnect', 'Disconnect')
+                : button('/account/connect', 'Connect')
+            }
+          </p>
+        </section>
 
-      <h2>Reply check</h2>
-      <p>
-        One run of the job through the app's API: it claims the open batches and reports the chosen
-        one; <a href="${routes.review.index.href()}">Ke kontrole</a> shows the rest.
-      </p>
-      <table>
-        ${batchRows}
-      </table>
-      <p>${button('/batch', 'Seed a sent batch of two artworks for the first article')}</p>
-      <p>
-        ${button('/replies/fail', 'Report a failed run')} — it changes no artwork; two in a row put
-        the banner over every editor screen, and any run that ends well takes it away.
-      </p>
-      <p>
-        ${button('/replies/silence', 'Make the job go quiet')} — every run it reported moves two
-        hours back, or one that ended well is recorded then: the job is <em>Neběží</em> and the
-        banner stands until the next run reports.
-      </p>
+        <section>
+          <h2>Reply check</h2>
+          <p>
+            One run of the job through the app's API: it claims the open batches and reports the
+            chosen one; <a href="${routes.review.index.href()}">Ke kontrole</a> shows the rest.
+          </p>
+          <table>
+            ${batchRows}
+          </table>
+          <p>${button('/batch', 'Seed a sent batch of two artworks for the first article')}</p>
+          <p>
+            ${button('/replies/fail', 'Report a failed run')} — it changes no artwork; two in a row
+            put the banner over every editor screen, and any run that ends well takes it away.
+          </p>
+          <p>
+            ${button('/replies/silence', 'Make the job go quiet')} — every run it reported moves two
+            hours back, or one that ended well is recorded then: the job is <em>Neběží</em> and the
+            banner stands until the next run reports.
+          </p>
+        </section>
 
-      <h2>Approval send</h2>
-      <p>
-        One run of <code>Article_Approvals</code> through the app's API, as its trigger makes it: it
-        claims every clause of a final version waiting to be sent, and reports them all as sent or
-        all as failed. A marking whose clause was claimed can no longer be cancelled.
-      </p>
-      <p>
-        ${button('/approvals', 'Claim and report sent', { outcome: 'sent' })}
-        ${button('/approvals', 'Claim and report failed', { outcome: 'failed' })}
-      </p>
-      <p>
-        The reply half of the same run: it claims every clause sent before and reports the chosen
-        one; any clause still waiting to be sent is reported sent in the same run.
-        <a href="${routes.review.index.href()}">Ke kontrole</a> shows the replies to decide.
-      </p>
-      <table>
-        ${clauseRows}
-      </table>
+        <section>
+          <h2>Approval send</h2>
+          <p>
+            One run of <code>Article_Approvals</code> through the app's API, as its trigger makes
+            it: it claims every clause of a final version waiting to be sent, and reports them all
+            as sent or all as failed. A marking whose clause was claimed can no longer be cancelled.
+          </p>
+          <p>
+            ${button('/approvals', 'Claim and report sent', { outcome: 'sent' })}
+            ${button('/approvals', 'Claim and report failed', { outcome: 'failed' })}
+          </p>
+          <p>
+            The reply half of the same run: it claims every clause sent before and reports the
+            chosen one; any clause still waiting to be sent is reported sent in the same run.
+            <a href="${routes.review.index.href()}">Ke kontrole</a> shows the replies to decide.
+          </p>
+          <table>
+            ${clauseRows}
+          </table>
+        </section>
 
-      <h2>Print folder</h2>
-      <p>
-        ${button('/print', 'Fill the print folders')}
-        ${button('/print', 'Fill them, the run fails', { outcome: 'failed' })} — one run of
-        <code>Print_Handoff</code> through the app's API: it claims every open issue and reports a
-        copy of every approved text and every artwork with consent, with fake IDs. The issue
-        detail's <em>Podklady pro tisk</em> then counts them.
-      </p>
+        <section>
+          <h2>Print folder</h2>
+          <p>
+            ${button('/print', 'Fill the print folders')}
+            ${button('/print', 'Fill them, the run fails', { outcome: 'failed' })} — one run of
+            <code>Print_Handoff</code> through the app's API: it claims every open issue and reports
+            a copy of every approved text and every artwork with consent, with fake IDs. The issue
+            detail's <em>Podklady pro tisk</em> then counts them.
+          </p>
+        </section>
 
-      <h2>Comment digest</h2>
-      <p>
-        ${button('/comments', 'Tell the authors of new comments')}
-        ${button('/comments', 'Tell them, one e-mail unconfirmed', { outcome: 'unconfirmed' })}
-        ${button('/comments', 'Tell them, the run fails', { outcome: 'failed' })} — one run of
-        <code>Article_Comments</code> through the app's API: it claims every article of an open
-        issue and reports one e-mail to each author as confirmed, or leaves the first author of the
-        first article unconfirmed.
-        <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>
-        then shows the run.
-      </p>
+        <section>
+          <h2>Comment digest</h2>
+          <p>
+            ${button('/comments', 'Tell the authors of new comments')}
+            ${button('/comments', 'Tell them, one e-mail unconfirmed', { outcome: 'unconfirmed' })}
+            ${button('/comments', 'Tell them, the run fails', { outcome: 'failed' })} — one run of
+            <code>Article_Comments</code> through the app's API: it claims every article of an open
+            issue and reports one e-mail to each author as confirmed, or leaves the first author of
+            the first article unconfirmed.
+            <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>
+            then shows the run.
+          </p>
+        </section>
 
-      <h2>Proofreaders' digest</h2>
-      <p>
-        Address: ${(await proofreaders.find())?.email ?? 'none'}
-        ${button('/proofreaders/clear', 'Remove the address')}
-        ${button('/proofreaders/set', `Set ${PROOFREADERS}`)}
-      </p>
-      <p>
-        ${button('/digest', 'Run the digest')} — one run of the job through the app's API, as the
-        morning trigger makes it; the digest lands under Mailer below, and
-        <a href="${routes.settings.jobs.show.href({ job: 'proofreading-digest' })}">its history</a>
-        says what came of it. With the Mailer failing it is not confirmed, and the banner stands.
-      </p>
+        <section>
+          <h2>Proofreaders' digest</h2>
+          <p>
+            Address: ${(await proofreaders.find())?.email ?? 'none'}
+            ${button('/proofreaders/clear', 'Remove the address')}
+            ${button('/proofreaders/set', `Set ${PROOFREADERS}`)}
+          </p>
+          <p>
+            ${button('/digest', 'Run the digest')} — one run of the job through the app's API, as
+            the morning trigger makes it; the digest lands under Mailer below, and
+            <a href="${routes.settings.jobs.show.href({ job: 'proofreading-digest' })}"
+              >its history</a
+            >
+            says what came of it. With the Mailer failing it is not confirmed, and the banner
+            stands.
+          </p>
+        </section>
 
-      <h2>Spustit teď</h2>
-      <p>
-        ${isJobStartFailing ? 'Every doPost refuses.' : 'Every doPost takes the start.'}
-        ${
-          isJobStartFailing
-            ? button('/start/heal', 'Let them take it')
-            : button('/start/fail', 'Make them refuse')
-        }
-        — a start a <code>doPost</code> took opens its run 3 s later and ends it well 5 s after,
-        under the name of who pressed it in
-        <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>.
-      </p>
+        <section>
+          <h2>Spustit teď</h2>
+          <p>
+            ${isJobStartFailing ? 'Every doPost refuses.' : 'Every doPost takes the start.'}
+            ${
+              isJobStartFailing
+                ? button('/start/heal', 'Let them take it')
+                : button('/start/fail', 'Make them refuse')
+            }
+            — a start a <code>doPost</code> took opens its run 3 s later and ends it well 5 s after,
+            under the name of who pressed it in
+            <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>.
+          </p>
+        </section>
 
-      <h2>Mailer</h2>
-      <p>
-        ${isMailFailing ? 'Failing.' : 'Sending.'}
-        ${
-          isMailFailing ? button('/mail/heal', 'Let it send') : button('/mail/fail', 'Make it fail')
-        }
-        ${isMailFailing ? '' : button('/mail/refuse', 'Refuse a reply for good')} — the second
-        answers <code>reply_not_allowed</code>, as the Mailer does for a reply it will not send into
-        a thread.
-      </p>
-      <table>
-        ${mailRows}
-      </table>
-    `)
+        <section>
+          <h2>Mailer</h2>
+          <p>
+            ${isMailFailing ? 'Failing.' : 'Sending.'}
+            ${
+              isMailFailing
+                ? button('/mail/heal', 'Let it send')
+                : button('/mail/fail', 'Make it fail')
+            }
+            ${isMailFailing ? '' : button('/mail/refuse', 'Refuse a reply for good')} — the second
+            answers <code>reply_not_allowed</code>, as the Mailer does for a reply it will not send
+            into a thread.
+          </p>
+          <table>
+            ${mailRows}
+          </table>
+        </section>
+      `,
+    )
   }
 
   function job(path: string, body: unknown): Promise<Response> {

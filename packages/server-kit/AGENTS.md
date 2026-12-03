@@ -46,6 +46,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   Who may sign in, how long a session lasts, the session's keys, the controllers and the pages
   stay in each app.
 
+- **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
+  fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
+  markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
+  is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
+  for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
+  app's `fake-app.server.ts` imports it, never its router.
+
 **A module belongs here** when two apps need the same mechanism and it knows no app's domain,
 routes, screens or policy. The policy stays in the app: who may sign in, how long a session
 lasts, an app's defaults (its database file, its migrations folder, its root). Each app keeps a
