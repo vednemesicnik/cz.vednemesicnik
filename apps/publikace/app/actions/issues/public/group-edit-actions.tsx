@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type GroupEditActionsProps = {
@@ -58,9 +59,9 @@ export const GroupEditActions = clientEntry(
               Zrušit
             </button>
           ) : (
-            <a class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
+            <ButtonLink emphasis="ghost" href={cancelHref} size="sm">
               Zrušit
-            </a>
+            </ButtonLink>
           )}
           <button
             class="vdm-btn vdm-btn--primary vdm-btn--sm"

@@ -6,6 +6,8 @@ import type { JobState } from '../../../domain/job-run.ts'
 import type { DriveStatus } from '../../issues/overview-page.tsx'
 import { routes } from '../../../routes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
@@ -71,10 +73,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
           toasts={toasts}
         >
           <div mix={pageStyle}>
-            <a class="vdm-parentlink" href={routes.settings.index.href()}>
-              <span aria-hidden="true">‹</span>
-              <span>Nastavení</span>
-            </a>
+            <ParentLink href={routes.settings.index.href()}>Nastavení</ParentLink>
             <h1 class="vdm-page-title" style={{ margin: 0 }}>
               {JOBS_TITLE}
             </h1>
@@ -101,10 +100,10 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                   </span>
                   <div role="cell">
                     {row.showHref === null ? null : (
-                      <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={row.showHref}>
+                      <ButtonLink emphasis="outline" href={row.showHref} size="sm">
                         {SHOW_JOB_LABEL}
                         <span class="vdm-sr-only"> {row.name}</span>
-                      </a>
+                      </ButtonLink>
                     )}
                     {row.startAction === null ? null : (
                       <form action={row.startAction} method="post">

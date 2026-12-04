@@ -7,6 +7,7 @@ import { Toasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
@@ -36,9 +37,9 @@ function EditorsOnlyPage(handle: Handle<EditorsOnlyPageProps>) {
         <Layout active={null} driveAccount={driveAccount} person={person} title="" toasts={toasts}>
           <EmptyState>
             <EmptyStateTitle>{EDITORS_ONLY_TITLE}</EmptyStateTitle>
-            <a class="vdm-btn vdm-btn--primary vdm-btn--sm" href={routes.proofreading.index.href()}>
+            <ButtonLink emphasis="primary" href={routes.proofreading.index.href()} size="sm">
               {TO_PROOFREADING_LABEL}
-            </a>
+            </ButtonLink>
           </EmptyState>
         </Layout>
       </Document>

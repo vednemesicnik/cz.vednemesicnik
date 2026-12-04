@@ -22,6 +22,7 @@ import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
 import { REQUIRED_LEGEND } from '../../domain/public/article-form.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '../../ui/public/page-change.ts'
@@ -171,9 +172,9 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
+          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
           </button>
@@ -203,9 +204,9 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
+          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {RENEW_CONFIRM_LABEL}
           </button>

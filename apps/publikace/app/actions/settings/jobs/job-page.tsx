@@ -9,6 +9,8 @@ import {
   START_ONCE_TEXT,
 } from '../../../domain/jobs.ts'
 import { routes } from '../../../routes.ts'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -115,10 +117,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
           toasts={toasts}
         >
           <div mix={pageStyle}>
-            <a class="vdm-parentlink" href={routes.settings.jobs.index.href()}>
-              <span aria-hidden="true">‹</span>
-              <span>{JOBS_TITLE}</span>
-            </a>
+            <ParentLink href={routes.settings.jobs.index.href()}>{JOBS_TITLE}</ParentLink>
             <div mix={headStyle}>
               <h1 class="vdm-page-title" style={{ margin: 0 }}>
                 {name}
@@ -166,9 +165,9 @@ export function JobPage(handle: Handle<JobPageProps>) {
                 ))}
                 {callout.action === undefined ? null : (
                   <div class="vdm-callout__actions">
-                    <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={callout.action.href}>
+                    <ButtonLink emphasis="outline" href={callout.action.href} size="sm">
                       {callout.action.label}
-                    </a>
+                    </ButtonLink>
                   </div>
                 )}
                 {callout.error === null ? null : (

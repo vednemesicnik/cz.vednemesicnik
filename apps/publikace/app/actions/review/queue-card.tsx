@@ -5,6 +5,7 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { ANSWER_LABEL } from '../../domain/answer.ts'
 import { JOBS_TITLE } from '../../domain/jobs.ts'
 import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
@@ -152,14 +153,15 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 </form>
               )}
               {openHref === null ? null : (
-                <a
+                <ButtonLink
                   aria-describedby={aboutId}
-                  class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                  emphasis="outline"
                   href={openHref}
                   id={`reply-${card.id}-answer`}
+                  size="sm"
                 >
                   {ANSWER_LABEL}
-                </a>
+                </ButtonLink>
               )}
               {card.undoAction === null ? null : (
                 <form action={card.undoAction} method="post">
@@ -173,9 +175,9 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 <ActionMenu items={card.menu.items} label={card.menu.label} />
               )}
               {card.jobsHref === null ? null : (
-                <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={card.jobsHref}>
+                <ButtonLink emphasis="outline" href={card.jobsHref} size="sm">
                   {JOBS_TITLE}
-                </a>
+                </ButtonLink>
               )}
             </div>
           </div>

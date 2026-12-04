@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
@@ -259,16 +260,17 @@ export const AnswerCompose = clientEntry(
                   {props.closeLabel}
                 </button>
               ) : (
-                <a
-                  class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+                <ButtonLink
+                  emphasis="ghost"
                   href={props.closeHref}
                   mix={on('click', (event) => {
                     event.preventDefault()
                     close()
                   })}
+                  size="sm"
                 >
                   {props.closeLabel}
-                </a>
+                </ButtonLink>
               )}
             </div>
           </form>

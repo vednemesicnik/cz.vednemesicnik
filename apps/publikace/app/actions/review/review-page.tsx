@@ -17,7 +17,9 @@ import {
   SHOW_ALL_LABEL,
 } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
@@ -85,8 +87,6 @@ const readStyle = css({
   margin: 0,
   padding: 0,
   '& span': { display: 'inline-block', maxWidth: '100%' },
-  '& a': { color: 'var(--link)' },
-  '& a:hover': { color: 'var(--link-hover)' },
 })
 
 /* `13a`'s bar: the filter, and the line of when the replies were read beside it. */
@@ -120,7 +120,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
                   {index === 0 ? null : ' · '}
                   <span>
                     {part.before}
-                    {part.link === null ? null : <a href={href}>{part.link}</a>}
+                    {part.link === null ? null : <Link href={href}>{part.link}</Link>}
                     {part.after}
                   </span>
                 </>
@@ -175,17 +175,17 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{emptyKindTitle(kind)}</EmptyStateTitle>
               <EmptyStateText>{otherKindText(counts.all)}</EmptyStateText>
-              <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={hrefOf('all')}>
+              <ButtonLink emphasis="outline" href={hrefOf('all')} size="sm">
                 {SHOW_ALL_LABEL}
-              </a>
+              </ButtonLink>
             </EmptyState>
           ) : cards.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={routes.home.href()}>
+              <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
                 {EMPTY_ACTION}
-              </a>
+              </ButtonLink>
             </EmptyState>
           ) : (
             <ol class="vdm-queue">
