@@ -86,7 +86,7 @@ administrator's right ([product.md](product.md#purpose)).
   the environment rule, the release gate, the mechanism of the Google sign-in and the session
   (`sign-in/`, #1188), the signed envelope and the Mailer client (`mail/`, #1178) are
   `@vednemesicnik/server-kit` (`packages/server-kit`). CSRF is `remix/middleware/csrf` on
-  the administrators' pages and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
+  the administrators' pages under `/admin` and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
   what an e-mail says stay Účty's.
 
 ## Identities
