@@ -2,6 +2,9 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
@@ -28,6 +31,8 @@ export type RequestPageProps = {
   /** The association's domain, without the `@`. */
   domain: string
   errors: FieldErrors
+  /** The form's one-time key: sent again, it leads to the request its first send created (`10g`). */
+  formKey: string
   refusal: FormRefusal | null
   source: EntrySource | null
   /** What the form shows filled in: the values sent back, or the unverified request's. */
@@ -108,7 +113,7 @@ function refusalText(refusal: FormRefusal) {
  */
 export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
-    let { domain, errors, refusal, source, values } = handle.props
+    let { domain, errors, formKey, refusal, source, values } = handle.props
 
     function field(
       name: 'email' | 'firstName' | 'lastName',
@@ -156,7 +161,11 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <input {...input} type="text" />
           )}
           {problem === undefined ? null : (
-            <span class="vdm-field__hint vdm-field__hint--error" id={errorId}>
+            <span
+              class="vdm-field__hint vdm-field__hint--error"
+              id={errorId}
+              mix={replacedByNoAnswerStyle}
+            >
               {problemText(name, problem, domain)}
             </span>
           )}
@@ -186,6 +195,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           </p>
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
+            <input name="formKey" type="hidden" value={formKey} />
             <p class="vdm-form__legend">
               {tied`Pole označená`}{' '}
               <span aria-hidden="true" class="vdm-field__required">
@@ -261,10 +271,25 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <p mix={noticeStyle}>
               {tied`Po potvrzení kontaktního e-mailu žádost uvidí správce. Neověřená žádost se smaže po 24 hodinách, vyřízená 6 měsíců po rozhodnutí.`}
             </p>
-            {refusal === null ? null : <Callout tone="error">{refusalText(refusal)}</Callout>}
-            <button class="vdm-btn vdm-btn--primary vdm-btn--full-width" type="submit">
-              Pokračovat
-            </button>
+            <NoAnswerMessage
+              messages={[
+                {
+                  action: routes.request.create.href(),
+                  text: tied`Stiskněte znovu Pokračovat. Stránku neobnovujte. Pokud už kód odešel, dalším stisknutím se nový neodešle.`,
+                },
+              ]}
+            />
+            {refusal === null ? null : (
+              <div mix={replacedByNoAnswerStyle}>
+                <Callout tone="error">{refusalText(refusal)}</Callout>
+              </div>
+            )}
+            <PendingSubmit
+              emphasis="primary"
+              label="Pokračovat"
+              pendingLabel={tied`Odesílá se kód…`}
+              size="full-width"
+            />
           </form>
         </RequestFrame>
       </Document>
