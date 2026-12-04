@@ -114,7 +114,7 @@ describe('Ke kontrole', () => {
       assert.match(html, /Nic ke kontrole/)
       assert.match(
         html,
-        /<a href="\/settings\/jobs">Žádná z\u00a0úloh pro čtení odpovědí se zatím neohlásila\.<\/a>/,
+        /<a href="\/settings\/jobs" class="vdm-link">Žádná z\u00a0úloh pro čtení odpovědí se zatím neohlásila\.<\/a>/,
       )
       assert.match(html, /href="\/review"[^>]*>\s*Ke kontrole\s*</)
     } finally {
@@ -143,7 +143,7 @@ describe('Ke kontrole', () => {
       )
       assert.match(
         html,
-        /<li><span>Obrazová díla: <a href="\/settings\/jobs\/artwork-replies">čtení ze?\s[^<]* skončilo chybou<\/a><\/span>/,
+        /<li><span>Obrazová díla: <a href="\/settings\/jobs\/artwork-replies" class="vdm-link">čtení ze?\s[^<]* skončilo chybou<\/a><\/span>/,
       )
       let only = await (await browser.get('/review?kind=artworks')).text()
       assert.match(only, /Obrazová díla: <a/)
@@ -174,7 +174,7 @@ describe('Ke kontrole', () => {
       /* The artworks' job reported its run; the articles' never did, so the line names it. */
       assert.match(
         html,
-        /Úloha <a href="\/settings\/jobs">Žádosti a\u00a0odpovědi u\u00a0článků<\/a> se zatím neohlásila\./,
+        /Úloha <a href="\/settings\/jobs" class="vdm-link">Žádosti a\u00a0odpovědi u\u00a0článků<\/a> se zatím neohlásila\./,
       )
 
       let detail = await (await browser.get('/issues/VDM_2026_5')).text()

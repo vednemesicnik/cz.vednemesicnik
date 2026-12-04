@@ -70,7 +70,10 @@ import {
   SHARE_LABEL,
 } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
@@ -827,10 +830,10 @@ function FolderHeading(
           let url = urls[part.folder]
           if (url === undefined) return part.name
           return (
-            <a class="vdm-link" href={url} mix={folderLinkStyle} rel="noopener" target="_blank">
+            <Link href={url} mix={folderLinkStyle} rel="noopener" target="_blank">
               {part.name}
               <NewTabMark />
-            </a>
+            </Link>
           )
         })}
       </p>
@@ -1012,13 +1015,14 @@ function ArticleRow(
           )}
           <span mix={actionsCellStyle} role="cell">
             {article.markRevised === null ? null : (
-              <a
+              <ButtonLink
                 aria-label={article.markRevised.accessibleLabel}
-                class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                emphasis="outline"
                 href={article.markRevised.href}
+                size="sm"
               >
                 {article.markRevised.label}
-              </a>
+              </ButtonLink>
             )}
             {article.handOverAction === null ? null : (
               <form action={article.handOverAction} method="post" mix={handOverFormStyle}>
@@ -1081,7 +1085,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
                     <div>
                       <pre>{author.error}</pre>
                       {author.link === null ? null : (
-                        <a href={author.link.href}>{author.link.label}</a>
+                        <Link href={author.link.href}>{author.link.label}</Link>
                       )}
                     </div>
                   </details>
@@ -1090,7 +1094,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
                   <span mix={clauseNoteStyle}>
                     {author.quote === null ? null : <blockquote>{author.quote}</blockquote>}
                     {author.link === null ? null : (
-                      <a href={author.link.href}>{author.link.label}</a>
+                      <Link href={author.link.href}>{author.link.label}</Link>
                     )}
                   </span>
                 )}
@@ -1107,24 +1111,26 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             </ul>
           </div>
           <div mix={clauseActionsStyle}>
-            <a
-              class="vdm-btn vdm-btn--outline vdm-btn--sm"
+            <ButtonLink
+              emphasis="outline"
               href={clauses.pdfUrl}
               rel="noopener"
+              size="sm"
               target="_blank"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
-            </a>
-            <a
-              class="vdm-btn vdm-btn--outline vdm-btn--sm"
+            </ButtonLink>
+            <ButtonLink
+              emphasis="outline"
               href={clauses.documentUrl}
               rel="noopener"
+              size="sm"
               target="_blank"
             >
               Otevřít dokument
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
-            </a>
+            </ButtonLink>
             {clauses.resend === null ? null : (
               <form action={clauses.resend.action} method="post">
                 <CsrfField />
@@ -1177,15 +1183,16 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
             ))}
           </div>
           <div mix={clauseActionsStyle}>
-            <a
-              class="vdm-btn vdm-btn--outline vdm-btn--sm"
+            <ButtonLink
+              emphasis="outline"
               href={version.pdfUrl}
               rel="noopener"
+              size="sm"
               target="_blank"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{version.pdfHint}</span>
-            </a>
+            </ButtonLink>
           </div>
         </div>
       </details>
@@ -1216,9 +1223,9 @@ function Articles(
             </p>
             {missingAddress.action === undefined ? null : (
               <div class="vdm-callout__actions">
-                <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={missingAddress.action.href}>
+                <ButtonLink emphasis="outline" href={missingAddress.action.href} size="sm">
                   {missingAddress.action.label}
-                </a>
+                </ButtonLink>
               </div>
             )}
           </Callout>
@@ -1303,14 +1310,14 @@ function ArtworkRow(
           {artwork.source === null ? (
             'neuveden'
           ) : (
-            <a
+            <Link
               href={artwork.source.href}
               mix={sourceLinkStyle}
               rel="noopener noreferrer"
               target="_blank"
             >
               {artwork.source.shown}
-            </a>
+            </Link>
           )}
         </span>
         <span role="cell">
@@ -1369,22 +1376,23 @@ function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
             {line.job === null ? null : (
               <>
                 {PART_SEPARATOR}
-                {line.job.isLink ? <a href={jobHref}>{line.job.text}</a> : line.job.text}
+                {line.job.isLink ? <Link href={jobHref}>{line.job.text}</Link> : line.job.text}
               </>
             )}
           </p>
         </div>
         <div mix={printButtonStyle}>
-          <a
-            class="vdm-btn vdm-btn--outline vdm-btn--sm"
+          <ButtonLink
+            emphasis="outline"
             href={folderHref}
             rel="noopener"
+            size="sm"
             style={{ boxSizing: 'border-box', minHeight: 'inherit' }}
             target="_blank"
           >
             {OPEN_PRINT_FOLDER_LABEL}
             <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
-          </a>
+          </ButtonLink>
         </div>
       </section>
     )
@@ -1529,9 +1537,9 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
             <span mix={countStyle}>{groups.rows.length}</span>
           </h2>
           {groups.newHref === null ? null : (
-            <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={groups.newHref}>
+            <ButtonLink emphasis="outline" href={groups.newHref} size="sm">
               {NEW_GROUP_LABEL}
-            </a>
+            </ButtonLink>
           )}
         </div>
         {groups.rows.length === 0 ? (
@@ -1596,9 +1604,9 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           <CsrfField />
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
-          <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={discarding.cancelHref}>
+          <ButtonLink autofocus emphasis="ghost" href={discarding.cancelHref} size="sm">
             {DISCARD_CANCEL_LABEL}
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {DISCARD_CONFIRM_LABEL}
           </button>
@@ -1665,13 +1673,14 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <a
+          <ButtonLink
             autofocus
-            class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+            emphasis="ghost"
             href={routes.issues.show.href({ name: issue.name })}
+            size="sm"
           >
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {RENEW_CONFIRM_LABEL}
           </button>
@@ -1742,10 +1751,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
         >
           <div mix={pageStyle}>
             <div mix={headStyle}>
-              <a class="vdm-parentlink" href={routes.home.href()}>
-                <span aria-hidden="true">‹</span>
-                <span>Vydání</span>
-              </a>
+              <ParentLink href={routes.home.href()}>Vydání</ParentLink>
               <div mix={titleBarStyle}>
                 <div mix={titleStyle}>
                   {isTitleFocused ? (
@@ -1760,15 +1766,16 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                 <div mix={headActionsStyle}>
                   {/* A closed issue has the folder in „⋯“, as `12h` draws it. */}
                   {folderId === null || state === 'closed' ? null : (
-                    <a
-                      class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                    <ButtonLink
+                      emphasis="outline"
                       href={folderUrl(folderId)}
                       rel="noopener"
+                      size="sm"
                       target="_blank"
                     >
                       Složka na Disku
                       <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
-                    </a>
+                    </ButtonLink>
                   )}
                   {issueItems.length === 0 ? null : (
                     <ActionMenu items={issueItems} label="Další akce vydání" />
@@ -1782,12 +1789,13 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
               <Callout tone="info">
                 <p style={{ margin: '0 0 8px' }}>{closedCalloutText(issue.closedAt)}</p>
                 <div class="vdm-callout__actions">
-                  <a
-                    class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                  <ButtonLink
+                    emphasis="outline"
                     href={stepDialogHref('reopen', issue, 'detail')}
+                    size="sm"
                   >
                     {REOPEN_CONFIRM_LABEL}
-                  </a>
+                  </ButtonLink>
                 </div>
               </Callout>
             ) : null}

@@ -35,6 +35,7 @@ import {
   renameDialogText,
 } from '../../domain/issue-fixes.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -265,13 +266,14 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
             <input name="state" type="hidden" value={filter} />
           ) : null}
           {/* Focus starts on the way back, so Enter on arrival changes nothing. */}
-          <a
+          <ButtonLink
             autofocus
-            class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+            emphasis="ghost"
             href={stepBackHref(issue, returnTo, filter)}
+            size="sm"
           >
             Zrušit
-          </a>
+          </ButtonLink>
           <button
             class={`vdm-btn ${isClosing ? 'vdm-btn--danger' : 'vdm-btn--primary'} vdm-btn--sm`}
             type="submit"
@@ -426,13 +428,14 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           {...returnMark(stepBackHref(issue, returnTo, filter))}
         >
           <StepFields step={step} />
-          <a
+          <ButtonLink
             autofocus
-            class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+            emphasis="ghost"
             href={stepBackHref(issue, returnTo, filter)}
+            size="sm"
           >
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {REMOVE_CONFIRM_LABEL}
           </button>

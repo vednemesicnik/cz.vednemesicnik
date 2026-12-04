@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
@@ -183,12 +184,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     return (
       <Document title="Žádost o účet">
         <RequestFrame>
-          {source === null ? null : (
-            <a class="vdm-parentlink" href={source.url}>
-              <span aria-hidden="true">‹</span>
-              <span>{source.label}</span>
-            </a>
-          )}
+          {source === null ? null : <ParentLink href={source.url}>{source.label}</ParentLink>}
           <h1 class="vdm-page-title">{tied`Účet na doméně spolku`}</h1>
           <p mix={leadStyle}>
             {tied`O účet na doméně @${domain} mohou požádat členové spolku a šéfredaktoři.`}

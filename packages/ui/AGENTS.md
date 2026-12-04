@@ -25,6 +25,12 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
 app's `app/ui/`. An app imports by file, `@vednemesicnik/ui/public/callout/component.tsx`.
 
+**An app never writes a design-system component's `vdm-*` classes by hand**: it draws the
+component from here, and one that is missing is added here first (Component API, § A
+design-system component is drawn through the package's component). A link that is not a part of
+another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
+drawn as a button) and `parent-link/` (the way one level up).
+
 ## Commands
 
 Here in `packages/ui`, or from the root as `pnpm ui:<name>`:

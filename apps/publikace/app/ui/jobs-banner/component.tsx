@@ -4,6 +4,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { failingJobsBanner, SHOW_JOBS_LABEL } from '../../domain/jobs.ts'
 import { FailingJobs } from '../../middleware/failing-jobs.server.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 
 /**
@@ -26,9 +27,9 @@ export function JobsBanner(_handle: Handle) {
         <p style={{ margin: isOnJobs ? 0 : '0 0 8px' }}>{failingJobsBanner(jobs)}</p>
         {isOnJobs ? null : (
           <div class="vdm-callout__actions">
-            <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={jobsHref}>
+            <ButtonLink emphasis="outline" href={jobsHref} size="sm">
               {SHOW_JOBS_LABEL}
-            </a>
+            </ButtonLink>
           </div>
         )}
       </Callout>

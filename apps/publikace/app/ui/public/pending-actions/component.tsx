@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -62,13 +63,14 @@ export const PendingActions = clientEntry(
               {cancel.label}
             </button>
           ) : (
-            <a
+            <ButtonLink
               autofocus={cancel.hasFocus === true}
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+              emphasis="ghost"
               href={cancel.href}
+              size="sm"
             >
               {cancel.label}
-            </a>
+            </ButtonLink>
           )}
           <button
             aria-label={isPending ? undefined : accessibleLabel}

@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
 import {
@@ -193,14 +194,9 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 </form>
               )}
               <div mix={linksStyle}>
-                <a
-                  {...PENDING_LOCK_MARK}
-                  class="vdm-link"
-                  href={routes.home.href()}
-                  mix={pendingLockStyle}
-                >
+                <Link {...PENDING_LOCK_MARK} href={routes.home.href()} mix={pendingLockStyle}>
                   Opravit údaje
-                </a>
+                </Link>
                 {isSpent ? null : resend}
               </div>
             </SignInCard>
