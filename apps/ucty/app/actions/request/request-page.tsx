@@ -6,6 +6,7 @@ import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
@@ -192,13 +193,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
-            <p class="vdm-form__legend">
-              {tied`Pole označená`}{' '}
-              <span aria-hidden="true" class="vdm-field__required">
-                *
-              </span>{' '}
-              {tied`jsou povinná.`}
-            </p>
+            <RequiredLegend />
             <div mix={namesStyle}>
               {field('firstName', {
                 autocomplete: 'given-name',
