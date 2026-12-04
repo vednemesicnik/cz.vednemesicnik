@@ -64,16 +64,10 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-table': 1,
   },
   'actions/issues/public/authors-form.tsx': {
-    'vdm-btn': 2,
     'vdm-callout__list': 1,
     'vdm-callout__title': 2,
     'vdm-dialog__actions': 1,
     'vdm-dialog__text': 1,
-    'vdm-spinner': 1,
-  },
-  'actions/issues/public/group-edit-actions.tsx': {
-    'vdm-btn': 2,
-    'vdm-spinner': 1,
   },
   'actions/links/article-page.tsx': {
     'vdm-badge': 1,
@@ -217,7 +211,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__actions': 1,
   },
   'ui/public/answer-compose/component.tsx': {
-    'vdm-btn': 2,
+    'vdm-btn': 1,
     'vdm-callout__title': 1,
     'vdm-field': 1,
     'vdm-field__hint': 3,
@@ -226,8 +220,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__textarea': 2,
     'vdm-queue-item__actions': 1,
     'vdm-queue-item__compose': 1,
-    'vdm-spinner': 1,
-    'vdm-waitline': 1,
   },
   'ui/public/author-cards/component.tsx': {
     'vdm-btn': 2,
@@ -260,10 +252,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,
-  },
-  'ui/public/pending-actions/component.tsx': {
-    'vdm-btn': 2,
-    'vdm-spinner': 1,
   },
   'ui/public/share-button/component.tsx': {
     'vdm-btn': 1,

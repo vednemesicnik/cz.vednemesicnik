@@ -42,7 +42,7 @@ import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
 import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
@@ -103,7 +103,7 @@ export function FinishIssueForm(
         {returnTo === 'overview' && filter !== 'all' ? (
           <input name="state" type="hidden" value={filter} />
         ) : null}
-        <PendingActions
+        <PendingSubmit
           cancel={
             isDialog
               ? { href: `${routes.home.href()}${issueFilterSearch(filter)}`, label: 'Zavřít' }
@@ -390,7 +390,7 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
             />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zrušit' }}
               emphasis="primary"
               label={RENAME_CONFIRM_LABEL}

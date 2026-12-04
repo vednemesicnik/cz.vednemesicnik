@@ -28,11 +28,10 @@ import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { GroupFields } from './group-fields.tsx'
 import { FixCalloutView, type ReturnTo } from './issue-parts.tsx'
 import type { DriveStatus } from './overview-page.tsx'
-import { GroupEditActions } from './public/group-edit-actions.tsx'
 import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /**
@@ -137,13 +136,20 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <GroupEditActions
-              cancelHref={cancelHref}
-              currentName={currentName}
-              fieldName={values.name}
+            {/* _Uložit a přejmenovat složku_ once the name differs, switched while typing, so the
+                editor knows before the step whether it reaches Drive. The switch is not announced:
+                the paragraph above the fields says the same, and the button's name is its label. */}
+            <PendingSubmit
+              cancel={{ href: cancelHref, label: 'Zrušit' }}
+              changedLabel={{
+                drawn: values.name,
+                field: 'name',
+                label: SAVE_AND_RENAME_GROUP_LABEL,
+                stored: currentName,
+              }}
+              emphasis="primary"
+              label={SAVE_GROUP_LABEL}
               pendingLabel={SAVE_GROUP_PENDING_LABEL}
-              renameLabel={SAVE_AND_RENAME_GROUP_LABEL}
-              saveLabel={SAVE_GROUP_LABEL}
             />
           </div>
         </form>
@@ -263,7 +269,7 @@ export function NewGroupDialog(
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}
               emphasis="primary"
               label={CREATE_GROUP_LABEL}

@@ -127,7 +127,7 @@ import {
 } from '../../domain/handover.ts'
 import { DocRevisionCheck } from '../../ui/public/doc-revision-check/component.tsx'
 import { FolderCheck } from '../../ui/public/folder-check/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { CANCEL_FINAL_LABEL, OPEN_PDF_LABEL } from '../../domain/proofreading-queue.ts'
 import { REPLACE_FINAL_LABEL } from '../../domain/final-version-replacement.ts'
 import {
@@ -546,7 +546,8 @@ const actionsCellStyle = css({
   justifyContent: 'flex-end',
 })
 
-const handOverFormStyle = css({ display: 'flex' })
+/* Holds `PendingSubmit`'s hidden status line, for the reason `actionHeaderStyle` gives. */
+const handOverFormStyle = css({ display: 'flex', position: 'relative' })
 
 const quietStyle = css({ color: 'var(--text-tertiary)' })
 
@@ -1027,7 +1028,7 @@ function ArticleRow(
             {article.handOverAction === null ? null : (
               <form action={article.handOverAction} method="post" mix={handOverFormStyle}>
                 <CsrfField />
-                <PendingActions
+                <PendingSubmit
                   accessibleLabel={handOverButtonLabel(article.name)}
                   emphasis="outline"
                   label={HAND_OVER_LABEL}

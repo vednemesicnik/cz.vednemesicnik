@@ -157,6 +157,13 @@ them also have their own locking _Zrušit_: a ghost link that becomes a disabled
 - The locking _Zrušit_ is a link kind of its own: see
   [Links the link change should check](#links-the-link-change-should-check).
 
+_Resolution:_ #1231 for the wait of a submit. `PendingActions` and `group-edit-actions` are gone,
+and their sites, `answer-compose` and `authors-form` draw `PendingSubmit`, which takes
+`accessibleLabel`, the return mark of its `cancel`, and `changedLabel` for a label that follows a
+field. No `delay` prop: every wait starts after `WAIT_DELAY_MS`. An island around the submit follows
+the wait through `PENDING_WAIT_EVENT`. The spinners inside hand-written submits (the last row) and
+`Button` stay with #1242.
+
 ## C-04 Callout parts
 
 `Callout` is used everywhere, but its parts are written by hand. There are 29 titles

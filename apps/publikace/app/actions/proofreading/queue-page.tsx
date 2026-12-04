@@ -40,7 +40,7 @@ import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.t
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
@@ -178,7 +178,7 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
               <input name="shown" type="hidden" value={card.take.shown} />
               {/* The same label while it is sent, so the button keeps its width and the row of
                   buttons does not reflow on a phone (`15d`). */}
-              <PendingActions
+              <PendingSubmit
                 accessibleLabel={tied`${TAKE_LABEL}: ${card.title}`}
                 emphasis={card.take.isPrimary ? 'primary' : 'outline'}
                 label={TAKE_LABEL}

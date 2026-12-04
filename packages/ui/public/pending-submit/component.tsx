@@ -3,13 +3,25 @@ import { clientEntry, css, ref } from 'remix/component'
 
 import { ButtonLink } from '../button-link/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
+import { returnMark } from '../page-change-failures.ts'
 
 export type PendingSubmitProps = {
   /**
+   * The submit's name when its label alone does not say what it acts on, as in a row; it starts
+   * with the visible label. Dropped while waiting, so the pending sentence is read.
+   */
+  accessibleLabel?: string
+  /**
    * The way back, as a link, drawn before the submit. `hasFocus` where focus starts on it, so
-   * Enter on arrival sends nothing.
+   * Enter on arrival sends nothing. A write with no answer leads where it leads.
    */
   cancel?: { hasFocus?: boolean; href: string; label: string }
+  /**
+   * The label for while the form's field `field` holds other than `stored`, compared as a name is
+   * stored (NFC, trimmed), switched while typing. `drawn` is what the server drew into the field,
+   * so the first render picks the same label.
+   */
+  changedLabel?: { drawn: string; field: string; label: string; stored: string }
   /** `primary` or `danger` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
   emphasis: 'danger' | 'ghost' | 'outline' | 'primary'
   label: string
@@ -25,8 +37,12 @@ const SCOPE_ATTRIBUTE = 'data-pending-scope'
 const LOCK_ATTRIBUTE = 'data-pending-lock'
 /* Set on the scope from the press until the wait ends, so no form in it sends a second time. */
 const SENT_ATTRIBUTE = 'data-pending-sent'
-/* Tells the scope's other submits that one of them waits (`true`) or stopped waiting. */
-const WAIT_EVENT = 'vdm:pending-wait'
+/**
+ * Dispatched on the scope, bubbling, as a `CustomEvent<boolean>`: `true` when a submit of it
+ * starts to wait, `false` when the wait ends. The scope's other submits lock on it, and an island
+ * around the submit follows the wait with it instead of a timer of its own.
+ */
+export const PENDING_WAIT_EVENT = 'vdm:pending-wait'
 
 /**
  * Spread onto the element a wait covers as one, when it holds more than the submit's own form:
@@ -47,6 +63,11 @@ export const pendingLockStyle = css({
   '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.5 },
 })
 
+/** As an app stores a name: a change of case or of the spaces inside counts, around it not. */
+function differs(stored: string, typed: string): boolean {
+  return typed.normalize('NFC').trim() !== stored
+}
+
 /** The fields of the scope a person types into, which the wait makes read-only. */
 function typedFields(scope: Element): (HTMLInputElement | HTMLTextAreaElement)[] {
   return [...scope.querySelectorAll('input, textarea')].filter(
@@ -65,12 +86,16 @@ function typedFields(scope: Element): (HTMLInputElement | HTMLTextAreaElement)[]
  * the spinner and `pendingLabel` and is locked, _Zrušit_ is a locked button in its link's place,
  * and the form's fields are read-only, since what was sent is what they held. A click from the
  * submit on sends nothing a second time: the runtime would take it as a new page change that
- * replaces the first. Inside `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
+ * replaces the first. A submit the page's own handler cancels starts nothing. Inside
+ * `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page
- * back from its cache. Without the browser runtime it is an ordinary form and the browser shows
- * the wait.
+ * back from its cache, or when the submit itself is drawn no more. Without the browser runtime it
+ * is an ordinary form and the browser shows the wait.
+ *
+ * Its status line is `vdm-sr-only`, absolute: inside a container that scrolls sideways, such as
+ * a table on a phone, the submit's parent needs `position: relative`.
  */
 export const PendingSubmit = clientEntry(
   import.meta.url,
@@ -79,12 +104,25 @@ export const PendingSubmit = clientEntry(
     let isWaiting = false
     /* Another submit of the scope waits: this one is locked, without a spinner. */
     let isLockedByOther = false
+    /* `changedLabel`'s field differs from what is stored; `null` until the first keystroke. */
+    let isChanged: boolean | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     let form: HTMLFormElement | null = null
     let scope: Element | null = null
     let lockedFields: (HTMLInputElement | HTMLTextAreaElement)[] = []
     let lockedLinks: { href: string; link: HTMLAnchorElement }[] = []
-    handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+    /* Gone in the middle of a wait, when the answer draws the form without this submit: what
+       holds it is told the wait ended, and the scope may send again. After the redraw that
+       removed it, so an island that holds it can redraw too. */
+    handle.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        if (isSent) scope?.removeAttribute(SENT_ATTRIBUTE)
+        if (isWaiting) queueMicrotask(unlock)
+      },
+      { once: true },
+    )
 
     /* The fields and the links sit outside this island, in the page's own markup, so the wait
        reaches them through the scope; it gives back only what it locked. */
@@ -102,7 +140,7 @@ export const PendingSubmit = clientEntry(
         link.removeAttribute('href')
         link.setAttribute('aria-disabled', 'true')
       }
-      scope.dispatchEvent(new CustomEvent(WAIT_EVENT, { bubbles: true, detail: true }))
+      scope.dispatchEvent(new CustomEvent(PENDING_WAIT_EVENT, { bubbles: true, detail: true }))
     }
 
     function unlock(): void {
@@ -116,7 +154,7 @@ export const PendingSubmit = clientEntry(
         link.removeAttribute('aria-disabled')
       }
       lockedLinks = []
-      scope?.dispatchEvent(new CustomEvent(WAIT_EVENT, { bubbles: true, detail: false }))
+      scope?.dispatchEvent(new CustomEvent(PENDING_WAIT_EVENT, { bubbles: true, detail: false }))
     }
 
     function end(): void {
@@ -133,7 +171,20 @@ export const PendingSubmit = clientEntry(
     watchOwnWaitEnd(handle, { end, form: () => form })
 
     return () => {
-      let { cancel, emphasis, label, pendingLabel, size = 'sm' } = handle.props
+      let {
+        accessibleLabel,
+        cancel,
+        changedLabel,
+        emphasis,
+        label,
+        pendingLabel,
+        size = 'sm',
+      } = handle.props
+      let shownLabel =
+        changedLabel !== undefined &&
+        (isChanged ?? differs(changedLabel.stored, changedLabel.drawn))
+          ? changedLabel.label
+          : label
 
       return (
         <>
@@ -152,15 +203,21 @@ export const PendingSubmit = clientEntry(
             </ButtonLink>
           )}
           <button
+            aria-label={isWaiting ? undefined : accessibleLabel}
             class={`vdm-btn vdm-btn--${emphasis} vdm-btn--${size}`}
             disabled={isWaiting || isLockedByOther}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               /* Found at the press: when `ref` runs, the island may not stand in the page yet. */
               let scopeOf = (): Element | null => node.closest(`[${SCOPE_ATTRIBUTE}]`) ?? form
-              form?.addEventListener(
+              /* On `document`, bubbling, so it runs after the page's own handlers of the form: a
+                 submit one of them cancelled (a failed check in the browser) starts no wait and
+                 does not count as sent. Cancelling a second submit here still works, since the
+                 runtime reads `defaultPrevented` only after the dispatch. */
+              document.addEventListener(
                 'submit',
                 (event) => {
+                  if (form === null || event.target !== form || event.defaultPrevented) return
                   scope = scopeOf()
                   if (isSent || scope?.hasAttribute(SENT_ATTRIBUTE) === true) {
                     event.preventDefault()
@@ -176,8 +233,27 @@ export const PendingSubmit = clientEntry(
                 },
                 { signal },
               )
+              form?.addEventListener(
+                'input',
+                (event) => {
+                  let changedLabel = handle.props.changedLabel
+                  let field = event.target
+                  if (
+                    changedLabel === undefined ||
+                    !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) ||
+                    field.name !== changedLabel.field
+                  ) {
+                    return
+                  }
+                  let next = differs(changedLabel.stored, field.value)
+                  if (next === isChanged) return
+                  isChanged = next
+                  handle.update()
+                },
+                { signal },
+              )
               document.addEventListener(
-                WAIT_EVENT,
+                PENDING_WAIT_EVENT,
                 (event) => {
                   if (isWaiting || event.target !== scopeOf()) return
                   isLockedByOther = (event as CustomEvent<boolean>).detail
@@ -198,6 +274,7 @@ export const PendingSubmit = clientEntry(
             })}
             type="submit"
             {...OWN_WAIT_MARK}
+            {...(cancel === undefined ? {} : returnMark(cancel.href))}
           >
             {isWaiting ? (
               <>
@@ -205,7 +282,7 @@ export const PendingSubmit = clientEntry(
                 {pendingLabel}
               </>
             ) : (
-              label
+              shownLabel
             )}
           </button>
           {/* The locked submit loses focus, so the wait is said here. */}
