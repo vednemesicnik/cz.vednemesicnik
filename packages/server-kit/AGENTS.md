@@ -14,7 +14,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
-  says left out of the line (a callback's query, a shared link's key).
+  says left out of the line (a callback's query, a shared link's key), and
+  `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
+  under `RunningVersionKey` for the panel's foot.
+- **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
+  (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
+  production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
+  `<APP>_COMMIT`.
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
   `migrateDatabase(database, directory)` and `databasePath(environment, fallback)`.

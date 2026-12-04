@@ -13,7 +13,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
   shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
   phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
-  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`) and
+  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
+  `panel-version/`) and
   `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
 - **`public/`** is the whole of what a browser may fetch: the islands
   (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
