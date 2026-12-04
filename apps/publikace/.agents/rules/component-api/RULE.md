@@ -33,8 +33,8 @@ place, so a change to how it looks is one change.
 <Ribbon href={href} tone="warm">Nové</Ribbon>
 ```
 
-- **No component yet means adding one** to `packages/ui` in the change that needs it, before the
-  second page writes the classes.
+- **No component yet means adding one** to `packages/ui` in the change that needs it. A page never
+  writes the classes first, not even once.
 - **The element's own attributes pass through** (`rel`, `aria-*`, `data-*`, a `mix`), so a caller
   never falls back to the bare element for one attribute. The class stays the component's.
 - **A `mix` lays the component out** (a margin, an alignment, a size of text), and never changes
@@ -42,6 +42,14 @@ place, so a change to how it looks is one change.
 - **A design-system container that styles its own children keeps them bare**: a `<li>` of a list
   the design system draws, an `<a>` its rule colours itself. Writing the component there would
   add the component's look on top of the container's.
+- **A part is never restyled from an app.** No `css()` selector on a design-system class
+  (`'& .vdm-callout__title'`), and no `style` on a part that changes what the design system sets,
+  the spacing between its parts included. That change goes into the package or the design system.
+- **The one class an app writes itself is `vdm-sr-only`**, the design system's only utility.
+- **A test holds the sites that still write the classes.** Each app's
+  `app/design-system-classes.test.ts` lists them by file and class, and fails on a site it does
+  not list or on one the code no longer has. An issue of epic #1251 takes sites off the list; no
+  change adds one.
 
 ## Choose the shape in this order
 
