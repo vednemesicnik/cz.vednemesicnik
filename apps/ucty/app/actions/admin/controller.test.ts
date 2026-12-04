@@ -235,6 +235,11 @@ describe('the administrators’ sign-in', () => {
     assert.equal(foreign.status, 403)
     let tokenless = await browser.post('/sign-out', {})
     assert.equal(tokenless.status, 403)
+    /* The router decodes a path before it matches, so an encoded one gets the session and CSRF
+       as the plain one does. */
+    let encoded = await browser.post('/%73ign-out', {})
+    assert.equal(encoded.status, 403)
+    assert.equal((await browser.get('/%73ettings')).status, 200)
     assert.equal((await browser.get('/settings')).status, 200)
   })
 
@@ -674,6 +679,27 @@ describe('the requests', () => {
     await browser.signIn()
     let tokenless = await browser.post(`/requests/${id}/decline`, { reason: 'Ne.' })
     assert.equal(tokenless.status, 403)
+    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Čeká/)
+  })
+
+  it('treats a percent-encoded path as the plain one: a session, a sign-in and the form’s token', async () => {
+    let id = waiting({
+      email: 'eva.cerna@external.test',
+      firstName: 'Eva',
+      lastName: 'Černá',
+      verifiedAt: '2026-12-01T11:00:00.000Z',
+    })
+    let stranger = await browserOf(app).post(`/%72equests/${id}/done`, {})
+    assert.equal(stranger.status, 303)
+    assert.match(stranger.headers.get('Location') ?? '', /^\/sign-in\?/)
+
+    let browser = browserOf(app)
+    await browser.signIn()
+    let tokenless = await browser.post(`/%72equests/${id}/done`, {})
+    assert.equal(tokenless.status, 403)
+    let list = await browser.get('/%72equests')
+    assert.equal(list.status, 200)
+    assert.match(await list.text(), /Eva Černá/)
     assert.match(await (await browser.get(`/requests/${id}`)).text(), /Čeká/)
   })
 

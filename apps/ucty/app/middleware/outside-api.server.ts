@@ -1,7 +1,7 @@
 import type { Middleware } from 'remix/router'
 
 import { routes } from '../routes.ts'
-import { firstSegments } from './admin-only.server.ts'
+import { firstSegmentOf, firstSegments } from './admin-only.server.ts'
 
 /*
  * The status API (`30b`) reads its body itself, capped at 4 KiB before a byte past it is read.
@@ -13,18 +13,9 @@ import { firstSegments } from './admin-only.server.ts'
 
 const API_SEGMENTS = new Set(firstSegments(routes.api))
 
-/**
- * Whether the path is one of the status API's. The segment is compared decoded, because the
- * router decodes a path before it matches: `/%61pi/…` reaches the API as `/api/…` does.
- */
+/** Whether the path is one of the status API's, `/%61pi/…` as `/api/…`. */
 export function isApiPath(pathname: string): boolean {
-  let segment = pathname.split('/')[1] ?? ''
-  try {
-    segment = decodeURIComponent(segment)
-  } catch {
-    /* A malformed escape matches no route, so the raw text is as good as any. */
-  }
-  return API_SEGMENTS.has(segment)
+  return API_SEGMENTS.has(firstSegmentOf(pathname))
 }
 
 /** Runs `middleware` everywhere but the status API's paths. */
