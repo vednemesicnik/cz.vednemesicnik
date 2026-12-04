@@ -90,6 +90,19 @@ describe('the fake app', () => {
     assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /answered at once/)
   })
 
+  it('asks the status API as Schůzky would and shows the answer', async () => {
+    let asked = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/status`, {
+        body: new URLSearchParams({ email: 'nikdo@external.test' }),
+        method: 'POST',
+      }),
+    )
+    assert.equal(asked.status, 303)
+    let controls = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(controls, /<code>nikdo@external\.test<\/code> → 200/)
+    assert.match(controls, /\{&quot;ok&quot;:true,&quot;pending&quot;:false\}/)
+  })
+
   it('leads back to the fake Schůzky', async () => {
     assert.match(
       await (await fetchPath('/?from=schuzky')).text(),

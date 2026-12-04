@@ -120,7 +120,8 @@ What Schůzky needs from it, all in Účty's design ([its canvas](https://claude
 
 - a public entry URL that takes no personal data in the query string;
 - its own e-mail verification (Schůzky does not vouch for a guest's address);
-- a signed server-to-server call `pending request for <address>? → yes / no`, in its first version;
+- a signed server-to-server call `pending request for <address>? → yes, since <date> / no`, in its
+  first version; the date is what `13d` shows;
 - the first sign-in on the new account offers to take over the meetings of the old address
   (`15d`), which stays in Schůzky because only Schůzky knows those meetings.
 

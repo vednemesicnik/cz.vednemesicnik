@@ -22,6 +22,7 @@ import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
+import createStatusController from './actions/api/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
@@ -40,8 +41,10 @@ import {
   googleCredentials,
   mailSendEndpoint,
   publicMailPerDay,
+  statusCallers,
 } from './environment.server.ts'
 import { onlyForAdmin } from './middleware/admin-only.server.ts'
+import { outsideApi } from './middleware/outside-api.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
@@ -54,7 +57,8 @@ const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
  * The context every controller sees. Outside the administrators' pages the session, the sign-in
  * and CSRF are not
  * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
- * and the applicant's pages read nothing of them.
+ * and the applicant's pages read nothing of them. On the status API's paths the parsed form is
+ * not there either (`outsideApi()`): the API reads its own body.
  */
 export type AppContext = MiddlewareContext<
   [
@@ -109,7 +113,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
+     *     on the status API, which reads its own body under a smaller cap
+     *     (`outside-api.server.ts`),
      *   - `session()` before `loadAdministrator()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
      *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
@@ -126,7 +132,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
-      formData(),
+      outsideApi(formData()),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
       onlyForAdmin(loadAdministrator(administrators)),
       onlyForAdmin(
@@ -159,6 +165,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))
+  router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
     createAdminController({ adminEmail: adminEmail(environment), domain, mailer, requests }),

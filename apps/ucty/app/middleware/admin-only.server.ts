@@ -17,7 +17,7 @@ import { routes } from '../routes.ts'
 
 /* A route is `{ method, pattern }`, whose pattern serializes its pathname without the leading `/`
    (`sign-in/google`); anything else in the group is a group of its own. */
-function firstSegments(tree: object): string[] {
+export function firstSegments(tree: object): string[] {
   if ('pattern' in tree && tree.pattern instanceof RoutePattern) {
     return [tree.pattern.toJSON().pathname.split('/')[0] ?? '']
   }
