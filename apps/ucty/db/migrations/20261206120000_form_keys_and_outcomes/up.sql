@@ -8,11 +8,17 @@
 -- the browser's `ucty_request` cookie still carries when the answer that replaced it was lost.
 -- It is kept one hour, as long as the cookie keeps the outcome.
 --
+-- `codes.send_failed_at` is when the mail service refused a code or did not answer. A code with
+-- neither it nor `sent_at` is still on its way, as when the same form is sent again while the
+-- first send waits: the code step then says where the code went, not that it failed.
+--
 -- Times are UTC instants as ISO 8601 text with milliseconds, as in the first migration.
 ALTER TABLE requests ADD COLUMN form_key_hash TEXT;
 
 CREATE UNIQUE INDEX requests_form_key ON requests (form_key_hash)
   WHERE form_key_hash IS NOT NULL;
+
+ALTER TABLE codes ADD COLUMN send_failed_at TEXT;
 
 CREATE TABLE request_outcomes (
   token_hash TEXT PRIMARY KEY,

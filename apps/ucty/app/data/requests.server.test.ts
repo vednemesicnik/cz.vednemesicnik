@@ -32,6 +32,13 @@ function newRequest(fields: Partial<NewUnverifiedRequest> = {}): NewUnverifiedRe
 let opened: OpenDatabase
 let requests: RequestStore
 
+/** Stores an unverified request that has a form key of its own, or none. */
+async function store(request: NewUnverifiedRequest, at: Temporal.Instant) {
+  let created = await requests.createUnverified(request, at)
+  assert.ok(created !== null)
+  return created
+}
+
 async function count(table: 'codes' | 'requests'): Promise<number> {
   let result = await opened.database.exec(
     table === 'codes'
@@ -54,12 +61,12 @@ describe('the requests', () => {
 
   it('finds an unverified request by its token, and replaces the browser’s earlier one', async () => {
     let first = newRequest({ tokenHash: hashSecret('first') })
-    await requests.createUnverified(first, AT)
+    await store(first, AT)
     let found = await requests.findUnverified(hashSecret('first'))
     assert.equal(found?.firstName, 'Petr')
     assert.equal(found?.message, '')
 
-    let { requestId } = await requests.createUnverified(
+    let { requestId } = await store(
       newRequest({ replacesTokenHash: hashSecret('first'), tokenHash: hashSecret('second') }),
       AT,
     )
@@ -68,7 +75,7 @@ describe('the requests', () => {
   })
 
   it('counts only the newest code, until it expires or its attempts run out', async () => {
-    let { codeId, requestId } = await requests.createUnverified(newRequest(), AT)
+    let { codeId, requestId } = await store(newRequest(), AT)
     let newer = await requests.addCode(requestId, hashSecret('NEWER234'), AT.add({ minutes: 1 }))
     let current = await requests.currentCode(requestId)
     assert.notEqual(newer, codeId)
@@ -77,6 +84,7 @@ describe('the requests', () => {
 
     await requests.markSent(newer, AT)
     assert.deepEqual((await requests.currentCode(requestId))?.sentAt, AT)
+    assert.equal((await requests.currentCode(requestId))?.sendFailedAt, null)
 
     let code = (await requests.currentCode(requestId))!
     assert.equal(isCodeUsable(code, AT.add({ minutes: 15 })), true)
@@ -90,8 +98,27 @@ describe('the requests', () => {
     assert.equal(isCodeUsable((await requests.currentCode(requestId))!, AT), false)
   })
 
+  it('tells a code the mail service refused from one still on its way', async () => {
+    let { requestId } = await store(newRequest(), AT)
+    let onItsWay = (await requests.currentCode(requestId))!
+    assert.equal(onItsWay.sentAt, null)
+    assert.equal(onItsWay.sendFailedAt, null)
+
+    await requests.markSendFailed(onItsWay.id, AT)
+    assert.deepEqual((await requests.currentCode(requestId))?.sendFailedAt, AT)
+  })
+
+  it('stores one request for a form key sent twice', async () => {
+    let formKeyHash = hashSecret('form-key-twice')
+    await store(newRequest({ formKeyHash }), AT)
+    let before = await count('requests')
+
+    assert.equal(await requests.createUnverified(newRequest({ formKeyHash }), AT), null)
+    assert.equal(await count('requests'), before)
+  })
+
   it('gives codes sent at once no more than the five attempts', async () => {
-    let { codeId } = await requests.createUnverified(newRequest(), AT)
+    let { codeId } = await store(newRequest(), AT)
 
     let taken = await Promise.all(Array.from({ length: 8 }, () => requests.takeAttempt(codeId, AT)))
 
@@ -100,10 +127,7 @@ describe('the requests', () => {
 
   it('neither counts nor verifies a code once a newer one was asked for', async () => {
     let email = 'tomas.kral@external.test'
-    let { codeId, requestId } = await requests.createUnverified(
-      newRequest({ contactEmail: email }),
-      AT,
-    )
+    let { codeId, requestId } = await store(newRequest({ contactEmail: email }), AT)
     await requests.addCode(requestId, hashSecret('NEWER234'), AT)
 
     assert.equal(await requests.takeAttempt(codeId, AT), null)
@@ -117,7 +141,7 @@ describe('the requests', () => {
 
   it('verifies a request with its proposed address', async () => {
     let request = newRequest({ contactEmail: 'jana.novakova@external.test' })
-    let { codeId, requestId } = await requests.createUnverified(request, AT)
+    let { codeId, requestId } = await store(request, AT)
 
     let verification = await requests.verify(
       { contactEmail: request.contactEmail, id: requestId },
@@ -136,7 +160,7 @@ describe('the requests', () => {
 
   it('deletes a second request from a waiting address and says since when the first waits', async () => {
     let second = newRequest({ contactEmail: 'jana.novakova@external.test' })
-    let { codeId, requestId } = await requests.createUnverified(second, AT.add({ hours: 24 }))
+    let { codeId, requestId } = await store(second, AT.add({ hours: 24 }))
 
     let verification = await requests.verify(
       { contactEmail: second.contactEmail, id: requestId },
@@ -153,7 +177,7 @@ describe('the requests', () => {
   it('binds the request a form key created to a new token, until its code is entered', async () => {
     let email = 'martin.dvorak@external.test'
     let request = newRequest({ contactEmail: email, formKeyHash: hashSecret('form-key') })
-    let { codeId, requestId } = await requests.createUnverified(request, AT)
+    let { codeId, requestId } = await store(request, AT)
 
     let resumed = await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('new-token'))
 
@@ -168,13 +192,13 @@ describe('the requests', () => {
 
   it('keeps what the code ended in for the browser’s token, for an hour', async () => {
     let email = 'lucie.cerna@external.test'
-    let first = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
+    let first = await store(newRequest({ contactEmail: email }), AT)
     await requests.verify({ contactEmail: email, id: first.requestId }, first.codeId, null, AT, {
       source: 'schuzky',
       tokenHash: hashSecret('first-browser'),
     })
     let later = AT.add({ minutes: 10 })
-    let second = await requests.createUnverified(newRequest({ contactEmail: email }), later)
+    let second = await store(newRequest({ contactEmail: email }), later)
     await requests.verify(
       { contactEmail: email, id: second.requestId },
       second.codeId,
@@ -207,8 +231,8 @@ describe('the requests', () => {
 
   it('lets one of two codes entered at once through and reads the other as waiting', async () => {
     let email = 'eva.svobodova@external.test'
-    let first = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
-    let second = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
+    let first = await store(newRequest({ contactEmail: email }), AT)
+    let second = await store(newRequest({ contactEmail: email }), AT)
 
     let outcomes = await Promise.all([
       requests.verify({ contactEmail: email, id: first.requestId }, first.codeId, null, AT),
@@ -220,10 +244,7 @@ describe('the requests', () => {
 
   it('keeps a request whose right code is sent twice at once', async () => {
     let email = 'petr.maly@external.test'
-    let { codeId, requestId } = await requests.createUnverified(
-      newRequest({ contactEmail: email }),
-      AT,
-    )
+    let { codeId, requestId } = await store(newRequest({ contactEmail: email }), AT)
 
     let outcomes = await Promise.all([
       requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT),
@@ -242,10 +263,7 @@ describe('the requests', () => {
 
   it('answers gone for a request the sweep took before the code', async () => {
     let email = 'tomas.kral@external.test'
-    let { codeId, requestId } = await requests.createUnverified(
-      newRequest({ contactEmail: email }),
-      AT,
-    )
+    let { codeId, requestId } = await store(newRequest({ contactEmail: email }), AT)
     await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
 
     let verification = await requests.verify(
@@ -259,10 +277,7 @@ describe('the requests', () => {
   })
 
   it('keeps one waiting request per address in the schema too', async () => {
-    let { requestId } = await requests.createUnverified(
-      newRequest({ contactEmail: 'jana.novakova@external.test' }),
-      AT,
-    )
+    let { requestId } = await store(newRequest({ contactEmail: 'jana.novakova@external.test' }), AT)
     let error = await opened.database
       .exec(
         sql`UPDATE requests SET verified_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${requestId}`,
@@ -277,7 +292,7 @@ describe('the requests', () => {
 
   it('sweeps unverified requests with their codes, never a verified one', async () => {
     let old = Temporal.Instant.from('2026-11-01T08:00:00Z')
-    await requests.createUnverified(newRequest(), old)
+    await store(newRequest(), old)
     let requestsBefore = await count('requests')
     let codesBefore = await count('codes')
 
@@ -313,7 +328,7 @@ describe('the requests as the administrator reads them', () => {
     at: Temporal.Instant,
   ): Promise<number> {
     let request = newRequest(fields)
-    let { codeId, requestId } = await requests.createUnverified(request, at)
+    let { codeId, requestId } = await store(request, at)
     await requests.verify(
       { contactEmail: request.contactEmail, id: requestId },
       codeId,
@@ -342,7 +357,7 @@ describe('the requests as the administrator reads them', () => {
   it('lists the waiting requests oldest first, never an unverified one, and counts them', async () => {
     let later = await waiting({ contactEmail: 'jana.novakova@external.test' }, AT.add({ hours: 2 }))
     let earlier = await waiting({ contactEmail: 'petr.maly@external.test' }, AT)
-    let { requestId: unverified } = await requests.createUnverified(
+    let { requestId: unverified } = await store(
       newRequest({ contactEmail: 'eva.svobodova@external.test' }),
       AT,
     )
@@ -363,10 +378,7 @@ describe('the requests as the administrator reads them', () => {
 
   it('finds a verified request with its state, and none that is unverified', async () => {
     let id = await waiting({ contactEmail: 'tomas.kral@external.test', source: 'schuzky' }, AT)
-    let { requestId } = await requests.createUnverified(
-      newRequest({ contactEmail: 'ondrej.cerny@external.test' }),
-      AT,
-    )
+    let { requestId } = await store(newRequest({ contactEmail: 'ondrej.cerny@external.test' }), AT)
 
     let found = await requests.findVerified(id)
 
@@ -510,7 +522,7 @@ describe('the requests as the administrator reads them', () => {
     await waiting({ contactEmail: 'ondrej.cerny@external.test' }, waitingSince)
     let done = await waiting({ contactEmail: 'lenka.hola@external.test' }, AT)
     let declined = await waiting({ contactEmail: 'tomas.dvorak@external.test' }, AT)
-    await requests.createUnverified(newRequest({ contactEmail: 'anna.vesela@external.test' }), AT)
+    await store(newRequest({ contactEmail: 'anna.vesela@external.test' }), AT)
     await requests.decide(done, { kind: 'done' }, administratorId, AT)
     await requests.decide(declined, { kind: 'declined', reason: 'Neznáme.' }, administratorId, AT)
 
@@ -549,7 +561,7 @@ describe('the decided requests as they age', () => {
     let ids: Array<number> = []
     for (let contactEmail of ['stary@external.test', 'novy@external.test', 'ceka@external.test']) {
       let request = newRequest({ contactEmail })
-      let { codeId, requestId } = await requests.createUnverified(request, AT)
+      let { codeId, requestId } = await store(request, AT)
       await requests.verify({ contactEmail, id: requestId }, codeId, null, AT)
       ids.push(requestId)
     }

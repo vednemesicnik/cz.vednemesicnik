@@ -83,8 +83,10 @@ function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
 
 type Browser = ReturnType<typeof browserOf>
 
-/** A page as two applicants would compare it: their own address and the logo's per-render id aside. */
-/* The logo's gradient id and an island's hydration id are drawn anew for every page. */
+/**
+ * A page as two applicants would compare it: their own address aside, and the ids drawn anew for
+ * every page (the logo's gradient, an island's hydration).
+ */
 function comparable(body: string, email: string): string {
   return body
     .replaceAll(email, '…')
@@ -119,7 +121,7 @@ const directories: string[] = []
 
 async function start(
   environment: Partial<Environment> = {},
-  onSend?: (message: MailMessage) => void,
+  onSend?: (message: MailMessage) => Promise<void> | void,
 ): Promise<Running> {
   let directory = await mkdtemp(join(tmpdir(), 'ucty-request-'))
   directories.push(directory)
@@ -129,7 +131,7 @@ async function start(
     { ...ENVIRONMENT, ...environment, DATABASE_PATH: path },
     {
       mailer: async (message) => {
-        onSend?.(message)
+        await onSend?.(message)
         return mailer.send(message)
       },
     },
@@ -550,6 +552,34 @@ describe('the applicant’s request', () => {
     assert.equal(afterVerified.status, 303)
     assert.equal(codes(), 2)
     assert.equal(requestsOf(), 2)
+  })
+
+  it('leads a form sent again while its code is on its way to the step that says where it went', async () => {
+    let reached = Promise.withResolvers<void>()
+    let released = Promise.withResolvers<void>()
+    let running = await start({}, async () => {
+      reached.resolve()
+      await released.promise
+    })
+    try {
+      let browser = browserOf(running)
+      let formKey = formKeyOf(await (await browser.get('/')).text())
+      let first = browser.post('/', { ...PETR, formKey })
+      await reached.promise
+
+      let again = await browser.post('/', { ...PETR, formKey })
+      assert.equal(again.headers.get('Location'), '/code')
+      let page = await (await browser.get('/code')).text()
+      assert.match(page, /Kód\sbyl\sodeslán\sna\spetr\.maly@external\.test/)
+      assert.doesNotMatch(page, /nepodařilo\sodeslat/)
+
+      released.resolve()
+      assert.equal((await first).status, 303)
+      assert.equal(running.mailer.sent.length, 1)
+    } finally {
+      released.resolve()
+      await stop(running)
+    }
   })
 
   it('takes a forged or missing form key as a first send', async () => {

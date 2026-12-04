@@ -139,6 +139,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
   async function sendCode(code: string, codeId: number, to: string) {
     let result = await mailer(codeEmail({ code, codeId, to }))
     if (result.ok) await requests.markSent(codeId, now())
+    else await requests.markSendFailed(codeId, now())
     return result.ok
   }
 
@@ -206,8 +207,9 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     let code = await requests.currentCode(unverified.id)
     return {
       code,
-      // Only a code that went out was sent anywhere: every render of `10b` says so.
-      isUnsent: code?.sentAt === null,
+      /* Only a code the mail service refused is said to have failed; one still on its way, as
+         when the same form is sent again meanwhile, went as far as the applicant can tell. */
+      isUnsent: (code?.sendFailedAt ?? null) !== null,
       state: code !== null && isCodeUsable(code, at) ? 'ready' : 'spent',
     } as const
   }
@@ -251,7 +253,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
           return seeOther(routes.request.code.href(), await cookie.write({ token }))
         }
       }
-      // A send without a key, from a page drawn before keys, gets one of its own.
+      // A send without a usable key gets one of its own, which the form drawn after a refusal carries.
       let key = formKey ?? newFormToken()
 
       let source = entrySourceOf(sources, formField(context, 'from'))
@@ -275,7 +277,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let previous = await cookie.read(context.request)
       let token = newFormToken()
       let code = newCode()
-      let { codeId } = await requests.createUnverified(
+      let created = await requests.createUnverified(
         {
           codeHash: hashSecret(code),
           contactEmail: email,
@@ -291,9 +293,14 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         },
         at,
       )
+      if (created === null) {
+        let resumed = await requests.resumeByFormKey(hashSecret(key), hashSecret(token))
+        if (resumed === null) return seeOther(routes.home.href())
+        return seeOther(routes.request.code.href(), await cookie.write({ token }))
+      }
 
       // After the commit: an e-mail never announces a code the database does not hold.
-      await sendCode(code, codeId, email)
+      await sendCode(code, created.codeId, email)
       return seeOther(routes.request.code.href(), await cookie.write({ token }))
     },
 

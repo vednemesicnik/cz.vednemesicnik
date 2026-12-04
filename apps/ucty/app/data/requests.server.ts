@@ -32,7 +32,9 @@ export type CurrentCode = {
   codeHash: string
   expiresAt: Temporal.Instant
   id: number
-  /** When the mail service took its e-mail; `null` when it did not. */
+  /** When the mail service refused its e-mail or did not answer; `null` until then. */
+  sendFailedAt: Temporal.Instant | null
+  /** When the mail service took its e-mail; `null` until then. */
   sentAt: Temporal.Instant | null
 }
 
@@ -154,12 +156,13 @@ export type RequestStore = {
   addCode(requestId: number, codeHash: string, at: Temporal.Instant): Promise<number>
   /**
    * Stores an unverified request and its first code in one transaction, deleting the unverified
-   * request the same browser held before. Answers the ids of the request and the code.
+   * request the same browser held before. Answers the ids of the request and the code, or `null`
+   * when a request with the same form key was stored first, by a send of the same form.
    */
   createUnverified(
     request: NewUnverifiedRequest,
     at: Temporal.Instant,
-  ): Promise<{ codeId: number; requestId: number }>
+  ): Promise<{ codeId: number; requestId: number } | null>
   /**
    * Corrects an applicant's typo in the name while the request waits, with its proposed address
    * computed again, and writes who did it into the history, in one transaction.
@@ -195,6 +198,8 @@ export type RequestStore = {
   listByState(state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
   /** The mail service took the e-mail about the decision; the first time is the one kept. */
   markDecisionMailed(id: number, at: Temporal.Instant): Promise<void>
+  /** The mail service refused the code's e-mail or did not answer. */
+  markSendFailed(codeId: number, at: Temporal.Instant): Promise<void>
   markSent(codeId: number, at: Temporal.Instant): Promise<void>
   /** Writes into the history that an e-mail about the request did not go. */
   recordMailFailed(id: number, mail: FailedMail, at: Temporal.Instant): Promise<void>
@@ -255,6 +260,14 @@ function instantOf(value: unknown): Temporal.Instant | null {
 function isUniqueViolation(error: unknown): boolean {
   let cause = error instanceof Error ? error.cause : undefined
   return cause instanceof Error && cause.message.startsWith('UNIQUE constraint failed')
+}
+
+/* The same form key twice: a send that repeated its form while the first one was being stored. */
+function isFormKeyTaken(error: unknown): boolean {
+  let cause = error instanceof Error ? error.cause : undefined
+  return (
+    isUniqueViolation(error) && cause instanceof Error && cause.message.includes('form_key_hash')
+  )
 }
 
 function idOf(rows: Row[] | undefined): number {
@@ -357,7 +370,10 @@ export function createRequestStore(database: Database): RequestStore {
           )
           return { codeId: idOf(code.rows), requestId }
         }),
-      )
+      ).catch((error: unknown) => {
+        if (isFormKeyTaken(error)) return null
+        throw error
+      })
     },
 
     correctName(id, name, administratorId, at) {
@@ -410,7 +426,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     async currentCode(requestId) {
       let result = await database.exec(
-        sql`SELECT id, code_hash, expires_at, sent_at, attempts FROM codes
+        sql`SELECT id, code_hash, expires_at, sent_at, send_failed_at, attempts FROM codes
             WHERE request_id = ${requestId} ORDER BY id DESC LIMIT 1`,
       )
       let row = result.rows?.[0]
@@ -420,6 +436,7 @@ export function createRequestStore(database: Database): RequestStore {
         codeHash: String(row['code_hash']),
         expiresAt: Temporal.Instant.from(String(row['expires_at'])),
         id: Number(row['id']),
+        sendFailedAt: instantOf(row['send_failed_at']),
         sentAt: instantOf(row['sent_at']),
       }
     },
@@ -564,6 +581,14 @@ export function createRequestStore(database: Database): RequestStore {
           sql`UPDATE requests SET decision_mailed_at = ${stamp(at)}
               WHERE id = ${id} AND decision_mailed_at IS NULL
                 AND (done_at IS NOT NULL OR declined_at IS NOT NULL)`,
+        )
+      })
+    },
+
+    markSendFailed(codeId, at) {
+      return oneAtATime(async () => {
+        await database.exec(
+          sql`UPDATE codes SET send_failed_at = ${stamp(at)} WHERE id = ${codeId}`,
         )
       })
     },
