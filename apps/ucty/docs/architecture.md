@@ -72,7 +72,14 @@ administrator's right ([product.md](product.md#purpose)).
   - its database is `/data/ucty.sqlite`, beside the others, and the host's backup copies it too;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
-  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`).
+  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`);
+  - the image knows which version it runs: the deploy works out the tag Účty's merge gets, or its
+    newest one when the release left Účty unchanged (`scripts/release-version.ts`,
+    `MODE=version`), and bakes it in as `UCTY_VERSION`, beside the short commit as `UCTY_COMMIT`.
+    The panel's foot shows the version, or the commit when no tag stands for it, and both tag
+    every error sent to Sentry. Until `ucty-v1.0.0` no tag stands for any commit, so production
+    would show the commit, behind the release gate. A deploy that cannot work out the version
+    ships with the commit alone.
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
