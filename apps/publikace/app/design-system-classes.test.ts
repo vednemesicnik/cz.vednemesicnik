@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'node:url'
-import { handWrittenClasses } from '@vednemesicnik/ui/hand-written-classes.ts'
+import { compareHandWrittenClasses } from '@vednemesicnik/ui/hand-written-classes.ts'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 /*
  * The design system's classes Publikace's sources still write by hand, by file and by block or
- * element, as of #1239. Each issue of epic #1251 that draws a site through `packages/ui` takes it
- * off this list; no change adds to it (Component API, § A design-system component is drawn
- * through the package's component).
+ * element. Each issue of epic #1251 that draws a site through `packages/ui` takes it off this
+ * list; no change adds to it (Component API, § A design-system component is drawn through the
+ * package's component).
  */
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/auth/sign-in-page.tsx': {
@@ -62,7 +62,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-dialog__actions': 1,
     'vdm-dialog__text': 1,
     'vdm-num': 3,
-    'vdm-table': 2,
+    'vdm-table': 1,
   },
   'actions/issues/public/authors-form.tsx': {
     'vdm-btn': 2,
@@ -220,9 +220,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'ui/jobs-banner/component.tsx': {
     'vdm-callout__actions': 1,
   },
-  'ui/link-page/component.tsx': {
-    'vdm-logo': 1,
-  },
   'ui/panel/component.tsx': {
     'vdm-sidebar__version': 2,
   },
@@ -254,7 +251,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-toast': 1,
   },
   'ui/public/dialog-body/component.tsx': {
-    'vdm-callout': 3,
+    'vdm-callout': 2,
     'vdm-dialog__body': 1,
   },
   'ui/public/folder-check/component.tsx': {
@@ -267,9 +264,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__actions': 1,
     'vdm-callout__title': 1,
     'vdm-dialog': 1,
-  },
-  'ui/public/page-change-failure/component.tsx': {
-    'vdm-toast-stack': 1,
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,
@@ -287,34 +281,18 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
 }
 
 describe('the design system’s classes', () => {
-  let found = handWrittenClasses(fileURLToPath(new URL('.', import.meta.url)))
+  let comparison = compareHandWrittenClasses(
+    fileURLToPath(new URL('.', import.meta.url)),
+    HAND_WRITTEN,
+  )
 
   it('are written by hand nowhere the list does not hold', async () => {
-    let added = differences(await found, HAND_WRITTEN)
-    assert.deepEqual(
-      added,
-      [],
-      `Draw these through packages/ui instead of writing their classes: ${added.join(', ')}`,
-    )
+    let { added } = await comparison
+    assert.deepEqual(added, [], `Draw these through packages/ui: ${added.join('; ')}`)
   })
 
   it('leave nothing on the list the sources no longer write', async () => {
-    let gone = differences(HAND_WRITTEN, await found)
-    assert.deepEqual(gone, [], `Take these off HAND_WRITTEN: ${gone.join(', ')}`)
+    let { gone } = await comparison
+    assert.deepEqual(gone, [], `Lower or remove these on HAND_WRITTEN: ${gone.join('; ')}`)
   })
 })
-
-/** Each class `counts` holds more of than `limits` does, as `file: class (+n)`. */
-function differences(
-  counts: Record<string, Record<string, number>>,
-  limits: Record<string, Record<string, number>>,
-): string[] {
-  let over: string[] = []
-  for (let [file, classes] of Object.entries(counts)) {
-    for (let [name, count] of Object.entries(classes)) {
-      let excess = count - (limits[file]?.[name] ?? 0)
-      if (excess > 0) over.push(`${file}: ${name} (+${excess})`)
-    }
-  }
-  return over
-}

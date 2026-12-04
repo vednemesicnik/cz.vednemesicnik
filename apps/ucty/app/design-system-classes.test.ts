@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'node:url'
-import { handWrittenClasses } from '@vednemesicnik/ui/hand-written-classes.ts'
+import { compareHandWrittenClasses } from '@vednemesicnik/ui/hand-written-classes.ts'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 /*
  * The design system's classes Účty's sources still write by hand, by file and by block or
- * element, as of #1239. Each issue of epic #1251 that draws a site through `packages/ui` takes it
- * off this list; no change adds to it (Component API, § A design-system component is drawn
- * through the package's component).
+ * element. Each issue of epic #1251 that draws a site through `packages/ui` takes it off this
+ * list; no change adds to it (Component API, § A design-system component is drawn through the
+ * package's component).
  */
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/admin/requests/list-page.tsx': {
@@ -45,12 +45,9 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/request/code-page.tsx': {
     'vdm-field': 1,
     'vdm-field__hint': 1,
-    'vdm-field__input': 3,
+    'vdm-field__input': 2,
     'vdm-field__label': 1,
     'vdm-signin__text': 1,
-  },
-  'actions/request/request-frame.tsx': {
-    'vdm-logo': 1,
   },
   'actions/request/request-page.tsx': {
     'vdm-field': 2,
@@ -77,34 +74,18 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
 }
 
 describe('the design system’s classes', () => {
-  let found = handWrittenClasses(fileURLToPath(new URL('.', import.meta.url)))
+  let comparison = compareHandWrittenClasses(
+    fileURLToPath(new URL('.', import.meta.url)),
+    HAND_WRITTEN,
+  )
 
   it('are written by hand nowhere the list does not hold', async () => {
-    let added = differences(await found, HAND_WRITTEN)
-    assert.deepEqual(
-      added,
-      [],
-      `Draw these through packages/ui instead of writing their classes: ${added.join(', ')}`,
-    )
+    let { added } = await comparison
+    assert.deepEqual(added, [], `Draw these through packages/ui: ${added.join('; ')}`)
   })
 
   it('leave nothing on the list the sources no longer write', async () => {
-    let gone = differences(HAND_WRITTEN, await found)
-    assert.deepEqual(gone, [], `Take these off HAND_WRITTEN: ${gone.join(', ')}`)
+    let { gone } = await comparison
+    assert.deepEqual(gone, [], `Lower or remove these on HAND_WRITTEN: ${gone.join('; ')}`)
   })
 })
-
-/** Each class `counts` holds more of than `limits` does, as `file: class (+n)`. */
-function differences(
-  counts: Record<string, Record<string, number>>,
-  limits: Record<string, Record<string, number>>,
-): string[] {
-  let over: string[] = []
-  for (let [file, classes] of Object.entries(counts)) {
-    for (let [name, count] of Object.entries(classes)) {
-      let excess = count - (limits[file]?.[name] ?? 0)
-      if (excess > 0) over.push(`${file}: ${name} (+${excess})`)
-    }
-  }
-  return over
-}

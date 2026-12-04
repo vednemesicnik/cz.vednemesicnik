@@ -1,18 +1,24 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 
-/** A design-system class as written: its block, then any element or modifier. */
-const CLASS_PATTERN = /(?<![\w-])vdm-[a-z0-9_-]*/g
+/**
+ * A design-system class as written: its block, then any element or modifier. A `/` or `@` before
+ * it is a path, such as an import of the package's `vdm-logo/`, not a class.
+ */
+const CLASS_PATTERN = /(?<![\w/@-])vdm-[a-z0-9_-]*/g
 
 /** The design system's one utility, which an app may write itself. */
 const ALLOWED = new Set(['vdm-sr-only'])
 
 /*
- * Comments are dropped by the line, since the repository's TypeScript offers no parser: a line
- * that starts as a comment (`*`, `/*`, `{/*`, `//`) and the end of a line after ` // `. A comment
- * that opens after code on its line and runs on is still read.
+ * Comments are dropped by the line, since the repository's TypeScript offers no parser to a test.
+ * A block comment is one that opens a line (`/*`, `{/*`) and runs to the line that closes it; a
+ * line comment opens a line (`//`) or follows code after ` // `. A `/*` after code is not read as
+ * a comment, so that a string such as `'image/*'` stays code; a ` // ` inside a string ends the
+ * line early.
  */
-const COMMENT_LINE = /^\s*(?:\*|\/\*|\{\/\*|\/\/)/
+const BLOCK_OPENS = /^\s*\{?\/\*/
+const LINE_COMMENT = /^\s*\/\//
 const TRAILING_COMMENT = /\s\/\/\s.*$/
 
 /**
@@ -25,9 +31,15 @@ const TRAILING_COMMENT = /\s\/\/\s.*$/
  */
 export function classesIn(source: string): Map<string, number> {
   let counts = new Map<string, number>()
+  let isInBlock = false
 
   for (let line of source.split('\n')) {
-    if (COMMENT_LINE.test(line)) continue
+    if (!isInBlock && BLOCK_OPENS.test(line)) isInBlock = true
+    if (isInBlock) {
+      if (line.includes('*/')) isInBlock = false
+      continue
+    }
+    if (LINE_COMMENT.test(line)) continue
 
     for (let name of line.replace(TRAILING_COMMENT, '').match(CLASS_PATTERN) ?? []) {
       if (name.includes('--') || ALLOWED.has(name)) continue
@@ -61,6 +73,38 @@ export async function handWrittenClasses(
   }
 
   return found
+}
+
+/**
+ * Compares what the sources write with the list an app's test holds.
+ *
+ * @param directory The folder to read, an app's `app/`.
+ * @param listed The list the app's test holds, in the shape of {@link handWrittenClasses}.
+ * @returns `added`, each class written more often than listed, and `gone`, each listed more often
+ *   than written, as `file: class (written n, listed m)`.
+ */
+export async function compareHandWrittenClasses(
+  directory: string,
+  listed: Record<string, Record<string, number>>,
+): Promise<{ added: string[]; gone: string[] }> {
+  let written = await handWrittenClasses(directory)
+  let added: string[] = []
+  let gone: string[] = []
+
+  for (let file of new Set([...Object.keys(written), ...Object.keys(listed)])) {
+    for (let name of new Set([
+      ...Object.keys(written[file] ?? {}),
+      ...Object.keys(listed[file] ?? {}),
+    ])) {
+      let writtenCount = written[file]?.[name] ?? 0
+      let listedCount = listed[file]?.[name] ?? 0
+      let entry = `${file}: ${name} (written ${writtenCount}, listed ${listedCount})`
+      if (writtenCount > listedCount) added.push(entry)
+      if (writtenCount < listedCount) gone.push(entry)
+    }
+  }
+
+  return { added, gone }
 }
 
 async function sourcesUnder(directory: string): Promise<string[]> {
