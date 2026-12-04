@@ -323,6 +323,8 @@ apply here.
 - `let` inside function bodies, `const` only for module-level constants (as in billing).
 - Comments explain the code **as it stands** — never what it used to be.
 - A boolean carries a prefix that makes it a question — `is`, `has`, `can`, `keeps`.
+- `type` by default; `interface` only where it is required or brings something, such as merging
+  into Remix's `RouterTypes`, with a comment saying why. No linter enforces it.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
   commit messages and issues.** `/issues/new`, `?state=all`, never `/vydani/nove`.
 - **The app's Czech on a screen is written through `` tied`…` ``** from
