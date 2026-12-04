@@ -5,7 +5,7 @@ import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { PendingActions } from '../public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { DialogBody } from '../public/dialog-body/component.tsx'
 
 export type FinalVersionDialogProps = {
@@ -81,7 +81,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post">
           <CsrfField />
-          <PendingActions
+          <PendingSubmit
             cancel={{ ...cancel, hasFocus: true }}
             emphasis="primary"
             label={confirmLabel}

@@ -48,7 +48,7 @@ import { ListHeaderAction } from '@vednemesicnik/ui/list-header-action/component
 import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
@@ -578,7 +578,7 @@ function NewIssueDialogView(
             />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
               emphasis="primary"
               label="Vytvořit vydání"

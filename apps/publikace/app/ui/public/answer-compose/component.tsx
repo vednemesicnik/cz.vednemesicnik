@@ -3,7 +3,10 @@ import { clientEntry, on, ref } from 'remix/component'
 
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+import {
+  PENDING_WAIT_EVENT,
+  PendingSubmit,
+} from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 
 /**
  * What the form says and does in each moment of `13d`/`13e`:
@@ -47,18 +50,14 @@ export type AnswerComposeProps = {
   text: string
 }
 
-/* How long a send may take before the card shows that it is waiting (`13d`). */
-const WAITLINE_DELAY_MS = 300
-
 /**
  * The answer on a card of _Ke kontrole_ (`13d`, r1oqllvb): a form under the quote that stands in
  * for the card's actions while it is open, so the card has one main action. It opens in place from
  * _Odpovědět_, which stays a link to `?reply=` that opens it on a page without script, and each
  * card keeps its own text. _Zrušit_ throws the text away and gives focus back to _Odpovědět_.
  *
- * While it sends, both controls are locked and the submit turns, and after a moment the card
- * shows the system's one sign of waiting on its top edge; a second click sends nothing. Both end
- * when the page stands, or as soon as another page change replaces the send (`32d`).
+ * It sends through `PendingSubmit`, which waits as the design system's `Dialog` does (`13d`); the
+ * island follows that wait to lock its own _Zrušit_/_Zavřít_, which closes in place.
  *
  * The field takes `defaultValue`: a hydrated `value` is controlled and would undo typing.
  */
@@ -66,12 +65,8 @@ export const AnswerCompose = clientEntry(
   import.meta.url,
   function AnswerCompose(handle: Handle<AnswerComposeProps>) {
     let isOpen = handle.props.isOpen
-    let isPending = false
     let isWaiting = false
-    let timer: ReturnType<typeof setTimeout> | undefined
     let field: HTMLTextAreaElement | null = null
-    let form: HTMLFormElement | null = null
-    handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 
     function others(): { actions: HTMLElement | null; opener: HTMLElement | null } {
       let { anchor } = handle.props
@@ -93,17 +88,6 @@ export const AnswerCompose = clientEntry(
       handle.update()
       requestAnimationFrame(() => others().opener?.focus())
     }
-
-    watchOwnWaitEnd(handle, {
-      end: () => {
-        if (!isPending) return
-        clearTimeout(timer)
-        isPending = false
-        isWaiting = false
-        handle.update()
-      },
-      form: () => form,
-    })
 
     /*
      * Whether the server drew the form open last time. A reload of the page keeps this island's
@@ -151,29 +135,17 @@ export const AnswerCompose = clientEntry(
                   { signal },
                 )
                 if (isOpen) requestAnimationFrame(() => field?.focus())
-                form = node as HTMLFormElement
-                form.addEventListener(
-                  'submit',
-                  () => {
-                    isPending = true
+                node.addEventListener(
+                  PENDING_WAIT_EVENT,
+                  (event) => {
+                    isWaiting = (event as CustomEvent<boolean>).detail
                     handle.update()
-                    timer = setTimeout(() => {
-                      isWaiting = true
-                      handle.update()
-                    }, WAITLINE_DELAY_MS)
                   },
                   { signal },
                 )
               }),
             ]}
           >
-            {isWaiting ? (
-              <span
-                aria-hidden="true"
-                class="vdm-waitline"
-                style={{ left: 0, position: 'absolute', right: 0, top: 0 }}
-              ></span>
-            ) : null}
             <input name="_csrf" type="hidden" value={props.csrfToken} />
             <input name="reply" type="hidden" value={props.messageId} />
             {props.answerId === null ? null : (
@@ -239,23 +211,13 @@ export const AnswerCompose = clientEntry(
             )}
             <div class="vdm-queue-item__actions">
               {props.mode === 'closed' ? null : (
-                <button
-                  class="vdm-btn vdm-btn--primary vdm-btn--sm"
-                  disabled={isPending}
-                  type="submit"
-                  {...OWN_WAIT_MARK}
-                >
-                  {isPending ? (
-                    <>
-                      <span aria-hidden="true" class="vdm-spinner"></span>
-                      {props.pendingLabel}
-                    </>
-                  ) : (
-                    props.submitLabel
-                  )}
-                </button>
+                <PendingSubmit
+                  emphasis="primary"
+                  label={props.submitLabel}
+                  pendingLabel={props.pendingLabel}
+                />
               )}
-              {isPending ? (
+              {isWaiting ? (
                 <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
                   {props.closeLabel}
                 </button>

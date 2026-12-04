@@ -7,7 +7,6 @@ import {
   fieldLabel,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import {
   type CalloutPart,
@@ -19,8 +18,11 @@ import {
   type AuthorCardView,
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
-import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import {
+  PENDING_WAIT_EVENT,
+  PendingSubmit,
+} from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
@@ -65,8 +67,9 @@ const noteStyle = css({
  * buttons and the buttons.
  *
  * In the browser it checks the cards by the rules of `20b` before anything is sent, keeps the
- * summary on top, adds and removes cards without a round trip, and locks itself with the spinner
- * while the authors are saved. Without the runtime it is an ordinary form, whose _Přidat autora_
+ * summary on top, adds and removes cards without a round trip, and waits through `PendingSubmit`,
+ * whose wait it follows to lock _Odebrat_ and _Přidat autora_ too. A save the check refuses sends
+ * nothing and starts no wait. Without the runtime it is an ordinary form, whose _Přidat autora_
  * and _Odebrat_ the server answers by drawing the cards again.
  */
 export const AuthorsForm = clientEntry(
@@ -79,15 +82,6 @@ export const AuthorsForm = clientEntry(
     let isPending = false
     let form: HTMLFormElement | null = null
     let summary: HTMLElement | null = null
-
-    watchOwnWaitEnd(handle, {
-      end: () => {
-        if (!isPending) return
-        isPending = false
-        handle.update()
-      },
-      form: () => form,
-    })
 
     function focusById(id: string): void {
       handle.queueTask(() => document.getElementById(id)?.focus())
@@ -116,10 +110,6 @@ export const AuthorsForm = clientEntry(
     }
 
     function onSubmit(event: Event): void {
-      if (isPending) {
-        event.preventDefault()
-        return
-      }
       if (form === null) return
       let data = new FormData(form)
       let names = data.getAll(AUTHOR_NAME_FIELD).map(String)
@@ -157,7 +147,6 @@ export const AuthorsForm = clientEntry(
         return
       }
       errors = []
-      isPending = true
       handle.update()
     }
 
@@ -176,8 +165,16 @@ export const AuthorsForm = clientEntry(
           mix={[
             formStyle,
             on<HTMLFormElement, 'submit'>('submit', onSubmit),
-            ref((node) => {
+            ref((node, signal) => {
               form = node as HTMLFormElement
+              form.addEventListener(
+                PENDING_WAIT_EVENT,
+                (event) => {
+                  isPending = (event as CustomEvent<boolean>).detail
+                  handle.update()
+                },
+                { signal },
+              )
             }),
           ]}
           noValidate
@@ -245,32 +242,14 @@ export const AuthorsForm = clientEntry(
             <p mix={noteStyle}>{props.note}</p>
           </DialogBody>
           <div class="vdm-dialog__actions">
-            {isPending ? (
-              <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
-                Zrušit
-              </button>
-            ) : (
-              <ButtonLink emphasis="ghost" href={props.cancelHref} size="sm">
-                Zrušit
-              </ButtonLink>
-            )}
-            <button
-              class="vdm-btn vdm-btn--primary vdm-btn--sm"
-              disabled={isPending}
-              name="intent"
-              type="submit"
-              value="save"
-              {...OWN_WAIT_MARK}
-            >
-              {isPending ? (
-                <>
-                  <span aria-hidden="true" class="vdm-spinner"></span>
-                  {props.pendingLabel}
-                </>
-              ) : (
-                props.confirmLabel
-              )}
-            </button>
+            {/* No `intent`: the server takes a save without one, and the hidden submit above sends
+                `save` for Enter. */}
+            <PendingSubmit
+              cancel={{ href: props.cancelHref, label: 'Zrušit' }}
+              emphasis="primary"
+              label={props.confirmLabel}
+              pendingLabel={props.pendingLabel}
+            />
           </div>
         </form>
       )

@@ -19,7 +19,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { FixCalloutView } from './issue-parts.tsx'
 import { AuthorsForm, type AuthorsFormProps } from './public/authors-form.tsx'
@@ -94,7 +94,7 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
             <SelectedField error={fieldError} label={ARTICLE_NAME_LABEL} name="name" value={name} />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: cancelHref, label: 'Zrušit' }}
               emphasis="primary"
               label={RENAME_ARTICLE_CONFIRM_LABEL}
