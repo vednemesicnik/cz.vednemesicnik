@@ -141,7 +141,6 @@ export type AppContext = MiddlewareContext<
 
 declare module 'remix' {
   // Only an interface merges with Remix's own `RouterTypes`; a type alias would clash with it.
-  // oxlint-disable-next-line typescript/consistent-type-definitions
   interface RouterTypes {
     context: AppContext
   }

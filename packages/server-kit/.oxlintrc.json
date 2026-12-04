@@ -15,7 +15,6 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
-    "@typescript-eslint/consistent-type-definitions": ["error", "type"],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }]
   }
