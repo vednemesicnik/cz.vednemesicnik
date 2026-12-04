@@ -2,18 +2,6 @@ import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
- * Set on a form at a dialog's own address: where _Otevřít stránku_ leads after its write went
- * unanswered, the address of the dialog's _Zrušit_, because the result shows on the page under the
- * dialog and not in the dialog (`32c`).
- */
-export const RETURN_ATTRIBUTE = 'data-return'
-
-/** `RETURN_ATTRIBUTE` with the _Zrušit_ address, to spread onto the dialog's form or its button. */
-export function returnMark(cancelHref: string): Record<string, string> {
-  return { [RETURN_ATTRIBUTE]: cancelHref }
-}
-
-/**
  * Marks the toast of a failed page change, which the browser draws: the layout gives it the place
  * and the room at the page's end that a toast from the server gets (`11f`).
  */
@@ -30,12 +18,6 @@ export const PAGE_CHANGE_CALLOUT_ATTRIBUTE = 'data-page-change-callout'
  * everything outside it is `inert`, the document's region included (`32a`).
  */
 export const PAGE_CHANGE_STATUS_ATTRIBUTE = 'data-page-change-status'
-
-/**
- * Marks the region of a link page's message while it says that the page's send got no answer
- * (`20c`, `21d`): the server's message from an earlier attempt steps aside for it.
- */
-export const NO_ANSWER_ATTRIBUTE = 'data-no-answer'
 
 /** `32a`, through the copywriter (`rwu57hio`). */
 export const WAITING_ANNOUNCEMENT = tied`Načítá se stránka.`
@@ -61,12 +43,6 @@ export type PageChange = {
 }
 
 /**
- * What a page change that failed tells the person (`32c`). A write's `href` is where its result
- * shows, or `null` when nothing names a page, and then it has no _Otevřít stránku_.
- */
-export type PageChangeFailure = { kind: 'page' } | { href: string | null; kind: 'write' }
-
-/**
  * `32b`: whether `next` only asks again for what `pending` already waits for, so it starts nothing.
  * A `GET` is the same when it asks for the same address, its query included; a write when it is
  * the same form sent by the same button. A step in the history is never a repeat.
@@ -77,24 +53,6 @@ export function isRepeat(pending: PageChange, next: PageChange): boolean {
     return next.form !== null && next.form === pending.form && next.submitter === pending.submitter
   }
   return withoutHash(next.to) === withoutHash(pending.to)
-}
-
-/**
- * `32c`: a write gets the step that looks at the result, the page it was sent from, or the
- * dialog's _Zrušit_ when the form names one; reloading would ask for the form's own address, which
- * only takes a `POST`. Anything else gets the step that tries again.
- */
-export function failureOf(change: {
-  /**
-   * The page on screen when it was sent, which the address bar may no longer show; `null` where
-   * only the form can name it, as in a dialog.
-   */
-  fromUrl: string | null
-  method: string
-  returnHref: string | null
-}): PageChangeFailure {
-  if (change.method !== 'post') return { kind: 'page' }
-  return { href: change.returnHref ?? change.fromUrl, kind: 'write' }
 }
 
 /**

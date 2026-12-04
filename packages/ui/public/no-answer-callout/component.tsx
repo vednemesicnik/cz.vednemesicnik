@@ -1,8 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css, ref } from 'remix/component'
 
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { NO_ANSWER_ATTRIBUTE } from '../page-change.ts'
+import { Callout } from '../callout/component.tsx'
+import { NO_ANSWER_ATTRIBUTE } from '../page-change-failures.ts'
 
 export type NoAnswerCalloutProps = {
   /**

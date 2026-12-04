@@ -15,7 +15,7 @@ import {
 import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { returnMark } from '../../ui/public/page-change.ts'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingActions } from '../../ui/public/pending-actions/component.tsx'

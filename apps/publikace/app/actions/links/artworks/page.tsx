@@ -24,7 +24,7 @@ import {
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { replacedByNoAnswerStyle } from '../../../ui/public/no-answer-callout/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
 import { DoneHeader } from '../done-header.tsx'

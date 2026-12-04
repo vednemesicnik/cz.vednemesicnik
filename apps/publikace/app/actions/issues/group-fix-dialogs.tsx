@@ -24,7 +24,7 @@ import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts
 import { REQUIRED_LEGEND } from '../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { returnMark } from '../../ui/public/page-change.ts'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingActions } from '../../ui/public/pending-actions/component.tsx'

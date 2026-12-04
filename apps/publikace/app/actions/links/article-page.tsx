@@ -19,7 +19,7 @@ import {
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { replacedByNoAnswerStyle } from '../../ui/public/no-answer-callout/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
 import { DoneHeader } from './done-header.tsx'
