@@ -110,12 +110,17 @@ The dotted line is the one step the app leaves to a person: creating the account
 - As Publikace: Google's OAuth code flow with `state` and PKCE, userinfo over the back channel,
   `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must be a listed
   administrator. The domain alone is not enough: every member is on it.
-- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`;
-  the id is rotated at sign-in and sign-out, and sign-out is a `POST`. The administrator list is
+- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
+  and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
+  sign-out, and sign-out is a `POST`. The administrator list is
   read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
   marked removed and its sessions are deleted in the same transaction. Changing who administers
   needs the deployment's secrets; no request can.
 - Every screen but the public form, the code and the sign-in is behind `requireAdministrator()`.
+  The administrators' pages all sit under `/admin`, the only part of the app with a session, and
+  the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
+  router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before
+  anything acts, since the browser sends the cookie only to the path as written.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
   pages have no session: every `POST` is refused when it comes from another site, by its
   `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by

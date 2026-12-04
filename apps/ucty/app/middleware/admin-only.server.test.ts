@@ -1,24 +1,25 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { isAdminPath } from './admin-only.server.ts'
+import { routes } from '../routes.ts'
+import { firstSegments, isAdminPath } from './admin-only.server.ts'
 
 describe('isAdminPath', () => {
-  it('knows the administrators’ pages by their first segment', () => {
+  it('knows the administrators’ pages by the prefix /admin', () => {
     for (let path of [
-      '/requests',
-      '/settings',
-      '/sign-in',
-      '/sign-in/google',
-      '/sign-in/google/callback',
-      '/sign-out',
+      '/admin',
+      '/admin/',
+      '/admin/requests',
+      '/admin/requests/1/done',
+      '/admin/settings',
+      '/admin/sign-in/google/callback',
     ]) {
       assert.equal(isAdminPath(path), true, path)
     }
   })
 
-  it('knows them percent-encoded too, as the router decodes them before it matches', () => {
-    for (let path of ['/%72equests', '/%72equests/1/done', '/%73ettings', '/sign%2Din/google']) {
+  it('knows it percent-encoded too, as the router decodes it before it matches', () => {
+    for (let path of ['/%61dmin', '/%61dmin/requests/1/done', '/adm%69n/settings']) {
       assert.equal(isAdminPath(path), true, path)
     }
   })
@@ -30,13 +31,27 @@ describe('isAdminPath', () => {
       '/code/resend',
       '/sent',
       '/favicon.svg',
-      '/admin',
-      '/api',
-      '/%61pi/v1/requests/status',
-      '/%E0requests',
-      '/%2Frequests',
+      '/requests',
+      '/settings',
+      '/sign-in',
+      '/administrator',
+      '/ADMIN',
+      '/api/v1/requests/status',
+      '/%E0admin',
+      '/%2Fadmin',
     ]) {
       assert.equal(isAdminPath(path), false, path)
     }
+  })
+})
+
+describe('the routes', () => {
+  it('put every administrators’ page under /admin', () => {
+    assert.deepEqual([...new Set(firstSegments(routes.admin))], ['admin'])
+  })
+
+  it('start no other page with /admin', () => {
+    let { admin: _admin, ...outside } = routes
+    assert.equal(firstSegments(outside).includes('admin'), false)
   })
 })

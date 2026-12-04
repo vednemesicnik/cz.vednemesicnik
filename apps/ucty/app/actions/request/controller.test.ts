@@ -8,6 +8,7 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
 
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
+import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
@@ -512,7 +513,10 @@ describe('the applicant’s request', () => {
     assert.equal(notice.replyTo, email)
     assert.equal(notice.subject, 'Žádost o účet: Tereza Králová')
     assert.match(notice.idempotencyKey, new RegExp(`^ucty-notice:${id}:\\d{4}-`))
-    assert.match(notice.htmlBody, new RegExp(`href="${ORIGIN}/requests/${id}"`))
+    assert.match(
+      notice.htmlBody,
+      new RegExp(`href="${ORIGIN}${routes.admin.requests.show.href({ id: String(id) })}"`),
+    )
     assert.match(notice.htmlBody, /Ahoj &lt;b&gt;\nredakce/)
 
     let second = browserOf(ucty)

@@ -40,8 +40,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
-  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix
-    and as long as its lifetime;
+  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
+    as long as its lifetime and sent under its `path` (`/` unless the app narrows it);
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;

@@ -1,7 +1,6 @@
+import { redirect } from 'remix/response/redirect'
 import { RoutePattern } from 'remix/route-pattern'
 import type { Middleware } from 'remix/router'
-
-import { routes } from '../routes.ts'
 
 /*
  * Only the administrators' pages have a session (`20a`–`20f`). The applicant's pages are public,
@@ -10,13 +9,14 @@ import { routes } from '../routes.ts'
  * `ucty_request`, binds the code step to its unverified request, and `cop()` refuses a POST from
  * another site on every path.
  *
- * The administrators' paths are those of the group `routes.admin`, known by their first segment
- * (`/requests`, `/settings`, `/sign-in`, `/sign-out`), so a page added to the group carries its
- * scope with it.
+ * The administrators' pages are those under `/admin` (`routes.admin`), and the session cookie is
+ * sent there only (`Path=/admin`).
  */
 
+const ADMIN_SEGMENT = 'admin'
+
 /* A route is `{ method, pattern }`, whose pattern serializes its pathname without the leading `/`
-   (`sign-in/google`); anything else in the group is a group of its own. */
+   (`admin/sign-in/google`); anything else in the group is a group of its own. */
 export function firstSegments(tree: object): string[] {
   if ('pattern' in tree && tree.pattern instanceof RoutePattern) {
     return [tree.pattern.toJSON().pathname.split('/')[0] ?? '']
@@ -26,7 +26,7 @@ export function firstSegments(tree: object): string[] {
 
 /**
  * The first segment of a request's path, decoded, because the router decodes a path before it
- * matches: `/%72equests` reaches the administrators' pages as `/requests` does, and a middleware
+ * matches: `/%61dmin` reaches the administrators' pages as `/admin` does, and a middleware
  * scoped by this segment has to agree with it.
  */
 export function firstSegmentOf(pathname: string): string {
@@ -39,11 +39,25 @@ export function firstSegmentOf(pathname: string): string {
   }
 }
 
-const ADMIN_SEGMENTS = new Set(firstSegments(routes.admin))
-
 /** Whether the path is one of the administrators'. */
 export function isAdminPath(pathname: string): boolean {
-  return ADMIN_SEGMENTS.has(firstSegmentOf(pathname))
+  return firstSegmentOf(pathname) === ADMIN_SEGMENT
+}
+
+/**
+ * Sends an administrators' path whose first segment is percent-encoded (`/%61dmin/requests`) to
+ * the one written plainly. The router would serve it, but a browser matches a cookie's `Path`
+ * against the path as written, so the session would not come with it, and a signed-in
+ * administrator would be sent to the sign-in and back there without end.
+ */
+export function plainAdminPath(): Middleware {
+  return (context, next) => {
+    let { pathname, search } = context.url
+    let segments = pathname.split('/')
+    if (segments[1] === ADMIN_SEGMENT || !isAdminPath(pathname)) return next()
+    segments[1] = ADMIN_SEGMENT
+    return redirect(segments.join('/') + search, 308)
+  }
 }
 
 /** Runs `middleware` for the administrators' paths only. */

@@ -227,11 +227,11 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
             Otevřít Admin konzoli
             <NewTabMark />
           </ButtonLink>
-          <ButtonLink emphasis="primary" href={routes.admin.doneDialog.href({ id })}>
+          <ButtonLink emphasis="primary" href={routes.admin.requests.askMarkDone.href({ id })}>
             {tied`Označit jako založené`}
           </ButtonLink>
           <span mix={declineSlotStyle}>
-            <ButtonLink emphasis="ghost" href={routes.admin.declineDialog.href({ id })}>
+            <ButtonLink emphasis="ghost" href={routes.admin.requests.askDecline.href({ id })}>
               Zamítnout
             </ButtonLink>
           </span>
@@ -287,7 +287,11 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>Opravit jméno</DialogTitle>
-        <form action={routes.admin.correctName.href({ id: requestId })} method="post" noValidate>
+        <form
+          action={routes.admin.requests.correctName.href({ id: requestId })}
+          method="post"
+          noValidate
+        >
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
@@ -298,7 +302,7 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           <div class="vdm-dialog__actions">
             <ButtonLink
               emphasis="ghost"
-              href={routes.admin.request.href({ id: requestId })}
+              href={routes.admin.requests.show.href({ id: requestId })}
               size="sm"
             >
               Zrušit
@@ -401,7 +405,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
-        <form action={routes.admin.markDone.href({ id: requestId })} method="post">
+        <form action={routes.admin.requests.markDone.href({ id: requestId })} method="post">
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí nejde později změnit.`}</p>
@@ -413,7 +417,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.request.href({ id: requestId }),
+                href: routes.admin.requests.show.href({ id: requestId }),
                 label: 'Zrušit',
               }}
               emphasis="primary"
@@ -438,7 +442,11 @@ function DeclineDialog(
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Zamítnout žádost`}</DialogTitle>
-        <form action={routes.admin.decline.href({ id: requestId })} method="post" noValidate>
+        <form
+          action={routes.admin.requests.decline.href({ id: requestId })}
+          method="post"
+          noValidate
+        >
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí ani důvod nejde později změnit.`}</p>
@@ -452,7 +460,7 @@ function DeclineDialog(
           </div>
           <div class="vdm-dialog__actions">
             <PendingSubmit
-              cancel={{ href: routes.admin.request.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
               emphasis="danger"
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
@@ -500,7 +508,7 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
         <strong class="vdm-callout__title">{DECISION_UNSENT[kind]}</strong>
         <span>{tied`Rozhodnutí platí.`}</span>
         <form
-          action={routes.admin.resendMail.href({ id: requestId })}
+          action={routes.admin.requests.resendMail.href({ id: requestId })}
           class="vdm-callout__actions"
           method="post"
         >
@@ -539,7 +547,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           waiting={waiting}
         >
           <div mix={columnStyle}>
-            <ParentLink href={routes.admin.index.href()}>Žádosti</ParentLink>
+            <ParentLink href={routes.admin.requests.index.href()}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <div class="vdm-detail-header">
               <h1 class="vdm-page-title">{name}</h1>
@@ -574,7 +582,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 <div mix={correctStyle}>
                   <ButtonLink
                     emphasis="ghost"
-                    href={routes.admin.nameDialog.href({ id })}
+                    href={routes.admin.requests.askCorrectName.href({ id })}
                     size="sm"
                   >
                     Opravit jméno

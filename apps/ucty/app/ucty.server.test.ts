@@ -8,6 +8,7 @@ import { describe, it } from 'remix/test'
 
 import type { Environment } from './environment.server.ts'
 import { createUcty } from './ucty.server.ts'
+import { routes } from './routes.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
@@ -87,9 +88,9 @@ describe('createUcty', () => {
         '/sent',
         '/favicon.svg',
         '/assets/ui/ds/styles.css',
-        '/requests',
-        '/sign-in',
-        '/settings',
+        routes.admin.requests.index.href(),
+        routes.admin.signIn.href(),
+        routes.admin.settings.href(),
         '/anything',
       ]) {
         let response = await fetch(path)

@@ -24,6 +24,7 @@ import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
+import createRequestsController from './actions/admin/requests/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
@@ -45,7 +46,7 @@ import {
   publicMailPerDay,
   statusCallers,
 } from './environment.server.ts'
-import { onlyForAdmin } from './middleware/admin-only.server.ts'
+import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
 import { outsideApi } from './middleware/outside-api.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
@@ -113,6 +114,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     since Node's default of 11 costs too much per request on one shared CPU,
      *   - the fast exits next — `staticFiles()` and `serveAssets()` — so a file request reaches
      *     no session; `serveAssets()` also leaves the assets in the context,
+     *   - `plainAdminPath()` before the session, so `/%61dmin/…` is sent to `/admin/…`, where the
+     *     browser sends the session cookie,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
@@ -124,7 +127,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     before `csrf()`, whose token lives in it,
      *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
-     * The session, the sign-in and CSRF run for the administrators' pages only
+     * The session, the sign-in and CSRF run for the administrators' pages under `/admin` only
      * (`admin-only.server.ts`).
      */
     middleware: [
@@ -134,6 +137,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       staticFiles(PUBLIC_DIR, { index: false }),
       serveAssets(dependencies.assets),
+      plainAdminPath(),
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'ucty')),
@@ -173,7 +177,11 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
+    createAdminController({ adminEmail: adminEmail(environment), domain, requests }),
+  )
+  router.map(
+    routes.admin.requests,
+    createRequestsController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
   )
   router.map(
     routes.admin.google,

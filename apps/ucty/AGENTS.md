@@ -177,7 +177,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/requests/12`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/admin/requests/12`, `?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.

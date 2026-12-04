@@ -40,7 +40,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelNav>
           <PanelItem
             count={waiting}
-            href={routes.admin.index.href()}
+            href={routes.admin.requests.index.href()}
             isActive={active === 'requests'}
           >
             Žádosti

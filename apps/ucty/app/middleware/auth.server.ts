@@ -50,7 +50,9 @@ export function loadAdministrator(administrators: AdministratorStore) {
  */
 export function signInRedirect(context: RequestContext): Response {
   let isRead = context.method === 'GET' || context.method === 'HEAD'
-  let returnTo = isRead ? context.url.pathname + context.url.search : routes.admin.index.href()
+  let returnTo = isRead
+    ? context.url.pathname + context.url.search
+    : routes.admin.requests.index.href()
   let params = new URLSearchParams({ redirectTo: returnTo })
   return redirect(`${routes.admin.signIn.href()}?${params}`, 303)
 }

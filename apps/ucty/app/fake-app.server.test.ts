@@ -112,7 +112,7 @@ describe('the fake app', () => {
 
   it('prints the addresses on its own origin', () => {
     assert.deepEqual(fakeApp.addresses(), {
-      admin: 'http://127.0.0.1:44210/requests',
+      admin: 'http://127.0.0.1:44210/admin/requests',
       app: 'http://127.0.0.1:44210/',
       controls: 'http://127.0.0.1:44210/_fake',
     })

@@ -363,7 +363,7 @@ Hand steps, once, in any order before the release that turns Účty on:
    ```
 
 The go-live itself (Účty's OAuth client with
-`https://ucty.vednemesicnik.cz/sign-in/google/callback`, the staged secrets, the deploy's smoke
+`https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`, the staged secrets, the deploy's smoke
 test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
 at `/data/ucty.sqlite` at Účty's first start.
 

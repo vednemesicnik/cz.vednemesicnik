@@ -154,7 +154,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
   ) {
     let result = await mailer(
       noticeEmail({
-        href: origin + routes.admin.request.href({ id: request.id }),
+        href: origin + routes.admin.requests.show.href({ id: request.id }),
         request: { ...request, proposedAddress, verifiedAt },
         to: adminEmail,
       }),
