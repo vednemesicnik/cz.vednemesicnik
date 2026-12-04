@@ -5,6 +5,7 @@ import { createSqliteSessionStorage } from '@vednemesicnik/server-kit/sign-in/se
 
 import type { Environment } from '../environment.server.ts'
 import { now } from '../domain/time.ts'
+import { routes } from '../routes.ts'
 
 /**
  * How long a sign-in lasts: seven days from the moment it happened, whatever happens after, as
@@ -26,9 +27,16 @@ export const REFUSED_EMAIL_SESSION_KEY = 'refusedEmail'
 /** What the session holds for a signed-in administrator. Who they are is checked every request. */
 export type StoredAdministrator = { displayName: string; email: string }
 
-/** The session cookie, `ucty_session`: only the id travels, the contents are a row. */
+/**
+ * The session cookie, `ucty_session`: only the id travels, the contents are a row. Sent under
+ * `/admin` only, the one part of the app that reads it.
+ */
 export function createSessionCookie(environment: Environment) {
-  return createKitSessionCookie(environment, { lifetime: SESSION_LIFETIME, prefix: 'ucty' })
+  return createKitSessionCookie(environment, {
+    lifetime: SESSION_LIFETIME,
+    path: routes.admin.index.href(),
+    prefix: 'ucty',
+  })
 }
 
 /** The identity column of a session row: the signed-in administrator's address. */

@@ -196,7 +196,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
 
   return {
     addresses: () => ({
-      admin: new URL(routes.admin.index.href(), origin).href,
+      admin: new URL(routes.admin.requests.index.href(), origin).href,
       app: new URL(routes.home.href(), origin).href,
       controls: new URL(CONTROLS_PATH, origin).href,
     }),
