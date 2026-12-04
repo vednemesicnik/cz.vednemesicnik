@@ -24,11 +24,26 @@ export function firstSegments(tree: object): string[] {
   return Object.values(tree).flatMap(firstSegments)
 }
 
+/**
+ * The first segment of a request's path, decoded, because the router decodes a path before it
+ * matches: `/%72equests` reaches the administrators' pages as `/requests` does, and a middleware
+ * scoped by this segment has to agree with it.
+ */
+export function firstSegmentOf(pathname: string): string {
+  let segment = pathname.split('/')[1] ?? ''
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    /* A malformed escape matches no route, so the raw text is as good as any. */
+    return segment
+  }
+}
+
 const ADMIN_SEGMENTS = new Set(firstSegments(routes.admin))
 
 /** Whether the path is one of the administrators'. */
 export function isAdminPath(pathname: string): boolean {
-  return ADMIN_SEGMENTS.has(pathname.split('/')[1] ?? '')
+  return ADMIN_SEGMENTS.has(firstSegmentOf(pathname))
 }
 
 /** Runs `middleware` for the administrators' paths only. */
