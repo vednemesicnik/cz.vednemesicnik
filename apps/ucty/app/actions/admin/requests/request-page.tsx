@@ -4,6 +4,8 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
@@ -220,22 +222,17 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
         </ol>
         <div mix={actionsStyle}>
-          <a
-            class="vdm-btn vdm-btn--outline"
-            href={ADMIN_CONSOLE_URL}
-            rel="noopener"
-            target="_blank"
-          >
+          <ButtonLink emphasis="outline" href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank">
             Otevřít Admin konzoli
             <NewTabMark />
-          </a>
-          <a class="vdm-btn vdm-btn--primary" href={routes.admin.doneDialog.href({ id })}>
+          </ButtonLink>
+          <ButtonLink emphasis="primary" href={routes.admin.doneDialog.href({ id })}>
             {tied`Označit jako založené`}
-          </a>
+          </ButtonLink>
           <span mix={declineSlotStyle}>
-            <a class="vdm-btn vdm-btn--ghost" href={routes.admin.declineDialog.href({ id })}>
+            <ButtonLink emphasis="ghost" href={routes.admin.declineDialog.href({ id })}>
               Zamítnout
-            </a>
+            </ButtonLink>
           </span>
         </div>
       </section>
@@ -302,12 +299,13 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
             {field('lastName', 'Příjmení')}
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+            <ButtonLink
+              emphasis="ghost"
               href={routes.admin.request.href({ id: requestId })}
+              size="sm"
             >
               Zrušit
-            </a>
+            </ButtonLink>
             <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
               Uložit jméno
             </button>
@@ -544,10 +542,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           waiting={waiting}
         >
           <div mix={columnStyle}>
-            <a class="vdm-parentlink" href={routes.admin.index.href()}>
-              <span aria-hidden="true">‹</span>
-              <span>Žádosti</span>
-            </a>
+            <ParentLink href={routes.admin.index.href()}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <div class="vdm-detail-header">
               <h1 class="vdm-page-title">{name}</h1>
@@ -580,12 +575,13 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               </dl>
               {isWaiting ? (
                 <div mix={correctStyle}>
-                  <a
-                    class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+                  <ButtonLink
+                    emphasis="ghost"
                     href={routes.admin.nameDialog.href({ id })}
+                    size="sm"
                   >
                     Opravit jméno
-                  </a>
+                  </ButtonLink>
                 </div>
               ) : null}
             </section>

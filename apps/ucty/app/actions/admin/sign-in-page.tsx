@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
@@ -51,9 +52,9 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             {error === undefined ? null : (
               <Callout tone="error">{refusalMessage(error, domain, refusedEmail)}</Callout>
             )}
-            <a class="vdm-btn vdm-btn--primary" data-rmx-document href={start}>
+            <ButtonLink data-rmx-document emphasis="primary" href={start}>
               Přihlásit se přes Google
-            </a>
+            </ButtonLink>
             <p class="vdm-signin__note vdm-signin__note--quiet">{tied`Jen pro správce.`}</p>
           </SignInCard>
         </CardPage>

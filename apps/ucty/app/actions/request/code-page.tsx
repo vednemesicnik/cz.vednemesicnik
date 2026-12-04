@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
 
@@ -43,7 +44,6 @@ const linksStyle = css({
   flexWrap: 'wrap',
   gap: '12px',
   justifyContent: 'space-between',
-  '& a': { fontSize: '14px' },
 })
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
@@ -152,7 +152,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               </form>
             )}
             <div mix={linksStyle}>
-              <a href={routes.home.href()}>Opravit údaje</a>
+              <Link href={routes.home.href()}>Opravit údaje</Link>
               {isSpent ? null : resend}
             </div>
           </SignInCard>
