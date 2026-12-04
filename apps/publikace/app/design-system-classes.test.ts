@@ -216,9 +216,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'ui/jobs-banner/component.tsx': {
     'vdm-callout__actions': 1,
   },
-  'ui/panel/component.tsx': {
-    'vdm-sidebar__version': 2,
-  },
   'ui/public/answer-compose/component.tsx': {
     'vdm-btn': 2,
     'vdm-callout__title': 1,

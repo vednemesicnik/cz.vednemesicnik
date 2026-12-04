@@ -72,7 +72,14 @@ administrator's right ([product.md](product.md#purpose)).
   - its database is `/data/ucty.sqlite`, beside the others, and the host's backup copies it too;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
-  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`).
+  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`);
+  - the image knows which version it runs: the deploy works out the tag Účty's merge gets, or its
+    newest one when the release left Účty unchanged (`scripts/release-version.ts`,
+    `MODE=version`), and bakes it in as `UCTY_VERSION`, beside the short commit as `UCTY_COMMIT`.
+    The panel's foot shows the version, or the commit when no tag stands for it, and both tag
+    every error sent to Sentry. Until `ucty-v1.0.0` no tag stands for any commit, so production
+    would show the commit, behind the release gate. A deploy that cannot work out the version
+    ships with the commit alone.
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
@@ -354,7 +361,7 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   change of Účty for its version once Účty depends on it.
 - **The page shell is shared.** `AppShell` (the panel beside the page, the phone's top bar and
   its menu), the panel's parts (`Panel`, `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`,
-  `PanelUser`, `PanelSignOut`) and the page column are in the package; each app's `Layout` and
+  `PanelUser`, `PanelSignOut`, `PanelVersion`) and the page column are in the package; each app's `Layout` and
   `Panel` name its sections and what stands over and under its page.
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
   whose answer never came from one that came, `public/no-answer-callout/` and
