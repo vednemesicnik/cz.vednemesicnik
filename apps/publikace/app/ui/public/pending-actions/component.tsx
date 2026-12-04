@@ -4,7 +4,7 @@ import { clientEntry, ref } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
-import { returnMark } from '../page-change.ts'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 
 export type PendingActionsProps = {
   /**

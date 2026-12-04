@@ -7,10 +7,12 @@ import {
   OPEN_PAGE,
   PAGE_CHANGE_CALLOUT_ATTRIBUTE,
   PAGE_FAILED,
-  type PageChangeFailure as Failure,
   WRITE_FAILED,
 } from '../page-change.ts'
-import { watchPageChangeFailures } from '../page-change-failures.ts'
+import {
+  type PageChangeFailure as Failure,
+  watchPageChangeFailures,
+} from '@vednemesicnik/ui/public/page-change-failures.ts'
 
 /* Empty, the region would add the body's 12 px gap above the first paragraph; the margin takes it
    back. It stays in the tree, so the Callout put into it is announced. */

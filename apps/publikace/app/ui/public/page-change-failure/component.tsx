@@ -5,10 +5,12 @@ import {
   OPEN_PAGE,
   PAGE_CHANGE_FAILURE_ATTRIBUTE,
   PAGE_FAILED,
-  type PageChangeFailure as Failure,
   WRITE_FAILED,
 } from '../page-change.ts'
-import { watchPageChangeFailures } from '../page-change-failures.ts'
+import {
+  type PageChangeFailure as Failure,
+  watchPageChangeFailures,
+} from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
 import { ToastActionLink } from '@vednemesicnik/ui/public/toast-action-link/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'

@@ -94,6 +94,14 @@ The dotted line is the one step the app leaves to a person: creating the account
   and a code is never sent into the association's own mailboxes.
 - The IP address the limit counts is `Fly-Client-IP`, which Fly sets and a client cannot; Účty's
   DNS record is not proxied by Cloudflare, so it is the applicant's.
+- The form carries a one-time key: 32 random bytes, of which only the SHA-256 is stored, on the
+  request it made and only while that request is unverified. A send that repeats the key finds
+  only that request, so it takes no place under the limits and sends nothing; a key nobody
+  stored, or one of the wrong shape, finds nothing and is a first send. The key is in the page,
+  so only the browser that holds the form has it.
+- The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
+  the browser that sent the right code holds, and it says no more than that browser's `/sent`
+  would have said.
 - `/` answers `no-store`; the `from` parameter is matched against `ENTRY_SOURCES` and an unknown
   value is ignored, so it can neither inject a way back nor end up in a link.
 
@@ -163,6 +171,7 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 | Decided request, the reason                            | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
 | Administrators: address, name from Google, when listed | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
 | Administrators' names on decisions                     | the association                                                  | who decided                                                  | with the request                                              |
+| Outcome after the right code: address, waiting since   | applicants                                                       | to answer a send whose answer was lost                       | 1 hour                                                        |
 | Limit counters (IP address, contact address)           | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
 | The `ucty_request` cookie, in the applicant's browser  | the applicant                                                    | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome              |
 | Sessions                                               | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |

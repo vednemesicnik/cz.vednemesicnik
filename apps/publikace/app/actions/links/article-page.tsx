@@ -21,7 +21,7 @@ import {
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { replacedByNoAnswerStyle } from '../../ui/public/no-answer-callout/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
 import { DoneHeader } from './done-header.tsx'

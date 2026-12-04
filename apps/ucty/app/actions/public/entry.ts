@@ -6,8 +6,9 @@ import {
 } from 'remix/multiple-import-maps-polyfill'
 
 /*
- * Starts the browser runtime. No island exists yet, so this hydrates nothing; it is here so
- * that the first one finds the runtime and its import map already on every page.
+ * Starts the browser runtime on every page: it hydrates the islands the page draws (the copy
+ * button, the wait of a submit, a send without an answer, a toast's close, the phone's menu)
+ * and takes over its forms and links.
  */
 const app = run({
   async loadModule(moduleUrl, exportName) {

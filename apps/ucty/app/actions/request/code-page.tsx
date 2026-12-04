@@ -1,7 +1,15 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
+import {
+  PENDING_LOCK_MARK,
+  PENDING_SCOPE_MARK,
+  PendingSubmit,
+  pendingLockStyle,
+} from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
 
@@ -48,6 +56,16 @@ const linksStyle = css({
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
+/* The card waits as one (`10g`): its two forms and _Opravit údaje_. The scope draws no box. */
+const scopeStyle = css({ display: 'contents' })
+
+const SENDING_CODE = tied`Odesílá se kód…`
+
+/** A server's message from an earlier attempt, which a send without an answer replaces (`10g`). */
+function Earlier(handle: Handle<{ children?: RemixNode }>) {
+  return () => <div mix={replacedByNoAnswerStyle}>{handle.props.children}</div>
+}
+
 function attemptsLeft(remaining: number) {
   return remaining === 1
     ? tied`Zkontrolujte kód. Zbývá 1 pokus.`
@@ -78,84 +96,111 @@ export function CodePage(handle: Handle<CodePageProps>) {
 
     let resend = (
       <form action={routes.request.resend.href()} method="post">
-        <button
-          class={
-            isSpent
-              ? 'vdm-btn vdm-btn--primary vdm-btn--full-width'
-              : 'vdm-btn vdm-btn--ghost vdm-btn--sm'
-          }
-          type="submit"
-        >
-          Poslat nový kód
-        </button>
+        <PendingSubmit
+          emphasis={isSpent ? 'primary' : 'ghost'}
+          label="Poslat nový kód"
+          pendingLabel={SENDING_CODE}
+          size={isSpent ? 'full-width' : 'sm'}
+        />
       </form>
     )
 
     return (
       <Document title="Kód z e-mailu">
         <CardPage>
-          <SignInCard title="Zadejte kód z e-mailu">
-            {isSpent ? (
-              <Callout tone="error">{tied`Pošlete si nový kód. Tento už neplatí.`}</Callout>
-            ) : null}
-            {notice === 'resent' ? (
-              <Callout tone="info">{tied`Nový kód byl odeslán. Předchozí už neplatí.`}</Callout>
-            ) : null}
-            {notice === 'unsent' ? (
-              <Callout tone="error">
-                {tied`Pošlete si nový kód. Kód na ${email} se nepodařilo odeslat.`}
-              </Callout>
-            ) : null}
-            {resendRefusal === null ? null : (
-              <Callout tone="error">{resendRefusalText(resendRefusal)}</Callout>
-            )}
-            {/* Only a code that went out was sent anywhere. */}
-            {notice === 'unsent' ? null : (
-              <p class="vdm-signin__text">{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</p>
-            )}
-            {isSpent ? (
-              resend
-            ) : (
-              <form action={routes.request.verify.href()} method="post" mix={formStyle}>
-                <div class="vdm-field">
-                  <label class="vdm-field__label" for="request-code">
-                    Kód
-                  </label>
-                  <input
-                    aria-describedby={error === null ? undefined : 'request-code-error'}
-                    aria-invalid={error === null ? undefined : 'true'}
-                    autocapitalize="characters"
-                    autocomplete="one-time-code"
-                    autofocus
-                    class={
-                      error === null
-                        ? 'vdm-field__input'
-                        : 'vdm-field__input vdm-field__input--error'
-                    }
-                    id="request-code"
-                    maxLength={CODE_LENGTH + 1}
-                    name="code"
-                    required
-                    spellcheck="false"
-                    style={CODE_FIELD_STYLE}
-                    type="text"
+          <div {...PENDING_SCOPE_MARK} mix={scopeStyle}>
+            <SignInCard title="Zadejte kód z e-mailu">
+              <NoAnswerMessage
+                messages={[
+                  {
+                    action: routes.request.verify.href(),
+                    text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na správce, druhá žádost nevznikne.`,
+                  },
+                  {
+                    action: routes.request.resend.href(),
+                    text: tied`Počkejte na e-mail s novým kódem. Dřívější kód už nemusí platit. Pokud e-mail nepřijde, požádejte o další kód.`,
+                  },
+                ]}
+              />
+              {isSpent ? (
+                <Earlier>
+                  <Callout tone="error">{tied`Pošlete si nový kód. Tento už neplatí.`}</Callout>
+                </Earlier>
+              ) : null}
+              {notice === 'resent' ? (
+                <Earlier>
+                  <Callout tone="info">{tied`Nový kód byl odeslán. Předchozí už neplatí.`}</Callout>
+                </Earlier>
+              ) : null}
+              {notice === 'unsent' ? (
+                <Earlier>
+                  <Callout tone="error">
+                    {tied`Pošlete si nový kód. Kód na ${email} se nepodařilo odeslat.`}
+                  </Callout>
+                </Earlier>
+              ) : null}
+              {resendRefusal === null ? null : (
+                <Earlier>
+                  <Callout tone="error">{resendRefusalText(resendRefusal)}</Callout>
+                </Earlier>
+              )}
+              {/* Unless the mail service refused it, the code went as far as the applicant can tell. */}
+              {notice === 'unsent' ? null : (
+                <p class="vdm-signin__text">{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</p>
+              )}
+              {isSpent ? (
+                resend
+              ) : (
+                <form action={routes.request.verify.href()} method="post" mix={formStyle}>
+                  <div class="vdm-field">
+                    <label class="vdm-field__label" for="request-code">
+                      Kód
+                    </label>
+                    <input
+                      aria-describedby={error === null ? undefined : 'request-code-error'}
+                      aria-invalid={error === null ? undefined : 'true'}
+                      autocapitalize="characters"
+                      autocomplete="one-time-code"
+                      autofocus
+                      class={
+                        error === null
+                          ? 'vdm-field__input'
+                          : 'vdm-field__input vdm-field__input--error'
+                      }
+                      id="request-code"
+                      maxLength={CODE_LENGTH + 1}
+                      name="code"
+                      required
+                      spellcheck="false"
+                      style={CODE_FIELD_STYLE}
+                      type="text"
+                    />
+                    {error === null ? null : (
+                      <span
+                        class="vdm-field__hint vdm-field__hint--error"
+                        id="request-code-error"
+                        mix={replacedByNoAnswerStyle}
+                      >
+                        {error}
+                      </span>
+                    )}
+                  </div>
+                  <PendingSubmit
+                    emphasis="primary"
+                    label="Odeslat žádost"
+                    pendingLabel={tied`Odesílá se žádost…`}
+                    size="full-width"
                   />
-                  {error === null ? null : (
-                    <span class="vdm-field__hint vdm-field__hint--error" id="request-code-error">
-                      {error}
-                    </span>
-                  )}
-                </div>
-                <button class="vdm-btn vdm-btn--primary vdm-btn--full-width" type="submit">
-                  Odeslat žádost
-                </button>
-              </form>
-            )}
-            <div mix={linksStyle}>
-              <Link href={routes.home.href()}>Opravit údaje</Link>
-              {isSpent ? null : resend}
-            </div>
-          </SignInCard>
+                </form>
+              )}
+              <div mix={linksStyle}>
+                <Link {...PENDING_LOCK_MARK} href={routes.home.href()} mix={pendingLockStyle}>
+                  Opravit údaje
+                </Link>
+                {isSpent ? null : resend}
+              </div>
+            </SignInCard>
+          </div>
         </CardPage>
       </Document>
     )
