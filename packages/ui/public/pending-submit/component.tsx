@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { ButtonLink } from '../button-link/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 
 export type PendingSubmitProps = {
@@ -94,13 +95,14 @@ export const PendingSubmit = clientEntry(
               {cancel.label}
             </button>
           ) : (
-            <a
+            <ButtonLink
               autofocus={cancel.hasFocus === true}
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+              emphasis="ghost"
               href={cancel.href}
+              size="sm"
             >
               {cancel.label}
-            </a>
+            </ButtonLink>
           )}
           <button
             class={`vdm-btn vdm-btn--${emphasis} vdm-btn--sm`}
