@@ -178,7 +178,9 @@ const phoneLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
 const phoneActionStyle = css({ position: 'relative', zIndex: 1 })
 
-const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start' })
+/* Positioned to hold `PendingSubmit`'s hidden status line inside the table, which scrolls
+   sideways below 1024 px. */
+const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start', position: 'relative' })
 
 /* The form holds the body and the actions so that the field and the button are sent together,
    while the dialog's own gaps still fall between them. */
