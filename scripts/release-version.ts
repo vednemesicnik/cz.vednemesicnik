@@ -25,7 +25,8 @@ import { join } from 'node:path'
  * is the gate (PRs into `main`), `release` writes `releases` and `failed` to `$GITHUB_OUTPUT`
  * for the job that tags: the applications that passed are tagged even when another one
  * fails. `version` prints the tag the deploy of `SHA` runs for the application `APP`, and
- * writes it as `version` to `$GITHUB_OUTPUT`, empty when none stands for the code.
+ * writes it to `$GITHUB_OUTPUT` under the application's name, empty when none stands for the
+ * code, so one step can work out every application's.
  * Reads `BASE_REF`, `HEAD_REF`, `HEAD_REPO`, `REPO`, `BODY`, `SHA`, `MERGED_AT` and, for
  * `version`, `APP`.
  * Runs locally with the same variables against a merge commit into `main`, since the PR's
@@ -548,7 +549,7 @@ function main(): void {
       deployedTag(factsAt(app, sha, kind, date, named).facts) ?? ''
     console.log(version || `No tag stands for ${app} at ${sha}.`)
     if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`)
+      appendFileSync(process.env.GITHUB_OUTPUT, `${app}=${version}\n`)
     }
     return
   }

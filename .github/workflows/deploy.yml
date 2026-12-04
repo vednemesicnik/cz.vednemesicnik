@@ -71,12 +71,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      # Publikace's tag for this commit, worked out as release.yml tags it. release.yml runs
-      # beside this workflow, so its tag may not exist yet; the script gives the same answer
-      # either way (a tag already on the commit wins). The PR's fields reach the script through
-      # `env`, never through `${{ }}` in the shell. A version is never a reason to stop a
-      # deploy: without one the image carries the commit alone.
-      - name: Publikace's version
+      # The tag of each Remix app for this commit, worked out as release.yml tags it.
+      # release.yml runs beside this workflow, so its tag may not exist yet; the script gives the
+      # same answer either way (a tag already on the commit wins) and writes it under the app's
+      # name. The PR's fields reach the script through `env`, never through `${{ }}` in the
+      # shell. A version is never a reason to stop a deploy, nor one app's for the other's:
+      # without one the image carries the commit alone.
+      - name: The apps' versions
         id: version
         continue-on-error: true
         env:
@@ -88,12 +89,15 @@ jobs:
           pr=$(gh api "repos/$REPO/commits/$SHA/pulls" \
             --jq "[.[] | select(.merged_at != null and .base.ref == \"main\")][0]")
           [[ -n "$pr" && "$pr" != null ]] || { echo "No PR merged $SHA into main."; exit 0; }
-          BASE_REF=main \
-          HEAD_REF=$(jq -r .head.ref <<<"$pr") \
-          HEAD_REPO=$(jq -r .head.repo.full_name <<<"$pr") \
-          BODY=$(jq -r '.body // ""' <<<"$pr") \
-          MERGED_AT=$(jq -r .merged_at <<<"$pr") \
-          MODE=version APP=publikace node scripts/release-version.ts
+          head_ref=$(jq -r .head.ref <<<"$pr")
+          head_repo=$(jq -r .head.repo.full_name <<<"$pr")
+          body=$(jq -r '.body // ""' <<<"$pr")
+          merged_at=$(jq -r .merged_at <<<"$pr")
+          for app in publikace ucty; do
+            BASE_REF=main HEAD_REF=$head_ref HEAD_REPO=$head_repo BODY=$body \
+              MERGED_AT=$merged_at MODE=version APP=$app node scripts/release-version.ts \
+              || echo "No version for $app; its image carries the commit alone."
+          done
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
       # Publikace's in createPublikace, Účty's in createUcty), so back up the still-running
@@ -124,7 +128,7 @@ jobs:
       # a Fly runtime secret); org/project are non-secret build args. The build then
       # uploads source maps to Sentry and deletes them from the deployed assets. When
       # the secret/vars are unset the build simply skips Sentry (see docker/fly).
-      # Publikace's version and commit are build args too, set as ENV in the image.
+      # Publikace's and Účty's versions and commits are build args too, set as ENV in the image.
       - run: >
           flyctl deploy --remote-only --wait-timeout 5m
           --build-secret sentry_auth_token="$SENTRY_AUTH_TOKEN"
@@ -132,9 +136,12 @@ jobs:
           --build-arg SENTRY_PROJECT="$SENTRY_PROJECT"
           --build-arg PUBLIKACE_VERSION="$PUBLIKACE_VERSION"
           --build-arg PUBLIKACE_COMMIT="${GITHUB_SHA::7}"
+          --build-arg UCTY_VERSION="$UCTY_VERSION"
+          --build-arg UCTY_COMMIT="${GITHUB_SHA::7}"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          PUBLIKACE_VERSION: ${{ steps.version.outputs.version }}
+          PUBLIKACE_VERSION: ${{ steps.version.outputs.publikace }}
+          UCTY_VERSION: ${{ steps.version.outputs.ucty }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}

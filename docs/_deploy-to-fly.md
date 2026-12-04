@@ -90,9 +90,10 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's version: the panel then shows no version line. To keep it, pass
-the tag and the short commit the CI deploy would
-(`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`).
+It ships without Publikace's and Účty's versions: their panels then show no version line. To
+keep them, pass the tags and the short commit the CI deploy would
+(`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
+and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT` the same way).
 
 ## Sign-in secrets
 
