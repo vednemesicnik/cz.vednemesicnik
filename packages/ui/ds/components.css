@@ -1153,7 +1153,8 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-history { margin: 0; padding: 0; list-style: none; container-type: inline-size; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.5; }
 .vdm-history__item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
 .vdm-history__time { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-tertiary); }
-.vdm-history__event { min-width: 0; color: var(--text-primary); text-wrap: pretty; }
+.vdm-history__event { min-width: 0; color: var(--text-primary); text-wrap: pretty; overflow-wrap: anywhere; }
+/* overflow-wrap: anywhere as in Callout (pnmcwbca): a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026 (6rbewbcd). */
 .vdm-history__who { color: var(--text-secondary); }
 @container (max-width: 479.98px) { .vdm-history__item { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
