@@ -18,6 +18,7 @@ function newRequest(fields: Partial<NewUnverifiedRequest> = {}): NewUnverifiedRe
     codeHash: hashSecret('K7M29XQP'),
     contactEmail: 'petr.maly@external.test',
     firstName: 'Petr',
+    formKeyHash: null,
     kind: 'member',
     lastName: 'Malý',
     message: '',
@@ -149,6 +150,61 @@ describe('the requests', () => {
     assert.equal(row.rows?.length, 0)
   })
 
+  it('binds the request a form key created to a new token, until its code is entered', async () => {
+    let email = 'martin.dvorak@external.test'
+    let request = newRequest({ contactEmail: email, formKeyHash: hashSecret('form-key') })
+    let { codeId, requestId } = await requests.createUnverified(request, AT)
+
+    let resumed = await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('new-token'))
+
+    assert.equal(resumed?.id, requestId)
+    assert.equal(await requests.findUnverified(request.tokenHash), null)
+    assert.equal((await requests.findUnverified(hashSecret('new-token')))?.id, requestId)
+    assert.equal(await requests.resumeByFormKey(hashSecret('another-key'), hashSecret('t')), null)
+
+    await requests.verify({ contactEmail: email, id: requestId }, codeId, null, AT)
+    assert.equal(await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('t')), null)
+  })
+
+  it('keeps what the code ended in for the browser’s token, for an hour', async () => {
+    let email = 'lucie.cerna@external.test'
+    let first = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
+    await requests.verify({ contactEmail: email, id: first.requestId }, first.codeId, null, AT, {
+      source: 'schuzky',
+      tokenHash: hashSecret('first-browser'),
+    })
+    let later = AT.add({ minutes: 10 })
+    let second = await requests.createUnverified(newRequest({ contactEmail: email }), later)
+    await requests.verify(
+      { contactEmail: email, id: second.requestId },
+      second.codeId,
+      null,
+      later,
+      {
+        source: null,
+        tokenHash: hashSecret('second-browser'),
+      },
+    )
+
+    assert.deepEqual(await requests.findOutcome(hashSecret('first-browser'), later), {
+      email,
+      outcome: 'sent',
+      since: AT,
+      source: 'schuzky',
+    })
+    assert.deepEqual(await requests.findOutcome(hashSecret('second-browser'), later), {
+      email,
+      outcome: 'waiting',
+      since: AT,
+      source: null,
+    })
+    assert.equal(
+      await requests.findOutcome(hashSecret('first-browser'), AT.add({ minutes: 61 })),
+      null,
+    )
+    assert.equal(await requests.findOutcome(hashSecret('nobody'), later), null)
+  })
+
   it('lets one of two codes entered at once through and reads the other as waiting', async () => {
     let email = 'eva.svobodova@external.test'
     let first = await requests.createUnverified(newRequest({ contactEmail: email }), AT)
@@ -230,14 +286,20 @@ describe('the requests', () => {
     assert.equal(deleted, 1)
     assert.equal(await count('requests'), requestsBefore - 1)
     assert.equal(await count('codes'), codesBefore - 1)
-    // Jana's, Eva's and Petr's requests wait; a sweep long after leaves only them.
+    // The verified requests wait; a sweep long after leaves only them.
     await requests.sweepUnverified(AT.add({ hours: 720 }))
     let left = await opened.database.exec(
       sql`SELECT contact_email FROM requests ORDER BY contact_email`,
     )
     assert.deepEqual(
       (left.rows ?? []).map((row) => row['contact_email']),
-      ['eva.svobodova@external.test', 'jana.novakova@external.test', 'petr.maly@external.test'],
+      [
+        'eva.svobodova@external.test',
+        'jana.novakova@external.test',
+        'lucie.cerna@external.test',
+        'martin.dvorak@external.test',
+        'petr.maly@external.test',
+      ],
     )
   })
 })
