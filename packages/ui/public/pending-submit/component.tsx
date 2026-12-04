@@ -91,8 +91,11 @@ function typedFields(scope: Element): (HTMLInputElement | HTMLTextAreaElement)[]
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page
- * back from its cache. Without the browser runtime it is an ordinary form and the browser shows
- * the wait.
+ * back from its cache, or when the submit itself is drawn no more. Without the browser runtime it
+ * is an ordinary form and the browser shows the wait.
+ *
+ * Its status line is `vdm-sr-only`, absolute: inside a container that scrolls sideways, such as
+ * a table on a phone, the submit's parent needs `position: relative`.
  */
 export const PendingSubmit = clientEntry(
   import.meta.url,
@@ -108,7 +111,18 @@ export const PendingSubmit = clientEntry(
     let scope: Element | null = null
     let lockedFields: (HTMLInputElement | HTMLTextAreaElement)[] = []
     let lockedLinks: { href: string; link: HTMLAnchorElement }[] = []
-    handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+    /* Gone in the middle of a wait, when the answer draws the form without this submit: what
+       holds it is told the wait ended, and the scope may send again. After the redraw that
+       removed it, so an island that holds it can redraw too. */
+    handle.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        if (isSent) scope?.removeAttribute(SENT_ATTRIBUTE)
+        if (isWaiting) queueMicrotask(unlock)
+      },
+      { once: true },
+    )
 
     /* The fields and the links sit outside this island, in the page's own markup, so the wait
        reaches them through the scope; it gives back only what it locked. */
