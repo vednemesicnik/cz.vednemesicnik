@@ -254,7 +254,7 @@ What Schůzky asked for (`15e` in its canvas), open to any app of the estate tha
 
 ```
 POST /api/v1/requests/status
-{ "timestamp": 1764537600, "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
+{ "timestamp": 1796073600, "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
 ```
 
 - **The envelope is the estate's**, the same shape `Toolkit.readSignedRequest` reads and the
