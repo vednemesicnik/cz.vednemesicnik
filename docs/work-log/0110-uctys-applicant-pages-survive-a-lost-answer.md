@@ -26,7 +26,8 @@ Design answered in `ab5f4mdl` (Účty canvas `10g`), the wording went through th
   send. A code the mail service refused is marked (`codes.send_failed_at`); one still
   on its way is not, so a repeat that arrives while the first send waits is told where the code
   went, not that it failed. Two sends with the same key that both miss the first's request store
-  it once: the second finds it by its key.
+  it once: the second finds it by its key, after it has taken its places under the limits, the
+  one repeat that does.
 - **The right code leaves its outcome for an hour.** `request_outcomes`, keyed by the hash of the
   token the browser holds, is written in the transaction that verifies the request or deletes it
   as a second one. `GET /code`, `POST /code` and `POST /code/resend` with that token lead to

@@ -143,7 +143,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
                   <Callout tone="error">{resendRefusalText(resendRefusal)}</Callout>
                 </Earlier>
               )}
-              {/* Only a code that went out was sent anywhere. */}
+              {/* Unless the mail service refused it, the code went as far as the applicant can tell. */}
               {notice === 'unsent' ? null : (
                 <p class="vdm-signin__text">{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</p>
               )}
