@@ -21,11 +21,11 @@ import {
 import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
-import { REQUIRED_LEGEND } from '../../domain/public/article-form.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
@@ -133,9 +133,7 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <p class="vdm-dialog__text">{first}</p>
             <p class="vdm-dialog__text">{second}</p>
-            <p class="vdm-form__legend" style={{ margin: 0 }}>
-              {REQUIRED_LEGEND}
-            </p>
+            <RequiredLegend />
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">
@@ -261,9 +259,7 @@ export function NewGroupDialog(
             <p class="vdm-dialog__text" style={{ margin: 0 }}>
               {NEW_GROUP_DIALOG_TEXT}
             </p>
-            <p class="vdm-form__legend" style={{ margin: 0 }}>
-              {REQUIRED_LEGEND}
-            </p>
+            <RequiredLegend />
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">

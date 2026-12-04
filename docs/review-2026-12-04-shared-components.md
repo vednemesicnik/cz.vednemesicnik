@@ -105,6 +105,11 @@ of them is an accessibility defect:
 `p.vdm-form__legend` and the one wording the design system settles (34on3abs; ask the
 copywriter if the two apps' wordings both stand). The star in the sentence is read aloud.
 
+_Resolution:_ #1240. `packages/ui/public/required-legend/` draws the design system's wording,
+which the copywriter kept (thread n25ul4vh): _Pole označená \* jsou povinná._ The star is hidden
+from a screen reader, and the hidden word _hvězdičkou_ stands in its place, so a reader hears
+_Pole označená hvězdičkou jsou povinná._ All seven sites draw it, without a style of their own.
+
 ## C-03 Button and one pending submit
 
 There is no `Button` in the package. In Publikace, 36 `<button class="vdm-btn …">` are written by

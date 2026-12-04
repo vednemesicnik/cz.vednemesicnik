@@ -5,7 +5,6 @@ import {
   checkAuthors,
   type FieldError,
   fieldLabel,
-  REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
@@ -22,6 +21,7 @@ import {
 } from '../../../ui/public/author-cards/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
 export type AuthorsFormProps = {
@@ -232,9 +232,7 @@ export const AuthorsForm = clientEntry(
                 </Callout>
               </div>
             )}
-            <p class="vdm-form__legend" style={{ margin: 0 }}>
-              {REQUIRED_LEGEND}
-            </p>
+            <RequiredLegend />
             <AuthorCards
               canAdd={!props.isFinal}
               cards={cards}

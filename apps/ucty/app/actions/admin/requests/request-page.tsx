@@ -10,6 +10,7 @@ import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -290,11 +291,7 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
-            <p class="vdm-form__legend">
-              {tied`Pole označená `}
-              <span class="vdm-field__required">*</span>
-              {tied` jsou povinná.`}
-            </p>
+            <RequiredLegend />
             {field('firstName', 'Jméno')}
             {field('lastName', 'Příjmení')}
           </div>

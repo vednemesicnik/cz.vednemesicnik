@@ -14,7 +14,6 @@ import {
   type FieldError,
   fieldLabel,
   NO_ANSWER_MESSAGE,
-  REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -22,6 +21,7 @@ import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/comp
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,
@@ -253,9 +253,7 @@ export const ArticleForm = clientEntry(
               </Callout>
             </div>
           )}
-          <p class="vdm-form__legend" style={{ margin: 0 }}>
-            {REQUIRED_LEGEND}
-          </p>
+          <RequiredLegend />
           <FormField
             autocomplete="off"
             error={errorFor('name')}

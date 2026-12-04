@@ -46,7 +46,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__title': 1,
     'vdm-dialog__actions': 4,
     'vdm-dialog__text': 6,
-    'vdm-form__legend': 2,
   },
   'actions/issues/issue-parts.tsx': {
     'vdm-btn': 2,
@@ -70,7 +69,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__title': 2,
     'vdm-dialog__actions': 1,
     'vdm-dialog__text': 1,
-    'vdm-form__legend': 1,
     'vdm-spinner': 1,
   },
   'actions/issues/public/group-edit-actions.tsx': {
@@ -101,7 +99,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__required': 1,
     'vdm-fieldgroup': 2,
     'vdm-fieldgroup__legend': 2,
-    'vdm-form__legend': 1,
     'vdm-imagetile__failtext': 2,
     'vdm-spinner': 2,
     'vdm-upload': 1,
@@ -126,7 +123,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__label': 1,
     'vdm-fieldgroup': 1,
     'vdm-fieldgroup__legend': 1,
-    'vdm-form__legend': 1,
     'vdm-spinner': 2,
   },
   'actions/proofreading/queue-page.tsx': {

@@ -12,7 +12,6 @@ import { formatDayMonth } from './time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export {
-  REQUIRED_LEGEND,
   ARTICLE_NAME_LABEL,
   ARTICLE_NAME_PLACEHOLDER,
   AUTHORS_LEGEND,
