@@ -18,7 +18,9 @@ import {
   UPLOAD_ARTWORKS_LABEL,
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
@@ -162,18 +164,18 @@ export function ArticleCreatedPage(handle: Handle<ArticleCreatedPageProps>) {
             {isEveryWelcomeSent ? ` ${ALL_WELCOMES_SENT}` : null}
           </p>
         </DoneHeader>
-        <a class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width" href={documentUrl}>
+        <ButtonLink emphasis="primary" href={documentUrl} isFullWidth size="lg">
           {OPEN_DOCUMENT_LABEL}
-        </a>
+        </ButtonLink>
         {artworksUrl === '' ? null : (
-          <a class="vdm-btn vdm-btn--outline vdm-btn--lg vdm-btn--full-width" href={artworksUrl}>
+          <ButtonLink emphasis="outline" href={artworksUrl} isFullWidth size="lg">
             {UPLOAD_ARTWORKS_LABEL}
-          </a>
+          </ButtonLink>
         )}
         <p mix={nextStyle}>{HAND_OVER_STEP}</p>
-        <a class="vdm-link" href={anotherHref} mix={anotherStyle}>
+        <Link href={anotherHref} mix={anotherStyle}>
           {ANOTHER_ARTICLE_LABEL}
-        </a>
+        </Link>
       </LinkPage>
     )
   }

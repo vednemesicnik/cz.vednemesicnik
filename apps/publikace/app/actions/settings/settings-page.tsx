@@ -42,7 +42,9 @@ import { formatDate, formatDay } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
@@ -140,12 +142,7 @@ const partBarStyle = css({
   justifyContent: 'space-between',
 })
 
-/* The design system draws a link in its own colour, and has no rule for a bare one. */
-const partLinkStyle = css({
-  color: 'var(--link)',
-  fontSize: '14px',
-  '&:hover': { color: 'var(--link-hover)' },
-})
+const partLinkStyle = css({ fontSize: '14px' })
 
 const metaStyle = css({
   color: 'var(--text-secondary)',
@@ -437,13 +434,14 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
             )}
           </span>
         </span>
-        <a
-          class="vdm-btn vdm-btn--ghost vdm-btn--sm"
+        <ButtonLink
           data-rmx-document
+          emphasis="ghost"
           href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
+          size="sm"
         >
           Odebrat
-        </a>
+        </ButtonLink>
       </div>
     )
   }
@@ -636,13 +634,9 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         >
           <CsrfField />
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <a
-            autofocus
-            class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-            href={routes.settings.index.href()}
-          >
+          <ButtonLink autofocus emphasis="ghost" href={routes.settings.index.href()} size="sm">
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             Odebrat
           </button>
@@ -785,17 +779,14 @@ function ProofreadersPart(
             {isAdmin ? null : <span mix={metaStyle}>{PROOFREADERS_ADMIN_ONLY}</span>}
           </span>
           {isAdmin ? (
-            <a
-              class={
-                address === null
-                  ? 'vdm-btn vdm-btn--outline vdm-btn--sm'
-                  : 'vdm-btn vdm-btn--ghost vdm-btn--sm'
-              }
+            <ButtonLink
+              emphasis={address === null ? 'outline' : 'ghost'}
               href={routes.settings.askProofreaders.href()}
+              size="sm"
             >
               {address === null ? 'Nastavit' : 'Změnit'}
               <span class="vdm-sr-only"> {PROOFREADERS_LABEL.toLowerCase()}</span>
-            </a>
+            </ButtonLink>
           ) : null}
         </div>
         {address === null || check === null ? null : (
@@ -870,9 +861,9 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             </div>
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <a class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={routes.settings.index.href()}>
+            <ButtonLink emphasis="ghost" href={routes.settings.index.href()} size="sm">
               Zrušit
-            </a>
+            </ButtonLink>
             <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
               Uložit
             </button>
@@ -905,13 +896,13 @@ function DriveFileValueView(handle: Handle<{ value: DriveFileValue }>) {
         {link.href === null ? (
           link.text
         ) : (
-          <a class="vdm-link" href={link.href} rel="noopener" target="_blank">
+          <Link href={link.href} rel="noopener" target="_blank">
             {head}
             <span mix={keepStyle}>
               {last}
               <NewTabMark />
             </span>
-          </a>
+          </Link>
         )}
         {after === null ? null : <span mix={locStyle}> {after}</span>}
       </span>
@@ -1056,9 +1047,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             <section aria-labelledby="jobs-title" mix={partStyle}>
               <div mix={partBarStyle}>
                 <h2 id="jobs-title">{JOBS_TITLE}</h2>
-                <a href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
+                <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
                   {SHOW_JOBS_LABEL}
-                </a>
+                </Link>
               </div>
               <p mix={metaStyle}>
                 {jobsSummary.map((part) => (part.isName ? <em>{part.text}</em> : part.text))}

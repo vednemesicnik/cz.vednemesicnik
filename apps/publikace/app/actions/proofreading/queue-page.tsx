@@ -27,6 +27,7 @@ import {
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { UNDO_LABEL } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
@@ -162,13 +163,14 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
         </div>
         <div class="vdm-queue-item__actions">
           {card.markFinal === null ? null : (
-            <a
+            <ButtonLink
               aria-label={markFinalButtonLabel(card.title)}
-              class="vdm-btn vdm-btn--primary vdm-btn--sm"
+              emphasis="primary"
               href={card.markFinal}
+              size="sm"
             >
               {MARK_FINAL_LABEL}
-            </a>
+            </ButtonLink>
           )}
           {card.take === null ? null : (
             <form action={card.take.action} method="post">
@@ -197,27 +199,29 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
             </form>
           )}
           {card.pdfUrl === null ? null : (
-            <a
+            <ButtonLink
               aria-describedby={aboutId}
-              class="vdm-btn vdm-btn--outline vdm-btn--sm"
+              emphasis="outline"
               href={card.pdfUrl}
               rel="noopener"
+              size="sm"
               target="_blank"
             >
               {OPEN_PDF_LABEL}
               <NewTabMark />
-            </a>
+            </ButtonLink>
           )}
-          <a
+          <ButtonLink
             aria-describedby={aboutId}
-            class="vdm-btn vdm-btn--outline vdm-btn--sm"
+            emphasis="outline"
             href={card.documentUrl}
             rel="noopener"
+            size="sm"
             target="_blank"
           >
             {OPEN_DOCUMENT_LABEL}
             <NewTabMark />
-          </a>
+          </ButtonLink>
           {menuItems.length === 0 ? null : (
             <ActionMenu items={menuItems} label={tied`Další akce článku ${card.title}`} />
           )}
@@ -324,9 +328,9 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{empty.text}</EmptyStateText>
               {empty.hasAction ? (
-                <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={routes.home.href()}>
+                <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
                   {EMPTY_ACTION_EDITOR}
-                </a>
+                </ButtonLink>
               ) : null}
             </EmptyState>
           )}

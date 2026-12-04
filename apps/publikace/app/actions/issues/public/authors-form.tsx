@@ -8,6 +8,7 @@ import {
   REQUIRED_LEGEND,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import {
   type CalloutPart,
@@ -251,9 +252,9 @@ export const AuthorsForm = clientEntry(
                 Zrušit
               </button>
             ) : (
-              <a class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={props.cancelHref}>
+              <ButtonLink emphasis="ghost" href={props.cancelHref} size="sm">
                 Zrušit
-              </a>
+              </ButtonLink>
             )}
             <button
               class="vdm-btn vdm-btn--primary vdm-btn--sm"

@@ -137,7 +137,10 @@ describe('Podklady pro tisk in the issue detail (12t)', () => {
         section(html) ?? '',
         /Zatím žádné texty ani díla · poslední celý běh .* · chyba při běhu úlohy/,
       )
-      assert.match(html, /<a href="\/settings\/jobs\/print-handoff">chyba\u00a0při/)
+      assert.match(
+        html,
+        /<a href="\/settings\/jobs\/print-handoff" class="vdm-link">chyba\u00a0při/,
+      )
     } finally {
       await app.close()
     }

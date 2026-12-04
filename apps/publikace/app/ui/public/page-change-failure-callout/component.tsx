@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import {
   OPEN_PAGE,
@@ -79,9 +80,9 @@ export const PageChangeFailureCallout = clientEntry(
             </p>
             {failure.kind === 'write' && failure.href !== null ? (
               <div class="vdm-callout__actions">
-                <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={failure.href}>
+                <ButtonLink emphasis="outline" href={failure.href} size="sm">
                   {OPEN_PAGE}
-                </a>
+                </ButtonLink>
               </div>
             ) : null}
           </Callout>
