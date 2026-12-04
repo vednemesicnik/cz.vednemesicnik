@@ -23,7 +23,10 @@ Design answered in `ab5f4mdl` (Účty canvas `10g`), the wording went through th
   stores only its SHA-256 (`requests.form_key_hash`), while it is unverified. A send with a key
   whose request still waits for its code gives that request the new cookie's token and leads to
   the code step: no second request, no code, no place under the limits. Any other key is a first
-  send.
+  send. A code the mail service refused is marked (`codes.send_failed_at`); one still
+  on its way is not, so a repeat that arrives while the first send waits is told where the code
+  went, not that it failed. Two sends with the same key that both miss the first's request store
+  it once: the second finds it by its key.
 - **The right code leaves its outcome for an hour.** `request_outcomes`, keyed by the hash of the
   token the browser holds, is written in the transaction that verifies the request or deletes it
   as a second one. `GET /code`, `POST /code` and `POST /code/resend` with that token lead to

@@ -50,7 +50,7 @@ administrator's right ([product.md](product.md#purpose)).
 ## The stack and where it runs
 
 - **Remix 3** with server rendering and a few islands (the code field, the copy button, the wait
-  of a submit that calls the mail service), on **Node 26**: `Temporal`, `node:sqlite`,
+  of a submit that calls the mail service, the message of a send without an answer), on **Node 26**: `Temporal`, `node:sqlite`,
   TypeScript stripping with no build step. The same tools as Publikace: oxlint, oxfmt,
   `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
@@ -104,7 +104,6 @@ States are derived from timestamps, never stored as enums.
 erDiagram
   REQUEST ||--o{ CODE : "proven by"
   REQUEST ||--o{ REQUEST_EVENT : "history"
-  REQUEST ||--o{ REQUEST_OUTCOME : "answered, for an hour"
   ADMINISTRATOR ||--o{ REQUEST_EVENT : "acted"
   ADMINISTRATOR ||--o{ SESSION : "signed in, by email"
 
@@ -131,7 +130,8 @@ erDiagram
     int id PK
     int request_id FK
     text code_hash "SHA-256, never the code"
-    instant sent_at "when the mail service took it; null after a failure"
+    instant sent_at "when the mail service took it"
+    instant send_failed_at "when it refused or did not answer; neither while on its way"
     instant expires_at "15 minutes"
     int attempts "at most 5"
     instant used_at
@@ -361,6 +361,10 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's
   pages use the same. Publikace's other page-change machinery and its toasts stay Publikace's
   until another app needs them.
+- **No window wait line on a page change.** Publikace draws `.vdm-waitline--window` because a
+  page of it waits on the membership service (#1133). A page of Účty reads only its own SQLite,
+  and nothing it does goes out but the mail service and the Google sign-in. The writes that wait
+  on mail carry their own mark, `PendingSubmit` (#1214, #1238): one wait, one mark (otvhtt91).
 
 ## Background work
 
