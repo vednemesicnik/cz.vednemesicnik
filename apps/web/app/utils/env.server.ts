@@ -222,6 +222,7 @@ type ENV = ReturnType<typeof getEnv>
 declare global {
   // eslint-disable-next-line no-var
   var ENV: ENV
+  // biome-ignore lint/style/useConsistentTypeDefinitions: only an interface merges with the DOM's Window
   interface Window {
     ENV: ENV
   }

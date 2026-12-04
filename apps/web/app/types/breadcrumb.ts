@@ -12,10 +12,10 @@ export type BreadcrumbHandle = {
   breadcrumbStartsTrail?: boolean
 }
 
-export interface BreadcrumbMatch<
+export type BreadcrumbMatch<
   TData = unknown,
   TParams extends Params = Params,
-> extends UIMatch<TData, BreadcrumbHandle> {
+> = UIMatch<TData, BreadcrumbHandle> & {
   params: TParams
 }
 

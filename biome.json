@@ -61,6 +61,10 @@
       },
       "preset": "recommended",
       "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": { "style": "type" }
+        },
         "useImportType": "error"
       },
       "suspicious": {
