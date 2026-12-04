@@ -18,6 +18,8 @@ import {
 } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
+import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 
 import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
@@ -114,6 +116,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
+     *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
      *     on the status API, which reads its own body under a smaller cap
      *     (`outside-api.server.ts`),
@@ -133,6 +136,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
+      provideRunningVersion(runningVersion(environment, 'ucty')),
       outsideApi(formData()),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
       onlyForAdmin(loadAdministrator(administrators)),

@@ -1,4 +1,7 @@
 import type { Handle } from 'remix/component'
+import { getContext } from 'remix/middleware/async-context'
+
+import { RunningVersionKey } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { Panel as SharedPanel } from '@vednemesicnik/ui/panel/component.tsx'
 import { PanelBrand } from '@vednemesicnik/ui/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/panel-foot/component.tsx'
@@ -6,6 +9,7 @@ import { PanelItem } from '@vednemesicnik/ui/panel-item/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/panel-nav/component.tsx'
 import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
+import { PanelVersion } from '@vednemesicnik/ui/panel-version/component.tsx'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -23,7 +27,8 @@ export type PanelProps = {
 
 /**
  * Účty's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Účty_, the
- * sections, and the signed-in administrator with _Odhlásit se_ in the foot.
+ * sections, and in the foot the signed-in administrator with _Odhlásit se_ and, last, the version
+ * that runs, as the design system's sidebar gives every app's panel (2h61bu5l).
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -47,6 +52,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelFoot>
           <PanelUser displayName={administrator.displayName} email={administrator.email} />
           <PanelSignOut action={routes.admin.signOut.href()} />
+          <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>
       </SharedPanel>
     )
