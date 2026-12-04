@@ -49,7 +49,7 @@ place, so a change to how it looks is one change.
 - **A test holds the sites that still write the classes.** Each app's
   `app/design-system-classes.test.ts` lists them by file and class, and fails on a site it does
   not list or on one the code no longer has. An issue of epic #1251 takes sites off the list; no
-  change adds one.
+  change adds one. Once the lists are empty, a lint rule takes the check over (#1254).
 
 ## Choose the shape in this order
 

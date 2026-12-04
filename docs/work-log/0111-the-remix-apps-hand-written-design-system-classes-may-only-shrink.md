@@ -6,8 +6,9 @@
 ## Context
 
 The review of 4 Dec 2026 (`docs/review-2026-12-04-shared-components.md`) found Publikace and
-Účty drawing the design system mostly by writing its `vdm-*` classes onto raw elements: 545
-tokens in 47 files, with copies that already disagree. A rule alone had not held:
+Účty drawing the design system mostly by writing its `vdm-*` classes onto raw elements, with
+copies that already disagree. The check below counts 311 such sites in 36 of Publikace's files
+and 78 in 8 of Účty's. A rule alone had not held:
 `PendingActions` was written after `PendingSubmit`. By the time #1239 was planned, #1253 had
 already written the rule into Component API.
 
@@ -27,11 +28,13 @@ already written the rule into Component API.
 
 ## What follows
 
-- Each issue of epic #1251 takes its sites off the list in the same PR. The epic is done when
-  both lists are empty.
+- Each issue of epic #1251 takes its sites off the list in the same PR.
 - A change that seems to need a new entry needs a component in `packages/ui` instead.
 - Comments are dropped by the line, since TypeScript 7 offers no parser to the tests. If that
-  heuristic misreads a file, the fix is a parser, not an entry.
+  heuristic misreads a file, the fix is in the scanner, not an entry.
+- Once both lists are empty, #1254 moves the check into an oxlint rule, which sees a tree and
+  flags a class in the editor. oxlint has no file of bulk suppressions, so before that a rule
+  would need a disable comment on every listed site.
 
 ## Turned down
 
