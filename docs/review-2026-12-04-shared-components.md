@@ -369,6 +369,12 @@ written after `PendingSubmit`.
   `vdm-` block outside `packages/ui`. It starts with an allowlist of today's sites, and each
   issue below shrinks it. Run in each app's `test` job, it keeps the count from growing back.
 
+_Resolution:_ #1239. The rule is Component API's § A design-system component is drawn through
+the package's component, which #1253 opened, and not a rule file of its own. The design system
+names no layout utility, so only `vdm-sr-only` is allowed. The check is each app's
+`app/design-system-classes.test.ts` on `packages/ui/hand-written-classes.ts`, counting by block
+or element per file, without modifiers or comments.
+
 ## Issues
 
 Filed on 4 Dec 2026 under the epic #1251, in the order of work the epic gives. The wait of a
