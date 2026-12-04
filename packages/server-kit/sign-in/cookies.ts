@@ -7,6 +7,11 @@ import { sessionSecrets } from './environment.ts'
 export type SignInCookieOptions = {
   /** How long a sign-in lasts, from the moment it happened. */
   lifetime: Temporal.Duration
+  /**
+   * Where the browser sends the cookies, `/` by default. An app whose sign-in covers only part
+   * of it narrows them to that part, so its other pages never receive them.
+   */
+  path?: string
   /** The app's name, which prefixes its cookies: `<prefix>_session`. */
   prefix: string
 }
@@ -21,7 +26,7 @@ export function createSessionCookie(environment: Environment, options: SignInCoo
   return createCookie(`${options.prefix}_session`, {
     httpOnly: true,
     maxAge: options.lifetime.total({ unit: 'seconds' }),
-    path: '/',
+    path: options.path ?? '/',
     sameSite: 'Lax',
     secrets: sessionSecrets(environment),
     secure: isProduction(environment),
@@ -44,7 +49,7 @@ export function createSignedInUntilCookie(environment: Environment, options: Sig
   return createCookie(`${options.prefix}_signed_in_until`, {
     httpOnly: true,
     maxAge: options.lifetime.total({ unit: 'seconds' }) + 30 * 24 * 60 * 60,
-    path: '/',
+    path: options.path ?? '/',
     sameSite: 'Lax',
     secrets: sessionSecrets(environment),
     secure: isProduction(environment),
