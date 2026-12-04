@@ -50,6 +50,13 @@ export type AnswerComposeProps = {
   text: string
 }
 
+/** The field's look: locked where the text can only be sent again or copied. */
+function fieldClass(isLocked: boolean): string {
+  return isLocked
+    ? 'vdm-field__input vdm-field__textarea vdm-field__input--locked'
+    : 'vdm-field__input vdm-field__textarea'
+}
+
 /**
  * The answer on a card of _Ke kontrole_ (`13d`, r1oqllvb): a form under the quote that stands in
  * for the card's actions while it is open, so the card has one main action. It opens in place from
@@ -57,7 +64,8 @@ export type AnswerComposeProps = {
  * card keeps its own text. _Zrušit_ throws the text away and gives focus back to _Odpovědět_.
  *
  * It sends through `PendingSubmit`, which waits as the design system's `Dialog` does (`13d`); the
- * island follows that wait to lock its own _Zrušit_/_Zavřít_, which closes in place.
+ * island follows that wait to lock its own _Zrušit_/_Zavřít_, which closes in place, and gets it
+ * back also when the answer draws no submit (`closed`).
  *
  * The field takes `defaultValue`: a hydrated `value` is controlled and would undo typing.
  */
@@ -139,6 +147,12 @@ export const AnswerCompose = clientEntry(
                   PENDING_WAIT_EVENT,
                   (event) => {
                     isWaiting = (event as CustomEvent<boolean>).detail
+                    /* The end of the wait gives the field back as it was at the press; an answer
+                       that left nothing more to write locks it again here (`13e`). */
+                    if (!isWaiting && field !== null && handle.props.mode !== 'write') {
+                      field.readOnly = true
+                      field.className = fieldClass(true)
+                    }
                     handle.update()
                   },
                   { signal },
@@ -162,11 +176,7 @@ export const AnswerCompose = clientEntry(
                     .join(' ') || undefined
                 }
                 aria-invalid={props.error === null ? undefined : 'true'}
-                class={
-                  isLocked
-                    ? 'vdm-field__input vdm-field__textarea vdm-field__input--locked'
-                    : 'vdm-field__input vdm-field__textarea'
-                }
+                class={fieldClass(isLocked)}
                 defaultValue={props.text}
                 id={fieldId}
                 maxLength={props.maxLength}

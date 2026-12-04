@@ -546,7 +546,8 @@ const actionsCellStyle = css({
   justifyContent: 'flex-end',
 })
 
-const handOverFormStyle = css({ display: 'flex' })
+/* Holds `PendingSubmit`'s hidden status line, for the reason `actionHeaderStyle` gives. */
+const handOverFormStyle = css({ display: 'flex', position: 'relative' })
 
 const quietStyle = css({ color: 'var(--text-tertiary)' })
 
