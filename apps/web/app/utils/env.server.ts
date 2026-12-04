@@ -178,6 +178,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace NodeJS {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    // biome-ignore lint/style/useConsistentTypeDefinitions: only an interface merges with Node's ProcessEnv
     interface ProcessEnv extends z.infer<typeof schema> {}
   }
 }
@@ -222,6 +223,7 @@ type ENV = ReturnType<typeof getEnv>
 declare global {
   // eslint-disable-next-line no-var
   var ENV: ENV
+  // biome-ignore lint/style/useConsistentTypeDefinitions: only an interface merges with the DOM's Window
   interface Window {
     ENV: ENV
   }
