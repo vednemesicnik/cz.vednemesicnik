@@ -20,7 +20,7 @@ import {
   AuthorCards,
 } from '../../../ui/public/author-cards/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
-import { returnMark } from '../../../ui/public/page-change.ts'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
 
 export type AuthorsFormProps = {

@@ -18,10 +18,10 @@ import {
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { NoAnswerCallout } from '../../../ui/public/no-answer-callout/component.tsx'
+import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
-import { NO_ANSWER_ATTRIBUTE } from '../../../ui/public/page-change.ts'
-import { watchSendsWithoutAnswer } from '../../../ui/public/page-change-failures.ts'
+import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,

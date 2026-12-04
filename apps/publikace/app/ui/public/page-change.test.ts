@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'
 
-import { delayLeft, failureOf, isRepeat } from './page-change.ts'
+import { delayLeft, isRepeat } from './page-change.ts'
 
 const ORIGIN = 'https://publikace.vednemesicnik.test'
 
@@ -41,35 +41,6 @@ describe('isRepeat', () => {
 
     assert.equal(isRepeat(write, link('/sign-out')), false)
     assert.equal(isRepeat(link('/sign-out'), write), false)
-  })
-})
-
-describe('failureOf', () => {
-  let fromUrl = `${ORIGIN}/issues/VDM_2003_1`
-
-  it('offers to try a page again', () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'get', returnHref: null }), { kind: 'page' })
-  })
-
-  it('sends a write back to the page it came from', () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: null }), {
-      href: fromUrl,
-      kind: 'write',
-    })
-  })
-
-  it('offers no page for a write that names none where none is known', () => {
-    assert.deepEqual(failureOf({ fromUrl: null, method: 'post', returnHref: null }), {
-      href: null,
-      kind: 'write',
-    })
-  })
-
-  it("sends a dialog's write to where its Zrušit leads", () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: '/proofreading' }), {
-      href: '/proofreading',
-      kind: 'write',
-    })
   })
 })
 

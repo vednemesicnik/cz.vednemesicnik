@@ -49,10 +49,10 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## The stack and where it runs
 
-- **Remix 3** with server rendering and a few islands (the code field, the copy button, the wait
-  of a submit that calls the mail service), on **Node 26**: `Temporal`, `node:sqlite`,
-  TypeScript stripping with no build step. The same tools as Publikace: oxlint, oxfmt,
-  `remix test`, `remix doctor`.
+- **Remix 3** with server rendering and a few islands (the copy button, the wait of a submit that
+  calls the mail service, the message of a send without an answer, a toast's close, the phone's
+  menu), on **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The
+  same tools as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
   Publikace. One process on one machine is the whole deployment.
 - **`createUcty(environment, { reportError })`** in `app/ucty.server.ts` is the whole app as
@@ -115,7 +115,8 @@ erDiagram
     text kind "member or editor-in-chief"
     text message "plain text, optional"
     text source "from=…, only listed values"
-    text form_token_hash "SHA-256 of the cookie's token, while Neověřená"
+    text form_token_hash "SHA-256 of the cookie's token, while Neověřená; replaced when the same form is sent again"
+    text form_key_hash "SHA-256 of the form's one-time key, while Neověřená"
     text proposed_address "computed when verified"
     instant created_at
     instant verified_at "null while Neověřená"
@@ -129,10 +130,19 @@ erDiagram
     int id PK
     int request_id FK
     text code_hash "SHA-256, never the code"
-    instant sent_at "when the mail service took it; null after a failure"
+    instant sent_at "when the mail service took it"
+    instant send_failed_at "when it refused or did not answer; neither while on its way"
     instant expires_at "15 minutes"
     int attempts "at most 5"
     instant used_at
+  }
+  REQUEST_OUTCOME {
+    text token_hash PK "SHA-256 of the cookie's token"
+    text contact_email
+    text outcome "sent or waiting"
+    instant since "verified_at, or the waiting request's"
+    text source
+    instant created_at "kept one hour"
   }
   REQUEST_EVENT {
     int id PK
@@ -179,6 +189,11 @@ and 6).
 administrator deletes their sessions by that address in the same transaction; the list is read on
 every request, so a session whose address is no longer listed is refused even before that.
 
+**`request_outcomes` is what `/sent` would say, kept an hour for a browser whose answer was
+lost.** The right code writes it in the transaction that verifies the request or, when one from
+the address already waits, deletes it; its key is the hash of the token the browser still holds.
+It carries no link to the request, since the request it answers may be gone.
+
 **One waiting request per address** is a partial unique index on `contact_email` where
 `verified_at` is set and neither `done_at` nor `declined_at` is.
 
@@ -200,7 +215,11 @@ sequenceDiagram
   actor S as Administrator
   P->>A: GET /?from=schuzky
   A-->>P: the form (10a)
-  P->>A: POST name, contact e-mail, kind, message
+  P->>A: POST name, contact e-mail, kind, message, the form's one-time key
+  alt the key's first send made a request still Neověřená
+    A->>A: the request takes the new cookie's token
+    A-->>P: enter the code (no second code, no place under the limits)
+  end
   A->>A: limits per IP and per address, the daily mail cap
   alt a request from that address is waiting
     A-->>P: the code step anyway (no answer reveals it yet)
@@ -223,6 +242,15 @@ sequenceDiagram
 
 The page answers the same way whether a request is waiting or not until the code is entered, so
 the form tells nobody whether an address has asked before.
+
+**An answer that never reached the browser is survived on the server.** A form sent again with
+the same key leads to the code step of the request its first send made. A browser whose right
+code went through is led by `GET /code`, `POST /code` or `POST /code/resend` to that request's
+outcome (`10c` or `10d`) for an hour: by the cookie when the redirect arrived and the page after
+it did not, by the outcome kept on the server when nothing arrived and the cookie still holds the
+token. The administrator's notice still goes once. In the browser, the three buttons wait on the shared
+`PendingSubmit` (one wait over the code step's card, _Opravit údaje_ locked with it), and a send
+that got no answer says so where the server's messages stand (`10g`).
 
 ### A decision
 
@@ -305,6 +333,7 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 | the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the components that know the app's sections and routes     |
 | the page shell: `AppShell`, the panel's parts, the page column       | `Layout` and `Panel`, which put the app's sections in them |
 | `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
+| the wait of a submit and the message of a send without an answer     | the message's words, by the form it names                  |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
   app at once, which is what the design system already means: a token changed there changes all
@@ -326,18 +355,26 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **The page shell is shared.** `AppShell` (the panel beside the page, the phone's top bar and
   its menu), the panel's parts (`Panel`, `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`,
   `PanelUser`, `PanelSignOut`) and the page column are in the package; each app's `Layout` and
-  `Panel` name its sections and what stands over and under its page. Publikace's page-change
-  machinery and its toasts stay Publikace's until another app needs them.
+  `Panel` name its sections and what stands over and under its page.
+- **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
+  whose answer never came from one that came, `public/no-answer-callout/` and
+  `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's
+  pages use the same. Publikace's other page-change machinery and its toasts stay Publikace's
+  until another app needs them.
+- **No window wait line on a page change.** Publikace draws `.vdm-waitline--window` because a
+  page of it waits on the membership service (#1133). A page of Účty reads only its own SQLite,
+  and nothing it does goes out but the mail service and the Google sign-in. The writes that wait
+  on mail carry their own mark, `PendingSubmit` (#1214, #1238): one wait, one mark (otvhtt91).
 
 ## Background work
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                         |
-| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, and the limits' counters older than 24 hours |
-| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                    |
-| Expired sessions    | every night | deletes them                                                                                                 |
+| Work                | When        | Does                                                                                                                                                                 |
+| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour |
+| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                                                                            |
+| Expired sessions    | every night | deletes them                                                                                                                                                         |
 
 No Apps Script job talks to Účty.
 

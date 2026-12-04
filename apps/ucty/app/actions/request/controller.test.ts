@@ -58,6 +58,11 @@ function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
 
   return {
     hasCookie: () => jar.has('ucty_request'),
+    /** The cookies as they are now, for `restore` to put back after an answer that is lost. */
+    snapshot: () => new Map(jar),
+    restore(saved: Map<string, string>) {
+      jar = new Map(saved)
+    },
     async get(path: string): Promise<Response> {
       return keep(await app.fetch(new Request(new URL(path, ORIGIN), { headers: headers() })))
     },
@@ -78,15 +83,26 @@ function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
 
 type Browser = ReturnType<typeof browserOf>
 
-/** A page as two applicants would compare it: their own address and the logo's per-render id aside. */
+/**
+ * A page as two applicants would compare it: their own address aside, and the ids drawn anew for
+ * every page (the logo's gradient, an island's hydration).
+ */
 function comparable(body: string, email: string): string {
-  return body.replaceAll(email, '…').replace(/vdm-logo-gradient-[\w-]+/g, 'vdm-logo-gradient')
+  return body
+    .replaceAll(email, '…')
+    .replace(/vdm-logo-gradient-[\w-]+/g, 'vdm-logo-gradient')
+    .replace(/\bh[0-9a-f]{8}\b/g, 'h')
 }
 
 /** The code of the last e-mail to `to`. */
 function lastCodeTo(mailer: FakeMailer, to: string): string {
   let message = mailer.sent.findLast((each) => each.to === to)
   return /^Kód ([A-Z0-9]{8})$/.exec(message?.subject ?? '')?.[1] ?? ''
+}
+
+/** The one-time key a drawn form carries. */
+function formKeyOf(body: string): string {
+  return /name="formKey" type="hidden" value="([\w-]{43})"/.exec(body)?.[1] ?? ''
 }
 
 /** Sends the form and follows to the code step. */
@@ -105,7 +121,7 @@ const directories: string[] = []
 
 async function start(
   environment: Partial<Environment> = {},
-  onSend?: (message: MailMessage) => void,
+  onSend?: (message: MailMessage) => Promise<void> | void,
 ): Promise<Running> {
   let directory = await mkdtemp(join(tmpdir(), 'ucty-request-'))
   directories.push(directory)
@@ -115,7 +131,7 @@ async function start(
     { ...ENVIRONMENT, ...environment, DATABASE_PATH: path },
     {
       mailer: async (message) => {
-        onSend?.(message)
+        await onSend?.(message)
         return mailer.send(message)
       },
     },
@@ -286,8 +302,9 @@ describe('the applicant’s request', () => {
     assert.equal(row?.['source'], 'schuzky')
     assert.notEqual(row?.['verified_at'], null)
 
-    // The token went with the outcome: the code step is over.
-    assert.equal((await browser.get('/code')).headers.get('Location'), '/')
+    // The token went with the outcome: the code step leads to it, as after a page that never came.
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/sent')
+    assert.equal((await browser.post('/code', { code })).headers.get('Location'), '/sent')
   })
 
   it('answers the same until the code whether a request from the address waits or not', async () => {
@@ -503,6 +520,134 @@ describe('the applicant’s request', () => {
     await second.post('/code', { code: lastCodeTo(ucty.mailer, email) })
     assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
     assert.equal(notices().length, before + 1)
+  })
+
+  it('leads a form sent again to the request its first send made, with no second code', async () => {
+    let email = 'martina.vesela@external.test'
+    let codes = () => ucty.mailer.sent.filter((message) => message.to === email).length
+    let requestsOf = () =>
+      count(ucty.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email)
+    let browser = browserOf(ucty)
+    let formKey = formKeyOf(await (await browser.get('/')).text())
+    assert.equal(formKey.length, 43)
+
+    let beforeSend = browser.snapshot()
+    assert.equal((await browser.post('/', { ...PETR, email, formKey })).status, 303)
+    browser.restore(beforeSend)
+    let limits = count(ucty.database, 'SELECT count(*) AS n FROM limit_events')
+
+    let again = await browser.post('/', { ...PETR, email, firstName: 'Martina', formKey })
+    assert.equal(again.status, 303)
+    assert.equal(again.headers.get('Location'), '/code')
+    assert.equal(codes(), 1)
+    assert.equal(requestsOf(), 1)
+    assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM limit_events'), limits)
+    assert.match(await (await browser.get('/code')).text(), /martina\.vesela@external\.test/)
+
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })).status,
+      303,
+    )
+    let afterVerified = await browserOf(ucty).post('/', { ...PETR, email, formKey })
+    assert.equal(afterVerified.status, 303)
+    assert.equal(codes(), 2)
+    assert.equal(requestsOf(), 2)
+  })
+
+  it('leads a form sent again while its code is on its way to the step that says where it went', async () => {
+    let reached = Promise.withResolvers<void>()
+    let released = Promise.withResolvers<void>()
+    let running = await start({}, async () => {
+      reached.resolve()
+      await released.promise
+    })
+    try {
+      let browser = browserOf(running)
+      let formKey = formKeyOf(await (await browser.get('/')).text())
+      let first = browser.post('/', { ...PETR, formKey })
+      await reached.promise
+
+      let again = await browser.post('/', { ...PETR, formKey })
+      assert.equal(again.headers.get('Location'), '/code')
+      let page = await (await browser.get('/code')).text()
+      assert.match(page, /Kód\sbyl\sodeslán\sna\spetr\.maly@external\.test/)
+      assert.doesNotMatch(page, /nepodařilo\sodeslat/)
+
+      released.resolve()
+      assert.equal((await first).status, 303)
+      assert.equal(running.mailer.sent.length, 1)
+    } finally {
+      released.resolve()
+      await stop(running)
+    }
+  })
+
+  it('takes a forged or missing form key as a first send', async () => {
+    let email = 'roman.blaha@external.test'
+    for (let formKey of ['', 'not-a-key', 'A'.repeat(43)]) {
+      assert.equal((await browserOf(ucty).post('/', { ...PETR, email, formKey })).status, 303)
+    }
+    assert.equal(
+      count(ucty.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email),
+      3,
+    )
+  })
+
+  it('leads the code step to the outcome when the answer to the right code was lost', async () => {
+    let email = 'simona.hajkova@external.test'
+    let notices = () =>
+      ucty.mailer.sent.filter(
+        (message) => message.replyTo === email && message.subject.startsWith('Žádost'),
+      )
+    let browser = browserOf(ucty)
+    await ask(browser, { email })
+    let beforeAnswer = browser.snapshot()
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(ucty.mailer, email) })).status,
+      303,
+    )
+
+    for (let send of [
+      () => browser.get('/code'),
+      () => browser.post('/code', { code: 'AAAAAAAA' }),
+      () => browser.post('/code/resend', {}),
+    ]) {
+      browser.restore(beforeAnswer)
+      let response = await send()
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/sent')
+      assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+    }
+    assert.equal(notices().length, 1)
+
+    let second = browserOf(ucty)
+    await ask(second, { email })
+    let beforeWaiting = second.snapshot()
+    await second.post('/code', { code: lastCodeTo(ucty.mailer, email) })
+    second.restore(beforeWaiting)
+    assert.equal((await second.get('/code')).headers.get('Location'), '/sent')
+    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    assert.equal(notices().length, 1)
+
+    ucty.database
+      .prepare('UPDATE request_outcomes SET created_at = ? WHERE contact_email = ?')
+      .run(Temporal.Now.instant().subtract({ minutes: 61 }).toString(), email)
+    browser.restore(beforeAnswer)
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/')
+  })
+
+  it('draws the wait and the message for an answer that never came', async () => {
+    let browser = browserOf(ucty)
+    let form = await (await browser.get('/')).text()
+    assert.match(form, /Odesílá\sse\skód…/)
+    assert.match(form, /Stiskněte\sznovu\sPokračovat\./)
+
+    let code = await (await ask(browser, { email: 'vit.zeman@external.test' })).text()
+    assert.match(code, /data-pending-scope/)
+    assert.match(code, /data-pending-lock/)
+    assert.match(code, /Odesílá\sse\sžádost…/)
+    assert.match(code, /Zkuste\sžádost\sodeslat\sznovu\./)
+    assert.match(code, /Počkejte\sna\se-mail\ss\snovým\skódem\./)
   })
 
   it('keeps the request and the confirmation when the notice fails, and writes it down', async () => {
