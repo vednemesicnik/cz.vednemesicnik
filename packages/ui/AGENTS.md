@@ -20,6 +20,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`` tied`…` `` and `keepOneLetterWords`) and `public/own-wait.ts`, the threshold, the mark and
   the end of a write's own wait, which every app's islands share. An app's asset server allows
   `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
+- **`hand-written-classes.ts`** counts the design system's classes an app's sources write by
+  hand, for each app's `app/design-system-classes.test.ts`. It is never served.
 
 **A module belongs here** when it writes a design-system component's markup and imports nothing
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
@@ -27,7 +29,9 @@ app's `app/ui/`. An app imports by file, `@vednemesicnik/ui/public/callout/compo
 
 **An app never writes a design-system component's `vdm-*` classes by hand**: it draws the
 component from here, and one that is missing is added here first (Component API, § A
-design-system component is drawn through the package's component). A link that is not a part of
+design-system component is drawn through the package's component). Each app's
+`app/design-system-classes.test.ts` lists the sites that still do, and the list only shrinks
+(epic #1251). A link that is not a part of
 another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
 drawn as a button) and `parent-link/` (the way one level up).
 

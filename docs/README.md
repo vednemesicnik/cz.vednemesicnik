@@ -12,3 +12,4 @@ share. The web itself is documented in [`apps/web/docs`](../apps/web/docs/README
 - [Branching Model](_branching-model.md)
 - [Workflow Skills](_workflow-skills.md)
 - [Work log](work-log/README.md)
+- [Review: how the Remix apps draw the design system, 4 Dec 2026](review-2026-12-04-shared-components.md)

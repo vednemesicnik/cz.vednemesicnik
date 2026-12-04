@@ -309,7 +309,8 @@ apply here.
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
 - **Component Files** — creating a component in `app/ui/` or `packages/ui/`:
   `.agents/rules/component-files/RULE.md`.
-- **Component API** — designing a component's props and parts: `.agents/rules/component-api/RULE.md`.
+- **Component API** — designing a component's props and parts, or writing a design system's
+  `vdm-*` class: `.agents/rules/component-api/RULE.md`.
 - **Test Mocks** — a spy on a shared method: `.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — choosing `display` or an element over another: `.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — rendering a piece conditionally, aligning a row whose items change height,
