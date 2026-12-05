@@ -3,6 +3,8 @@ import { sql } from 'remix/data-table'
 import type { Session, SessionStorage } from 'remix/session'
 import { createSession } from 'remix/session'
 
+import { oneAtATime } from '../database.server.ts'
+
 /** What an app hands its session store: its policy, and a clock for the tests. */
 export type SessionStorageOptions = {
   clock?: () => Temporal.Instant
@@ -62,6 +64,41 @@ export function createSqliteSessionStorage(
     await database.exec(sql`DELETE FROM sessions WHERE id = ${id}`)
   }
 
+  async function write(session: Session): Promise<string | null> {
+    // First: the row under an id that sign-in or sign-out rotated away is what a fixed
+    // session would be replayed from.
+    if (session.deleteId !== undefined) await remove(session.deleteId)
+
+    if (session.destroyed) {
+      await remove(session.id)
+      return ''
+    }
+
+    if (!session.dirty) return null
+
+    let at = clock()
+    let when = stamp(at)
+    await database.exec(sql`DELETE FROM sessions WHERE expires_at <= ${when}`)
+
+    let data = JSON.stringify(session.data)
+    let email = identityOf(session)
+
+    if (loadedFrom.get(session) === session.id) {
+      let updated = await database.exec(
+        sql`UPDATE sessions SET data = ${data}, email = ${email}, last_seen_at = ${when} WHERE id = ${session.id}`,
+      )
+      // Nothing updated: the row was ended while this request ran, and the browser is told so.
+      return (updated.affectedRows ?? 0) === 0 ? '' : session.id
+    }
+
+    let expiresAt = stamp(at.add(lifetime))
+    await database.exec(
+      sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
+            VALUES (${session.id}, ${email}, ${data}, ${when}, ${expiresAt}, ${when})`,
+    )
+    return session.id
+  }
+
   return {
     async read(cookie) {
       if (cookie === null || cookie === '') return createSession()
@@ -80,46 +117,18 @@ export function createSqliteSessionStorage(
         return createSession()
       }
 
-      await database.exec(sql`UPDATE sessions SET last_seen_at = ${when} WHERE id = ${cookie}`)
+      await oneAtATime(database, () =>
+        database.exec(sql`UPDATE sessions SET last_seen_at = ${when} WHERE id = ${cookie}`),
+      )
 
       let session = createSession(cookie, data)
       loadedFrom.set(session, cookie)
       return session
     },
 
-    async save(session) {
-      // First: the row under an id that sign-in or sign-out rotated away is what a fixed
-      // session would be replayed from.
-      if (session.deleteId !== undefined) await remove(session.deleteId)
-
-      if (session.destroyed) {
-        await remove(session.id)
-        return ''
-      }
-
-      if (!session.dirty) return null
-
-      let at = clock()
-      let when = stamp(at)
-      await database.exec(sql`DELETE FROM sessions WHERE expires_at <= ${when}`)
-
-      let data = JSON.stringify(session.data)
-      let email = identityOf(session)
-
-      if (loadedFrom.get(session) === session.id) {
-        let updated = await database.exec(
-          sql`UPDATE sessions SET data = ${data}, email = ${email}, last_seen_at = ${when} WHERE id = ${session.id}`,
-        )
-        // Nothing updated: the row was ended while this request ran, and the browser is told so.
-        return (updated.affectedRows ?? 0) === 0 ? '' : session.id
-      }
-
-      let expiresAt = stamp(at.add(lifetime))
-      await database.exec(
-        sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
-            VALUES (${session.id}, ${email}, ${data}, ${when}, ${expiresAt}, ${when})`,
-      )
-      return session.id
+    save(session) {
+      // Every statement of a save is one turn of the app's writes (`oneAtATime`).
+      return oneAtATime(database, () => write(session))
     },
   }
 }
