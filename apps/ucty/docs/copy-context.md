@@ -75,6 +75,8 @@ které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 ## Formáty a typografie
 
 - Datum `1. 12. 2026`, čas `9:12`, i v seznamech a poznámkách; měsíc slovem se nepíše.
+- Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _Odhlášeno ve 14:38_,
+  _v 9:12_. Konvence Publikace, kterou Účty přebírají (`20u`).
 - Pomlčka ve větě je em dash `—` s mezerami. Uvozovky české „…“.
 - Jednopísmenná předložka nebo spojka (_v, s, k, z, o, u, a, i_) zůstává na řádku se slovem za
   ní. Zařídí to aplikace, v textu se píše obyčejná mezera. Jméno nebo adresa, které někdo zadal,
