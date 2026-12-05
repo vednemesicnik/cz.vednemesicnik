@@ -84,7 +84,8 @@ administrator's right ([product.md](product.md#purpose)).
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
   the environment rule, the release gate, the mechanism of the Google sign-in and the session
-  (`sign-in/`, #1188), the signed envelope and the Mailer client (`mail/`, #1178) are
+  (`sign-in/`, #1188), the signed envelope, the Mailer client (`mail/`, #1178) and the e-mail's
+  document with the logo are
   `@vednemesicnik/server-kit` (`packages/server-kit`). CSRF is `remix/middleware/csrf` on
   the administrators' pages under `/admin` and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
   what an e-mail says stay Účty's.

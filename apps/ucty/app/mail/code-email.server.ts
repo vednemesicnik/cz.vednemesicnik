@@ -15,7 +15,8 @@ import {
  * The code e-mail (`11a`), after _Pokračovat_ and after _Poslat nový kód_.
  *
  * It carries the code alone: no name, no link and no Reply-To, so that a form filled in with a
- * stranger's address puts nothing of the forger's into that inbox (security § The code). The code
+ * stranger's address puts nothing of the forger's into that inbox (security § The code); the one
+ * address in it is the logo's. The code
  * is in the subject too, where a phone offers it without the e-mail being opened.
  */
 

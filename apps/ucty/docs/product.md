@@ -157,7 +157,7 @@ app does not check that an address is free (decision 4): the Admin console refus
 
 | E-mail        | To                                          | When                    | Carries                                                                                                                                             |
 | ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                                                       |
+| Code          | the contact address                         | the form is sent        | the code alone, under the logo: no name, no link, no Reply-To (as the membership application)                                                       |
 | Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
 | Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
 | Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
