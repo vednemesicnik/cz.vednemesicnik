@@ -17,8 +17,8 @@ import {
  * It carries the code and the association's ending, and nothing the form carried: no name, no
  * link and no Reply-To, so that a form filled in with a stranger's address puts nothing of the
  * forger's into that inbox (security § The code); the one address in it is the logo's. The ending
- * has no line about answering, since nobody reads an answer to it. The code is in the subject
- * too, where a phone offers it without the e-mail being opened.
+ * has no line about answering: an answer goes to the sending mailbox, which the app does not
+ * read. The code is in the subject too, where a phone offers it without the e-mail being opened.
  */
 
 const CODE_STYLE =
