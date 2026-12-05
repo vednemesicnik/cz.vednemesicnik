@@ -124,21 +124,27 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `ucty`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
-  against **the first version in production, `ucty-v1.0.0`**: an applicant asks and proves the
-  address, an administrator decides, the applicant hears how it ended, and Schůzky can ask
-  whether a request waits.
-  - **Urgent** — production is broken once Účty is live: a hotfix;
-  - **High** — the first version needs it and other work of it waits on it, or it loses data,
-    sends a wrong e-mail or leaves a door [docs/security.md](docs/security.md) does not guard;
-  - **Medium** — the first version needs it, nothing waits on it;
-  - **Low** — after the first version: the hint _v evidenci členů_, polish, a second way to do
-    what works.
+  against **the live app doing its job**, since `ucty-v1.0.0` (5 Dec 2026): an applicant asks and
+  proves the address, an administrator decides, the applicant hears how it ended, and an app
+  that asks the status API gets its answer.
+  - **Urgent** — production is broken: an applicant cannot ask or prove the address, an
+    administrator cannot sign in or decide, an e-mail does not go, or the status API fails its
+    caller; the fix goes out as a hotfix;
+  - **High** — it loses or corrupts data, sends a wrong e-mail, leaves a door
+    [docs/security.md](docs/security.md) does not guard, or an app that calls Účty waits on it;
+  - **Medium** — an applicant or an administrator meets it and it misleads or slows them,
+    nothing waits on it;
+  - **Low** — can wait: the hint _v evidenci členů_, polish, a departure from the drawing that
+    misleads nobody, a second way to do what works, the shared packages' work that changes
+    nothing a user sees.
 
   Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
-  Priority and Effort itself, opens it with `--label ucty`, adds it to the board
-  [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and, while the first version is
-  being built, to the milestone `ucty-v1.0.0`. Once it is live, this guide names what Priority is
-  weighed against next.
+  Priority and Effort itself, opens it with `--label ucty` and adds it to the board
+  [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8), which holds no priority.
+
+  Patches and minors are not planned: a release names the next one by what it carries. Only a
+  **major** is planned, as a milestone (`ucty-v2.0.0`) that the first issue whose work needs it
+  creates ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
 
   A version moves by what a release does to the applicants, the administrators and the apps that
   call the status API: a **patch** carries only fixes or only gated work; a **minor** turns on
