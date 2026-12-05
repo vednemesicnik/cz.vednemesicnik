@@ -174,12 +174,20 @@ Screen cutter:  pnpm -s <the app's screen cutter script>
 Brief:          project/questions/<code>-question.md   (or -reply.md)
 ```
 
-**Choose the effort yourself and pass it,** per spawn, by what the answer has to do. The user gave
-that call to this session, so nobody is asked, and you say which one you picked in one line:
+**Choose the effort and the model yourself and pass both,** per spawn, by what the answer has to
+do. The user gave that call to this session, so nobody is asked, and you say which you picked in
+one line. The effort is how much work it is:
 
 - **`medium`** — decisions only: confirm, choose, write a note.
 - **`high`** — it also draws or redraws a screen, changes a component or a token in the design
   system, or splits a document.
+
+The model is whether a UX call is left to make:
+
+- **`opus`** — the answer decides something: a layout, a state, a new screen, a change to the
+  design system, a document's open questions. The agent's own default.
+- **`sonnet`** — the brief states the decision in full and the drawings only catch up with it: a
+  wording, paths or markup the app already has, carried to every screen that draws the old one.
 
 Work that shouldn't wait for it goes on in the meantime, and the turn may end while it runs. When
 it finishes, go to step 6 without being asked.

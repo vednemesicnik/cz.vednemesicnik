@@ -138,6 +138,8 @@ so worktrees and cloud environments have them without a link step. A session sta
 root reads them from the root only, so there is one of each for every application. A subagent
 cannot ask the user anything, so only self-contained work that changes nothing in the
 repository goes to one; the interactive pipeline skills stay in the main session.
+The model in an agent's frontmatter is its default; the skill that spawns it picks the model per
+spawn by the work, and the effort where the skill says so.
 
 - `implementation-reviewer` — the pre-PR review for `/review-implementation` and
   `/ship-issue`, in a fresh context, against the rules of the app the diff touches.
