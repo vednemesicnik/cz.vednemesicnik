@@ -53,10 +53,20 @@ the review runs on the local diff. `/ship-issue` runs the same review as its Pha
    **Release gate**. On a large diff, spawn one per area in parallel and say which
    paths each one owns.
 
-   **Pass the model per spawn** and say which in one line: `opus`, the agent's default, for a
-   diff with code, a migration, a test or a rule; `sonnet` for one that changes only prose (docs,
-   a work-log entry, a skill's or a guide's text) and no code. With one agent per area, each
-   area gets its own.
+   **Pass the model and the effort per spawn** and say which in one line. With one agent per
+   area, each area gets its own. The model is what the diff is:
+
+   - **`opus`**, the agent's default — a diff with code, a migration, a test or a rule;
+   - **`sonnet`** — a diff that changes only prose (docs, a work-log entry, a skill's or a
+     guide's text) and no code.
+
+   The effort is what a missed finding would cost:
+
+   - **`medium`** — prose only, or a small code change that touches no data, sign-in or API;
+   - **`high`** — any other code change;
+   - **`xhigh`** — a change to what the app's `docs/security.md` guards (the sign-in and the
+     session, an API another app or a job calls), a migration, or what an e-mail sends: a
+     mistake there is hard to take back.
 
    There is no PR yet, so not the `code-review:code-review` plugin skill — it reads an
    existing PR and posts a comment with an AI-attribution footer. The built-in
