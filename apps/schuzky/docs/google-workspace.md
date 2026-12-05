@@ -13,14 +13,13 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 | Guests sign in | no, and not needed | an Internal client refuses anyone outside the org (`org_internal`) | — |
 | Free/busy of domain users | **yes, if the domain shares it** | `freeBusy.query` as `schuzky.app@` | Admin › Calendar › Sharing › internal default is not _No sharing_ |
 | Search people | yes | People API `searchDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on |
-| Search groups and expand members | **probably** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@` | _test_: does a non-admin `groups.search` see all groups? |
+| Search groups and expand members | **probably** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@` | _test_ (first step of the build): does a non-admin `groups.search` see every allowed group, and list each one's members, nested groups and external members included? |
 | Who may organise (group membership) | yes | existing `SCRIPT__Auth__Group_Membership` (admin@) | add the organiser groups to its `allowedGroups` |
-| Suspended or deleted accounts | yes | Admin SDK `users.get` with admin rights → a directory script under admin@ | — |
 | Event in the association's calendar | yes | `events.insert` as `schuzky.app@`, `sendUpdates=all` | `schuzky.app@` has _Make changes to events_ on it |
 | Event in the organiser's calendar | yes | the organiser's own token, scope `calendar.events` | — |
 | Invitations to external guests | yes | Google sends them with `sendUpdates=all` | the external-invitation setting only warns users, it does not block |
 | Google Meet link | yes | `conferenceData.createRequest`, `conferenceDataVersion=1` | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet` |
-| App e-mails (invitations, reminders) | yes | new meeting notice script → `SCRIPT__Mail__Send` under the sending mailbox | mailbox chosen (`03`, question 6) |
+| App e-mails (invitations, reminders) | yes | new meeting notice script → `SCRIPT__Mail__Send` under the new `schuzky@` | the mailbox and its mail service exist |
 
 ## Sign-in
 
@@ -57,15 +56,16 @@ Three APIs, three different permission models:
 | --- | --- | --- | --- |
 | People API `searchDirectoryPeople` | yes, with Contact sharing on | no | the people in the invitee search ([9](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople)) |
 | Cloud Identity Groups API | read groups and memberships by default, subject to group settings | yes | groups in the invitee search, expanding a group ([10](https://docs.cloud.google.com/identity/docs/concepts/auth)) |
-| Admin SDK Directory API | users in the public view only; groups need admin rights | yes | membership checks and account status, through scripts under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
+| Admin SDK Directory API | users in the public view only; groups need admin rights | yes | membership checks, through the membership script under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
 
 - Groups may hold **external addresses** when the org policy allows it; they come back as
   members with their e-mail (_inferred_). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
-- The alternative to the scripts is a **custom admin role** with read-only Users and Groups
-  privileges on `schuzky.app@`. ([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
-  It would make the app account an administrator, which the estate avoids (log 0037: an app
-  identity is neither a mailbox nor an admin), so it stays the fallback if the Cloud Identity
-  test fails.
+- **If the Cloud Identity test fails**, groups are searched and expanded by a script under
+  `admin@`, as the estate already does its admin-only lookups (decided 5 Dec 2026). A **custom
+  admin role** with read-only Users and Groups privileges on `schuzky.app@`
+  ([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
+  was turned down: it would make the app account an administrator, which the estate avoids
+  (log 0037: an app identity is neither a mailbox nor an admin).
 
 ## Calendar events
 
@@ -111,11 +111,13 @@ already does in the estate: sending from a mailbox and admin-only directory look
    **Trusted** in API controls.
 2. Calendar › Sharing: internal default _Only free/busy information_.
 3. Directory › Contact sharing on.
-4. Groups: confirm the policy on external members; test `groups.search` as `schuzky.app@`.
+4. Groups: confirm the policy on external members and who may view each allowed group's
+   members; test `groups.search` and the member list of every allowed group as `schuzky.app@`.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
 6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
    `schuzky.app@` to make changes to events; Meet allowed on it.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
-8. The meeting notice script deployed under `web.app@`, pointing at the mail service of the
-   sending mailbox; both secrets in `fly secrets`.
+8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment.
+9. The meeting notice script deployed under `web.app@`, pointing at the mail service of
+   `schuzky@`; both secrets in `fly secrets`.
