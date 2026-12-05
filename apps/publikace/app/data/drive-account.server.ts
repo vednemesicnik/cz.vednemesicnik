@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 
 import { decryptToken, encryptToken } from '../auth/token-cipher.server.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 /**
@@ -53,16 +54,19 @@ export function createDriveAccountStore(
   }
 
   async function markDisconnected(when: Temporal.Instant): Promise<void> {
-    await database.exec(
-      sql`UPDATE drive_account SET disconnected_at = ${stamp(when)} WHERE id = 1 AND disconnected_at IS NULL`,
+    await oneAtATime(database, () =>
+      database.exec(
+        sql`UPDATE drive_account SET disconnected_at = ${stamp(when)} WHERE id = 1 AND disconnected_at IS NULL`,
+      ),
     )
   }
 
   return {
     async connect({ at, by, email, refreshToken }) {
       let ciphertext = encryptToken(refreshToken, key)
-      await database.exec(
-        sql`INSERT INTO drive_account (id, email, refresh_token, connected_at, connected_by, disconnected_at)
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`INSERT INTO drive_account (id, email, refresh_token, connected_at, connected_by, disconnected_at)
             VALUES (1, ${email}, ${ciphertext}, ${stamp(at)}, ${by}, NULL)
             ON CONFLICT (id) DO UPDATE SET
               email = excluded.email,
@@ -70,6 +74,7 @@ export function createDriveAccountStore(
               connected_at = excluded.connected_at,
               connected_by = excluded.connected_by,
               disconnected_at = NULL`,
+        ),
       )
     },
 

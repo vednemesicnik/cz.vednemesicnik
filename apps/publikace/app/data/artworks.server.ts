@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import type {
   ArtworkCounts,
   ArtworkState,
@@ -470,13 +472,15 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     async addUpload(upload) {
-      await database.exec(
-        sql`INSERT INTO artworks (id, link_id, article_id, group_id, form_key, upload_key,
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`INSERT INTO artworks (id, link_id, article_id, group_id, form_key, upload_key,
               drive_file_id, original_name, stored_name, mime_type, size, is_readable, uploaded_at)
             VALUES (${newRowId()}, ${upload.linkId}, ${upload.articleId}, ${upload.groupId ?? null},
               ${upload.formKey}, ${upload.uploadKey},
               ${upload.driveFileId}, ${upload.originalName}, ${upload.storedName}, ${upload.mimeType},
               ${upload.size}, ${upload.isReadable ? 1 : 0}, ${stamp(upload.at)})`,
+        ),
       )
       let result = await database.exec(
         sql`SELECT * FROM artworks WHERE upload_key = ${upload.uploadKey}`,
@@ -487,16 +491,18 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     commitBatch(id, at) {
-      return database.transaction(async (db) => {
-        await db.exec(
-          sql`UPDATE artwork_batches SET created_at = ${stamp(at)}, cleanup_at = NULL
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          await db.exec(
+            sql`UPDATE artwork_batches SET created_at = ${stamp(at)}, cleanup_at = NULL
               WHERE id = ${id} AND created_at IS NULL`,
-        )
-        let batch = await batchById(db, id)
-        if (batch === null || batch.createdAt === null)
-          throw new Error('The batch was not written.')
-        return batch
-      })
+          )
+          let batch = await batchById(db, id)
+          if (batch === null || batch.createdAt === null)
+            throw new Error('The batch was not written.')
+          return batch
+        }),
+      )
     },
 
     async countsByArticle(issueId) {
@@ -540,30 +546,37 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     discardAttempt(id) {
-      return database.transaction(async (db) => {
-        await db.exec(
-          sql`UPDATE artworks SET batch_id = NULL, position = NULL, author = NULL, source = NULL,
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          await db.exec(
+            sql`UPDATE artworks SET batch_id = NULL, position = NULL, author = NULL, source = NULL,
                 licence_doc_id = NULL, licence_file_id = NULL, licence_hash = NULL
               WHERE batch_id = ${id}
                 AND (SELECT created_at FROM artwork_batches WHERE id = ${id}) IS NULL`,
-        )
-        await db.exec(sql`DELETE FROM artwork_batches WHERE id = ${id} AND created_at IS NULL`)
-      })
+          )
+          await db.exec(sql`DELETE FROM artwork_batches WHERE id = ${id} AND created_at IS NULL`)
+        }),
+      )
     },
 
     discardBatch(id, at) {
-      return database.transaction(async (db) => {
-        let batch = await batchById(db, id)
-        if (batch === null || batch.createdAt === null || batch.discardedAt !== null) return 'gone'
-        if (batch.approvedAt !== null) return 'approved'
-        if (batch.consentVerifiedAt !== null) return 'verified'
-        await db.exec(sql`UPDATE artwork_batches SET discarded_at = ${stamp(at)} WHERE id = ${id}`)
-        await db.exec(
-          sql`UPDATE artworks SET removed_at = ${stamp(at)}
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let batch = await batchById(db, id)
+          if (batch === null || batch.createdAt === null || batch.discardedAt !== null)
+            return 'gone'
+          if (batch.approvedAt !== null) return 'approved'
+          if (batch.consentVerifiedAt !== null) return 'verified'
+          await db.exec(
+            sql`UPDATE artwork_batches SET discarded_at = ${stamp(at)} WHERE id = ${id}`,
+          )
+          await db.exec(
+            sql`UPDATE artworks SET removed_at = ${stamp(at)}
               WHERE batch_id = ${id} AND removed_at IS NULL`,
-        )
-        return 'discarded'
-      })
+          )
+          return 'discarded'
+        }),
+      )
     },
 
     async discardedOf(holder) {
@@ -619,41 +632,51 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     async markForCleanup(id, at) {
-      await database.exec(
-        sql`UPDATE artwork_batches SET cleanup_at = ${stamp(at)}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE artwork_batches SET cleanup_at = ${stamp(at)}
             WHERE id = ${id} AND created_at IS NULL`,
+        ),
       )
     },
 
     async markMail(id, outcome, at) {
       if (outcome === 'sent') {
-        await database.exec(
-          sql`UPDATE artwork_batches SET mail_sent_at = ${stamp(at)}
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE artwork_batches SET mail_sent_at = ${stamp(at)}
               WHERE id = ${id} AND mail_sent_at IS NULL`,
+          ),
         )
       } else if (outcome === 'refused') {
-        await database.exec(
-          sql`UPDATE artwork_batches SET mail_refused_at = ${stamp(at)}, mail_failed_at = ${stamp(at)}
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE artwork_batches SET mail_refused_at = ${stamp(at)}, mail_failed_at = ${stamp(at)}
               WHERE id = ${id} AND mail_sent_at IS NULL`,
+          ),
         )
       } else {
-        await database.exec(
-          sql`UPDATE artwork_batches SET mail_failed_at = ${stamp(at)}
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE artwork_batches SET mail_failed_at = ${stamp(at)}
               WHERE id = ${id} AND mail_sent_at IS NULL`,
+          ),
         )
       }
     },
 
     async markRemoved(id, at) {
-      await database.exec(
-        sql`UPDATE artworks SET removed_at = ${stamp(at)}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE artworks SET removed_at = ${stamp(at)}
             WHERE id = ${id} AND batch_id IS NULL AND removed_at IS NULL`,
+        ),
       )
     },
 
     async recordRequestName(id, name) {
-      await database.exec(
-        sql`UPDATE artwork_batches SET sent_holder_name = ${name} WHERE id = ${id}`,
+      await oneAtATime(database, () =>
+        database.exec(sql`UPDATE artwork_batches SET sent_holder_name = ${name} WHERE id = ${id}`),
       )
     },
 
@@ -683,59 +706,65 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     async setLicenceDoc(artworkId, docId) {
-      await database.exec(
-        sql`UPDATE artworks SET licence_doc_id = ${docId}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE artworks SET licence_doc_id = ${docId}
             WHERE id = ${artworkId} AND licence_doc_id IS NULL`,
+        ),
       )
     },
 
     async setLicenceFile(artworkId, fileId, hash) {
-      await database.exec(
-        sql`UPDATE artworks SET licence_file_id = ${fileId}, licence_hash = ${hash}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE artworks SET licence_file_id = ${fileId}, licence_hash = ${hash}
             WHERE id = ${artworkId} AND licence_file_id IS NULL`,
+        ),
       )
     },
 
     startBatch(batch) {
-      return database.transaction(async (db) => {
-        let existing = await batchByFormKey(db, batch.formKey)
-        if (existing !== null) return { batch: existing, isNew: false }
-        /* A removal of the holder and this row are decided by the one write SQLite runs at a
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let existing = await batchByFormKey(db, batch.formKey)
+          if (existing !== null) return { batch: existing, isNew: false }
+          /* A removal of the holder and this row are decided by the one write SQLite runs at a
            time: once the article or group is removed, no batch starts in its folder (`12z`,
            `12f`). */
-        let holder =
-          batch.articleId !== null
-            ? await db.exec(sql`SELECT removed_at FROM articles WHERE id = ${batch.articleId}`)
-            : await db.exec(
-                sql`SELECT removed_at FROM artwork_groups WHERE id = ${batch.groupId ?? null}`,
-              )
-        if (holder.rows?.[0]?.['removed_at'] != null) throw new HolderRemovedError()
+          let holder =
+            batch.articleId !== null
+              ? await db.exec(sql`SELECT removed_at FROM articles WHERE id = ${batch.articleId}`)
+              : await db.exec(
+                  sql`SELECT removed_at FROM artwork_groups WHERE id = ${batch.groupId ?? null}`,
+                )
+          if (holder.rows?.[0]?.['removed_at'] != null) throw new HolderRemovedError()
 
-        let tag = await freeTag(db, batch, batch.at)
-        await db.exec(
-          sql`INSERT INTO artwork_batches (id, issue_id, article_id, group_id, link_id, form_key,
+          let tag = await freeTag(db, batch, batch.at)
+          await db.exec(
+            sql`INSERT INTO artwork_batches (id, issue_id, article_id, group_id, link_id, form_key,
                 provider_name, provider_email, tag, started_at)
               VALUES (${newRowId()}, ${batch.issueId}, ${batch.articleId}, ${batch.groupId ?? null},
                 ${batch.linkId}, ${batch.formKey},
                 ${batch.provider.name}, ${batch.provider.email}, ${tag}, ${stamp(batch.at)})`,
-        )
-        let inserted = await batchByFormKey(db, batch.formKey)
-        if (inserted === null) throw new Error('The batch was not written.')
-        for (let [index, artwork] of batch.artworks.entries()) {
-          await db.exec(
-            sql`UPDATE artworks SET batch_id = ${inserted.id}, position = ${index + 1},
+          )
+          let inserted = await batchByFormKey(db, batch.formKey)
+          if (inserted === null) throw new Error('The batch was not written.')
+          for (let [index, artwork] of batch.artworks.entries()) {
+            await db.exec(
+              sql`UPDATE artworks SET batch_id = ${inserted.id}, position = ${index + 1},
                   author = ${artwork.author === '' ? null : artwork.author},
                   source = ${artwork.source === '' ? null : artwork.source}
                 WHERE id = ${artwork.id} AND form_key = ${batch.formKey}
                   AND batch_id IS NULL AND removed_at IS NULL AND is_readable = 1`,
-          )
-        }
-        let row = await batchById(db, inserted.id)
-        if (row === null || row.artworks.length !== batch.artworks.length) {
-          throw new Error('An artwork of the batch is no longer on its page.')
-        }
-        return { batch: row, isNew: true }
-      })
+            )
+          }
+          let row = await batchById(db, inserted.id)
+          if (row === null || row.artworks.length !== batch.artworks.length) {
+            throw new Error('An artwork of the batch is no longer on its page.')
+          }
+          return { batch: row, isNew: true }
+        }),
+      )
     },
 
     async unsentByForm(formKey) {
@@ -756,9 +785,10 @@ export function createArtworkStore(database: Database): ArtworkStore {
 
     claimForReplyCheck(runKey, at) {
       let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return database.transaction(async (db) => {
-        let result = await db.exec(
-          sql`SELECT b.id FROM artwork_batches b JOIN issues i ON i.id = b.issue_id
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let result = await db.exec(
+            sql`SELECT b.id FROM artwork_batches b JOIN issues i ON i.id = b.issue_id
               LEFT JOIN articles ar ON ar.id = b.article_id
               LEFT JOIN artwork_groups g ON g.id = b.group_id
               WHERE b.created_at IS NOT NULL AND b.approved_at IS NULL AND i.closed_at IS NULL
@@ -767,16 +797,16 @@ export function createArtworkStore(database: Database): ArtworkStore {
                 AND (b.claimed_at IS NULL OR b.claimed_at < ${lease})
               ORDER BY coalesce(b.checked_at, ''), b.rowid
               LIMIT ${CLAIM_LIMIT}`,
-        )
-        let ids = (result.rows ?? []).map((row) => String(row['id']))
-        if (ids.length === 0) return []
-        let idList = JSON.stringify(ids)
-        await db.exec(
-          sql`UPDATE artwork_batches SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
+          )
+          let ids = (result.rows ?? []).map((row) => String(row['id']))
+          if (ids.length === 0) return []
+          let idList = JSON.stringify(ids)
+          await db.exec(
+            sql`UPDATE artwork_batches SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
               WHERE id IN (SELECT value FROM json_each(${idList}))`,
-        )
-        let claimed = await db.exec(
-          sql`SELECT b.*, coalesce(ar.name, g.name) AS holder_name,
+          )
+          let claimed = await db.exec(
+            sql`SELECT b.*, coalesce(ar.name, g.name) AS holder_name,
                 CASE WHEN b.group_id IS NULL THEN 'article' ELSE 'group' END AS holder_kind,
                 i.name AS issue_name,
                 coalesce(b.sent_holder_name, ar.name, g.name) AS request_name,
@@ -792,56 +822,63 @@ export function createArtworkStore(database: Database): ArtworkStore {
               JOIN issues i ON i.id = b.issue_id
               WHERE b.id IN (SELECT value FROM json_each(${idList}))
               ORDER BY coalesce(b.checked_at, ''), b.rowid`,
-        )
-        let rows = claimed.rows ?? []
-        let batches = await listed(db, rows)
-        return batches.map((batch, index) => ({
-          ...batch,
-          licencesFolderId: text(rows[index]?.['licences_folder_id']),
-          requestName: String(rows[index]?.['request_name'] ?? batch.holder.name),
-        }))
-      })
+          )
+          let rows = claimed.rows ?? []
+          let batches = await listed(db, rows)
+          return batches.map((batch, index) => ({
+            ...batch,
+            licencesFolderId: text(rows[index]?.['licences_folder_id']),
+            requestName: String(rows[index]?.['request_name'] ?? batch.holder.name),
+          }))
+        }),
+      )
     },
 
     recordReport(runKey, batchId, report, at) {
-      return database.transaction(async (db) => {
-        let batch = await batchById(db, batchId)
-        if (batch === null || batch.claimKey !== runKey) return 'unknown'
-        let decision = decideReport(batch, report, at)
-        await applyConsentPatch(db, 'batches', batchId, decision.patch)
-        /* Reported, so the next run may take it; the key stays for a repeat of this report. */
-        await db.exec(sql`UPDATE artwork_batches SET claimed_at = NULL WHERE id = ${batchId}`)
-        return decision.answer
-      })
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let batch = await batchById(db, batchId)
+          if (batch === null || batch.claimKey !== runKey) return 'unknown'
+          let decision = decideReport(batch, report, at)
+          await applyConsentPatch(db, 'batches', batchId, decision.patch)
+          /* Reported, so the next run may take it; the key stays for a repeat of this report. */
+          await db.exec(sql`UPDATE artwork_batches SET claimed_at = NULL WHERE id = ${batchId}`)
+          return decision.answer
+        }),
+      )
     },
 
     async verifyConsent(id, replyMessageId, editor, at) {
-      return database.transaction(async (db) => {
-        let batch = await batchById(db, id)
-        if (batch === null || batch.createdAt === null || batchState(batch) !== 'review') {
-          return false
-        }
-        /* The reply the editor read, not one that arrived after the page was drawn. */
-        if (batch.replyMessageId !== replyMessageId) return false
-        let issue = await db.exec(sql`SELECT closed_at FROM issues WHERE id = ${batch.issueId}`)
-        if (issue.rows?.[0]?.['closed_at'] !== null) return false
-        await db.exec(
-          sql`UPDATE artwork_batches SET consent_verified_at = ${stamp(at)},
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let batch = await batchById(db, id)
+          if (batch === null || batch.createdAt === null || batchState(batch) !== 'review') {
+            return false
+          }
+          /* The reply the editor read, not one that arrived after the page was drawn. */
+          if (batch.replyMessageId !== replyMessageId) return false
+          let issue = await db.exec(sql`SELECT closed_at FROM issues WHERE id = ${batch.issueId}`)
+          if (issue.rows?.[0]?.['closed_at'] !== null) return false
+          await db.exec(
+            sql`UPDATE artwork_batches SET consent_verified_at = ${stamp(at)},
                 consent_verified_by_email = ${editor.email},
                 consent_verified_by_name = ${editor.displayName}
               WHERE id = ${id}`,
-        )
-        return true
-      })
+          )
+          return true
+        }),
+      )
     },
 
     async undoVerification(id) {
       /* Only in the window `13b` gives it: once the archive failed, the decision stands (`13c`). */
-      let result = await database.exec(
-        sql`UPDATE artwork_batches SET consent_verified_at = NULL,
+      let result = await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE artwork_batches SET consent_verified_at = NULL,
               consent_verified_by_email = NULL, consent_verified_by_name = NULL
             WHERE id = ${id} AND approved_at IS NULL AND archive_failed_at IS NULL
               AND consent_verified_at IS NOT NULL`,
+        ),
       )
       return (result.affectedRows ?? 0) === 1
     },
