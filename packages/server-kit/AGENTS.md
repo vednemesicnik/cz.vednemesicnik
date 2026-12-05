@@ -47,7 +47,11 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
   - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
-    as long as its lifetime and sent under its `path` (`/` unless the app narrows it);
+    as long as its lifetime and sent under its `path` (`/` unless the app narrows it), and
+    `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session that ended early
+    and forget the marker once it has been told;
+  - `form-page.ts` — `formPagePath()`, the page a form refused for lack of a sign-in comes back
+    to, only when `Referer` says it is the app's own;
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;
@@ -57,6 +61,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
 
   Who may sign in, how long a session lasts, the session's keys, the controllers and the pages
   stay in each app.
+
+- **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
+  cookies keep it.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

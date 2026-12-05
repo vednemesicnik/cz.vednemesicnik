@@ -48,7 +48,7 @@ export type SignInPageProps = {
   /** The address `notlisted` names: the account the person just tried. */
   refusedEmail?: string
   /** `10b`: the same page after _Odhlásit se_. */
-  signedOut: boolean
+  isSignedOut: boolean
   /** `ve 14:38`, from a message read once, so a reload keeps the state and loses the time. */
   signedOutAt?: string
 }
@@ -77,14 +77,14 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
  */
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {
-    let { domain, error, redirectTo, refusedEmail, signedOut, signedOutAt } = handle.props
+    let { domain, error, redirectTo, refusedEmail, isSignedOut, signedOutAt } = handle.props
 
     let start =
       redirectTo === undefined
         ? routes.auth.google.start.href()
         : `${routes.auth.google.start.href()}?${new URLSearchParams({ redirectTo })}`
 
-    if (signedOut) {
+    if (isSignedOut) {
       return (
         <Document title="Odhlášeno">
           <div mix={pageStyle}>

@@ -2,6 +2,8 @@ import { Auth, auth, createSessionAuthScheme, requireAuth } from 'remix/middlewa
 import { redirect } from 'remix/response/redirect'
 import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 import { Session } from 'remix/session'
+import { forgetSignInEnd, readSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+import { formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 
 import { type AccessRefusal, decideAccess } from '../auth/access.server.ts'
 import type { AccessRechecks } from '../auth/access-rechecks.server.ts'
@@ -13,7 +15,6 @@ import {
   type StoredEditor,
   storedPerson,
 } from '../auth/session.server.ts'
-import { parseStamp } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { renderEditorsOnly } from '../actions/proofreading/editors-only-page.tsx'
 import { Access } from './access.server.ts'
@@ -131,27 +132,16 @@ export function loadAuth({ origin, rechecks }: { origin: string; rechecks: Acces
  * Where a refused request should come back to after signing in.
  *
  * A page asked for with `GET` is itself. A form sent with `POST` cannot be repeated by a
- * redirect, so it is the page the form was on, when the browser said so and it is ours
- * (`10a`, `expired`: the action is dropped, the page is not).
+ * redirect, so it is the page the form was on (`10a`, `expired`: the action is dropped, the page
+ * is not), when the kit's `formPagePath` vouches for it.
  */
 function returnPath(context: RequestContext): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
-
-  let referer = context.request.headers.get('Referer')
-  if (referer === null) return routes.home.href()
-
-  try {
-    let from = new URL(referer)
-    // Against the configured origin: behind a TLS-terminating proxy the request's own URL says
-    // `http:` while the browser sent `https:`.
-    return from.origin === context.get(SignInOrigin)
-      ? from.pathname + from.search
-      : routes.home.href()
-  } catch {
-    return routes.home.href()
-  }
+  let origin = context.get(SignInOrigin)
+  let page = origin === undefined ? null : formPagePath(context.request, origin)
+  return page ?? routes.home.href()
 }
 
 /**
@@ -168,17 +158,17 @@ export async function signInRedirect(
   let headers = new Headers()
 
   let loss = context.get(AccessLoss)
-  let until = parseStamp(await signedInUntil.parse(context.request.headers.get('Cookie')))
+  let end = await readSignInEnd(signedInUntil, context.request, Temporal.Now.instant())
   if (loss !== null) {
     params.set('error', loss)
     // A refusal is not an expiry: the marker goes, so a later visit is not taken for one.
-    if (loss !== 'unavailable' && until !== null) {
-      headers.append('Set-Cookie', await signedInUntil.serialize('', { maxAge: 0 }))
+    if (loss !== 'unavailable' && end !== 'none') {
+      headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
     }
-  } else if (until !== null && Temporal.Instant.compare(until, Temporal.Now.instant()) <= 0) {
+  } else if (end === 'expired') {
     params.set('error', 'expired')
     // Said once: the next visit without a session is a plain one.
-    headers.append('Set-Cookie', await signedInUntil.serialize('', { maxAge: 0 }))
+    headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
   }
 
   let response = redirect(`${routes.auth.signIn.href()}?${params}`, 303)

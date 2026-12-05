@@ -322,6 +322,39 @@ describe('the administrators’ sign-in', () => {
     assert.doesNotMatch(again.headers.get('Location') ?? '', /error=/)
   })
 
+  it('drops a form sent after the sign-in ran out and opens its dialog again (20t)', async () => {
+    let marker = createSignedInUntilCookie({ ...ENVIRONMENT, DATABASE_PATH: databaseFile })
+    let browser = browserOf(app)
+    browser.keepCookie(
+      await marker.serialize(Temporal.Now.instant().subtract({ hours: 1 }).toString()),
+    )
+    let dialog = routes.admin.requests.askDecline.href({ id: '12' })
+
+    let refused = await browser.post(
+      routes.admin.requests.decline.href({ id: '12' }),
+      { reason: 'Ne.' },
+      ORIGIN,
+      { Referer: `${ORIGIN}${dialog}` },
+    )
+    assert.equal(refused.status, 303)
+    assert.equal(
+      refused.headers.get('Location'),
+      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: dialog, error: 'expired' })}`,
+    )
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+  })
+
+  it('says nothing when the session ended before its time, and forgets the marker', async () => {
+    let marker = createSignedInUntilCookie({ ...ENVIRONMENT, DATABASE_PATH: databaseFile })
+    let browser = browserOf(app)
+    browser.keepCookie(await marker.serialize(Temporal.Now.instant().add({ hours: 24 }).toString()))
+
+    let refused = await browser.get(routes.admin.settings.href())
+    assert.equal(refused.status, 303)
+    assert.doesNotMatch(refused.headers.get('Location') ?? '', /error=/)
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+  })
+
   it('sends a form sent after the sign-in ended back to the page it was on', async () => {
     let page = `${ORIGIN}${routes.admin.settings.href()}`
     let fromOurs = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
@@ -333,7 +366,7 @@ describe('the administrators’ sign-in', () => {
       `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
     )
 
-    for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`]) {
+    for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`, `${ORIGIN}/admin`]) {
       let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
         Referer: referer,
       })

@@ -5,20 +5,8 @@ export function now(): Temporal.Instant {
   return Temporal.Now.instant()
 }
 
-/** `2026-12-01T08:12:00.000Z`: fixed width, which is what makes text order time order. */
-export function stamp(instant: Temporal.Instant): string {
-  return instant.toString({ smallestUnit: 'millisecond' })
-}
-
-/** Reads a stamp back, or `null` for text that is not one. */
-export function parseStamp(value: unknown): Temporal.Instant | null {
-  if (typeof value !== 'string') return null
-  try {
-    return Temporal.Instant.from(value)
-  } catch {
-    return null
-  }
-}
+/* `2026-12-01T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
+export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /* The association's clock, whatever the server's. */
 const TIME_ZONE = 'Europe/Prague'

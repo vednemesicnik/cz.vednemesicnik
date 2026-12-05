@@ -4,6 +4,7 @@ import type { Session, SessionStorage } from 'remix/session'
 import { createSession } from 'remix/session'
 
 import { oneAtATime } from '../database.server.ts'
+import { stamp } from '../stamp.ts'
 
 /** What an app hands its session store: its policy, and a clock for the tests. */
 export type SessionStorageOptions = {
@@ -15,11 +16,6 @@ export type SessionStorageOptions = {
   identityOf: (session: Session) => string | null
   /** How long a sign-in lasts from the moment its row is inserted. */
   lifetime: Temporal.Duration
-}
-
-/** `2026-11-17T08:12:00.000Z`: fixed width, which is what makes text order time order. */
-function stamp(instant: Temporal.Instant): string {
-  return instant.toString({ smallestUnit: 'millisecond' })
 }
 
 /**
