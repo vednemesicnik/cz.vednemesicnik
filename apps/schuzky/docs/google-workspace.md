@@ -109,12 +109,12 @@ already does in the estate: sending from a mailbox and admin-only directory look
 
 1. Cloud project owned by the organisation; OAuth consent screen **Internal**; client marked
    **Trusted** in API controls.
-2. Calendar › Sharing: internal default at least _Only free/busy information_.
+2. Calendar › Sharing: internal default _Only free/busy information_.
 3. Directory › Contact sharing on.
 4. Groups: confirm the policy on external members; test `groups.search` as `schuzky.app@`.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
-6. The association's calendar (_Schůzky spolku_), shared with the domain to see and with
+6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
    `schuzky.app@` to make changes to events; Meet allowed on it.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
 8. The meeting notice script deployed under `web.app@`, pointing at the mail service of the
