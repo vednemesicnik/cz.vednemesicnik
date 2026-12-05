@@ -1,0 +1,136 @@
+# Kontext pro copywriting
+
+Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
+čtení** — je to popis toho, co aplikace bude dělat (podle návrhu; kód zatím neexistuje), a přepsat
+ho znamená přepsat aplikaci, ne text.
+
+Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
+každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
+s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
+
+## Co je to za aplikaci
+
+Schůzky jsou aplikace spolku Vedneměsíčník na `schuzky.vednemesicnik.cz`, kde se domlouvá termín
+schůzky spolku bez vláken e-mailů. Organizátor navrhne několik termínů a pozve lidi, ti u každého
+termínu hlasují a organizátor pak jeden termín vybere a potvrdí. Potvrzená schůzka je událost
+v Kalendáři Google; od té chvíle je zdrojem kalendář, ne aplikace.
+
+- **Uživatel domény** má účet `@vednemesicnik.cz` (členové spolku a šéfredaktoři) a přihlašuje
+  se přes Google. Vidí jen schůzky, které organizuje nebo na které ho někdo pozval. U termínů vidí
+  odhad ze svého kalendáře.
+- **Organizátor** je uživatel domény, který schůzku založil. Zakládat smějí jen členové skupin,
+  které správci určí v Nastavení (dnes Výbor spolku, Šéfredakce a Redakční rada). Organizátor je
+  také pozvaný a hlasuje jako ostatní.
+- **Host** je pozvaný bez účtu na doméně. Nepřihlašuje se: hlasuje přes **osobní odkaz**
+  z e-mailu, který otevře jen tu jednu schůzku. Aplikace ho jemně pobízí, ať si o účet požádá
+  v Účtech, jiné aplikaci spolku; bez účtu ale může dělat všechno, co potřebuje.
+- **Správce** je jmenovaný účet, který spravuje Nastavení: kdo smí zakládat, které skupiny jde
+  pozvat, účet aplikace, kalendář spolku, úlohy na pozadí. Zakládat schůzky smí jen přes skupinu,
+  jako všichni.
+
+Technické účty na doméně (`schuzky.app@`, `schuzky@`, `oznameni@`, `*.app@`) se v nabídce lidí
+k pozvání neobjevují.
+
+**Co aplikace neví a neslibuje:**
+
+- **Odhad z kalendáře není hlas.** _volno_ a _obsazeno_ čte aplikace z kalendáře pozvaného
+  s účtem; _nevíme_ znamená, že kalendář nesdílí nebo jde o hosta. Nikdy se nepočítá jako hlas.
+  Host odhad nikdy nevidí: u uživatele domény, který nehlasoval, vidí _nehlasoval_.
+- **Účast aplikace nesleduje.** Po potvrzení posílá pozvánky Google a pozvaný odpovídá v kalendáři
+  (Ano, Ne, Možná). Aplikace neví, kdo přijde.
+- **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
+  (pozvánka k hlasování, připomínka, odkaz znovu, zrušení, změna termínů).
+- **Účet nezakládá.** O účet se žádá v Účtech; Schůzky jen ukážou, že žádost čeká, a od kdy.
+- **Skupina se rozbalí při pozvání.** Kdo do skupiny přibude později, pozvánku nedostane.
+- **Co je odebrané, je pryč.** Odebraný termín zmizí i s hlasy; aplikace si ho nepamatuje.
+
+## Termíny: co se nesmí přejmenovat
+
+| Termín                          | Význam                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **schůzka**                     | Co organizátor založí a o čem se hlasuje. Ne „událost“: to je až v Kalendáři Google po potvrzení.   |
+| **termín**                      | Jeden navržený den a čas. Všechny termíny schůzky mají stejnou délku.                               |
+| **hlas**                        | Odpověď jednoho pozvaného u všech termínů najednou; posílá se celý.                                 |
+| **Můžu**, **Když to bude nutné**, **Nemůžu** | Tři možnosti hlasu, přesně takto. „Nejvíc hlasů“ počítá jen _Můžu_.                    |
+| **pozvaný**                     | Kdokoli pozvaný na schůzku, s účtem i bez.                                                          |
+| **organizátor**                 | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                        |
+| **host**                        | Pozvaný bez účtu na doméně.                                                                         |
+| **osobní odkaz**                | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje.   |
+| **účet na doméně**, **účet**    | Účet `@vednemesicnik.cz`.                                                                           |
+| **volno**, **obsazeno**, **nevíme** | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                      |
+| **konec hlasování**             | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.         |
+| **kalendář spolku**             | Sdílený kalendář _Schůzky spolku_, do kterého zapisuje jen aplikace. Druhá možnost je _Můj kalendář_ organizátora. |
+| **správce**                     | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                             |
+| **úlohy na pozadí**             | Co aplikace dělá sama každou noc nebo každé ráno (připomínky, úklid). Jména úloh jsou štítky v Nastavení. |
+
+## Stavy: přesná jména
+
+Schůzka: _Hlasuje se_ (pro pozvaného, který nehlasoval, _Čeká na váš hlas_), _Vyberte termín_
+(organizátorovi po konci hlasování) a _Hlasování skončilo_ (ostatním), _Potvrzeno_, _Proběhlo_,
+_Zrušeno_. Nepotvrzená schůzka se sama zruší 14 dní po posledním navrženém termínu.
+
+Úloha na pozadí: _V pořádku_, _Běží_, _S chybou_, _Neběží_, _Zatím se neohlásila_ (jako
+v Publikaci).
+
+## Povrchy
+
+- **Obrazovky aplikace**: přehled schůzek, nová schůzka, stránka schůzky (hlasování), výsledky
+  a výběr termínu (jen organizátor), úprava schůzky, Nastavení (jen správce). Často na telefonu,
+  z odkazu v e-mailu.
+- **E-maily aplikace** odcházejí ze schránky `schuzky@vednemesicnik.cz` jako _Schůzky
+  Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To). Hostovi nesou osobní
+  odkaz, uživateli domény odkaz, kde se přihlásí.
+- **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše.
+
+## Hlas
+
+- **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
+- **E-maily mluví za spolek** a smějí mít _my_ („Vaše jméno a hlas smažeme rok po schůzce.“).
+  Hlášky aplikace _my_ nemají.
+- **Organizátor je v e-mailu jmenovaný.** Pozvaní ho často znají; e-mail říká, kdo schůzku
+  svolává, hned v první větě.
+- **Text nese to, co čtenář potřebuje teď.** Co mu později řekne jiné místo (další e-mail,
+  pozvánka z kalendáře, jiná obrazovka), text neohlašuje.
+- **Chybová věta začíná tím, co udělat.** Když udělat nejde nic, řekne, co platí.
+- **Nikdy nepojmenuje stroj.** Žádný server, token, relace, databáze, skript.
+- **Aplikace nezná rod.** O člověku ví jen adresu a jméno. Věta o něm nesmí rod ani pád jména
+  odhadovat: _Organizuje Marie Horáková_, ne _organizátorka_; _změnil(a)_ se nepíše, sloveso stojí
+  ve tvaru, který rod nepotřebuje, nebo věta stojí jinak.
+- **Aplikace ví, že e-mail odešel, ne že došel.**
+- Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
+
+## Formáty a typografie
+
+- **Termín schůzky** se píše dnem v týdnu a měsícem slovem, jak ho kreslí návrh: _úterý
+  1. prosince 2026, 18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_.
+  Ostatní data číslem: _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_.
+- Všechny časy jsou pražské a píšou se bez pásma; e-mail to řekne jednou větou: _Časy jsou
+  pražské._
+- Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _ve 20:02_, _v 8:00_.
+  Konvence Publikace.
+- Časové okno se píše rozsahem: _18:00–19:30_.
+- Pomlčka ve větě je em dash `—` s mezerami. Uvozovky české „…“.
+- Jednopísmenná předložka nebo spojka (_v, s, k, z, o, u, a, i_) zůstává na řádku se slovem za
+  ní. Zařídí to aplikace, v textu se píše obyčejná mezera. Název schůzky nebo jméno, které někdo
+  zadal, zůstávají, jak je zadal.
+
+## Co v otázce nikdy nebude
+
+Žádná skutečná data. Jména a názvy schůzek jsou vymyšlené a repozitář je veřejný. Adresy stojí
+na dvou doménách `.test`, které nikdo nezaregistruje a na které žádný e-mail nedojde:
+
+- **`vednemesicnik.test`** pro spolek: organizátory, pozvané s účtem, skupiny. Ve skutečnosti
+  přihlášení pustí jen `@vednemesicnik.cz`.
+- **`external.test`** pro všechny zvenku: hosty.
+
+Vlastní účty aplikace (`schuzky.app@vednemesicnik.cz`, `schuzky@vednemesicnik.cz`) jsou
+skutečné a smějí se jmenovat, když je text jmenuje.
+
+Když v otázce uvidíš něco, co vypadá jako skutečný záznam, **je to nález** — řekni to.
+
+## Jak má vypadat odpověď
+
+- **Dvě nebo tři varianty**, ne jedna. U každé, co získává a co obětuje.
+- **Termín se smí napadnout, ale musí se pojmenovat** — a s důvodem.
+- Když věta nemůže být pravdivá a krátká zároveň, **řekni to** a nech rozhodnout.
+- Když otázka nenese kontext, který by odpověď rozhodl, **zeptej se** místo hádání.

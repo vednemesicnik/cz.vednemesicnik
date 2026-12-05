@@ -45,6 +45,8 @@ The canvas draws the screens; the rules behind them are written down here:
 - [security.md](security.md) — assets, trust boundaries, threats and controls, personal data
 - [google-workspace.md](google-workspace.md) — what Google allows and the Admin console checklist
 - [review-2026-11-23.md](review-2026-11-23.md) — findings of the first review and where the design changed
+- [copy-context.md](copy-context.md) — what the copywriter gets in every `/ask-copy` thread; until
+  a string has been through it, the Czech on the canvas is working copy
 
 ## Open decisions
 
