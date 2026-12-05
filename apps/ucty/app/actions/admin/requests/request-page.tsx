@@ -4,9 +4,13 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
+import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -139,6 +143,13 @@ const DECISION_MAILED: Record<Decision['kind'], string> = {
   done: tied`E-mail o založení účtu odeslán`,
 }
 
+/*
+ * What _Označit a poslat e-mail_, _Zamítnout a poslat e-mail_ and _Poslat znovu_ say while their
+ * form waits: each waits on the mail service alone, since the decision is written first (09150jo4,
+ * through the copywriter in `sk926xvr`).
+ */
+const SENDING_MAIL = tied`Odesílá se e-mail…`
+
 /* The title of the callout while the decision's e-mail has not gone (`20p`). */
 const DECISION_UNSENT: Record<Decision['kind'], string> = {
   declined: tied`E-mail o zamítnutí žádosti se nepodařilo odeslat`,
@@ -212,22 +223,17 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
         </ol>
         <div mix={actionsStyle}>
-          <a
-            class="vdm-btn vdm-btn--outline"
-            href={ADMIN_CONSOLE_URL}
-            rel="noopener"
-            target="_blank"
-          >
+          <ButtonLink emphasis="outline" href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank">
             Otevřít Admin konzoli
             <NewTabMark />
-          </a>
-          <a class="vdm-btn vdm-btn--primary" href={routes.admin.doneDialog.href({ id })}>
+          </ButtonLink>
+          <ButtonLink emphasis="primary" href={routes.admin.requests.askMarkDone.href({ id })}>
             {tied`Označit jako založené`}
-          </a>
+          </ButtonLink>
           <span mix={declineSlotStyle}>
-            <a class="vdm-btn vdm-btn--ghost" href={routes.admin.declineDialog.href({ id })}>
+            <ButtonLink emphasis="ghost" href={routes.admin.requests.askDecline.href({ id })}>
               Zamítnout
-            </a>
+            </ButtonLink>
           </span>
         </div>
       </section>
@@ -281,25 +287,26 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>Opravit jméno</DialogTitle>
-        <form action={routes.admin.correctName.href({ id: requestId })} method="post" noValidate>
+        <form
+          action={routes.admin.requests.correctName.href({ id: requestId })}
+          method="post"
+          noValidate
+        >
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
-            <p class="vdm-form__legend">
-              {tied`Pole označená `}
-              <span class="vdm-field__required">*</span>
-              {tied` jsou povinná.`}
-            </p>
+            <RequiredLegend />
             {field('firstName', 'Jméno')}
             {field('lastName', 'Příjmení')}
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-              href={routes.admin.request.href({ id: requestId })}
+            <ButtonLink
+              emphasis="ghost"
+              href={routes.admin.requests.show.href({ id: requestId })}
+              size="sm"
             >
               Zrušit
-            </a>
+            </ButtonLink>
             <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
               Uložit jméno
             </button>
@@ -387,7 +394,9 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
 
 /**
  * `20d`: a confirmation with no field, since the app does not know the address created in the
- * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing.
+ * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing. While the
+ * decision's e-mail goes, both are locked: the decision is already written, and _Zrušit_ would
+ * open the request's `20p` callout about an e-mail still on its way (09150jo4).
  */
 function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>) {
   return () => {
@@ -396,7 +405,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
-        <form action={routes.admin.markDone.href({ id: requestId })} method="post">
+        <form action={routes.admin.requests.markDone.href({ id: requestId })} method="post">
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí nejde později změnit.`}</p>
@@ -405,16 +414,16 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
             </p>
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              autofocus
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-              href={routes.admin.request.href({ id: requestId })}
-            >
-              Zrušit
-            </a>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
-              {tied`Označit a poslat e-mail`}
-            </button>
+            <PendingSubmit
+              cancel={{
+                hasFocus: true,
+                href: routes.admin.requests.show.href({ id: requestId }),
+                label: 'Zrušit',
+              }}
+              emphasis="primary"
+              label={tied`Označit a poslat e-mail`}
+              pendingLabel={SENDING_MAIL}
+            />
           </div>
         </form>
       </Dialog>
@@ -433,7 +442,11 @@ function DeclineDialog(
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Zamítnout žádost`}</DialogTitle>
-        <form action={routes.admin.decline.href({ id: requestId })} method="post" noValidate>
+        <form
+          action={routes.admin.requests.decline.href({ id: requestId })}
+          method="post"
+          noValidate
+        >
           <CsrfField />
           <div class="vdm-dialog__body">
             <p class="vdm-dialog__text">{tied`Rozhodnutí ani důvod nejde později změnit.`}</p>
@@ -446,15 +459,12 @@ function DeclineDialog(
             />
           </div>
           <div class="vdm-dialog__actions">
-            <a
-              class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-              href={routes.admin.request.href({ id: requestId })}
-            >
-              Zrušit
-            </a>
-            <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
-              {tied`Zamítnout a poslat e-mail`}
-            </button>
+            <PendingSubmit
+              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              emphasis="danger"
+              label={tied`Zamítnout a poslat e-mail`}
+              pendingLabel={SENDING_MAIL}
+            />
           </div>
         </form>
       </Dialog>
@@ -487,7 +497,8 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
 
 /**
  * `20p`: the decision stands, its e-mail has not gone. It stays on every visit until the mail
- * service takes it; _Poslat znovu_ sends the same e-mail with the same key.
+ * service takes it; _Poslat znovu_ sends the same e-mail with the same key, and waits as the
+ * dialogs' submits do.
  */
 function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: string }>) {
   return () => {
@@ -497,14 +508,12 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
         <strong class="vdm-callout__title">{DECISION_UNSENT[kind]}</strong>
         <span>{tied`Rozhodnutí platí.`}</span>
         <form
-          action={routes.admin.resendMail.href({ id: requestId })}
+          action={routes.admin.requests.resendMail.href({ id: requestId })}
           class="vdm-callout__actions"
           method="post"
         >
           <CsrfField />
-          <button class="vdm-btn vdm-btn--outline vdm-btn--sm" type="submit">
-            Poslat znovu
-          </button>
+          <PendingSubmit emphasis="outline" label="Poslat znovu" pendingLabel={SENDING_MAIL} />
         </form>
       </Callout>
     )
@@ -538,10 +547,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           waiting={waiting}
         >
           <div mix={columnStyle}>
-            <a class="vdm-parentlink" href={routes.admin.index.href()}>
-              <span aria-hidden="true">‹</span>
-              <span>Žádosti</span>
-            </a>
+            <ParentLink href={routes.admin.requests.index.href()}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <div class="vdm-detail-header">
               <h1 class="vdm-page-title">{name}</h1>
@@ -574,12 +580,13 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               </dl>
               {isWaiting ? (
                 <div mix={correctStyle}>
-                  <a
-                    class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-                    href={routes.admin.nameDialog.href({ id })}
+                  <ButtonLink
+                    emphasis="ghost"
+                    href={routes.admin.requests.askCorrectName.href({ id })}
+                    size="sm"
                   >
                     Opravit jméno
-                  </a>
+                  </ButtonLink>
                 </div>
               ) : null}
             </section>

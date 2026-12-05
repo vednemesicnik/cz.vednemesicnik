@@ -152,7 +152,6 @@ export function fieldLabel(key: FieldKey): string {
   return match?.[2] === 'email' ? `E-mail autora ${number}` : `Autor ${number}`
 }
 
-export const REQUIRED_LEGEND = tied`Pole s hvězdičkou jsou povinná.`
 export const ARTICLE_NAME_LABEL = 'Název článku'
 export const ARTICLE_NAME_PLACEHOLDER = 'Rozhovor s hostem'
 export const AUTHORS_LEGEND = 'Autoři'

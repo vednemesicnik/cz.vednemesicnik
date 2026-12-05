@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
 import { Document } from '../document.tsx'
@@ -98,12 +99,12 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
               <p class="vdm-signin__text">
                 {signedOutAt === undefined ? note : `Odhlášeno ${signedOutAt}. ${note}`}
               </p>
-              <a class="vdm-btn vdm-btn--primary" data-rmx-document href={start}>
+              <ButtonLink data-rmx-document emphasis="primary" href={start}>
                 Přihlásit se znovu
-              </a>
-              <a class="vdm-btn vdm-btn--ghost" href={GOOGLE_SIGN_OUT_URL}>
+              </ButtonLink>
+              <ButtonLink emphasis="ghost" href={GOOGLE_SIGN_OUT_URL}>
                 {tied`Odhlásit i účet Google`}
-              </a>
+              </ButtonLink>
             </SignInCard>
           </div>
         </Document>
@@ -119,9 +120,9 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
                 {errorMessage(error, domain, refusedEmail)}
               </Callout>
             )}
-            <a class="vdm-btn vdm-btn--primary" data-rmx-document href={start}>
+            <ButtonLink data-rmx-document emphasis="primary" href={start}>
               Přihlásit se přes Google
-            </a>
+            </ButtonLink>
             <p class="vdm-signin__note vdm-signin__note--quiet">
               {tied`S účtem @${domain}, který má přístup do Publikace.`}
             </p>

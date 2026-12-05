@@ -10,7 +10,7 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Designed; the app's skeleton runs locally.** The written design and the canvas were settled on
+**Built, and released as `ucty-v1.0.0`.** The written design and the canvas were settled on
 30 Nov 2026 ([docs/design-project.md](docs/design-project.md)); the decisions are in
 [docs/product.md § Decisions](docs/product.md#decisions) and on the canvas page `03 K rozhodnutí`.
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
@@ -19,9 +19,10 @@ on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and 
 the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, and a read-only Settings, every
-path behind the release gate. The host serves it on `ucty.vednemesicnik.cz` with its `UCTY_`
-variables, and refuses its start until the go-live sets them, so production answers 503 there.
+znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the
+status API Schůzky asks (`/api/v1/requests/status`). The host serves it on
+`ucty.vednemesicnik.cz` with its `UCTY_` variables; the release gate that hid it is gone, and
+`ucty-v1.0.0` is its first version.
 
 ## Commands
 
@@ -30,7 +31,7 @@ Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm inst
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change
-pnpm app:start        # the same server with NODE_ENV=production: every path answers 404
+pnpm app:start        # the same server with NODE_ENV=production and its variables
 pnpm app:fake         # the app on a database in memory, http://127.0.0.1:44210/_fake
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
@@ -69,8 +70,9 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
   (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
-  signed envelope and the mail client are the kit's too (`signed-envelope.server.ts`, `mail/`);
-  what each e-mail says is Účty's (`app/mail/`). The policy stays here.
+  signed envelope, the mail client and the e-mail's document with the logo are the kit's too
+  (`signed-envelope.server.ts`, `mail/`); what each e-mail says and how it looks is Účty's
+  (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
@@ -99,10 +101,12 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
   domain, or a return that fails; the suite signs in through the same fake. The fake mail service
-  lists every e-mail it took, so the code the form sent can be read and typed in, and can be
-  switched to fail as the real one does; `/?from=schuzky` leads back to a fake Schůzky.
-  `pnpm app:dev` signs in with the real Google, which an agent cannot drive: say so and hand
-  that check to the user.
+  lists every e-mail it took, with its sender and Reply-To, and opens each as a mail client gets
+  it (`/_fake/mail/<n>`), so the code the form sent can be read and typed in, and can be
+  switched to fail as the real one does, or to answer after 2 s, so a wait can be seen;
+  `/?from=schuzky` leads back to a fake Schůzky, and the controls ask the status API as Schůzky
+  would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in
+  with the real Google, which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -144,11 +148,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   true only where
   `NODE_ENV` is `development` or `test`. It takes the environment `createUcty` was handed,
-  since nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the whole app is behind
-  it: `releaseGate()`, high in the router (`app/middleware/release-gate.server.ts`), answers 404
-  on every path in production, a file and an asset included. The PR that takes it out is the
-  epic's last step and names the version; work released later is gated by `isUnreleased` where
-  it is drawn and served.
+  since nothing under `app/` reads `process.env`. Work not to be released yet is gated by it
+  where it is drawn and served, and its route or action answers 404 in production.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules
@@ -161,7 +162,8 @@ rules never apply here. When Účty needs a rule Publikace does not have, it get
 
 - **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
-- **Component API** — `../publikace/.agents/rules/component-api/RULE.md`.
+- **Component API** — `../publikace/.agents/rules/component-api/RULE.md`, which also says the
+  design system is drawn through `packages/ui`, as `app/design-system-classes.test.ts` checks.
 - **Test Mocks** — `../publikace/.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — `../publikace/.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — `../publikace/.agents/rules/no-layout-shift/RULE.md`.
@@ -174,7 +176,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/requests/12`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/admin/requests/12`, `?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.
@@ -192,8 +194,8 @@ question first, never a Google scope added in passing.
 
 **The form must not tell whether an address has asked.** Until the right code is entered, the
 page answers the same way whether a request from the address is waiting or not; only then does
-it say _a request is already waiting_. The status API says only _waiting or not_, never done,
-declined, the name or the kind.
+it say _a request is already waiting_. The status API says only _waiting or not_, and since
+which day, never done, declined, the name or the kind.
 
 **A code is stored as its SHA-256 only**, never in the clear and never in a log. The code e-mail
 carries the code alone: no name, no link, no Reply-To, so that a forged form puts nothing of the

@@ -8,12 +8,11 @@ editors-in-chief. Schůzky only links to it.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: designed, being built.** The folder is the package `ucty`: a Remix 3 app that runs
-locally (`pnpm ucty:app:dev` from the root) with the applicant's form and code step and the
-administrators' sign-in,
-checked in CI by its `ucty-…` jobs. The host serves it on `ucty.vednemesicnik.cz`, where it
-answers 503 until the go-live sets its configuration, and then 404 on every path until the first
-version. Beside it are the written design, the pointer to the design canvas
+**Status: built, and released as `ucty-v1.0.0`.** The folder is the package `ucty`: a Remix 3
+app with the applicant's form and code step, the administrators' sign-in and their requests
+under `/admin`, and the status API Schůzky asks, checked in CI by its `ucty-…` jobs and run
+locally with `pnpm ucty:app:dev` from the root. The host serves it on `ucty.vednemesicnik.cz`. Beside it
+are the written design, the pointer to the design canvas
 ([docs/design-project.md](docs/design-project.md)) and the guide for working in it
 ([AGENTS.md](AGENTS.md)). The work is the epic
 [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174); its issues carry the label

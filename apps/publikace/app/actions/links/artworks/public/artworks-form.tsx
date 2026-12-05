@@ -55,12 +55,13 @@ import {
   UPLOADING_LABEL,
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
-import { REQUIRED_LEGEND, summaryTitle } from '../../../../domain/public/article-form.ts'
+import { summaryTitle } from '../../../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { NoAnswerCallout } from '../../../../ui/public/no-answer-callout/component.tsx'
-import { watchOwnWaitEnd } from '../../../../ui/public/own-wait.ts'
-import { NO_ANSWER_ATTRIBUTE, OWN_WAIT_MARK } from '../../../../ui/public/page-change.ts'
-import { watchSendsWithoutAnswer } from '../../../../ui/public/page-change-failures.ts'
+import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
 export type ArtworkCard = { author: string; id: string; name: string; size: number; source: string }
@@ -887,9 +888,7 @@ export const ArtworksForm = clientEntry(
               </Callout>
             </div>
           )}
-          <p class="vdm-form__legend" style={{ margin: 0 }}>
-            {REQUIRED_LEGEND}
-          </p>
+          <RequiredLegend />
           <fieldset aria-describedby="provider-hint" class="vdm-fieldgroup">
             <legend class="vdm-field__label vdm-fieldgroup__legend">{PROVIDER_LEGEND}</legend>
             <span class="vdm-field__hint" id="provider-hint">

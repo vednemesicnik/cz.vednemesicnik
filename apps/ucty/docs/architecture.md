@@ -3,11 +3,8 @@
 How Účty will be built and how it talks to Google, the mail service and the other apps. The rules
 behind it are in [product.md](product.md) and [security.md](security.md).
 
-**Status: draft of 30 Nov 2026.** Built so far: the app's skeleton of
-[#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) — `createUcty`, the
-database and its migrations, the assets on `packages/ui` and the release gate, on the server
-code it shares with Publikace (`packages/server-kit`, #1183), and the applicant's request with
-its code (#1178) — running locally only; the rest is the plan. It follows Publikace
+**Status: built, and released as `ucty-v1.0.0`** (#1174), with no release gate: what follows
+describes production. It follows Publikace
 ([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
 the same thing, so what is said there about the host holds here unless this document says
 otherwise.
@@ -49,9 +46,10 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## The stack and where it runs
 
-- **Remix 3** with server rendering and an island or two (the code field, the copy button), on
-  **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The same tools
-  as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
+- **Remix 3** with server rendering and a few islands (the copy button, the wait of a submit that
+  calls the mail service, the message of a send without an answer, a toast's close, the phone's
+  menu), on **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The
+  same tools as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
   Publikace. One process on one machine is the whole deployment.
 - **`createUcty(environment, { reportError })`** in `app/ucty.server.ts` is the whole app as
@@ -63,22 +61,29 @@ administrator's right ([product.md](product.md#purpose)).
   - its variables are `UCTY_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
     `production` is refused;
-  - only its start fails alone: a refused configuration leaves its host answering 503, so until
-    the go-live sets its secrets `ucty.vednemesicnik.cz` answers 503 rather than the gate's 404;
+  - only its start fails alone: a refused configuration leaves its host answering 503, which the
+    deploy's smoke test of Účty's `/admin/sign-in` catches;
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
     tagged `app: ucty`; `app/host-contract.test.ts` holds `createUcty` to the shape the host
     loads;
   - its database is `/data/ucty.sqlite`, beside the others, and the host's backup copies it too;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
-  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`).
+  - it gets a version of its own in `scripts/release-version.ts` (semver, `ucty-v1.0.0`);
+  - the image knows which version it runs: the deploy works out the tag Účty's merge gets, or its
+    newest one when the release left Účty unchanged (`scripts/release-version.ts`,
+    `MODE=version`), and bakes it in as `UCTY_VERSION`, beside the short commit as `UCTY_COMMIT`.
+    The panel's foot shows the version, or the commit when no tag stands for it, and both tag
+    every error sent to Sentry; from `ucty-v1.0.0` on, a release shows its tag. A deploy that cannot work out the version
+    ships with the commit alone.
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).
 - **So is the server code**: the asset server's factory, the database's opening and migrating,
   the environment rule, the release gate, the mechanism of the Google sign-in and the session
-  (`sign-in/`, #1188), the signed envelope and the Mailer client (`mail/`, #1178) are
+  (`sign-in/`, #1188), the signed envelope, the Mailer client (`mail/`, #1178) and the e-mail's
+  document with the logo are
   `@vednemesicnik/server-kit` (`packages/server-kit`). CSRF is `remix/middleware/csrf` on
-  the administrators' pages and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
+  the administrators' pages under `/admin` and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
   what an e-mail says stay Účty's.
 
 ## Identities
@@ -114,7 +119,8 @@ erDiagram
     text kind "member or editor-in-chief"
     text message "plain text, optional"
     text source "from=…, only listed values"
-    text form_token_hash "SHA-256 of the cookie's token, while Neověřená"
+    text form_token_hash "SHA-256 of the cookie's token, while Neověřená; replaced when the same form is sent again"
+    text form_key_hash "SHA-256 of the form's one-time key, while Neověřená"
     text proposed_address "computed when verified"
     instant created_at
     instant verified_at "null while Neověřená"
@@ -128,10 +134,19 @@ erDiagram
     int id PK
     int request_id FK
     text code_hash "SHA-256, never the code"
-    instant sent_at "when the mail service took it; null after a failure"
+    instant sent_at "when the mail service took it"
+    instant send_failed_at "when it refused or did not answer; neither while on its way"
     instant expires_at "15 minutes"
     int attempts "at most 5"
     instant used_at
+  }
+  REQUEST_OUTCOME {
+    text token_hash PK "SHA-256 of the cookie's token"
+    text contact_email
+    text outcome "sent or waiting"
+    instant since "verified_at, or the waiting request's"
+    text source
+    instant created_at "kept one hour"
   }
   REQUEST_EVENT {
     int id PK
@@ -178,6 +193,11 @@ and 6).
 administrator deletes their sessions by that address in the same transaction; the list is read on
 every request, so a session whose address is no longer listed is refused even before that.
 
+**`request_outcomes` is what `/sent` would say, kept an hour for a browser whose answer was
+lost.** The right code writes it in the transaction that verifies the request or, when one from
+the address already waits, deletes it; its key is the hash of the token the browser still holds.
+It carries no link to the request, since the request it answers may be gone.
+
 **One waiting request per address** is a partial unique index on `contact_email` where
 `verified_at` is set and neither `done_at` nor `declined_at` is.
 
@@ -199,7 +219,11 @@ sequenceDiagram
   actor S as Administrator
   P->>A: GET /?from=schuzky
   A-->>P: the form (10a)
-  P->>A: POST name, contact e-mail, kind, message
+  P->>A: POST name, contact e-mail, kind, message, the form's one-time key
+  alt the key's first send made a request still Neověřená
+    A->>A: the request takes the new cookie's token
+    A-->>P: enter the code (no second code, no place under the limits)
+  end
   A->>A: limits per IP and per address, the daily mail cap
   alt a request from that address is waiting
     A-->>P: the code step anyway (no answer reveals it yet)
@@ -222,6 +246,15 @@ sequenceDiagram
 
 The page answers the same way whether a request is waiting or not until the code is entered, so
 the form tells nobody whether an address has asked before.
+
+**An answer that never reached the browser is survived on the server.** A form sent again with
+the same key leads to the code step of the request its first send made. A browser whose right
+code went through is led by `GET /code`, `POST /code` or `POST /code/resend` to that request's
+outcome (`10c` or `10d`) for an hour: by the cookie when the redirect arrived and the page after
+it did not, by the outcome kept on the server when nothing arrived and the cookie still holds the
+token. The administrator's notice still goes once. In the browser, the three buttons wait on the shared
+`PendingSubmit` (one wait over the code step's card, _Opravit údaje_ locked with it), and a send
+that got no answer says so where the server's messages stand (`10g`).
 
 ### A decision
 
@@ -253,14 +286,18 @@ What Schůzky asked for (`15e` in its canvas), open to any app of the estate tha
 
 ```
 POST /api/v1/requests/status
-{ "timestamp": "…", "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
+{ "timestamp": 1796073600, "payload": "{\"email\":\"petr.maly@external.test\"}", "signature": "…" }
 ```
 
-- **The envelope is the estate's**: HMAC-SHA256 over the timestamp and the payload, the same shape
-  `Toolkit.readSignedRequest` reads and the Mailer takes. A request older than 5 minutes is
-  refused.
+- **The envelope is the estate's**, the same shape `Toolkit.readSignedRequest` reads and the
+  Mailer takes: `timestamp` is Unix seconds, as `signEnvelope` in the server kit writes it, and
+  `signature` is HMAC-SHA256 of `${timestamp}.${payload}` in hex. A request more than 5 minutes
+  off, either way, is refused. Účty verifies it in `app/api/signed-envelope.server.ts`, which
+  moves into the kit beside the signer when a second app verifies one.
 - **One secret per caller** (`STATUS_SECRET_SCHUZKY`, …), so that a leaked one is replaced
-  without touching the others and a log line names the caller.
+  without touching the others and a log line names the caller. The request names no caller:
+  Účty tries every configured secret, and the one that matches names it. With none configured,
+  every call is refused.
 - **The answer says only what the caller needs**:
 
 ```jsonc
@@ -270,7 +307,16 @@ POST /api/v1/requests/status
 ```
 
 _Done_ and _declined_ are both `pending: false`: the caller learns that it should stop showing
-the status, not how the request ended.
+the status, not how the request ended. `since` is the day the request started waiting, its code
+entered, as a Europe/Prague date; Schůzky shows it (its `13d`).
+
+| Status | `error`             | When                                                                                         |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------- |
+| 413    | `too_large`         | the body is over 4 KiB, refused before it is read                                            |
+| 401    | `invalid_signature` | the envelope cannot be read, it is more than 5 minutes off, or no configured secret signs it |
+| 400    | `invalid_payload`   | after the signature passed, the payload is not `{ "email": "…" }` with one address           |
+
+Every answer, a refusal included, carries `Cache-Control: no-store`.
 
 - **The API is a contract.** It is versioned, a field is never renamed in place, and a change to
   what it takes or returns is a change in the caller too.
@@ -291,6 +337,7 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 | the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the components that know the app's sections and routes     |
 | the page shell: `AppShell`, the panel's parts, the page column       | `Layout` and `Panel`, which put the app's sections in them |
 | `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
+| the wait of a submit and the message of a send without an answer     | the message's words, by the form it names                  |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
   app at once, which is what the design system already means: a token changed there changes all
@@ -311,19 +358,27 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   change of Účty for its version once Účty depends on it.
 - **The page shell is shared.** `AppShell` (the panel beside the page, the phone's top bar and
   its menu), the panel's parts (`Panel`, `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`,
-  `PanelUser`, `PanelSignOut`) and the page column are in the package; each app's `Layout` and
-  `Panel` name its sections and what stands over and under its page. Publikace's page-change
-  machinery and its toasts stay Publikace's until another app needs them.
+  `PanelUser`, `PanelSignOut`, `PanelVersion`) and the page column are in the package; each app's `Layout` and
+  `Panel` name its sections and what stands over and under its page.
+- **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
+  whose answer never came from one that came, `public/no-answer-callout/` and
+  `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's
+  pages use the same. Publikace's other page-change machinery and its toasts stay Publikace's
+  until another app needs them.
+- **No window wait line on a page change.** Publikace draws `.vdm-waitline--window` because a
+  page of it waits on the membership service (#1133). A page of Účty reads only its own SQLite,
+  and nothing it does goes out but the mail service and the Google sign-in. The writes that wait
+  on mail carry their own mark, `PendingSubmit` (#1214, #1238): one wait, one mark (otvhtt91).
 
 ## Background work
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                         |
-| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, and the limits' counters older than 24 hours |
-| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                    |
-| Expired sessions    | every night | deletes them                                                                                                 |
+| Work                | When        | Does                                                                                                                                                                 |
+| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour |
+| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                                                                            |
+| Expired sessions    | every night | deletes them                                                                                                                                                         |
 
 No Apps Script job talks to Účty.
 
@@ -335,7 +390,7 @@ Each is `UCTY_<name>` in production; `createUcty` refuses to start without the r
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                  |
 | Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                      |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional                                                                                                                                                              |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                    |
 | Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`); the button's words are in code (`app/domain/entry-sources.ts`), and a key without them refuses the deployment |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                                                 |
 | Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                           |
@@ -347,4 +402,5 @@ URI, so a leak of one app's secret does not touch the other.
 
 As Publikace: a fake app on fakes of the sign-in and the mail service, bound to `127.0.0.1`, with
 `/_fake` for switching their answers; the suite uses the same fakes. A fake caller signs status
-requests in the tests.
+requests with `signEnvelope` in the tests, and the fake app's controls ask the status API as
+Schůzky would, under the fake deployment's own secret.

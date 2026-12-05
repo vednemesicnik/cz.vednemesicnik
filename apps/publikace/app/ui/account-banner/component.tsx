@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { disconnectedBanner, notConnectedBanner } from '../../domain/drive-account.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -35,9 +36,9 @@ export function AccountBanner(handle: Handle<AccountBannerProps>) {
         </p>
         <div class="vdm-callout__actions">
           {/* A whole page, so the browser itself jumps to the card. */}
-          <a class="vdm-btn vdm-btn--outline vdm-btn--sm" data-rmx-document href={href}>
+          <ButtonLink data-rmx-document emphasis="outline" href={href} size="sm">
             {isOnSettings ? tied`Přejít k účtu` : 'Do Nastavení'}
-          </a>
+          </ButtonLink>
         </div>
       </Callout>
     )

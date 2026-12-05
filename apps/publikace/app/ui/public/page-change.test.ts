@@ -1,7 +1,9 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { delayLeft, endsOwnWait, failureOf, isRepeat, WAIT_DELAY_MS } from './page-change.ts'
+import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'
+
+import { delayLeft, isRepeat } from './page-change.ts'
 
 const ORIGIN = 'https://publikace.vednemesicnik.test'
 
@@ -39,56 +41,6 @@ describe('isRepeat', () => {
 
     assert.equal(isRepeat(write, link('/sign-out')), false)
     assert.equal(isRepeat(link('/sign-out'), write), false)
-  })
-})
-
-describe('failureOf', () => {
-  let fromUrl = `${ORIGIN}/issues/VDM_2003_1`
-
-  it('offers to try a page again', () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'get', returnHref: null }), { kind: 'page' })
-  })
-
-  it('sends a write back to the page it came from', () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: null }), {
-      href: fromUrl,
-      kind: 'write',
-    })
-  })
-
-  it('offers no page for a write that names none where none is known', () => {
-    assert.deepEqual(failureOf({ fromUrl: null, method: 'post', returnHref: null }), {
-      href: null,
-      kind: 'write',
-    })
-  })
-
-  it("sends a dialog's write to where its Zrušit leads", () => {
-    assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: '/proofreading' }), {
-      href: '/proofreading',
-      kind: 'write',
-    })
-  })
-})
-
-describe('endsOwnWait', () => {
-  let form = {}
-
-  it("keeps the wait through the form's own submission", () => {
-    assert.equal(endsOwnWait({ element: form, frameTarget: undefined }, form), false)
-  })
-
-  it('ends it for a link, a step in the history and another form', () => {
-    assert.equal(endsOwnWait({ element: {}, frameTarget: undefined }, form), true)
-    assert.equal(endsOwnWait({ element: null, frameTarget: undefined }, form), true)
-  })
-
-  it('ends it for any change while the form is not yet known', () => {
-    assert.equal(endsOwnWait({ element: null, frameTarget: undefined }, null), true)
-  })
-
-  it('keeps it through a change inside a named frame', () => {
-    assert.equal(endsOwnWait({ element: {}, frameTarget: 'preview' }, form), false)
   })
 })
 

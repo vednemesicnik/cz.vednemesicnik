@@ -140,3 +140,6 @@ Code comments cite an entry by its number (`log 0022`).
 | [0107](0107-a-design-or-copy-question-looks-first-at-how-the-other-apps-solve-it.md) | A design or copy question looks first at how the other apps solve it | 2026-12-03 |  |
 | [0108](0108-ucty-neither-asks-for-nor-sends-the-created-address.md) | Účty neither asks for nor sends the created address | 2026-12-03 |  |
 | [0109](0109-the-host-starts-every-remix-app-through-one-start-environment-and-reporter.md) | The host starts every Remix app through one start, environment and reporter | 2026-12-03 |  |
+| [0110](0110-uctys-applicant-pages-survive-a-lost-answer.md) | Účty's applicant's pages survive a lost answer: a form key, an hour-long outcome, one shared wait | 2026-12-04 |  |
+| [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 |  |
+| [0112](0112-uctys-administration-sits-under-admin.md) | Účty's administration sits under `/admin`, and its session cookie goes nowhere else | 2026-12-04 |  |

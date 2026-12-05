@@ -71,7 +71,7 @@ async function completeGoogleSignIn(
     email: decision.email,
   } satisfies StoredAdministrator)
 
-  return redirect(redirectTo ?? routes.admin.index.href(), 303)
+  return redirect(redirectTo ?? routes.admin.requests.index.href(), 303)
 }
 
 /**

@@ -51,10 +51,14 @@ describe('the fake app', () => {
       }),
     )
     assert.equal(sent.status, 303)
-    assert.match(
-      await (await fetchPath(CONTROLS_PATH)).text(),
-      /<code>petr\.maly@external\.test<\/code>: Kód [A-Z0-9]{8}/,
-    )
+    let controls = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(controls, /<code>petr\.maly@external\.test<\/code>:/)
+    assert.match(controls, /<a href="\/_fake\/mail\/0">Kód [A-Z0-9]{8}<\/a>/)
+
+    let shown = await fetchPath(`${CONTROLS_PATH}/mail/0`)
+    assert.equal(shown.status, 200)
+    assert.match(await shown.text(), /<title>Kód [A-Z0-9]{8}<\/title>/)
+    assert.equal((await fetchPath(`${CONTROLS_PATH}/mail/1`)).status, 404)
 
     let failing = await fakeApp.fetch(
       new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
@@ -66,6 +70,43 @@ describe('the fake app', () => {
     assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /<strong>fails<\/strong>/)
   })
 
+  it('answers e-mails slowly on demand and leaves the failing switch as it was', async () => {
+    let failSwitch = /name="fail" value="(yes|no)"/
+    let failingBefore = (await (await fetchPath(CONTROLS_PATH)).text()).match(failSwitch)?.[1]
+    let slowing = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
+        body: new URLSearchParams({ slow: 'yes' }),
+        method: 'POST',
+      }),
+    )
+    assert.equal(slowing.status, 303)
+    let controls = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(controls, /takes <strong>2 s<\/strong>/)
+    assert.match(controls, /name="slow" value="no"/)
+    assert.equal(controls.match(failSwitch)?.[1], failingBefore)
+
+    await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
+        body: new URLSearchParams({ slow: 'no' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /answered at once/)
+  })
+
+  it('asks the status API as Schůzky would and shows the answer', async () => {
+    let asked = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/status`, {
+        body: new URLSearchParams({ email: 'nikdo@external.test' }),
+        method: 'POST',
+      }),
+    )
+    assert.equal(asked.status, 303)
+    let controls = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(controls, /<code>nikdo@external\.test<\/code> → 200/)
+    assert.match(controls, /\{&quot;ok&quot;:true,&quot;pending&quot;:false\}/)
+  })
+
   it('leads back to the fake Schůzky', async () => {
     assert.match(
       await (await fetchPath('/?from=schuzky')).text(),
@@ -75,7 +116,7 @@ describe('the fake app', () => {
 
   it('prints the addresses on its own origin', () => {
     assert.deepEqual(fakeApp.addresses(), {
-      admin: 'http://127.0.0.1:44210/requests',
+      admin: 'http://127.0.0.1:44210/admin/requests',
       app: 'http://127.0.0.1:44210/',
       controls: 'http://127.0.0.1:44210/_fake',
     })

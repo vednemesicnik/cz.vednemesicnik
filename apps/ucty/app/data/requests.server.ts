@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
+import { normalizeEmail } from '../domain/email.ts'
 import type { RequestKind } from '../domain/request-form.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { stamp } from '../domain/time.ts'
@@ -31,7 +32,9 @@ export type CurrentCode = {
   codeHash: string
   expiresAt: Temporal.Instant
   id: number
-  /** When the mail service took its e-mail; `null` when it did not. */
+  /** When the mail service refused its e-mail or did not answer; `null` until then. */
+  sendFailedAt: Temporal.Instant | null
+  /** When the mail service took its e-mail; `null` until then. */
   sentAt: Temporal.Instant | null
 }
 
@@ -39,6 +42,8 @@ export type NewUnverifiedRequest = {
   codeHash: string
   contactEmail: string
   firstName: string
+  /** The hash of the form's one-time key, `null` for a form sent without one. */
+  formKeyHash: string | null
   kind: RequestKind
   lastName: string
   message: string
@@ -47,6 +52,21 @@ export type NewUnverifiedRequest = {
   source: string | null
   tokenHash: string
 }
+
+/**
+ * What `/sent` says after the right code (`10c`, `10d`), kept for the browser whose answer was
+ * lost on the way: its cookie still carries the token the code step had.
+ */
+export type RequestOutcome = {
+  email: string
+  outcome: 'sent' | 'waiting'
+  /** When the request that waits started waiting. */
+  since: Temporal.Instant
+  source: string | null
+}
+
+/** How long an outcome is kept, as long as the cookie keeps it once the answer arrives. */
+export const OUTCOME_KEPT_FOR = Temporal.Duration.from({ hours: 1 })
 
 export type Verification =
   /**
@@ -136,12 +156,13 @@ export type RequestStore = {
   addCode(requestId: number, codeHash: string, at: Temporal.Instant): Promise<number>
   /**
    * Stores an unverified request and its first code in one transaction, deleting the unverified
-   * request the same browser held before. Answers the ids of the request and the code.
+   * request the same browser held before. Answers the ids of the request and the code, or `null`
+   * when a request with the same form key was stored first, by a send of the same form.
    */
   createUnverified(
     request: NewUnverifiedRequest,
     at: Temporal.Instant,
-  ): Promise<{ codeId: number; requestId: number }>
+  ): Promise<{ codeId: number; requestId: number } | null>
   /**
    * Corrects an applicant's typo in the name while the request waits, with its proposed address
    * computed again, and writes who did it into the history, in one transaction.
@@ -167,6 +188,8 @@ export type RequestStore = {
   ): Promise<DecisionRecord>
   /** The request with this id once its code was entered, or `null`. */
   findVerified(id: number): Promise<VerifiedRequest | null>
+  /** What the code step ended in for a cookie's token, while it is kept, or `null`. */
+  findOutcome(tokenHash: string, at: Temporal.Instant): Promise<RequestOutcome | null>
   /** The unverified request a cookie's token is bound to, or `null`. */
   findUnverified(tokenHash: string): Promise<UnverifiedRequest | null>
   /** What happened to a request after its code, newest first; the verification is not in it. */
@@ -175,9 +198,17 @@ export type RequestStore = {
   listByState(state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
   /** The mail service took the e-mail about the decision; the first time is the one kept. */
   markDecisionMailed(id: number, at: Temporal.Instant): Promise<void>
+  /** The mail service refused the code's e-mail or did not answer. */
+  markSendFailed(codeId: number, at: Temporal.Instant): Promise<void>
   markSent(codeId: number, at: Temporal.Instant): Promise<void>
   /** Writes into the history that an e-mail about the request did not go. */
   recordMailFailed(id: number, mail: FailedMail, at: Temporal.Instant): Promise<void>
+  /**
+   * The same form sent again (`10g`): binds the unverified request its first send created to a
+   * new cookie token, since only the old token's hash is stored, and answers it; `null` when the
+   * key created none, or its request was verified or swept meanwhile.
+   */
+  resumeByFormKey(formKeyHash: string, tokenHash: string): Promise<UnverifiedRequest | null>
   /**
    * Takes one of the code's attempts before the typed code is compared, in one statement, so
    * codes sent at once cannot share an attempt. Answers the attempts used with this one, or null
@@ -186,18 +217,32 @@ export type RequestStore = {
   takeAttempt(codeId: number, at: Temporal.Instant): Promise<number | null>
   /** Deletes requests decided before `before`, with their history. Answers how many went. */
   sweepDecided(before: Temporal.Instant): Promise<number>
+  /** Deletes the outcomes kept since before `before`. Answers how many went. */
+  sweepOutcomes(before: Temporal.Instant): Promise<number>
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
   sweepUnverified(before: Temporal.Instant): Promise<number>
   /**
    * The right code was entered. Unless a request from the same address is already waiting, this
    * one waits from now on with its proposed address; if one is, this one is deleted (`10d`).
+   *
+   * @param keepFor The browser that entered it: what it ended in is kept for its token, in the
+   *   same transaction, so a send whose answer was lost finds `10c` or `10d` (`10g`).
    */
   verify(
     request: { contactEmail: string; id: number },
     codeId: number,
     proposedAddress: string | null,
     at: Temporal.Instant,
+    keepFor?: { source: string | null; tokenHash: string },
   ): Promise<Verification>
+  /**
+   * When the request from this address started waiting, or `null` when none is _Čeká_: never
+   * asked, not verified, done and declined alike (the status API, `30b`).
+   *
+   * @param contactEmail The address in any case; it is compared lower-cased, as it is stored.
+   * @returns The instant its code was entered, or `null`.
+   */
+  waitingSince(contactEmail: string): Promise<Temporal.Instant | null>
 }
 
 /** Whether the code can still be entered: not expired and with attempts left. */
@@ -217,6 +262,14 @@ function isUniqueViolation(error: unknown): boolean {
   return cause instanceof Error && cause.message.startsWith('UNIQUE constraint failed')
 }
 
+/* The same form key twice: a send that repeated its form while the first one was being stored. */
+function isFormKeyTaken(error: unknown): boolean {
+  let cause = error instanceof Error ? error.cause : undefined
+  return (
+    isUniqueViolation(error) && cause instanceof Error && cause.message.includes('form_key_hash')
+  )
+}
+
 function idOf(rows: Row[] | undefined): number {
   return Number(rows?.[0]?.['id'])
 }
@@ -227,6 +280,20 @@ function kindOf(value: unknown): RequestKind {
 
 function textOrNull(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null
+}
+
+/* A row of `id, first_name, last_name, contact_email, kind, message, source`. */
+function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
+  if (row === undefined) return null
+  return {
+    contactEmail: String(row['contact_email']),
+    firstName: String(row['first_name']),
+    id: Number(row['id']),
+    kind: kindOf(row['kind']),
+    lastName: String(row['last_name']),
+    message: typeof row['message'] === 'string' ? row['message'] : '',
+    source: typeof row['source'] === 'string' ? row['source'] : null,
+  }
 }
 
 /* The ordering column of each state: the one waiting longest, or decided longest ago, first. */
@@ -246,11 +313,11 @@ const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
     contactEmail: string,
-    exceptId: number,
+    exceptId?: number,
   ): Promise<Temporal.Instant | null> {
     let result = await database.exec(
       sql`SELECT verified_at FROM requests
-          WHERE contact_email = ${contactEmail} AND id <> ${exceptId}
+          WHERE contact_email = ${contactEmail} AND id IS NOT ${exceptId ?? null}
             AND verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
           LIMIT 1`,
     )
@@ -288,10 +355,10 @@ export function createRequestStore(database: Database): RequestStore {
           let inserted = await transaction.exec(
             sql`INSERT INTO requests
                 (first_name, last_name, contact_email, kind, message, source, form_token_hash,
-                 created_at)
+                 form_key_hash, created_at)
               VALUES (${request.firstName}, ${request.lastName}, ${request.contactEmail},
                 ${request.kind}, ${request.message === '' ? null : request.message},
-                ${request.source}, ${request.tokenHash}, ${stamp(at)})
+                ${request.source}, ${request.tokenHash}, ${request.formKeyHash}, ${stamp(at)})
               RETURNING id`,
           )
           let requestId = idOf(inserted.rows)
@@ -303,7 +370,10 @@ export function createRequestStore(database: Database): RequestStore {
           )
           return { codeId: idOf(code.rows), requestId }
         }),
-      )
+      ).catch((error: unknown) => {
+        if (isFormKeyTaken(error)) return null
+        throw error
+      })
     },
 
     correctName(id, name, administratorId, at) {
@@ -356,7 +426,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     async currentCode(requestId) {
       let result = await database.exec(
-        sql`SELECT id, code_hash, expires_at, sent_at, attempts FROM codes
+        sql`SELECT id, code_hash, expires_at, sent_at, send_failed_at, attempts FROM codes
             WHERE request_id = ${requestId} ORDER BY id DESC LIMIT 1`,
       )
       let row = result.rows?.[0]
@@ -366,6 +436,7 @@ export function createRequestStore(database: Database): RequestStore {
         codeHash: String(row['code_hash']),
         expiresAt: Temporal.Instant.from(String(row['expires_at'])),
         id: Number(row['id']),
+        sendFailedAt: instantOf(row['send_failed_at']),
         sentAt: instantOf(row['sent_at']),
       }
     },
@@ -445,22 +516,28 @@ export function createRequestStore(database: Database): RequestStore {
       )
     },
 
+    async findOutcome(tokenHash, at) {
+      let result = await database.exec(
+        sql`SELECT contact_email, outcome, since, source FROM request_outcomes
+            WHERE token_hash = ${tokenHash}
+              AND created_at >= ${stamp(at.subtract(OUTCOME_KEPT_FOR))}`,
+      )
+      let row = result.rows?.[0]
+      if (row === undefined) return null
+      return {
+        email: String(row['contact_email']),
+        outcome: row['outcome'] === 'waiting' ? 'waiting' : 'sent',
+        since: Temporal.Instant.from(String(row['since'])),
+        source: textOrNull(row['source']),
+      }
+    },
+
     async findUnverified(tokenHash) {
       let result = await database.exec(
         sql`SELECT id, first_name, last_name, contact_email, kind, message, source FROM requests
             WHERE form_token_hash = ${tokenHash} AND verified_at IS NULL LIMIT 1`,
       )
-      let row = result.rows?.[0]
-      if (row === undefined) return null
-      return {
-        contactEmail: String(row['contact_email']),
-        firstName: String(row['first_name']),
-        id: Number(row['id']),
-        kind: kindOf(row['kind']),
-        lastName: String(row['last_name']),
-        message: typeof row['message'] === 'string' ? row['message'] : '',
-        source: typeof row['source'] === 'string' ? row['source'] : null,
-      }
+      return unverifiedOf(result.rows?.[0])
     },
 
     async history(id) {
@@ -508,6 +585,14 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
+    markSendFailed(codeId, at) {
+      return oneAtATime(async () => {
+        await database.exec(
+          sql`UPDATE codes SET send_failed_at = ${stamp(at)} WHERE id = ${codeId}`,
+        )
+      })
+    },
+
     markSent(codeId, at) {
       return oneAtATime(async () => {
         await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
@@ -520,6 +605,17 @@ export function createRequestStore(database: Database): RequestStore {
           sql`INSERT INTO request_events (request_id, kind, mail, at)
               VALUES (${id}, 'mail_failed', ${mail}, ${stamp(at)})`,
         )
+      })
+    },
+
+    resumeByFormKey(formKeyHash, tokenHash) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`UPDATE requests SET form_token_hash = ${tokenHash}
+              WHERE form_key_hash = ${formKeyHash} AND verified_at IS NULL
+              RETURNING id, first_name, last_name, contact_email, kind, message, source`,
+        )
+        return unverifiedOf(result.rows?.[0])
       })
     },
 
@@ -546,6 +642,15 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
+    sweepOutcomes(before) {
+      return oneAtATime(async () => {
+        let result = await database.exec(
+          sql`DELETE FROM request_outcomes WHERE created_at < ${stamp(before)}`,
+        )
+        return result.affectedRows ?? 0
+      })
+    },
+
     sweepUnverified(before) {
       return oneAtATime(async () => {
         let result = await database.exec(
@@ -557,8 +662,12 @@ export function createRequestStore(database: Database): RequestStore {
 
     /* In the queue as a whole, so two codes for one address entered at once are read one after
        the other: the second sees the first waiting. */
-    verify(request, codeId, proposedAddress, at) {
-      return oneAtATime(() => verifyNow(request, codeId, proposedAddress, at))
+    verify(request, codeId, proposedAddress, at, keepFor) {
+      return oneAtATime(() => verifyNow(request, codeId, proposedAddress, at, keepFor))
+    },
+
+    waitingSince(contactEmail) {
+      return waitingSince(normalizeEmail(contactEmail))
     },
   }
 
@@ -567,7 +676,23 @@ export function createRequestStore(database: Database): RequestStore {
     codeId: number,
     proposedAddress: string | null,
     at: Temporal.Instant,
+    keepFor: { source: string | null; tokenHash: string } | undefined,
   ): Promise<Verification> {
+    async function keep(
+      transaction: Pick<Database, 'exec'>,
+      outcome: 'sent' | 'waiting',
+      since: Temporal.Instant,
+    ) {
+      if (keepFor === undefined) return
+      await transaction.exec(
+        sql`INSERT INTO request_outcomes
+              (token_hash, contact_email, outcome, since, source, created_at)
+            VALUES (${keepFor.tokenHash}, ${request.contactEmail}, ${outcome}, ${stamp(since)},
+              ${keepFor.source}, ${stamp(at)})
+            ON CONFLICT (token_hash) DO NOTHING`,
+      )
+    }
+
     /* Read again in the queue: a second submit of the same code finds its request verified by
        the first and must leave it standing. */
     let current = await database.exec(
@@ -586,10 +711,11 @@ export function createRequestStore(database: Database): RequestStore {
           await transaction.exec(
             sql`UPDATE requests
                   SET verified_at = ${stamp(at)}, proposed_address = ${proposedAddress},
-                      form_token_hash = NULL
+                      form_token_hash = NULL, form_key_hash = NULL
                   WHERE id = ${request.id} AND verified_at IS NULL`,
           )
           await transaction.exec(sql`UPDATE codes SET used_at = ${stamp(at)} WHERE id = ${codeId}`)
+          await keep(transaction, 'sent', at)
         })
         return { isNew: true, outcome: 'sent', verifiedAt: at }
       } catch (error) {
@@ -600,7 +726,11 @@ export function createRequestStore(database: Database): RequestStore {
         if (since === null) throw error
       }
     }
-    await database.exec(sql`DELETE FROM requests WHERE id = ${request.id}`)
+    let waitingFrom = since
+    await database.transaction(async (transaction) => {
+      await transaction.exec(sql`DELETE FROM requests WHERE id = ${request.id}`)
+      await keep(transaction, 'waiting', waitingFrom)
+    })
     return { outcome: 'waiting', since }
   }
 }

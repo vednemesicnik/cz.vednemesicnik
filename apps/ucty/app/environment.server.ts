@@ -16,6 +16,7 @@ import {
   publicMailPerDay as publicMailPerDayOr,
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
+import type { StatusCaller } from './api/signed-envelope.server.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 import { ENTRY_SOURCE_LABELS, type EntrySource } from './domain/entry-sources.ts'
@@ -99,6 +100,30 @@ export function entrySources(environment: Environment): EntrySource[] {
   })
 }
 
+/* An HMAC key shorter than this is a password someone typed, not a secret. */
+const STATUS_SECRET_MIN_LENGTH = 32
+
+const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
+
+/**
+ * The apps that may ask the status API, one per `STATUS_SECRET_<CALLER>` that is set, named by
+ * the suffix in lower case (`STATUS_SECRET_SCHUZKY` → `schuzky`). None means every call is
+ * refused. A secret shorter than 32 characters refuses the deployment.
+ */
+export function statusCallers(environment: Environment): StatusCaller[] {
+  return Object.keys(environment)
+    .toSorted()
+    .flatMap((name) => {
+      let caller = STATUS_SECRET.exec(name)?.[1]
+      let secret = optionalVariable(environment, name)
+      if (caller === undefined || secret === '') return []
+      if (secret.length < STATUS_SECRET_MIN_LENGTH) {
+        throw new Error(`${name} musí mít aspoň ${STATUS_SECRET_MIN_LENGTH} znaků.`)
+      }
+      return [{ name: caller.toLowerCase(), secret }]
+    })
+}
+
 /**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
@@ -112,6 +137,7 @@ export function checkConfiguration(environment: Environment): void {
   mailSendEndpoint(environment)
   publicMailPerDay(environment)
   entrySources(environment)
+  statusCallers(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

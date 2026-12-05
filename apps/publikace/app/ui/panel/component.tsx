@@ -1,13 +1,10 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { ProofreadingCount } from '../../middleware/proofreading-count.server.ts'
 import { ReviewCount } from '../../middleware/review-count.server.ts'
-import { RunningVersionKey } from '../../middleware/running-version.server.ts'
+import { RunningVersionKey } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { routes } from '../../routes.ts'
-import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { Panel as SharedPanel } from '@vednemesicnik/ui/panel/component.tsx'
 import { PanelBrand } from '@vednemesicnik/ui/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/panel-foot/component.tsx'
@@ -16,7 +13,7 @@ import { PanelNav } from '@vednemesicnik/ui/panel-nav/component.tsx'
 import { PanelSeparator } from '@vednemesicnik/ui/panel-separator/component.tsx'
 import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
-import { versionLink } from './version-link.ts'
+import { PanelVersion } from '@vednemesicnik/ui/panel-version/component.tsx'
 
 /** `null` on a page that belongs to no section: the refusal of `10d`. */
 export type PanelSection = 'issues' | 'proofreading' | 'review' | 'settings' | null
@@ -40,9 +37,6 @@ export type PanelProps = {
   person: PanelPerson
 }
 
-/* The line's own gap spaces the icon, as `Panel.dc.html` draws it, so the mark's margin goes. */
-const versionStyle = css({ '& svg': { marginLeft: 0 } })
-
 /**
  * The sidebar, as `Panel.dc.html` draws it: the magazine's mark and name over _Publikace_, the
  * sections of the app, and in the foot the signed-in person with _Odhlásit se_ and, last, the
@@ -64,8 +58,6 @@ export function Panel(handle: Handle<PanelProps>) {
     let { active, isMenu = false, person } = handle.props
     let reviewCount = getContext().get(ReviewCount)
     let proofreadingCount = getContext().get(ProofreadingCount)
-    let version = getContext().get(RunningVersionKey)
-    let link = version === null ? null : versionLink(version)
     let proofreading = (
       <PanelItem
         count={person.isProofreader ? proofreadingCount : 0}
@@ -105,20 +97,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelFoot>
           <PanelUser displayName={person.displayName} email={person.email} />
           <PanelSignOut action={routes.auth.signOut.href()} />
-          {link !== null ? (
-            <a
-              class="vdm-sidebar__version"
-              href={link.href}
-              mix={versionStyle}
-              rel="noopener"
-              target="_blank"
-            >
-              {tied`Verze ${link.value}`}
-              <NewTabMark />
-            </a>
-          ) : version?.kind === 'development' ? (
-            <span class="vdm-sidebar__version">{tied`Vývojové prostředí`}</span>
-          ) : null}
+          <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>
       </SharedPanel>
     )

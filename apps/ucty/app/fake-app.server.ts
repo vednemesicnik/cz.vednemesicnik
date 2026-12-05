@@ -1,9 +1,10 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { html } from 'remix/html-template'
 
 import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
 import type { Environment } from './environment.server.ts'
-import { createFakeMailer, type FakeMailer } from './mail/fake-mailer.server.ts'
+import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'
 import { routes } from './routes.ts'
 import { createUcty, type Ucty } from './ucty.server.ts'
 
@@ -11,7 +12,8 @@ import { createUcty, type Ucty } from './ucty.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createUcty`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in and the mail service.
+ * switches on this page: the Google sign-in and the mail service. A fake caller of the status API
+ * asks it as Schůzky would.
  */
 
 export const CONTROLS_PATH = '/_fake'
@@ -21,6 +23,15 @@ export const FAKE_DOMAIN = 'vednemesicnik.test'
 
 /** Where `?from=schuzky` leads back to in the fake deployment. */
 export const FAKE_ENTRY_SOURCES = 'schuzky=https://schuzky.vednemesicnik.test'
+
+/**
+ * The status API's secret for Schůzky in the fake deployment, public like everything here: the
+ * controls sign with it to ask as Schůzky would.
+ */
+export const FAKE_STATUS_SECRET = 'fake-schuzky-status-secret-not-for-production'
+
+/** What the status API answered the controls last, as they show it. */
+type StatusCall = { body: string; email: string; status: number }
 
 /** Who the fake Google can come back as, by the key the controls send. */
 export const FAKE_ACCOUNTS = {
@@ -54,7 +65,11 @@ export type FakeApp = {
   fetch(request: Request): Promise<Response>
 }
 
-function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
+function controlsPage(
+  current: AnswerKey,
+  mailer: FakeMailer,
+  lastStatus: StatusCall | null,
+): Response {
   let answers = ANSWERS.map(
     ({ key, label }) =>
       html`<li>
@@ -65,9 +80,17 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
         </form>
       </li>`,
   )
-  let sent = [...mailer.sent]
+  let sent = mailer.sent
+    .map(
+      (message, index) =>
+        html`<li>
+          <code>${message.to}</code>:
+          <a href="${CONTROLS_PATH}/mail/${index}">${message.subject}</a>
+          (from
+          ${message.name}${message.replyTo ? html`, reply to <code>${message.replyTo}</code>` : ''})
+        </li>`,
+    )
     .reverse()
-    .map((message) => html`<li><code>${message.to}</code>: ${message.subject}</li>`)
   return fakeControlsPage(
     'Účty',
     html`
@@ -92,17 +115,48 @@ function controlsPage(current: AnswerKey, mailer: FakeMailer): Response {
               : html`Every e-mail is accepted and listed below; nothing leaves the process.`
           }
         </p>
+        <p>
+          ${
+            mailer.isSlow
+              ? html`Every e-mail takes <strong>${SLOW_MAIL_MS / 1000} s</strong> before the answer.`
+              : html`Every e-mail is answered at once.`
+          }
+        </p>
         <form method="post" action="${CONTROLS_PATH}/mail">
           <input type="hidden" name="fail" value="${mailer.isFailing ? 'no' : 'yes'}" />
           <button type="submit">${mailer.isFailing ? 'Accept e-mails' : 'Fail e-mails'}</button>
         </form>
+        <form method="post" action="${CONTROLS_PATH}/mail">
+          <input type="hidden" name="slow" value="${mailer.isSlow ? 'no' : 'yes'}" />
+          <button type="submit">${mailer.isSlow ? 'Answer at once' : 'Answer slowly'}</button>
+        </form>
         <h3>Sent, newest first</h3>
+        <p>Each subject opens the e-mail's HTML as a mail client gets it.</p>
         ${
           sent.length === 0
             ? html`<p>Nothing yet.</p>`
             : html`<ul>
                 ${sent}
               </ul>`
+        }
+      </section>
+      <section>
+        <h2>Status API</h2>
+        <p>
+          Asks <code>${routes.api.requestStatus.href()}</code> as Schůzky's server would, signed
+          with the fake deployment's own secret.
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/status">
+          <input type="email" name="email" required value="${lastStatus?.email ?? ''}" />
+          <button type="submit">Ask</button>
+        </form>
+        ${
+          lastStatus === null
+            ? html``
+            : html`<p>
+                <code>${lastStatus.email}</code> → ${lastStatus.status}
+                <code>${lastStatus.body}</code>
+              </p>`
         }
       </section>
       <section>
@@ -133,6 +187,7 @@ function isAnswerKey(value: unknown): value is AnswerKey {
  */
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
+  let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
   let mailer = createFakeMailer()
   let app: Ucty = await createUcty(
@@ -142,6 +197,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ENTRY_SOURCES: FAKE_ENTRY_SOURCES,
       ...environment,
       DATABASE_PATH: ':memory:',
+      STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     { fakeGoogle: google, mailer: mailer.send },
   )
@@ -149,14 +205,28 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
 
   return {
     addresses: () => ({
-      admin: new URL(routes.admin.index.href(), origin).href,
+      admin: new URL(routes.admin.requests.index.href(), origin).href,
       app: new URL(routes.home.href(), origin).href,
       controls: new URL(CONTROLS_PATH, origin).href,
     }),
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer)
+      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer, lastStatus)
+      if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {
+        let email = String((await request.formData()).get('email') ?? '')
+        let timestamp = Math.floor(Date.now() / 1000)
+        let envelope = signEnvelope(FAKE_STATUS_SECRET, JSON.stringify({ email }), timestamp)
+        let answer = await app.fetch(
+          new Request(new URL(routes.api.requestStatus.href(), request.url), {
+            body: JSON.stringify(envelope),
+            headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+          }),
+        )
+        lastStatus = { body: await answer.text(), email, status: answer.status }
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isAnswerKey(chosen)) return new Response('Unknown answer', { status: 400 })
@@ -165,8 +235,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {
-        mailer.fail((await request.formData()).get('fail') === 'yes')
+        let form = await request.formData()
+        if (form.has('fail')) mailer.fail(form.get('fail') === 'yes')
+        if (form.has('slow')) mailer.slow(form.get('slow') === 'yes')
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      let shown = new RegExp(`^${CONTROLS_PATH}/mail/(\\d+)$`).exec(pathname)
+      if (shown && request.method === 'GET') {
+        let message = mailer.sent[Number(shown[1])]
+        if (!message) return new Response('Not Found', { status: 404 })
+        return new Response(message.htmlBody, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        })
       }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
         return new Response('Not Found', { status: 404 })

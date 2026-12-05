@@ -7,6 +7,7 @@ description: |
   - Designing the props of a new component, in `app/ui/`, `packages/ui/` or beside a controller
   - Adding a prop to an existing component
   - Deciding whether something is one component or several, or one with a `variant`
+  - Writing a design system's `vdm-*` class on an element in a page, in any Remix app
 
   DO NOT trigger for:
   - Where the files go, which is `component-files`
@@ -16,6 +17,39 @@ description: |
 # Component API
 
 The component names below are invented; they illustrate the shape, not components of the app.
+
+## A design-system component is drawn through the package's component
+
+Every Remix app draws the design system's components through `packages/ui`, never by writing
+their `vdm-*` classes by hand in a page. A page that writes the classes picks its own variant,
+forgets a part or gives a bare element the browser's look; a component holds the markup in one
+place, so a change to how it looks is one change.
+
+```tsx
+// bad — the page writes the design system's classes, and the next page writes them differently
+<a class="vdm-ribbon vdm-ribbon--warm" href={href}>Nové</a>
+
+// good — the package's component writes them
+<Ribbon href={href} tone="warm">Nové</Ribbon>
+```
+
+- **No component yet means adding one** to `packages/ui` in the change that needs it. A page never
+  writes the classes first, not even once.
+- **The element's own attributes pass through** (`rel`, `aria-*`, `data-*`, a `mix`), so a caller
+  never falls back to the bare element for one attribute. The class stays the component's.
+- **A `mix` lays the component out** (a margin, an alignment, a size of text), and never changes
+  what the design system decides: colour, weight, decoration.
+- **A design-system container that styles its own children keeps them bare**: a `<li>` of a list
+  the design system draws, an `<a>` its rule colours itself. Writing the component there would
+  add the component's look on top of the container's.
+- **A part is never restyled from an app.** No `css()` selector on a design-system class
+  (`'& .vdm-callout__title'`), and no `style` on a part that changes what the design system sets,
+  the spacing between its parts included. That change goes into the package or the design system.
+- **The one class an app writes itself is `vdm-sr-only`**, the design system's only utility.
+- **A test holds the sites that still write the classes.** Each app's
+  `app/design-system-classes.test.ts` lists them by file and class, and fails on a site it does
+  not list or on one the code no longer has. An issue of epic #1251 takes sites off the list; no
+  change adds one. Once the lists are empty, a lint rule takes the check over (#1254).
 
 ## Choose the shape in this order
 

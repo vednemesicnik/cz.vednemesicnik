@@ -34,6 +34,7 @@ import {
 } from '../../domain/issue.ts'
 import { COPY_ARTICLE_LINK_LABEL } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
@@ -47,7 +48,7 @@ import { ListHeaderAction } from '@vednemesicnik/ui/list-header-action/component
 import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
@@ -177,7 +178,9 @@ const phoneLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
 const phoneActionStyle = css({ position: 'relative', zIndex: 1 })
 
-const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start' })
+/* Positioned to hold `PendingSubmit`'s hidden status line inside the table, which scrolls
+   sideways below 1024 px. */
+const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start', position: 'relative' })
 
 /* The form holds the body and the actions so that the field and the button are sent together,
    while the dialog's own gaps still fall between them. */
@@ -424,9 +427,9 @@ function IssueList(
           <EmptyState>
             <EmptyStateTitle>{emptyFilterTitle(filter)}</EmptyStateTitle>
             <EmptyStateText>{otherFilterText(counts.all)}</EmptyStateText>
-            <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={filterHref('all')}>
+            <ButtonLink emphasis="outline" href={filterHref('all')} size="sm">
               Zobrazit vše
-            </a>
+            </ButtonLink>
           </EmptyState>
         ) : (
           <>
@@ -577,7 +580,7 @@ function NewIssueDialogView(
             />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
               emphasis="primary"
               label="Vytvořit vydání"
@@ -628,18 +631,18 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           <ListHeader>
             <ListHeaderTitle isFocused={isHeadingFocused}>Vydání</ListHeaderTitle>
             <ListHeaderAction>
-              <a class="vdm-btn vdm-btn--primary" href={newIssueHref}>
+              <ButtonLink emphasis="primary" href={newIssueHref}>
                 Nové vydání
-              </a>
+              </ButtonLink>
             </ListHeaderAction>
           </ListHeader>
           {issues.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <a class="vdm-btn vdm-btn--outline vdm-btn--sm" href={newIssueHref}>
+              <ButtonLink emphasis="outline" href={newIssueHref} size="sm">
                 Nové vydání
-              </a>
+              </ButtonLink>
             </EmptyState>
           ) : (
             <IssueList

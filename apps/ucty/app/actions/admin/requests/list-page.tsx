@@ -40,8 +40,8 @@ const COLUMNS = 'minmax(200px, 1fr) 150px 130px 110px'
 
 function filterHref(state: ListedState): string {
   return state === 'waiting'
-    ? routes.admin.index.href()
-    : `${routes.admin.index.href()}?${new URLSearchParams({ state })}`
+    ? routes.admin.requests.index.href()
+    : `${routes.admin.requests.index.href()}?${new URLSearchParams({ state })}`
 }
 
 /** What an empty filter says (`20b`): where the next notice goes, or how a request gets there. */
@@ -125,7 +125,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
               {requests.map((request, index) => (
                 <TableRow columns={COLUMNS} isLast={index === requests.length - 1} key={request.id}>
                   <TableRowTitle
-                    href={routes.admin.request.href({ id: String(request.id) })}
+                    href={routes.admin.requests.show.href({ id: String(request.id) })}
                     sub={request.contactEmail}
                     title={`${request.firstName} ${request.lastName}`}
                   />

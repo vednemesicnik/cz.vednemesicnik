@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 
+import { Link } from '../link/component.tsx'
 import { NewTabMark } from '../new-tab-mark/component.tsx'
 
 /** A sentence of a Callout: plain text, and links to Drive that open in a new tab. */
@@ -12,10 +13,10 @@ export function CalloutParts(handle: Handle<{ parts: readonly CalloutPart[] }>) 
         typeof part === 'string' ? (
           part
         ) : (
-          <a class="vdm-link" href={part.href} rel="noopener" target="_blank">
+          <Link href={part.href} rel="noopener" target="_blank">
             {part.text}
             <NewTabMark />
-          </a>
+          </Link>
         ),
       )}
     </>

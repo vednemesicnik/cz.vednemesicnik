@@ -80,6 +80,10 @@ You are the **planning stage** of the issue pipeline:
    is how a plan that needed a fifth of it pays for all of it. One agent with a narrow brief
    beats three with wide ones, and beats one with a five-part questionnaire.
 
+   Pass its model and say which in one line: `haiku` to locate (which file defines it, where it
+   is called), `sonnet` when the answer means reading and summing up code. A question that needs
+   weighing an approach stays in this session.
+
 5. **Read the design, not the issue's paraphrase of it.** When the issue touches a screen,
    open the app's design project (its § For the workflow skills, **Design project**): the
    canvas for screens, the design system for a token or a component. A component card lags

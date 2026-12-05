@@ -90,9 +90,10 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's version: the panel then shows no version line. To keep it, pass
-the tag and the short commit the CI deploy would
-(`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`).
+It ships without Publikace's and Účty's versions: their panels then show no version line. To
+keep them, pass the tags and the short commit the CI deploy would
+(`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
+and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT` the same way).
 
 ## Sign-in secrets
 
@@ -335,8 +336,8 @@ same process, as it serves Publikace
 log 0109). Every variable of [apps/ucty/.env.example](../apps/ucty/.env.example) is set as
 `UCTY_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
 its own `NODE_ENV`. An Účty that cannot start answers 503 on its hosts, and the web and
-Publikace keep serving. Until `ucty-v1.0.0` every path is behind its release gate, so a running
-Účty answers 404 in production.
+Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Účty's
+certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `UCTY_APP_ORIGIN`,
 `UCTY_AUTHORIZED_DOMAIN` and `UCTY_DATABASE_PATH` (`/data/ucty.sqlite`).
@@ -360,11 +361,21 @@ Hand steps, once, in any order before the release that turns Účty on:
    fly certs add ucty.vednemesicnik.cz --app cz-vednemesicnik
    fly certs show ucty.vednemesicnik.cz --app cz-vednemesicnik
    ```
+3. **The OAuth client** in Google Cloud: Účty's own in the `vednemesicnik.cz` Workspace,
+   consent screen _Internal_, never Publikace's, with the authorised redirect URI
+   `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
+   `/sign-in/google/callback`, which #1263 moved under `/admin`.
 
-The go-live itself (Účty's OAuth client with
-`https://ucty.vednemesicnik.cz/sign-in/google/callback`, the staged secrets, the deploy's smoke
-test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
-at `/data/ucty.sqlite` at Účty's first start.
+The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
+step of the epic #1174. **The database starts empty** at `/data/ucty.sqlite` at Účty's first
+start.
+
+After the deploy, the round trip in production:
+
+1. Sign in at `https://ucty.vednemesicnik.cz/admin` as `UCTY_ADMIN_EMAIL`.
+2. Send a request from an address outside the domain and enter the code the e-mail brings.
+3. The notice reaches `UCTY_ADMIN_EMAIL`, and the request waits in the list.
+4. Decide it, and the applicant gets the e-mail about the decision.
 
 ## Image store
 

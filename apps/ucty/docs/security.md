@@ -2,7 +2,7 @@
 
 What Účty protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: draft of 30 Nov 2026**, nothing built. Where Účty does what Publikace does, the control
+**Status: built, and released as `ucty-v1.0.0`** (#1174). Where Účty does what Publikace does, the control
 is Publikace's ([apps/publikace/docs/security.md](../../publikace/docs/security.md)) and is only
 named here.
 
@@ -74,14 +74,15 @@ The dotted line is the one step the app leaves to a person: creating the account
 - **Valid 15 minutes, 5 attempts**, then a new code is needed, and only the newest code counts.
   At most 3 codes to one address an hour, so a stranger cannot flood a mailbox.
 - **The code e-mail carries the code alone**: no name, no link, no Reply-To, as the membership
-  application's, so that a forged form puts nothing of the forger's into a stranger's inbox.
+  application's, so that a forged form puts nothing of the forger's into a stranger's inbox. The
+  one address in it is the magazine's logo, an image on the magazine's own site.
 
 ### Telling whether an address has asked
 
 - **The form answers the same way** whether a request from the address is waiting or not, until
   the code is entered. Only the owner of the address learns it.
-- **The status API answers only callers with a secret**, and only _waiting or not_. It never says
-  done or declined, the name, or the kind.
+- **The status API answers only callers with a secret**, and only _waiting or not_, and since
+  which day. It never says done or declined, the name, or the kind.
 
 ### Abuse of the public page
 
@@ -94,6 +95,14 @@ The dotted line is the one step the app leaves to a person: creating the account
   and a code is never sent into the association's own mailboxes.
 - The IP address the limit counts is `Fly-Client-IP`, which Fly sets and a client cannot; Účty's
   DNS record is not proxied by Cloudflare, so it is the applicant's.
+- The form carries a one-time key: 32 random bytes, of which only the SHA-256 is stored, on the
+  request it made and only while that request is unverified. A send that repeats the key finds
+  only that request, so it takes no place under the limits and sends nothing; a key nobody
+  stored, or one of the wrong shape, finds nothing and is a first send. The key is in the page,
+  so only the browser that holds the form has it.
+- The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
+  the browser that sent the right code holds, and it says no more than that browser's `/sent`
+  would have said.
 - `/` answers `no-store`; the `from` parameter is matched against `ENTRY_SOURCES` and an unknown
   value is ignored, so it can neither inject a way back nor end up in a link.
 
@@ -102,12 +111,17 @@ The dotted line is the one step the app leaves to a person: creating the account
 - As Publikace: Google's OAuth code flow with `state` and PKCE, userinfo over the back channel,
   `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must be a listed
   administrator. The domain alone is not enough: every member is on it.
-- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`;
-  the id is rotated at sign-in and sign-out, and sign-out is a `POST`. The administrator list is
+- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
+  and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
+  sign-out, and sign-out is a `POST`. The administrator list is
   read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
   marked removed and its sessions are deleted in the same transaction. Changing who administers
   needs the deployment's secrets; no request can.
 - Every screen but the public form, the code and the sign-in is behind `requireAdministrator()`.
+  The administrators' pages all sit under `/admin`, the only part of the app with a session, and
+  the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
+  router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before
+  anything acts, since the browser sends the cookie only to the path as written.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
   pages have no session: every `POST` is refused when it comes from another site, by its
   `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by
@@ -117,10 +131,16 @@ The dotted line is the one step the app leaves to a person: creating the account
 
 ### The status API
 
-- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; older
-  than 5 minutes is refused. The secret is checked before the payload is parsed, and a body over
-  4 KiB is refused.
-- One secret per caller; the log names the caller, never the asked address in the clear.
+- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; more
+  than 5 minutes off, either way, is refused. The secret is checked before the payload is parsed,
+  and a body over 4 KiB is refused before it is read; the form parser, with its far larger limit,
+  runs on every path but the API's, so no content type hands the body to it first.
+- The path lies outside the administrators' group, so no session, sign-in or CSRF runs for it.
+  `cop()` lets a request with neither `Sec-Fetch-Site` nor `Origin` through, which is what a
+  server's `fetch` sends, and refuses a browser's cross-site `POST`.
+- One secret per caller, at least 32 characters; the log names the caller and the answer, never
+  the asked address.
+- No rate limit: only a holder of a secret gets an answer, and the answer is one bit and a date.
 - A replay within 5 minutes only repeats a yes or a no.
 
 ### Outbound calls
@@ -157,6 +177,7 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 | Decided request, the reason                            | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
 | Administrators: address, name from Google, when listed | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
 | Administrators' names on decisions                     | the association                                                  | who decided                                                  | with the request                                              |
+| Outcome after the right code: address, waiting since   | applicants                                                       | to answer a send whose answer was lost                       | 1 hour                                                        |
 | Limit counters (IP address, contact address)           | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
 | The `ucty_request` cookie, in the applicant's browser  | the applicant                                                    | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome              |
 | Sessions                                               | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |

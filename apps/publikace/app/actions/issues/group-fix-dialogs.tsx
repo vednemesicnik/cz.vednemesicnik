@@ -21,17 +21,17 @@ import {
 import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
-import { REQUIRED_LEGEND } from '../../domain/public/article-form.ts'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { returnMark } from '../../ui/public/page-change.ts'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { PendingActions } from '../../ui/public/pending-actions/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { GroupFields } from './group-fields.tsx'
 import { FixCalloutView, type ReturnTo } from './issue-parts.tsx'
 import type { DriveStatus } from './overview-page.tsx'
-import { GroupEditActions } from './public/group-edit-actions.tsx'
 import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
 
 /**
@@ -132,19 +132,24 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <p class="vdm-dialog__text">{first}</p>
             <p class="vdm-dialog__text">{second}</p>
-            <p class="vdm-form__legend" style={{ margin: 0 }}>
-              {REQUIRED_LEGEND}
-            </p>
+            <RequiredLegend />
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <GroupEditActions
-              cancelHref={cancelHref}
-              currentName={currentName}
-              fieldName={values.name}
+            {/* _Uložit a přejmenovat složku_ once the name differs, switched while typing, so the
+                editor knows before the step whether it reaches Drive. The switch is not announced:
+                the paragraph above the fields says the same, and the button's name is its label. */}
+            <PendingSubmit
+              cancel={{ href: cancelHref, label: 'Zrušit' }}
+              changedLabel={{
+                drawn: values.name,
+                field: 'name',
+                label: SAVE_AND_RENAME_GROUP_LABEL,
+                stored: currentName,
+              }}
+              emphasis="primary"
+              label={SAVE_GROUP_LABEL}
               pendingLabel={SAVE_GROUP_PENDING_LABEL}
-              renameLabel={SAVE_AND_RENAME_GROUP_LABEL}
-              saveLabel={SAVE_GROUP_LABEL}
             />
           </div>
         </form>
@@ -171,9 +176,9 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
+          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
           </button>
@@ -203,9 +208,9 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <a autofocus class="vdm-btn vdm-btn--ghost vdm-btn--sm" href={cancelHref}>
+          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
-          </a>
+          </ButtonLink>
           <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
             {RENEW_CONFIRM_LABEL}
           </button>
@@ -260,13 +265,11 @@ export function NewGroupDialog(
             <p class="vdm-dialog__text" style={{ margin: 0 }}>
               {NEW_GROUP_DIALOG_TEXT}
             </p>
-            <p class="vdm-form__legend" style={{ margin: 0 }}>
-              {REQUIRED_LEGEND}
-            </p>
+            <RequiredLegend />
             <GroupFields errors={errors} values={values} />
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <PendingActions
+            <PendingSubmit
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}
               emphasis="primary"
               label={CREATE_GROUP_LABEL}

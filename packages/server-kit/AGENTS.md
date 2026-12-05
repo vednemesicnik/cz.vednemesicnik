@@ -14,7 +14,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
-  says left out of the line (a callback's query, a shared link's key).
+  says left out of the line (a callback's query, a shared link's key), and
+  `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
+  under `RunningVersionKey` for the panel's foot.
+- **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
+  (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
+  production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
+  `<APP>_COMMIT`.
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
   `migrateDatabase(database, directory)` and `databasePath(environment, fallback)`.
@@ -27,15 +33,19 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
   - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
-    `publicMailPerDay(environment, fallback)`.
+    `publicMailPerDay(environment, fallback)`;
+  - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
+    body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
+    `escapeHtml()`.
 
-  Which mailbox, what an e-mail says and the cap's default stay in each app.
+  Which mailbox, the sender's name, what an e-mail says, its styles and the cap's default stay in
+  each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
-  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix
-    and as long as its lifetime;
+  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
+    as long as its lifetime and sent under its `path` (`/` unless the app narrows it);
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;

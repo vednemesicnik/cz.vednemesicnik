@@ -177,12 +177,16 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's tag and commit, from deploy.yml, last so that every layer above stays cached
-# when only the commit changes. Empty outside a deploy; the app then shows the commit alone,
-# or nothing.
+# Publikace's and Účty's tags and commits, from deploy.yml, last so that every layer above
+# stays cached when only the commit changes. Empty outside a deploy; each app then shows the
+# commit alone, or nothing.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
+ARG UCTY_VERSION=""
+ARG UCTY_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
+ENV UCTY_VERSION=$UCTY_VERSION
+ENV UCTY_COMMIT=$UCTY_COMMIT
 
 ENTRYPOINT [ "/srv/scripts/docker-entry-point.sh" ]

@@ -8,6 +8,7 @@ import { after, before, describe, it } from 'remix/test'
 import { createFakeGoogle, type FakeAccount } from '../../auth/fake-google.server.ts'
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
+import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
@@ -77,9 +78,9 @@ function browserOf(app: Ucty) {
     },
     /** `Přihlásit se přes Google` and the return from the fake Google, as a browser follows them. */
     async signIn(redirectTo?: string): Promise<Response> {
-      await get('/sign-in')
+      await get(routes.admin.signIn.href())
       let query = redirectTo === undefined ? '' : `?${new URLSearchParams({ redirectTo })}`
-      let start = await get(`/sign-in/google${query}`)
+      let start = await get(`${routes.admin.google.start.href()}${query}`)
       return get(start.headers.get('Location') ?? '')
     },
     async csrfToken(from: string): Promise<string> {
@@ -108,31 +109,33 @@ describe('the administrators’ sign-in', () => {
   })
 
   it('sends a visitor without a session to the sign-in, keeping where they were headed', async () => {
-    let response = await browserOf(app).get('/settings')
+    let response = await browserOf(app).get(routes.admin.settings.href())
 
     assert.equal(response.status, 303)
     assert.equal(
       response.headers.get('Location'),
-      `/sign-in?${new URLSearchParams({ redirectTo: '/settings' })}`,
+      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
     )
   })
 
   it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
-    await browser.get('/sign-in')
+    await browser.get(routes.admin.signIn.href())
     let before = browser.cookie('ucty_session')
 
     let response = await browser.signIn()
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), '/requests')
+    assert.equal(response.headers.get('Location'), routes.admin.requests.index.href())
     assert.notEqual(browser.cookie('ucty_session'), before)
+    let session = response.headers.getSetCookie().find((line) => line.startsWith('ucty_session='))
+    assert.match(session ?? '', /; Path=\/admin(;|$)/)
 
-    let landing = await browser.get('/requests')
+    let landing = await browser.get(routes.admin.requests.index.href())
     assert.equal(landing.status, 200)
     assert.match(await landing.text(), /Žádná žádost nečeká/)
 
-    let settings = await browser.get('/settings')
+    let settings = await browser.get(routes.admin.settings.href())
     let body = await settings.text()
     assert.equal(settings.status, 200)
     assert.match(body, /Marie Horáková/)
@@ -142,19 +145,60 @@ describe('the administrators’ sign-in', () => {
     assert.doesNotMatch(body, /ADMIN_EMAIL/)
     assert.doesNotMatch(body, /Přidáno|Správci|Odebrat|Změnit/)
     assert.match(body, /Odhlásit se/)
+    // Outside production the foot's last line says so and links nothing, in the column and in
+    // the menu (2h61bu5l).
+    assert.equal(
+      [...body.matchAll(/<span class="vdm-sidebar__version">Vývojové prostředí<\/span>/g)].length,
+      2,
+    )
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
       assert.match(body, new RegExp(`<h2 id="${id}">`), id)
     }
     assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 2)
   })
 
+  it('leads /admin to the requests, and on to the sign-in for a visitor without a session', async () => {
+    let browser = browserOf(app)
+    let admin = await browser.get(routes.admin.index.href())
+    assert.equal(admin.status, 303)
+    assert.equal(admin.headers.get('Location'), routes.admin.requests.index.href())
+    let list = await browser.get(routes.admin.requests.index.href())
+    assert.equal(list.status, 303)
+    assert.match(list.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
+
+    google.answerAs(MARIE)
+    await browser.signIn()
+    let signedIn = await browser.get(routes.admin.index.href())
+    assert.equal(signedIn.headers.get('Location'), routes.admin.requests.index.href())
+  })
+
+  it('sends a percent-encoded /admin to the plain one, where the session cookie goes', async () => {
+    let browser = browserOf(app)
+    let read = await browser.get('/%61dmin/requests?state=done')
+    assert.equal(read.status, 308)
+    assert.equal(read.headers.get('Location'), '/admin/requests?state=done')
+    assert.equal(read.headers.getSetCookie().length, 0)
+
+    let posted = await browser.post('/adm%69n/sign-out', {})
+    assert.equal(posted.status, 308)
+    assert.equal(posted.headers.get('Location'), routes.admin.signOut.href())
+  })
+
+  it('opens no session on the applicant’s pages', async () => {
+    for (let path of [routes.home.href(), routes.request.code.href(), routes.request.sent.href()]) {
+      let response = await browserOf(app).get(path)
+      let names = response.headers.getSetCookie().map((line) => line.split('=')[0])
+      assert.equal(names.includes('ucty_session'), false, path)
+    }
+  })
+
   it('follows the page it was headed to, and only within the app', async () => {
     google.answerAs(MARIE)
-    let local = await browserOf(app).signIn('/settings')
-    assert.equal(local.headers.get('Location'), '/settings')
+    let local = await browserOf(app).signIn(routes.admin.settings.href())
+    assert.equal(local.headers.get('Location'), routes.admin.settings.href())
 
     let foreign = await browserOf(app).signIn('//external.test/')
-    assert.equal(foreign.headers.get('Location'), '/requests')
+    assert.equal(foreign.headers.get('Location'), routes.admin.requests.index.href())
   })
 
   it('refuses an account on the domain that is not listed, naming it on the page', async () => {
@@ -162,17 +206,17 @@ describe('the administrators’ sign-in', () => {
     let browser = browserOf(app)
     let response = await browser.signIn()
 
-    assert.equal(response.headers.get('Location'), '/sign-in?error=not-admin')
-    let page = await (await browser.get('/sign-in?error=not-admin')).text()
+    assert.equal(response.headers.get('Location'), `${routes.admin.signIn.href()}?error=not-admin`)
+    let page = await (await browser.get(`${routes.admin.signIn.href()}?error=not-admin`)).text()
     assert.match(page, /jakub\.novak@vednemesicnik\.test/)
     assert.match(page, /nemá přístup do správy/)
-    assert.equal((await browser.get('/settings')).status, 303)
+    assert.equal((await browser.get(routes.admin.settings.href())).status, 303)
   })
 
   it('refuses an account off the domain, and one whose address Google did not verify', async () => {
     google.answerAs(PETR)
     let personal = await browserOf(app).signIn()
-    assert.equal(personal.headers.get('Location'), '/sign-in?error=domain')
+    assert.equal(personal.headers.get('Location'), `${routes.admin.signIn.href()}?error=domain`)
 
     let unverified = createFakeGoogle(MARIE)
     let other = await createUcty(
@@ -185,7 +229,7 @@ describe('the administrators’ sign-in', () => {
     )
     try {
       let response = await browserOf(other).signIn()
-      assert.equal(response.headers.get('Location'), '/sign-in?error=domain')
+      assert.equal(response.headers.get('Location'), `${routes.admin.signIn.href()}?error=domain`)
     } finally {
       await other.close()
     }
@@ -198,7 +242,7 @@ describe('the administrators’ sign-in', () => {
     })
     google.answerAs(new Error('denied'))
     let response = await browserOf(app).signIn()
-    assert.equal(response.headers.get('Location'), '/sign-in?error=oauth')
+    assert.equal(response.headers.get('Location'), `${routes.admin.signIn.href()}?error=oauth`)
     assert.deepEqual(errors, ['[auth] Google sign-in did not finish: denied'])
   })
 
@@ -208,17 +252,17 @@ describe('the administrators’ sign-in', () => {
     await browser.signIn()
     let signedIn = browser.cookie('ucty_session') ?? ''
 
-    assert.notEqual((await browser.get('/sign-out')).status, 303)
+    assert.notEqual((await browser.get(routes.admin.signOut.href())).status, 303)
 
-    let token = await browser.csrfToken('/settings')
-    let response = await browser.post('/sign-out', { _csrf: token })
+    let token = await browser.csrfToken(routes.admin.settings.href())
+    let response = await browser.post(routes.admin.signOut.href(), { _csrf: token })
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), '/sign-in')
+    assert.equal(response.headers.get('Location'), routes.admin.signIn.href())
     assert.notEqual(browser.cookie('ucty_session'), signedIn)
-    assert.equal((await browser.get('/settings')).status, 303)
+    assert.equal((await browser.get(routes.admin.settings.href())).status, 303)
 
     let replay = await app.fetch(
-      new Request(new URL('/settings', ORIGIN), {
+      new Request(new URL(routes.admin.settings.href(), ORIGIN), {
         headers: { Cookie: `ucty_session=${signedIn}` },
       }),
     )
@@ -229,27 +273,35 @@ describe('the administrators’ sign-in', () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
     await browser.signIn()
-    let token = await browser.csrfToken('/settings')
+    let token = await browser.csrfToken(routes.admin.settings.href())
 
-    let foreign = await browser.post('/sign-out', { _csrf: token }, 'https://external.test')
+    let foreign = await browser.post(
+      routes.admin.signOut.href(),
+      { _csrf: token },
+      'https://external.test',
+    )
     assert.equal(foreign.status, 403)
-    let tokenless = await browser.post('/sign-out', {})
+    let tokenless = await browser.post(routes.admin.signOut.href(), {})
     assert.equal(tokenless.status, 403)
-    assert.equal((await browser.get('/settings')).status, 200)
+    /* The router decodes a path before it matches, so an encoded one is sent to the plain one
+       before anything acts, and meets CSRF there. */
+    let encoded = await browser.post('/%61dmin/sign-out', {})
+    assert.equal(encoded.status, 308)
+    assert.equal((await browser.get(routes.admin.settings.href())).status, 200)
   })
 
   it('reads the list on every request: a removed administrator is out at once', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
     await browser.signIn()
-    assert.equal((await browser.get('/settings')).status, 200)
+    assert.equal((await browser.get(routes.admin.settings.href())).status, 200)
 
     let connection = new DatabaseSync(databaseFile)
     try {
       connection
         .prepare('UPDATE administrators SET removed_at = ? WHERE email = ?')
         .run('2026-12-01T08:00:00.000Z', MARIE.email)
-      assert.equal((await browser.get('/settings')).status, 303)
+      assert.equal((await browser.get(routes.admin.settings.href())).status, 303)
     } finally {
       connection.prepare('UPDATE administrators SET removed_at = NULL').run()
       connection.close()
@@ -337,16 +389,18 @@ describe('the requests', () => {
     let browser = browserOf(app)
     await browser.signIn()
 
-    let body = await (await browser.get('/requests')).text()
+    let body = await (await browser.get(routes.admin.requests.index.href())).text()
 
     assert.ok(body.indexOf('Petr Malý') < body.indexOf('Jana Nováková'))
     assert.doesNotMatch(body, /Svobodová/)
     assert.match(body, /30\. 11\. 2026/)
     assert.match(body, /aria-current="page"[^>]*>Žádosti<span[^>]*>2<\/span>/)
 
-    let done = await (await browser.get('/requests?state=done')).text()
+    let done = await (await browser.get(`${routes.admin.requests.index.href()}?state=done`)).text()
     assert.match(done, /Žádná žádost ve stavu Založeno/)
-    let unknown = await (await browser.get('/requests?state=anything')).text()
+    let unknown = await (
+      await browser.get(`${routes.admin.requests.index.href()}?state=anything`)
+    ).text()
     assert.match(unknown, /Petr Malý/)
   })
 
@@ -361,7 +415,7 @@ describe('the requests', () => {
     let browser = browserOf(app)
     await browser.signIn()
 
-    let page = await browser.get(`/requests/${id}`)
+    let page = await browser.get(routes.admin.requests.show.href({ id: id }))
     let body = await page.text()
 
     assert.equal(page.status, 200)
@@ -378,10 +432,13 @@ describe('the requests', () => {
       body,
       /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
     )
-    assert.equal((await browser.get('/requests/9999')).status, 404)
-    assert.equal((await browser.get('/requests/abc')).status, 404)
+    assert.equal((await browser.get(routes.admin.requests.show.href({ id: '9999' }))).status, 404)
+    assert.equal((await browser.get(routes.admin.requests.show.href({ id: 'abc' }))).status, 404)
     /* Past `Number.MAX_SAFE_INTEGER`, the address would name another id than it says. */
-    assert.equal((await browser.get('/requests/9007199254740993')).status, 404)
+    assert.equal(
+      (await browser.get(routes.admin.requests.show.href({ id: '9007199254740993' }))).status,
+      404,
+    )
   })
 
   it('corrects the name in a dialog, computes the address again and says so once', async () => {
@@ -396,13 +453,15 @@ describe('the requests', () => {
     let browser = browserOf(app)
     await browser.signIn()
 
-    let dialog = await (await browser.get(`/requests/${id}/name`)).text()
+    let dialog = await (
+      await browser.get(routes.admin.requests.askCorrectName.href({ id: id }))
+    ).text()
     assert.match(dialog, /role="dialog"/)
     assert.match(dialog, /value="Mlaý"/)
     assert.doesNotMatch(dialog, /maxlength/i)
 
-    let token = await browser.csrfToken(`/requests/${id}/name`)
-    let empty = await browser.post(`/requests/${id}/name`, {
+    let token = await browser.csrfToken(routes.admin.requests.askCorrectName.href({ id: id }))
+    let empty = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'Petr',
       lastName: '  ',
@@ -410,7 +469,7 @@ describe('the requests', () => {
     assert.equal(empty.status, 422)
     assert.match(await empty.text(), /Napište příjmení\./)
 
-    let long = await browser.post(`/requests/${id}/name`, {
+    let long = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'P'.repeat(61),
       lastName: 'Malý',
@@ -418,29 +477,32 @@ describe('the requests', () => {
     assert.equal(long.status, 422)
     assert.match(await long.text(), /Zkraťte jméno na nejvýš 60 znaků\./)
 
-    let saved = await browser.post(`/requests/${id}/name`, {
+    let saved = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'Petr',
       lastName: 'Malý',
     })
     assert.equal(saved.status, 303)
-    assert.equal(saved.headers.get('Location'), `/requests/${id}`)
+    assert.equal(saved.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
 
-    let after = await (await browser.get(`/requests/${id}`)).text()
+    let after = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(after, /Jméno je opravené\./)
     assert.match(after, /petr\.maly@vednemesicnik\.test/)
     assert.match(after, /Opraveno jméno<span class="vdm-history__who"> · Marie Horáková/)
     assert.match(after, /Ze Schůzek/)
     assert.match(after, /Jsem ve spolku od září\./)
-    assert.doesNotMatch(await (await browser.get(`/requests/${id}`)).text(), /Jméno je opravené/)
+    assert.doesNotMatch(
+      await (await browser.get(routes.admin.requests.show.href({ id: id }))).text(),
+      /Jméno je opravené/,
+    )
 
-    let again = await browser.post(`/requests/${id}/name`, {
+    let again = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'Petr',
       lastName: 'Malý',
     })
     assert.equal(again.status, 303)
-    let unchanged = await (await browser.get(`/requests/${id}`)).text()
+    let unchanged = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.doesNotMatch(unchanged, /Jméno je opravené/)
     assert.equal([...unchanged.matchAll(/Opraveno jméno/g)].length, 1)
   })
@@ -462,25 +524,28 @@ describe('the requests', () => {
     let browser = browserOf(app)
     await browser.signIn()
 
-    let dialog = await browser.get(`/requests/${id}/name`)
-    assert.equal(dialog.headers.get('Location'), `/requests/${id}`)
-    let token = await browser.csrfToken(`/requests/${id}`)
-    let refused = await browser.post(`/requests/${id}/name`, {
+    let dialog = await browser.get(routes.admin.requests.askCorrectName.href({ id: id }))
+    assert.equal(dialog.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
+    let token = await browser.csrfToken(routes.admin.requests.show.href({ id: id }))
+    let refused = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'Karel',
       lastName: 'Starý',
     })
-    assert.equal(refused.headers.get('Location'), `/requests/${id}`)
-    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Žádost už je vyřízená\./)
-    let invalid = await browser.post(`/requests/${id}/name`, {
+    assert.equal(refused.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
+    assert.match(
+      await (await browser.get(routes.admin.requests.show.href({ id: id }))).text(),
+      /Žádost už je vyřízená\./,
+    )
+    let invalid = await browser.post(routes.admin.requests.correctName.href({ id: id }), {
       _csrf: token,
       firstName: 'Karel',
       lastName: '',
     })
     assert.equal(invalid.status, 303)
-    assert.equal(invalid.headers.get('Location'), `/requests/${id}`)
+    assert.equal(invalid.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
 
-    let body = await (await browser.get(`/requests/${id}`)).text()
+    let body = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(body, /Karel Nový/)
     assert.match(body, /Vyřízeno<\/dt><dd>3\. 12\. 2026 v\u00a09:12 · Marie Horáková/)
     assert.doesNotMatch(body, /Opravit jméno|Admin konzoli|Navržená adresa/)
@@ -499,11 +564,13 @@ describe('the requests', () => {
     await browser.signIn()
     let sentBefore = mailer.sent.length
 
-    let page = await (await browser.get(`/requests/${id}`)).text()
-    assert.match(page, new RegExp(`href="/requests/${id}/done"`))
-    assert.match(page, new RegExp(`href="/requests/${id}/decline"`))
+    let page = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
+    assert.match(page, new RegExp(`href="${routes.admin.requests.askMarkDone.href({ id })}"`))
+    assert.match(page, new RegExp(`href="${routes.admin.requests.askDecline.href({ id })}"`))
 
-    let dialog = await (await browser.get(`/requests/${id}/done`)).text()
+    let dialog = await (
+      await browser.get(routes.admin.requests.askMarkDone.href({ id: id }))
+    ).text()
     assert.match(dialog, /role="dialog"/)
     assert.match(dialog, /Rozhodnutí nejde později změnit\./)
     assert.match(
@@ -511,13 +578,26 @@ describe('the requests', () => {
       /Aplikace odešle e-mail o\u00a0založení účtu na tomas\.kral@external\.test\./,
     )
     assert.doesNotMatch(dialog, /<input(?![^>]*name="_csrf")|<textarea/)
-    assert.match(dialog, new RegExp(`<a autofocus[^>]*href="/requests/${id}"[^>]*>Zrušit</a>`))
+    assert.match(
+      dialog,
+      new RegExp(
+        `<a autofocus[^>]*href="${routes.admin.requests.show.href({ id })}"[^>]*>Zrušit</a>`,
+      ),
+    )
     assert.match(dialog, /Označit a\u00a0poslat e-mail/)
+    // `20d` waits through the island: the same row as served, its submit marked (09150jo4).
+    assert.match(
+      dialog,
+      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--primary vdm-btn--sm"[^>]*>Označit a\u00a0poslat e-mail</,
+    )
+    assert.match(dialog, /<span role="status" class="vdm-sr-only"><\/span>/)
 
-    let token = await browser.csrfToken(`/requests/${id}/done`)
-    let marked = await browser.post(`/requests/${id}/done`, { _csrf: token })
+    let token = await browser.csrfToken(routes.admin.requests.askMarkDone.href({ id: id }))
+    let marked = await browser.post(routes.admin.requests.markDone.href({ id: id }), {
+      _csrf: token,
+    })
     assert.equal(marked.status, 303)
-    assert.equal(marked.headers.get('Location'), `/requests/${id}`)
+    assert.equal(marked.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
     assert.equal(mailer.sent.length, sentBefore + 1)
     let message = mailer.sent.at(-1)
     assert.equal(message?.to, 'tomas.kral@external.test')
@@ -525,7 +605,7 @@ describe('the requests', () => {
     assert.equal(message?.subject, 'Váš účet na doméně spolku je založený')
     assert.doesNotMatch(message?.htmlBody ?? '', /@vednemesicnik/)
 
-    let done = await (await browser.get(`/requests/${id}`)).text()
+    let done = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(done, /Žádost je označená jako založená a\u00a0e-mail byl odeslán\./)
     assert.match(done, /Vyřízeno<\/dt><dd>/)
     assert.doesNotMatch(done, /Adresa založeného účtu/)
@@ -536,15 +616,26 @@ describe('the requests', () => {
     )
     assert.doesNotMatch(done, /Navržená adresa|Admin konzoli|Opravit jméno|nepodařilo/i)
 
-    let second = await browser.post(`/requests/${id}/decline`, { _csrf: token, reason: 'Ne.' })
-    assert.equal(second.headers.get('Location'), `/requests/${id}`)
-    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Žádost už je vyřízená\./)
+    let second = await browser.post(routes.admin.requests.decline.href({ id: id }), {
+      _csrf: token,
+      reason: 'Ne.',
+    })
+    assert.equal(second.headers.get('Location'), routes.admin.requests.show.href({ id: id }))
+    assert.match(
+      await (await browser.get(routes.admin.requests.show.href({ id: id }))).text(),
+      /Žádost už je vyřízená\./,
+    )
     assert.equal(mailer.sent.length, sentBefore + 1)
     assert.equal(
-      (await browser.get(`/requests/${id}/done`)).headers.get('Location'),
-      `/requests/${id}`,
+      (await browser.get(routes.admin.requests.askMarkDone.href({ id: id }))).headers.get(
+        'Location',
+      ),
+      routes.admin.requests.show.href({ id: id }),
     )
-    assert.match(await (await browser.get('/requests?state=done')).text(), /Tomáš Král/)
+    assert.match(
+      await (await browser.get(`${routes.admin.requests.index.href()}?state=done`)).text(),
+      /Tomáš Král/,
+    )
   })
 
   it('declines a request with the reason sent word for word', async () => {
@@ -556,12 +647,15 @@ describe('the requests', () => {
     })
     let browser = browserOf(app)
     await browser.signIn()
-    let token = await browser.csrfToken(`/requests/${id}/decline`)
+    let token = await browser.csrfToken(routes.admin.requests.askDecline.href({ id: id }))
 
-    let empty = await browser.post(`/requests/${id}/decline`, { _csrf: token, reason: ' \n ' })
+    let empty = await browser.post(routes.admin.requests.decline.href({ id: id }), {
+      _csrf: token,
+      reason: ' \n ',
+    })
     assert.equal(empty.status, 422)
     assert.match(await empty.text(), /Napište důvod pro žadatele\./)
-    let long = await browser.post(`/requests/${id}/decline`, {
+    let long = await browser.post(routes.admin.requests.decline.href({ id: id }), {
       _csrf: token,
       reason: 'a'.repeat(1001),
     })
@@ -569,8 +663,12 @@ describe('the requests', () => {
     let longBody = await long.text()
     assert.match(longBody, /Zkraťte důvod na nejvýš 1\u00a0000 znaků\./)
     assert.match(longBody, new RegExp(`>${'a'.repeat(1001)}</textarea>`))
+    assert.match(
+      longBody,
+      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--danger vdm-btn--sm"[^>]*>Zamítnout a\u00a0poslat e-mail</,
+    )
 
-    let declined = await browser.post(`/requests/${id}/decline`, {
+    let declined = await browser.post(routes.admin.requests.decline.href({ id: id }), {
       _csrf: token,
       reason: 'V evidenci členů vás nenacházíme.\r\n<b>Napište</b> nám.',
     })
@@ -579,7 +677,7 @@ describe('the requests', () => {
     assert.equal(message?.to, 'tereza.mala@external.test')
     assert.match(message?.htmlBody ?? '', /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\.<\/p>/)
 
-    let page = await (await browser.get(`/requests/${id}`)).text()
+    let page = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
@@ -603,25 +701,32 @@ describe('the requests', () => {
     })
     let browser = browserOf(app)
     await browser.signIn()
-    let token = await browser.csrfToken(`/requests/${id}/done`)
+    let token = await browser.csrfToken(routes.admin.requests.askMarkDone.href({ id: id }))
     let sentBefore = mailer.sent.length
 
     mailer.fail(true)
     try {
-      await browser.post(`/requests/${id}/done`, { _csrf: token })
-      let failed = await (await browser.get(`/requests/${id}`)).text()
+      await browser.post(routes.admin.requests.markDone.href({ id: id }), { _csrf: token })
+      let failed = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
       assert.match(
         failed,
         /role="alert"[^>]*>.*Žádost je označená jako založená, ale e-mail se nepodařilo odeslat\./s,
       )
       assert.match(failed, /aria-label="Zavřít hlášku"/)
       assert.match(failed, /E-mail o\u00a0založení účtu se nepodařilo odeslat/)
-      assert.match(failed, new RegExp(`action="/requests/${id}/resend"`))
+      assert.match(failed, new RegExp(`action="${routes.admin.requests.resendMail.href({ id })}"`))
+      assert.match(
+        failed,
+        /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--outline vdm-btn--sm"[^>]*>Poslat znovu</,
+      )
       assert.match(failed, /Nepodařilo se odeslat e-mail o\u00a0založení účtu/)
-      assert.equal((await browser.get('/requests?state=done')).status, 200)
+      assert.equal(
+        (await browser.get(`${routes.admin.requests.index.href()}?state=done`)).status,
+        200,
+      )
 
-      await browser.post(`/requests/${id}/resend`, { _csrf: token })
-      let again = await (await browser.get(`/requests/${id}`)).text()
+      await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
+      let again = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
       assert.match(again, /Zkuste e-mail poslat později\. Ani tentokrát se ho nepodařilo odeslat\./)
       assert.equal(
         [...again.matchAll(/Nepodařilo se odeslat e-mail o\u00a0založení účtu/g)].length,
@@ -631,18 +736,21 @@ describe('the requests', () => {
       mailer.fail(false)
     }
 
-    await browser.post(`/requests/${id}/resend`, { _csrf: token })
+    await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
     assert.equal(mailer.sent.length, sentBefore + 1)
     assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^ucty-done:${id}:`))
-    let sent = await (await browser.get(`/requests/${id}`)).text()
+    let sent = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(sent, /E-mail o\u00a0založení účtu byl odeslán\./)
     assert.match(sent, /E-mail o\u00a0založení účtu odeslán/)
     assert.doesNotMatch(sent, /se nepodařilo odeslat<\/strong>|\/resend"/)
 
-    await browser.post(`/requests/${id}/resend`, { _csrf: token })
-    await browser.post(`/requests/${open}/resend`, { _csrf: token })
+    await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
+    await browser.post(routes.admin.requests.resendMail.href({ id: open }), { _csrf: token })
     assert.equal(mailer.sent.length, sentBefore + 1)
-    assert.doesNotMatch(await (await browser.get(`/requests/${open}`)).text(), /odeslán/)
+    assert.doesNotMatch(
+      await (await browser.get(routes.admin.requests.show.href({ id: open }))).text(),
+      /odeslán/,
+    )
   })
 
   it('decides nothing without a sign-in or without the form’s token', async () => {
@@ -652,21 +760,43 @@ describe('the requests', () => {
       lastName: 'Malá',
       verifiedAt: '2026-12-01T10:00:00.000Z',
     })
-    let stranger = await browserOf(app).post(`/requests/${id}/decline`, { reason: 'Ne.' })
+    let stranger = await browserOf(app).post(routes.admin.requests.decline.href({ id: id }), {
+      reason: 'Ne.',
+    })
     assert.equal(stranger.status, 303)
-    assert.match(stranger.headers.get('Location') ?? '', /^\/sign-in\?/)
+    assert.match(stranger.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
 
     let browser = browserOf(app)
     await browser.signIn()
-    let tokenless = await browser.post(`/requests/${id}/decline`, { reason: 'Ne.' })
+    let tokenless = await browser.post(routes.admin.requests.decline.href({ id: id }), {
+      reason: 'Ne.',
+    })
     assert.equal(tokenless.status, 403)
-    assert.match(await (await browser.get(`/requests/${id}`)).text(), /Čeká/)
+    assert.match(
+      await (await browser.get(routes.admin.requests.show.href({ id: id }))).text(),
+      /Čeká/,
+    )
+  })
+
+  it('decides nothing at a percent-encoded path: it is sent to the plain one first', async () => {
+    let id = waiting({
+      email: 'eva.cerna@external.test',
+      firstName: 'Eva',
+      lastName: 'Černá',
+      verifiedAt: '2026-12-01T11:00:00.000Z',
+    })
+    let browser = browserOf(app)
+    await browser.signIn()
+    let encoded = await browser.post(`/%61dmin/requests/${id}/done`, {})
+    assert.equal(encoded.status, 308)
+    assert.equal(encoded.headers.get('Location'), routes.admin.requests.markDone.href({ id }))
+    assert.match(await (await browser.get(routes.admin.requests.show.href({ id }))).text(), /Čeká/)
   })
 
   it('lets nobody without a sign-in see a request', async () => {
-    let response = await browserOf(app).get('/requests/1')
+    let response = await browserOf(app).get(routes.admin.requests.show.href({ id: '1' }))
     assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/)
+    assert.match(response.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
   })
 })
 
@@ -720,7 +850,7 @@ describe('the administrator from ADMIN_EMAIL', () => {
       try {
         let browser = browserOf(first)
         await browser.signIn()
-        assert.equal((await browser.get('/settings')).status, 200)
+        assert.equal((await browser.get(routes.admin.settings.href())).status, 200)
         cookie = browser.cookie('ucty_session') ?? ''
       } finally {
         await first.close()
@@ -738,7 +868,7 @@ describe('the administrator from ADMIN_EMAIL', () => {
           sessions: [],
         })
         let replay = await second.fetch(
-          new Request(new URL('/settings', ORIGIN), {
+          new Request(new URL(routes.admin.settings.href(), ORIGIN), {
             headers: { Cookie: `ucty_session=${cookie}` },
           }),
         )
@@ -764,10 +894,10 @@ describe('the way to Google itself', () => {
     let app = await createUcty({ ...ENVIRONMENT, DATABASE_PATH: ':memory:' })
     try {
       let browser = browserOf(app)
-      let start = await browser.get('/sign-in/google')
-      assert.equal(start.headers.get('Location'), '/sign-in?error=oauth')
-      let callback = await browser.get('/sign-in/google/callback?code=x&state=y')
-      assert.equal(callback.headers.get('Location'), '/sign-in?error=oauth')
+      let start = await browser.get(routes.admin.google.start.href())
+      assert.equal(start.headers.get('Location'), `${routes.admin.signIn.href()}?error=oauth`)
+      let callback = await browser.get(`${routes.admin.google.callback.href()}?code=x&state=y`)
+      assert.equal(callback.headers.get('Location'), `${routes.admin.signIn.href()}?error=oauth`)
     } finally {
       await app.close()
     }
@@ -783,16 +913,23 @@ describe('the way to Google itself', () => {
     })
     try {
       let browser = browserOf(app)
-      let start = await browser.get('/sign-in/google?redirectTo=%2Fsettings')
+      let start = await browser.get(
+        `${routes.admin.google.start.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
+      )
       let location = new URL(start.headers.get('Location') ?? '')
       assert.equal(location.hostname, 'accounts.google.com')
       assert.ok(location.searchParams.get('state'))
       assert.equal(location.searchParams.get('code_challenge_method'), 'S256')
       assert.equal(location.searchParams.get('hd'), 'vednemesicnik.test')
-      assert.equal(location.searchParams.get('redirect_uri'), `${ORIGIN}/sign-in/google/callback`)
+      assert.equal(
+        location.searchParams.get('redirect_uri'),
+        `${ORIGIN}${routes.admin.google.callback.href()}`,
+      )
 
-      let forged = await browserOf(app).get('/sign-in/google/callback?code=x&state=forged')
-      assert.equal(forged.headers.get('Location'), '/sign-in?error=oauth')
+      let forged = await browserOf(app).get(
+        `${routes.admin.google.callback.href()}?code=x&state=forged`,
+      )
+      assert.equal(forged.headers.get('Location'), `${routes.admin.signIn.href()}?error=oauth`)
     } finally {
       await app.close()
     }

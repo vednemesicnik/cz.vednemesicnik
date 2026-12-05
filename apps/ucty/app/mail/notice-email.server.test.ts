@@ -15,7 +15,14 @@ const REQUEST: NoticeRequest = {
   verifiedAt: Temporal.Instant.from('2026-11-30T20:14:00Z'),
 }
 
-const HREF = 'https://ucty.vednemesicnik.test/requests/12'
+const HREF = 'https://ucty.vednemesicnik.test/admin/requests/12'
+
+/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+function unpairedColours(html: string): string[] {
+  return [...html.matchAll(/style="([^"]*)"/g)]
+    .map((match) => match[1] ?? '')
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+}
 
 describe('the notice to the administrator', () => {
   it('names the request and lets an answer reach the applicant', () => {
@@ -29,7 +36,10 @@ describe('the notice to the administrator', () => {
     assert.match(message.htmlBody, /petr\.maly@vednemesicnik\.test/)
     assert.match(message.htmlBody, /Ze Schůzek/)
     assert.match(message.htmlBody, /white-space:pre-wrap">Jsem ve spolku od září\.\nÚčet/)
-    assert.match(message.htmlBody, /href="https:\/\/ucty\.vednemesicnik\.test\/requests\/12"/)
+    assert.match(
+      message.htmlBody,
+      /href="https:\/\/ucty\.vednemesicnik\.test\/admin\/requests\/12"/,
+    )
   })
 
   it('leaves out a fact without a value and says why the address is missing', () => {
@@ -72,5 +82,15 @@ describe('the notice to the administrator', () => {
 
     assert.doesNotMatch(message.htmlBody, /<script>|<a href="x">/)
     assert.match(message.htmlBody, /&lt;a href=&quot;x&quot;&gt;/)
+  })
+
+  it('colours a filled area alone, and always its ground and text together', () => {
+    let html = noticeEmail({
+      href: HREF,
+      request: REQUEST,
+      to: 'admin@vednemesicnik.test',
+    }).htmlBody
+    assert.deepEqual(unpairedColours(html), [])
+    assert.ok(html.includes('background:#6d28d9;'))
   })
 })

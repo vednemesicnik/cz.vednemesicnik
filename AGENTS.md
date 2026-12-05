@@ -9,7 +9,7 @@ application has its own guide, read when the work is inside it:
 - **Publikace** — [apps/publikace/AGENTS.md](apps/publikace/AGENTS.md): the newsroom's
   publication app, Remix 3 on `node:sqlite`.
 - **Účty** — [apps/ucty/AGENTS.md](apps/ucty/AGENTS.md): where people ask for an account on the
-  domain, Remix 3 on `packages/ui`; designed, being built (#1174).
+  domain, Remix 3 on `packages/ui`; first released as `ucty-v1.0.0` (#1174).
 
 ## Repository Layout
 
@@ -25,8 +25,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools (oxlint, oxfmt, `remix test`, `remix doctor`). The host serves it on
   `publikace.vednemesicnik.cz` from its sources, with its variables prefixed `PUBLIKACE_`.
 - **Účty lives in `apps/ucty`** (package `ucty`): a Remix 3 app on Publikace's stack and tools,
-  being built (#1174). The host serves it on `ucty.vednemesicnik.cz` from its sources, with its
-  variables prefixed `UCTY_`; every path stays behind its release gate until `ucty-v1.0.0`.
+  first released as `ucty-v1.0.0` (#1174). The host serves it on `ucty.vednemesicnik.cz` from
+  its sources, with its variables prefixed `UCTY_`.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server
@@ -138,6 +138,8 @@ so worktrees and cloud environments have them without a link step. A session sta
 root reads them from the root only, so there is one of each for every application. A subagent
 cannot ask the user anything, so only self-contained work that changes nothing in the
 repository goes to one; the interactive pipeline skills stay in the main session.
+The model in an agent's frontmatter is its default; the skill that spawns it picks the model per
+spawn by the work, and the effort where the skill says so.
 
 - `implementation-reviewer` — the pre-PR review for `/review-implementation` and
   `/ship-issue`, in a fresh context, against the rules of the app the diff touches.

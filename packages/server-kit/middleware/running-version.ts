@@ -1,10 +1,10 @@
 import { createContextKey, type Middleware } from 'remix/router'
 
-import type { RunningVersion } from '../auth/environment.server.ts'
+import type { RunningVersion } from '../running-version.ts'
 
 /**
- * Which build of the app runs, for the last line of the panel's foot (`31a`). Read with
- * `context.get(RunningVersionKey)`, as `ReviewCount`, so no page has to pass it down.
+ * Which build of the app runs, for the last line of the panel's foot. Read with
+ * `context.get(RunningVersionKey)`, so no page has to pass it down.
  */
 export const RunningVersionKey = createContextKey<RunningVersion | null>(null)
 

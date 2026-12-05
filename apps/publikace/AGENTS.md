@@ -309,7 +309,8 @@ apply here.
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
 - **Component Files** — creating a component in `app/ui/` or `packages/ui/`:
   `.agents/rules/component-files/RULE.md`.
-- **Component API** — designing a component's props and parts: `.agents/rules/component-api/RULE.md`.
+- **Component API** — designing a component's props and parts, or writing a design system's
+  `vdm-*` class: `.agents/rules/component-api/RULE.md`.
 - **Test Mocks** — a spy on a shared method: `.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — choosing `display` or an element over another: `.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — rendering a piece conditionally, aligning a row whose items change height,
@@ -322,6 +323,8 @@ apply here.
 - `let` inside function bodies, `const` only for module-level constants (as in billing).
 - Comments explain the code **as it stands** — never what it used to be.
 - A boolean carries a prefix that makes it a question — `is`, `has`, `can`, `keeps`.
+- `type` by default; `interface` only where it is required or brings something, such as merging
+  into Remix's `RouterTypes`, with a comment saying why. No linter enforces it.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
   commit messages and issues.** `/issues/new`, `?state=all`, never `/vydani/nove`.
 - **The app's Czech on a screen is written through `` tied`…` ``** from
@@ -364,7 +367,8 @@ checked by the package's gates and by Publikace's typecheck and suite alike.
 factory, the database's opening and migrating, the environment rule, the release gate,
 `ReportError`, the mechanism of the Google sign-in (`sign-in/`: its variables, the cookies,
 the session storage, the OAuth provider, `localPath`), the signed envelope and the Mailer client
-(`mail/`: `createMailer`, its endpoint and the daily cap's variable) are there
+(`mail/`: `createMailer`, its endpoint, the daily cap's variable and the e-mail's document with
+the logo) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
 `app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`
 and `app/auth/environment.server.ts` keep only Publikace's defaults and policy and re-export the

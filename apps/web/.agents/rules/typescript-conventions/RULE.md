@@ -16,7 +16,7 @@ description: |
 
 ## Prefer `type` over `interface`
 
-Always use `type` for type definitions. This is a regular application, not a library — `interface` declaration merging and `implements` inheritance are not needed.
+Use `type` for type definitions by default. This is a regular application, not a library, so declaration merging and `implements` inheritance are rarely needed. An `interface` is written only where it is required or brings something, such as merging into a dependency's own interface (`declare global { interface Window … }`), with a comment saying why. No linter enforces this, so that such a place needs no suppression.
 
 ```ts
 // bad

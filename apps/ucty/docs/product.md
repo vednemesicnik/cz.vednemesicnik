@@ -4,8 +4,8 @@ What Účty does, for whom, and the rules every screen follows. The screens are 
 canvas ([design-project.md](design-project.md)); anchors such as `10a` point to it. How it is built:
 [architecture.md](architecture.md). What it protects: [security.md](security.md).
 
-**Status: draft of 30 Nov 2026**, nothing built. The questions it raised were decided the same
-day ([Decisions](#decisions)).
+**Status: built, and released as `ucty-v1.0.0`** (#1174). The questions the draft of 30 Nov 2026
+raised were decided the same day ([Decisions](#decisions)).
 
 ## Purpose
 
@@ -157,7 +157,7 @@ app does not check that an address is free (decision 4): the Admin console refus
 
 | E-mail        | To                                          | When                    | Carries                                                                                                                                             |
 | ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone: no name, no link, no Reply-To (as the membership application)                                                                       |
+| Code          | the contact address                         | the form is sent        | the code alone, under the logo: no name, no link, no Reply-To (as the membership application)                                                       |
 | Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
 | Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
 | Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
@@ -214,7 +214,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    stays the one separator between first name and surname. An address already on the domain in
    another form stays as it is.
 6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
-   application's. The notice of a new request goes to the administrator's address
+   application's, under the name _Oznámení Vedneměsíčník_ that the web's e-mails from it carry. The notice of a new request goes to the administrator's address
    (`ADMIN_EMAIL`), which is also the Reply-To of the e-mails saying how a request ended (never
    the code's), so the applicant answers the one who decided. Changing it is a deploy.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one

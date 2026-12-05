@@ -244,7 +244,7 @@ describe('editing a group (12f)', () => {
       let dialog = dialogOf(html)
       assert.ok(
         dialog.startsWith(
-          'Upravit skupinu Při změně názvu se přejmenuje i složka skupiny na sdíleném disku Publikace. V Evidenci se nový název může objevit později. Pokud upravíte jen poznámku, na Disku se nic nezmění. Odkaz na nahrání děl platí dál. Nikomu se nic nepošle a e-maily, které už odešly, nesou dosavadní název. Pole s hvězdičkou jsou povinná.',
+          'Upravit skupinu Při změně názvu se přejmenuje i složka skupiny na sdíleném disku Publikace. V Evidenci se nový název může objevit později. Pokud upravíte jen poznámku, na Disku se nic nezmění. Odkaz na nahrání děl platí dál. Nikomu se nic nepošle a e-maily, které už odešly, nesou dosavadní název. Pole označená * jsou povinná.',
         ),
       )
       assert.ok(dialog.endsWith('Zrušit Uložit'))

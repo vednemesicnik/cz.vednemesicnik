@@ -18,10 +18,14 @@ import {
 } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
+import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 
 import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
+import createRequestsController from './actions/admin/requests/controller.tsx'
+import createStatusController from './actions/api/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
@@ -40,10 +44,11 @@ import {
   googleCredentials,
   mailSendEndpoint,
   publicMailPerDay,
+  statusCallers,
 } from './environment.server.ts'
-import { onlyForAdmin } from './middleware/admin-only.server.ts'
+import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
+import { outsideApi } from './middleware/outside-api.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
-import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 
@@ -54,7 +59,8 @@ const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
  * The context every controller sees. Outside the administrators' pages the session, the sign-in
  * and CSRF are not
  * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
- * and the applicant's pages read nothing of them.
+ * and the applicant's pages read nothing of them. On the status API's paths the parsed form is
+ * not there either (`outsideApi()`): the API reads its own body.
  */
 export type AppContext = MiddlewareContext<
   [
@@ -67,6 +73,7 @@ export type AppContext = MiddlewareContext<
 >
 
 declare module 'remix' {
+  // Only an interface merges with Remix's own `RouterTypes`; a type alias would clash with it.
   interface RouterTypes {
     context: AppContext
   }
@@ -97,7 +104,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback loses its query there,
-     *   - `releaseGate()` next, so that in production nothing below it answers, not even a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`; the applicant's pages have no session to
      *     hold a CSRF token, and the administrators' pages check theirs below as well,
@@ -106,27 +112,33 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     since Node's default of 11 costs too much per request on one shared CPU,
      *   - the fast exits next — `staticFiles()` and `serveAssets()` — so a file request reaches
      *     no session; `serveAssets()` also leaves the assets in the context,
+     *   - `plainAdminPath()` before the session, so `/%61dmin/…` is sent to `/admin/…`, where the
+     *     browser sends the session cookie,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
+     *     on the status API, which reads its own body under a smaller cap
+     *     (`outside-api.server.ts`),
      *   - `session()` before `loadAdministrator()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
      *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
-     * The session, the sign-in and CSRF run for the administrators' pages only
+     * The session, the sign-in and CSRF run for the administrators' pages under `/admin` only
      * (`admin-only.server.ts`).
      */
     middleware: [
       logRequests(),
-      releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       staticFiles(PUBLIC_DIR, { index: false }),
       serveAssets(dependencies.assets),
+      plainAdminPath(),
       asyncContext(),
       render(dependencies.assets),
-      formData(),
+      provideRunningVersion(runningVersion(environment, 'ucty')),
+      outsideApi(formData()),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
       onlyForAdmin(loadAdministrator(administrators)),
       onlyForAdmin(
@@ -159,9 +171,14 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))
+  router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
+    createAdminController({ adminEmail: adminEmail(environment), domain, requests }),
+  )
+  router.map(
+    routes.admin.requests,
+    createRequestsController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
   )
   router.map(
     routes.admin.google,

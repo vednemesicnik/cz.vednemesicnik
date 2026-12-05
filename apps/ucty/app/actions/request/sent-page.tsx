@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
 
@@ -22,9 +23,9 @@ export function SentPage(handle: Handle<SentPageProps>) {
     let { email, outcome, source } = handle.props
     let back =
       source === null ? null : (
-        <a class="vdm-btn vdm-btn--primary vdm-btn--full-width" href={source.url}>
+        <ButtonLink emphasis="primary" href={source.url} isFullWidth>
           {source.label}
-        </a>
+        </ButtonLink>
       )
 
     return (

@@ -222,6 +222,7 @@ type ENV = ReturnType<typeof getEnv>
 declare global {
   // eslint-disable-next-line no-var
   var ENV: ENV
+  // Only an interface merges with the DOM's `Window`.
   interface Window {
     ENV: ENV
   }

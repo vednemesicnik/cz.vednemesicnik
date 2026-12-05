@@ -3,11 +3,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import type { Environment } from './environment.server.ts'
 import { createUcty } from './ucty.server.ts'
+import { routes } from './routes.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
@@ -79,29 +81,66 @@ describe('createUcty', () => {
     })
   })
 
-  it('answers 404 on every path in production, files and assets included', async () => {
+  it('serves the form, the sign-in, its files and assets in production', async () => {
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of [
-        '/',
-        '/code',
-        '/sent',
-        '/favicon.svg',
-        '/assets/ui/ds/styles.css',
-        '/requests',
-        '/sign-in',
-        '/settings',
-        '/anything',
-      ]) {
+      let form = await fetch('/')
+      assert.equal(form.status, 200)
+      let stylesheet = /<link rel="stylesheet" href="(\/assets\/ui\/ds\/[^"]+)"/.exec(
+        await form.text(),
+      )?.[1]
+      assert.ok(stylesheet)
+
+      for (let path of ['/favicon.svg', stylesheet, routes.admin.signIn.href()]) {
         let response = await fetch(path)
-        assert.equal(response.status, 404, path)
+        assert.equal(response.status, 200, path)
+      }
+      assert.equal((await fetch('/anything')).status, 404)
+    })
+  })
+
+  it('sends a visitor who has not signed in from the administration to the sign-in in production', async () => {
+    await withApp(PRODUCTION, async (fetch) => {
+      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.href()]) {
+        let response = await fetch(path)
+        assert.equal(response.status >= 300 && response.status < 400, true, path)
+        assert.match(response.headers.get('Location') ?? '', /\/admin\/sign-in/, path)
       }
     })
   })
 
+  it('answers the code step and the status API in production', async () => {
+    let app = await createUcty(PRODUCTION)
+    try {
+      /* With no request in the cookie, the code step goes back to the form. */
+      let code = await app.fetch(
+        new Request(new URL(routes.request.code.href(), 'http://localhost')),
+      )
+      assert.equal(code.status >= 300 && code.status < 400, true)
+
+      /* A call no caller's secret signed is refused for its signature, not hidden. */
+      let envelope = signEnvelope(
+        'not-a-secret-of-any-caller-at-all-0000',
+        JSON.stringify({ email: 'petr.maly@external.test' }),
+        Math.floor(Date.now() / 1000),
+      )
+      let status = await app.fetch(
+        new Request(new URL(routes.api.requestStatus.href(), 'http://localhost'), {
+          body: JSON.stringify(envelope),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        }),
+      )
+      assert.equal(status.status, 401)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
-    })
+    await assert.rejects(
+      createUcty({ ...PRODUCTION, NODE_ENV: undefined, ADMIN_EMAIL: '' }),
+      /ADMIN_EMAIL/,
+    )
   })
 
   it('refuses production without the sign-in or the mail variables', async () => {

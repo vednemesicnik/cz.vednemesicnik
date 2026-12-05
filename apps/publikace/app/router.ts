@@ -44,7 +44,6 @@ import {
   mailSendEndpoint,
   publicMailPerDay,
   registrySpreadsheetId,
-  runningVersion,
   scriptJobAccount,
   scriptTokenAudiences,
 } from './auth/environment.server.ts'
@@ -106,7 +105,8 @@ import { loadReviewCount } from './middleware/review-count.server.ts'
 import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
-import { provideRunningVersion } from './middleware/running-version.server.ts'
+import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
+import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { routes } from './routes.ts'
@@ -140,6 +140,7 @@ export type AppContext = MiddlewareContext<
 >
 
 declare module 'remix' {
+  // Only an interface merges with Remix's own `RouterTypes`; a type alias would clash with it.
   interface RouterTypes {
     context: AppContext
   }
@@ -440,7 +441,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
-      provideRunningVersion(runningVersion(dependencies.environment)),
+      provideRunningVersion(runningVersion(dependencies.environment, 'publikace')),
       formData(),
       skipWithoutSession(session(sessionCookie, createSqliteSessionStorage(dependencies.database))),
       loadAccess({

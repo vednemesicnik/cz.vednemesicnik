@@ -43,6 +43,9 @@ const HOUR = Temporal.Duration.from({ hours: 1 })
 const FORM_LIMIT: Limit = { cap: 10, window: HOUR }
 const CODE_LIMIT: Limit = { cap: 3, window: HOUR }
 
+/** The shape `newFormToken()` gives: 32 bytes, base64url. Anything else is no key. */
+const FORM_KEY = /^[\w-]{43}$/
+
 export type ApplicantDependencies = {
   /** `ADMIN_EMAIL`, where the notice of a new request goes. */
   adminEmail: string
@@ -107,10 +110,36 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     return unverified === null ? null : { cookie: value, request: unverified }
   }
 
+  /**
+   * Where a browser goes whose request is no longer waiting for its code: to what the code ended
+   * in, when its answer was lost on the way (`10g`), else back to the form. The cookie holds the
+   * outcome when the redirect arrived and the page after it did not, or still the token when
+   * nothing arrived.
+   */
+  async function noLongerPending(request: Request): Promise<Response> {
+    let value = await cookie.read(request)
+    if (value !== null && 'outcome' in value) return seeOther(routes.request.sent.href())
+    let kept =
+      value === null || !('token' in value)
+        ? null
+        : await requests.findOutcome(hashSecret(value.token), now())
+    if (kept === null) return seeOther(routes.home.href())
+    return seeOther(
+      routes.request.sent.href(),
+      await cookie.write({
+        email: kept.email,
+        outcome: kept.outcome,
+        ...(kept.outcome === 'waiting' ? { since: calendarDate(kept.since) } : {}),
+        source: kept.source,
+      }),
+    )
+  }
+
   /** Sends a code that is already committed, and marks it sent when the mail service took it. */
   async function sendCode(code: string, codeId: number, to: string) {
     let result = await mailer(codeEmail({ code, codeId, to }))
     if (result.ok) await requests.markSent(codeId, now())
+    else await requests.markSendFailed(codeId, now())
     return result.ok
   }
 
@@ -125,7 +154,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
   ) {
     let result = await mailer(
       noticeEmail({
-        href: origin + routes.admin.request.href({ id: request.id }),
+        href: origin + routes.admin.requests.show.href({ id: request.id }),
         request: { ...request, proposedAddress, verifiedAt },
         to: adminEmail,
       }),
@@ -152,6 +181,8 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     context: AppContext,
     props: {
       errors?: FieldErrors
+      /** The form's one-time key, kept on every answer to the same form (`10g`). */
+      formKey: string
       refusal?: FormRefusal | null
       source: EntrySource | null
       values: RequestFormValues | null
@@ -163,6 +194,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       <RequestPage
         domain={domain}
         errors={props.errors ?? {}}
+        formKey={props.formKey}
         refusal={props.refusal ?? null}
         source={props.source}
         values={props.values}
@@ -175,8 +207,9 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     let code = await requests.currentCode(unverified.id)
     return {
       code,
-      // Only a code that went out was sent anywhere: every render of `10b` says so.
-      isUnsent: code?.sentAt === null,
+      /* Only a code the mail service refused is said to have failed; one still on its way, as
+         when the same form is sent again meanwhile, went as far as the applicant can tell. */
+      isUnsent: (code?.sendFailedAt ?? null) !== null,
       state: code !== null && isCodeUsable(code, at) ? 'ready' : 'spent',
     } as const
   }
@@ -187,6 +220,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let current = await pending(context.request)
       let from = context.url.searchParams.get('from') ?? current?.request.source
       return formPage(context, {
+        formKey: newFormToken(),
         source: entrySourceOf(sources, from),
         values:
           current === null
@@ -207,9 +241,24 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       // Only a forged form sends a field over its limit: refused before anything is stored.
       if (parsed.refused) return new Response('Bad Request', { headers: NO_STORE, status: 400 })
 
+      /* The same form sent again, after an answer lost on the way (`10g`): its first send's
+         request, whose code already went, under no second place in the limits. Edited fields
+         change nothing; the code step shows where the code went. */
+      let sentKey = formField(context, 'formKey')
+      let formKey = sentKey !== null && FORM_KEY.test(sentKey) ? sentKey : null
+      if (formKey !== null) {
+        let token = newFormToken()
+        let resumed = await requests.resumeByFormKey(hashSecret(formKey), hashSecret(token))
+        if (resumed !== null) {
+          return seeOther(routes.request.code.href(), await cookie.write({ token }))
+        }
+      }
+      // A send without a usable key gets one of its own, which the form drawn after a refusal carries.
+      let key = formKey ?? newFormToken()
+
       let source = entrySourceOf(sources, formField(context, 'from'))
       let { errors, values } = parsed
-      if (hasErrors(errors)) return formPage(context, { errors, source, values }, 422)
+      if (hasErrors(errors)) return formPage(context, { errors, formKey: key, source, values }, 422)
 
       let at = now()
       let email = contactEmail(values)
@@ -221,16 +270,19 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       ))
         ? await reserveCode(email, at)
         : { kind: 'network' }
-      if (refusal !== null) return formPage(context, { refusal, source, values }, 429)
+      if (refusal !== null) {
+        return formPage(context, { formKey: key, refusal, source, values }, 429)
+      }
 
       let previous = await cookie.read(context.request)
       let token = newFormToken()
       let code = newCode()
-      let { codeId } = await requests.createUnverified(
+      let created = await requests.createUnverified(
         {
           codeHash: hashSecret(code),
           contactEmail: email,
           firstName: values.firstName,
+          formKeyHash: hashSecret(key),
           kind: values.kind,
           lastName: values.lastName,
           message: values.message,
@@ -241,16 +293,21 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         },
         at,
       )
+      if (created === null) {
+        let resumed = await requests.resumeByFormKey(hashSecret(key), hashSecret(token))
+        if (resumed === null) return seeOther(routes.home.href())
+        return seeOther(routes.request.code.href(), await cookie.write({ token }))
+      }
 
       // After the commit: an e-mail never announces a code the database does not hold.
-      await sendCode(code, codeId, email)
+      await sendCode(code, created.codeId, email)
       return seeOther(routes.request.code.href(), await cookie.write({ token }))
     },
 
     /* `10b`. Without a request of its own the browser has nothing to enter a code for. */
     async code(context: AppContext) {
       let current = await pending(context.request)
-      if (current === null) return seeOther(routes.home.href())
+      if (current === null) return noLongerPending(context.request)
 
       let { isUnsent, state } = await codeStateOf(current.request, now())
       let notice: 'resent' | 'unsent' | null = isUnsent
@@ -279,7 +336,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
 
     async verify(context: AppContext) {
       let current = await pending(context.request)
-      if (current === null) return seeOther(routes.home.href())
+      if (current === null) return noLongerPending(context.request)
 
       // Like a field of the form over its limit: refused before anything is stored.
       let typed = formField(context, 'code') ?? ''
@@ -321,7 +378,10 @@ export function createApplicant(dependencies: ApplicantDependencies) {
 
       let { firstName, lastName } = current.request
       let proposedAddress = proposeAddress(firstName, lastName, domain)
-      let verification = await requests.verify(current.request, code.id, proposedAddress, at)
+      let verification = await requests.verify(current.request, code.id, proposedAddress, at, {
+        source: current.request.source,
+        tokenHash: hashSecret(current.cookie.token),
+      })
       if (verification.outcome === 'gone') return seeOther(routes.home.href())
       if (verification.outcome === 'stale') return seeOther(routes.request.code.href())
       // After the commit, and only for the submit that verified it: one notice per request.
@@ -343,7 +403,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     /* _Poslat nový kód_: under the same limits as the form, and only the newest code counts. */
     async resend(context: AppContext) {
       let current = await pending(context.request)
-      if (current === null) return seeOther(routes.home.href())
+      if (current === null) return noLongerPending(context.request)
 
       let at = now()
       let email = current.request.contactEmail

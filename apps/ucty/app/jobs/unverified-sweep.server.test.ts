@@ -31,10 +31,26 @@ describe('the hourly sweep', () => {
           sql`INSERT INTO limit_events (kind, key, at) VALUES ('form', 'local', ${at})`,
         )
       }
+      // An outcome is kept for an hour, not for 24.
+      for (let [token, at] of [
+        ['lost-earlier', '2026-12-01T06:59:00.000Z'],
+        ['lost-now', '2026-12-01T07:01:00.000Z'],
+      ]) {
+        await database.exec(
+          sql`INSERT INTO request_outcomes
+                (token_hash, contact_email, outcome, since, source, created_at)
+              VALUES (${token}, 'petr.maly@external.test', 'sent', ${at}, NULL, ${at})`,
+        )
+      }
 
       let deleted = await sweepUnverified(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
-      assert.deepEqual(deleted, { events: 1, requests: 1 })
+      assert.deepEqual(deleted, { events: 1, outcomes: 1, requests: 1 })
+      let outcomes = await database.exec(sql`SELECT token_hash FROM request_outcomes`)
+      assert.deepEqual(
+        (outcomes.rows ?? []).map((row) => row['token_hash']),
+        ['lost-now'],
+      )
       let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY id`)
       assert.deepEqual(
         (left.rows ?? []).map((row) => row['form_token_hash']),
