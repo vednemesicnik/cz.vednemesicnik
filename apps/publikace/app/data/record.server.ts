@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import { isFullRewriteDue, type RegistryIssue, retryDelay } from '../domain/record.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 
@@ -89,46 +91,52 @@ export function createRecordStore(database: Database): RecordStore {
     },
 
     async markWritten(mark) {
-      let result = await database.exec(
-        sql`DELETE FROM record_marks
+      let result = await oneAtATime(database, () =>
+        database.exec(
+          sql`DELETE FROM record_marks
             WHERE kind = ${mark.kind} AND issue_id = ${mark.issueId}
               AND generation = ${mark.generation}`,
+        ),
       )
       return (result.affectedRows ?? 0) === 1
     },
 
     async markFailed(mark, at, error) {
       let attempts = mark.attempts + 1
-      await database.exec(
-        sql`UPDATE record_marks
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE record_marks
             SET attempts = ${attempts}, retry_at = ${stamp(at.add(retryDelay(attempts)))},
               last_error = ${error}
             WHERE kind = ${mark.kind} AND issue_id = ${mark.issueId}
               AND generation = ${mark.generation}`,
+        ),
       )
     },
 
     markAllIfDue(at) {
-      return database.transaction(async (db) => {
-        let result = await db.exec(sql`SELECT last_full_at FROM record_rewrites WHERE id = 1`)
-        let lastFullAt = parseStamp(result.rows?.[0]?.['last_full_at'])
-        if (!isFullRewriteDue(lastFullAt, at)) return false
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let result = await db.exec(sql`SELECT last_full_at FROM record_rewrites WHERE id = 1`)
+          let lastFullAt = parseStamp(result.rows?.[0]?.['last_full_at'])
+          if (!isFullRewriteDue(lastFullAt, at)) return false
 
-        await db.exec(
-          sql`INSERT INTO record_marks (kind, issue_id)
+          await db.exec(
+            sql`INSERT INTO record_marks (kind, issue_id)
               SELECT 'evidence', id FROM issues
               WHERE completed_at IS NOT NULL AND removed_at IS NULL
               ON CONFLICT (kind, issue_id) DO UPDATE
                 SET generation = generation + 1, attempts = 0, retry_at = NULL, last_error = NULL`,
-        )
-        await db.exec(
-          sql`INSERT INTO record_marks (kind, issue_id) VALUES ('registry', '')
+          )
+          await db.exec(
+            sql`INSERT INTO record_marks (kind, issue_id) VALUES ('registry', '')
               ON CONFLICT (kind, issue_id) DO UPDATE
                 SET generation = generation + 1, attempts = 0, retry_at = NULL, last_error = NULL`,
-        )
-        await db.exec(sql`UPDATE record_rewrites SET last_full_at = ${stamp(at)} WHERE id = 1`)
-        return true
-      })
+          )
+          await db.exec(sql`UPDATE record_rewrites SET last_full_at = ${stamp(at)} WHERE id = 1`)
+          return true
+        }),
+      )
     },
   }
 }

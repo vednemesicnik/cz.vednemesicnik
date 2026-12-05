@@ -23,7 +23,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   `<APP>_COMMIT`.
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
-  `migrateDatabase(database, directory)` and `databasePath(environment, fallback)`.
+  `migrateDatabase(database, directory)`, `databasePath(environment, fallback)` and
+  `oneAtATime(database, run)`, the queue every transaction and write of an app takes its turn in,
+  one per database, so the apps the host runs side by side never wait on each other.
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
@@ -36,16 +38,24 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
     `publicMailPerDay(environment, fallback)`;
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
-    `escapeHtml()`.
+    `escapeHtml()`;
+  - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
+    one shape (`mpz96z33`, `4b6ce4pa`): the sign-off, the magazine, the line about answering
+    where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
+    why the e-mail came.
 
-  Which mailbox, the sender's name, what an e-mail says, its styles and the cap's default stay in
-  each app.
+  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the styles
+  of its body and the cap's default stay in each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
   - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
-    as long as its lifetime and sent under its `path` (`/` unless the app narrows it);
+    as long as its lifetime and sent under its `path` (`/` unless the app narrows it), and
+    `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session that ended early
+    and forget the marker once it has been told;
+  - `form-page.ts` — `formPagePath()`, the page a form refused for lack of a sign-in comes back
+    to, only when `Referer` says it is the app's own;
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;
@@ -55,6 +65,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
 
   Who may sign in, how long a session lasts, the session's keys, the controllers and the pages
   stay in each app.
+
+- **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
+  cookies keep it.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

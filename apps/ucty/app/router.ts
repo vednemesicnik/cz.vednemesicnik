@@ -31,7 +31,11 @@ import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
 import type { FakeGoogle } from './auth/fake-google.server.ts'
 import { createRequestCookie } from './auth/request-cookie.server.ts'
-import { createSessionCookie, createSessionStorage } from './auth/session.server.ts'
+import {
+  createSessionCookie,
+  createSessionStorage,
+  createSignedInUntilCookie,
+} from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
@@ -85,7 +89,7 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
-  /** The suite's and the fake app's mail service, in place of `oznameni@`'s. */
+  /** The suite's and the fake app's mail service, in place of `ucty@`'s. */
   mailer?: Mailer
 }
 
@@ -93,6 +97,7 @@ export type AppDependencies = {
 export function createAppRouter(dependencies: AppDependencies) {
   let { database, environment } = dependencies
   let origin = appOrigin(environment)
+  let signedInUntil = createSignedInUntilCookie(environment)
   let domain = authorizedDomain(environment)
   let administrators = createAdministratorStore(database)
   let endpoint = mailSendEndpoint(environment)
@@ -140,7 +145,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       provideRunningVersion(runningVersion(environment, 'ucty')),
       outsideApi(formData()),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
-      onlyForAdmin(loadAdministrator(administrators)),
+      onlyForAdmin(loadAdministrator(administrators, { origin, signedInUntil })),
       onlyForAdmin(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -174,7 +179,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, requests }),
+    createAdminController({ adminEmail: adminEmail(environment), domain, requests, signedInUntil }),
   )
   router.map(
     routes.admin.requests,
@@ -188,6 +193,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       domain,
       fake: dependencies.fakeGoogle,
       origin,
+      signedInUntil,
     }),
   )
 

@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import {
   type JobRunRecord,
   type JobStateFacts,
@@ -99,26 +101,29 @@ const RUN_COLUMNS = sql`SELECT r.started_at, r.interval_minutes, r.finished_at, 
 export function createJobRunStore(database: Database): JobRunStore {
   let store: JobRunStore = {
     start(run) {
-      return database.transaction(async (db) => {
-        if (run.startKey !== undefined) {
-          let redeemed = await db.exec(
-            sql`UPDATE job_starts SET run_key = ${run.runKey}
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          if (run.startKey !== undefined) {
+            let redeemed = await db.exec(
+              sql`UPDATE job_starts SET run_key = ${run.runKey}
                 WHERE job = ${run.job} AND start_key = ${run.startKey} AND run_key IS NULL`,
-          )
-          if ((redeemed.affectedRows ?? 0) !== 1) return false
-        }
-        await db.exec(
-          sql`INSERT INTO job_runs (id, job, run_key, started_at, interval_minutes)
+            )
+            if ((redeemed.affectedRows ?? 0) !== 1) return false
+          }
+          await db.exec(
+            sql`INSERT INTO job_runs (id, job, run_key, started_at, interval_minutes)
               VALUES (${newRowId()}, ${run.job}, ${run.runKey}, ${stamp(run.at)},
                 ${run.intervalMinutes})`,
-        )
-        return true
-      })
+          )
+          return true
+        }),
+      )
     },
 
     async requestStart(start) {
-      let inserted = await database.exec(
-        sql`INSERT INTO job_starts (id, job, start_key, requested_by_email, requested_by_name,
+      let inserted = await oneAtATime(database, () =>
+        database.exec(
+          sql`INSERT INTO job_starts (id, job, start_key, requested_by_email, requested_by_name,
               requested_at)
             SELECT ${newRowId()}, ${start.job}, ${start.startKey}, ${start.by.email},
               ${start.by.name}, ${stamp(start.at)}
@@ -127,14 +132,17 @@ export function createJobRunStore(database: Database): JobRunStore {
               WHERE job = ${start.job} AND run_key IS NULL AND failed_at IS NULL
                 AND requested_at >= ${stamp(start.pendingSince)}
             )`,
+        ),
       )
       return (inserted.affectedRows ?? 0) === 1
     },
 
     async markStartFailed(startKey, at) {
-      await database.exec(
-        sql`UPDATE job_starts SET failed_at = ${stamp(at)}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE job_starts SET failed_at = ${stamp(at)}
             WHERE start_key = ${startKey} AND run_key IS NULL`,
+        ),
       )
     },
 
@@ -166,11 +174,13 @@ export function createJobRunStore(database: Database): JobRunStore {
     },
 
     async finish(job, runKey, result) {
-      let updated = await database.exec(
-        sql`UPDATE job_runs SET finished_at = ${stamp(result.at)}, outcome = ${result.outcome},
+      let updated = await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE job_runs SET finished_at = ${stamp(result.at)}, outcome = ${result.outcome},
               error_text = ${result.error === null ? null : result.error.slice(0, 2000)},
               summary = ${result.summary ?? null}
             WHERE job = ${job} AND run_key = ${runKey} AND finished_at IS NULL`,
+        ),
       )
       return (updated.affectedRows ?? 0) === 1
     },

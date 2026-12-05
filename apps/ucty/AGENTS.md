@@ -70,15 +70,15 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
   (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
-  signed envelope, the mail client and the e-mail's document with the logo are the kit's too
-  (`signed-envelope.server.ts`, `mail/`); what each e-mail says and how it looks is Účty's
-  (`app/mail/`). The policy stays here.
+  signed envelope, the mail client, the e-mail's document with the logo and the ending every
+  e-mail carries are the kit's too (`signed-envelope.server.ts`, `mail/`); what each e-mail says
+  and how its body looks is Účty's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
 - **No app account in the first version.** Účty calls no Google API beyond the administrators'
-  sign-in, so there is no `ucty.app@`; its e-mails go through the mail service of `oznameni@`
-  (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
+  sign-in, so there is no `ucty.app@`; its e-mails go from its own mailbox, `ucty@`, through
+  the mail service deployed under it (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
   sign-in and proves the contact address by a code. An administrator signs in with Google on
   `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every
@@ -124,21 +124,27 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `ucty`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
-  against **the first version in production, `ucty-v1.0.0`**: an applicant asks and proves the
-  address, an administrator decides, the applicant hears how it ended, and Schůzky can ask
-  whether a request waits.
-  - **Urgent** — production is broken once Účty is live: a hotfix;
-  - **High** — the first version needs it and other work of it waits on it, or it loses data,
-    sends a wrong e-mail or leaves a door [docs/security.md](docs/security.md) does not guard;
-  - **Medium** — the first version needs it, nothing waits on it;
-  - **Low** — after the first version: the hint _v evidenci členů_, polish, a second way to do
-    what works.
+  against **the live app doing its job**, since `ucty-v1.0.0` (5 Dec 2026): an applicant asks and
+  proves the address, an administrator decides, the applicant hears how it ended, and an app
+  that asks the status API gets its answer.
+  - **Urgent** — production is broken: an applicant cannot ask or prove the address, an
+    administrator cannot sign in or decide, an e-mail does not go, or the status API fails its
+    caller; the fix goes out as a hotfix;
+  - **High** — it loses or corrupts data, sends a wrong e-mail, leaves a door
+    [docs/security.md](docs/security.md) does not guard, or an app that calls Účty waits on it;
+  - **Medium** — an applicant or an administrator meets it and it misleads or slows them,
+    nothing waits on it;
+  - **Low** — can wait: the hint _v evidenci členů_, polish, a departure from the drawing that
+    misleads nobody, a second way to do what works, the shared packages' work that changes
+    nothing a user sees.
 
   Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
-  Priority and Effort itself, opens it with `--label ucty`, adds it to the board
-  [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and, while the first version is
-  being built, to the milestone `ucty-v1.0.0`. Once it is live, this guide names what Priority is
-  weighed against next.
+  Priority and Effort itself, opens it with `--label ucty` and adds it to the board
+  [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8), which holds no priority.
+
+  Patches and minors are not planned: a release names the next one by what it carries. Only a
+  **major** is planned, as a milestone (`ucty-v2.0.0`) that the first issue whose work needs it
+  creates ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
 
   A version moves by what a release does to the applicants, the administrators and the apps that
   call the status API: a **patch** carries only fixes or only gated work; a **minor** turns on
@@ -198,8 +204,8 @@ it say _a request is already waiting_. The status API says only _waiting or not_
 which day, never done, declined, the name or the kind.
 
 **A code is stored as its SHA-256 only**, never in the clear and never in a log. The code e-mail
-carries the code alone: no name, no link, no Reply-To, so that a forged form puts nothing of the
-forger's into a stranger's inbox.
+carries the code and the apps' ending, nothing the form carried: no name, no link, no Reply-To,
+so that a forged form puts nothing of the forger's into a stranger's inbox.
 
 **An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
 request or the decision, writes `mail_failed` into the history and never rolls anything back.
@@ -212,9 +218,10 @@ caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
 
 **One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
 another request's transaction waits on an `await` fails, and a lone write in the meantime joins
-that transaction and rolls back with it. Every write of Účty's stores goes through `oneAtATime`
-(`app/data/one-at-a-time.server.ts`); nothing inside it waits on another call of it. The kit's
-session storage still writes outside it.
+that transaction and rolls back with it. Every write of Účty's stores, and of the kit's session
+storage, goes through `oneAtATime(database, …)` from `@vednemesicnik/server-kit/database.server.ts`,
+one queue per database. Nothing inside it waits on another call of it, nor on anything but the
+database.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
 A variable is read in `app/environment.server.ts` (with `requiredVariable` and

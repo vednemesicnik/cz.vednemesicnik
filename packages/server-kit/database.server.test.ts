@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from 'remix/assert'
-import { sql } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import { databasePath, migrateDatabase, openDatabase } from './database.server.ts'
+import { databasePath, migrateDatabase, oneAtATime, openDatabase } from './database.server.ts'
 
 describe('openDatabase', () => {
   it('turns foreign keys on and waits on a lock instead of failing', async () => {
@@ -61,6 +61,91 @@ describe('migrateDatabase', () => {
     } finally {
       await close()
       await rm(directory, { force: true, recursive: true })
+    }
+  })
+})
+
+/** A database in memory with one table to write to. */
+async function notesDatabase() {
+  let opened = openDatabase(':memory:')
+  await opened.database.exec(sql`CREATE TABLE notes (body TEXT NOT NULL)`)
+  return opened
+}
+
+/** Two inserts in one transaction, so the transaction stays open across an `await`. */
+function writeTwo(database: Database, body: string) {
+  return database.transaction(async (transaction) => {
+    await transaction.exec(sql`INSERT INTO notes (body) VALUES (${body})`)
+    await transaction.exec(sql`INSERT INTO notes (body) VALUES (${body})`)
+  })
+}
+
+async function bodies(database: Database): Promise<string[]> {
+  let result = await database.exec(sql`SELECT body FROM notes ORDER BY rowid`)
+  return (result.rows ?? []).map((row) => String(row['body']))
+}
+
+describe('oneAtATime', () => {
+  it('is needed: a second transaction started in the same tick fails without it', async () => {
+    let { close, database } = await notesDatabase()
+
+    try {
+      let outcomes = await Promise.allSettled([
+        writeTwo(database, 'first'),
+        writeTwo(database, 'second'),
+      ])
+      assert.equal(outcomes[1]?.status, 'rejected')
+      assert.match(String((outcomes[1] as PromiseRejectedResult).reason), /within a transaction/)
+    } finally {
+      await close()
+    }
+  })
+
+  it('commits two transactions started in the same tick, one after the other', async () => {
+    let { close, database } = await notesDatabase()
+
+    try {
+      await Promise.all([
+        oneAtATime(database, () => writeTwo(database, 'first')),
+        oneAtATime(database, () => writeTwo(database, 'second')),
+      ])
+      assert.deepEqual(await bodies(database), ['first', 'first', 'second', 'second'])
+    } finally {
+      await close()
+    }
+  })
+
+  it('runs the next write after one that failed', async () => {
+    let { close, database } = await notesDatabase()
+
+    try {
+      let failed = oneAtATime(database, () => Promise.reject(new Error('refused')))
+      let next = oneAtATime(database, () => writeTwo(database, 'next'))
+      await assert.rejects(failed, /refused/)
+      await next
+      assert.deepEqual(await bodies(database), ['next', 'next'])
+    } finally {
+      await close()
+    }
+  })
+
+  it('keeps one queue per database, so a held write on one holds none on another', async () => {
+    let one = await notesDatabase()
+    let other = await notesDatabase()
+    let release = () => {}
+    let held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    try {
+      let holding = oneAtATime(one.database, () => held)
+      await oneAtATime(other.database, () => writeTwo(other.database, 'other'))
+      assert.deepEqual(await bodies(other.database), ['other', 'other'])
+      release()
+      await holding
+    } finally {
+      await one.close()
+      await other.close()
     }
   })
 })

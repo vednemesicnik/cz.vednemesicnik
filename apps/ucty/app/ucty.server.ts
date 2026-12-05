@@ -44,7 +44,7 @@ export type Ucty = {
  *
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.mailer The mail service for the suite and the fake app; a host never passes it, and
- *   the app calls `oznameni@`'s (`GAS_MAIL_SEND_URL`) or, outside production without it, none.
+ *   the app calls `ucty@`'s (`GAS_MAIL_SEND_URL`) or, outside production without it, none.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  */

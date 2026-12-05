@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import { parseStamp, stamp } from '../domain/time.ts'
 
 /**
@@ -37,13 +39,15 @@ export function createProofreadersStore(database: Database): ProofreadersStore {
       }
     },
 
-    async save(email, by, at) {
-      await database.exec(
-        sql`INSERT INTO proofreaders (id, email, changed_at, changed_by_email)
+    save(email, by, at) {
+      return oneAtATime(database, async () => {
+        await database.exec(
+          sql`INSERT INTO proofreaders (id, email, changed_at, changed_by_email)
             VALUES (1, ${email}, ${stamp(at)}, ${by})
             ON CONFLICT (id) DO UPDATE SET email = excluded.email,
               changed_at = excluded.changed_at, changed_by_email = excluded.changed_by_email`,
-      )
+        )
+      })
     },
   }
 }

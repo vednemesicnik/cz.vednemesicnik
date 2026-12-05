@@ -48,7 +48,9 @@ flowchart LR
   `node:sqlite`, and TypeScript stripping with no build step.
 - **SQLite** at `DATABASE_PATH`. `createPublikace` applies pending migrations from
   `db/migrations` before the app answers ([migrations.md](migrations.md)). One process on one
-  machine is the whole deployment, which is what makes migrating at startup safe.
+  machine is the whole deployment, which is what makes migrating at startup safe. The app holds
+  one connection, which runs one transaction at a time, so every write takes its turn in the
+  server kit's queue for that database (`oneAtATime`).
 - **The design system's copy and the generic components** that write its `vdm-*` markup come
   from the workspace package `@vednemesicnik/ui` (`packages/ui`), which the other Remix apps
   share. The app's asset server serves its `ds/` and `public/` through a mount, `/assets/ui/…`;

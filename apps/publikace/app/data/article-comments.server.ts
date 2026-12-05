@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import {
   ARTICLE_CLAIM_LIMIT,
   CLAIM_MINUTES,
@@ -75,9 +77,10 @@ export function createArticleCommentsStore(database: Database): ArticleCommentsS
   return {
     claim(runKey, at) {
       let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return database.transaction(async (db) => {
-        let open = await db.exec(
-          sql`SELECT a.id FROM articles a
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let open = await db.exec(
+            sql`SELECT a.id FROM articles a
               JOIN issues i ON i.id = a.issue_id
               LEFT JOIN comment_digests d ON d.article_id = a.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL AND i.removed_at IS NULL
@@ -85,94 +88,97 @@ export function createArticleCommentsStore(database: Database): ArticleCommentsS
                 AND (d.claimed_at IS NULL OR d.claimed_at < ${lease})
               ORDER BY coalesce(d.reported_until, a.created_at), a.rowid
               LIMIT ${ARTICLE_CLAIM_LIMIT}`,
-        )
-        let ids = idsJson((open.rows ?? []).map((row) => String(row['id'])))
-        await db.exec(
-          sql`INSERT INTO comment_digests (article_id)
+          )
+          let ids = idsJson((open.rows ?? []).map((row) => String(row['id'])))
+          await db.exec(
+            sql`INSERT INTO comment_digests (article_id)
               SELECT value FROM json_each(${ids}) WHERE true
               ON CONFLICT (article_id) DO NOTHING`,
-        )
-        await db.exec(
-          sql`UPDATE comment_digests SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
+          )
+          await db.exec(
+            sql`UPDATE comment_digests SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
               WHERE article_id IN (SELECT value FROM json_each(${ids}))`,
-        )
-        let articles = await db.exec(
-          sql`SELECT a.id, a.name, a.doc_id, a.created_at, i.name AS issue_name,
+          )
+          let articles = await db.exec(
+            sql`SELECT a.id, a.name, a.doc_id, a.created_at, i.name AS issue_name,
                 d.reported_until, d.suggestion_hashes
               FROM articles a
               JOIN issues i ON i.id = a.issue_id
               JOIN comment_digests d ON d.article_id = a.id
               WHERE a.id IN (SELECT value FROM json_each(${ids}))
               ORDER BY coalesce(d.reported_until, a.created_at), a.rowid`,
-        )
-        let authors = await db.exec(
-          sql`SELECT article_id, email FROM article_authors
+          )
+          let authors = await db.exec(
+            sql`SELECT article_id, email FROM article_authors
               WHERE article_id IN (SELECT value FROM json_each(${ids}))
               ORDER BY article_id, position`,
-        )
-        let emailsOf = new Map<string, string[]>()
-        for (let row of authors.rows ?? []) {
-          let articleId = String(row['article_id'])
-          emailsOf.set(articleId, [...(emailsOf.get(articleId) ?? []), String(row['email'])])
-        }
-        let claimed: ClaimedCommentArticle[] = []
-        for (let row of articles.rows ?? []) {
-          let articleId = String(row['id'])
-          let reportedUntil = parseStamp(row['reported_until']) ?? parseStamp(row['created_at'])
-          if (reportedUntil === null) continue
-          claimed.push({
-            articleId,
-            authorEmails: emailsOf.get(articleId) ?? [],
-            docId: String(row['doc_id']),
-            issueName: String(row['issue_name']),
-            name: String(row['name']),
-            reportedUntil,
-            suggestionHashes: hashesOf(row['suggestion_hashes']),
-          })
-        }
-        return claimed
-      })
+          )
+          let emailsOf = new Map<string, string[]>()
+          for (let row of authors.rows ?? []) {
+            let articleId = String(row['article_id'])
+            emailsOf.set(articleId, [...(emailsOf.get(articleId) ?? []), String(row['email'])])
+          }
+          let claimed: ClaimedCommentArticle[] = []
+          for (let row of articles.rows ?? []) {
+            let articleId = String(row['id'])
+            let reportedUntil = parseStamp(row['reported_until']) ?? parseStamp(row['created_at'])
+            if (reportedUntil === null) continue
+            claimed.push({
+              articleId,
+              authorEmails: emailsOf.get(articleId) ?? [],
+              docId: String(row['doc_id']),
+              issueName: String(row['issue_name']),
+              name: String(row['name']),
+              reportedUntil,
+              suggestionHashes: hashesOf(row['suggestion_hashes']),
+            })
+          }
+          return claimed
+        }),
+      )
     },
 
     record(runKey, report) {
-      return database.transaction(async (db) => {
-        let held = await db.exec(
-          sql`SELECT d.article_id, a.name FROM comment_digests d
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let held = await db.exec(
+            sql`SELECT d.article_id, a.name FROM comment_digests d
               JOIN articles a ON a.id = d.article_id
               WHERE d.claim_key = ${runKey}`,
-        )
-        let names = new Map<string, string>()
-        for (let row of held.rows ?? []) names.set(String(row['article_id']), String(row['name']))
+          )
+          let names = new Map<string, string>()
+          for (let row of held.rows ?? []) names.set(String(row['article_id']), String(row['name']))
 
-        let recorded = report.articles.filter((article) => names.has(article.articleId))
-        /*
-         * One statement for every article, so a long report costs one round on the connection
-         * every request shares. The claim's own moment is the new mark: the job read the Doc
-         * after it, so a comment written in between is told of again rather than never.
-         */
-        await db.exec(
-          sql`UPDATE comment_digests
+          let recorded = report.articles.filter((article) => names.has(article.articleId))
+          /*
+           * One statement for every article, so a long report costs one round on the connection
+           * every request shares. The claim's own moment is the new mark: the job read the Doc
+           * after it, so a comment written in between is told of again rather than never.
+           */
+          await db.exec(
+            sql`UPDATE comment_digests
               SET reported_until = claimed_at,
                   suggestion_hashes = json(json_extract(r.value, '$.suggestionHashes'))
               FROM json_each(${JSON.stringify(recorded)}) AS r
               WHERE comment_digests.article_id = json_extract(r.value, '$.articleId')
                 AND comment_digests.claim_key = ${runKey}`,
-        )
-        await db.exec(
-          sql`UPDATE comment_digests SET claim_key = NULL, claimed_at = NULL
+          )
+          await db.exec(
+            sql`UPDATE comment_digests SET claim_key = NULL, claimed_at = NULL
               WHERE claim_key = ${runKey}`,
-        )
-        let answers: CommentDigestAnswer[] = report.articles.map((article) => ({
-          answer: names.has(article.articleId) ? 'recorded' : 'unknown',
-          articleId: article.articleId,
-        }))
-        let unconfirmed: UnconfirmedEmail[] = []
-        for (let each of report.unconfirmed) {
-          let articleName = names.get(each.articleId)
-          if (articleName !== undefined) unconfirmed.push({ articleName, email: each.email })
-        }
-        return { answers, unconfirmed }
-      })
+          )
+          let answers: CommentDigestAnswer[] = report.articles.map((article) => ({
+            answer: names.has(article.articleId) ? 'recorded' : 'unknown',
+            articleId: article.articleId,
+          }))
+          let unconfirmed: UnconfirmedEmail[] = []
+          for (let each of report.unconfirmed) {
+            let articleName = names.get(each.articleId)
+            if (articleName !== undefined) unconfirmed.push({ articleName, email: each.email })
+          }
+          return { answers, unconfirmed }
+        }),
+      )
     },
   }
 }

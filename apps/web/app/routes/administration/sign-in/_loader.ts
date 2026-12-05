@@ -4,13 +4,14 @@ import { requireUnauthenticated } from '~/utils/auth.server'
 import { safeRedirect } from '~/utils/safe-redirect'
 import { readSignInNotice } from '~/utils/sign-in-notice/read-sign-in-notice.server'
 
-// Callback error codes → Czech messages (design 20a, copy gs905c2e). Only known
+// Callback error codes → Czech messages (design 20a, copy gs905c2e; `domain` is
+// the sentence Publikace and Účty show too, copy hhm1h9y1). Only known
 // codes render a message, so the ?error param can't inject arbitrary text.
 const ERROR_MESSAGES: Record<string, string> = {
   account:
     'Požádejte Administrátora o pozvánku — k tomuto účtu Google tu není uživatel.',
   domain:
-    'Vyberte účet Google s adresou @vednemesicnik.cz — jinou adresou se přihlásit nelze.',
+    'Vyberte účet Google, který spolek založil na doméně @vednemesicnik.cz.',
   oauth: 'Zkuste přihlášení přes Google znovu nebo si pošlete odkaz e-mailem.',
 }
 

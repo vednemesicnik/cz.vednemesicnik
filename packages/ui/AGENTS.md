@@ -18,7 +18,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
 - **`public/`** is the whole of what a browser may fetch: the islands
   (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
-  (`` tied`…` `` and `keepOneLetterWords`) and `public/own-wait.ts`, the threshold, the mark and
+  (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
   the end of a write's own wait, which every app's islands share. An app's asset server allows
   `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
 - **`hand-written-classes.ts`** counts the design system's classes an app's sources write by

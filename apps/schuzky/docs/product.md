@@ -23,10 +23,11 @@ association", not "is a member".
 | **Guest** | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account |
 | **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings) | connect the app account, pick the association's calendar, decide who may organise, see job runs |
 
-Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `schuzky.app@`…) can
+Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 *organise* is a list of groups in Settings (`16a`), so a technical account cannot create
-meetings either.
+meetings either. The first list is Výbor spolku, Šéfredakce and Redakční rada; the administrators
+change it, and the code holds none.
 
 ## The journey
 
@@ -77,7 +78,17 @@ stateDiagram-v2
 ## Votes and what stands in for one
 
 A vote is per invitee and per date: **Můžu**, **Když to bude nutné**, **Nemůžu**. It is sent as a
-whole (`13a`) and can be changed until the meeting leaves Voting.
+whole (`13a`) and can be changed until the meeting leaves Voting. Invitees see how the others
+voted, below their own vote; the organiser can turn that off for a meeting (`12a`), and then only
+the organiser sees the votes (`13e`). Turning it back on is possible only before the first vote,
+so a vote sent while votes were hidden is never shown to the others later.
+
+**Editing after the first vote** (`14f`–`14h`, while voting only): the length and the time of
+every proposed date are locked, since votes hold for a time; a date is added, or removed with
+its votes. One e-mail per save goes to everyone who had voted (the organiser excepted), listing
+the added dates and the removed ones with how that person voted. Changing the title,
+description, place or deadline sends nothing. A confirmed meeting is changed in Google Calendar,
+not in Schůzky (`14e`).
 
 Before a domain user votes, the overview shows what their calendar says: **volno** or
 **obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows
@@ -88,13 +99,14 @@ domain account, who could read the same free/busy in Google Calendar anyway. A g
 domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
 the domain and the app must not widen that.
 
-"Nejvíc hlasů" counts _Můžu_ only; ties go to fewer _Nemůžu_, then more _Když to bude nutné_.
+_Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když
+to bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
 
 ## Notifications
 
 | Event | To | Channel | Sender |
 | --- | --- | --- | --- |
-| Meeting created | every invitee | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
+| Meeting created | every invitee but the organiser | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
 | Invitee added later | that invitee | e-mail from the app | same |
 | Date added or removed while voting | invitees who already voted | e-mail from the app | same |
 | One day before the voting deadline | invitees who have not voted | e-mail from the app | same |
@@ -122,8 +134,21 @@ What Schůzky needs from it, all in Účty's design ([its canvas](https://claude
 - its own e-mail verification (Schůzky does not vouch for a guest's address);
 - a signed server-to-server call `pending request for <address>? → yes, since <date> / no`, in its
   first version; the date is what `13d` shows;
-- the first sign-in on the new account offers to take over the meetings of the old address
-  (`15d`), which stays in Schůzky because only Schůzky knows those meetings.
+- in a version after the first, the first sign-in on the new account offers to take over the
+  meetings of the old address (`15d`), which stays in Schůzky because only Schůzky knows those
+  meetings.
+
+## Not in the first version
+
+Decided 5 Dec 2026, each with the limit it leaves:
+
+- **Taking over a guest's meetings** (`15d`). A guest who gets an account keeps voting through
+  the personal link in running meetings, which do not show in their overview (`11a`); if an
+  organiser later invites a group the new account belongs to, the person is in the meeting twice,
+  as the guest and as the domain user.
+- **Co-organisers** (`P-08`). When the organiser is away, nobody picks the date; the meeting is
+  cancelled 14 days after its last proposed date, which only tidies up after the dates have
+  passed.
 
 ## Rules that are easy to forget
 

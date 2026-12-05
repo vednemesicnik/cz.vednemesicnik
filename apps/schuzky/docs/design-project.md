@@ -12,9 +12,9 @@ Each artifact keeps its content under `project/`.
 
 **The design system is the magazine's, not this app's.** The canvas carries a copy of it under
 `project/ds/vednemsnkdesignsystem-4b4840/` and loads the components from its `_ds_bundle.js`.
-Whatever Schůzky needs and the system lacks is added to the system rather than kept here; the
-vote choice and the vote cell (`.vopt`, `.v` in `navrh.css`) are the first candidates, listed on
-`03 K rozhodnutí`.
+Whatever Schůzky needs and the system lacks is added to the system rather than kept here. The
+first were the vote choice (the tile radio with the tones `.vdm-radio--yes`, `--maybe`, `--no`)
+and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026 (`hoojcda3`).
 
 ## Pages
 
@@ -25,10 +25,10 @@ vote choice and the vote cell (`.vopt`, `.v` in `navrh.css`) are the first candi
 | 10 Přihlášení         | `10-Prihlaseni.dc.html`        | 10a–10c  |
 | 11 Schůzky            | `11-Schuzky.dc.html`           | 11a–11d  |
 | 12 Nová schůzka       | `12-Nova-schuzka.dc.html`      | 12a–12c  |
-| 13 Hlasování          | `13-Hlasovani.dc.html`         | 13a–13d  |
-| 14 Výsledky a termín  | `14-Vysledky.dc.html`          | 14a–14e  |
+| 13 Hlasování          | `13-Hlasovani.dc.html`         | 13a–13f  |
+| 14 Výsledky a termín  | `14-Vysledky.dc.html`          | 14a–14h  |
 | 15 Účet na doméně     | `15-Ucet-na-domene.dc.html`    | 15a–15e  |
-| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a      |
+| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a–16d  |
 | 30 Tmavý režim        | `30-Tmavy-rezim.dc.html`       | 30a      |
 | Součástky             | `Panel.dc.html`                | —        |
 
@@ -45,6 +45,8 @@ The canvas draws the screens; the rules behind them are written down here:
 - [security.md](security.md) — assets, trust boundaries, threats and controls, personal data
 - [google-workspace.md](google-workspace.md) — what Google allows and the Admin console checklist
 - [review-2026-11-23.md](review-2026-11-23.md) — findings of the first review and where the design changed
+- [copy-context.md](copy-context.md) — what the copywriter gets in every `/ask-copy` thread; until
+  a string has been through it, the Czech on the canvas is working copy
 
 ## Open decisions
 

@@ -12,11 +12,14 @@ import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 import {
   ADMINISTRATOR_SESSION_KEY,
   REFUSED_EMAIL_SESSION_KEY,
+  SESSION_LIFETIME,
+  type SignedInUntilCookie,
   type StoredAdministrator,
 } from '../../../auth/session.server.ts'
 import { decideSignIn, type SignInRefusal } from '../../../auth/sign-in.ts'
 import type { AdministratorStore } from '../../../data/administrators.server.ts'
 import type { FakeGoogle } from '../../../auth/fake-google.server.ts'
+import { now, stamp } from '../../../domain/time.ts'
 import type { GoogleCredentials } from '../../../environment.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
@@ -30,6 +33,7 @@ export type GoogleSignIn = {
   /** The suite's and the fake app's Google; never set where the app runs for real. */
   fake?: FakeGoogle
   origin: string
+  signedInUntil: SignedInUntilCookie
 }
 
 function refuse(error: SignInRefusal, redirectTo: string | undefined): Response {
@@ -44,7 +48,11 @@ function refuse(error: SignInRefusal, redirectTo: string | undefined): Response 
  */
 async function completeGoogleSignIn(
   context: AppContext,
-  { administrators, domain }: Pick<GoogleSignIn, 'administrators' | 'domain'>,
+  {
+    administrators,
+    domain,
+    signedInUntil,
+  }: Pick<GoogleSignIn, 'administrators' | 'domain' | 'signedInUntil'>,
   claims: Record<string, unknown>,
   redirectTo: string | undefined,
 ): Promise<Response> {
@@ -61,6 +69,7 @@ async function completeGoogleSignIn(
     return refuse(decision.reason, redirectTo)
   }
 
+  let at = now()
   await administrators.recordSignIn(decision.email, googleProfile(claims).name)
 
   // Rotates the session id, so a session somebody fixed before the sign-in is worthless.
@@ -71,7 +80,12 @@ async function completeGoogleSignIn(
     email: decision.email,
   } satisfies StoredAdministrator)
 
-  return redirect(redirectTo ?? routes.admin.requests.index.href(), 303)
+  let response = redirect(redirectTo ?? routes.admin.requests.index.href(), 303)
+  response.headers.append(
+    'Set-Cookie',
+    await signedInUntil.serialize(stamp(at.add(SESSION_LIFETIME))),
+  )
+  return response
 }
 
 /**
