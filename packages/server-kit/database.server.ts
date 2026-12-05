@@ -41,6 +41,32 @@ export function openDatabase(path: string): OpenDatabase {
   }
 }
 
+/*
+ * An app's one SQLite connection runs one transaction at a time: a second `BEGIN` while another
+ * transaction waits on an `await` fails with _cannot start a transaction within a transaction_,
+ * and a lone write in the meantime joins that transaction and rolls back with it. One process
+ * holds the database, so a chain of promises is the whole of the lock, one chain per database:
+ * the apps the host runs side by side never wait on each other.
+ */
+const queues = new WeakMap<Database, Promise<unknown>>()
+
+/**
+ * Runs `run` once every write queued on `database` before it has settled.
+ *
+ * Every transaction and every write of an app goes through here, keyed by the database the app
+ * opened, never by a transaction's handle. A run waits on nothing but that database: one that
+ * waits on another call of this, or on a network call, holds every writer of the app, and the
+ * first case forever.
+ */
+export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promise<T> {
+  let current = (queues.get(database) ?? Promise.resolve()).then(run, run)
+  queues.set(
+    database,
+    current.catch(() => undefined),
+  )
+  return current
+}
+
 /**
  * Applies every pending migration in `directory`, in id order, in one batch.
  *

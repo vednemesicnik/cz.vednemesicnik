@@ -49,6 +49,31 @@ describe('the link store', () => {
     }
   })
 
+  it('renews the links of two issues at once, each in its own transaction', async () => {
+    let app = await createTestApp()
+    try {
+      let links = createLinkStore(app.database)
+      let first = await seedIssue(app, 'VDM_2026_5')
+      let second = await seedIssue(app, 'VDM_2026_6')
+      let firstKey = (await links.articleLinkOf(first))?.key ?? ''
+      let secondKey = (await links.articleLinkOf(second))?.key ?? ''
+
+      let renewals = await Promise.all([
+        links.renew(first, firstKey, AT.add({ hours: 1 })),
+        links.renew(second, secondKey, AT.add({ hours: 1 })),
+      ])
+
+      assert.deepEqual(
+        renewals.map((renewal) => renewal.kind),
+        ['renewed', 'renewed'],
+      )
+      assert.notEqual((await links.articleLinkOf(first))?.key, firstKey)
+      assert.notEqual((await links.articleLinkOf(second))?.key, secondKey)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('replaces the link on renewal: the old one is revoked, the new one starts from nothing', async () => {
     let app = await createTestApp()
     try {

@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import {
   articleFolderTag,
   artworkCopyTag,
@@ -353,113 +355,117 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
   return {
     claim(runKey, at) {
       let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return database.transaction(async (db) => {
-        let open = await db.exec(
-          sql`SELECT i.id FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let open = await db.exec(
+            sql`SELECT i.id FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL
                 AND i.removed_at IS NULL AND i.print_folder_id IS NOT NULL
                 AND (h.claimed_at IS NULL OR h.claimed_at < ${lease})
               ORDER BY i.started_at, i.rowid
               LIMIT ${ISSUE_CLAIM_LIMIT}`,
-        )
-        let ids = idsJson((open.rows ?? []).map((row) => String(row['id'])))
-        await db.exec(
-          sql`INSERT INTO print_handoffs (issue_id)
+          )
+          let ids = idsJson((open.rows ?? []).map((row) => String(row['id'])))
+          await db.exec(
+            sql`INSERT INTO print_handoffs (issue_id)
               SELECT value FROM json_each(${ids}) WHERE true
               ON CONFLICT (issue_id) DO NOTHING`,
-        )
-        await db.exec(
-          sql`UPDATE print_handoffs SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
+          )
+          await db.exec(
+            sql`UPDATE print_handoffs SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
               WHERE issue_id IN (SELECT value FROM json_each(${ids}))`,
-        )
-        let issues = await db.exec(
-          sql`SELECT i.id, i.name, i.print_folder_id, h.sheet_id
+          )
+          let issues = await db.exec(
+            sql`SELECT i.id, i.name, i.print_folder_id, h.sheet_id
               FROM issues i JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.id IN (SELECT value FROM json_each(${ids}))
               ORDER BY i.started_at, i.rowid`,
-        )
-        let articles = await db.exec(
-          sql`SELECT id, issue_id, name, doc_id, folder_id FROM articles
+          )
+          let articles = await db.exec(
+            sql`SELECT id, issue_id, name, doc_id, folder_id FROM articles
               WHERE issue_id IN (SELECT value FROM json_each(${ids})) AND created_at IS NOT NULL
                 AND removed_at IS NULL
               ORDER BY started_at, rowid`,
-        )
-        let texts = await approvedTexts(db, ids)
-        let artworks = await consentedArtworks(db, ids)
-        let copies = await copiesOf(db, ids)
+          )
+          let texts = await approvedTexts(db, ids)
+          let artworks = await consentedArtworks(db, ids)
+          let copies = await copiesOf(db, ids)
 
-        let byIssue = new Map<string, ClaimedArticle[]>()
-        for (let row of articles.rows ?? []) {
-          let articleId = String(row['id'])
-          let claimed: ClaimedArticle = {
-            articleId,
-            artworks: artworks.get(`article:${articleId}`) ?? [],
-            copy: copies.get(articleId) ?? null,
-            docId: String(row['doc_id']),
-            folderTag: articleFolderTag(articleId),
-            name: String(row['name']),
-            sourceFolderId: String(row['folder_id']),
-            text: texts.get(articleId) ?? null,
+          let byIssue = new Map<string, ClaimedArticle[]>()
+          for (let row of articles.rows ?? []) {
+            let articleId = String(row['id'])
+            let claimed: ClaimedArticle = {
+              articleId,
+              artworks: artworks.get(`article:${articleId}`) ?? [],
+              copy: copies.get(articleId) ?? null,
+              docId: String(row['doc_id']),
+              folderTag: articleFolderTag(articleId),
+              name: String(row['name']),
+              sourceFolderId: String(row['folder_id']),
+              text: texts.get(articleId) ?? null,
+            }
+            if (claimed.text === null && claimed.artworks.length === 0 && claimed.copy === null) {
+              continue
+            }
+            let issueId = String(row['issue_id'])
+            byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), claimed])
           }
-          if (claimed.text === null && claimed.artworks.length === 0 && claimed.copy === null) {
-            continue
-          }
-          let issueId = String(row['issue_id'])
-          byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), claimed])
-        }
-        let groups = await db.exec(
-          sql`SELECT id, issue_id, name, note, folder_id FROM artwork_groups
+          let groups = await db.exec(
+            sql`SELECT id, issue_id, name, note, folder_id FROM artwork_groups
               WHERE issue_id IN (SELECT value FROM json_each(${ids})) AND created_at IS NOT NULL
                 AND removed_at IS NULL
               ORDER BY created_at, rowid`,
-        )
-        let groupCopies = await groupCopiesOf(db, ids)
-        let groupsByIssue = new Map<string, ClaimedGroup[]>()
-        for (let row of groups.rows ?? []) {
-          let groupId = String(row['id'])
-          let claimed: ClaimedGroup = {
-            artworks: artworks.get(`group:${groupId}`) ?? [],
-            copy: groupCopies.get(groupId) ?? null,
-            folderTag: groupFolderTag(groupId),
-            groupId,
-            name: String(row['name']),
-            note: text(row['note']) ?? '',
-            sourceFolderId: String(row['folder_id']),
+          )
+          let groupCopies = await groupCopiesOf(db, ids)
+          let groupsByIssue = new Map<string, ClaimedGroup[]>()
+          for (let row of groups.rows ?? []) {
+            let groupId = String(row['id'])
+            let claimed: ClaimedGroup = {
+              artworks: artworks.get(`group:${groupId}`) ?? [],
+              copy: groupCopies.get(groupId) ?? null,
+              folderTag: groupFolderTag(groupId),
+              groupId,
+              name: String(row['name']),
+              note: text(row['note']) ?? '',
+              sourceFolderId: String(row['folder_id']),
+            }
+            if (claimed.artworks.length === 0 && claimed.copy === null) continue
+            let issueId = String(row['issue_id'])
+            groupsByIssue.set(issueId, [...(groupsByIssue.get(issueId) ?? []), claimed])
           }
-          if (claimed.artworks.length === 0 && claimed.copy === null) continue
-          let issueId = String(row['issue_id'])
-          groupsByIssue.set(issueId, [...(groupsByIssue.get(issueId) ?? []), claimed])
-        }
-        return (issues.rows ?? []).map((row: Row) => ({
-          articles: byIssue.get(String(row['id'])) ?? [],
-          groups: groupsByIssue.get(String(row['id'])) ?? [],
-          issueId: String(row['id']),
-          issueName: String(row['name']),
-          printFolderId: String(row['print_folder_id']),
-          sheetId: text(row['sheet_id']),
-        }))
-      })
+          return (issues.rows ?? []).map((row: Row) => ({
+            articles: byIssue.get(String(row['id'])) ?? [],
+            groups: groupsByIssue.get(String(row['id'])) ?? [],
+            issueId: String(row['id']),
+            issueName: String(row['name']),
+            printFolderId: String(row['print_folder_id']),
+            sheetId: text(row['sheet_id']),
+          }))
+        }),
+      )
     },
 
     record(runKey, report) {
-      return database.transaction(async (db) => {
-        let held = await db.exec(
-          sql`SELECT claimed_at FROM print_handoffs
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let held = await db.exec(
+            sql`SELECT claimed_at FROM print_handoffs
               WHERE issue_id = ${report.issueId} AND claim_key = ${runKey}`,
-        )
-        if ((held.rows ?? []).length === 0) return 'unknown'
-        for (let article of report.articles) await recordArticle(db, report.issueId, article)
-        for (let group of report.groups ?? []) await recordGroup(db, report.issueId, group)
-        await db.exec(
-          sql`UPDATE print_handoffs
+          )
+          if ((held.rows ?? []).length === 0) return 'unknown'
+          for (let article of report.articles) await recordArticle(db, report.issueId, article)
+          for (let group of report.groups ?? []) await recordGroup(db, report.issueId, group)
+          await db.exec(
+            sql`UPDATE print_handoffs
               SET sheet_id = coalesce(${report.sheetId}, sheet_id),
                   filled_at = CASE WHEN ${report.isComplete ? 1 : 0} = 1
                                    THEN claimed_at ELSE filled_at END,
                   claim_key = NULL, claimed_at = NULL
               WHERE issue_id = ${report.issueId}`,
-        )
-        return 'accepted'
-      })
+          )
+          return 'accepted'
+        }),
+      )
     },
 
     async summaryOf(issueId) {

@@ -408,6 +408,14 @@ protects no list but its own, by name, and puts its protection back before every
 `_meta.json` keeps `sheetId: null` so that the scripts' upload never writes into the app's
 Evidence. The two Registrs merge, if they do, only at the cutover.
 
+**One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
+another transaction waits on an `await` fails, and a lone write in the meantime joins that
+transaction and rolls back with it. Every transaction and write of the stores in `app/data/`,
+and of the kit's session storage, goes through `oneAtATime(database, …)` from
+`@vednemesicnik/server-kit/database.server.ts`. Nothing inside it waits on another call of it,
+nor on Drive, the Mailer or anything but the database: a store method wraps its own statement or
+transaction, and a helper it calls inside never wraps again.
+
 **SQLite triggers mark the record, not the controllers.** `20261130120000_record_queue` marks an
 issue's Evidence or the Registr in the same transaction as the change, on the columns the record
 shows and no others. A column the record starts to show needs its trigger changed in a new

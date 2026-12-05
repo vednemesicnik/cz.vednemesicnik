@@ -218,9 +218,10 @@ caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
 
 **One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
 another request's transaction waits on an `await` fails, and a lone write in the meantime joins
-that transaction and rolls back with it. Every write of Účty's stores goes through `oneAtATime`
-(`app/data/one-at-a-time.server.ts`); nothing inside it waits on another call of it. The kit's
-session storage still writes outside it.
+that transaction and rolls back with it. Every write of Účty's stores, and of the kit's session
+storage, goes through `oneAtATime(database, …)` from `@vednemesicnik/server-kit/database.server.ts`,
+one queue per database. Nothing inside it waits on another call of it, nor on anything but the
+database.
 
 **The app starts in `createUcty(environment)`, and nothing under `app/` reads `process.env`.**
 A variable is read in `app/environment.server.ts` (with `requiredVariable` and

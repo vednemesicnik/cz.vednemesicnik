@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import { type FolderKind, type Issue, type IssueFolderKind, issueNameKey } from '../domain/issue.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { ensureArticleLinkIn } from './links.server.ts'
@@ -156,19 +158,23 @@ export function createIssueStore(database: Database): IssueStore {
     async clearMissing(id, kinds) {
       /* One statement per column, which a template cannot bind as a name. */
       if (kinds.includes('issue')) {
-        await database.exec(sql`UPDATE issues SET folder_missing_at = NULL WHERE id = ${id}`)
+        await oneAtATime(database, () =>
+          database.exec(sql`UPDATE issues SET folder_missing_at = NULL WHERE id = ${id}`),
+        )
       }
       if (kinds.includes('articles')) {
-        await database.exec(
-          sql`UPDATE issues SET articles_folder_missing_at = NULL WHERE id = ${id}`,
+        await oneAtATime(database, () =>
+          database.exec(sql`UPDATE issues SET articles_folder_missing_at = NULL WHERE id = ${id}`),
         )
       }
     },
 
     async close(id, at) {
-      let result = await database.exec(
-        sql`UPDATE issues SET closed_at = ${stamp(at)}
+      let result = await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE issues SET closed_at = ${stamp(at)}
             WHERE id = ${id} AND completed_at IS NOT NULL AND closed_at IS NULL`,
+        ),
       )
       return (result.affectedRows ?? 0) === 1
     },
@@ -176,15 +182,17 @@ export function createIssueStore(database: Database): IssueStore {
     /* The link for the newsroom comes into being in the same transaction, so a complete issue
        never stands without one (`12c`), whichever of creating and finishing completed it. */
     async complete(id, when) {
-      await database.transaction(async (db) => {
-        await db.exec(
-          sql`UPDATE issues SET completed_at = ${stamp(when)} WHERE id = ${id} AND completed_at IS NULL`,
-        )
-        let result = await db.exec(
-          sql`SELECT completed_at FROM issues WHERE id = ${id} AND closed_at IS NULL`,
-        )
-        if (result.rows?.[0]?.['completed_at'] != null) await ensureArticleLinkIn(db, id, when)
-      })
+      await oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          await db.exec(
+            sql`UPDATE issues SET completed_at = ${stamp(when)} WHERE id = ${id} AND completed_at IS NULL`,
+          )
+          let result = await db.exec(
+            sql`SELECT completed_at FROM issues WHERE id = ${id} AND closed_at IS NULL`,
+          )
+          if (result.rows?.[0]?.['completed_at'] != null) await ensureArticleLinkIn(db, id, when)
+        }),
+      )
     },
 
     async findById(id) {
@@ -199,19 +207,21 @@ export function createIssueStore(database: Database): IssueStore {
 
     insert({ at, name, startedByEmail, startedByName }) {
       let key = issueNameKey(name)
-      return database.transaction(async (db) => {
-        let existing = await byKey(db, key)
-        if (existing !== null) return { existingName: existing.name, ok: false }
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let existing = await byKey(db, key)
+          if (existing !== null) return { existingName: existing.name, ok: false }
 
-        await db.exec(
-          sql`INSERT INTO issues (id, name, name_key, started_at, started_by_email, started_by_name)
+          await db.exec(
+            sql`INSERT INTO issues (id, name, name_key, started_at, started_by_email, started_by_name)
               VALUES (${newRowId()}, ${name.normalize('NFC').trim()}, ${key}, ${stamp(at)},
                 ${startedByEmail}, ${startedByName})`,
-        )
-        let issue = await byKey(db, key)
-        if (issue === null) throw new Error('The issue row was not written.')
-        return { issue, ok: true }
-      })
+          )
+          let issue = await byKey(db, key)
+          if (issue === null) throw new Error('The issue row was not written.')
+          return { issue, ok: true }
+        }),
+      )
     },
 
     async list() {
@@ -233,24 +243,29 @@ export function createIssueStore(database: Database): IssueStore {
     async markMissing(id, kinds, at) {
       let when = stamp(at)
       if (kinds.includes('issue')) {
-        await database.exec(
-          sql`UPDATE issues SET folder_missing_at = coalesce(folder_missing_at, ${when})
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE issues SET folder_missing_at = coalesce(folder_missing_at, ${when})
               WHERE id = ${id}`,
+          ),
         )
       }
       if (kinds.includes('articles')) {
-        await database.exec(
-          sql`UPDATE issues
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE issues
               SET articles_folder_missing_at = coalesce(articles_folder_missing_at, ${when})
               WHERE id = ${id}`,
+          ),
         )
       }
     },
 
     markRemoved(id, at) {
-      return database.transaction(async (db) => {
-        let result = await db.exec(
-          sql`UPDATE issues SET removed_at = ${stamp(at)}
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let result = await db.exec(
+            sql`UPDATE issues SET removed_at = ${stamp(at)}
               WHERE id = ${id} AND removed_at IS NULL
                 AND NOT EXISTS (SELECT 1 FROM articles
                                 WHERE issue_id = ${id} AND cleanup_at IS NULL
@@ -258,16 +273,17 @@ export function createIssueStore(database: Database): IssueStore {
                 AND NOT EXISTS (SELECT 1 FROM artwork_groups
                                 WHERE issue_id = ${id} AND cleanup_at IS NULL
                                   AND removed_at IS NULL)`,
-        )
-        if ((result.affectedRows ?? 0) === 1) return 'removed'
-        let issue = await db.exec(sql`SELECT removed_at FROM issues WHERE id = ${id}`)
-        if (issue.rows?.[0]?.['removed_at'] != null) return 'already-removed'
-        let article = await db.exec(
-          sql`SELECT 1 FROM articles
+          )
+          if ((result.affectedRows ?? 0) === 1) return 'removed'
+          let issue = await db.exec(sql`SELECT removed_at FROM issues WHERE id = ${id}`)
+          if (issue.rows?.[0]?.['removed_at'] != null) return 'already-removed'
+          let article = await db.exec(
+            sql`SELECT 1 FROM articles
               WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL LIMIT 1`,
-        )
-        return (article.rows ?? []).length > 0 ? 'has-article' : 'has-group'
-      })
+          )
+          return (article.rows ?? []).length > 0 ? 'has-article' : 'has-group'
+        }),
+      )
     },
 
     async printSheetId(id) {
@@ -278,84 +294,102 @@ export function createIssueStore(database: Database): IssueStore {
     },
 
     async remove(id) {
-      await database.exec(sql`DELETE FROM issues WHERE id = ${id}`)
+      await oneAtATime(database, () => database.exec(sql`DELETE FROM issues WHERE id = ${id}`))
     },
 
     rename({ expected, id, metaFiles, name, shownName }) {
       let trimmed = name.normalize('NFC').trim()
       let key = issueNameKey(name)
-      return database.transaction(async (db) => {
-        let current = await db.exec(sql`SELECT name, closed_at, removed_at FROM issues
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let current = await db.exec(sql`SELECT name, closed_at, removed_at FROM issues
             WHERE id = ${id}`)
-        let row = current.rows?.[0]
-        if (row === undefined || row['removed_at'] != null) return 'removed'
-        if (row['name'] !== shownName) return 'renamed-meanwhile'
-        if (row['closed_at'] != null) return 'closed'
+          let row = current.rows?.[0]
+          if (row === undefined || row['removed_at'] != null) return 'removed'
+          if (row['name'] !== shownName) return 'renamed-meanwhile'
+          if (row['closed_at'] != null) return 'closed'
 
-        /* What the rename wrote on Drive, and nothing else, so an article that came meanwhile
+          /* What the rename wrote on Drive, and nothing else, so an article that came meanwhile
            never keeps the old name in its `_meta.json`. */
-        let articles = await db.exec(sql`SELECT id, created_at FROM articles
+          let articles = await db.exec(sql`SELECT id, created_at FROM articles
             WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL`)
-        let groups = await db.exec(sql`SELECT id, created_at FROM artwork_groups
+          let groups = await db.exec(sql`SELECT id, created_at FROM artwork_groups
             WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL`)
-        if (!isExactly(articles.rows ?? [], expected.articles)) return 'changed'
-        if (!isExactly(groups.rows ?? [], expected.groups)) return 'changed'
+          if (!isExactly(articles.rows ?? [], expected.articles)) return 'changed'
+          if (!isExactly(groups.rows ?? [], expected.groups)) return 'changed'
 
-        let taken = await db.exec(sql`SELECT 1 FROM issues
+          let taken = await db.exec(sql`SELECT 1 FROM issues
             WHERE name_key = ${key} AND removed_at IS NULL AND id <> ${id}`)
-        if ((taken.rows ?? []).length > 0) return 'duplicate'
+          if ((taken.rows ?? []).length > 0) return 'duplicate'
 
-        await db.exec(sql`UPDATE issues SET name = ${trimmed}, name_key = ${key} WHERE id = ${id}`)
-        for (let [articleId, fileId] of metaFiles.articles) {
-          await db.exec(sql`UPDATE articles SET meta_file_id = ${fileId} WHERE id = ${articleId}`)
-        }
-        for (let [groupId, fileId] of metaFiles.groups) {
           await db.exec(
-            sql`UPDATE artwork_groups SET meta_file_id = ${fileId} WHERE id = ${groupId}`,
+            sql`UPDATE issues SET name = ${trimmed}, name_key = ${key} WHERE id = ${id}`,
           )
-        }
-        return 'renamed'
-      })
+          for (let [articleId, fileId] of metaFiles.articles) {
+            await db.exec(sql`UPDATE articles SET meta_file_id = ${fileId} WHERE id = ${articleId}`)
+          }
+          for (let [groupId, fileId] of metaFiles.groups) {
+            await db.exec(
+              sql`UPDATE artwork_groups SET meta_file_id = ${fileId} WHERE id = ${groupId}`,
+            )
+          }
+          return 'renamed'
+        }),
+      )
     },
 
     async reopen(id) {
-      let result = await database.exec(
-        sql`UPDATE issues SET closed_at = NULL WHERE id = ${id} AND closed_at IS NOT NULL`,
+      let result = await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE issues SET closed_at = NULL WHERE id = ${id} AND closed_at IS NOT NULL`,
+        ),
       )
       return (result.affectedRows ?? 0) === 1
     },
 
     async setEvidence(id, spreadsheetId) {
-      await database.exec(
-        sql`UPDATE issues SET evidence_spreadsheet_id = ${spreadsheetId}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE issues SET evidence_spreadsheet_id = ${spreadsheetId}
             WHERE id = ${id} AND evidence_spreadsheet_id IS NULL`,
+        ),
       )
     },
 
     async setGroupsFolder(id, folderId) {
-      await database.exec(
-        sql`UPDATE issues SET groups_folder_id = ${folderId}
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE issues SET groups_folder_id = ${folderId}
             WHERE id = ${id} AND groups_folder_id IS NULL`,
+        ),
       )
     },
 
     async unmarkRemoved(id) {
-      await database.exec(sql`UPDATE issues SET removed_at = NULL WHERE id = ${id}`)
+      await oneAtATime(database, () =>
+        database.exec(sql`UPDATE issues SET removed_at = NULL WHERE id = ${id}`),
+      )
     },
 
     async setFolder(id, kind, folderId) {
       /* Three statements rather than a column name in the SQL, which a template cannot bind. */
       if (kind === 'issue') {
-        await database.exec(
-          sql`UPDATE issues SET folder_id = ${folderId} WHERE id = ${id} AND folder_id IS NULL`,
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE issues SET folder_id = ${folderId} WHERE id = ${id} AND folder_id IS NULL`,
+          ),
         )
       } else if (kind === 'articles') {
-        await database.exec(
-          sql`UPDATE issues SET articles_folder_id = ${folderId} WHERE id = ${id} AND articles_folder_id IS NULL`,
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE issues SET articles_folder_id = ${folderId} WHERE id = ${id} AND articles_folder_id IS NULL`,
+          ),
         )
       } else {
-        await database.exec(
-          sql`UPDATE issues SET print_folder_id = ${folderId} WHERE id = ${id} AND print_folder_id IS NULL`,
+        await oneAtATime(database, () =>
+          database.exec(
+            sql`UPDATE issues SET print_folder_id = ${folderId} WHERE id = ${id} AND print_folder_id IS NULL`,
+          ),
         )
       }
     },

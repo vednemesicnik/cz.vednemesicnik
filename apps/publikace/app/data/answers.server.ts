@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import { answerIdempotencyKey, type AnswerKind, isInFlight } from '../domain/answer.ts'
 import { APPROVAL_SUBJECT_PREFIX, clauseState, type ClauseStatus } from '../domain/approvals.ts'
 import { batchState, consentSubject } from '../domain/artwork.ts'
@@ -284,86 +286,94 @@ export function createAnswerStore(database: Database): AnswerStore {
     },
 
     async discard(id) {
-      await database.exec(
-        sql`DELETE FROM consent_answers
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`DELETE FROM consent_answers
             WHERE id = ${id} AND sent_at IS NULL AND failed_at IS NULL AND refused_at IS NULL`,
+        ),
       )
     },
 
     mark(id, outcome, at) {
-      return database.transaction(async (db) => {
-        let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${id}`)
-        let row = result.rows?.[0]
-        if (row === undefined) return
-        let answer = toAnswer(row)
-        /* An outcome already final stays: a send that went is not undone by an attempt that
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${id}`)
+          let row = result.rows?.[0]
+          if (row === undefined) return
+          let answer = toAnswer(row)
+          /* An outcome already final stays: a send that went is not undone by an attempt that
            overlapped it and failed, nor a refusal by one that went. */
-        if (answer.sentAt !== null || answer.refusedAt !== null) return
-        if (outcome === 'sent') {
-          await db.exec(
-            sql`UPDATE consent_answers SET sent_at = ${stamp(at)}, failed_at = NULL
+          if (answer.sentAt !== null || answer.refusedAt !== null) return
+          if (outcome === 'sent') {
+            await db.exec(
+              sql`UPDATE consent_answers SET sent_at = ${stamp(at)}, failed_at = NULL
                 WHERE id = ${id}`,
-          )
-          await db.exec(
-            sql`UPDATE ${TARGETS[answer.target.kind]}
+            )
+            await db.exec(
+              sql`UPDATE ${TARGETS[answer.target.kind]}
                 SET answered_message_id = ${answer.inReplyToMessageId}, answered_at = ${stamp(at)}
                 WHERE id = ${answer.target.id}`,
-          )
-        } else if (outcome === 'refused') {
-          await db.exec(
-            sql`UPDATE consent_answers SET refused_at = ${stamp(at)}, failed_at = NULL
+            )
+          } else if (outcome === 'refused') {
+            await db.exec(
+              sql`UPDATE consent_answers SET refused_at = ${stamp(at)}, failed_at = NULL
                 WHERE id = ${id}`,
-          )
-        } else {
-          await db.exec(sql`UPDATE consent_answers SET failed_at = ${stamp(at)} WHERE id = ${id}`)
-        }
-      })
+            )
+          } else {
+            await db.exec(sql`UPDATE consent_answers SET failed_at = ${stamp(at)} WHERE id = ${id}`)
+          }
+        }),
+      )
     },
 
     resume(target, answerId, at) {
-      return database.transaction(async (db) => {
-        let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${answerId}`)
-        let row = result.rows?.[0]
-        if (row === undefined) return { kind: 'gone', recipient: null }
-        let answer = toAnswer(row)
-        if (answer.target.kind !== target.kind || answer.target.id !== target.id) {
-          return { kind: 'gone', recipient: null }
-        }
-        let card = await cardOf(db, target)
-        let refusal = refusalOf(card, answer.inReplyToMessageId)
-        if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
-        if (answer.sentAt !== null) return { answer, kind: 'taken', recipient: card.recipient }
-        if (answer.refusedAt !== null || isInFlight(answer, at)) {
-          return { answer, kind: 'locked', recipient: card.recipient }
-        }
-        return { answer, kind: 'started', recipient: card.recipient }
-      })
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${answerId}`)
+          let row = result.rows?.[0]
+          if (row === undefined) return { kind: 'gone', recipient: null }
+          let answer = toAnswer(row)
+          if (answer.target.kind !== target.kind || answer.target.id !== target.id) {
+            return { kind: 'gone', recipient: null }
+          }
+          let card = await cardOf(db, target)
+          let refusal = refusalOf(card, answer.inReplyToMessageId)
+          if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
+          if (answer.sentAt !== null) return { answer, kind: 'taken', recipient: card.recipient }
+          if (answer.refusedAt !== null || isInFlight(answer, at)) {
+            return { answer, kind: 'locked', recipient: card.recipient }
+          }
+          return { answer, kind: 'started', recipient: card.recipient }
+        }),
+      )
     },
 
     start(target, input, at) {
-      return database.transaction(async (db) => {
-        let card = await cardOf(db, target)
-        let refusal = refusalOf(card, input.messageId)
-        if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
-        let existing = await answerTo(db, target, input.messageId)
-        if (existing !== null) {
-          let kind = existing.sentAt === null ? ('locked' as const) : ('taken' as const)
-          return { answer: existing, kind, recipient: card.recipient }
-        }
-        let receivedAt = card.replyReceivedAt ?? at
-        await db.exec(
-          sql`INSERT INTO consent_answers (id, ${OWNERS[target.kind]}, in_reply_to_message_id,
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let card = await cardOf(db, target)
+          let refusal = refusalOf(card, input.messageId)
+          if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
+          let existing = await answerTo(db, target, input.messageId)
+          if (existing !== null) {
+            let kind = existing.sentAt === null ? ('locked' as const) : ('taken' as const)
+            return { answer: existing, kind, recipient: card.recipient }
+          }
+          let receivedAt = card.replyReceivedAt ?? at
+          await db.exec(
+            sql`INSERT INTO consent_answers (id, ${OWNERS[target.kind]}, in_reply_to_message_id,
                 reply_received_at, reply_text, text, signature_name, editor_email, editor_name,
                 idempotency_key, started_at)
               VALUES (${newRowId()}, ${target.id}, ${input.messageId}, ${stamp(receivedAt)},
                 ${card.replyText}, ${input.text}, ${input.signatureName}, ${input.editor.email},
                 ${input.editor.displayName},
                 ${answerIdempotencyKey(target.kind, target.id, input.messageId)}, ${stamp(at)})`,
-        )
-        let answer = await answerTo(db, target, input.messageId)
-        if (answer === null) return { kind: 'gone', recipient: null }
-        return { answer, kind: 'started', recipient: card.recipient }
-      })
+          )
+          let answer = await answerTo(db, target, input.messageId)
+          if (answer === null) return { kind: 'gone', recipient: null }
+          return { answer, kind: 'started', recipient: card.recipient }
+        }),
+      )
     },
   }
 }
