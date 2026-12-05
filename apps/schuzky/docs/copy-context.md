@@ -50,7 +50,7 @@ k pozvání neobjevují.
 | ------------------------------- | --------------------------------------------------------------------------------------------------- |
 | **schůzka**                     | Co organizátor založí a o čem se hlasuje. Ne „událost“: to je až v Kalendáři Google po potvrzení.   |
 | **termín**                      | Jeden navržený den a čas. Všechny termíny schůzky mají stejnou délku.                               |
-| **hlas**                        | Odpověď jednoho pozvaného u všech termínů najednou; posílá se celý.                                 |
+| **hlas**                        | Odpověď jednoho pozvaného u všech termínů najednou; posílá se celý. Jeden na člověka, tedy _váš hlas_, ne _vaše hlasy_. Volba u jednoho termínu se říká slovesem (_hlasovali jste Můžu_), ne „odpověď“. |
 | **Můžu**, **Když to bude nutné**, **Nemůžu** | Tři možnosti hlasu, přesně takto. „Nejvíc hlasů“ počítá jen _Můžu_.                    |
 | **pozvaný**                     | Kdokoli pozvaný na schůzku, s účtem i bez.                                                          |
 | **organizátor**                 | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                        |
