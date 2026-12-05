@@ -12,7 +12,6 @@ import { describe, it } from 'remix/test'
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/auth/sign-in-page.tsx': {
     'vdm-signin__note': 1,
-    'vdm-signin__text': 1,
   },
   'actions/issues/article-fix-dialogs.tsx': {
     'vdm-btn': 1,

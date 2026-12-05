@@ -91,6 +91,6 @@ describe('the notice to the administrator', () => {
       to: 'admin@vednemesicnik.test',
     }).htmlBody
     assert.deepEqual(unpairedColours(html), [])
-    assert.ok(html.includes('background:#6d28d9;'))
+    assert.ok(html.includes('background:#7c3aed;'))
   })
 })

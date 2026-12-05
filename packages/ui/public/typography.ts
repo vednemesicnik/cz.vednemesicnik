@@ -33,3 +33,17 @@ export function tied(strings: TemplateStringsArray, ...values: readonly unknown[
   let parts = keepOneLetterWords(strings.join(VALUE)).split(VALUE)
   return parts.reduce((text, part, index) => text + String(values[index - 1]) + part)
 }
+
+/* The hours read with _ve_: a convention of the apps' copy, not a rule of Czech. */
+const VE_HOURS: readonly number[] = [2, 3, 4, 12, 13, 14, 20, 21, 22, 23]
+
+/**
+ * `ve 14:38`, `v 9:12`: a time with its preposition, _ve_ before the hours 2, 3, 4, 12, 13, 14
+ * and 20–23, _v_ otherwise. A lone _v_ stays with its time.
+ *
+ * @param hour - The hour the time is read at, on the association's clock.
+ * @param clock - The time as the screens write it, `14:38`.
+ */
+export function atClock(hour: number, clock: string): string {
+  return keepOneLetterWords(`${VE_HOURS.includes(hour) ? 've' : 'v'} ${clock}`)
+}

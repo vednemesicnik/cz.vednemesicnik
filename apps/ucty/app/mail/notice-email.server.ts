@@ -43,9 +43,12 @@ const VALUE_STYLE = 'padding:3px 0;vertical-align:top'
 /* The message keeps the applicant's line breaks. */
 const MESSAGE_STYLE = `${VALUE_STYLE};white-space:pre-wrap`
 
-/* A link drawn as the design's button: a filled ground with its own text colour (`html.server.ts`). */
+/*
+ * A link drawn as the design's button, in the violet of Publikace's e-mails: a filled ground with
+ * its own text colour (`html.server.ts`).
+ */
 const BUTTON_STYLE =
-  'display:inline-block;margin:0 0 24px;padding:12px 20px;border-radius:8px;background:#6d28d9;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none'
+  'display:inline-block;margin:0 0 24px;padding:12px 20px;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none'
 
 /**
  * Stable across the Mailer client's retries and across a second submit of the same code, which
