@@ -77,8 +77,8 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
 - **No app account in the first version.** Účty calls no Google API beyond the administrators'
-  sign-in, so there is no `ucty.app@`; its e-mails go through the mail service of `oznameni@`
-  (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
+  sign-in, so there is no `ucty.app@`; its e-mails go from its own mailbox, `ucty@`, through
+  the mail service deployed under it (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
   sign-in and proves the contact address by a code. An administrator signs in with Google on
   `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every

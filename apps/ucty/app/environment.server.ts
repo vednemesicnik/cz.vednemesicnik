@@ -68,7 +68,8 @@ export function adminEmail(environment: Environment): string {
 
 /**
  * The e-mails the public page may start in a day, the codes and their resends (product § Limits).
- * Účty's own cap on `oznameni@`'s mailbox, which other apps send through too.
+ * It keeps a stranger from spending `ucty@`'s Apps Script quota, which the administrator's e-mails
+ * need too.
  */
 export const DEFAULT_PUBLIC_MAIL_PER_DAY = 100
 

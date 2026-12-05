@@ -217,8 +217,9 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    `2`: `petr.maly2`. Two surnames are joined by a hyphen: `jana.novakova-dvorakova`. The dot
    stays the one separator between first name and surname. An address already on the domain in
    another form stays as it is.
-6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
-   application's, under the name _Oznámení Vedneměsíčník_ that the web's e-mails from it carry. The notice of a new request goes to the administrator's address
+6. **Mail.** Every e-mail is sent by Účty's own mailbox, `ucty@`, through its mail service,
+   under the name _Účty Vedneměsíčník_, as Publikace's go from `publikace@` and Schůzky's from
+   `schuzky@`. The notice of a new request goes to the administrator's address
    (`ADMIN_EMAIL`), which is also the Reply-To of the e-mails saying how a request ended (never
    the code's), so the applicant answers the one who decided. Changing it is a deploy.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
