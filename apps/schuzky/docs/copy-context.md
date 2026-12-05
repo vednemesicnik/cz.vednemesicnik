@@ -55,7 +55,7 @@ k pozvání neobjevují.
 | **pozvaný**                     | Kdokoli pozvaný na schůzku, s účtem i bez.                                                          |
 | **organizátor**                 | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                        |
 | **host**                        | Pozvaný bez účtu na doméně.                                                                         |
-| **osobní odkaz**                | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje.   |
+| **osobní odkaz**                | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí. |
 | **účet na doméně**, **účet**    | Účet `@vednemesicnik.cz`.                                                                           |
 | **volno**, **obsazeno**, **nevíme** | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                      |
 | **konec hlasování**             | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.         |
