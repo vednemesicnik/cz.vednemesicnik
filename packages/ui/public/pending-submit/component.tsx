@@ -81,13 +81,27 @@ function typedFields(scope: Element): (HTMLInputElement | HTMLTextAreaElement)[]
 }
 
 /**
+ * The scope's choices. A radio or a checkbox has no read-only state, so the wait marks it
+ * `aria-disabled` and refuses every change to it instead, keeping its focus as a read-only field
+ * does. The design system draws a choice locked by that attribute (ab5f4mdl).
+ */
+function choiceFields(scope: Element): HTMLInputElement[] {
+  return [
+    ...scope.querySelectorAll<HTMLInputElement>('input[type="radio"], input[type="checkbox"]'),
+  ].filter((field) => !field.disabled && field.getAttribute('aria-disabled') !== 'true')
+}
+
+/* The keys that move a radio group's choice without a click. */
+const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
+
+/**
  * The submit of a form whose answer takes seconds, as the design system's `Dialog` waits
  * (09150jo4): from `WAIT_DELAY_MS` after the submit until the page stands again, the submit shows
  * the spinner and `pendingLabel` and is locked, _Zrušit_ is a locked button in its link's place,
- * and the form's fields are read-only, since what was sent is what they held. A click from the
- * submit on sends nothing a second time: the runtime would take it as a new page change that
- * replaces the first. A submit the page's own handler cancels starts nothing. Inside
- * `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
+ * and the form's fields are read-only and its choices refuse a change, since what was sent is
+ * what they held. A click from the submit on sends nothing a second time: the runtime would take
+ * it as a new page change that replaces the first. A submit the page's own handler cancels starts
+ * nothing. Inside `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page
@@ -110,6 +124,9 @@ export const PendingSubmit = clientEntry(
     let form: HTMLFormElement | null = null
     let scope: Element | null = null
     let lockedFields: (HTMLInputElement | HTMLTextAreaElement)[] = []
+    let lockedChoices: HTMLInputElement[] = []
+    /* Ends the refusal of a change to a locked choice. */
+    let choicesLock: AbortController | null = null
     let lockedLinks: { href: string; link: HTMLAnchorElement }[] = []
     /* Gone in the middle of a wait, when the answer draws the form without this submit: what
        holds it is told the wait ended, and the scope may send again. After the redraw that
@@ -133,6 +150,23 @@ export const PendingSubmit = clientEntry(
         field.readOnly = true
         if (field.classList.contains('vdm-field__input')) field.classList.add(LOCKED_FIELD)
       }
+      lockedChoices = choiceFields(scope)
+      for (let choice of lockedChoices) choice.setAttribute('aria-disabled', 'true')
+      choicesLock = new AbortController()
+      /* In the capture phase, before the page's own handlers: a click on the choice or its label,
+         Space included, and an arrow in a radio group change nothing while the wait lasts. */
+      let refuse = (event: Event): void => {
+        let target = event.target
+        if (!(target instanceof HTMLInputElement) || !lockedChoices.includes(target)) return
+        if (
+          event instanceof KeyboardEvent &&
+          (target.type !== 'radio' || !CHOICE_KEYS.has(event.key))
+        )
+          return
+        event.preventDefault()
+      }
+      scope.addEventListener('click', refuse, { capture: true, signal: choicesLock.signal })
+      scope.addEventListener('keydown', refuse, { capture: true, signal: choicesLock.signal })
       lockedLinks = [
         ...scope.querySelectorAll<HTMLAnchorElement>(`a[${LOCK_ATTRIBUTE}][href]`),
       ].map((link) => ({ href: link.getAttribute('href') ?? '', link }))
@@ -149,6 +183,10 @@ export const PendingSubmit = clientEntry(
         field.classList.remove(LOCKED_FIELD)
       }
       lockedFields = []
+      choicesLock?.abort()
+      choicesLock = null
+      for (let choice of lockedChoices) choice.removeAttribute('aria-disabled')
+      lockedChoices = []
       for (let { href, link } of lockedLinks) {
         link.setAttribute('href', href)
         link.removeAttribute('aria-disabled')
