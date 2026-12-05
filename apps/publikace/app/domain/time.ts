@@ -5,7 +5,7 @@
  * database can compare them as text. Every time a person reads is Prague time.
  */
 
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
+import { atClock, keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 const TIME_ZONE = 'Europe/Prague'
 
@@ -32,17 +32,9 @@ function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
   return instant.toZonedDateTimeISO(TIME_ZONE)
 }
 
-/**
- * `ve 14:38`, `v 9:12`: the time with its preposition.
- *
- * _Ve_ before the hours 2, 3, 4, 12, 13, 14 and 20–23, _v_ otherwise. A convention of Publikace
- * (`docs/copy-context.md`), not a rule of Czech. A lone _v_ stays with its time, as every
- * one-letter word on the screens does.
- */
+/** `ve 14:38`, `v 9:12`: the time with its preposition (`atClock`, `docs/copy-context.md`). */
 export function atTime(instant: Temporal.Instant): string {
-  let hour = inPrague(instant).hour
-  let preposition = [2, 3, 4, 12, 13, 14, 20, 21, 22, 23].includes(hour) ? 've' : 'v'
-  return keepOneLetterWords(`${preposition} ${clockTime(instant)}`)
+  return atClock(inPrague(instant).hour, clockTime(instant))
 }
 
 /*

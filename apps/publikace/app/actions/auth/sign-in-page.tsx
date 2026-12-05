@@ -5,6 +5,7 @@ import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -18,16 +19,6 @@ export const SIGN_IN_ERRORS: readonly SignInError[] = [
   'oauth',
   'unavailable',
 ]
-
-/*
- * The way to Google is a whole-page navigation (`data-rmx-document`): the client runtime would
- * otherwise fetch it within the page, and the browser refuses to follow that fetch to
- * accounts.google.com.
- *
- * Google's own sign-out, the only way to end the Google session this app never held. Shown on
- * `10b` for a shared computer.
- */
-const GOOGLE_SIGN_OUT_URL = 'https://accounts.google.com/Logout'
 
 /*
  * The card in the middle of the window from 768 px, on the secondary ground the drawing stands
@@ -79,7 +70,11 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
   }
 }
 
-/** `10a`, `10b` and `10c`: one page, the way in and the state after leaving. */
+/**
+ * `10a`, `10b` and `10c`: one page, the way in and the state after leaving. The way to Google is
+ * a whole-page navigation (`data-rmx-document`): the client runtime would otherwise fetch it
+ * within the page, and the browser refuses to follow that fetch to accounts.google.com.
+ */
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {
     let { domain, error, redirectTo, refusedEmail, signedOut, signedOutAt } = handle.props
@@ -90,22 +85,10 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
         : `${routes.auth.google.start.href()}?${new URLSearchParams({ redirectTo })}`
 
     if (signedOut) {
-      let note = tied`Na sdíleném počítači se ještě odhlaste z účtu Google.`
-
       return (
         <Document title="Odhlášeno">
           <div mix={pageStyle}>
-            <SignInCard title="Jste odhlášeni">
-              <p class="vdm-signin__text">
-                {signedOutAt === undefined ? note : `Odhlášeno ${signedOutAt}. ${note}`}
-              </p>
-              <ButtonLink data-rmx-document emphasis="primary" href={start}>
-                Přihlásit se znovu
-              </ButtonLink>
-              <ButtonLink emphasis="ghost" href={GOOGLE_SIGN_OUT_URL}>
-                {tied`Odhlásit i účet Google`}
-              </ButtonLink>
-            </SignInCard>
+            <SignedOutCard signInHref={start} signedOutAt={signedOutAt} />
           </div>
         </Document>
       )
