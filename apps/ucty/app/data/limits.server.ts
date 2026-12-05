@@ -2,7 +2,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { stamp } from '../domain/time.ts'
-import { oneAtATime } from './one-at-a-time.server.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 /**
  * The counters of the public page's limits (product § Limits), one row per counted event in
@@ -55,7 +55,7 @@ export function createLimitStore(database: Database): LimitStore {
     },
 
     reserve(kind, key, limit, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let events = await eventsSince(kind, key, at.subtract(limit.window))
         if (events.length >= limit.cap) return false
         await database.exec(
@@ -66,7 +66,7 @@ export function createLimitStore(database: Database): LimitStore {
     },
 
     sweep(before) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(sql`DELETE FROM limit_events WHERE at < ${stamp(before)}`)
         return result.affectedRows ?? 0
       })

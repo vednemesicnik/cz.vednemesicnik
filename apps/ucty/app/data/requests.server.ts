@@ -6,7 +6,7 @@ import { normalizeEmail } from '../domain/email.ts'
 import type { RequestKind } from '../domain/request-form.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { stamp } from '../domain/time.ts'
-import { oneAtATime } from './one-at-a-time.server.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 /**
  * The applicants' requests and their codes (architecture § Data model). The state of a request
@@ -333,7 +333,7 @@ export function createRequestStore(database: Database): RequestStore {
 
   return {
     addCode(requestId, codeHash, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
               VALUES (${requestId}, ${codeHash}, ${stamp(at)}, ${stamp(at.add(CODE_LIFETIME))})
@@ -344,7 +344,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     createUnverified(request, at) {
-      return oneAtATime(() =>
+      return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (request.replacesTokenHash !== null) {
             await transaction.exec(
@@ -377,7 +377,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     correctName(id, name, administratorId, at) {
-      return oneAtATime(() =>
+      return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<NameCorrection> => {
           let result = await transaction.exec(
             sql`SELECT first_name, last_name, verified_at, done_at, declined_at FROM requests
@@ -487,7 +487,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     decide(id, decision, administratorId, at) {
-      return oneAtATime(() =>
+      return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<DecisionRecord> => {
           let result = await transaction.exec(
             decision.kind === 'done'
@@ -576,7 +576,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     markDecisionMailed(id, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         await database.exec(
           sql`UPDATE requests SET decision_mailed_at = ${stamp(at)}
               WHERE id = ${id} AND decision_mailed_at IS NULL
@@ -586,7 +586,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     markSendFailed(codeId, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         await database.exec(
           sql`UPDATE codes SET send_failed_at = ${stamp(at)} WHERE id = ${codeId}`,
         )
@@ -594,13 +594,13 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     markSent(codeId, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
       })
     },
 
     recordMailFailed(id, mail, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         await database.exec(
           sql`INSERT INTO request_events (request_id, kind, mail, at)
               VALUES (${id}, 'mail_failed', ${mail}, ${stamp(at)})`,
@@ -609,7 +609,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     resumeByFormKey(formKeyHash, tokenHash) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`UPDATE requests SET form_token_hash = ${tokenHash}
               WHERE form_key_hash = ${formKeyHash} AND verified_at IS NULL
@@ -620,7 +620,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     takeAttempt(codeId, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`UPDATE codes SET attempts = attempts + 1
                 WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
@@ -634,7 +634,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     sweepDecided(before) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`DELETE FROM requests WHERE coalesce(done_at, declined_at) < ${stamp(before)}`,
         )
@@ -643,7 +643,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     sweepOutcomes(before) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`DELETE FROM request_outcomes WHERE created_at < ${stamp(before)}`,
         )
@@ -652,7 +652,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     sweepUnverified(before) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`DELETE FROM requests WHERE verified_at IS NULL AND created_at < ${stamp(before)}`,
         )
@@ -663,7 +663,7 @@ export function createRequestStore(database: Database): RequestStore {
     /* In the queue as a whole, so two codes for one address entered at once are read one after
        the other: the second sees the first waiting. */
     verify(request, codeId, proposedAddress, at, keepFor) {
-      return oneAtATime(() => verifyNow(request, codeId, proposedAddress, at, keepFor))
+      return oneAtATime(database, () => verifyNow(request, codeId, proposedAddress, at, keepFor))
     },
 
     waitingSince(contactEmail) {

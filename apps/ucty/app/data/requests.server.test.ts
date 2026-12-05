@@ -117,6 +117,17 @@ describe('the requests', () => {
     assert.equal(await count('requests'), before)
   })
 
+  it('stores two requests sent at once, each in its own transaction', async () => {
+    let before = await count('requests')
+    let created = await Promise.all([
+      requests.createUnverified(newRequest(), AT),
+      requests.createUnverified(newRequest({ contactEmail: 'jana.nova@external.test' }), AT),
+    ])
+
+    assert.ok(created.every((each) => each !== null))
+    assert.equal(await count('requests'), before + 2)
+  })
+
   it('gives codes sent at once no more than the five attempts', async () => {
     let { codeId } = await store(newRequest(), AT)
 
