@@ -377,6 +377,25 @@ After the deploy, the round trip in production:
 3. The notice reaches `UCTY_ADMIN_EMAIL`, and the request waits in the list.
 4. Decide it, and the applicant gets the e-mail about the decision.
 
+### The mailbox
+
+Účty sends every e-mail from its own mailbox, `ucty@vednemesicnik.cz`, through
+`SCRIPT__Mail__Send` deployed under it, as the sender _Účty Vedneměsíčník_. `UCTY_GAS_MAIL_SEND_URL`
+is that deployment's `/exec` and `UCTY_GAS_MAIL_SEND_SECRET` its shared secret; the variables'
+names did not change when Účty moved off `oznameni@`'s mail service (#1288). To set it up:
+
+1. **The mailbox**: the user `ucty@` in the Admin console, holding nothing but its Mailer, as
+   `publikace@` and `schuzky@` do. There is no `ucty.app@`: Účty reads no Drive and no sheet.
+2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `ucty@` as a new web app with a fresh
+   secret, recipients off the domain allowed (the applicants' addresses).
+3. **The secrets**, which restart the machine:
+   ```shell
+   fly secrets set --app cz-vednemesicnik \
+     UCTY_GAS_MAIL_SEND_URL="https://script.google.com/macros/s/…/exec" \
+     UCTY_GAS_MAIL_SEND_SECRET="…"
+   ```
+4. **The round trip** above; the code's e-mail comes from `ucty@`.
+
 ## Image store
 
 Pre-generated image variants are served as static files from `/data/images` on the

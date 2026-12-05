@@ -89,7 +89,7 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
-  /** The suite's and the fake app's mail service, in place of `oznameni@`'s. */
+  /** The suite's and the fake app's mail service, in place of `ucty@`'s. */
   mailer?: Mailer
 }
 

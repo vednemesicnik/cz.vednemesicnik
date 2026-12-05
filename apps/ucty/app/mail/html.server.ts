@@ -1,7 +1,7 @@
 /** What every e-mail of Účty shares: the sender's name, the styles, the document around a body. */
 
-/** The display name of `oznameni@`, the one the web's e-mails from it carry too. */
-export const SENDER_NAME = 'Oznámení Vedneměsíčník'
+/** The display name of `ucty@`, named for the app as `publikace@`'s and `schuzky@`'s are. */
+export const SENDER_NAME = 'Účty Vedneměsíčník'
 
 /*
  * The logo above the body, the font stack and the ending every e-mail of the apps carries

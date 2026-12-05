@@ -23,7 +23,7 @@ association", not "is a member".
 | **Guest** | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account |
 | **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings) | connect the app account, pick the association's calendar, decide who may organise, see job runs |
 
-Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `schuzky.app@`, `schuzky@`…) can
+Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 *organise* is a list of groups in Settings (`16a`), so a technical account cannot create
 meetings either. The first list is Výbor spolku, Šéfredakce and Redakční rada; the administrators

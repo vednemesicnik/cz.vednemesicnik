@@ -252,9 +252,10 @@ be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a
 organiser) rather than widening Users Notice.
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
-_Schůzky Vedneměsíčník_ (decided 5 Dec 2026). `oznameni@` was turned down: its one Apps Script
-quota of 1 500 recipients a day already carries the web's sign-in links, the account notices and
-all of Účty's mail, Schůzky has no total daily cap, and text an organiser wrote, sent to outside
+_Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
+(Účty from `ucty@`, #1288). `oznameni@` was turned down: its one Apps Script quota of
+1 500 recipients a day carries the web's sign-in links and account notices, and until #1288
+all of Účty's mail; Schůzky has no total daily cap, and text an organiser wrote, sent to outside
 addresses, should not weigh on the reputation of the mailbox that sends sign-in links.
 
 ## Účty, the account app
