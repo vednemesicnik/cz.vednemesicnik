@@ -26,7 +26,8 @@ association", not "is a member".
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `schuzky.app@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 *organise* is a list of groups in Settings (`16a`), so a technical account cannot create
-meetings either.
+meetings either. The first list is Výbor spolku, Šéfredakce and Redakční rada; the administrators
+change it, and the code holds none.
 
 ## The journey
 
@@ -77,7 +78,9 @@ stateDiagram-v2
 ## Votes and what stands in for one
 
 A vote is per invitee and per date: **Můžu**, **Když to bude nutné**, **Nemůžu**. It is sent as a
-whole (`13a`) and can be changed until the meeting leaves Voting.
+whole (`13a`) and can be changed until the meeting leaves Voting. Invitees see how the others
+voted, below their own vote; the organiser can turn that off for a meeting (`12a`), and then only
+the organiser sees the votes.
 
 Before a domain user votes, the overview shows what their calendar says: **volno** or
 **obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows
