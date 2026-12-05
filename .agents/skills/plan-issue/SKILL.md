@@ -23,12 +23,12 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh api repos/{
 
 ## Task
 
-**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
-first set this session's view to `thinking`: the user weighs the reasoning, not only the plan.
-Elsewhere skip this.
-
-**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
-(`self`) to `#<number> <the issue's title in a few words>`. Elsewhere skip this.
+**Session view.** In the Claude desktop app, set this session's transcript view to `thinking`
+(`mcp__ccd_view__set_transcript_view`): the user weighs the reasoning here, not only the plan.
+Once the issue number is known, rename the session (`self`,
+`mcp__ccd_session_mgmt__set_session_title`) to `#<number> <the issue's title in a few words>`.
+Both tools may be deferred: load them through ToolSearch. Where they do not exist (the CLI, a
+cloud session), skip this.
 
 You are the **planning stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → **`/plan-issue`** → `/implement-issue` → `/ship-issue` → `/next-issue`.

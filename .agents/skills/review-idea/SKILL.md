@@ -19,12 +19,11 @@ allowed-tools: Bash(gh issue list:*), Bash(gh issue view:*), Bash(git log:*), Ba
 
 ## Task
 
-**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
-first set this session's view to `thinking`: the user weighs the reasoning, not only the verdict.
-Elsewhere skip this.
-
-**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
-(`self`) to `Idea: <the proposal in a few words>`. Elsewhere skip this.
+**Session view.** In the Claude desktop app, set this session's transcript view to `thinking`
+(`mcp__ccd_view__set_transcript_view`): the user weighs the reasoning here, not only the verdict.
+Then rename the session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to
+`Idea: <the proposal in a few words>`. Both tools may be deferred: load them through ToolSearch.
+Where they do not exist (the CLI, a cloud session), skip this.
 
 You are the gate between an idea and an issue. Nothing here writes code, and the **most
 valuable outcome is a well-argued no** — an issue that should not exist costs a plan, an

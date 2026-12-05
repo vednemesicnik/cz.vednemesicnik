@@ -39,12 +39,12 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*),
 
 ## Task
 
-**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
-first set this session's view to `normal`: the work here is many tool calls, and the user reads
-the result. Elsewhere skip this.
-
-**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
-(`self`) to `#<number> <the issue's title in a few words>`. Elsewhere skip this.
+**Session view.** In the Claude desktop app, set this session's transcript view to `normal`
+(`mcp__ccd_view__set_transcript_view`): the work here is many tool calls, and the user reads the
+result. Once the issue number is known, rename the session (`self`,
+`mcp__ccd_session_mgmt__set_session_title`) to `#<number> <the issue's title in a few words>`.
+Both tools may be deferred: load them through ToolSearch. Where they do not exist (the CLI, a
+cloud session), skip this.
 
 You are the **implementation stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → `/plan-issue` → **`/implement-issue`** → `/ship-issue` → `/next-issue`.

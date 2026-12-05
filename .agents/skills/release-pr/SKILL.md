@@ -10,12 +10,11 @@ Cutting a release means opening a `dev → main` PR. `main` is the only deploy s
 so this PR is the moment production changes. See `docs/_branching-model.md` for the
 full branching model; this reference is the agent checklist.
 
-**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
-first set this session's view to `normal`: the work here is many tool calls, and the user reads
-the result. Elsewhere skip this.
-
-**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
-(`self`) to `Release <YYYY-MM-DD>`. Elsewhere skip this.
+**Session view.** In the Claude desktop app, set this session's transcript view to `normal`
+(`mcp__ccd_view__set_transcript_view`): the work here is many tool calls, and the user reads the
+result. Then rename the session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to
+`Release <YYYY-MM-DD>`. Both tools may be deferred: load them through ToolSearch. Where they do
+not exist (the CLI, a cloud session), skip this.
 
 ## Create the PR
 

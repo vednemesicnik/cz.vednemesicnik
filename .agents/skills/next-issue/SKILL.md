@@ -43,9 +43,10 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*),
 
 ## Task
 
-**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
-(`self`) to `#<number> <the merged issue's title in a few words>`, once the number is known.
-Elsewhere skip this.
+**Session title.** In the Claude desktop app, once the merged issue's number is known, rename this
+session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to
+`#<number> <the issue's title in a few words>`. The tool may be deferred: load it through
+ToolSearch. Where it does not exist (the CLI, a cloud session), skip this.
 
 You are the **turnover stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → `/ship-issue` → **`/next-issue`**.
