@@ -70,9 +70,9 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
   (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
-  signed envelope, the mail client and the e-mail's document with the logo are the kit's too
-  (`signed-envelope.server.ts`, `mail/`); what each e-mail says and how it looks is Účty's
-  (`app/mail/`). The policy stays here.
+  signed envelope, the mail client, the e-mail's document with the logo and the ending every
+  e-mail carries are the kit's too (`signed-envelope.server.ts`, `mail/`); what each e-mail says
+  and how its body looks is Účty's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
@@ -204,8 +204,8 @@ it say _a request is already waiting_. The status API says only _waiting or not_
 which day, never done, declined, the name or the kind.
 
 **A code is stored as its SHA-256 only**, never in the clear and never in a log. The code e-mail
-carries the code alone: no name, no link, no Reply-To, so that a forged form puts nothing of the
-forger's into a stranger's inbox.
+carries the code and the apps' ending, nothing the form carried: no name, no link, no Reply-To,
+so that a forged form puts nothing of the forger's into a stranger's inbox.
 
 **An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
 request or the decision, writes `mail_failed` into the history and never rolls anything back.

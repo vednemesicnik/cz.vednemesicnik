@@ -229,7 +229,7 @@ sequenceDiagram
     A-->>P: the code step anyway (no answer reveals it yet)
   end
   A->>A: insert Neověřená, a code (hash, 15 min)
-  A->>M: the code alone
+  A->>M: the code, nothing the form carried
   A-->>P: enter the code
   P->>A: POST code
   alt wrong or expired

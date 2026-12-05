@@ -15,6 +15,7 @@
     "format:check": "oxfmt . --check"
   },
   "dependencies": {
+    "@vednemesicnik/ui": "workspace:*",
     "browserslist": "4.29.6",
     "remix": "3.3.0"
   },

@@ -51,7 +51,7 @@ describe('sign-in page', () => {
       let messages: Record<string, { isError: boolean; text: string }> = {
         domain: {
           isError: true,
-          text: 'Vyberte účet Google s\u00a0adresou @vednemesicnik.test — jinou adresou se přihlásit nelze.',
+          text: 'Vyberte účet Google, který spolek založil na doméně @vednemesicnik.test.',
         },
         expired: {
           isError: false,

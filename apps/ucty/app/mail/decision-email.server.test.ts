@@ -50,7 +50,13 @@ describe('the e-mails about a decision', () => {
     )
     assert.match(message.htmlBody, /Pokud vám adresa účtu chybí, odpovězte nám na tento e-mail\./)
     assert.doesNotMatch(message.htmlBody, /@vednemesicnik/)
-    assert.match(message.htmlBody, /Pokud nám chcete napsat, odpovězte na tento e-mail\./)
+    assert.doesNotMatch(message.htmlBody, /Pokud nám chcete napsat|Máte dotaz\?/)
+    assert.match(message.htmlBody, /S\u00a0pozdravem<\/p>/)
+    assert.match(message.htmlBody, /Vedneměsíčník, z\. s\. IČO: 22851356/)
+    assert.match(
+      message.htmlBody,
+      /Tento e-mail jsme vám poslali, protože tato adresa je uvedená jako kontaktní e-mail ve vyřízené žádosti o\u00a0účet\./,
+    )
   })
 
   it('quotes the reason as typed, escaped and with its line breaks', () => {
@@ -63,6 +69,8 @@ describe('the e-mails about a decision', () => {
       message.htmlBody,
       /white-space:pre-line">V evidenci členů vás nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám/,
     )
+    assert.match(message.htmlBody, /Máte dotaz\? Odpovězte na tento e-mail\./)
+    assert.match(message.htmlBody, /ve vyřízené žádosti o\u00a0účet\./)
   })
 
   it('keeps the key of a decision for every attempt', () => {

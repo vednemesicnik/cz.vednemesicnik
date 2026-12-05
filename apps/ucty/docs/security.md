@@ -73,9 +73,11 @@ The dotted line is the one step the app leaves to a person: creating the account
   never in the clear, never in a log.
 - **Valid 15 minutes, 5 attempts**, then a new code is needed, and only the newest code counts.
   At most 3 codes to one address an hour, so a stranger cannot flood a mailbox.
-- **The code e-mail carries the code alone**: no name, no link, no Reply-To, as the membership
-  application's, so that a forged form puts nothing of the forger's into a stranger's inbox. The
-  one address in it is the magazine's logo, an image on the magazine's own site.
+- **The code e-mail carries the code and nothing the form carried**: no name, no link, no
+  Reply-To, as the membership application's, so that a forged form puts nothing of the forger's
+  into a stranger's inbox. Under the code stands only the ending every e-mail of the apps
+  carries, the association's own text, without a line about answering. The one address in it is
+  the magazine's logo, an image on the magazine's own site.
 
 ### Telling whether an address has asked
 

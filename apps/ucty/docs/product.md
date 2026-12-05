@@ -157,7 +157,7 @@ app does not check that an address is free (decision 4): the Admin console refus
 
 | E-mail        | To                                          | When                    | Carries                                                                                                                                             |
 | ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code          | the contact address                         | the form is sent        | the code alone, under the logo: no name, no link, no Reply-To (as the membership application)                                                       |
+| Code          | the contact address                         | the form is sent        | the code under the logo, and nothing the form carried: no name, no link, no Reply-To (as the membership application)                                |
 | Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
 | Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
 | Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
@@ -166,6 +166,10 @@ The notice goes once per request and is never repeated: the panel's count of wai
 stands in for a reminder. When the mail service does not take it, the request still waits, the
 applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
 Only an e-mail to the applicant after a decision offers _Poslat znovu_.
+
+Every e-mail ends as Publikace's do, with the kit's `houseEnding`: _S pozdravem_, the magazine,
+a line about answering where an answer reaches somebody (the notice and _Declined_; never the
+code), the association with its IČO, and why the e-mail came.
 
 The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 

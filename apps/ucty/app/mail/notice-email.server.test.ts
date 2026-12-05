@@ -42,6 +42,24 @@ describe('the notice to the administrator', () => {
     )
   })
 
+  it('ends as every e-mail of the apps, with the line about answering the applicant under the sign-off', () => {
+    let html = noticeEmail({
+      href: HREF,
+      request: REQUEST,
+      to: 'admin@vednemesicnik.test',
+    }).htmlBody
+
+    assert.ok(html.indexOf('Otevřít žádost') < html.indexOf('S\u00a0pozdravem'))
+    assert.ok(
+      html.indexOf('S\u00a0pozdravem') < html.indexOf('Odpovědí na tento e-mail píšete žadateli.'),
+    )
+    assert.match(html, /Vedneměsíčník, z\. s\. IČO: 22851356/)
+    assert.match(
+      html,
+      /Upozornění posíláme na tuto adresu, když žadatel potvrdí kontaktní e-mail kódem\./,
+    )
+  })
+
   it('leaves out a fact without a value and says why the address is missing', () => {
     let message = noticeEmail({
       href: HREF,

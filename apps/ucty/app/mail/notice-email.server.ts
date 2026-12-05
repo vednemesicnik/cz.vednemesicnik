@@ -7,10 +7,10 @@ import { REQUEST_KIND_LABELS, type RequestKind } from '../domain/request-form.ts
 import { stamp } from '../domain/time.ts'
 import {
   escapeHtml,
+  houseEnding,
   htmlDocument,
   PARAGRAPH_STYLE,
   SENDER_NAME,
-  SMALL_STYLE,
 } from './html.server.ts'
 
 /**
@@ -98,7 +98,11 @@ export function noticeEmail(details: {
     ),
     '</table>',
     `<p style="margin:0"><a href="${escapeHtml(href)}" style="${BUTTON_STYLE}">Otevřít žádost</a></p>`,
-    `<p style="${SMALL_STYLE}">${escapeHtml(keepOneLetterWords('Odpovědí na tento e-mail píšete žadateli.'))}</p>`,
+    houseEnding({
+      question: 'Odpovědí na tento e-mail píšete žadateli.',
+      reason: 'Upozornění posíláme na tuto adresu, když žadatel potvrdí kontaktní e-mail kódem.',
+      signOff: 'S pozdravem',
+    }),
   ].join('')
 
   return {

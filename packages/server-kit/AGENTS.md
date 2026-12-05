@@ -38,10 +38,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
     `publicMailPerDay(environment, fallback)`;
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
-    `escapeHtml()`.
+    `escapeHtml()`;
+  - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
+    one shape (`mpz96z33`, `4b6ce4pa`): the sign-off, the magazine, the line about answering
+    where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
+    why the e-mail came.
 
-  Which mailbox, the sender's name, what an e-mail says, its styles and the cap's default stay in
-  each app.
+  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the styles
+  of its body and the cap's default stay in each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
