@@ -99,7 +99,8 @@ domain account, who could read the same free/busy in Google Calendar anyway. A g
 domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
 the domain and the app must not widen that.
 
-"Nejvíc hlasů" counts _Můžu_ only; ties go to fewer _Nemůžu_, then more _Když to bude nutné_.
+_Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když
+to bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
 
 ## Notifications
 
