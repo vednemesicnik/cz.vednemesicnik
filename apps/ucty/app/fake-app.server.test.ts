@@ -51,10 +51,14 @@ describe('the fake app', () => {
       }),
     )
     assert.equal(sent.status, 303)
-    assert.match(
-      await (await fetchPath(CONTROLS_PATH)).text(),
-      /<code>petr\.maly@external\.test<\/code>: Kód [A-Z0-9]{8}/,
-    )
+    let controls = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(controls, /<code>petr\.maly@external\.test<\/code>:/)
+    assert.match(controls, /<a href="\/_fake\/mail\/0">Kód [A-Z0-9]{8}<\/a>/)
+
+    let shown = await fetchPath(`${CONTROLS_PATH}/mail/0`)
+    assert.equal(shown.status, 200)
+    assert.match(await shown.text(), /<title>Kód [A-Z0-9]{8}<\/title>/)
+    assert.equal((await fetchPath(`${CONTROLS_PATH}/mail/1`)).status, 404)
 
     let failing = await fakeApp.fetch(
       new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {

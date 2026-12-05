@@ -214,7 +214,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    stays the one separator between first name and surname. An address already on the domain in
    another form stays as it is.
 6. **Mail.** Every e-mail is sent by `oznameni@` through its mail service, as the membership
-   application's. The notice of a new request goes to the administrator's address
+   application's, under the name _Oznámení Vedneměsíčník_ that the web's e-mails from it carry. The notice of a new request goes to the administrator's address
    (`ADMIN_EMAIL`), which is also the Reply-To of the e-mails saying how a request ended (never
    the code's), so the applicant answers the one who decided. Changing it is a deploy.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one

@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
-import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.server.ts'
+import {
+  escapeHtml,
+  htmlDocument,
+  PARAGRAPH_STYLE,
+  SENDER_NAME,
+  SMALL_STYLE,
+} from './html.server.ts'
 
 /**
  * The code e-mail (`11a`), after _Pokračovat_ and after _Poslat nový kód_.
@@ -14,7 +20,7 @@ import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.s
  */
 
 const CODE_STYLE =
-  "margin:0 0 16px;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:28px;font-weight:600;letter-spacing:0.2em"
+  "margin:0 0 16px;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em"
 
 /**
  * One key per code, built once and kept by the Mailer client's own retries. It is random as well
@@ -29,7 +35,7 @@ export function codeEmail(details: { code: string; codeId: number; to: string })
   let body = [
     `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('Váš kód pro žádost o účet na doméně spolku:'))}</p>`,
     `<p style="${CODE_STYLE}">${escapeHtml(details.code)}</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('Platí 15 minut. Pokud jste o účet nežádali, e-mail smažte.'))}</p>`,
+    `<p style="${SMALL_STYLE}">${escapeHtml(keepOneLetterWords('Platí 15 minut. Pokud jste o účet nežádali, e-mail smažte.'))}</p>`,
   ].join('')
 
   return {

@@ -1,26 +1,16 @@
-/** What every e-mail of Účty shares: the sender's name, escaping, the document around a body. */
+/** What every e-mail of Účty shares: the sender's name, the styles, the document around a body. */
 
-/** The display name of `oznameni@` in Účty's e-mails (`11a`). */
-export const SENDER_NAME = 'Účty spolku Vedneměsíčník'
+/** The display name of `oznameni@`, the one the web's e-mails from it carry too. */
+export const SENDER_NAME = 'Oznámení Vedneměsíčník'
 
-/** Escapes text for HTML, so what a person typed stays text. */
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
+/* The logo above the body and the font stack are every app's (server-kit). */
+export { escapeHtml, htmlDocument } from '@vednemesicnik/server-kit/mail/document.server.ts'
 
 /*
- * No text or background colour anywhere: what an e-mail does not set, a mail client in dark mode
- * does not have to invert. A mail client loads no web font, so the stack is the magazine's
- * e-mails' own.
+ * Text sets no colour, so a mail client in dark mode has nothing to invert; a muted line is
+ * muted by opacity. Only a filled area, the button and the quote (`11b`, `11d`), sets a ground,
+ * and always its text's colour with it, so the pair stays readable in either mode.
  */
 export const PARAGRAPH_STYLE = 'margin:0 0 16px;font-size:15px;line-height:1.6'
 
-/** The document around a body, with the subject as its title. */
-export function htmlDocument(subject: string, body: string): string {
-  return `<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head><body style="margin:0;padding:24px;font-family:'Helvetica Neue',Arial,sans-serif">${body}</body></html>`
-}
+export const SMALL_STYLE = 'margin:0;font-size:13px;line-height:1.5;opacity:0.7'

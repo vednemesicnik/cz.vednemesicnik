@@ -3,7 +3,13 @@ import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Decision } from '../data/requests.server.ts'
 import { stamp } from '../domain/time.ts'
-import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.server.ts'
+import {
+  escapeHtml,
+  htmlDocument,
+  PARAGRAPH_STYLE,
+  SENDER_NAME,
+  SMALL_STYLE,
+} from './html.server.ts'
 
 /**
  * The e-mail that tells the applicant how a request ended: the account created (`11c`), without
@@ -18,13 +24,11 @@ import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.s
 /** The request a decision e-mail is about. */
 export type DecidedRequest = { contactEmail: string; decision: Decision; id: number }
 
-/* The reason, quoted: a border with no colour of its own (`html.server.ts`) sets it apart. */
+/* The reason, quoted on a ground of its own with its own text colour (`html.server.ts`). */
 const QUOTE_STYLE =
-  'margin:0 0 16px;padding:12px 16px;border:1px solid rgba(128,128,128,0.4);border-radius:8px;font-size:15px;line-height:1.6;white-space:pre-line'
+  'margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#f4f6f8;color:#121418;font-size:15px;line-height:1.55;white-space:pre-line'
 
 const LABEL_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'
-
-const SMALL_STYLE = 'margin:0;font-size:13px;line-height:1.5;opacity:0.7'
 
 const SUBJECTS = {
   declined: 'Vaše žádost o účet na doméně spolku',

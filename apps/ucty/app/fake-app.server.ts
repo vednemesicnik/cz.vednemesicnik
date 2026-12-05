@@ -80,9 +80,17 @@ function controlsPage(
         </form>
       </li>`,
   )
-  let sent = [...mailer.sent]
+  let sent = mailer.sent
+    .map(
+      (message, index) =>
+        html`<li>
+          <code>${message.to}</code>:
+          <a href="${CONTROLS_PATH}/mail/${index}">${message.subject}</a>
+          (from
+          ${message.name}${message.replyTo ? html`, reply to <code>${message.replyTo}</code>` : ''})
+        </li>`,
+    )
     .reverse()
-    .map((message) => html`<li><code>${message.to}</code>: ${message.subject}</li>`)
   return fakeControlsPage(
     'Účty',
     html`
@@ -123,6 +131,7 @@ function controlsPage(
           <button type="submit">${mailer.isSlow ? 'Answer at once' : 'Answer slowly'}</button>
         </form>
         <h3>Sent, newest first</h3>
+        <p>Each subject opens the e-mail's HTML as a mail client gets it.</p>
         ${
           sent.length === 0
             ? html`<p>Nothing yet.</p>`
@@ -230,6 +239,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (form.has('fail')) mailer.fail(form.get('fail') === 'yes')
         if (form.has('slow')) mailer.slow(form.get('slow') === 'yes')
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      let shown = new RegExp(`^${CONTROLS_PATH}/mail/(\\d+)$`).exec(pathname)
+      if (shown && request.method === 'GET') {
+        let message = mailer.sent[Number(shown[1])]
+        if (!message) return new Response('Not Found', { status: 404 })
+        return new Response(message.htmlBody, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        })
       }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
         return new Response('Not Found', { status: 404 })
