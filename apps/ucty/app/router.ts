@@ -49,7 +49,6 @@ import {
 import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
 import { outsideApi } from './middleware/outside-api.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
-import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 
@@ -105,7 +104,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback loses its query there,
-     *   - `releaseGate()` next, so that in production nothing below it answers, not even a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`; the applicant's pages have no session to
      *     hold a CSRF token, and the administrators' pages check theirs below as well,
@@ -132,7 +130,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
-      releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       staticFiles(PUBLIC_DIR, { index: false }),

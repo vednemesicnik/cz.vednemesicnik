@@ -163,6 +163,13 @@ jobs:
             --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
             --connect-to publikace.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
             https://publikace.vednemesicnik.cz/sign-in
+      # Účty the same way: its administrators' sign-in answers only once createUcty started.
+      - name: Smoke test Účty on the Fly origin
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
+            --connect-to ucty.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
+            https://ucty.vednemesicnik.cz/admin/sign-in
       - name: Show app status
         if: always()
         run: flyctl status --app cz-vednemesicnik

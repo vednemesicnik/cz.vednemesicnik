@@ -80,29 +80,38 @@ describe('createUcty', () => {
     })
   })
 
-  it('answers 404 on every path in production, files and assets included', async () => {
+  it('serves the form, the sign-in, its files and assets in production', async () => {
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of [
-        '/',
-        '/code',
-        '/sent',
-        '/favicon.svg',
-        '/assets/ui/ds/styles.css',
-        routes.admin.requests.index.href(),
-        routes.admin.signIn.href(),
-        routes.admin.settings.href(),
-        '/anything',
-      ]) {
+      let form = await fetch('/')
+      assert.equal(form.status, 200)
+      let stylesheet = /<link rel="stylesheet" href="(\/assets\/ui\/ds\/[^"]+)"/.exec(
+        await form.text(),
+      )?.[1]
+      assert.ok(stylesheet)
+
+      for (let path of ['/favicon.svg', stylesheet, routes.admin.signIn.href()]) {
         let response = await fetch(path)
-        assert.equal(response.status, 404, path)
+        assert.equal(response.status, 200, path)
+      }
+      assert.equal((await fetch('/anything')).status, 404)
+    })
+  })
+
+  it('sends a visitor who has not signed in from the administration to the sign-in in production', async () => {
+    await withApp(PRODUCTION, async (fetch) => {
+      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.href()]) {
+        let response = await fetch(path)
+        assert.equal(response.status >= 300 && response.status < 400, true, path)
+        assert.match(response.headers.get('Location') ?? '', /\/admin\/sign-in/, path)
       }
     })
   })
 
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
-    })
+    await assert.rejects(
+      createUcty({ ...PRODUCTION, NODE_ENV: undefined, ADMIN_EMAIL: '' }),
+      /ADMIN_EMAIL/,
+    )
   })
 
   it('refuses production without the sign-in or the mail variables', async () => {
