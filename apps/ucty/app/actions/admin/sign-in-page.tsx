@@ -26,7 +26,7 @@ export type SignInPageProps = {
 function errorMessage(error: SignInError, domain: string, refusedEmail: string | undefined) {
   switch (error) {
     case 'domain':
-      return tied`Vyberte účet Google s ověřenou adresou na doméně @${domain}.`
+      return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
     case 'expired':
       return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
     case 'not-admin':
