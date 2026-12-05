@@ -16,9 +16,14 @@ Use the named, opt-in template — it fills the **body** only, so set the title 
 
 ```bash
 gh pr create --base main --head dev --template release.md \
-  --title "release: $(date +%F) — <theme>"
+  --title "release: $(date +%F) — <theme>" \
+  --assignee @me --label <app>,<app> [--milestone "<app>-vX.0.0"]
 ```
 
+- **The sidebar**: the user as assignee; a label for every application whose folder the release
+  changes (`git diff --name-only origin/main..origin/dev -- apps packages`); and the milestone of the major the
+  release names, if any. A PR holds one milestone, so a release naming two majors takes the
+  first and names both under `## Versions`.
 - Template: `.github/PULL_REQUEST_TEMPLATE/release.md`. It is a **named opt-in**
   template that overrides the default when passed with `--template`. GitHub prefills the
   default template (`.github/pull_request_template.md`, for feature/fix → `dev`) on every
