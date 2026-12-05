@@ -366,8 +366,16 @@ Hand steps, once, in any order before the release that turns Účty on:
    `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
    `/sign-in/google/callback`, which #1263 moved under `/admin`.
 
-The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
-at `/data/ucty.sqlite` at Účty's first start.
+The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
+step of the epic #1174. **The database starts empty** at `/data/ucty.sqlite` at Účty's first
+start.
+
+After the deploy, the round trip in production:
+
+1. Sign in at `https://ucty.vednemesicnik.cz/admin` as `UCTY_ADMIN_EMAIL`.
+2. Send a request from an address outside the domain and enter the code the e-mail brings.
+3. The notice reaches `UCTY_ADMIN_EMAIL`, and the request waits in the list.
+4. Decide it, and the applicant gets the e-mail about the decision.
 
 ## Image store
 

@@ -2,7 +2,7 @@
 
 What Účty protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: draft of 30 Nov 2026**, nothing built. Where Účty does what Publikace does, the control
+**Status: built, and released as `ucty-v1.0.0`** (#1174). Where Účty does what Publikace does, the control
 is Publikace's ([apps/publikace/docs/security.md](../../publikace/docs/security.md)) and is only
 named here.
 

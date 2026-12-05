@@ -3,11 +3,8 @@
 How Účty will be built and how it talks to Google, the mail service and the other apps. The rules
 behind it are in [product.md](product.md) and [security.md](security.md).
 
-**Status: draft of 30 Nov 2026.** Built so far: the app's skeleton of
-[#1175](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1175) — `createUcty`, the
-database and its migrations, the assets on `packages/ui` and the release gate, on the server
-code it shares with Publikace (`packages/server-kit`, #1183), and the applicant's request with
-its code (#1178) — running locally only; the rest is the plan. It follows Publikace
+**Status: built, and released as `ucty-v1.0.0`** (#1174), with no release gate: what follows
+describes production. It follows Publikace
 ([apps/publikace/docs/architecture.md](../../publikace/docs/architecture.md)) wherever Účty needs
 the same thing, so what is said there about the host holds here unless this document says
 otherwise.
@@ -64,8 +61,8 @@ administrator's right ([product.md](product.md#purpose)).
   - its variables are `UCTY_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
     `production` is refused;
-  - only its start fails alone: a refused configuration leaves its host answering 503, so until
-    the go-live sets its secrets `ucty.vednemesicnik.cz` answers 503 rather than the gate's 404;
+  - only its start fails alone: a refused configuration leaves its host answering 503, which the
+    deploy's smoke test of Účty's `/admin/sign-in` catches;
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
     tagged `app: ucty`; `app/host-contract.test.ts` holds `createUcty` to the shape the host
     loads;
@@ -77,8 +74,7 @@ administrator's right ([product.md](product.md#purpose)).
     newest one when the release left Účty unchanged (`scripts/release-version.ts`,
     `MODE=version`), and bakes it in as `UCTY_VERSION`, beside the short commit as `UCTY_COMMIT`.
     The panel's foot shows the version, or the commit when no tag stands for it, and both tag
-    every error sent to Sentry. Until `ucty-v1.0.0` no tag stands for any commit, so production
-    would show the commit, behind the release gate. A deploy that cannot work out the version
+    every error sent to Sentry; from `ucty-v1.0.0` on, a release shows its tag. A deploy that cannot work out the version
     ships with the commit alone.
 - **The UI is shared with Publikace** through a workspace package, see
   [The UI](#the-ui-shared-with-publikace).

@@ -4,8 +4,8 @@ What Účty does, for whom, and the rules every screen follows. The screens are 
 canvas ([design-project.md](design-project.md)); anchors such as `10a` point to it. How it is built:
 [architecture.md](architecture.md). What it protects: [security.md](security.md).
 
-**Status: draft of 30 Nov 2026**, nothing built. The questions it raised were decided the same
-day ([Decisions](#decisions)).
+**Status: built, and released as `ucty-v1.0.0`** (#1174). The questions the draft of 30 Nov 2026
+raised were decided the same day ([Decisions](#decisions)).
 
 ## Purpose
 

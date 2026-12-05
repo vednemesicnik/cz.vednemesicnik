@@ -31,7 +31,7 @@ Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm inst
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change
-pnpm app:start        # the same server with NODE_ENV=production: every path answers 404
+pnpm app:start        # the same server with NODE_ENV=production and its variables
 pnpm app:fake         # the app on a database in memory, http://127.0.0.1:44210/_fake
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server

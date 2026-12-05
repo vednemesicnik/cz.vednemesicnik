@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
@@ -105,6 +106,34 @@ describe('createUcty', () => {
         assert.match(response.headers.get('Location') ?? '', /\/admin\/sign-in/, path)
       }
     })
+  })
+
+  it('answers the code step and the status API in production', async () => {
+    let app = await createUcty(PRODUCTION)
+    try {
+      /* With no request in the cookie, the code step goes back to the form. */
+      let code = await app.fetch(
+        new Request(new URL(routes.request.code.href(), 'http://localhost')),
+      )
+      assert.equal(code.status >= 300 && code.status < 400, true)
+
+      /* A call no caller's secret signed is refused for its signature, not hidden. */
+      let envelope = signEnvelope(
+        'not-a-secret-of-any-caller-at-all-0000',
+        JSON.stringify({ email: 'petr.maly@external.test' }),
+        Math.floor(Date.now() / 1000),
+      )
+      let status = await app.fetch(
+        new Request(new URL(routes.api.requestStatus.href(), 'http://localhost'), {
+          body: JSON.stringify(envelope),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        }),
+      )
+      assert.equal(status.status, 401)
+    } finally {
+      await app.close()
+    }
   })
 
   it('treats a missing NODE_ENV as production', async () => {
