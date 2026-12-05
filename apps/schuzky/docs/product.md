@@ -99,13 +99,14 @@ domain account, who could read the same free/busy in Google Calendar anyway. A g
 domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
 the domain and the app must not widen that.
 
-"Nejvíc hlasů" counts _Můžu_ only; ties go to fewer _Nemůžu_, then more _Když to bude nutné_.
+_Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když
+to bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
 
 ## Notifications
 
 | Event | To | Channel | Sender |
 | --- | --- | --- | --- |
-| Meeting created | every invitee | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
+| Meeting created | every invitee but the organiser | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
 | Invitee added later | that invitee | e-mail from the app | same |
 | Date added or removed while voting | invitees who already voted | e-mail from the app | same |
 | One day before the voting deadline | invitees who have not voted | e-mail from the app | same |
