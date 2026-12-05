@@ -72,7 +72,7 @@ export default function createAdminController({
       },
 
       /**
-       * Leaves without asking, onto the signed-out state of `20a`. The id is rotated, so the old
+       * Leaves without asking, onto the signed-out state (`20u`). The id is rotated, so the old
        * one cannot be replayed, and its row goes with it; the marker goes too, so the next visit
        * is not mistaken for an expiry.
        */

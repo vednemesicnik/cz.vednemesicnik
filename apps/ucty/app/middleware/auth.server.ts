@@ -69,8 +69,8 @@ export function loadAdministrator(administrators: AdministratorStore, setup: Sig
  * Where a refused request should come back to after signing in, as in Publikace.
  *
  * A page asked for with `GET` is itself. A form sent with `POST` cannot be repeated by a
- * redirect, so it is the page the form was on, when the browser said so and it is ours (`20a`,
- * `expired`: the action is dropped, the page is not); otherwise the requests.
+ * redirect, so it is the page the form was on, when the browser said so and it is one of the
+ * administrators' (`20t`: the action is dropped, the dialog opens again); otherwise the requests.
  */
 function returnPath(context: RequestContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
@@ -85,7 +85,8 @@ function returnPath(context: RequestContext, origin: string): string {
     let from = new URL(referer)
     // Against the configured origin: behind a TLS-terminating proxy the request's own URL says
     // `http:` while the browser sent `https:`.
-    return from.origin === origin ? from.pathname + from.search : fallback
+    let isAdminPage = from.pathname.startsWith(`${routes.admin.index.href()}/`)
+    return from.origin === origin && isAdminPage ? from.pathname + from.search : fallback
   } catch {
     return fallback
   }
@@ -93,7 +94,7 @@ function returnPath(context: RequestContext, origin: string): string {
 
 /**
  * The answer to a request that needs a signed-in administrator and has none: the sign-in page,
- * with where it was headed and `expired` when the sign-in ran out (`20a`). `csrf()` gives the
+ * with where it was headed and `expired` when the sign-in ran out (`20t`). `csrf()` gives the
  * same answer to a form whose session expired with its token, so an expiry mid-submit reads as
  * one. A marker still in the future means the session ended early — the administrator replaced
  * in the deployment — and gets no word.

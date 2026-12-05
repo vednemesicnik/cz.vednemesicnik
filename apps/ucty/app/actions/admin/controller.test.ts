@@ -333,13 +333,16 @@ describe('the administrators’ sign-in', () => {
       `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
     )
 
-    let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
-      Referer: 'https://external.test/admin/settings',
-    })
-    assert.equal(
-      fromElsewhere.headers.get('Location'),
-      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.requests.index.href() })}`,
-    )
+    for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`]) {
+      let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
+        Referer: referer,
+      })
+      assert.equal(
+        fromElsewhere.headers.get('Location'),
+        `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.requests.index.href() })}`,
+        referer,
+      )
+    }
   })
 
   it('refuses a form from another origin or without its token', async () => {

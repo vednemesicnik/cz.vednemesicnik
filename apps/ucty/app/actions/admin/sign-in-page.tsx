@@ -17,7 +17,7 @@ export type SignInPageProps = {
   redirectTo?: string
   /** The address `not-admin` names: the account the person just tried. */
   refusedEmail?: string
-  /** The same page after _Odhlásit se_, as Publikace's `10b`. */
+  /** `20u`: the same page after _Odhlásit se_. */
   signedOut: boolean
   /** `ve 14:38`, from a message read once, so a reload keeps the state and loses the time. */
   signedOutAt?: string
@@ -39,10 +39,10 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
 }
 
 /**
- * `20a`: the way in for the administrators, the same page with a refusal after the return from
- * Google or after the sign-in ran out, and the state after leaving. The way to Google is a whole-page navigation (`data-rmx-document`): the client
- * runtime would otherwise fetch it within the page, and the browser refuses to follow that fetch
- * to accounts.google.com.
+ * `20a`: the way in for the administrators, with a refusal after the return from Google; `20t`
+ * after the sign-in ran out; `20u` after leaving. The way to Google is a whole-page navigation
+ * (`data-rmx-document`): the client runtime would otherwise fetch it within the page, and the
+ * browser refuses to follow that fetch to accounts.google.com.
  */
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {

@@ -28,7 +28,7 @@ export const ADMINISTRATOR_SESSION_KEY = 'administrator'
  */
 export const REFUSED_EMAIL_SESSION_KEY = 'refusedEmail'
 
-/** Session key holding when _Odhlásit se_ happened, flashed for the sentence on `20a`. */
+/** Session key holding when _Odhlásit se_ happened, flashed for the sentence on `20u`. */
 export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
 
 /** What the session holds for a signed-in administrator. Who they are is checked every request. */
@@ -46,7 +46,7 @@ export function createSessionCookie(environment: Environment) {
   return createKitSessionCookie(environment, COOKIES)
 }
 
-/** `ucty_signed_in_until`: when this browser's sign-in ends, so an expiry can be told (`20a`). */
+/** `ucty_signed_in_until`: when this browser's sign-in ends, so an expiry can be told (`20t`). */
 export function createSignedInUntilCookie(environment: Environment) {
   return createKitSignedInUntilCookie(environment, COOKIES)
 }
