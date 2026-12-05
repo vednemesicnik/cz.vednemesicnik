@@ -105,7 +105,7 @@ the domain and the app must not widen that.
 
 | Event | To | Channel | Sender |
 | --- | --- | --- | --- |
-| Meeting created | every invitee | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
+| Meeting created | every invitee but the organiser | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
 | Invitee added later | that invitee | e-mail from the app | same |
 | Date added or removed while voting | invitees who already voted | e-mail from the app | same |
 | One day before the voting deadline | invitees who have not voted | e-mail from the app | same |

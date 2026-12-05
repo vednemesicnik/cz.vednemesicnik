@@ -35,7 +35,7 @@ k pozvání neobjevují.
 
 - **Odhad z kalendáře není hlas.** _volno_ a _obsazeno_ čte aplikace z kalendáře pozvaného
   s účtem; _nevíme_ znamená, že kalendář nesdílí nebo jde o hosta. Nikdy se nepočítá jako hlas.
-  Host odhad nikdy nevidí: u uživatele domény, který nehlasoval, vidí _nehlasoval_.
+  Host odhad nikdy nevidí: u uživatele domény, který neodeslal hlas, vidí _bez hlasu_.
 - **Účast aplikace nesleduje.** Po potvrzení posílá pozvánky Google a pozvaný odpovídá v kalendáři
   (Ano, Ne, Možná). Aplikace neví, kdo přijde.
 - **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
@@ -58,6 +58,7 @@ k pozvání neobjevují.
 | **osobní odkaz**                | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí. |
 | **účet na doméně**, **účet**    | Účet `@vednemesicnik.cz`.                                                                           |
 | **volno**, **obsazeno**, **nevíme** | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                      |
+| **bez hlasu**                   | Pozvaný, který hlas neodeslal. Ne „nehlasoval“: nese rod.                                           |
 | **konec hlasování**             | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.         |
 | **kalendář spolku**             | Sdílený kalendář _Schůzky spolku_, do kterého zapisuje jen aplikace. Druhá možnost je _Můj kalendář_ organizátora. |
 | **správce**                     | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                             |
@@ -101,9 +102,13 @@ v Publikaci).
 
 ## Formáty a typografie
 
-- **Termín schůzky** se píše dnem v týdnu a měsícem slovem, jak ho kreslí návrh: _úterý
-  1. prosince 2026, 18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_.
-  Ostatní data číslem: _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_.
+- **Datum se píše podle toho, co z něj čtenář vyčte.** Kdy se sejít (termín schůzky) a dokdy
+  může něco udělat (živá lhůta): dnem v týdnu a měsícem slovem, _úterý 1. prosince 2026,
+  18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku
+  27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno
+  23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
+  smí stát _út 1. 12._ a _do pá 27. 11._
+- **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
 - Všechny časy jsou pražské a píšou se bez pásma; e-mail to řekne jednou větou: _Časy jsou
   pražské._
 - Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _ve 20:02_, _v 8:00_.
