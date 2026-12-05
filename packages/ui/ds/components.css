@@ -768,10 +768,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-radio__input:checked { border-color: var(--primary); }
 .vdm-radio__input:checked::before { opacity: 1; }
 .vdm-radio__input:focus-visible { outline: none; border-color: var(--primary); box-shadow: var(--focus-shadow); }
-.vdm-radio--tile { position: relative; width: auto; justify-content: center; min-height: 48px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-size: 15px; text-align: center; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
+/* Tile: 6 px padding so a two-word label in a narrow tile wraps once, in balanced lines, not twice (a third of a 390 px phone is 99 px: Když to / bude nutné, 83 px in bold); a row of tiles takes its tallest tile's height. vnd8eoj5 */
+.vdm-radio--tile { position: relative; width: auto; justify-content: center; min-height: 48px; padding: 6px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-size: 15px; line-height: 1.25; text-align: center; text-wrap: balance; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
 .vdm-radio--tile:hover { border-color: var(--border-hover); }
 .vdm-radio--tile .vdm-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.vdm-radio--tile:has(:checked) { padding: 0 13px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
+.vdm-radio--tile:has(:checked) { padding: 5px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
 .vdm-radio--tile:has(:focus-visible) { box-shadow: var(--focus-shadow); }
 /* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026, ab5f4mdl. */
 .vdm-radio:has(.vdm-radio__input[aria-disabled="true"]), .vdm-radio__input[aria-disabled="true"] { cursor: not-allowed; }
@@ -1415,3 +1416,104 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
   .vdm-waitline::after, .vdm-upload__bar { background: CanvasText; }
   .vdm-spinner { forced-color-adjust: none; }
 }
+
+/* ---------- Access list and app account card (zc1lk2cd, z Publikace a Schůzek) ----------
+   Who may do what in an app's Settings, and the Google account the app works
+   under. Publikace drew and built both (its 14a, 14b, 14c, 14g, 14h); Schůzky
+   is the second app to need them, so the shape lives here.
+   .vdm-access is a list of Google accounts and groups, one __row each: __who
+   (Avatar 32 px for an account; __icon, the Lucide users icon 16 px in a
+   32 px circle, for a group) and __text with __name (14/500) over __meta
+   (13, secondary); the row's one action or tag in __end, centred on the row,
+   never wrapping. An account shows its name from Google and under it the
+   address with one fact (poslední přihlášení včera, or účet přidán 10. 11. 2026
+   · zatím bez přihlášení); before the first sign-in the address takes the
+   name's place. A group shows its name from Google Workspace with the address
+   under it; without a name, the address alone, never "bez názvu". The
+   person's own row carries __you ((vy)) and no action, and so does the last
+   administrator: nobody locks themselves or the app out. Nothing is
+   shortened: a 96-character name wraps to four lines in a 390 px phone column
+   (about 216 px of text beside the icon and Odebrat), an address wraps before
+   @ (<wbr>) and anywhere after that. __heading names a sub-list (14/600),
+   __lead is its one sentence. Adding is a form under the list (.vdm-seg Účet /
+   Skupinu when both kinds go in, one TextField, Přidat), no dialog, a Toast
+   after it; removing what takes access away asks in a Dialog with a red
+   button, title without the name, body with the name over the address.
+   .vdm-accounts and .vdm-account: the Google accounts an app works under, one
+   card each, side by side from 2 x 240 px, stacked below. __head holds the
+   address split at @ (__name strong over __domain) and a StatusTag:
+   Nepřipojeno (waiting), Připojeno (done), Odpojeno (problem); a mailbox the
+   app does not connect has no tag. __text says what the account does, or the
+   step that brings it back; a refused return from Google is a Callout error in
+   the card above the button (info under the head when somebody connected it
+   meanwhile); the button in __act (Připojit účet, Připojit znovu, none when
+   connected) and __hint under it say which account to pick in Google. The same state
+   stands as a Callout over every screen of those who can act, warning while
+   never connected and error when disconnected, with one action to the card
+   (#accounts). Rozhodnuto 5. 12. 2026 (zc1lk2cd). */
+.vdm-access { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; min-width: 0; font-family: var(--font-family); }
+.vdm-access__heading { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; color: var(--text-primary); }
+.vdm-access__lead { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.vdm-access__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.vdm-access__who { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.vdm-access__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); }
+.vdm-access__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-access__name { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: 1.4; color: var(--text-primary); }
+.vdm-access__you { font-weight: var(--font-weight-regular); color: var(--text-secondary); }
+.vdm-access__meta { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-access__end { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.vdm-accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.vdm-account { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-account__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vdm-account__name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.vdm-account__name strong { font-size: 15px; font-weight: var(--font-weight-semibold); line-height: 1.35; }
+.vdm-account__domain { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-account__text, .vdm-account__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-account__act { display: flex; }
+
+/* ---------- Vote choice and vote cell (hoojcda3, ze Schůzek) ----------
+   A person's answer to one option, where many people answer the same
+   options and the answers are read side by side (Schůzky: Můžu · Když to
+   bude nutné · Nemůžu for each proposed date; any yes / maybe / no poll can
+   use it).
+   The choice is the tile radio (RadioOption tile in a tile RadioOptionGroup,
+   --vdm-cols 3 for three answers, 2 for yes / no) with a tone on each tile:
+   --yes, --maybe, --no. Only the chosen tile takes the tone, in the colour the
+   same answer has in the overview, so the person sees their answer as the
+   others will read it; the unchosen tiles stay plain. The tone never stands
+   alone: every tile says its answer in words, and the chosen one keeps the
+   tile's 2 px border and bold. A tone is the answer's meaning, not an
+   action's emphasis, which is why .vdm-seg (no colour on purpose) is not
+   used here. The tiles share the width equally at every width: beside the
+   option while the row leaves the option about 140 px next to the tiles
+   (three tiles with the full Když to bude nutné take about 490 px, so a row
+   of about 700 px), under it otherwise; decide by the row's own width, not
+   the viewport, because a panel beside the list takes 224 px of it. A label
+   is never shortened: in a narrow tile it wraps in balanced lines (a third
+   of a 390 px phone is 99 px: Když to / bude nutné) and every tile of the
+   row takes the tallest one's height. Rozhodnuto 5. 12. 2026 (vnd8eoj5).
+   Locked after the answers close: aria-disabled on each input, as every
+   locked choice; the chosen tile keeps its tone, the others take the locked
+   fill.
+   .vdm-votecell is one answer in the overview of people × options, filling
+   its cell: --yes, --maybe, --no for an answer; --free and --busy for what
+   the person's calendar says before they answered (an estimate, never
+   counted), on the page's fill with __icon (Lucide calendar, 12 px) so it
+   never reads as an answer; --unknown when nothing is known (a guest who has
+   not answered, or a person whose calendar the viewer may not see). The word
+   in the cell is the app's (Můžu, Když to bude nutné, Nemůžu, volno,
+   obsazeno, nevíme, bez hlasu) and is never shortened: a long one wraps in
+   balanced lines (Když to / bude nutné in a 132 px column) and the cell
+   stretches to its row's height, so every cell of a row is as tall as the
+   tallest. Rozhodnuto 5. 12. 2026 (hoojcda3, zalomení vnd8eoj5). */
+.vdm-radio--tile.vdm-radio--yes:has(:checked) { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border-color: var(--state-published-border); }
+.vdm-radio--tile.vdm-radio--maybe:has(:checked) { background: var(--badge-amber-bg); color: var(--badge-amber-text); border-color: var(--state-pending-border); }
+.vdm-radio--tile.vdm-radio--no:has(:checked) { background: var(--bg-tertiary); color: var(--text-primary); border-color: var(--border-strong); }
+.vdm-votecell { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); font-family: var(--font-family); font-size: 13px; font-weight: var(--font-weight-medium); line-height: 1.2; text-align: center; text-wrap: balance; align-self: stretch; }
+.vdm-votecell__icon { width: 12px; height: 12px; flex: none; }
+.vdm-votecell--yes { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border-color: var(--state-published-border); }
+.vdm-votecell--maybe { background: var(--badge-amber-bg); color: var(--badge-amber-text); border-color: var(--state-pending-border); }
+.vdm-votecell--no { background: var(--bg-tertiary); color: var(--text-secondary); border-color: var(--border); }
+.vdm-votecell--free { background: var(--bg-primary); color: var(--badge-emerald-text); border-color: var(--border-hover); }
+.vdm-votecell--busy { background: var(--bg-primary); color: var(--text-secondary); border-color: var(--border-hover); }
+.vdm-votecell--unknown { background: transparent; color: var(--text-tertiary); border-color: var(--border); }
