@@ -113,7 +113,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   administrator. The domain alone is not enough: every member is on it.
 - A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
   and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
-  sign-out, and sign-out is a `POST`. The administrator list is
+  sign-out, and sign-out is a `POST`. Beside it, as in Publikace, `ucty_signed_in_until` holds
+  only the instant the sign-in ends, so a browser without a session can be told it expired; it
+  goes at sign-out and once the expiry has been said. The administrator list is
   read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
   marked removed and its sessions are deleted in the same transaction. Changing who administers
   needs the deployment's secrets; no request can.

@@ -1,10 +1,24 @@
 import { auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
-import type { RequestContext } from 'remix/router'
+import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 
-import { ADMINISTRATOR_SESSION_KEY, type StoredAdministrator } from '../auth/session.server.ts'
+import {
+  ADMINISTRATOR_SESSION_KEY,
+  type SignedInUntilCookie,
+  type StoredAdministrator,
+} from '../auth/session.server.ts'
 import type { AdministratorStore } from '../data/administrators.server.ts'
+import { now, parseStamp } from '../domain/time.ts'
 import { routes } from '../routes.ts'
+
+/** What the refusal of a request without a sign-in reads; `loadAdministrator()` sets it. */
+export type SignInSetup = {
+  /** Where the app is reached, which a form's page is checked against. */
+  origin: string
+  signedInUntil: SignedInUntilCookie
+}
+
+const SignIn = createContextKey<SignInSetup>()
 
 /** The signed-in administrator, as every controller behind `requireAdministrator()` sees them. */
 export type SignedInAdministrator = {
@@ -19,8 +33,8 @@ export type SignedInAdministrator = {
  * address no longer listed loses the session's identity at once, and the request goes on
  * without one.
  */
-export function loadAdministrator(administrators: AdministratorStore) {
-  return auth({
+export function loadAdministrator(administrators: AdministratorStore, setup: SignInSetup) {
+  let middleware = auth({
     schemes: [
       createSessionAuthScheme<SignedInAdministrator, StoredAdministrator>({
         invalidate(session) {
@@ -41,20 +55,66 @@ export function loadAdministrator(administrators: AdministratorStore) {
       }),
     ],
   })
+
+  /* Into the context, because the refusal that reads it is built by every controller's
+     `requireAdministrator()` and by `csrf()`, which are never handed the configuration. */
+  let withSetup: Middleware<any> = (context, next) => {
+    context.set(SignIn, setup)
+    return middleware(context, next)
+  }
+  return withSetup as typeof middleware
+}
+
+/**
+ * Where a refused request should come back to after signing in, as in Publikace.
+ *
+ * A page asked for with `GET` is itself. A form sent with `POST` cannot be repeated by a
+ * redirect, so it is the page the form was on, when the browser said so and it is ours (`20a`,
+ * `expired`: the action is dropped, the page is not); otherwise the requests.
+ */
+function returnPath(context: RequestContext, origin: string): string {
+  if (context.method === 'GET' || context.method === 'HEAD') {
+    return context.url.pathname + context.url.search
+  }
+
+  let fallback = routes.admin.requests.index.href()
+  let referer = context.request.headers.get('Referer')
+  if (referer === null) return fallback
+
+  try {
+    let from = new URL(referer)
+    // Against the configured origin: behind a TLS-terminating proxy the request's own URL says
+    // `http:` while the browser sent `https:`.
+    return from.origin === origin ? from.pathname + from.search : fallback
+  } catch {
+    return fallback
+  }
 }
 
 /**
  * The answer to a request that needs a signed-in administrator and has none: the sign-in page,
- * with where a page asked for with `GET` was headed. A form sent with `POST` cannot be repeated
- * by a redirect, so it comes back to the administrators' first page.
+ * with where it was headed and `expired` when the sign-in ran out (`20a`). `csrf()` gives the
+ * same answer to a form whose session expired with its token, so an expiry mid-submit reads as
+ * one. A marker still in the future means the session ended early — the administrator replaced
+ * in the deployment — and gets no word.
  */
-export function signInRedirect(context: RequestContext): Response {
-  let isRead = context.method === 'GET' || context.method === 'HEAD'
-  let returnTo = isRead
-    ? context.url.pathname + context.url.search
-    : routes.admin.requests.index.href()
-  let params = new URLSearchParams({ redirectTo: returnTo })
-  return redirect(`${routes.admin.signIn.href()}?${params}`, 303)
+export async function signInRedirect(context: RequestContext): Promise<Response> {
+  let setup = context.get(SignIn)
+  if (setup === undefined) throw new Error('signInRedirect() runs behind loadAdministrator()')
+  let { origin, signedInUntil } = setup
+  let params = new URLSearchParams({ redirectTo: returnPath(context, origin) })
+  let clear: string | null = null
+
+  let until = parseStamp(await signedInUntil.parse(context.request.headers.get('Cookie')))
+  if (until !== null && Temporal.Instant.compare(until, now()) <= 0) {
+    params.set('error', 'expired')
+    // Said once: the next visit without a session is a plain one.
+    clear = await signedInUntil.serialize('', { maxAge: 0 })
+  }
+
+  let response = redirect(`${routes.admin.signIn.href()}?${params}`, 303)
+  if (clear !== null) response.headers.append('Set-Cookie', clear)
+  return response
 }
 
 /** Protects a screen of the administrators: anybody else goes to the sign-in page. */

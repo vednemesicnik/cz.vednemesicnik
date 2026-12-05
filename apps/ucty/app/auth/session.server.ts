@@ -1,6 +1,10 @@
 import type { Database } from 'remix/data-table'
 import type { Session, SessionStorage } from 'remix/session'
-import { createSessionCookie as createKitSessionCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+import {
+  createSessionCookie as createKitSessionCookie,
+  createSignedInUntilCookie as createKitSignedInUntilCookie,
+  type SignInCookieOptions,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 import { createSqliteSessionStorage } from '@vednemesicnik/server-kit/sign-in/session-storage.server.ts'
 
 import type { Environment } from '../environment.server.ts'
@@ -24,20 +28,30 @@ export const ADMINISTRATOR_SESSION_KEY = 'administrator'
  */
 export const REFUSED_EMAIL_SESSION_KEY = 'refusedEmail'
 
+/** Session key holding when _Odhlásit se_ happened, flashed for the sentence on `20a`. */
+export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
+
 /** What the session holds for a signed-in administrator. Who they are is checked every request. */
 export type StoredAdministrator = { displayName: string; email: string }
 
-/**
- * The session cookie, `ucty_session`: only the id travels, the contents are a row. Sent under
- * `/admin` only, the one part of the app that reads it.
- */
-export function createSessionCookie(environment: Environment) {
-  return createKitSessionCookie(environment, {
-    lifetime: SESSION_LIFETIME,
-    path: routes.admin.index.href(),
-    prefix: 'ucty',
-  })
+/* Sent under `/admin` only, the one part of the app that reads them. */
+const COOKIES: SignInCookieOptions = {
+  lifetime: SESSION_LIFETIME,
+  path: routes.admin.index.href(),
+  prefix: 'ucty',
 }
+
+/** The session cookie, `ucty_session`: only the id travels, the contents are a row. */
+export function createSessionCookie(environment: Environment) {
+  return createKitSessionCookie(environment, COOKIES)
+}
+
+/** `ucty_signed_in_until`: when this browser's sign-in ends, so an expiry can be told (`20a`). */
+export function createSignedInUntilCookie(environment: Environment) {
+  return createKitSignedInUntilCookie(environment, COOKIES)
+}
+
+export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 
 /** The identity column of a session row: the signed-in administrator's address. */
 export function sessionIdentity(session: Session): string | null {

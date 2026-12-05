@@ -5,7 +5,10 @@ import { emailDomain, normalizeEmail } from '../domain/email.ts'
 /** The refusals `20a` has a sentence for, as they come in `?error=`. */
 export type SignInRefusal = 'domain' | 'not-admin' | 'oauth'
 
-export const SIGN_IN_REFUSALS: readonly SignInRefusal[] = ['domain', 'not-admin', 'oauth']
+/** What `20a` can say after `?error=`: a refusal, or a sign-in that ran out. */
+export type SignInError = SignInRefusal | 'expired'
+
+export const SIGN_IN_ERRORS: readonly SignInError[] = ['domain', 'expired', 'not-admin', 'oauth']
 
 export type SignInDecision =
   | { allowed: true; displayName: string; email: string }
