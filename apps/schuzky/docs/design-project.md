@@ -28,7 +28,7 @@ vote choice and the vote cell (`.vopt`, `.v` in `navrh.css`) are the first candi
 | 13 Hlasování          | `13-Hlasovani.dc.html`         | 13a–13d  |
 | 14 Výsledky a termín  | `14-Vysledky.dc.html`          | 14a–14e  |
 | 15 Účet na doméně     | `15-Ucet-na-domene.dc.html`    | 15a–15e  |
-| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a      |
+| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a–16d  |
 | 30 Tmavý režim        | `30-Tmavy-rezim.dc.html`       | 30a      |
 | Součástky             | `Panel.dc.html`                | —        |
 

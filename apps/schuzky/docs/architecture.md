@@ -237,7 +237,8 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Account check | every night | asks the directory status script about every account with a session; ends sessions of suspended or deleted accounts |
 | Retention | every night | deletes meetings, votes, guest links and unused guest names 12 months after the end |
 
-Each run is recorded and shown in Settings (`16a`); two failures in a row put a banner over the
+Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
+Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
 administrator's screens, as in Publikace.
 
 ## E-mail
