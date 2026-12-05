@@ -33,9 +33,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
   - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
-    `publicMailPerDay(environment, fallback)`.
+    `publicMailPerDay(environment, fallback)`;
+  - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
+    body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
+    `escapeHtml()`.
 
-  Which mailbox, what an e-mail says and the cap's default stay in each app.
+  Which mailbox, the sender's name, what an e-mail says, its styles and the cap's default stay in
+  each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,

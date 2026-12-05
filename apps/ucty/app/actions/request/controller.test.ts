@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
 
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
@@ -256,7 +257,9 @@ describe('the applicant’s request', () => {
       'subject',
       'to',
     ])
-    assert.doesNotMatch(message.htmlBody, /Jana|Nováková|http/)
+    // No name and no link; the one address in it is the logo's.
+    assert.doesNotMatch(message.htmlBody, /Jana|Nováková|<a /)
+    assert.deepEqual(message.htmlBody.match(/https?:[^"]+/g), [EMAIL_LOGO_URL])
     assert.match(message.idempotencyKey ?? '', /^ucty-code:\d+:[0-9a-f-]{36}$/)
     // The code was committed before its e-mail went.
     assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)

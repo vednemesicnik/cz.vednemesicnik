@@ -28,6 +28,13 @@ const DECLINED: DecidedRequest = {
   id: 13,
 }
 
+/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+function unpairedColours(html: string): string[] {
+  return [...html.matchAll(/style="([^"]*)"/g)]
+    .map((match) => match[1] ?? '')
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+}
+
 describe('the e-mails about a decision', () => {
   it('tells the applicant the account is created, without an address, with answers going to the administrator', () => {
     let message = decisionEmail({ replyTo: 'admin@vednemesicnik.test', request: DONE })
@@ -66,5 +73,11 @@ describe('the e-mails about a decision', () => {
     })
 
     assert.equal(again.idempotencyKey, first.idempotencyKey)
+  })
+
+  it('colours a filled area alone, and always its ground and text together', () => {
+    let html = decisionEmail({ replyTo: 'admin@vednemesicnik.test', request: DECLINED }).htmlBody
+    assert.deepEqual(unpairedColours(html), [])
+    assert.ok(html.includes('background:#f4f6f8;'))
   })
 })

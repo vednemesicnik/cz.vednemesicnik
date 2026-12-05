@@ -17,6 +17,13 @@ const REQUEST: NoticeRequest = {
 
 const HREF = 'https://ucty.vednemesicnik.test/admin/requests/12'
 
+/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+function unpairedColours(html: string): string[] {
+  return [...html.matchAll(/style="([^"]*)"/g)]
+    .map((match) => match[1] ?? '')
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+}
+
 describe('the notice to the administrator', () => {
   it('names the request and lets an answer reach the applicant', () => {
     let message = noticeEmail({ href: HREF, request: REQUEST, to: 'admin@vednemesicnik.test' })
@@ -75,5 +82,15 @@ describe('the notice to the administrator', () => {
 
     assert.doesNotMatch(message.htmlBody, /<script>|<a href="x">/)
     assert.match(message.htmlBody, /&lt;a href=&quot;x&quot;&gt;/)
+  })
+
+  it('colours a filled area alone, and always its ground and text together', () => {
+    let html = noticeEmail({
+      href: HREF,
+      request: REQUEST,
+      to: 'admin@vednemesicnik.test',
+    }).htmlBody
+    assert.deepEqual(unpairedColours(html), [])
+    assert.ok(html.includes('background:#6d28d9;'))
   })
 })

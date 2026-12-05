@@ -70,8 +70,9 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Účty keeps its policy in `app/auth/`
   (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
-  signed envelope and the mail client are the kit's too (`signed-envelope.server.ts`, `mail/`);
-  what each e-mail says is Účty's (`app/mail/`). The policy stays here.
+  signed envelope, the mail client and the e-mail's document with the logo are the kit's too
+  (`signed-envelope.server.ts`, `mail/`); what each e-mail says and how it looks is Účty's
+  (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
@@ -100,7 +101,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
   domain, or a return that fails; the suite signs in through the same fake. The fake mail service
-  lists every e-mail it took, so the code the form sent can be read and typed in, and can be
+  lists every e-mail it took, with its sender and Reply-To, and opens each as a mail client gets
+  it (`/_fake/mail/<n>`), so the code the form sent can be read and typed in, and can be
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen;
   `/?from=schuzky` leads back to a fake Schůzky, and the controls ask the status API as Schůzky
   would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in

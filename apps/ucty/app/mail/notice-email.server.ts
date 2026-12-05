@@ -5,7 +5,13 @@ import { NO_PROPOSED_ADDRESS } from '../domain/address.ts'
 import { entrySourceOrigin } from '../domain/entry-sources.ts'
 import { REQUEST_KIND_LABELS, type RequestKind } from '../domain/request-form.ts'
 import { stamp } from '../domain/time.ts'
-import { escapeHtml, htmlDocument, PARAGRAPH_STYLE, SENDER_NAME } from './html.server.ts'
+import {
+  escapeHtml,
+  htmlDocument,
+  PARAGRAPH_STYLE,
+  SENDER_NAME,
+  SMALL_STYLE,
+} from './html.server.ts'
 
 /**
  * The notice to the administrator (`11b`, `11e`), once the right code was entered and the request
@@ -28,20 +34,18 @@ export type NoticeRequest = {
   verifiedAt: Temporal.Instant
 }
 
-const TABLE_STYLE = 'margin:0 0 24px;border-collapse:collapse;font-size:15px;line-height:1.5'
+const TABLE_STYLE = 'margin:0 0 24px;border-collapse:collapse;font-size:14px;line-height:1.5'
 
-const LABEL_STYLE = 'padding:4px 24px 4px 0;vertical-align:top;white-space:nowrap;opacity:0.7'
+const LABEL_STYLE = 'width:150px;padding:3px 12px 3px 0;vertical-align:top;opacity:0.7'
 
-const VALUE_STYLE = 'padding:4px 0;vertical-align:top'
+const VALUE_STYLE = 'padding:3px 0;vertical-align:top'
 
 /* The message keeps the applicant's line breaks. */
 const MESSAGE_STYLE = `${VALUE_STYLE};white-space:pre-wrap`
 
-/* A link drawn as a button, with no colour of its own (`html.server.ts`): a border carries it. */
+/* A link drawn as the design's button: a filled ground with its own text colour (`html.server.ts`). */
 const BUTTON_STYLE =
-  'display:inline-block;margin:0 0 24px;padding:10px 18px;border:1px solid;border-radius:8px;font-weight:600;text-decoration:none'
-
-const SMALL_STYLE = 'margin:0;font-size:13px;line-height:1.5;opacity:0.7'
+  'display:inline-block;margin:0 0 24px;padding:12px 20px;border-radius:8px;background:#6d28d9;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none'
 
 /**
  * Stable across the Mailer client's retries and across a second submit of the same code, which
