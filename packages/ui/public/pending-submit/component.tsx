@@ -83,7 +83,7 @@ function typedFields(scope: Element): (HTMLInputElement | HTMLTextAreaElement)[]
 /**
  * The scope's choices. A radio or a checkbox has no read-only state, so the wait marks it
  * `aria-disabled` and refuses every change to it instead, keeping its focus as a read-only field
- * does.
+ * does. The design system draws a choice locked by that attribute (ab5f4mdl).
  */
 function choiceFields(scope: Element): HTMLInputElement[] {
   return [

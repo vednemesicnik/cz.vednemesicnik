@@ -773,6 +773,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-radio--tile .vdm-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .vdm-radio--tile:has(:checked) { padding: 0 13px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
 .vdm-radio--tile:has(:focus-visible) { box-shadow: var(--focus-shadow); }
+/* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026, ab5f4mdl. */
+.vdm-radio:has(.vdm-radio__input[aria-disabled="true"]), .vdm-radio__input[aria-disabled="true"] { cursor: not-allowed; }
+.vdm-radio:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { color: var(--text-secondary); }
+.vdm-radio__input[aria-disabled="true"]:not(:checked) { background: var(--bg-disabled); }
+.vdm-radio--tile:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { background: var(--bg-disabled); border-color: var(--border); }
 
 /* ---------- PartnerLogo (gm5nuxml) ----------
    Foreign logo (grant provider, partner) on a white plate in light and dark alike.
@@ -868,6 +873,8 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-check__input:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 .vdm-check__input:disabled { cursor: not-allowed; }
 .vdm-check:has(:disabled) { color: var(--text-tertiary); cursor: not-allowed; }
+/* Zamčené zaškrtávací pole (aria-disabled, dokud formulář čeká): políčko nese odeslanou hodnotu a zůstává, popisek jako text zamčeného pole. Rozhodnuto 5. 12. 2026, ab5f4mdl. */
+.vdm-check:has(.vdm-check__input[aria-disabled="true"]) { color: var(--text-secondary); cursor: not-allowed; }
 .vdm-check__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
 .vdm-check__hint { font-size: var(--font-size-xs); color: var(--text-secondary); }
 
