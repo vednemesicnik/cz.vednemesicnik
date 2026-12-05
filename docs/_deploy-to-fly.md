@@ -336,8 +336,8 @@ same process, as it serves Publikace
 log 0109). Every variable of [apps/ucty/.env.example](../apps/ucty/.env.example) is set as
 `UCTY_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
 its own `NODE_ENV`. An Účty that cannot start answers 503 on its hosts, and the web and
-Publikace keep serving. Until `ucty-v1.0.0` every path is behind its release gate, so a running
-Účty answers 404 in production.
+Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Účty's
+certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `UCTY_APP_ORIGIN`,
 `UCTY_AUTHORIZED_DOMAIN` and `UCTY_DATABASE_PATH` (`/data/ucty.sqlite`).
@@ -366,8 +366,16 @@ Hand steps, once, in any order before the release that turns Účty on:
    `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
    `/sign-in/google/callback`, which #1263 moved under `/admin`.
 
-The go-live itself (the staged secrets, the deploy's smoke test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
-at `/data/ucty.sqlite` at Účty's first start.
+The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
+step of the epic #1174. **The database starts empty** at `/data/ucty.sqlite` at Účty's first
+start.
+
+After the deploy, the round trip in production:
+
+1. Sign in at `https://ucty.vednemesicnik.cz/admin` as `UCTY_ADMIN_EMAIL`.
+2. Send a request from an address outside the domain and enter the code the e-mail brings.
+3. The notice reaches `UCTY_ADMIN_EMAIL`, and the request waits in the list.
+4. Decide it, and the applicant gets the e-mail about the decision.
 
 ## Image store
 

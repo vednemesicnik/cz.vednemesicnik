@@ -172,7 +172,7 @@ folder in `apps/` without one fails the `release-version` check on every PR.
 | Style | Applications | Tag | Who picks the version |
 | --- | --- | --- | --- |
 | `date` | the web | `web-2026-11-27`, a second one that day `web-2026-11-27-2` | the day of the merge in Prague |
-| `semver` | Publikace | `publikace-v1.1.0` | a release names it under `## Versions`; a hotfix is the next patch |
+| `semver` | Publikace, Účty | `publikace-v1.1.0`, `ucty-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
 
 **Why two styles.** An application that plans its majors as milestones needs semver, since a
 milestone needs its name before anyone knows the day it ships, and the number tells its users

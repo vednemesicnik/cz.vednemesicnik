@@ -10,7 +10,7 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Designed; the app's skeleton runs locally.** The written design and the canvas were settled on
+**Built, and released as `ucty-v1.0.0`.** The written design and the canvas were settled on
 30 Nov 2026 ([docs/design-project.md](docs/design-project.md)); the decisions are in
 [docs/product.md § Decisions](docs/product.md#decisions) and on the canvas page `03 K rozhodnutí`.
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
@@ -20,9 +20,9 @@ the asset server on `packages/ui`, the applicant's form and code step at `/` wit
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
 znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the
-status API Schůzky asks (`/api/v1/requests/status`), every path behind the release gate. The host
-serves it on `ucty.vednemesicnik.cz` with its `UCTY_` variables, and refuses its start until the
-go-live sets them, so production answers 503 there.
+status API Schůzky asks (`/api/v1/requests/status`). The host serves it on
+`ucty.vednemesicnik.cz` with its `UCTY_` variables; the release gate that hid it is gone, and
+`ucty-v1.0.0` is its first version.
 
 ## Commands
 
@@ -31,7 +31,7 @@ Run them here in `apps/ucty`, or from the root as `pnpm ucty:<name>`. `pnpm inst
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change
-pnpm app:start        # the same server with NODE_ENV=production: every path answers 404
+pnpm app:start        # the same server with NODE_ENV=production and its variables
 pnpm app:fake         # the app on a database in memory, http://127.0.0.1:44210/_fake
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
@@ -148,11 +148,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   true only where
   `NODE_ENV` is `development` or `test`. It takes the environment `createUcty` was handed,
-  since nothing under `app/` reads `process.env`. Until `ucty-v1.0.0` the whole app is behind
-  it: `releaseGate()`, high in the router (`app/middleware/release-gate.server.ts`), answers 404
-  on every path in production, a file and an asset included. The PR that takes it out is the
-  epic's last step and names the version; work released later is gated by `isUnreleased` where
-  it is drawn and served.
+  since nothing under `app/` reads `process.env`. Work not to be released yet is gated by it
+  where it is drawn and served, and its route or action answers 404 in production.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules
