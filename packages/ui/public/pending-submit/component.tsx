@@ -99,10 +99,9 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
  * (09150jo4): from `WAIT_DELAY_MS` after the submit until the page stands again, the submit shows
  * the spinner and `pendingLabel` and is locked, _Zrušit_ is a locked button in its link's place,
  * and the form's fields are read-only and its choices refuse a change, since what was sent is
- * what they held. A click from the
- * submit on sends nothing a second time: the runtime would take it as a new page change that
- * replaces the first. A submit the page's own handler cancels starts nothing. Inside
- * `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
+ * what they held. A click from the submit on sends nothing a second time: the runtime would take
+ * it as a new page change that replaces the first. A submit the page's own handler cancels starts
+ * nothing. Inside `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page
@@ -159,7 +158,11 @@ export const PendingSubmit = clientEntry(
       let refuse = (event: Event): void => {
         let target = event.target
         if (!(target instanceof HTMLInputElement) || !lockedChoices.includes(target)) return
-        if (event instanceof KeyboardEvent && !CHOICE_KEYS.has(event.key)) return
+        if (
+          event instanceof KeyboardEvent &&
+          (target.type !== 'radio' || !CHOICE_KEYS.has(event.key))
+        )
+          return
         event.preventDefault()
       }
       scope.addEventListener('click', refuse, { capture: true, signal: choicesLock.signal })
