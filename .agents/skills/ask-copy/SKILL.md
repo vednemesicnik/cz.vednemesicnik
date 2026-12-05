@@ -15,6 +15,9 @@ $ARGUMENTS names what to take: a screen, a file, one string, or — with no argu
 user-facing string this branch adds or changes. `check` (or `--check`) means the answer is back:
 skip to step 6. `tidy` means no question at all — skip to step 8.
 
+**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
+(`self`) to `Copy: <the screen or strings in a few words>`. Elsewhere skip this.
+
 **First decide which app the strings belong to**, by their files, and read that app's `AGENTS.md`
 § For the workflow skills → **Copy context**: its copy context document, and where its UI and
 validation strings live. Below, `<copy context>` is that document and `apps/<app>` the app.

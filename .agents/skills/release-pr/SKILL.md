@@ -14,6 +14,9 @@ full branching model; this reference is the agent checklist.
 first set this session's view to `normal`: the work here is many tool calls, and the user reads
 the result. Elsewhere skip this.
 
+**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
+(`self`) to `Release <YYYY-MM-DD>`. Elsewhere skip this.
+
 ## Create the PR
 
 Use the named, opt-in template — it fills the **body** only, so set the title yourself:

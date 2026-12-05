@@ -20,6 +20,9 @@ narrows it to the pairs the index ties to that issue.
 first set this session's view to `thinking`: the user weighs the reasoning, not only the brief.
 Elsewhere skip this.
 
+**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
+(`self`) to `Design: <the subject in a few words>`. Elsewhere skip this.
+
 **First decide which app asks**, by the screens or files the question concerns, and read that
 app's `AGENTS.md` § For the workflow skills → **Design project**: its design-project document,
 its canvas and its screen cutter command (each app has its own parser; below it is

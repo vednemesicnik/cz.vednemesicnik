@@ -43,6 +43,10 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*),
 
 ## Task
 
+**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
+(`self`) to `#<number> <the merged issue's title in a few words>`, once the number is known.
+Elsewhere skip this.
+
 You are the **turnover stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → `/ship-issue` → **`/next-issue`**.
 

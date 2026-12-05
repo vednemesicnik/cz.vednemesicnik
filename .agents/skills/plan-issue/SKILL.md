@@ -27,6 +27,9 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh api repos/{
 first set this session's view to `thinking`: the user weighs the reasoning, not only the plan.
 Elsewhere skip this.
 
+**Session title.** Where `mcp__ccd_session_mgmt__set_session_title` exists, rename this session
+(`self`) to `#<number> <the issue's title in a few words>`. Elsewhere skip this.
+
 You are the **planning stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → **`/plan-issue`** → `/implement-issue` → `/ship-issue` → `/next-issue`.
 
