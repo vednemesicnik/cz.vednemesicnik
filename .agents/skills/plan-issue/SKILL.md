@@ -23,6 +23,10 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh api repos/{
 
 ## Task
 
+**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
+first set this session's view to `thinking`: the user weighs the reasoning, not only the plan.
+Elsewhere skip this.
+
 You are the **planning stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → **`/plan-issue`** → `/implement-issue` → `/ship-issue` → `/next-issue`.
 

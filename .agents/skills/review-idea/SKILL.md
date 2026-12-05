@@ -19,6 +19,10 @@ allowed-tools: Bash(gh issue list:*), Bash(gh issue view:*), Bash(git log:*), Ba
 
 ## Task
 
+**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
+first set this session's view to `thinking`: the user weighs the reasoning, not only the verdict.
+Elsewhere skip this.
+
 You are the gate between an idea and an issue. Nothing here writes code, and the **most
 valuable outcome is a well-argued no** — an issue that should not exist costs a plan, an
 implementation, a review and a revert before anybody notices.

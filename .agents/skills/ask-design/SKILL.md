@@ -16,6 +16,10 @@ $ARGUMENTS names the subject. `check` (or `--check`) means read an answer back: 
 `check k7m2x9qa` names which one. `tidy` means no question at all — skip to step 7; `tidy #<n>`
 narrows it to the pairs the index ties to that issue.
 
+**Transcript view.** Where `mcp__ccd_view__set_transcript_view` exists (the Claude desktop app),
+first set this session's view to `thinking`: the user weighs the reasoning, not only the brief.
+Elsewhere skip this.
+
 **First decide which app asks**, by the screens or files the question concerns, and read that
 app's `AGENTS.md` § For the workflow skills → **Design project**: its design-project document,
 its canvas and its screen cutter command (each app has its own parser; below it is
