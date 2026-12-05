@@ -361,10 +361,12 @@ Hand steps, once, in any order before the release that turns Účty on:
    fly certs add ucty.vednemesicnik.cz --app cz-vednemesicnik
    fly certs show ucty.vednemesicnik.cz --app cz-vednemesicnik
    ```
+3. **The OAuth client** in Google Cloud: Účty's own in the `vednemesicnik.cz` Workspace,
+   consent screen _Internal_, never Publikace's, with the authorised redirect URI
+   `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
+   `/sign-in/google/callback`, which #1263 moved under `/admin`.
 
-The go-live itself (Účty's OAuth client with
-`https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`, the staged secrets, the deploy's smoke
-test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
+The go-live itself (the staged secrets, the deploy's smoke test and the gate's removal) is the last step of the epic #1174. **The database starts empty**
 at `/data/ucty.sqlite` at Účty's first start.
 
 ## Image store

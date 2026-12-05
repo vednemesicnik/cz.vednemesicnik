@@ -49,7 +49,8 @@ and bookmarks.
 ## What follows
 
 Another administrators' page needs only to sit under `/admin`. The production OAuth client,
-created at the go-live, registers `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`
+registered in #1227 under the old path, must authorise
+`https://ucty.vednemesicnik.cz/admin/sign-in/google/callback` before the go-live
 (`docs/_deploy-to-fly.md`); a local one for `pnpm app:dev` needs the same path on
 `http://localhost:44200`. Účty's canvas draws the old addresses on its URL lines until a design
 question redraws them. The written design is [apps/ucty/docs/security.md](../../apps/ucty/docs/security.md)
