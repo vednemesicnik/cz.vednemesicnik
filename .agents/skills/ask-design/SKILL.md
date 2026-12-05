@@ -16,6 +16,12 @@ $ARGUMENTS names the subject. `check` (or `--check`) means read an answer back: 
 `check k7m2x9qa` names which one. `tidy` means no question at all — skip to step 7; `tidy #<n>`
 narrows it to the pairs the index ties to that issue.
 
+**Session view.** In the Claude desktop app, set this session's transcript view to `thinking`
+(`mcp__ccd_view__set_transcript_view`): the user weighs the reasoning here, not only the brief.
+Then rename the session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to
+`Design: <the subject in a few words>`. Both tools may be deferred: load them through ToolSearch.
+Where they do not exist (the CLI, a cloud session), skip this.
+
 **First decide which app asks**, by the screens or files the question concerns, and read that
 app's `AGENTS.md` § For the workflow skills → **Design project**: its design-project document,
 its canvas and its screen cutter command (each app has its own parser; below it is
