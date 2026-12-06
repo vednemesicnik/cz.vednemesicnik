@@ -6,8 +6,8 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
 
 **Copied from version `1796561522-dac9`** on 6 December 2026.
 
-- **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one PR that changes every app at once, as a token changed in the
-  design system is meant to.
+- **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
+  PR that changes every app at once, as a token changed in the design system is meant to.
 - **Do not edit them here.** A change goes into the design system first, and then the files are
   copied again, all of them, and the version above is updated.
   `apps/publikace/docs/design-project.md` says why: the system is shared by the magazine,
