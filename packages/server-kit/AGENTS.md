@@ -4,7 +4,8 @@ The server code the Remix apps of the repository share: what runs a Remix app he
 first screen, and later the mechanisms more than one app needs. A private workspace package,
 never deployed or tagged on its own: each app imports it from its sources, as it imports
 `@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
-on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/ucty/AGENTS.md).
+on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/AGENTS.md) and
+[Schůzky](../../apps/schuzky/AGENTS.md).
 
 ## What lives here
 
@@ -13,8 +14,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   with only `ds/**` and `public/**` allowed, compiled for the app's `.browserslistrc`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
-  puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
-  says left out of the line (a callback's query, a shared link's key), and
+  puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
+  `packages/ui/favicon/` at the app's root, and `logRequests()`, Remix's logger with what the
+  app's `redaction` says left out of the line (a callback's query, a shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`

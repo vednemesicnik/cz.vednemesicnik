@@ -5,7 +5,8 @@ name: Server kit
 # `remix test`; its asset tests read the design system in packages/ui, so that package is
 # installed and watched too. Each job carries the package's name,
 # because the branch-protection ruleset requires checks by job name. The apps that use the
-# package run their own checks against it too (publikace.yml, ucty.yml).
+# package run their own checks against it too (publikace.yml, ucty.yml,
+# schuzky.yml).
 #
 # On a pull request a job runs only when the package or a file it depends on changed. The
 # gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a

@@ -16,16 +16,16 @@ association", not "is a member".
 
 ## People
 
-| Who | Identity | Can |
-| --- | --- | --- |
-| **Domain user** | Google sign-in, account on `AUTHORIZED_DOMAIN` | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
-| **Organiser** | a domain user who created the meeting | everything above, plus invite more people, edit, choose the date and the calendar, cancel |
-| **Guest** | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account |
-| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings) | connect the app account, pick the association's calendar, decide who may organise, see job runs |
+| Who               | Identity                                                      | Can                                                                                                                           |
+| ----------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Domain user**   | Google sign-in, account on `AUTHORIZED_DOMAIN`                | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
+| **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date and the calendar, cancel                                     |
+| **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
+| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
 
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
-*organise* is a list of groups in Settings (`16a`), so a technical account cannot create
+_organise_ is a list of groups in Settings (`16a`), so a technical account cannot create
 meetings either. The first list is Výbor spolku, Šéfredakce and Redakční rada; the administrators
 change it, and the code holds none.
 
@@ -67,13 +67,13 @@ stateDiagram-v2
   Cancelled --> [*]: deleted after retention
 ```
 
-| State | Tag (`StatusTag tone`) | Shown as | Who acts |
-| --- | --- | --- | --- |
-| Voting | `running` | _Hlasuje se_ | nobody has to |
-| Voting, invitee has not voted | `waiting` | _Čeká na váš hlas_ | the invitee |
-| PickDate | `waiting` (organiser), `running` (others) | _Vyberte termín_ / _Hlasování skončilo_ | the organiser |
-| Confirmed | `done` | _Potvrzeno_ | nobody |
-| Past, Cancelled | `neutral` | _Proběhlo_, _Zrušeno_ | nobody, archive only (`11d`) |
+| State                         | Tag (`StatusTag tone`)                    | Shown as                                | Who acts                     |
+| ----------------------------- | ----------------------------------------- | --------------------------------------- | ---------------------------- |
+| Voting                        | `running`                                 | _Hlasuje se_                            | nobody has to                |
+| Voting, invitee has not voted | `waiting`                                 | _Čeká na váš hlas_                      | the invitee                  |
+| PickDate                      | `waiting` (organiser), `running` (others) | _Vyberte termín_ / _Hlasování skončilo_ | the organiser                |
+| Confirmed                     | `done`                                    | _Potvrzeno_                             | nobody                       |
+| Past, Cancelled               | `neutral`                                 | _Proběhlo_, _Zrušeno_                   | nobody, archive only (`11d`) |
 
 ## Votes and what stands in for one
 
@@ -104,17 +104,17 @@ to bude nutné_. Dates still equal after that are all marked: the app advises, t
 
 ## Notifications
 
-| Event | To | Channel | Sender |
-| --- | --- | --- | --- |
-| Meeting created | every invitee but the organiser | e-mail from the app (`10b`) | meeting notice script → mail service, Reply-To the organiser |
-| Invitee added later | that invitee | e-mail from the app | same |
-| Date added or removed while voting | invitees who already voted | e-mail from the app | same |
-| One day before the voting deadline | invitees who have not voted | e-mail from the app | same |
-| _Připomenout_ by the organiser (max once a day) | invitees who have not voted | e-mail from the app | same |
-| Voting deadline passed, no date chosen | the organiser, then every 2 days | e-mail from the app | same |
-| Date confirmed, changed, meeting cancelled after confirmation | every invitee | Google Calendar invitation / update / cancellation | Google |
-| Meeting cancelled before confirmation | every invitee | e-mail from the app | same |
-| Personal link requested again (`10c`) | that address, if invited | e-mail from the app | same |
+| Event                                                         | To                               | Channel                                            | Sender                                                       |
+| ------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| Meeting created                                               | every invitee but the organiser  | e-mail from the app (`10b`)                        | meeting notice script → mail service, Reply-To the organiser |
+| Invitee added later                                           | that invitee                     | e-mail from the app                                | same                                                         |
+| Date added or removed while voting                            | invitees who already voted       | e-mail from the app                                | same                                                         |
+| One day before the voting deadline                            | invitees who have not voted      | e-mail from the app                                | same                                                         |
+| _Připomenout_ by the organiser (max once a day)               | invitees who have not voted      | e-mail from the app                                | same                                                         |
+| Voting deadline passed, no date chosen                        | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
+| Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
+| Meeting cancelled before confirmation                         | every invitee                    | e-mail from the app                                | same                                                         |
+| Personal link requested again (`10c`)                         | that address, if invited         | e-mail from the app                                | same                                                         |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody

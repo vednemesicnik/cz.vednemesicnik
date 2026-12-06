@@ -41,26 +41,29 @@ flowchart LR
 
 ## The stack
 
-The same as Publikace and Fakturace, so that Schůzky runs behind the host of the
-`cz.vednemesicnik` monorepo (`apps/schuzky`) as Publikace does:
+The same as Publikace and Účty, so that Schůzky runs behind the host of the
+`cz.vednemesicnik` monorepo (`apps/schuzky`) as they do:
 
 - **Remix 3** server rendering, Node 26 (`Temporal`, `node:sqlite`, TypeScript stripping).
 - **SQLite** on a Fly.io volume, migrations applied on start, the same `remix db` layout and
   backup as Publikace.
 - **Design system** and the generic components from `@vednemesicnik/ui` (`packages/ui`), as in
   Publikace and Účty.
+- **The server code the Remix apps share** from `@vednemesicnik/server-kit`
+  (`packages/server-kit`): the asset server, the database's opening and migrating, the
+  environment rule and the release gate. Schůzky keeps only its defaults.
 - **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
   record queue. No job needs Apps Script triggers.
 
 ## Identities
 
-| Identity | Used for | Never used for |
-| --- | --- | --- |
-| The signed-in domain user | proving who they are (ID token) | any Google API call |
-| `schuzky.app@vednemesicnik.cz` | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar |
-| The organiser's own token (only if they choose _Můj kalendář_) | the events of their meetings in their calendar | anything else |
-| `admin@` (through the membership script) | group membership checks | — the app never holds its credentials |
-| The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails | — the app never holds its credentials |
+| Identity                                                                                | Used for                                                                 | Never used for                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| The signed-in domain user                                                               | proving who they are (ID token)                                          | any Google API call                   |
+| `schuzky.app@vednemesicnik.cz`                                                          | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
+| The organiser's own token (only if they choose _Můj kalendář_)                          | the events of their meetings in their calendar                           | anything else                         |
+| `admin@` (through the membership script)                                                | group membership checks                                                  | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails                                                    | — the app never holds its credentials |
 
 ## Data model
 
@@ -228,13 +231,13 @@ and once a night for all of them, the app reads its event (`events.get` with the
 
 ## Background jobs
 
-| Job | When | Does |
-| --- | --- | --- |
-| Reminders | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days) |
-| Event check | every night | the read above for every confirmed, future meeting |
-| Past and abandoned | every night | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep | every night | deletes expired sessions, as Účty's job does |
-| Retention | every night | deletes meetings, votes, guest links and unused guest names 12 months after the end |
+| Job                | When           | Does                                                                                                                      |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
+| Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
+| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does                                                                              |
+| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
@@ -277,13 +280,14 @@ meetings that are still running.
 
 ## Configuration
 
-| Variable | Meaning |
-| --- | --- |
-| `AUTHORIZED_DOMAIN` | the domain whose accounts may sign in |
-| `INITIAL_ADMIN_EMAIL` | the first administrator, read while there is none |
-| `APP_ACCOUNT_EMAIL` | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the Internal OAuth client |
-| `TOKEN_KEY`, `SESSION_SECRET` | encryption of refresh tokens, sessions |
-| `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET` | the meeting notice script, which renders and hands over to the mail service |
-| `DATABASE_PATH` | SQLite file, `./db/schuzky.sqlite` by default |
+| Variable                                          | Meaning                                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                               | the domain whose accounts may sign in                                       |
+| `INITIAL_ADMIN_EMAIL`                             | the first administrator, read while there is none                           |
+| `APP_ACCOUNT_EMAIL`                               | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts           |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`        | the Internal OAuth client                                                   |
+| `TOKEN_KEY`, `SESSION_SECRET`                     | encryption of refresh tokens, sessions                                      |
+| `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script                                              |
+| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`           | the meeting notice script, which renders and hands over to the mail service |
+| `DATABASE_PATH`                                   | SQLite file, `./db/schuzky.sqlite` by default                               |
+| `APP_ORIGIN`                                      | where the app is reached, `http://localhost:44300` outside production       |

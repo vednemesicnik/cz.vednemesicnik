@@ -144,3 +144,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 |  |
 | [0112](0112-uctys-administration-sits-under-admin.md) | Účty's administration sits under `/admin`, and its session cookie goes nowhere else | 2026-12-04 |  |
 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) | The Remix apps run every write one at a time, one queue per database | 2026-12-05 |  |
+| [0114](0114-schuzky-starts-on-the-server-kit-with-an-empty-hand-written-list.md) | Schůzky starts on the server kit with an empty hand-written list, and the favicons are shared | 2026-12-06 |  |

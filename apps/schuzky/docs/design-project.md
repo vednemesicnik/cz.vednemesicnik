@@ -3,10 +3,10 @@
 The design that decides this app lives in two artifacts on claude.ai, reached through the
 `Artifact` tool.
 
-| What              | Artifact                                          | Holds                                                                                     |
-| ----------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua | _Schůzky._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace and Fakturace |
+| What              | Artifact                                          | Holds                                                                                                             |
+| ----------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua | _Schůzky._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                  |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace and Účty |
 
 Each artifact keeps its content under `project/`.
 
@@ -18,19 +18,19 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026 (`hoojc
 
 ## Pages
 
-| Page                  | File                           | Anchors  |
-| --------------------- | ------------------------------ | -------- |
-| 00 Úvod a mapa        | `Main.dc.html`                 | 00a–00e  |
-| 03 K rozhodnutí       | `03-K-rozhodnuti.dc.html`      | 03a–03b  |
-| 10 Přihlášení         | `10-Prihlaseni.dc.html`        | 10a–10c  |
-| 11 Schůzky            | `11-Schuzky.dc.html`           | 11a–11d  |
-| 12 Nová schůzka       | `12-Nova-schuzka.dc.html`      | 12a–12c  |
-| 13 Hlasování          | `13-Hlasovani.dc.html`         | 13a–13f  |
-| 14 Výsledky a termín  | `14-Vysledky.dc.html`          | 14a–14h  |
-| 15 Účet na doméně     | `15-Ucet-na-domene.dc.html`    | 15a–15e  |
-| 16 Nastavení          | `16-Nastaveni.dc.html`         | 16a–16d  |
-| 30 Tmavý režim        | `30-Tmavy-rezim.dc.html`       | 30a      |
-| Součástky             | `Panel.dc.html`                | —        |
+| Page                 | File                        | Anchors |
+| -------------------- | --------------------------- | ------- |
+| 00 Úvod a mapa       | `Main.dc.html`              | 00a–00e |
+| 03 K rozhodnutí      | `03-K-rozhodnuti.dc.html`   | 03a–03b |
+| 10 Přihlášení        | `10-Prihlaseni.dc.html`     | 10a–10c |
+| 11 Schůzky           | `11-Schuzky.dc.html`        | 11a–11d |
+| 12 Nová schůzka      | `12-Nova-schuzka.dc.html`   | 12a–12c |
+| 13 Hlasování         | `13-Hlasovani.dc.html`      | 13a–13f |
+| 14 Výsledky a termín | `14-Vysledky.dc.html`       | 14a–14h |
+| 15 Účet na doméně    | `15-Ucet-na-domene.dc.html` | 15a–15e |
+| 16 Nastavení         | `16-Nastaveni.dc.html`      | 16a–16d |
+| 30 Tmavý režim       | `30-Tmavy-rezim.dc.html`    | 30a     |
+| Součástky            | `Panel.dc.html`             | —       |
 
 Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
 English (`/m/{key}`), the text of the app is Czech. The page chrome and the conventions

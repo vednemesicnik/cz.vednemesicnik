@@ -237,6 +237,31 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  apps/schuzky:
+    dependencies:
+      '@vednemesicnik/server-kit':
+        specifier: workspace:*
+        version: link:../../packages/server-kit
+      '@vednemesicnik/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      remix:
+        specifier: 3.3.0
+        version: 3.3.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.24.4(@types/node@26.6.11))
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      oxfmt:
+        specifier: 0.80.0
+        version: 0.80.0
+      oxlint:
+        specifier: 1.95.0
+        version: 1.95.0
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   apps/ucty:
     dependencies:
       '@vednemesicnik/server-kit':

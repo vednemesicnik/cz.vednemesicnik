@@ -6,21 +6,21 @@ nutné_ or _Nemůžu_, and the chosen date becomes an event in Google Calendar.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: design.** Nothing is built yet. The screens are drawn in a design canvas (see
-[docs/design-project.md](docs/design-project.md)). The folder is not a workspace package yet: it
-holds the written design, moved here on 30 Nov 2026 from a repository of its own. Its issues carry
+**Status: being built.** The folder is the workspace package `schuzky`: a Remix 3 app on
+`packages/ui` and `packages/server-kit`, behind its release gate until `schuzky-v1.0.0` (epic
+[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303)). So far it is the
+skeleton with one placeholder page; [AGENTS.md](AGENTS.md) has the commands. The screens are
+drawn in a design canvas (see [docs/design-project.md](docs/design-project.md)). Its issues carry
 the label `schuzky` and sit on the board [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6).
-When code arrives it becomes the package `schuzky`, with its own `AGENTS.md`, a CI workflow with
-`schuzky-…` jobs and variables prefixed `SCHUZKY_`, as Publikace has.
 
 ## How it will work
 
-| Who                                  | How they get in                               | What they do                                                  |
-| ------------------------------------ | --------------------------------------------- | ------------------------------------------------------------- |
-| Members with an `@vednemesicnik.cz`  | Google sign-in on the domain                  | see all their meetings, vote with their calendar, organise    |
-| Invited people without such account  | a personal link from the invitation e-mail    | vote in that one meeting, ask for an account on the domain    |
+| Who                                 | How they get in                            | What they do                                               |
+| ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| Members with an `@vednemesicnik.cz` | Google sign-in on the domain               | see all their meetings, vote with their calendar, organise |
+| Invited people without such account | a personal link from the invitation e-mail | vote in that one meeting, ask for an account on the domain |
 
-- **Remix 3**, the same stack as Publikace and Fakturace: Node 26 and SQLite.
+- **Remix 3**, the same stack as Publikace and Účty: Node 26 and SQLite.
 - **Google Workspace**: sign-in, people and groups from the directory, free/busy from Calendar,
   and the final event in the association's shared calendar or the organiser's own, chosen per
   meeting. The app works under its own account, `schuzky.app@vednemesicnik.cz`.
