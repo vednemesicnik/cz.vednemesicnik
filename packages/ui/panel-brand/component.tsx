@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 
 import { Panel } from '../panel/component.tsx'
+import { Button } from '../public/button/component.tsx'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 
@@ -29,9 +30,9 @@ export function PanelBrand(handle: Handle<PanelBrandProps>) {
               runtime leaves such a form alone. */}
           {isMenu ? (
             <form class="vdm-sidebar__close" method="dialog">
-              <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" type="submit">
+              <Button emphasis="ghost" size="sm" type="submit">
                 Zavřít
-              </button>
+              </Button>
             </form>
           ) : null}
         </div>

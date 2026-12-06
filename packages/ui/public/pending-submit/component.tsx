@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
 import { ButtonLink } from '../button-link/component.tsx'
+import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'
 
@@ -227,9 +228,9 @@ export const PendingSubmit = clientEntry(
       return (
         <>
           {cancel === undefined ? null : isWaiting ? (
-            <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
+            <Button disabled emphasis="ghost" size="sm">
               {cancel.label}
-            </button>
+            </Button>
           ) : (
             <ButtonLink
               autofocus={cancel.hasFocus === true}
@@ -240,10 +241,12 @@ export const PendingSubmit = clientEntry(
               {cancel.label}
             </ButtonLink>
           )}
-          <button
+          <Button
             aria-label={isWaiting ? undefined : accessibleLabel}
-            class={`vdm-btn vdm-btn--${emphasis} vdm-btn--${size}`}
-            disabled={isWaiting || isLockedByOther}
+            disabled={isLockedByOther}
+            emphasis={emphasis}
+            isFullWidth={size === 'full-width'}
+            isPending={isWaiting}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               /* Found at the press: when `ref` runs, the island may not stand in the page yet. */
@@ -310,19 +313,14 @@ export const PendingSubmit = clientEntry(
                 { signal },
               )
             })}
+            pendingLabel={pendingLabel}
+            size={size === 'full-width' ? 'md' : size}
             type="submit"
             {...OWN_WAIT_MARK}
             {...(cancel === undefined ? {} : returnMark(cancel.href))}
           >
-            {isWaiting ? (
-              <>
-                <span aria-hidden="true" class="vdm-spinner"></span>
-                {pendingLabel}
-              </>
-            ) : (
-              shownLabel
-            )}
-          </button>
+            {shownLabel}
+          </Button>
           {/* The locked submit loses focus, so the wait is said here. */}
           <span class="vdm-sr-only" role="status">
             {isWaiting ? pendingLabel : ''}

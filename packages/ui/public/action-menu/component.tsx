@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
+import { buttonClass } from '../button-class.ts'
 import { tied } from '../typography.ts'
 
 /**
@@ -203,7 +204,7 @@ export const ActionMenu = clientEntry(
             aria-controls={menuId}
             aria-expanded={isOpen ? 'true' : 'false'}
             aria-label={label}
-            class="vdm-btn vdm-btn--outline vdm-btn--sm vdm-actionmenu__trigger"
+            class={`${buttonClass({ emphasis: 'outline', size: 'sm' })} vdm-actionmenu__trigger`}
             mix={[
               on('click', () => (isOpen ? close(false) : open())),
               ref((node) => {

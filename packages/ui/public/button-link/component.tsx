@@ -1,12 +1,13 @@
 import type { Handle, Props } from 'remix/component'
 
+import { type ButtonEmphasis, type ButtonSize, buttonClass } from '../button-class.ts'
+
 export type ButtonLinkProps = Omit<Props<'a'>, 'class' | 'role'> & {
-  /** As the design system's `Button`: `primary` for the one action of a page, `ghost` for the way back. */
-  emphasis: 'danger' | 'ghost' | 'outline' | 'primary' | 'secondary'
+  emphasis: ButtonEmphasis
   href: string
   /** The one action that ends a single-column form or page spans the column (fvdpd3ps). */
   isFullWidth?: boolean
-  size?: 'lg' | 'md' | 'sm'
+  size?: ButtonSize
 }
 
 /**
@@ -17,11 +18,7 @@ export type ButtonLinkProps = Omit<Props<'a'>, 'class' | 'role'> & {
  */
 export function ButtonLink(handle: Handle<ButtonLinkProps>) {
   return () => {
-    let { emphasis, isFullWidth = false, size = 'md', ...attributes } = handle.props
-    let classes = ['vdm-btn', `vdm-btn--${emphasis}`]
-    if (size !== 'md') classes.push(`vdm-btn--${size}`)
-    if (isFullWidth) classes.push('vdm-btn--full-width')
-
-    return <a {...attributes} class={classes.join(' ')} />
+    let { emphasis, isFullWidth, size, ...attributes } = handle.props
+    return <a {...attributes} class={buttonClass({ emphasis, isFullWidth, size })} />
   }
 }
