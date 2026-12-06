@@ -14,12 +14,10 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-signin__note': 1,
   },
   'actions/issues/article-fix-dialogs.tsx': {
-    'vdm-btn': 1,
     'vdm-dialog__actions': 2,
     'vdm-dialog__text': 3,
   },
   'actions/issues/detail-page.tsx': {
-    'vdm-btn': 3,
     'vdm-callout__actions': 2,
     'vdm-callout__title': 6,
     'vdm-changed': 2,
@@ -41,13 +39,11 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__textarea': 2,
   },
   'actions/issues/group-fix-dialogs.tsx': {
-    'vdm-btn': 2,
     'vdm-callout__title': 1,
     'vdm-dialog__actions': 4,
     'vdm-dialog__text': 6,
   },
   'actions/issues/issue-parts.tsx': {
-    'vdm-btn': 2,
     'vdm-callout__actions': 1,
     'vdm-callout__group': 1,
     'vdm-callout__list': 2,
@@ -75,12 +71,10 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'actions/links/artworks/page.tsx': {
     'vdm-badge': 1,
-    'vdm-btn': 1,
     'vdm-callout__title': 3,
     'vdm-page-title': 1,
   },
   'actions/links/artworks/public/artworks-form.tsx': {
-    'vdm-btn': 6,
     'vdm-callout__actions': 1,
     'vdm-callout__list': 1,
     'vdm-callout__title': 3,
@@ -93,7 +87,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-fieldgroup': 2,
     'vdm-fieldgroup__legend': 2,
     'vdm-imagetile__failtext': 2,
-    'vdm-spinner': 2,
     'vdm-upload': 1,
     'vdm-upload__bar': 1,
     'vdm-upload__cancel': 1,
@@ -108,7 +101,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-page-title': 1,
   },
   'actions/links/public/article-form.tsx': {
-    'vdm-btn': 2,
     'vdm-callout__actions': 1,
     'vdm-callout__list': 1,
     'vdm-callout__title': 2,
@@ -116,10 +108,8 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__label': 1,
     'vdm-fieldgroup': 1,
     'vdm-fieldgroup__legend': 1,
-    'vdm-spinner': 2,
   },
   'actions/proofreading/queue-page.tsx': {
-    'vdm-btn': 1,
     'vdm-callout__title': 1,
     'vdm-queue': 1,
     'vdm-queue-item': 2,
@@ -131,7 +121,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-queue-item__title': 1,
   },
   'actions/review/public/queue-card-submit.tsx': {
-    'vdm-btn': 1,
     'vdm-waitline': 1,
   },
   'actions/review/queue-card.tsx': {
@@ -155,7 +144,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-queue': 1,
   },
   'actions/settings/jobs/job-page.tsx': {
-    'vdm-btn': 1,
     'vdm-callout__actions': 1,
     'vdm-callout__group': 1,
     'vdm-callout__list': 1,
@@ -169,7 +157,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-page-title': 1,
   },
   'actions/settings/jobs/jobs-page.tsx': {
-    'vdm-btn': 1,
     'vdm-page-title': 1,
     'vdm-row__sub': 1,
     'vdm-row__title': 1,
@@ -179,7 +166,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-actionmenu': 1,
     'vdm-actionmenu__trigger': 1,
     'vdm-badge': 1,
-    'vdm-btn': 5,
+    'vdm-btn': 1,
     'vdm-detail': 1,
     'vdm-detail-row': 1,
     'vdm-detail-row__actions': 1,
@@ -210,7 +197,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__actions': 1,
   },
   'ui/public/answer-compose/component.tsx': {
-    'vdm-btn': 1,
     'vdm-callout__title': 1,
     'vdm-field': 1,
     'vdm-field__hint': 3,
@@ -221,7 +207,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-queue-item__compose': 1,
   },
   'ui/public/author-cards/component.tsx': {
-    'vdm-btn': 2,
     'vdm-field': 1,
     'vdm-field__hint': 2,
     'vdm-field__input': 2,
@@ -239,9 +224,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-dialog__body': 1,
   },
   'ui/public/folder-check/component.tsx': {
-    'vdm-btn': 1,
     'vdm-callout__actions': 1,
-    'vdm-spinner': 1,
     'vdm-waitline': 1,
   },
   'ui/public/page-change-failure-callout/component.tsx': {
@@ -251,9 +234,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,
-  },
-  'ui/public/share-button/component.tsx': {
-    'vdm-btn': 1,
   },
   'ui/toast/component.tsx': {
     'vdm-toast-stack': 3,

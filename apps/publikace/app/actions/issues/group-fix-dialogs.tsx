@@ -22,6 +22,7 @@ import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -179,9 +180,9 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
           <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -211,9 +212,9 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {RENEW_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

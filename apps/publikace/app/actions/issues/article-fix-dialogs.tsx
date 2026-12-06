@@ -16,6 +16,7 @@ import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
@@ -129,9 +130,9 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
           <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

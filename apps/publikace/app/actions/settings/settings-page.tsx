@@ -43,6 +43,7 @@ import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
@@ -527,9 +528,9 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
             )}
           </div>
           <div mix={addButtonStyle}>
-            <button class="vdm-btn vdm-btn--outline" type="submit">
+            <Button emphasis="outline" type="submit">
               Přidat
-            </button>
+            </Button>
           </div>
         </div>
       </form>
@@ -637,9 +638,9 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           <ButtonLink autofocus emphasis="ghost" href={routes.settings.index.href()} size="sm">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             Odebrat
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -705,9 +706,9 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
                 accounts.google.com, which the client runtime's fetch could not follow. */}
             <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
               <CsrfField />
-              <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+              <Button emphasis="primary" size="sm" type="submit">
                 {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
-              </button>
+              </Button>
             </form>
             <p mix={hintStyle}>{connectHint(expectedEmail)}</p>
           </>
@@ -864,9 +865,9 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             <ButtonLink emphasis="ghost" href={routes.settings.index.href()} size="sm">
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button emphasis="primary" size="sm" type="submit">
               Uložit
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>

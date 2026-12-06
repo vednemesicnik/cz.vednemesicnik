@@ -28,6 +28,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { UNDO_LABEL } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
@@ -189,13 +190,9 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {card.undoAction === null ? null : (
             <form action={card.undoAction} method="post">
               <CsrfField />
-              <button
-                aria-describedby={aboutId}
-                class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-                type="submit"
-              >
+              <Button aria-describedby={aboutId} emphasis="ghost" size="sm" type="submit">
                 {UNDO_LABEL}
-              </button>
+              </Button>
             </form>
           )}
           {card.pdfUrl === null ? null : (

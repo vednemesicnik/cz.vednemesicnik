@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css, on } from 'remix/component'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 
 import {
   ADD_AUTHOR_LABEL,
@@ -232,21 +233,22 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                   {authorCardTitle(number)}
                 </span>
                 {canRemove(number) ? (
-                  <button
+                  <Button
                     aria-label={removeAuthorName(number)}
-                    class="vdm-btn vdm-btn--ghost vdm-btn--sm"
                     disabled={isPending}
+                    emphasis="ghost"
                     formNoValidate
                     mix={on('click', (event) => {
                       event.preventDefault()
                       onRemove(card.key)
                     })}
                     name="intent"
+                    size="sm"
                     type="submit"
                     value={`remove-${number}`}
                   >
                     {REMOVE_AUTHOR_LABEL}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <div mix={cardFieldsStyle}>
@@ -280,9 +282,9 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
           <span class="vdm-field__hint">{AUTHOR_LIMIT_NOTE}</span>
         ) : (
           <div>
-            <button
-              class="vdm-btn vdm-btn--outline"
+            <Button
               disabled={isPending}
+              emphasis="outline"
               formNoValidate
               mix={on('click', (event) => {
                 event.preventDefault()
@@ -293,7 +295,7 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
               value="add-author"
             >
               {ADD_AUTHOR_LABEL}
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -16,6 +16,7 @@ import {
   NO_ANSWER_MESSAGE,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
@@ -209,23 +210,18 @@ export const ArticleForm = clientEntry(
             </p>
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
             <div class="vdm-callout__actions">
-              <button
-                class="vdm-btn vdm-btn--outline"
+              <Button
                 disabled={isPending}
+                emphasis="outline"
+                isPending={isPending && isSentFromNoAnswer}
                 name="intent"
+                pendingLabel={CREATING_ARTICLE_LABEL}
                 type="submit"
                 value="create"
                 {...OWN_WAIT_MARK}
               >
-                {isPending && isSentFromNoAnswer ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {CREATING_ARTICLE_LABEL}
-                  </>
-                ) : (
-                  CREATE_ARTICLE_LABEL
-                )}
-              </button>
+                {CREATE_ARTICLE_LABEL}
+              </Button>
             </div>
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
@@ -303,23 +299,20 @@ export const ArticleForm = clientEntry(
           </fieldset>
           <p mix={consentStyle}>{CONSENT_SENTENCE}</p>
           {isClosed ? null : (
-            <button
-              class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width"
+            <Button
               disabled={isPending}
+              emphasis="primary"
+              isFullWidth
+              isPending={isPending && !isSentFromNoAnswer}
               name="intent"
+              pendingLabel={CREATING_ARTICLE_LABEL}
+              size="lg"
               type="submit"
               value="create"
               {...OWN_WAIT_MARK}
             >
-              {isPending && !isSentFromNoAnswer ? (
-                <>
-                  <span aria-hidden="true" class="vdm-spinner"></span>
-                  {CREATING_ARTICLE_LABEL}
-                </>
-              ) : (
-                CREATE_ARTICLE_LABEL
-              )}
-            </button>
+              {CREATE_ARTICLE_LABEL}
+            </Button>
           )}
         </form>
       )

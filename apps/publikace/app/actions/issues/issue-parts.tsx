@@ -36,6 +36,7 @@ import {
 } from '../../domain/issue-fixes.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -274,16 +275,13 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           >
             Zrušit
           </ButtonLink>
-          <button
-            class={`vdm-btn ${isClosing ? 'vdm-btn--danger' : 'vdm-btn--primary'} vdm-btn--sm`}
-            type="submit"
-          >
+          <Button emphasis={isClosing ? 'danger' : 'primary'} size="sm" type="submit">
             {isClosing
               ? warning === null
                 ? CLOSE_CONFIRM_LABEL
                 : CLOSE_ANYWAY_LABEL
               : REOPEN_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -436,9 +434,9 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           >
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {REMOVE_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

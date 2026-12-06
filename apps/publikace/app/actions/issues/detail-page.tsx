@@ -72,6 +72,7 @@ import {
 import { routes } from '../../routes.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
@@ -1135,9 +1136,9 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             {clauses.resend === null ? null : (
               <form action={clauses.resend.action} method="post">
                 <CsrfField />
-                <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" type="submit">
+                <Button emphasis="ghost" size="sm" type="submit">
                   {clauses.resend.label}
-                </button>
+                </Button>
               </form>
             )}
           </div>
@@ -1608,9 +1609,9 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           <ButtonLink autofocus emphasis="ghost" href={discarding.cancelHref} size="sm">
             {DISCARD_CANCEL_LABEL}
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {DISCARD_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -1682,9 +1683,9 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           >
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button emphasis="danger" size="sm" type="submit">
             {RENEW_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

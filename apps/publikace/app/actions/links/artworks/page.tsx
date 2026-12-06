@@ -23,6 +23,7 @@ import {
   ARTWORKS_PAGE_LEAD,
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
@@ -211,9 +212,9 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
           <input name="intent" type="hidden" value="another" />
           <input name={PROVIDER_NAME_FIELD} type="hidden" value={provider.name} />
           <input name={PROVIDER_EMAIL_FIELD} type="hidden" value={provider.email} />
-          <button class="vdm-btn vdm-btn--outline vdm-btn--lg vdm-btn--full-width" type="submit">
+          <Button emphasis="outline" isFullWidth size="lg" type="submit">
             {ANOTHER_BATCH_LABEL}
-          </button>
+          </Button>
         </form>
       </LinkPage>
     )

@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type QueueCardSubmitProps = {
@@ -65,9 +66,9 @@ export const QueueCardSubmit = clientEntry(
               ></span>
             </span>
           ) : null}
-          <button
+          <Button
             aria-describedby={`reply-${anchor}-about`}
-            class={`vdm-btn vdm-btn--${emphasis} vdm-btn--sm`}
+            emphasis={emphasis}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               form?.addEventListener(
@@ -85,11 +86,12 @@ export const QueueCardSubmit = clientEntry(
                 { signal },
               )
             })}
+            size="sm"
             type="submit"
             {...OWN_WAIT_MARK}
           >
             {children}
-          </button>
+          </Button>
         </>
       )
     }
