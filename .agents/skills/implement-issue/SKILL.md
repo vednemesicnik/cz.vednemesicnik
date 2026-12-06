@@ -71,6 +71,12 @@ before pushing and before the PR — that is `/ship-issue`.
    ask whether to run `/plan-issue <number>` first or implement from the issue body — do not
    silently invent a plan.
 
+   **Check the plan against the issues that name this one**, since one may have been filed or
+   edited after the plan: `gh issue list --state open --search "<number> in:body" --limit 100`,
+   and read each hit's sentences that name `#<number>`. A requirement the plan neither carries
+   in its acceptance criteria nor moves elsewhere with a reason is a gap: say so and ask
+   whether to fold it in before the first edit, rather than finding it in review.
+
 5. **Get on the right branch.**
    - On `dev` or `main`: `git fetch origin --prune`, then create `feat/<number>-<kebab-slug>`
      from up-to-date `dev` (`fix/…` for bugfixes, per

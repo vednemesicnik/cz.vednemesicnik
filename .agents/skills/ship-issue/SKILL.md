@@ -63,6 +63,10 @@ document disagree, the document wins. **Two human gates** exist — respect them
 1. **Resolve the issue**: the argument, else the branch name (`feat/247-…` → `247`), else
    `Closes #<n>` in the existing PR body, else show the "Open issues" list and ask. Do not
    guess. Fetch it with `gh issue view <number> --comments`.
+   Then list the open issues that name it,
+   `gh issue list --state open --search "<number> in:body" --limit 100`, and from each hit's
+   sentences that name `#<number>` take what it asks of this issue: those requirements are
+   acceptance criteria too, unless the plan moved one elsewhere with a reason.
 2. **Decide the app** by the files in "Diff vs dev" (`apps/web/**`, `apps/publikace/**`, or
    the repository's own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
    skills; a diff across several reads each.
@@ -76,7 +80,9 @@ Run the review exactly as [review-implementation](../review-implementation/SKILL
 describes: the design extracted here in the main session, then the diff read by the
 `implementation-reviewer` agent in a fresh context, given the issue number, the base (`dev`,
 or the parent branch when stacked), the app, the design file and whether the change is gated,
-on the model and the effort that skill picks for the diff.
+on the model and the effort that skill picks for the diff. The brief also lists the
+requirements Phase 0 took from the issues that name this one, each with its issue, for the
+agent to check as acceptance criteria.
 Not the
 `code-review:code-review` plugin (it needs a PR and adds an attribution footer); the built-in
 `/code-review` is user-triggered. Check each finding against the code before acting on it.
