@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { TOAST_STACK_ATTRIBUTE, toastStackStyle } from '../toast-stack.ts'
+import { TOAST_STACK_ATTRIBUTE, toastStackStyle } from '../public/toast-stack.ts'
 
 /**
  * The column that holds every toast of the page: `ToastAlerts` and then `ToastStatuses`, two

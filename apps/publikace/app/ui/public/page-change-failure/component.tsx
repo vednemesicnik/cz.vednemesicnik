@@ -14,7 +14,7 @@ import {
 import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
 import { ToastActionLink } from '@vednemesicnik/ui/public/toast-action-link/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
-import { TOAST_CLOSED_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-closed.ts'
+import { TOAST_CLOSED_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-attributes.ts'
 import { handOverGoneToasts } from '@vednemesicnik/ui/public/toast-stack.ts'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 

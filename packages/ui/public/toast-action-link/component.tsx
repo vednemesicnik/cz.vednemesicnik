@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 
 import { toastActionStyle } from '../toast-action-style.ts'
-import { TOAST_ACTION_ATTRIBUTE } from '../toast-closed.ts'
+import { TOAST_ACTION_ATTRIBUTE } from '../toast-attributes.ts'
 
 export type ToastActionLinkProps = {
   children?: RemixNode

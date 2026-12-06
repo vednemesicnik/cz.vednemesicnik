@@ -7,7 +7,7 @@ import {
   TOAST_ATTRIBUTE,
   TOAST_CLOSE_ATTRIBUTE,
   TOAST_CLOSED_ATTRIBUTE,
-} from '../toast-closed.ts'
+} from '../toast-attributes.ts'
 
 export type ToastTone = 'error' | 'neutral'
 

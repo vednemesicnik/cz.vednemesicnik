@@ -1,6 +1,6 @@
 import { css } from 'remix/component'
 
-import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-closed.ts'
+import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-attributes.ts'
 
 /*
  * The design system's `.vdm-toast__action`, the look of `ToastActionLink` and of

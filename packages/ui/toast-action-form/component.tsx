@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 
 import { CsrfField } from '../csrf-field/component.tsx'
 import { toastActionStyle } from '../public/toast-action-style.ts'
-import { TOAST_ACTION_ATTRIBUTE } from '../public/toast-closed.ts'
+import { TOAST_ACTION_ATTRIBUTE } from '../public/toast-attributes.ts'
 
 export type ToastActionFormProps = {
   /** Where the action posts. */

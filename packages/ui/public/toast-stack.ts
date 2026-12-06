@@ -1,6 +1,6 @@
 import { css } from 'remix/component'
 
-import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-closed.ts'
+import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-attributes.ts'
 
 /**
  * Set on the column that holds every toast of the page (`ToastStack`), so that the browser's

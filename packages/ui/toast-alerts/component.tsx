@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { toastStackStyle } from '../toast-stack.ts'
+import { toastStackStyle } from '../public/toast-stack.ts'
 
 /**
  * The `alert` region of a `ToastStack`: the errors, announced at once. It stays on the page with

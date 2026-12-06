@@ -2,10 +2,10 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
-import { Toast } from '../toast/component.tsx'
+import { Toast } from '../public/toast/component.tsx'
 import { ToastAlerts } from '../toast-alerts/component.tsx'
 import { ToastStatuses } from '../toast-statuses/component.tsx'
-import { ToastText } from '../toast-text/component.tsx'
+import { ToastText } from '../public/toast-text/component.tsx'
 import { ToastStack } from './component.tsx'
 
 describe('ToastStack', () => {
