@@ -92,7 +92,7 @@ type Browser = ReturnType<typeof browserOf>
 function comparable(body: string, email: string): string {
   return body
     .replaceAll(email, '…')
-    .replace(/vdm-logo-gradient-[\w-]+/g, 'vdm-logo-gradient')
+    .replace(/logo-gradient-[\w-]+/g, 'logo-gradient')
     .replace(/\bh[0-9a-f]{8}\b/g, 'h')
 }
 
@@ -179,17 +179,17 @@ describe('the applicant’s request', () => {
     assert.match(body, /autocomplete="given-name"/)
     assert.match(body, /maxlength="60"/i)
     assert.match(body, /Pokračovat/)
-    assert.doesNotMatch(body, /class="vdm-parentlink"/)
+    assert.doesNotMatch(body, /<span aria-hidden="true">‹<\/span>/)
   })
 
   it('leads back only to an app ENTRY_SOURCES lists', async () => {
     let known = await (await browserOf(ucty).get('/?from=schuzky')).text()
     assert.match(known, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
-    assert.match(known, /Zpět do Schůzek/)
+    assert.match(known, /<span aria-hidden="true">‹<\/span><span>Zpět do Schůzek<\/span>/)
     assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
 
     let unknown = await (await browserOf(ucty).get('/?from=https://evil.external.test')).text()
-    assert.doesNotMatch(unknown, /class="vdm-parentlink"/)
+    assert.doesNotMatch(unknown, /<span aria-hidden="true">‹<\/span>/)
     assert.doesNotMatch(unknown, /evil/)
   })
 
