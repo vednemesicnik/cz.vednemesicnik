@@ -32,12 +32,12 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 function toastAction(html: string): string | null {
-  let toast = /<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
+  let toast = /<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
   return /action="([^"]*)"/.exec(toast)?.[1]?.replaceAll('&amp;', '&') ?? null
 }
 
@@ -343,7 +343,7 @@ describe('the final version (15f, 15g)', () => {
 
       let row = await (await editor.get(`/issues/${ISSUE}?article=${articleId}`)).text()
       let text = textOf(row)
-      assert.ok(row.includes('vdm-row vdm-row--last vdm-row--selected'))
+      assert.ok(row.includes('data-last="" data-selected=""'))
       assert.ok(text.includes('Chyba chybí potvrzení o odeslání žádosti'), text)
       /* The job's text is closed under Zobrazit podrobnosti, with the job's link inside. */
       assert.match(

@@ -211,12 +211,12 @@ describe('Ke kontrole', () => {
       assert.match(
         settled,
         new RegExp(
-          `<form action="/review/batches/${batch.id}/consent/undo" method="post"[^>]*><input name="_csrf" type="hidden" value="[^"]+" /><button type="submit" class="vdm-toast__action"`,
+          `<form action="/review/batches/${batch.id}/consent/undo" method="post"[^>]*><input name="_csrf" type="hidden" value="[^"]+" /><button type="submit" data-toast-action=""`,
         ),
       )
       assert.match(
         settled,
-        /class="vdm-toast__action">Vrátit<\/button><\/form><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" class="vdm-toast__close">/,
+        /data-toast-action="" class="[^"]+">Vrátit<\/button><\/form><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" data-toast-close=""/,
         'the close follows the action (11g)',
       )
       assert.match(
@@ -468,7 +468,7 @@ describe('Ke kontrole narrowed to one kind', () => {
       await replyTo(app, batch, 'ok, souhlas')
       await articleReply(app, article.articleId, 'Souhlasím, jen prosím jiný podpis.')
       let all = await (await browser.get('/review')).text()
-      assert.match(all, /<nav aria-label="Druh položky" class="vdm-statefilter">/)
+      assert.match(all, /<nav aria-label="Druh položky" class="[^"]+">/)
       assert.match(all, /aria-current="true"[^>]*href="\/review"[^>]*>Vše<span[^>]*>2<\/span>/)
       assert.match(all, /href="\/review\?kind=articles"[^>]*>Články<span[^>]*>1<\/span>/)
       assert.match(all, /href="\/review\?kind=artworks"[^>]*>Obrazová díla<span[^>]*>1<\/span>/)
@@ -555,7 +555,7 @@ describe('Ke kontrole narrowed to one kind', () => {
     try {
       let empty = await (await browser.get('/review?kind=articles')).text()
       assert.match(empty, /Nic ke kontrole/)
-      assert.doesNotMatch(empty, /vdm-statefilter/)
+      assert.doesNotMatch(empty, /aria-label="Druh položky"/)
 
       await replyTo(app, batch, 'ok, souhlas')
       let html = await (await browser.get('/review?kind=articles')).text()
