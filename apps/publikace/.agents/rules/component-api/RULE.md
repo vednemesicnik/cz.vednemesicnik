@@ -8,6 +8,7 @@ description: |
   - Adding a prop to an existing component
   - Deciding whether something is one component or several, or one with a `variant`
   - Writing a design system's `vdm-*` class on an element in a page, in any Remix app
+  - Styling a `packages/ui` component, or porting a design-system block into one
 
   DO NOT trigger for:
   - Where the files go, which is `component-files`
@@ -37,8 +38,10 @@ place, so a change to how it looks is one change.
   writes the classes first, not even once.
 - **The element's own attributes pass through** (`rel`, `aria-*`, `data-*`, a `mix`), so a caller
   never falls back to the bare element for one attribute. The class stays the component's.
-- **A `mix` lays the component out** (a margin, an alignment, a size of text), and never changes
-  what the design system decides: colour, weight, decoration.
+- **A `mix` places the component** (a margin, a width, its place in the parent's flex or grid),
+  and never changes what the design system decides: colour, weight, decoration, a size of text.
+  It sets only properties the component's own style leaves alone (§ A package component styles
+  itself).
 - **A design-system container that styles its own children keeps them bare**: a `<li>` of a list
   the design system draws, an `<a>` its rule colours itself. Writing the component there would
   add the component's look on top of the container's.
@@ -50,6 +53,43 @@ place, so a change to how it looks is one change.
   `app/design-system-classes.test.ts` lists them by file and class, and fails on a site it does
   not list or on one the code no longer has. An issue of epic #1251 takes sites off the list; no
   change adds one. Once the lists are empty, a lint rule takes the check over (#1254).
+
+## A package component styles itself
+
+A component in `packages/ui` carries its look in Remix's `css()`, ported from the design
+system's block in `packages/ui/ds/components.css`, which stays as the reference copy (epic
+#1274). Every `css()` class sits in a cascade layer of its own, and two of them on one element
+rank by which the page inserted first, never by their order in `mix` (Remix's component README,
+§ Combining Styles). So:
+
+```tsx
+// bad — a tone as a second class, which wins or loses by insertion order
+<span mix={[ribbonStyle, tone === 'warm' ? warmStyle : null]}>Nové</span>
+
+// good — the tone as an attribute, read by a selector in the one style
+const ribbonStyle = css({
+  borderRadius: 'var(--radius-full)',
+  '&[data-tone="warm"]': { '--vdm-ribbon-fill': 'var(--state-pending-bg)' },
+})
+<span data-tone={tone} mix={[ribbonStyle, mix]}>Nové</span>
+```
+
+- **One `css()` per element.** A part on an element of its own (the ribbon's label, its icon)
+  has its own `css()`, which reads the custom properties the root's tone sets.
+- **A variant or a flag is a data attribute** (`data-tone`, `data-size`, `data-is-new=""`), read
+  by a selector in the one style, never a second class. A test asserts the attribute.
+- **A component sets no outer layout of its own** — an outer margin, a width, its place in the
+  parent. That is the caller's `mix`, which sits beside the style and sets only what the style
+  leaves alone. A design-system root's outer margin is not carried over.
+- **What a container sets on it stays in its style**, as a selector on the container:
+  `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's `@container` query where
+  the design system has one. Once the container is ported it writes no class to select, so it
+  marks itself with a data attribute named after it (`data-shelf=""`) and the selector moves to
+  that, `'[data-shelf] > &'`, in the PR that ports the container. The rule stays in the child's style either way: a container's
+  `css()` that set the same property on the child would rank against it by insertion order.
+- **A ported component writes no `vdm-*` class.** While `components.css` is linked, its unlayered
+  rule would beat the component's style. A selector on an unported container's class is not a
+  class the component writes, and is allowed.
 
 ## Choose the shape in this order
 

@@ -8,8 +8,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 
 ## What lives here
 
-- **`ds/`** — the design system's copy, byte for byte, pinned to a version; its
-  [README.md](ds/README.md) says which and how it is refreshed. oxfmt and oxlint leave it alone.
+- **`ds/`** — the design system's copy, byte for byte, pinned to a version: the reference the
+  components are ported from. Its [README.md](ds/README.md) says which version, and that a
+  refresh diffs the copy and ports each changed block into the component that owns it. oxfmt
+  and oxlint leave it alone.
 - **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
   shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
   phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
@@ -46,6 +48,11 @@ classes (#1278): `variant` is how a button is drawn (solid, outline, ghost) and 
 colour (neutral, primary, secondary, danger), with a solid primary unless they say otherwise
 (design answer `qc3ww1ah`). They write them as `data-variant`, `data-tone`, `data-size` and
 `data-full-width`, which the style reads and a test asserts.
+
+**A component styles itself with `css()`**, one per element, its variants and flags as data
+attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
+package component styles itself). `Button` and `status-tag/` (`StatusTag`: `data-tone`,
+`data-on-tint`, `data-inline`) are ported; epic #1274 ports the rest.
 
 ## Commands
 

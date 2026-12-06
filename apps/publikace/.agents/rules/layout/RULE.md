@@ -11,7 +11,8 @@ description: |
 
   DO NOT trigger for:
   - Which token a length comes from, which the design system's copy in `packages/ui/ds/` owns
-  - Markup the design system's `vdm-*` classes already lay out, which `components.css` styles
+  - Markup the design system already lays out: its `vdm-*` classes, which `components.css`
+    styles, or a component's own `css()` ported from them
 ---
 
 # Layout

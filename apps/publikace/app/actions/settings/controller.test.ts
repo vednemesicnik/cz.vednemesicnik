@@ -476,7 +476,7 @@ describe('settings, Účty Publikace', () => {
 
       assert.ok(html.includes('id="accounts"'))
       assert.ok(text.includes('Účty Publikace'))
-      assert.ok(html.includes('vdm-status--pending'))
+      assert.ok(html.includes('data-tone="waiting"'))
       assert.ok(text.includes('Nepřipojeno'))
       assert.ok(
         text.includes(
@@ -514,7 +514,7 @@ describe('settings, Účty Publikace', () => {
       let html = await (await browser.get('/settings')).text()
       let text = textOf(html)
 
-      assert.ok(html.includes('vdm-status--published'))
+      assert.ok(html.includes('data-tone="done"'))
       assert.ok(text.includes('Připojeno'))
       assert.ok(
         text.includes(
@@ -538,7 +538,7 @@ describe('settings, Účty Publikace', () => {
       let html = await (await browser.get('/settings')).text()
       let text = textOf(html)
 
-      assert.ok(html.includes('vdm-status--problem'))
+      assert.ok(html.includes('data-tone="problem"'))
       assert.ok(text.includes('Odpojeno'))
       assert.ok(
         text.includes(

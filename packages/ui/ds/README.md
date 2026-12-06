@@ -17,9 +17,14 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   app's `/assets/ui/ds/…`, the two fonts included.
 - **oxfmt leaves this folder alone** (`packages/ui/.oxfmtrc.json`), so a refresh stays a
   byte-for-byte copy and its diff shows only what the design system changed.
-- **Components write the markup, this styles it.** The design system's components are React,
-  which the Remix apps do not run; a component in this package or in an app's `app/ui/` writes
-  the same `vdm-*` classes, as Publikace's `app/ui/panel/` does for `AdminSidebar`.
-- **But a ported component styles itself.** The `.vdm-btn*` and `.vdm-spinner` blocks of
-  `components.css` live on in `public/button-style.ts` and `public/button/component.tsx`, so a
-  refresh that changes them is ported there by hand, in the same PR (epic #1274).
+- **The copy is the reference, and the components own their styles.** The design system's
+  components are React, which the Remix apps do not run. A component of this package carries its
+  block of `components.css` in a `css()` of its own and writes no `vdm-*` class (epic #1274;
+  Component API, § A package component styles itself). One not ported yet still writes the
+  classes and draws from the linked `styles.css`, until #1279 stops serving `components.css`.
+- **A refresh is ported, not only copied.** Its diff of `components.css` is the list of blocks
+  that changed, and each is ported by hand into the component that owns it, in the same PR:
+  `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
+  its six tones, `--on-tint`, `--inline` and the container rules that name it into
+  `status-tag/`. The rest of `.vdm-status*` still serves the hand-written tag of Publikace's
+  `author-cards` until #1248.

@@ -354,11 +354,11 @@ apply here.
 `components.css` and the fonts come byte for byte from the design system's artifact
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
 A change goes into the design system first and is copied there after, whole, for every Remix
-app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy. A
-component writes the design system's `vdm-*` markup and lets `components.css` style it, unless
-the epic #1274 has ported it to a `css()` of its own: a refresh that changes `.vdm-btn*` or
-`.vdm-spinner` is ported by hand into `packages/ui/public/button-style.ts` and
-`packages/ui/public/button/component.tsx` ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)).
+app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy.
+The copy is the reference: a component ported by the epic #1274 owns its block in a `css()` of
+its own, so a refresh also ports each block its diff changed into the component that owns it, by
+hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them). A
+component not ported yet still writes the `vdm-*` markup and lets `components.css` style it.
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
@@ -450,7 +450,8 @@ retry mends is handed to beside its log line (`@vednemesicnik/server-kit/report.
 
 **`css()` loses to a `vdm-*` class on the same element.** The mixes sit in the cascade layer
 `rmx`, and the design system's classes are unlayered, so on one element the class wins whatever
-the order. Put the mix on a wrapper, or the value inline.
+the order. Put the mix on a wrapper, or the value inline. It is also why a component ported to
+its own `css()` writes no `vdm-*` class.
 
 **A hydrated island's `<input value>` is controlled.** Typing into it is undone on the next
 render. An island's inputs take `defaultValue`.
