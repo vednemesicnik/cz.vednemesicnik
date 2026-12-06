@@ -36,7 +36,11 @@ export function buttonAttributes(look: ButtonLook) {
   }
 }
 
-/** `buttonStyle` first, then the caller's own `mix` (an island's `on()` and `ref()`). */
+/**
+ * `buttonStyle` beside the caller's own `mix`: an island's `on()` and `ref()`, or a `css()` that
+ * sets only what `buttonStyle` leaves alone (a margin, a placement). Two `css()` on one element
+ * rank by which the page inserted first, so a text size or a padding goes through `size`.
+ */
 export function withButtonStyle<node extends Element>(
   mix: MixValue<node> | undefined,
 ): MixValue<node> {
@@ -93,8 +97,11 @@ const tones = {
   },
 }
 
-/* A pointer over it, or its menu open. */
-const ACTIVE = '&:is(:hover:not(:disabled):not(:focus-visible), [aria-expanded="true"])'
+/* A pointer over it, or its menu open: two selectors, so each keeps its own weight. */
+const OUTLINE_ACTIVE =
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"]'
+const GHOST_ACTIVE =
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"]'
 
 /**
  * The design system's `Button` (`.vdm-btn` in `ds/components.css`), read from the attributes
@@ -138,12 +145,12 @@ export const buttonStyle = css({
     color: 'var(--vdm-btn-ink)',
   },
   /* On a Callout's tint an outline stands on the page's colour; a neutral one takes the line
-     drawn for a tint. Hover and an open menu still win. */
+     drawn for a tint. Hover wins both, an open menu the background only. */
   '.vdm-callout &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
   '.vdm-callout &[data-variant="outline"][data-tone="neutral"]': {
     borderColor: 'var(--border-on-tint)',
   },
-  [`${ACTIVE}[data-variant="outline"]`]: {
+  [OUTLINE_ACTIVE]: {
     backgroundColor: 'var(--vdm-btn-tint)',
     borderColor: 'var(--vdm-btn-line-hover)',
   },
@@ -151,7 +158,7 @@ export const buttonStyle = css({
     backgroundColor: 'transparent',
     color: 'var(--vdm-btn-ink-quiet)',
   },
-  [`${ACTIVE}[data-variant="ghost"]`]: {
+  [GHOST_ACTIVE]: {
     backgroundColor: 'var(--bg-tertiary)',
     color: 'var(--vdm-btn-ink)',
   },

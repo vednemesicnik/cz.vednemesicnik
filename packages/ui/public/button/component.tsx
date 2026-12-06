@@ -11,7 +11,7 @@ export type ButtonProps = Omit<Props<'button'>, 'class'> &
     pendingLabel?: string
   }
 
-/**
+/*
  * The design system's spinner (`.vdm-spinner`): a ring in the label's colour with an open
  * quarter, slower under reduced motion, and kept in forced colours, which would close the quarter
  * (otvhtt91).
