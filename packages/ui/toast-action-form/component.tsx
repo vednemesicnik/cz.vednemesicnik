@@ -2,6 +2,8 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { CsrfField } from '../csrf-field/component.tsx'
+import { toastActionStyle } from '../public/toast-action-style.ts'
+import { TOAST_ACTION_ATTRIBUTE } from '../public/toast-closed.ts'
 
 export type ToastActionFormProps = {
   /** Where the action posts. */
@@ -11,7 +13,7 @@ export type ToastActionFormProps = {
 }
 
 /* The stack lets clicks through to the page; a toast with an action takes them back
-   (`components.css`). `contents` keeps the button a flex item of the toast, as the design system
+   (`Toast`). `contents` keeps the button a flex item of the toast, as the design system
    lays it out. */
 const formStyle = css({ display: 'contents', pointerEvents: 'auto' })
 
@@ -24,7 +26,7 @@ export function ToastActionForm(handle: Handle<ToastActionFormProps>) {
   return () => (
     <form action={handle.props.action} method="post" mix={formStyle}>
       <CsrfField />
-      <button class="vdm-toast__action" type="submit">
+      <button mix={toastActionStyle} type="submit" {...{ [TOAST_ACTION_ATTRIBUTE]: '' }}>
         {handle.props.children}
       </button>
     </form>

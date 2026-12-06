@@ -146,8 +146,8 @@ export const buttonStyle = css({
   },
   /* On a Callout's tint an outline stands on the page's colour; a neutral one takes the line
      drawn for a tint. Hover wins both, an open menu the background only. */
-  '.vdm-callout &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
-  '.vdm-callout &[data-variant="outline"][data-tone="neutral"]': {
+  '[data-callout] &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
+  '[data-callout] &[data-variant="outline"][data-tone="neutral"]': {
     borderColor: 'var(--border-on-tint)',
   },
   [OUTLINE_ACTIVE]: {
@@ -178,7 +178,7 @@ export const buttonStyle = css({
     paddingInline: '30px',
   },
   /* A sign-in page's actions span its card, but those inside a Callout (wrwd8vx1). */
-  '&[data-full-width], [data-sign-in-card] &:not(.vdm-callout *)': {
+  '&[data-full-width], [data-sign-in-card] &:not([data-callout] *)': {
     boxSizing: 'border-box',
     width: '100%',
   },

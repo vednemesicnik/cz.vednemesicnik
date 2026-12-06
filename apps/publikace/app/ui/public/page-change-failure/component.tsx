@@ -19,7 +19,7 @@ import { handOverGoneToasts } from '@vednemesicnik/ui/public/toast-stack.ts'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
 /* Always drawn, so the island has its node before a failure comes; with no toast in it the
-   region's `vdm-toast-stack` takes its gap back. It carries the mark the layout reads only while a
+   region (`ToastAlerts`) takes its gap back. It carries the mark the layout reads only while a
    failure stands. A column that keeps the toast at its end, so a held height (`handOverGoneToasts`)
    puts the room above the toast and the toast 18 px above the window's edge. */
 const markStyle = css({ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' })

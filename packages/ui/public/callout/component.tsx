@@ -1,4 +1,5 @@
 import type { Handle, RemixNode } from 'remix/component'
+import { css } from 'remix/component'
 
 export type CalloutProps = {
   children?: RemixNode
@@ -10,6 +11,51 @@ export type CalloutProps = {
   tone: 'error' | 'info' | 'success' | 'warning'
 }
 
+/*
+ * The design system's `.vdm-callout` (rmridl1f): a tinted fill and a 1 px border in the tone, no
+ * leading bar and no shadow. A word with no space to break at breaks anywhere instead of running
+ * out of the frame, in every part, so the rule sits on the root (pnmcwbca). A tone with an icon
+ * lays the icon and the body out in a row, and gives the icon its ink.
+ */
+const calloutStyle = css({
+  '--vdm-callout-icon': 'currentColor',
+  backgroundColor: 'var(--callout-info-bg)',
+  border: '1px solid var(--callout-info-border)',
+  borderRadius: 'var(--radius-lg)',
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-md)',
+  lineHeight: 'var(--line-height-md)',
+  overflowWrap: 'anywhere',
+  padding: '12px 16px',
+
+  '&[data-tone="success"]': {
+    backgroundColor: 'var(--callout-success-bg)',
+    borderColor: 'var(--callout-success-border)',
+  },
+  '&[data-tone="warning"]': {
+    '--vdm-callout-icon': 'var(--callout-warning-icon)',
+    backgroundColor: 'var(--callout-warning-bg)',
+    borderColor: 'var(--callout-warning-border)',
+  },
+  '&[data-tone="error"]': {
+    '--vdm-callout-icon': 'var(--callout-error-icon)',
+    backgroundColor: 'var(--callout-error-bg)',
+    borderColor: 'var(--callout-error-border)',
+  },
+  '&:not([data-tone="info"])': { alignItems: 'flex-start', display: 'flex', gap: '8px' },
+})
+
+/* 16 px, centred on the first line in a box one line high. */
+const iconStyle = css({
+  color: 'var(--vdm-callout-icon)',
+  flex: 'none',
+  height: '1lh',
+  width: '16px',
+})
+
+const bodyStyle = css({ flex: 1, minWidth: 0 })
+
 /**
  * The design system's `Callout`: a tinted note inside the page. A `div` where the design system
  * writes `aside`: a note inside `main` is not a landmark of its own. An action goes into the
@@ -19,16 +65,22 @@ export function Callout(handle: Handle<CalloutProps>) {
   return () => {
     let { children, tone } = handle.props
 
-    if (tone === 'info') return <div class="vdm-callout">{children}</div>
+    if (tone === 'info') {
+      return (
+        <div data-callout="" data-tone={tone} mix={calloutStyle}>
+          {children}
+        </div>
+      )
+    }
 
     return (
-      <div class={`vdm-callout vdm-callout--${tone} vdm-callout--icon`}>
+      <div data-callout="" data-tone={tone} mix={calloutStyle}>
         <svg
           aria-hidden="true"
-          class="vdm-callout__icon"
           fill="none"
           focusable="false"
           height="16"
+          mix={iconStyle}
           stroke="currentColor"
           stroke-linecap="round"
           stroke-linejoin="round"
@@ -55,7 +107,7 @@ export function Callout(handle: Handle<CalloutProps>) {
             </>
           )}
         </svg>
-        <div class="vdm-callout__body">{children}</div>
+        <div mix={bodyStyle}>{children}</div>
       </div>
     )
   }

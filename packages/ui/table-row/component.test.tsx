@@ -1,0 +1,56 @@
+import * as assert from 'remix/assert'
+import { renderToString } from 'remix/component/server'
+import { describe, it } from 'remix/test'
+
+import { TableRowTitle } from '../table-row-title/component.tsx'
+import { TableRow } from './component.tsx'
+
+describe('TableRow', () => {
+  it('draws a row on its grid', async () => {
+    let html = await renderToString(
+      <TableRow columns="1fr 120px" id="issue-1">
+        <TableRowTitle href="/issues/1" sub="založeno 3. 11. 2026" title="VDM_2026_5" />
+      </TableRow>,
+    )
+    assert.match(
+      html,
+      /<div id="issue-1" role="row" style="grid-template-columns: 1fr 120px;" class="rmxc-[^"]+"><div role="cell" class="rmxc-[^"]+"><a href="\/issues\/1" class="rmxc-[^"]+">VDM_2026_5<\/a><span class="rmxc-[^"]+">založeno 3\. 11\. 2026<\/span><\/div><\/div>/,
+    )
+    assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('writes each state of the row as an attribute', async () => {
+    let html = await renderToString(
+      <TableRow columns="1fr" isChanged isHead isLast isMuted isSelected>
+        Řádek
+      </TableRow>,
+    )
+    assert.match(
+      html,
+      /<div data-changed="" data-head="" data-last="" data-muted="" data-selected="" role="row"/,
+    )
+  })
+
+  it('draws the states and the sticky head from its own style', async () => {
+    let html = await renderToString(<TableRow columns="1fr">Řádek</TableRow>)
+    for (let selector of [
+      '&\\[data-selected\\]',
+      '&\\[data-changed\\]',
+      '&\\[data-muted\\]',
+      '&\\[data-last\\]',
+    ]) {
+      assert.match(html, new RegExp(`<style data-rmx-style[^>]*>[^<]*${selector}`))
+    }
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\.vdm-table > &\[data-head\]/)
+  })
+
+  it('opens a Doc in a new tab and says so', async () => {
+    let html = await renderToString(
+      <TableRowTitle href="https://docs.test/d/1" isNewTab title="Text" />,
+    )
+    assert.match(
+      html,
+      /<a href="https:\/\/docs\.test\/d\/1" rel="noopener" target="_blank" class="rmxc-[^"]+">Text<span class="vdm-sr-only">/,
+    )
+  })
+})
