@@ -80,7 +80,9 @@ const ribbonStyle = css({
   by a selector in the one style, never a second class. A test asserts the attribute.
 - **A component sets no outer layout of its own** — an outer margin, a width, its place in the
   parent. That is the caller's `mix`, which sits beside the style and sets only what the style
-  leaves alone. A design-system root's outer margin is not carried over.
+  leaves alone. A design-system root's outer margin is not carried over. What sizes the
+  component's own box stays in its style: the panel's 224 px, the sign-in card's 400 px cap,
+  and a negative margin that takes back its own tap area (`ParentLink`'s `-10px 0`).
 - **What a container sets on it stays in its style**, as a selector on the container:
   `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's `@container` query where
   the design system has one. Once the container is ported it writes no class to select, so it

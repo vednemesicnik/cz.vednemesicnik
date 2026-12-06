@@ -27,8 +27,8 @@ describe('sign-in page', () => {
       let html = await response.text()
 
       assert.equal(response.status, 200)
-      assert.ok(html.includes('class="vdm-signin vdm-signin--wordmark"'))
-      assert.ok(html.includes('<h1 class="vdm-signin__title">Přihlášení do Publikace</h1>'))
+      assert.match(html, /<div data-has-wordmark="" data-sign-in-card=""/)
+      assert.match(html, /<h1 [^>]*>Přihlášení do Publikace<\/h1>/)
       assert.ok(
         /href="\/sign-in\/google\?redirectTo=%2Fsettings"[^>]*>Přihlásit se přes Google<\/a>/.test(
           html,
@@ -488,7 +488,7 @@ describe('sign-out', () => {
       assert.notEqual(browser.cookie('publikace_session'), before, 'the id is rotated')
 
       let html = await (await browser.get('/sign-in?signed-out=1')).text()
-      assert.ok(html.includes('<h1 class="vdm-signin__title">Jste odhlášeni</h1>'))
+      assert.match(html, /<h1 [^>]*>Jste odhlášeni<\/h1>/)
       assert.ok(
         /Odhlášeno (?:ve |v\u00a0)\d{1,2}:\d{2}\. Na sdíleném počítači se ještě odhlaste z\u00a0účtu Google\./.test(
           html,

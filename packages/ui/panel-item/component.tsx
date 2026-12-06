@@ -1,4 +1,5 @@
 import type { Handle, RemixNode } from 'remix/component'
+import { css } from 'remix/component'
 
 export type PanelItemProps = {
   /** The section's name. */
@@ -14,19 +15,44 @@ export type PanelItemProps = {
   isActive: boolean
 }
 
-/* Inline, as `Panel.dc.html` writes them: `css()` would lose to `.vdm-sidebar__item`. */
-const ITEM_WITH_COUNT = {
-  alignItems: 'center',
-  display: 'flex',
-  gap: '8px',
-  justifyContent: 'space-between',
-} as const
-const COUNT_STYLE = {
+/*
+ * The design system's `.vdm-sidebar__item`, its `--active` read from `aria-current`, and the
+ * menu's 44 px rows (`ds/components.css`). An item that counts is a row with the number at its
+ * end, as `Panel.dc.html` draws it.
+ */
+const itemStyle = css({
+  borderRadius: 'var(--radius-lg)',
+  color: 'var(--text-secondary)',
+  padding: '8px 10px',
+  textDecoration: 'none',
+  transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+
+  '&:hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '&[aria-current="page"], &[aria-current="page"]:hover': {
+    backgroundColor: 'var(--primary-light)',
+    color: 'var(--link-strong)',
+    fontWeight: 'var(--font-weight-semibold)',
+  },
+  '&[data-count]': {
+    alignItems: 'center',
+    display: 'flex',
+    gap: '8px',
+    justifyContent: 'space-between',
+  },
+  '[data-panel][data-menu] &': {
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    display: 'flex',
+    minHeight: '44px',
+  },
+})
+
+const countStyle = css({
   color: 'var(--state-attention-text)',
   fontSize: '13px',
   fontVariantNumeric: 'tabular-nums',
   fontWeight: 600,
-} as const
+})
 
 /** One section in the panel, the active one marked for the eye and for a screen reader. */
 export function PanelItem(handle: Handle<PanelItemProps>) {
@@ -36,12 +62,12 @@ export function PanelItem(handle: Handle<PanelItemProps>) {
     return (
       <a
         aria-current={isActive ? 'page' : undefined}
-        class={isActive ? 'vdm-sidebar__item vdm-sidebar__item--active' : 'vdm-sidebar__item'}
+        data-count={count === undefined ? undefined : String(count)}
         href={href}
-        style={count === undefined ? undefined : ITEM_WITH_COUNT}
+        mix={itemStyle}
       >
         {children}
-        {count !== undefined && count > 0 ? <span style={COUNT_STYLE}>{String(count)}</span> : null}
+        {count !== undefined && count > 0 ? <span mix={countStyle}>{String(count)}</span> : null}
       </a>
     )
   }

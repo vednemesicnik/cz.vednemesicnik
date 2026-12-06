@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
 
 import { CsrfField } from '../csrf-field/component.tsx'
 
@@ -7,15 +8,47 @@ export type PanelSignOutProps = {
   action: string
 }
 
+/* The design system's `.vdm-sidebar__form` (`ds/components.css`, jc95okgx): the form adds no
+   box, so the button lines up as a row of the foot. */
+const formStyle = css({ display: 'contents' })
+
+/* The design system's `.vdm-sidebar__link`, `.vdm-sidebar__row` and `button.vdm-sidebar__row`
+   (u6432mlm, puutrqhh): the box, hit area and hover of an item, the text in line with the name
+   above it. Its rule for a row right before it is left out, since no row precedes it. */
+const buttonStyle = css({
+  appearance: 'none',
+  backgroundColor: 'transparent',
+  border: 0,
+  borderRadius: 'var(--radius-lg)',
+  color: 'var(--text-secondary)',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: '13px',
+  lineHeight: 'inherit',
+  margin: '0 -8px',
+  padding: '7px 8px',
+  textAlign: 'left',
+  textDecoration: 'none',
+  transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+
+  '&:hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '[data-panel][data-menu] &': {
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    display: 'flex',
+    minHeight: '44px',
+  },
+})
+
 /**
  * _Odhlásit se_: a button in a form, never a link, which somebody else's page or a browser
- * fetching ahead could follow. `.vdm-sidebar__form` gives it the look of the panel's rows.
+ * fetching ahead could follow, drawn as one of the panel's rows.
  */
 export function PanelSignOut(handle: Handle<PanelSignOutProps>) {
   return () => (
-    <form action={handle.props.action} class="vdm-sidebar__form" method="post">
+    <form action={handle.props.action} method="post" mix={formStyle}>
       <CsrfField />
-      <button class="vdm-sidebar__link vdm-sidebar__row" type="submit">
+      <button mix={buttonStyle} type="submit">
         Odhlásit se
       </button>
     </form>

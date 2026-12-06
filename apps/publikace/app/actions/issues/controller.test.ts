@@ -102,7 +102,7 @@ describe('home, the shell', () => {
       await browser.signInAs('marie@vednemesicnik.test', 'Marie Horáková')
       let html = await (await browser.get('/')).text()
 
-      assert.match(html, /<aside aria-label="Panel aplikace" class="vdm-sidebar">/)
+      assert.match(html, /<aside aria-label="Panel aplikace" data-panel=""/)
       // Attribute order is the renderer's business, so the link is found first and read after.
       let issues = /<a [^>]*>Vydání<\/a>/.exec(html)?.[0] ?? ''
       assert.match(issues, /aria-current="page"/)
@@ -111,18 +111,17 @@ describe('home, the shell', () => {
       assert.match(settings, /href="\/settings"/)
       assert.doesNotMatch(settings, /aria-current/)
 
-      assert.match(html, /<span class="vdm-sidebar__username">Marie Horáková<\/span>/)
-      assert.match(html, /<span class="vdm-sidebar__role">marie@vednemesicnik.test<\/span>/)
+      assert.match(html, />Marie Horáková<\/span><span [^>]*>marie@vednemesicnik.test<\/span>/)
       assert.match(html, />MH<\/span>/)
       // Leaving is a form sent with POST, never a link.
-      let form = /<form [^>]*class="vdm-sidebar__form"[^>]*>.*?<\/form>/s.exec(html)?.[0] ?? ''
+      let form = /<form action="\/sign-out"[^>]*>.*?<\/form>/s.exec(html)?.[0] ?? ''
       assert.ok(form.includes('action="/sign-out"'), 'the form posts to /sign-out')
       assert.ok(form.includes('method="post"'), 'the form is sent with POST')
       assert.ok(form.includes('name="_csrf"'), 'the form carries the CSRF token')
       assert.ok(/<button [^>]*type="submit"[^>]*>Odhlásit se<\/button>/.test(form))
       assert.ok(!/<a [^>]*>Odhlásit se<\/a>/.test(html), 'no link signs out')
       // Outside production the foot's last line says so, and links nothing (`31a`).
-      assert.match(html, /<span class="vdm-sidebar__version">Vývojové prostředí<\/span>/)
+      assert.match(html, /<span [^>]*>Vývojové prostředí<\/span>/)
     } finally {
       await app.close()
     }

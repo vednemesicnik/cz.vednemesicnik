@@ -348,7 +348,7 @@ describe('the final version (15f, 15g)', () => {
       /* The job's text is closed under Zobrazit podrobnosti, with the job's link inside. */
       assert.match(
         row,
-        /<details[^>]*><summary>Zobrazit podrobnosti<\/summary><div><pre>Mailer answered 503<\/pre><a href="\/settings\/jobs\/approval-send" class="vdm-link">Úloha Žádosti a\u00a0odpovědi u\u00a0článků<\/a>/,
+        /<details[^>]*><summary>Zobrazit podrobnosti<\/summary><div><pre>Mailer answered 503<\/pre><a href="\/settings\/jobs\/approval-send" class="rmxc-[^"]+">Úloha Žádosti a\u00a0odpovědi u\u00a0článků<\/a>/,
       )
       assert.ok(text.includes(`Označení: ${LENKA.name}`))
       assert.ok(text.includes('Jméno v doložce'))

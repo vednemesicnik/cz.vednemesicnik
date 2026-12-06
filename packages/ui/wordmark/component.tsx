@@ -1,7 +1,31 @@
 import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
 
 const PLAIN = [...'Vedne']
 const MIRRORED = [...'měsíčník']
+
+/* The design system's `.vdm-wordmark`, `__letters` and `__l` (`ds/components.css`), the
+   mirrored letters with `--flip` and `--turned`, read from `data-mirror`. */
+const wordmarkStyle = css({
+  color: 'var(--text-primary)',
+  display: 'inline-flex',
+  fontFamily: 'var(--font-family)',
+  letterSpacing: 0,
+  lineHeight: 'var(--headline-line-height)',
+  margin: 0,
+})
+
+const lettersStyle = css({ display: 'inline-flex' })
+
+const letterStyle = css({
+  display: 'inline-block',
+
+  '&[data-mirror]': {
+    backfaceVisibility: 'visible',
+    transform: 'rotateY(180deg)',
+    transition: 'transform var(--transition-slow)',
+  },
+})
 
 export type WordmarkProps = {
   /** `p` where the name stands as a line of its own, as on the sign-in card. */
@@ -25,22 +49,16 @@ export function Wordmark(handle: Handle<WordmarkProps>) {
     let { as = 'span', size = 14, weight = 600 } = handle.props
     let Tag = as
 
+    /* The size and weight are the caller's numbers, so they stay on the element. */
     return (
-      <Tag
-        class="vdm-wordmark vdm-wordmark--text"
-        style={{ fontSize: `${size}px`, fontWeight: weight, letterSpacing: '0' }}
-      >
+      <Tag mix={wordmarkStyle} style={{ fontSize: `${size}px`, fontWeight: weight }}>
         <span class="vdm-sr-only">Vedneměsíčník</span>
-        <span aria-hidden="true" class="vdm-wordmark__letters">
+        <span aria-hidden="true" mix={lettersStyle}>
           {PLAIN.map((letter) => (
-            <span class="vdm-wordmark__l">{letter}</span>
+            <span mix={letterStyle}>{letter}</span>
           ))}
           {MIRRORED.map((letter) => (
-            <span
-              class="vdm-wordmark__l vdm-wordmark__l--flip vdm-wordmark__l--turned"
-              data-flip="1"
-              data-mirror="1"
-            >
+            <span data-mirror="" mix={letterStyle}>
               {letter}
             </span>
           ))}

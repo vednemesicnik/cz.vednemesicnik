@@ -155,10 +155,7 @@ describe('the administrators’ sign-in', () => {
     assert.match(body, /Odhlásit se/)
     // Outside production the foot's last line says so and links nothing, in the column and in
     // the menu (2h61bu5l).
-    assert.equal(
-      [...body.matchAll(/<span class="vdm-sidebar__version">Vývojové prostředí<\/span>/g)].length,
-      2,
-    )
+    assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
       assert.match(body, new RegExp(`<h2 id="${id}">`), id)
     }

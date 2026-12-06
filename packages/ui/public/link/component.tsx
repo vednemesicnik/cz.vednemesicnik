@@ -1,14 +1,47 @@
 import type { Handle, Props } from 'remix/component'
+import { css } from 'remix/component'
 
-/** Everything an `<a>` takes but its class, which is the design system's, and a role: a link stays a link. */
+/** Everything an `<a>` takes but a class, since the look is the link's own, and a role: a link stays a link. */
 export type LinkProps = Omit<Props<'a'>, 'class' | 'role'> & { href: string }
+
+/*
+ * The design system's `.vdm-link` (`ds/components.css`, 0zgyl1ao). Inside heavier text it keeps
+ * that text's weight (24972ef5). In the sign-in card it is smaller and centred, and where the
+ * card has no frame a link on its own line is a 44 px target (np5evn40); a link in a sentence
+ * stays text height.
+ */
+const linkStyle = css({
+  color: 'var(--link-strong)',
+  fontWeight: 'var(--font-weight-medium)',
+  textDecoration: 'underline',
+  textUnderlineOffset: '2px',
+
+  '&:hover': { textDecorationThickness: '2px' },
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
+  ':where(.vdm-callout__title, strong, b, h1, h2, h3, h4) &': { fontWeight: 'inherit' },
+  '[data-sign-in-card] &': { alignSelf: 'center', fontSize: '13px' },
+  '@media (max-width: 767.98px)': {
+    '[data-sign-in-card] &:not(:is(p, span) *)': {
+      alignItems: 'center',
+      display: 'inline-flex',
+      minHeight: '44px',
+    },
+  },
+})
 
 /**
  * The design system's `Link` (0zgyl1ao): a text link, in a sentence or on a line of its own.
  * Its attributes reach the `<a>` as they are, a `mix` included; a `mix` lays the link out (a
- * margin, an alignment, a size of text), and the colour, weight and underline stay the design
- * system's. A link that opens a new tab ends with `NewTabMark`.
+ * margin, an alignment, a size of text) and sets nothing the link's own style sets: the colour,
+ * weight and underline. A link that opens a new tab ends with `NewTabMark`.
  */
 export function Link(handle: Handle<LinkProps>) {
-  return () => <a {...handle.props} class="vdm-link" />
+  return () => {
+    let { mix, ...attributes } = handle.props
+    return <a {...attributes} mix={[linkStyle, mix]} />
+  }
 }

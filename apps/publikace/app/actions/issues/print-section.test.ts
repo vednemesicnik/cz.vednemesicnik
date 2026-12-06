@@ -139,7 +139,7 @@ describe('Podklady pro tisk in the issue detail (12t)', () => {
       )
       assert.match(
         html,
-        /<a href="\/settings\/jobs\/print-handoff" class="vdm-link">chyba\u00a0při/,
+        /<a href="\/settings\/jobs\/print-handoff" class="rmxc-[^"]+">chyba\u00a0při/,
       )
     } finally {
       await app.close()

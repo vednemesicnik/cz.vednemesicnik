@@ -1,6 +1,14 @@
 import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
+
+/* The design system's `.vdm-sidebar__sep` (`ds/components.css`). */
+const separatorStyle = css({
+  backgroundColor: 'var(--border)',
+  height: '1px',
+  margin: '8px 10px',
+})
 
 /** The line between groups of the panel's sections. */
 export function PanelSeparator(_handle: Handle) {
-  return () => <span class="vdm-sidebar__sep" role="separator"></span>
+  return () => <span mix={separatorStyle} role="separator"></span>
 }

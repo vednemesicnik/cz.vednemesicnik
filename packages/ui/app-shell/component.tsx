@@ -34,13 +34,32 @@ const shellStyle = css({
   [PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto 1fr' },
 })
 
-/* On a wrapper, never on the bar itself: `css()` lands in a cascade layer, and the design
-   system's unlayered `.vdm-topbar { display: flex }` would beat it on the same element. */
-const topBarStyle = css({ display: 'none', [PHONE]: { display: 'block' } })
+/* The design system's `.vdm-topbar` and `__title` (`ds/components.css`), shown on a phone only.
+   _Menu_ takes its place at the end in `button-style.ts`, as `[data-top-bar] > &`. */
+const topBarStyle = css({
+  display: 'none',
+  [PHONE]: {
+    alignItems: 'center',
+    backgroundColor: 'var(--bg-primary)',
+    borderBottom: '1px solid var(--border)',
+    display: 'flex',
+    gap: '10px',
+    padding: '12px 16px',
+  },
+})
+
+const titleStyle = css({
+  fontSize: '15px',
+  fontWeight: 'var(--font-weight-semibold)',
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+})
 
 /*
  * The panel is exactly as tall as the window and stays there while the page scrolls beside it.
- * On the wrapper, because `css()` loses to `.vdm-sidebar` on the aside itself; the aside's own
+ * On a wrapper, because the panel is the caller's, drawn by `panel`; the aside's own
  * `min-height: 100%` then fills it.
  *
  * `sticky` rather than `fixed`, so the panel keeps its grid track and the page needs no margin
@@ -84,13 +103,11 @@ export function AppShell(handle: Handle<AppShellProps>) {
 
     return (
       <div inert={isInert === true ? true : undefined} mix={shellStyle}>
-        <div mix={topBarStyle}>
-          <header class="vdm-topbar">
-            <VdmLogo size={28} />
-            <span class="vdm-topbar__title">{title}</span>
-            <MenuButton controls={menuId} />
-          </header>
-        </div>
+        <header data-top-bar="" mix={topBarStyle}>
+          <VdmLogo size={28} />
+          <span mix={titleStyle}>{title}</span>
+          <MenuButton controls={menuId} />
+        </header>
         <div mix={sideStyle}>{panel(false)}</div>
         <dialog aria-label="Menu" id={menuId} mix={menuDialogStyle}>
           {panel(true)}

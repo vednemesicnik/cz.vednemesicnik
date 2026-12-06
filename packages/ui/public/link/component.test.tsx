@@ -8,7 +8,16 @@ import { Link } from './component.tsx'
 describe('Link', () => {
   it('draws the design system’s text link', async () => {
     let html = await renderToString(<Link href="/nastaveni/ulohy">Úlohy</Link>)
-    assert.equal(html, '<a href="/nastaveni/ulohy" class="vdm-link">Úlohy</a>')
+    assert.match(html, /<a href="\/nastaveni\/ulohy" class="rmxc-[^" ]+">Úlohy<\/a>$/)
+    assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('draws its look with its own style, and the sign-in card’s rules for it', async () => {
+    let html = await renderToString(<Link href="/">Opravit údaje</Link>)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*text-decoration: underline/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*:where\(\.vdm-callout__title, strong/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-sign-in-card\] & \{/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*@media \(max-width: 767\.98px\)/)
   })
 
   it('passes the attributes of an `<a>` through', async () => {
@@ -31,12 +40,12 @@ describe('Link', () => {
     assert.match(html, /target="_blank"/)
   })
 
-  it('keeps its own class beside a `mix`', async () => {
+  it('keeps its own style beside a `mix`', async () => {
     let html = await renderToString(
       <Link href="/" mix={css({ alignSelf: 'flex-start' })}>
         Další článek
       </Link>,
     )
-    assert.match(html, /class="vdm-link [^"]+"/)
+    assert.match(html, /<a href="\/" class="rmxc-[^" ]+ rmxc-[^" ]+">/)
   })
 })

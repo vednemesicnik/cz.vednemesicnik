@@ -38,7 +38,6 @@ export const MenuButton = clientEntry(
         aria-expanded={isOpen ? 'true' : 'false'}
         aria-haspopup="dialog"
         {...buttonAttributes({ size: 'sm', variant: 'ghost' })}
-        class="vdm-topbar__menu"
         mix={[
           buttonStyle,
           on('click', () => {
