@@ -165,11 +165,11 @@ export const FolderCheck = clientEntry(
             >
               <input name="_csrf" type="hidden" value={csrfToken} />
               <Button
-                emphasis="outline"
                 isPending={isPending}
                 pendingLabel={action.pendingLabel}
                 size="sm"
                 type="submit"
+                variant="outline"
                 {...OWN_WAIT_MARK}
               >
                 {action.label}

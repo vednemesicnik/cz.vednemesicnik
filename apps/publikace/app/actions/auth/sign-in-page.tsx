@@ -103,7 +103,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
                 {errorMessage(error, domain, refusedEmail)}
               </Callout>
             )}
-            <ButtonLink data-rmx-document emphasis="primary" href={start}>
+            <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
             <p class="vdm-signin__note vdm-signin__note--quiet">

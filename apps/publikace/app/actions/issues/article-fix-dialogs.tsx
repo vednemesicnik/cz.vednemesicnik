@@ -97,7 +97,6 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={RENAME_ARTICLE_CONFIRM_LABEL}
               pendingLabel={RENAME_ARTICLE_PENDING_LABEL}
             />
@@ -127,10 +126,10 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}
           </Button>
         </form>

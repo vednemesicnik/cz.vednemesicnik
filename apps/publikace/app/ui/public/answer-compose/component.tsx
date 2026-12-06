@@ -222,25 +222,21 @@ export const AnswerCompose = clientEntry(
             )}
             <div class="vdm-queue-item__actions">
               {props.mode === 'closed' ? null : (
-                <PendingSubmit
-                  emphasis="primary"
-                  label={props.submitLabel}
-                  pendingLabel={props.pendingLabel}
-                />
+                <PendingSubmit label={props.submitLabel} pendingLabel={props.pendingLabel} />
               )}
               {isWaiting ? (
-                <Button disabled emphasis="ghost" size="sm">
+                <Button disabled size="sm" variant="ghost">
                   {props.closeLabel}
                 </Button>
               ) : (
                 <ButtonLink
-                  emphasis="ghost"
                   href={props.closeHref}
                   mix={on('click', (event) => {
                     event.preventDefault()
                     close()
                   })}
                   size="sm"
+                  variant="ghost"
                 >
                   {props.closeLabel}
                 </ButtonLink>

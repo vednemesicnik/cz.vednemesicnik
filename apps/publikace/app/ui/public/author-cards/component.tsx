@@ -236,7 +236,6 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                   <Button
                     aria-label={removeAuthorName(number)}
                     disabled={isPending}
-                    emphasis="ghost"
                     formNoValidate
                     mix={on('click', (event) => {
                       event.preventDefault()
@@ -246,6 +245,7 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                     size="sm"
                     type="submit"
                     value={`remove-${number}`}
+                    variant="ghost"
                   >
                     {REMOVE_AUTHOR_LABEL}
                   </Button>
@@ -284,7 +284,6 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
           <div>
             <Button
               disabled={isPending}
-              emphasis="outline"
               formNoValidate
               mix={on('click', (event) => {
                 event.preventDefault()
@@ -293,6 +292,7 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
               name="intent"
               type="submit"
               value="add-author"
+              variant="outline"
             >
               {ADD_AUTHOR_LABEL}
             </Button>

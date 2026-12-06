@@ -80,7 +80,7 @@ export const PageChangeFailureCallout = clientEntry(
             </p>
             {failure.kind === 'write' && failure.href !== null ? (
               <div class="vdm-callout__actions">
-                <ButtonLink emphasis="outline" href={failure.href} size="sm">
+                <ButtonLink href={failure.href} size="sm" variant="outline">
                   {OPEN_PAGE}
                 </ButtonLink>
               </div>

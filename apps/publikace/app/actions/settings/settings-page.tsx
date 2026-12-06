@@ -437,9 +437,10 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
         </span>
         <ButtonLink
           data-rmx-document
-          emphasis="ghost"
           href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
           size="sm"
+          tone="danger"
+          variant="ghost"
         >
           Odebrat
         </ButtonLink>
@@ -528,7 +529,7 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
             )}
           </div>
           <div mix={addButtonStyle}>
-            <Button emphasis="outline" type="submit">
+            <Button type="submit" variant="outline">
               Přidat
             </Button>
           </div>
@@ -635,10 +636,10 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         >
           <CsrfField />
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <ButtonLink autofocus emphasis="ghost" href={routes.settings.index.href()} size="sm">
+          <ButtonLink autofocus href={routes.settings.index.href()} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             Odebrat
           </Button>
         </form>
@@ -706,7 +707,7 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
                 accounts.google.com, which the client runtime's fetch could not follow. */}
             <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
               <CsrfField />
-              <Button emphasis="primary" size="sm" type="submit">
+              <Button size="sm" type="submit">
                 {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
               </Button>
             </form>
@@ -781,9 +782,9 @@ function ProofreadersPart(
           </span>
           {isAdmin ? (
             <ButtonLink
-              emphasis={address === null ? 'outline' : 'ghost'}
               href={routes.settings.askProofreaders.href()}
               size="sm"
+              variant={address === null ? 'outline' : 'ghost'}
             >
               {address === null ? 'Nastavit' : 'Změnit'}
               <span class="vdm-sr-only"> {PROOFREADERS_LABEL.toLowerCase()}</span>
@@ -862,10 +863,10 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             </div>
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <ButtonLink emphasis="ghost" href={routes.settings.index.href()} size="sm">
+            <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">
               Zrušit
             </ButtonLink>
-            <Button emphasis="primary" size="sm" type="submit">
+            <Button size="sm" type="submit">
               Uložit
             </Button>
           </div>

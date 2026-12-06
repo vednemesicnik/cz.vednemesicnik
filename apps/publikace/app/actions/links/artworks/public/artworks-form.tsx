@@ -632,9 +632,9 @@ export const ArtworksForm = clientEntry(
         <Button
           aria-label={removeArtworkName(number)}
           disabled={isPending}
-          emphasis="ghost"
           mix={on('click', () => removeCard(card))}
           size="sm"
+          variant="ghost"
         >
           {REMOVE_ARTWORK_LABEL}
         </Button>
@@ -656,9 +656,9 @@ export const ArtworksForm = clientEntry(
             <div mix={actionsStyle}>
               <Button
                 disabled={isPending || isClosed()}
-                emphasis="outline"
                 mix={on('click', () => chooseAnother(card))}
                 size="sm"
+                variant="outline"
               >
                 {CHOOSE_ANOTHER_LABEL}
               </Button>
@@ -717,7 +717,7 @@ export const ArtworksForm = clientEntry(
               <p class="vdm-imagetile__failtext">{card.message ?? INTERRUPTED_TEXT}</p>
               {card.file === null || isClosed() ? null : (
                 <div>
-                  <Button emphasis="outline" mix={on('click', () => retry(card))} size="sm">
+                  <Button mix={on('click', () => retry(card))} size="sm" variant="outline">
                     {RETRY_LABEL}
                   </Button>
                 </div>
@@ -849,10 +849,10 @@ export const ArtworksForm = clientEntry(
               <div class="vdm-callout__actions">
                 <Button
                   disabled={isPending || !canSend}
-                  emphasis="outline"
                   isPending={isPending && isSentFromNoAnswer}
                   pendingLabel={SUBMITTING_ARTWORKS_LABEL}
                   type="submit"
+                  variant="outline"
                   {...OWN_WAIT_MARK}
                 >
                   {SUBMIT_ARTWORKS_LABEL}
@@ -971,7 +971,7 @@ export const ArtworksForm = clientEntry(
                         <span mix={touchOnlyStyle}>{CHOOSE_HINT}</span>
                         <span mix={pointerOnlyStyle}>{DROP_LEAD}</span>
                       </span>
-                      <LabelButton emphasis="outline" size="sm">
+                      <LabelButton size="sm" variant="outline">
                         {CHOOSE_LABEL}
                       </LabelButton>
                     </>
@@ -999,7 +999,6 @@ export const ArtworksForm = clientEntry(
             <>
               <Button
                 disabled={isPending || !canSend}
-                emphasis="primary"
                 isFullWidth
                 isPending={isPending && !isSentFromNoAnswer}
                 pendingLabel={SUBMITTING_ARTWORKS_LABEL}

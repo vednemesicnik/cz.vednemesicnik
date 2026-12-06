@@ -33,12 +33,12 @@ export const ShareButton = clientEntry(
 
       return (
         <Button
-          emphasis="outline"
           mix={on('click', () => {
             /* A share sheet closed without sending rejects; there is nothing to say about it. */
             navigator.share({ text }).catch(() => undefined)
           })}
           size="sm"
+          variant="outline"
         >
           {label}
         </Button>

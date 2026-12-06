@@ -212,7 +212,7 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
           <input name="intent" type="hidden" value="another" />
           <input name={PROVIDER_NAME_FIELD} type="hidden" value={provider.name} />
           <input name={PROVIDER_EMAIL_FIELD} type="hidden" value={provider.email} />
-          <Button emphasis="outline" isFullWidth size="lg" type="submit">
+          <Button isFullWidth size="lg" type="submit" variant="outline">
             {ANOTHER_BATCH_LABEL}
           </Button>
         </form>

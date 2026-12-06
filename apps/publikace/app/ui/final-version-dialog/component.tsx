@@ -83,7 +83,6 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
           <CsrfField />
           <PendingSubmit
             cancel={{ ...cancel, hasFocus: true }}
-            emphasis="primary"
             label={confirmLabel}
             pendingLabel={pendingLabel}
           />

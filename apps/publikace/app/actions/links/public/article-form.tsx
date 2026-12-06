@@ -212,12 +212,12 @@ export const ArticleForm = clientEntry(
             <div class="vdm-callout__actions">
               <Button
                 disabled={isPending}
-                emphasis="outline"
                 isPending={isPending && isSentFromNoAnswer}
                 name="intent"
                 pendingLabel={CREATING_ARTICLE_LABEL}
                 type="submit"
                 value="create"
+                variant="outline"
                 {...OWN_WAIT_MARK}
               >
                 {CREATE_ARTICLE_LABEL}
@@ -301,7 +301,6 @@ export const ArticleForm = clientEntry(
           {isClosed ? null : (
             <Button
               disabled={isPending}
-              emphasis="primary"
               isFullWidth
               isPending={isPending && !isSentFromNoAnswer}
               name="intent"

@@ -147,7 +147,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 <form action={card.consentAction} method="post">
                   <CsrfField />
                   <input name="reply" type="hidden" value={card.consentReplyId ?? ''} />
-                  <QueueCardSubmit anchor={card.id} emphasis="primary">
+                  <QueueCardSubmit anchor={card.id} variant="solid">
                     {CONSENT_LABEL}
                   </QueueCardSubmit>
                 </form>
@@ -155,10 +155,10 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
               {openHref === null ? null : (
                 <ButtonLink
                   aria-describedby={aboutId}
-                  emphasis="outline"
                   href={openHref}
                   id={`reply-${card.id}-answer`}
                   size="sm"
+                  variant="outline"
                 >
                   {ANSWER_LABEL}
                 </ButtonLink>
@@ -166,7 +166,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
               {card.undoAction === null ? null : (
                 <form action={card.undoAction} method="post">
                   <CsrfField />
-                  <QueueCardSubmit anchor={card.id} emphasis="ghost">
+                  <QueueCardSubmit anchor={card.id} variant="ghost">
                     {UNDO_LABEL}
                   </QueueCardSubmit>
                 </form>
@@ -175,7 +175,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 <ActionMenu items={card.menu.items} label={card.menu.label} />
               )}
               {card.jobsHref === null ? null : (
-                <ButtonLink emphasis="outline" href={card.jobsHref} size="sm">
+                <ButtonLink href={card.jobsHref} size="sm" variant="outline">
                   {JOBS_TITLE}
                 </ButtonLink>
               )}

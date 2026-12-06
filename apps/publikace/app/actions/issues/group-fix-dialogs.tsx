@@ -148,7 +148,6 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
                 label: SAVE_AND_RENAME_GROUP_LABEL,
                 stored: currentName,
               }}
-              emphasis="primary"
               label={SAVE_GROUP_LABEL}
               pendingLabel={SAVE_GROUP_PENDING_LABEL}
             />
@@ -177,10 +176,10 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
           </Button>
         </form>
@@ -209,10 +208,10 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
           </Button>
         </form>
@@ -272,7 +271,6 @@ export function NewGroupDialog(
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={CREATE_GROUP_LABEL}
               pendingLabel={CREATE_GROUP_PENDING_LABEL}
             />

@@ -246,7 +246,6 @@ export const AuthorsForm = clientEntry(
                 `save` for Enter. */}
             <PendingSubmit
               cancel={{ href: props.cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />

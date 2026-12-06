@@ -8,8 +8,8 @@ export type QueueCardSubmitProps = {
   /** The card's anchor: the button is described by `reply-{anchor}-about`, which says which reply. */
   anchor: string
   children: RemixNode
-  /** `primary` for _Je to souhlas_, `ghost` for _Vrátit_. */
-  emphasis: 'ghost' | 'primary'
+  /** `solid` for _Je to souhlas_, `ghost` for _Vrátit_. */
+  variant: 'ghost' | 'solid'
 }
 
 /*
@@ -52,7 +52,7 @@ export const QueueCardSubmit = clientEntry(
     })
 
     return () => {
-      let { anchor, children, emphasis } = handle.props
+      let { anchor, children, variant } = handle.props
 
       /* The line's containing block is the card itself, `.vdm-queue-item`, positioned; nothing
          between it and this button is. */
@@ -68,7 +68,6 @@ export const QueueCardSubmit = clientEntry(
           ) : null}
           <Button
             aria-describedby={`reply-${anchor}-about`}
-            emphasis={emphasis}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               form?.addEventListener(
@@ -88,6 +87,7 @@ export const QueueCardSubmit = clientEntry(
             })}
             size="sm"
             type="submit"
+            variant={variant}
             {...OWN_WAIT_MARK}
           >
             {children}

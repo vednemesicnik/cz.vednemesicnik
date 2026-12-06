@@ -101,7 +101,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                   </span>
                   <div role="cell">
                     {row.showHref === null ? null : (
-                      <ButtonLink emphasis="outline" href={row.showHref} size="sm">
+                      <ButtonLink href={row.showHref} size="sm" variant="outline">
                         {SHOW_JOB_LABEL}
                         <span class="vdm-sr-only"> {row.name}</span>
                       </ButtonLink>
@@ -109,7 +109,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                     {row.startAction === null ? null : (
                       <form action={row.startAction} method="post">
                         <CsrfField />
-                        <Button emphasis="outline" size="sm" type="submit">
+                        <Button size="sm" type="submit" variant="outline">
                           {START_LABEL}
                           <span class="vdm-sr-only"> {row.name}</span>
                         </Button>

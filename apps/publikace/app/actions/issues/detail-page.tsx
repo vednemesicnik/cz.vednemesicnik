@@ -1019,9 +1019,9 @@ function ArticleRow(
             {article.markRevised === null ? null : (
               <ButtonLink
                 aria-label={article.markRevised.accessibleLabel}
-                emphasis="outline"
                 href={article.markRevised.href}
                 size="sm"
+                variant="outline"
               >
                 {article.markRevised.label}
               </ButtonLink>
@@ -1031,9 +1031,9 @@ function ArticleRow(
                 <CsrfField />
                 <PendingSubmit
                   accessibleLabel={handOverButtonLabel(article.name)}
-                  emphasis="outline"
                   label={HAND_OVER_LABEL}
                   pendingLabel={HANDING_OVER_LABEL}
+                  variant="outline"
                 />
               </form>
             )}
@@ -1114,21 +1114,21 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
           </div>
           <div mix={clauseActionsStyle}>
             <ButtonLink
-              emphasis="outline"
               href={clauses.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
             </ButtonLink>
             <ButtonLink
-              emphasis="outline"
               href={clauses.documentUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               Otevřít dokument
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1136,7 +1136,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             {clauses.resend === null ? null : (
               <form action={clauses.resend.action} method="post">
                 <CsrfField />
-                <Button emphasis="ghost" size="sm" type="submit">
+                <Button size="sm" type="submit" variant="ghost">
                   {clauses.resend.label}
                 </Button>
               </form>
@@ -1186,11 +1186,11 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
           </div>
           <div mix={clauseActionsStyle}>
             <ButtonLink
-              emphasis="outline"
               href={version.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{version.pdfHint}</span>
@@ -1225,7 +1225,7 @@ function Articles(
             </p>
             {missingAddress.action === undefined ? null : (
               <div class="vdm-callout__actions">
-                <ButtonLink emphasis="outline" href={missingAddress.action.href} size="sm">
+                <ButtonLink href={missingAddress.action.href} size="sm" variant="outline">
                   {missingAddress.action.label}
                 </ButtonLink>
               </div>
@@ -1385,12 +1385,12 @@ function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
         </div>
         <div mix={printButtonStyle}>
           <ButtonLink
-            emphasis="outline"
             href={folderHref}
             rel="noopener"
             size="sm"
             style={{ boxSizing: 'border-box', minHeight: 'inherit' }}
             target="_blank"
+            variant="outline"
           >
             {OPEN_PRINT_FOLDER_LABEL}
             <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1539,7 +1539,7 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
             <span mix={countStyle}>{groups.rows.length}</span>
           </h2>
           {groups.newHref === null ? null : (
-            <ButtonLink emphasis="outline" href={groups.newHref} size="sm">
+            <ButtonLink href={groups.newHref} size="sm" variant="outline">
               {NEW_GROUP_LABEL}
             </ButtonLink>
           )}
@@ -1606,10 +1606,10 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           <CsrfField />
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
-          <ButtonLink autofocus emphasis="ghost" href={discarding.cancelHref} size="sm">
+          <ButtonLink autofocus href={discarding.cancelHref} size="sm" variant="ghost">
             {DISCARD_CANCEL_LABEL}
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {DISCARD_CONFIRM_LABEL}
           </Button>
         </form>
@@ -1677,13 +1677,13 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
           <ButtonLink
             autofocus
-            emphasis="ghost"
             href={routes.issues.show.href({ name: issue.name })}
             size="sm"
+            variant="ghost"
           >
             Zrušit
           </ButtonLink>
-          <Button emphasis="danger" size="sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
           </Button>
         </form>
@@ -1769,11 +1769,11 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                   {/* A closed issue has the folder in „⋯“, as `12h` draws it. */}
                   {folderId === null || state === 'closed' ? null : (
                     <ButtonLink
-                      emphasis="outline"
                       href={folderUrl(folderId)}
                       rel="noopener"
                       size="sm"
                       target="_blank"
+                      variant="outline"
                     >
                       Složka na Disku
                       <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1792,9 +1792,9 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                 <p style={{ margin: '0 0 8px' }}>{closedCalloutText(issue.closedAt)}</p>
                 <div class="vdm-callout__actions">
                   <ButtonLink
-                    emphasis="outline"
                     href={stepDialogHref('reopen', issue, 'detail')}
                     size="sm"
+                    variant="outline"
                   >
                     {REOPEN_CONFIRM_LABEL}
                   </ButtonLink>

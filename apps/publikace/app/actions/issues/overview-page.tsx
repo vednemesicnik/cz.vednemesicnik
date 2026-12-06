@@ -427,7 +427,7 @@ function IssueList(
           <EmptyState>
             <EmptyStateTitle>{emptyFilterTitle(filter)}</EmptyStateTitle>
             <EmptyStateText>{otherFilterText(counts.all)}</EmptyStateText>
-            <ButtonLink emphasis="outline" href={filterHref('all')} size="sm">
+            <ButtonLink href={filterHref('all')} size="sm" variant="outline">
               Zobrazit vše
             </ButtonLink>
           </EmptyState>
@@ -582,7 +582,6 @@ function NewIssueDialogView(
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
-              emphasis="primary"
               label="Vytvořit vydání"
               pendingLabel="Vydání se vytváří…"
             />
@@ -631,16 +630,14 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           <ListHeader>
             <ListHeaderTitle isFocused={isHeadingFocused}>Vydání</ListHeaderTitle>
             <ListHeaderAction>
-              <ButtonLink emphasis="primary" href={newIssueHref}>
-                Nové vydání
-              </ButtonLink>
+              <ButtonLink href={newIssueHref}>Nové vydání</ButtonLink>
             </ListHeaderAction>
           </ListHeader>
           {issues.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={newIssueHref} size="sm">
+              <ButtonLink href={newIssueHref} size="sm" variant="outline">
                 Nové vydání
               </ButtonLink>
             </EmptyState>

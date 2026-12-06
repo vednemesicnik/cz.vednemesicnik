@@ -131,9 +131,9 @@ export function JobPage(handle: Handle<JobPageProps>) {
                     <input name="from" type="hidden" value={START_FROM_JOB} />
                     <Button
                       aria-describedby={start.isOnce ? startOnceId : undefined}
-                      emphasis="outline"
                       size="sm"
                       type="submit"
+                      variant="outline"
                     >
                       {START_LABEL}
                     </Button>
@@ -167,7 +167,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
                 ))}
                 {callout.action === undefined ? null : (
                   <div class="vdm-callout__actions">
-                    <ButtonLink emphasis="outline" href={callout.action.href} size="sm">
+                    <ButtonLink href={callout.action.href} size="sm" variant="outline">
                       {callout.action.label}
                     </ButtonLink>
                   </div>

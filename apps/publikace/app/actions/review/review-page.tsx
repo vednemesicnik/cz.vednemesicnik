@@ -175,7 +175,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{emptyKindTitle(kind)}</EmptyStateTitle>
               <EmptyStateText>{otherKindText(counts.all)}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={hrefOf('all')} size="sm">
+              <ButtonLink href={hrefOf('all')} size="sm" variant="outline">
                 {SHOW_ALL_LABEL}
               </ButtonLink>
             </EmptyState>
@@ -183,7 +183,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
+              <ButtonLink href={routes.home.href()} size="sm" variant="outline">
                 {EMPTY_ACTION}
               </ButtonLink>
             </EmptyState>

@@ -37,7 +37,7 @@ function EditorsOnlyPage(handle: Handle<EditorsOnlyPageProps>) {
         <Layout active={null} driveAccount={driveAccount} person={person} title="" toasts={toasts}>
           <EmptyState>
             <EmptyStateTitle>{EDITORS_ONLY_TITLE}</EmptyStateTitle>
-            <ButtonLink emphasis="primary" href={routes.proofreading.index.href()} size="sm">
+            <ButtonLink href={routes.proofreading.index.href()} size="sm">
               {TO_PROOFREADING_LABEL}
             </ButtonLink>
           </EmptyState>

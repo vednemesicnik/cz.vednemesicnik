@@ -166,7 +166,6 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {card.markFinal === null ? null : (
             <ButtonLink
               aria-label={markFinalButtonLabel(card.title)}
-              emphasis="primary"
               href={card.markFinal}
               size="sm"
             >
@@ -181,16 +180,16 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
                   buttons does not reflow on a phone (`15d`). */}
               <PendingSubmit
                 accessibleLabel={tied`${TAKE_LABEL}: ${card.title}`}
-                emphasis={card.take.isPrimary ? 'primary' : 'outline'}
                 label={TAKE_LABEL}
                 pendingLabel={TAKE_LABEL}
+                variant={card.take.isPrimary ? 'solid' : 'outline'}
               />
             </form>
           )}
           {card.undoAction === null ? null : (
             <form action={card.undoAction} method="post">
               <CsrfField />
-              <Button aria-describedby={aboutId} emphasis="ghost" size="sm" type="submit">
+              <Button aria-describedby={aboutId} size="sm" type="submit" variant="ghost">
                 {UNDO_LABEL}
               </Button>
             </form>
@@ -198,11 +197,11 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {card.pdfUrl === null ? null : (
             <ButtonLink
               aria-describedby={aboutId}
-              emphasis="outline"
               href={card.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <NewTabMark />
@@ -210,11 +209,11 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           )}
           <ButtonLink
             aria-describedby={aboutId}
-            emphasis="outline"
             href={card.documentUrl}
             rel="noopener"
             size="sm"
             target="_blank"
+            variant="outline"
           >
             {OPEN_DOCUMENT_LABEL}
             <NewTabMark />
@@ -325,7 +324,7 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{empty.text}</EmptyStateText>
               {empty.hasAction ? (
-                <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
+                <ButtonLink href={routes.home.href()} size="sm" variant="outline">
                   {EMPTY_ACTION_EDITOR}
                 </ButtonLink>
               ) : null}
