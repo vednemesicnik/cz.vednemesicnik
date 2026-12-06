@@ -37,7 +37,9 @@ another component is one of three: `public/link/` (a text link), `public/button-
 drawn as a button) and `parent-link/` (the way one level up). A button is `public/button/`
 (`Button`, with the look of its wait); the look of one on a label's face, for a hidden file input,
 is `public/label-button/`. Both, `ButtonLink` and the package's own triggers take their classes
-from `public/button-class.ts`.
+from `public/button-class.ts`: `variant` is how a button is drawn (solid, outline, ghost) and
+`tone` its colour (neutral, primary, secondary, danger), with a solid primary unless they say
+otherwise (design answer `qc3ww1ah`).
 
 ## Commands
 
