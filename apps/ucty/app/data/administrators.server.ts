@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 
 import { normalizeEmail } from '../domain/email.ts'
 import { stamp } from '../domain/time.ts'
-import { oneAtATime } from './one-at-a-time.server.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 /**
  * The administrator of Účty: the one account `ADMIN_EMAIL` names (product decision 1), listed
@@ -55,7 +55,7 @@ export function createAdministratorStore(database: Database): AdministratorStore
 
     async recordSignIn(email, displayName) {
       if (displayName === null) return
-      await oneAtATime(() =>
+      await oneAtATime(database, () =>
         database.exec(
           sql`UPDATE administrators SET display_name = ${displayName}
               WHERE email = ${normalizeEmail(email)} AND removed_at IS NULL`,
@@ -65,7 +65,7 @@ export function createAdministratorStore(database: Database): AdministratorStore
 
     async reconcile(email, when) {
       let address = normalizeEmail(email)
-      await oneAtATime(() =>
+      await oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           let listed = await transaction.exec(
             sql`SELECT email FROM administrators WHERE removed_at IS NULL`,

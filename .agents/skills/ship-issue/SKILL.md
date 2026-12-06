@@ -43,6 +43,13 @@ allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*),
 
 ## Task
 
+**Session view.** In the Claude desktop app, set this session's transcript view to `normal`
+(`mcp__ccd_view__set_transcript_view`): the work here is many tool calls, and the user reads the
+result. Once the issue number is known, rename the session (`self`,
+`mcp__ccd_session_mgmt__set_session_title`) to `#<number> <the issue's title in a few words>`.
+Both tools may be deferred: load them through ToolSearch. Where they do not exist (the CLI, a
+cloud session), skip this.
+
 You are the **close-out stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → **`/ship-issue`** → `/next-issue`.
 
@@ -106,8 +113,16 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
 - Title and body **in English**, from `.github/pull_request_template.md` (`release.md` and
   `hotfix.md` are for the other directions). Summary, changes, `Closes #<n>`; tick only the
   boxes that are true and delete the ones for an app the diff does not touch.
-- **Assign the user** (`--assignee @me`). Never `@`-mention them or refer to them in the third
-  person — comments post under their account.
+- **Fill the sidebar in the same command**, so the PR is found the way its issue is:
+  - `--assignee @me`, the user. Never `@`-mention them or refer to them in the third person:
+    comments post under their account.
+  - `--label` the application of every folder the diff changes (`web`, `publikace`, `ucty`, …).
+    A change in `packages/` counts as one of each application that uses the package. The
+    repository's own work (CI, the host, the agent setup) takes the issue's labels.
+  - `--milestone` the issue's, when it has one: the major its work is part of
+    (`gh issue view <n> --json milestone --jq .milestone.title`).
+  - _Development_ fills itself from `Closes #<n>` in the body. A PR that closes nothing, such as
+    a part of an epic, leaves it empty and names the epic in the body.
 - If lefthook rejects the push, read why — the app's **Traps** name the failures that have
   nothing to do with the diff. `--no-verify` is not the fix.
 

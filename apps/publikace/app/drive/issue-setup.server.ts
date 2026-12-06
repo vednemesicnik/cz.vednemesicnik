@@ -65,16 +65,14 @@ const CHILD_NAMES: Record<Exclude<FolderKind, 'issue'>, string> = {
 /* One step at a time per issue name: creating, finishing, or both at once (`createLock`). */
 const lock = createLock()
 
-function oneAtATime<T>(name: string, run: () => Promise<T>): Promise<T> {
-  return lock(issueNameKey(name), run)
-}
-
 /**
  * Runs under the issue's name, as creating, finishing and renaming it do. A fix on one of its
  * articles writes that article's `_meta.json`, which a rename of the issue writes too, so the two
  * take turns rather than each write over what the other read.
  */
-export const underIssueName = oneAtATime
+export function underIssueName<T>(name: string, run: () => Promise<T>): Promise<T> {
+  return lock(issueNameKey(name), run)
+}
 
 /**
  * A name already in the app is refused before Google is asked anything. The token comes next,
@@ -87,7 +85,7 @@ export function createIssue(
   name: string,
   starter: Starter,
 ): Promise<CreateOutcome> {
-  return oneAtATime(name, () => create(setup, name, starter))
+  return underIssueName(name, () => create(setup, name, starter))
 }
 
 async function create(setup: IssueSetup, name: string, starter: Starter): Promise<CreateOutcome> {
@@ -141,7 +139,7 @@ async function create(setup: IssueSetup, name: string, starter: Starter): Promis
  * app.
  */
 export function finishIssue(setup: IssueSetup, issue: Issue): Promise<FinishOutcome> {
-  return oneAtATime(issue.name, async () => {
+  return underIssueName(issue.name, async () => {
     /* Read again under the lock: the caller's copy may predate a step that just finished. */
     let current = await setup.store.findByName(issue.name)
     return current === null ? { kind: 'not-found' } : finish(setup, current)
@@ -529,7 +527,7 @@ export async function removeIssue(
 ): Promise<RemoveIssueOutcome> {
   let first = await setup.store.findById(input.id)
   if (first === null || first.removedAt !== null) return { kind: 'already-removed' }
-  return oneAtATime(first.name, async () => {
+  return underIssueName(first.name, async () => {
     let issue = await setup.store.findById(input.id)
     if (issue === null || issue.removedAt !== null) return { kind: 'already-removed' }
     let folderId = issue.folderIds.issue

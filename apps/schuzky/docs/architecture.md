@@ -23,7 +23,6 @@ flowchart LR
     PPL[People API]
     CIG[Cloud Identity<br/>Groups API]
     GM["SCRIPT__Auth__Group_Membership<br/>(admin@)"]
-    DS["Directory status script<br/>(admin@, new)"]
     NS["Meeting notice script<br/>(web.app@, new)"]
     MS["SCRIPT__Mail__Send<br/>(sending mailbox)"]
   end
@@ -35,7 +34,6 @@ flowchart LR
   APP -- schuzky.app@ --> PPL
   APP -- schuzky.app@ --> CIG
   APP -- signed --> GM
-  APP -- signed --> DS
   APP -- signed --> NS
   NS -- signed --> MS
   APP -. link, signed status call .-> ACC
@@ -61,8 +59,8 @@ The same as Publikace and Fakturace, so that Schůzky runs behind the host of th
 | The signed-in domain user | proving who they are (ID token) | any Google API call |
 | `schuzky.app@vednemesicnik.cz` | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar |
 | The organiser's own token (only if they choose _Můj kalendář_) | the events of their meetings in their calendar | anything else |
-| `admin@` (through two scripts) | group membership checks, account status | — the app never holds its credentials |
-| The sending mailbox (through the meeting notice script and the mail service) | the app's own e-mails | — the app never holds its credentials |
+| `admin@` (through the membership script) | group membership checks | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails | — the app never holds its credentials |
 
 ## Data model
 
@@ -223,6 +221,7 @@ After confirmation Google Calendar is the source of the date. When a confirmed m
 and once a night for all of them, the app reads its event (`events.get` with the stored `etag`):
 
 - moved in the calendar → the app takes the new time and says _změněno v kalendáři_ (`14e`);
+  guests' personal links then end with the new time;
 - deleted in the calendar → the meeting goes back to _Vyberte termín_ and the organiser is told;
 - the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
   to the organiser, the event stays as it is.
@@ -234,22 +233,30 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Reminders | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days) |
 | Event check | every night | the read above for every confirmed, future meeting |
 | Past and abandoned | every night | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Account check | every night | asks the directory status script about every account with a session; ends sessions of suspended or deleted accounts |
+| Session sweep | every night | deletes expired sessions, as Účty's job does |
 | Retention | every night | deletes meetings, votes, guest links and unused guest names 12 months after the end |
 
-Each run is recorded and shown in Settings (`16a`); two failures in a row put a banner over the
+Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
+Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
 administrator's screens, as in Publikace.
 
 ## E-mail
 
 The app never sends HTML. It posts the data of one e-mail (kind, recipient, meeting title,
 organiser, dates, link) to a new **meeting notice script** under `web.app@`, shaped like
-`SCRIPT__Users__Notice_Send`: it validates, renders one of four templates (invitation,
-reminder, link again, cancellation) and delegates the send to `SCRIPT__Mail__Send` under the
+`SCRIPT__Users__Notice_Send`: it validates, renders one of five templates (invitation,
+reminder, link again, cancellation, change of dates) and delegates the send to `SCRIPT__Mail__Send` under the
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
 web app has one set of callers and recipients: this one is the only script whose recipients may
 be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
 organiser) rather than widening Users Notice.
+
+The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
+_Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
+(Účty from `ucty@`, #1288). `oznameni@` was turned down: its one Apps Script quota of
+1 500 recipients a day carries the web's sign-in links and account notices, and until #1288
+all of Účty's mail; Schůzky has no total daily cap, and text an organiser wrote, sent to outside
+addresses, should not weigh on the reputation of the mailbox that sends sign-in links.
 
 ## Účty, the account app
 
@@ -263,9 +270,10 @@ Schůzky depends on it only through:
    from an address is pending and since which day (`13d`); done, declined or never are all
    `pending: false`.
 
-Taking over a guest's meetings after the account exists stays in Schůzky (`15d`): on the first
-sign-in the app looks for guests with the same name, sends a code to the old address and, once
-it is entered, rewrites the invitee's address in meetings that are still running.
+Taking over a guest's meetings after the account exists stays in Schůzky (`15d`), in a version
+after the first (decided 5 Dec 2026): on the first sign-in the app looks for guests with the same
+name, sends a code to the old address and, once it is entered, rewrites the invitee's address in
+meetings that are still running.
 
 ## Configuration
 
@@ -277,6 +285,5 @@ it is entered, rewrites the invitee's address in meetings that are still running
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the Internal OAuth client |
 | `TOKEN_KEY`, `SESSION_SECRET` | encryption of refresh tokens, sessions |
 | `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script |
-| `DIRECTORY_STATUS_URL`, `DIRECTORY_STATUS_SECRET` | the account-status script |
 | `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET` | the meeting notice script, which renders and hands over to the mail service |
 | `DATABASE_PATH` | SQLite file, `./db/schuzky.sqlite` by default |

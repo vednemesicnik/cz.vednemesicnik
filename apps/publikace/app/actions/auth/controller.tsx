@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
+import { forgetSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 
 import {
@@ -39,7 +40,7 @@ export default function createAuthController(signedInUntil: SignedInUntilCookie)
             error={error satisfies SignInError | undefined}
             redirectTo={redirectTo}
             refusedEmail={typeof refusedEmail === 'string' ? refusedEmail : undefined}
-            signedOut={isSignedOut}
+            isSignedOut={isSignedOut}
             signedOutAt={signedOutAt === null ? undefined : atTime(signedOutAt)}
           />,
         )
@@ -57,7 +58,7 @@ export default function createAuthController(signedInUntil: SignedInUntilCookie)
         session.flash(SIGNED_OUT_AT_SESSION_KEY, stamp(now()))
 
         let response = redirect(`${routes.auth.signIn.href()}?signed-out=1`, 303)
-        response.headers.append('Set-Cookie', await signedInUntil.serialize('', { maxAge: 0 }))
+        response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
         return response
       },
     },

@@ -5,10 +5,10 @@ import type { Decision } from '../data/requests.server.ts'
 import { stamp } from '../domain/time.ts'
 import {
   escapeHtml,
+  houseEnding,
   htmlDocument,
   PARAGRAPH_STYLE,
   SENDER_NAME,
-  SMALL_STYLE,
 } from './html.server.ts'
 
 /**
@@ -29,6 +29,10 @@ const QUOTE_STYLE =
   'margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#f4f6f8;color:#121418;font-size:15px;line-height:1.55;white-space:pre-line'
 
 const LABEL_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'
+
+/* Both decisions go to the address the code proved, and say why (`11c`, `11d`). */
+const DECISION_REASON =
+  'Tento e-mail jsme vám poslali, protože tato adresa je uvedená jako kontaktní e-mail ve vyřízené žádosti o účet.'
 
 const SUBJECTS = {
   declined: 'Vaše žádost o účet na doméně spolku',
@@ -70,10 +74,15 @@ export function decisionEmail(details: {
           `<p style="${QUOTE_STYLE}">${escapeHtml(decision.reason)}</p>`,
         ]
 
+  /* `11c` already asks for an answer in its body, where the address may be missing. */
   let body = [
     paragraph('Dobrý den,'),
     ...middle,
-    paragraph('Pokud nám chcete napsat, odpovězte na tento e-mail.', SMALL_STYLE),
+    houseEnding({
+      question: decision.kind === 'declined' ? 'Máte dotaz? Odpovězte na tento e-mail.' : undefined,
+      reason: DECISION_REASON,
+      signOff: 'S pozdravem',
+    }),
   ].join('')
 
   return {

@@ -1,6 +1,8 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import { stamp } from '../domain/time.ts'
 import { newRowId } from './row-id.server.ts'
 
@@ -30,15 +32,6 @@ export type PublicMailLog = {
   ): Promise<boolean>
 }
 
-/* One process, so a chain of promises is the whole of the lock; every log shares it. */
-let queue: Promise<unknown> = Promise.resolve()
-
-function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
-  let current = queue.then(run, run)
-  queue = current.catch(() => undefined)
-  return current
-}
-
 export function createPublicMailLog(database: Database): PublicMailLog {
   async function countSince(since: Temporal.Instant): Promise<number> {
     let result = await database.exec(
@@ -47,7 +40,11 @@ export function createPublicMailLog(database: Database): PublicMailLog {
     return Number(result.rows?.[0]?.['count'] ?? 0)
   }
 
-  async function record(kind: PublicMailKind, count: number, at: Temporal.Instant): Promise<void> {
+  async function insertRows(
+    kind: PublicMailKind,
+    count: number,
+    at: Temporal.Instant,
+  ): Promise<void> {
     for (let index = 0; index < count; index += 1) {
       await database.exec(
         sql`INSERT INTO public_mail_log (id, kind, sent_at)
@@ -58,11 +55,13 @@ export function createPublicMailLog(database: Database): PublicMailLog {
 
   return {
     countSince,
-    record,
+    record(kind, count, at) {
+      return oneAtATime(database, () => insertRows(kind, count, at))
+    },
     reserve(kind, count, limit, at) {
-      return oneAtATime(async () => {
+      return oneAtATime(database, async () => {
         if ((await countSince(limit.since)) + count > limit.cap) return false
-        await record(kind, count, at)
+        await insertRows(kind, count, at)
         return true
       })
     },

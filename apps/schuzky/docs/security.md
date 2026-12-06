@@ -29,7 +29,7 @@ flowchart TB
   subgraph Google["Google Workspace"]
     OAUTH[Google sign-in<br/>Internal OAuth client]
     CAL[Calendar API]
-    DIR["Membership and account-status scripts (GAS, admin@)"]
+    DIR["Membership script (GAS, admin@)"]
     MAIL["Meeting notice script → mail service (GAS)"]
   end
   G -- HTTPS, cookie for one meeting --> APP
@@ -63,9 +63,13 @@ flowchart TB
 - **Sign-in** through the Internal OAuth client of the Workspace; the server checks the ID token's
   signature, audience, `email_verified` and the `hd` claim against `AUTHORIZED_DOMAIN`. The `hd`
   request parameter is only a hint.
-- **Session** 30 days, sliding (`10a`). Because a session outlives a suspension in Workspace, the
-  app asks the directory script once a day whether each signed-in account still exists and is not
-  suspended, and ends the sessions of those that are (review finding S-03).
+- **Session** 7 days from sign-in, fixed, as in Publikace and Účty (`10a`, decided 5 Dec 2026).
+  Activity does not extend it; signing in again is one choice in Google's account chooser. A
+  nightly job deletes expired sessions, as in Účty.
+- **A suspended or deleted account keeps its session until it ends**, at most 7 days: it still
+  sees its meetings, votes and sees the other invitees' _volno_ and _obsazeno_, which Google would
+  no longer show it. Accepted: no directory lookup of every account is worth that week, and
+  organising is asked again every 10 minutes (review finding S-03).
 - **Who may organise** is a list of groups in Settings (`16a`), checked through the directory script
   with the 10-minute cache and fail-closed rule of `SCRIPT__Auth__Group_Membership`.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
@@ -83,8 +87,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - At most 60 invitees per meeting, 10 meetings created and 300 app e-mails per organiser per day.
 - The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
   recipient knows who wrote it.
-- The meeting notice script accepts only Schůzky's four templates (invitation, reminder, link
-  again, cancellation) and renders them itself, as Users Notice does; the app sends data, not
+- The meeting notice script accepts only Schůzky's five templates (invitation, reminder, link
+  again, cancellation, change of dates) and renders them itself, as Users Notice does; the app sends data, not
   HTML, and the script enforces the per-meeting and per-day limits a second time.
 
 ### Calendar data
@@ -125,6 +129,6 @@ for how long, with a link to the association's privacy page.
 | Google OAuth client ID and secret | `fly secrets` |
 | `TOKEN_KEY` (encrypts refresh tokens) | `fly secrets` |
 | `SESSION_SECRET` | `fly secrets` |
-| Signing keys of the membership, account-status and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
+| Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
 
 Never in git, never in `.env.example` with a value, never in a log line.

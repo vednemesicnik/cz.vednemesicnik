@@ -136,10 +136,11 @@ Code comments cite an entry by its number (`log 0022`).
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
 | [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 |  |
-| [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 |  |
+| [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) |
 | [0107](0107-a-design-or-copy-question-looks-first-at-how-the-other-apps-solve-it.md) | A design or copy question looks first at how the other apps solve it | 2026-12-03 |  |
 | [0108](0108-ucty-neither-asks-for-nor-sends-the-created-address.md) | Účty neither asks for nor sends the created address | 2026-12-03 |  |
 | [0109](0109-the-host-starts-every-remix-app-through-one-start-environment-and-reporter.md) | The host starts every Remix app through one start, environment and reporter | 2026-12-03 |  |
 | [0110](0110-uctys-applicant-pages-survive-a-lost-answer.md) | Účty's applicant's pages survive a lost answer: a form key, an hour-long outcome, one shared wait | 2026-12-04 |  |
 | [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 |  |
 | [0112](0112-uctys-administration-sits-under-admin.md) | Účty's administration sits under `/admin`, and its session cookie goes nowhere else | 2026-12-04 |  |
+| [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) | The Remix apps run every write one at a time, one queue per database | 2026-12-05 |  |

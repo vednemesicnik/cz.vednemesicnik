@@ -1,0 +1,35 @@
+import * as assert from 'remix/assert'
+import { describe, it } from 'remix/test'
+
+import { houseEnding } from './house-ending.server.ts'
+
+const SMALL = 'margin:0 0 8px;font-size:13px;line-height:1.6'
+
+describe('the ending of an e-mail', () => {
+  it('puts the sign-off, the magazine, the question, the association and the reason in that order', () => {
+    let html = houseEnding({
+      question: 'Máte dotaz? Odpovězte na tento e-mail.',
+      reason: 'Proto.',
+      signOff: 'S pozdravem',
+    })
+    let order = [
+      'S\u00a0pozdravem',
+      '>Vedneměsíčník<',
+      'Máte dotaz?',
+      'IČO: 22851356',
+      'Proto.',
+    ].map((part) => html.indexOf(part))
+
+    assert.ok(order.every((at, index) => at >= 0 && (index === 0 || at > (order[index - 1] ?? 0))))
+    assert.equal(html.split(`style="${SMALL}"`).length - 1, 3)
+  })
+
+  it('leaves out the question where an e-mail has none, sets no colour, and ties one-letter words', () => {
+    let html = houseEnding({ reason: 'Psali jsme v <noci>.', signOff: 'S pozdravem' })
+
+    assert.equal(html.split(`style="${SMALL}"`).length - 1, 2)
+    assert.match(html, /S\u00a0pozdravem/)
+    assert.match(html, /v\u00a0&lt;noci&gt;\./)
+    assert.doesNotMatch(html, /color|opacity|background/)
+  })
+})

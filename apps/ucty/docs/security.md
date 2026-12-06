@@ -15,7 +15,7 @@ named here.
 | Codes                                                                                      | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
 | Sessions and the list of administrators                                                    | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
 | `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `UCTY_<name>` in production        |
-| The mail budget                                                                            | the sending mailbox's Gmail quota, which other apps need too                                                      | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The mail budget                                                                            | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
 | The status API                                                                             | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
@@ -73,9 +73,11 @@ The dotted line is the one step the app leaves to a person: creating the account
   never in the clear, never in a log.
 - **Valid 15 minutes, 5 attempts**, then a new code is needed, and only the newest code counts.
   At most 3 codes to one address an hour, so a stranger cannot flood a mailbox.
-- **The code e-mail carries the code alone**: no name, no link, no Reply-To, as the membership
-  application's, so that a forged form puts nothing of the forger's into a stranger's inbox. The
-  one address in it is the magazine's logo, an image on the magazine's own site.
+- **The code e-mail carries the code and nothing the form carried**: no name, no link, no
+  Reply-To, as the membership application's, so that a forged form puts nothing of the forger's
+  into a stranger's inbox. Under the code stands only the ending every e-mail of the apps
+  carries, the association's own text, without a line about answering. The one address in it is
+  the magazine's logo, an image on the magazine's own site.
 
 ### Telling whether an address has asked
 
@@ -113,7 +115,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   administrator. The domain alone is not enough: every member is on it.
 - A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
   and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
-  sign-out, and sign-out is a `POST`. The administrator list is
+  sign-out, and sign-out is a `POST`. Beside it, as in Publikace, `ucty_signed_in_until` holds
+  only the instant the sign-in ends, so a browser without a session can be told it expired; it
+  goes at sign-out and once the expiry has been said. The administrator list is
   read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
   marked removed and its sessions are deleted in the same transaction. Changing who administers
   needs the deployment's secrets; no request can.

@@ -10,15 +10,26 @@ Cutting a release means opening a `dev → main` PR. `main` is the only deploy s
 so this PR is the moment production changes. See `docs/_branching-model.md` for the
 full branching model; this reference is the agent checklist.
 
+**Session view.** In the Claude desktop app, set this session's transcript view to `normal`
+(`mcp__ccd_view__set_transcript_view`): the work here is many tool calls, and the user reads the
+result. Then rename the session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to
+`Release <YYYY-MM-DD>`. Both tools may be deferred: load them through ToolSearch. Where they do
+not exist (the CLI, a cloud session), skip this.
+
 ## Create the PR
 
 Use the named, opt-in template — it fills the **body** only, so set the title yourself:
 
 ```bash
 gh pr create --base main --head dev --template release.md \
-  --title "release: $(date +%F) — <theme>"
+  --title "release: $(date +%F) — <theme>" \
+  --assignee @me --label <app>,<app> [--milestone "<app>-vX.0.0"]
 ```
 
+- **The sidebar**: the user as assignee; a label for every application whose folder the release
+  changes (`git diff --name-only origin/main..origin/dev -- apps packages`); and the milestone of the major the
+  release names, if any. A PR holds one milestone, so a release naming two majors takes the
+  first and names both under `## Versions`.
 - Template: `.github/PULL_REQUEST_TEMPLATE/release.md`. It is a **named opt-in**
   template that overrides the default when passed with `--template`. GitHub prefills the
   default template (`.github/pull_request_template.md`, for feature/fix → `dev`) on every

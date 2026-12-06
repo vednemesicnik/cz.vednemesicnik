@@ -183,4 +183,21 @@ describe('the job run store', () => {
       await app.close()
     }
   })
+
+  it('opens two runs started at once, one after the other', async () => {
+    let app = await createTestApp()
+    try {
+      let runs = createJobRunStore(app.database)
+      let started = await Promise.all([
+        runs.start({ at: AT, intervalMinutes: 30, job: 'artwork-replies', runKey: 'r-1' }),
+        runs.start({ at: AT, intervalMinutes: 30, job: 'article-approvals', runKey: 'r-2' }),
+      ])
+
+      assert.deepEqual(started, [true, true])
+      assert.ok((await runs.isOpen('artwork-replies', 'r-1')) === true)
+      assert.ok((await runs.isOpen('article-approvals', 'r-2')) === true)
+    } finally {
+      await app.close()
+    }
+  })
 })

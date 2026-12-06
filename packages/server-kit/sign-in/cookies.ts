@@ -1,6 +1,7 @@
 import { createCookie } from 'remix/cookie'
 
 import { type Environment, isProduction } from '../environment.ts'
+import { parseStamp } from '../stamp.ts'
 import { sessionSecrets } from './environment.ts'
 
 /** What names an app's cookies and how long its sign-in lasts: the app's policy. */
@@ -57,3 +58,26 @@ export function createSignedInUntilCookie(environment: Environment, options: Sig
 }
 
 export type SignedInUntilCookie = ReturnType<typeof createSignedInUntilCookie>
+
+/**
+ * What the marker says about a request that has no sign-in: `none` when there is no marker (a
+ * first visit, or after signing out), `expired` when its time has passed, `ended-early` when it
+ * is still ahead and the session ended before its time.
+ */
+export type SignInEnd = 'ended-early' | 'expired' | 'none'
+
+/** Reads the marker the request brought, against `now`. */
+export async function readSignInEnd(
+  cookie: SignedInUntilCookie,
+  request: Request,
+  now: Temporal.Instant,
+): Promise<SignInEnd> {
+  let until = parseStamp(await cookie.parse(request.headers.get('Cookie')))
+  if (until === null) return 'none'
+  return Temporal.Instant.compare(until, now) <= 0 ? 'expired' : 'ended-early'
+}
+
+/** The `Set-Cookie` line that forgets the marker: at sign-out, and once its end has been told. */
+export function forgetSignInEnd(cookie: SignedInUntilCookie): Promise<string> {
+  return cookie.serialize('', { maxAge: 0 })
+}

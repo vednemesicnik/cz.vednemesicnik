@@ -6,6 +6,7 @@ import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
 import { createFakeGoogle, type FakeAccount } from '../../auth/fake-google.server.ts'
+import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
 import { routes } from '../../routes.ts'
@@ -67,11 +68,18 @@ function browserOf(app: Ucty) {
 
   return {
     cookie: (name: string) => jar.get(name),
+    /** Puts a cookie into the jar as a response would, `name=value` with its attributes. */
+    keepCookie: (line: string) => keep(new Response(null, { headers: { 'Set-Cookie': line } })),
     get,
-    async post(path: string, fields: Record<string, string>, origin = ORIGIN): Promise<Response> {
+    async post(
+      path: string,
+      fields: Record<string, string>,
+      origin = ORIGIN,
+      extra: HeadersInit = {},
+    ): Promise<Response> {
       let request = new Request(new URL(path, ORIGIN), {
         body: new URLSearchParams(fields),
-        headers: headers({ Origin: origin }),
+        headers: headers({ ...Object.fromEntries(new Headers(extra)), Origin: origin }),
         method: 'POST',
       })
       return keep(await app.fetch(request))
@@ -257,9 +265,23 @@ describe('the administrators’ sign-in', () => {
     let token = await browser.csrfToken(routes.admin.settings.href())
     let response = await browser.post(routes.admin.signOut.href(), { _csrf: token })
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.admin.signIn.href())
+    assert.equal(response.headers.get('Location'), `${routes.admin.signIn.href()}?signed-out=1`)
     assert.notEqual(browser.cookie('ucty_session'), signedIn)
-    assert.equal((await browser.get(routes.admin.settings.href())).status, 303)
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+
+    // The state after leaving says when, once; a reload keeps the state and loses the time.
+    let page = await (await browser.get(`${routes.admin.signIn.href()}?signed-out=1`)).text()
+    assert.match(page, /Jste odhlášeni/)
+    assert.match(page, /Odhlášeno ve?\s\d{1,2}:\d{2}\. Na sdíleném počítači se ještě odhlaste/)
+    assert.match(page, /href="https:\/\/accounts\.google\.com\/Logout"/)
+    let reload = await (await browser.get(`${routes.admin.signIn.href()}?signed-out=1`)).text()
+    assert.match(reload, /Jste odhlášeni/)
+    assert.match(reload, /<p class="vdm-signin__text">Na sdíleném počítači/)
+
+    // Leaving is not an expiry: the next visit without a session is a plain one.
+    let next = await browser.get(routes.admin.settings.href())
+    assert.equal(next.status, 303)
+    assert.doesNotMatch(next.headers.get('Location') ?? '', /error=/)
 
     let replay = await app.fetch(
       new Request(new URL(routes.admin.settings.href(), ORIGIN), {
@@ -267,6 +289,93 @@ describe('the administrators’ sign-in', () => {
       }),
     )
     assert.equal(replay.status, 303)
+  })
+
+  it('says the sign-in ran out once, and keeps where the administrator was headed', async () => {
+    google.answerAs(MARIE)
+    let signedIn = browserOf(app)
+    await signedIn.signIn()
+    assert.match(signedIn.cookie('ucty_signed_in_until') ?? '', /.+/)
+
+    // Seven days later: no session any more, and the marker has passed.
+    let marker = createSignedInUntilCookie({ ...ENVIRONMENT, DATABASE_PATH: databaseFile })
+    let browser = browserOf(app)
+    browser.keepCookie(
+      await marker.serialize(Temporal.Now.instant().subtract({ hours: 1 }).toString()),
+    )
+
+    let expired = await browser.get(routes.admin.settings.href())
+    assert.equal(expired.status, 303)
+    assert.equal(
+      expired.headers.get('Location'),
+      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href(), error: 'expired' })}`,
+    )
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+
+    let page = await (await browser.get(`${routes.admin.signIn.href()}?error=expired`)).text()
+    assert.match(
+      page,
+      /<div class="vdm-callout">Přihlášení vypršelo\. Přihlaste se znovu a\spokračujte tam, kde jste skončili\.<\/div>/,
+    )
+
+    let again = await browser.get(routes.admin.settings.href())
+    assert.doesNotMatch(again.headers.get('Location') ?? '', /error=/)
+  })
+
+  it('drops a form sent after the sign-in ran out and opens its dialog again (20t)', async () => {
+    let marker = createSignedInUntilCookie({ ...ENVIRONMENT, DATABASE_PATH: databaseFile })
+    let browser = browserOf(app)
+    browser.keepCookie(
+      await marker.serialize(Temporal.Now.instant().subtract({ hours: 1 }).toString()),
+    )
+    let dialog = routes.admin.requests.askDecline.href({ id: '12' })
+
+    let refused = await browser.post(
+      routes.admin.requests.decline.href({ id: '12' }),
+      { reason: 'Ne.' },
+      ORIGIN,
+      { Referer: `${ORIGIN}${dialog}` },
+    )
+    assert.equal(refused.status, 303)
+    assert.equal(
+      refused.headers.get('Location'),
+      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: dialog, error: 'expired' })}`,
+    )
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+  })
+
+  it('says nothing when the session ended before its time, and forgets the marker', async () => {
+    let marker = createSignedInUntilCookie({ ...ENVIRONMENT, DATABASE_PATH: databaseFile })
+    let browser = browserOf(app)
+    browser.keepCookie(await marker.serialize(Temporal.Now.instant().add({ hours: 24 }).toString()))
+
+    let refused = await browser.get(routes.admin.settings.href())
+    assert.equal(refused.status, 303)
+    assert.doesNotMatch(refused.headers.get('Location') ?? '', /error=/)
+    assert.equal(browser.cookie('ucty_signed_in_until'), undefined)
+  })
+
+  it('sends a form sent after the sign-in ended back to the page it was on', async () => {
+    let page = `${ORIGIN}${routes.admin.settings.href()}`
+    let fromOurs = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
+      Referer: page,
+    })
+    assert.equal(fromOurs.status, 303)
+    assert.equal(
+      fromOurs.headers.get('Location'),
+      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
+    )
+
+    for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`, `${ORIGIN}/admin`]) {
+      let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
+        Referer: referer,
+      })
+      assert.equal(
+        fromElsewhere.headers.get('Location'),
+        `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.requests.index.href() })}`,
+        referer,
+      )
+    }
   })
 
   it('refuses a form from another origin or without its token', async () => {

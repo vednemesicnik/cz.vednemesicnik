@@ -26,7 +26,7 @@ flowchart LR
   SCH["Schůzky<br/>(designed, not built)"]
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in"]
-    MS["SCRIPT__Mail__Send<br/>the sending mailbox"]
+    MS["SCRIPT__Mail__Send<br/>ucty@"]
     CONSOLE["Admin console"]
   end
   AP -- "/?from=…, code" --> HOST
@@ -92,13 +92,16 @@ administrator's right ([product.md](product.md#purpose)).
 | ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
 | The signed-in administrator                       | proving who they are (OAuth code flow + PKCE, userinfo) | any Google API call                     |
 | The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request      | signing in; anything after the decision |
-| The sending mailbox (through its mail service)    | every e-mail                                            | — the app never holds its credentials   |
+| `ucty@`, the sending mailbox (through its Mailer) | every e-mail                                            | — the app never holds its credentials   |
 | Each caller of the status API (its own secret)    | asking whether a request from an address is waiting     | anything else                           |
 
 **No app account in the first version.** Účty reads no Drive, no directory and no calendar, so it
-needs no `ucty.app@` and takes no Workspace seat. An app account appears only if a later version
-checks that an address is free or that an applicant is a member, and then through scripts under
-`admin@`, as Schůzky's directory checks (product decisions 2 and 4).
+needs no `ucty.app@`. Its one account on the domain is the mailbox `ucty@`, which holds nothing
+but its own `SCRIPT__Mail__Send`: each app sends from a mailbox of its own, so a mailbox's Apps
+Script quota (1 500 recipients a day) and its sender name are that app's alone (decided
+5 Dec 2026). An app account appears only if a later version checks that an address is free or
+that an applicant is a member, and then through scripts under `admin@`, as Schůzky's directory
+checks (product decisions 2 and 4).
 
 ## Data model
 
@@ -229,7 +232,7 @@ sequenceDiagram
     A-->>P: the code step anyway (no answer reveals it yet)
   end
   A->>A: insert Neověřená, a code (hash, 15 min)
-  A->>M: the code alone
+  A->>M: the code, nothing the form carried
   A-->>P: enter the code
   P->>A: POST code
   alt wrong or expired
@@ -389,7 +392,7 @@ Each is `UCTY_<name>` in production; `createUcty` refuses to start without the r
 | Group      | Variables                                                                                                                                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                  |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `oznameni@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                      |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `ucty@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                          |
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                    |
 | Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`); the button's words are in code (`app/domain/entry-sources.ts`), and a key without them refuses the deployment |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                                                 |

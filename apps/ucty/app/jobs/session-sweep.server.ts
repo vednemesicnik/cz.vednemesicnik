@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
-import { oneAtATime } from '../data/one-at-a-time.server.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { now, stamp } from '../domain/time.ts'
 import { type PeriodicJob, startPeriodicJob } from './periodic.server.ts'
 
@@ -15,7 +15,7 @@ export function sweepExpiredSessions(
   database: Database,
   at: Temporal.Instant = now(),
 ): Promise<number> {
-  return oneAtATime(async () => {
+  return oneAtATime(database, async () => {
     let result = await database.exec(sql`DELETE FROM sessions WHERE expires_at <= ${stamp(at)}`)
     return result.affectedRows ?? 0
   })

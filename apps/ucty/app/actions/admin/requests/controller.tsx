@@ -31,7 +31,7 @@ export type RequestsControllerDependencies = {
   adminEmail: string
   /** Without the `@`. */
   domain: string
-  /** The mail service of `oznameni@`, for the e-mail about a decision. */
+  /** The mail service of `ucty@`, for the e-mail about a decision. */
   mailer: Mailer
   requests: RequestStore
 }

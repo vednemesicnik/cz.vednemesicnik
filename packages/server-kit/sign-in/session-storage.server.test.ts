@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 import type { Session } from 'remix/session'
 import { describe, it } from 'remix/test'
 
-import { openDatabase } from '../database.server.ts'
+import { oneAtATime, openDatabase } from '../database.server.ts'
 import { createSqliteSessionStorage } from './session-storage.server.ts'
 
 const LIFETIME = Temporal.Duration.from({ hours: 7 * 24 })
@@ -92,6 +92,31 @@ describe('session storage', () => {
 
       let rows = await database.exec(sql`SELECT id, email FROM sessions`)
       assert.deepEqual(rows.rows, [{ email: 'eva@vednemesicnik.test', id: newId }])
+    } finally {
+      await close()
+    }
+  })
+
+  it('keeps a save out of a transaction that is still open, so its rollback leaves the row', async () => {
+    let { close, database } = await sessionsDatabase()
+    try {
+      let storage = createSqliteSessionStorage(database, { identityOf, lifetime: LIFETIME })
+      let session = await storage.read(null)
+      session.set('person', { email: 'eva@vednemesicnik.test' })
+
+      let failing = oneAtATime(database, () =>
+        database.transaction(async (transaction) => {
+          await transaction.exec(sql`DELETE FROM sessions`)
+          await new Promise((resolve) => setImmediate(resolve))
+          throw new Error('refused')
+        }),
+      )
+      let saving = storage.save(session)
+
+      await assert.rejects(failing, /refused/)
+      let id = await saving
+      let rows = await database.exec(sql`SELECT email FROM sessions WHERE id = ${String(id)}`)
+      assert.deepEqual(rows.rows, [{ email: 'eva@vednemesicnik.test' }])
     } finally {
       await close()
     }

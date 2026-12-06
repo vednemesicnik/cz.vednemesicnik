@@ -2,6 +2,8 @@ import { getRandomValues } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
 import {
   LINK_KEY_ALPHABET,
   LINK_KEY_LENGTH,
@@ -167,7 +169,9 @@ export function createLinkStore(database: Database): LinkStore {
     },
 
     ensureArticleLink(issueId, at) {
-      return database.transaction((db) => ensureArticleLinkIn(db, issueId, at))
+      return oneAtATime(database, () =>
+        database.transaction((db) => ensureArticleLinkIn(db, issueId, at)),
+      )
     },
 
     async findByKey(key) {
@@ -177,39 +181,49 @@ export function createLinkStore(database: Database): LinkStore {
     },
 
     renew(issueId, shownKey, at) {
-      return database.transaction(async (db): Promise<RenewOutcome> => {
-        let valid = await validArticleLink(db, issueId)
-        if (valid === null || valid.key !== shownKey) return { kind: 'changed-meanwhile' }
-        await db.exec(sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${valid.id}`)
-        let link = await insertLink(db, { articleId: null, at, issueId, kind: 'article' })
-        return { kind: 'renewed', link }
-      })
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<RenewOutcome> => {
+          let valid = await validArticleLink(db, issueId)
+          if (valid === null || valid.key !== shownKey) return { kind: 'changed-meanwhile' }
+          await db.exec(sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${valid.id}`)
+          let link = await insertLink(db, { articleId: null, at, issueId, kind: 'article' })
+          return { kind: 'renewed', link }
+        }),
+      )
     },
 
     renewGroupLink({ at, groupId, shownKey }) {
-      return database.transaction(async (db): Promise<GroupLinkRenewOutcome> => {
-        let group = await db.exec(
-          sql`SELECT g.issue_id, i.name, i.closed_at FROM artwork_groups g
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<GroupLinkRenewOutcome> => {
+          let group = await db.exec(
+            sql`SELECT g.issue_id, i.name, i.closed_at FROM artwork_groups g
               JOIN issues i ON i.id = g.issue_id
               WHERE g.id = ${groupId} AND g.created_at IS NOT NULL AND g.removed_at IS NULL`,
-        )
-        let row = group.rows?.[0]
-        if (row === undefined) return { kind: 'gone' }
-        if (row['closed_at'] != null) return { issueName: String(row['name']), kind: 'closed' }
-        let valid = await db.exec(
-          sql`SELECT * FROM links WHERE group_id = ${groupId} AND revoked_at IS NULL`,
-        )
-        let validRow = valid.rows?.[0]
-        if (validRow === undefined || String(validRow['key']) !== shownKey) {
-          return { kind: 'changed-meanwhile' }
-        }
-        await db.exec(
-          sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${String(validRow['id'])}`,
-        )
-        let issueId = String(row['issue_id'])
-        let link = await insertLink(db, { articleId: null, at, groupId, issueId, kind: 'artworks' })
-        return { kind: 'renewed', link }
-      })
+          )
+          let row = group.rows?.[0]
+          if (row === undefined) return { kind: 'gone' }
+          if (row['closed_at'] != null) return { issueName: String(row['name']), kind: 'closed' }
+          let valid = await db.exec(
+            sql`SELECT * FROM links WHERE group_id = ${groupId} AND revoked_at IS NULL`,
+          )
+          let validRow = valid.rows?.[0]
+          if (validRow === undefined || String(validRow['key']) !== shownKey) {
+            return { kind: 'changed-meanwhile' }
+          }
+          await db.exec(
+            sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${String(validRow['id'])}`,
+          )
+          let issueId = String(row['issue_id'])
+          let link = await insertLink(db, {
+            articleId: null,
+            at,
+            groupId,
+            issueId,
+            kind: 'artworks',
+          })
+          return { kind: 'renewed', link }
+        }),
+      )
     },
 
     async usage(linkId) {

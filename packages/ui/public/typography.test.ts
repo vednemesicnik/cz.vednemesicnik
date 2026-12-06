@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { keepOneLetterWords, tied } from './typography.ts'
+import { atClock, keepOneLetterWords, tied } from './typography.ts'
 
 describe('keepOneLetterWords', () => {
   it('ties a one-letter preposition or conjunction to the word after it', () => {
@@ -55,5 +55,14 @@ describe('tied', () => {
   it('gives what keepOneLetterWords leaves alone', () => {
     let text = tied`Text pište v dokumentu, ${'z. s.'} u vás`
     assert.equal(keepOneLetterWords(text), text)
+  })
+})
+
+describe('atClock', () => {
+  it('reads ve before the hours said with a consonant cluster, v before the rest', () => {
+    assert.equal(atClock(14, '14:38'), 've 14:38')
+    assert.equal(atClock(2, '2:05'), 've 2:05')
+    assert.equal(atClock(9, '9:12'), 'v\u00a09:12')
+    assert.equal(atClock(19, '19:00'), 'v\u00a019:00')
   })
 })
