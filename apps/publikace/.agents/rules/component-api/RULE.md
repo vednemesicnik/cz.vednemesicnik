@@ -85,7 +85,7 @@ const ribbonStyle = css({
   `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's `@container` query where
   the design system has one. Once the container is ported it writes no class to select, so it
   marks itself with a data attribute named after it (`data-shelf=""`) and the selector moves to
-  that, `'[data-shelf] > &'`. The rule stays in the child's style either way: a container's
+  that, `'[data-shelf] > &'`, in the PR that ports the container. The rule stays in the child's style either way: a container's
   `css()` that set the same property on the child would rank against it by insertion order.
 - **A ported component writes no `vdm-*` class.** While `components.css` is linked, its unlayered
   rule would beat the component's style. A selector on an unported container's class is not a

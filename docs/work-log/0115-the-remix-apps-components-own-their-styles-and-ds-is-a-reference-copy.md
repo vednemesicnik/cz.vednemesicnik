@@ -43,7 +43,7 @@ a `vdm-*` class.
   is written with its own `css()` from the start.
 - A container that gets a component of its own writes its data attribute, and its ported
   children's selectors move from its class to it: the queue card (#1250) and the detail header
-  (#1249) for `StatusTag`, the sign-in card and the callout for `buttonStyle`.
+  (#1249) for `StatusTag`, the sign-in card (#1276) and the callout (#1277) for `buttonStyle`.
 - Revisit if Remix's `css()` gains a way to choose its layer, which would let global layers order
   component styles again.
 
