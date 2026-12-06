@@ -187,8 +187,10 @@ through `packages/ui`, and a part the package lacks (a field, the vote tile) is 
 change that needs it, or by the issue of epic #1251 that ports it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
-design system first and is copied there whole, for every Remix app at once. A component that
-knows Schůzky's domain or routes stays in Schůzky's `app/ui/`; a generic one goes into the
+design system first and is copied there whole, for every Remix app at once, and each block of
+`components.css` the refresh changed is ported by hand into the `packages/ui` component that
+owns it, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)). A component
+that knows Schůzky's domain or routes stays in Schůzky's `app/ui/`; a generic one goes into the
 package.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after

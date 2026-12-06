@@ -231,8 +231,10 @@ signal: the repository's host does that, and `server.ts` is that host for Účty
 configuration leaves only Účty's host answering 503.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
-design system first and is copied there whole, for every Remix app at once. A component that
-knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one goes into the package.
+design system first and is copied there whole, for every Remix app at once, and each block of
+`components.css` the refresh changed is ported by hand into the `packages/ui` component that
+owns it, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)). A component
+that knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one goes into the package.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
 a change in `docs/` or the push fails on `format:check`.

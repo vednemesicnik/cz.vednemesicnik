@@ -74,19 +74,22 @@ const ribbonStyle = css({
 <span data-tone={tone} mix={[ribbonStyle, mix]}>Nové</span>
 ```
 
-- **One `css()` per element.** A part on an element of its own (the ribbon's label, a spinner)
+- **One `css()` per element.** A part on an element of its own (the ribbon's label, its icon)
   has its own `css()`, which reads the custom properties the root's tone sets.
-- **A variant or a flag is a data attribute** (`data-tone`, `data-size`, `data-on-tint=""`), read
+- **A variant or a flag is a data attribute** (`data-tone`, `data-size`, `data-is-new=""`), read
   by a selector in the one style, never a second class. A test asserts the attribute.
 - **A component sets no outer layout of its own** — an outer margin, a width, its place in the
   parent. That is the caller's `mix`, which sits beside the style and sets only what the style
   leaves alone. A design-system root's outer margin is not carried over.
-- **What an unported container sets on it stays in its style**, as a selector on that
-  container's class: `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's
-  `@container` query where the design system has one. It leaves when the container gets a
-  component of its own.
+- **What a container sets on it stays in its style**, as a selector on the container:
+  `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's `@container` query where
+  the design system has one. Once the container is ported it writes no class to select, so it
+  marks itself with a data attribute named after it (`data-shelf=""`) and the selector moves to
+  that, `'[data-shelf] > &'`. The rule stays in the child's style either way: a container's
+  `css()` that set the same property on the child would rank against it by insertion order.
 - **A ported component writes no `vdm-*` class.** While `components.css` is linked, its unlayered
-  rule would beat the component's style.
+  rule would beat the component's style. A selector on an unported container's class is not a
+  class the component writes, and is allowed.
 
 ## Choose the shape in this order
 

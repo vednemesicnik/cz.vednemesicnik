@@ -7,10 +7,10 @@
 
 The Remix apps' components wrote the design system's `vdm-*` markup and left its look to one
 global stylesheet, `packages/ui/ds/components.css` (log 0101): to see how a component looks,
-one left it and searched 1,400 lines. Remix's `css()` puts every class into a cascade layer of
-its own, `rmx.<class>`, with no option for another layer, and two `css()` classes on one element
-rank by which the page inserted first, not by their order in `mix` (Remix's component README,
-§ Combining Styles). An unlayered `vdm-*` rule beats any of them. `Button` (#1242) was the
+one left it and searched some 1,500 lines. Remix's `css()` puts every class into a cascade
+layer of its own, `rmx.<class>`, with no option for another layer, and two `css()` classes on
+one element rank by which the page inserted first, not by their order in `mix` (Remix's
+component README, § Combining Styles). An unlayered `vdm-*` rule beats any of them. `Button` (#1242) was the
 first component ported; `StatusTag` (#1275) was the pilot whose conventions the rest of epic
 #1274 follows. It showed that the design system also styles a component from its containers
 (`.vdm-detail-header > .vdm-status`, `.vdm-queue-item__head > .vdm-status`), which a component
@@ -30,17 +30,20 @@ a `vdm-*` class.
   class.
 - A component sets no outer layout of its own; the caller's `mix` places it and sets only what
   the style leaves alone.
-- What an unported container sets on the component stays in the component's style as a selector
-  on the container's class (`'.vdm-detail-header > &'`, nested under the container's
-  `@container` query where it has one), and leaves when the container is ported.
+- What a container sets on the component stays in the component's style as a selector on the
+  container (`'.vdm-detail-header > &'`, nested under the container's `@container` query where it
+  has one). A ported container writes no class, so it marks itself with a data attribute named
+  after it and the selector moves there (`'[data-detail-header] > &'`); the rule never moves into
+  the container's own `css()`, where it would rank against the child's by insertion order.
 - A ported component writes no `vdm-*` class.
 
 ## What follows
 
 - #1276, #1277 and #1278 port the rest of the package by these rules, and every new component
   is written with its own `css()` from the start.
-- A container that gets a component of its own takes over the selectors its ported children
-  carry for it, as the queue card (#1250) will take `StatusTag`'s.
+- A container that gets a component of its own writes its data attribute, and its ported
+  children's selectors move from its class to it: the queue card (#1250) and the detail header
+  (#1249) for `StatusTag`, the sign-in card and the callout for `buttonStyle`.
 - Revisit if Remix's `css()` gains a way to choose its layer, which would let global layers order
   component styles again.
 
@@ -57,8 +60,9 @@ The rules are in Component API, § A package component styles itself
   a layer of our own, and a `@layer` written inside a `css()` nests under its class and orders
   nothing across components.
 - **A second `css()` per variant** — it would win or lose by insertion order.
-- **Moving the container rules to the callers' `mix`, with a custom property for the end
-  alignment** — the alignment is the component's inside, which a caller's `css()` cannot set
-  without ranking against the component's own, and the custom property would be an API that no
-  container needs while the containers are still design-system classes. Worth weighing again when
-  a ported container has to align a ported component's inside.
+- **Moving the container rules to the callers' `mix`, or to the container's own `css()`** — the
+  end alignment is the component's inside, which another `css()` cannot set without ranking
+  against the component's own by insertion order.
+- **A custom property the container sets and the component reads with its default** — it keeps
+  each property in one layer too, but it is an API per alignment, where a data attribute on the
+  container is one hook for all of a child's rules.

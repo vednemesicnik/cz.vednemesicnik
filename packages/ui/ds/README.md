@@ -24,5 +24,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   classes and draws from the linked `styles.css`, until #1279 stops serving `components.css`.
 - **A refresh is ported, not only copied.** Its diff of `components.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
-  `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`, `.vdm-status*`
-  and the container rules that name `.vdm-status` into `status-tag/`.
+  `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
+  its six tones, `--on-tint`, `--inline` and the container rules that name it into
+  `status-tag/`. The rest of `.vdm-status*` still serves the hand-written tag of Publikace's
+  `author-cards` until #1248.

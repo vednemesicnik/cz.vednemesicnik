@@ -50,7 +50,8 @@ const statusTagStyle = css({
   '&[data-inline]': { alignItems: 'center', flexDirection: 'row', gap: '8px' },
 
   /* The containers the design system styles around the tag, until they have components of
-     their own: a detail page's header (`.vdm-detail-header`) and a queue card's head (#1250). */
+     their own: a detail page's header beside its title (`.vdm-detail-header`, #1249) and a
+     queue card's head (#1250). */
   '.vdm-detail-header > &': { flex: 'none' },
   '.vdm-detail-header > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },
   '@container (width >= 438px)': {
