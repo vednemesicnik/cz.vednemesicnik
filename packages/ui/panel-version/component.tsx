@@ -10,8 +10,30 @@ export type PanelVersionProps = {
   version: PanelVersionValue | null
 }
 
-/* The line's own gap spaces the icon, as the design system draws it, so the mark's margin goes. */
-const versionStyle = css({ '& svg': { marginLeft: 0 } })
+/* The design system's `.vdm-sidebar__version` (`ds/components.css`, 2h61bu5l): quieter than the
+   rows above it, the hover only on the link, the whole width at 44 px in the menu. The line's
+   own gap spaces the icon, so the mark's margin goes. */
+const versionStyle = css({
+  alignItems: 'center',
+  alignSelf: 'flex-start',
+  borderRadius: 'var(--radius-lg)',
+  boxSizing: 'border-box',
+  color: 'var(--text-tertiary)',
+  display: 'inline-flex',
+  fontSize: '12px',
+  gap: '4px',
+  lineHeight: 1.5,
+  margin: '0 -8px',
+  padding: '7px 8px',
+  textDecoration: 'none',
+
+  '&:is(a)': {
+    transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+  },
+  '&:is(a):hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '& svg': { flex: 'none', marginLeft: 0 },
+  '[data-panel][data-menu] &': { alignSelf: 'stretch', minHeight: '44px' },
+})
 
 /**
  * The design system's `.vdm-sidebar__version`, the last line of the panel's foot under _Odhlásit
@@ -25,16 +47,10 @@ export function PanelVersion(handle: Handle<PanelVersionProps>) {
     if (version === null) return null
     let link = versionLink(version)
     if (link === null) {
-      return <span class="vdm-sidebar__version">{tied`Vývojové prostředí`}</span>
+      return <span mix={versionStyle}>{tied`Vývojové prostředí`}</span>
     }
     return (
-      <a
-        class="vdm-sidebar__version"
-        href={link.href}
-        mix={versionStyle}
-        rel="noopener"
-        target="_blank"
-      >
+      <a href={link.href} mix={versionStyle} rel="noopener" target="_blank">
         {tied`Verze ${link.value}`}
         <NewTabMark />
       </a>

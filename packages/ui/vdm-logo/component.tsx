@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
 
 export type VdmLogoProps = {
   /** Width and height in pixels; the mark is square. */
@@ -15,6 +16,8 @@ const GRADIENT_START = 'light-dark(#0068b8, #0284c7)'
 const GRADIENT_MID = 'light-dark(#43d6a9, #14b8a6)'
 const GRADIENT_END = 'light-dark(#5cffa3, #6ee7b7)'
 
+const logoStyle = css({ display: 'block', flex: 'none' })
+
 /**
  * The magazine's square "V" mark, as decoration.
  *
@@ -22,7 +25,7 @@ const GRADIENT_END = 'light-dark(#5cffa3, #6ee7b7)'
  * once, and a labelled mark would have the name read twice.
  */
 export function VdmLogo(handle: Handle<VdmLogoProps>) {
-  let gradientId = `vdm-logo-gradient-${handle.id}`
+  let gradientId = `logo-gradient-${handle.id}`
 
   return () => {
     let { size } = handle.props
@@ -31,7 +34,7 @@ export function VdmLogo(handle: Handle<VdmLogoProps>) {
       <svg
         aria-hidden="true"
         height={size}
-        style={{ display: 'block', flex: 'none' }}
+        mix={logoStyle}
         viewBox="0 0 4167 4167"
         width={size}
         xmlns="http://www.w3.org/2000/svg"

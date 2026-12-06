@@ -9,7 +9,8 @@ describe('SignedOutCard', () => {
     let html = await renderToString(
       <SignedOutCard signInHref="/sign-in/google" signedOutAt="ve 14:38" />,
     )
-    assert.match(html, /<h1 class="vdm-signin__title">Jste odhlášeni<\/h1>/)
+    assert.match(html, /<div data-sign-in-card="" class="rmxc-[^"]+">/)
+    assert.match(html, /<h1 class="rmxc-[^"]+">Jste odhlášeni<\/h1>/)
     assert.match(
       html,
       /Odhlášeno ve 14:38\. Na sdíleném počítači se ještě odhlaste z\u00a0účtu Google\./,

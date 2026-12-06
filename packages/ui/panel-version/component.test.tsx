@@ -11,8 +11,8 @@ describe('PanelVersion', () => {
       <PanelVersion version={{ kind: 'release', tag: 'ucty-v1.0.0', version: '1.0.0' }} />,
     )
     let link = /<a [^>]*>/.exec(html)?.[0] ?? ''
-    // The line's style adds a class of its own after the design system's.
-    assert.match(link, /class="vdm-sidebar__version[ "]/)
+    assert.match(link, /class="rmxc-[^" ]+"/)
+    assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
     assert.match(
       link,
       /href="https:\/\/github\.com\/vednemesicnik\/cz\.vednemesicnik\/releases\/tag\/ucty-v1\.0\.0"/,
@@ -36,7 +36,13 @@ describe('PanelVersion', () => {
 
   it('says a development build as plain text', async () => {
     let html = await renderToString(<PanelVersion version={{ kind: 'development' }} />)
-    assert.equal(html, '<span class="vdm-sidebar__version">Vývojové prostředí</span>')
+    assert.match(html, /<span class="rmxc-[^" ]+">Vývojové prostředí<\/span>$/)
+  })
+
+  it('stretches to a 44 px row in the menu and hovers as a link only', async () => {
+    let html = await renderToString(<PanelVersion version={{ kind: 'development' }} />)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-panel\]\[data-menu\] & \{/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*&:is\(a\):hover/)
   })
 
   it('draws nothing when production has no version', async () => {
