@@ -1,0 +1,178 @@
+import { type MixValue, css } from 'remix/component'
+
+/** How a button is drawn: a filled shape, a 2px line, or neither (qc3ww1ah). */
+export type ButtonVariant = 'ghost' | 'outline' | 'solid'
+
+/**
+ * A button's colour, which every variant takes (qc3ww1ah). `danger` is for an action that removes
+ * or refuses what exists outside the form being filled: access, a request, a record.
+ */
+export type ButtonTone = 'danger' | 'neutral' | 'primary' | 'secondary'
+
+export type ButtonSize = 'lg' | 'md' | 'sm'
+
+export type ButtonLook = {
+  /** The one action that ends a single-column form or page spans the column (fvdpd3ps). */
+  isFullWidth?: boolean
+  size?: ButtonSize
+  /** `primary` for a solid, `neutral` for an outline or a ghost, unless given. */
+  tone?: ButtonTone
+  /** `solid` unless given. */
+  variant?: ButtonVariant
+}
+
+/**
+ * The data attributes `buttonStyle` reads, with the defaults resolved, for every element the
+ * package draws as a button: a button, a link, a label's face, a menu's trigger.
+ */
+export function buttonAttributes(look: ButtonLook) {
+  let { isFullWidth = false, size = 'md', variant = 'solid' } = look
+  let tone = look.tone ?? (variant === 'solid' ? 'primary' : 'neutral')
+  return {
+    'data-full-width': isFullWidth ? '' : undefined,
+    'data-size': size,
+    'data-tone': tone,
+    'data-variant': variant,
+  }
+}
+
+/** `buttonStyle` first, then the caller's own `mix` (an island's `on()` and `ref()`). */
+export function withButtonStyle<node extends Element>(
+  mix: MixValue<node> | undefined,
+): MixValue<node> {
+  if (mix === undefined) return [buttonStyle]
+  return [buttonStyle, ...(Array.isArray(mix) ? mix : [mix])]
+}
+
+/* The tone sets the colours and the variant reads them (qc3ww1ah). */
+const tones = {
+  danger: {
+    '--vdm-btn-fill': 'var(--danger)',
+    '--vdm-btn-fill-active': 'var(--danger-active)',
+    '--vdm-btn-fill-hover': 'var(--danger-hover)',
+    '--vdm-btn-focus': 'var(--focus-shadow-danger)',
+    '--vdm-btn-ink': 'var(--error-text)',
+    '--vdm-btn-ink-quiet': 'var(--error-text)',
+    '--vdm-btn-line': 'var(--danger)',
+    '--vdm-btn-line-hover': 'var(--danger-hover)',
+    '--vdm-btn-on-fill': 'var(--danger-text)',
+    '--vdm-btn-tint': 'var(--error-bg)',
+  },
+  neutral: {
+    '--vdm-btn-fill': 'var(--neutral)',
+    '--vdm-btn-fill-active': 'var(--neutral-active)',
+    '--vdm-btn-fill-hover': 'var(--neutral-hover)',
+    '--vdm-btn-ink': 'var(--text-primary)',
+    '--vdm-btn-ink-quiet': 'var(--text-secondary)',
+    '--vdm-btn-line': 'var(--border)',
+    '--vdm-btn-line-hover': 'var(--border-accent)',
+    '--vdm-btn-on-fill': 'var(--text-primary)',
+    '--vdm-btn-tint': 'var(--bg-accent)',
+  },
+  primary: {
+    '--vdm-btn-fill': 'var(--primary)',
+    '--vdm-btn-fill-active': 'var(--primary-active)',
+    '--vdm-btn-fill-hover': 'var(--primary-hover)',
+    '--vdm-btn-ink': 'var(--link-strong)',
+    '--vdm-btn-ink-quiet': 'var(--link-strong)',
+    '--vdm-btn-line': 'var(--primary)',
+    '--vdm-btn-line-hover': 'var(--primary-hover)',
+    '--vdm-btn-on-fill': 'var(--text-on-accent)',
+    '--vdm-btn-tint': 'var(--bg-accent)',
+  },
+  secondary: {
+    '--vdm-btn-fill': 'var(--secondary)',
+    '--vdm-btn-fill-active': 'var(--secondary-active)',
+    '--vdm-btn-fill-hover': 'var(--secondary-hover)',
+    '--vdm-btn-ink': 'var(--state-pending-text)',
+    '--vdm-btn-ink-quiet': 'var(--state-pending-text)',
+    '--vdm-btn-line': 'var(--secondary-hover)',
+    '--vdm-btn-line-hover': 'var(--secondary-active)',
+    '--vdm-btn-on-fill': 'var(--text-on-accent)',
+    '--vdm-btn-tint': 'var(--secondary-light)',
+  },
+}
+
+/* A pointer over it, or its menu open. */
+const ACTIVE = '&:is(:hover:not(:disabled):not(:focus-visible), [aria-expanded="true"])'
+
+/**
+ * The design system's `Button` (`.vdm-btn` in `ds/components.css`), read from the attributes
+ * `buttonAttributes` writes. Every variant carries the 2px border, taken out of the padding, so
+ * each size has one height in every variant (zf1nry4o); a label never wraps (w3nb7rq2).
+ */
+export const buttonStyle = css({
+  alignItems: 'center',
+  border: '2px solid transparent',
+  borderRadius: 'var(--radius-lg)',
+  cursor: 'pointer',
+  display: 'inline-flex',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-md)',
+  fontWeight: 'var(--font-weight-semibold)',
+  gap: '8px',
+  justifyContent: 'center',
+  lineHeight: 1,
+  paddingBlock: '10px',
+  paddingInline: '22px',
+  textDecoration: 'none',
+  transition:
+    'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast)',
+  userSelect: 'none',
+  whiteSpace: 'nowrap',
+
+  '&[data-tone="danger"]': tones.danger,
+  '&[data-tone="neutral"]': tones.neutral,
+  '&[data-tone="primary"]': tones.primary,
+  '&[data-tone="secondary"]': tones.secondary,
+
+  '&[data-variant="solid"]': {
+    backgroundColor: 'var(--vdm-btn-fill)',
+    color: 'var(--vdm-btn-on-fill)',
+    '&:hover:not(:disabled):not(:focus-visible)': { backgroundColor: 'var(--vdm-btn-fill-hover)' },
+    '&:active:not(:disabled)': { backgroundColor: 'var(--vdm-btn-fill-active)' },
+  },
+  '&[data-variant="outline"]': {
+    backgroundColor: 'transparent',
+    borderColor: 'var(--vdm-btn-line)',
+    color: 'var(--vdm-btn-ink)',
+  },
+  /* On a Callout's tint an outline stands on the page's colour; a neutral one takes the line
+     drawn for a tint. Hover and an open menu still win. */
+  '.vdm-callout &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
+  '.vdm-callout &[data-variant="outline"][data-tone="neutral"]': {
+    borderColor: 'var(--border-on-tint)',
+  },
+  [`${ACTIVE}[data-variant="outline"]`]: {
+    backgroundColor: 'var(--vdm-btn-tint)',
+    borderColor: 'var(--vdm-btn-line-hover)',
+  },
+  '&[data-variant="ghost"]': {
+    backgroundColor: 'transparent',
+    color: 'var(--vdm-btn-ink-quiet)',
+  },
+  [`${ACTIVE}[data-variant="ghost"]`]: {
+    backgroundColor: 'var(--bg-tertiary)',
+    color: 'var(--vdm-btn-ink)',
+  },
+
+  '&:active:not(:disabled)': { transform: 'scale(0.98)' },
+  '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
+  '&:focus-visible': { boxShadow: 'var(--vdm-btn-focus, var(--focus-shadow))', outline: 'none' },
+
+  '&[data-size="sm"]': {
+    fontSize: 'var(--font-size-sm)',
+    paddingBlock: '6px',
+    paddingInline: '14px',
+  },
+  '&[data-size="lg"]': {
+    fontSize: 'var(--font-size-lg)',
+    paddingBlock: '14px',
+    paddingInline: '30px',
+  },
+  /* A sign-in page's actions span its card, but those inside a Callout. */
+  '&[data-full-width], .vdm-signin &:not(.vdm-callout *)': {
+    boxSizing: 'border-box',
+    width: '100%',
+  },
+})

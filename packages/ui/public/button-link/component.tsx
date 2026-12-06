@@ -1,6 +1,6 @@
 import type { Handle, Props } from 'remix/component'
 
-import { type ButtonLook, buttonClass } from '../button-class.ts'
+import { type ButtonLook, buttonAttributes, withButtonStyle } from '../button-style.ts'
 
 export type ButtonLinkProps = Omit<Props<'a'>, 'class' | 'role'> &
   ButtonLook & {
@@ -15,7 +15,13 @@ export type ButtonLinkProps = Omit<Props<'a'>, 'class' | 'role'> &
  */
 export function ButtonLink(handle: Handle<ButtonLinkProps>) {
   return () => {
-    let { isFullWidth, size, tone, variant, ...attributes } = handle.props
-    return <a {...attributes} class={buttonClass({ isFullWidth, size, tone, variant })} />
+    let { isFullWidth, mix, size, tone, variant, ...attributes } = handle.props
+    return (
+      <a
+        {...attributes}
+        {...buttonAttributes({ isFullWidth, size, tone, variant })}
+        mix={withButtonStyle(mix)}
+      />
+    )
   }
 }

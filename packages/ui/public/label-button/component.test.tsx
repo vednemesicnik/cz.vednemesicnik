@@ -11,6 +11,9 @@ describe('LabelButton', () => {
         Vybrat soubory
       </LabelButton>,
     )
-    assert.equal(html, '<span class="vdm-btn vdm-btn--outline vdm-btn--sm">Vybrat soubory</span>')
+    assert.match(
+      html,
+      /<span data-size="sm" data-tone="neutral" data-variant="outline" class="rmxc-[^"]+">Vybrat soubory<\/span>/,
+    )
   })
 })

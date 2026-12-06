@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on } from 'remix/component'
-import { buttonClass } from '../button-class.ts'
+import { buttonAttributes, buttonStyle } from '../button-style.ts'
 
 export type MenuButtonProps = {
   /** The `id` of the `<dialog>` that holds the panel as a menu. */
@@ -37,22 +37,26 @@ export const MenuButton = clientEntry(
         aria-controls={handle.props.controls}
         aria-expanded={isOpen ? 'true' : 'false'}
         aria-haspopup="dialog"
-        class={`${buttonClass({ variant: 'ghost', size: 'sm' })} vdm-topbar__menu`}
-        mix={on('click', () => {
-          let dialog = document.getElementById(handle.props.controls)
-          if (!(dialog instanceof HTMLDialogElement)) return
-          dialog.addEventListener(
-            'close',
-            () => {
-              isOpen = false
-              handle.update()
-            },
-            { once: true, signal: handle.signal },
-          )
-          dialog.showModal()
-          isOpen = true
-          handle.update()
-        })}
+        {...buttonAttributes({ size: 'sm', variant: 'ghost' })}
+        class="vdm-topbar__menu"
+        mix={[
+          buttonStyle,
+          on('click', () => {
+            let dialog = document.getElementById(handle.props.controls)
+            if (!(dialog instanceof HTMLDialogElement)) return
+            dialog.addEventListener(
+              'close',
+              () => {
+                isOpen = false
+                handle.update()
+              },
+              { once: true, signal: handle.signal },
+            )
+            dialog.showModal()
+            isOpen = true
+            handle.update()
+          }),
+        ]}
         type="button"
       >
         Menu

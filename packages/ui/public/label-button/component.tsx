@@ -1,6 +1,6 @@
 import type { Handle, Props } from 'remix/component'
 
-import { type ButtonLook, buttonClass } from '../button-class.ts'
+import { type ButtonLook, buttonAttributes, withButtonStyle } from '../button-style.ts'
 
 export type LabelButtonProps = Omit<Props<'span'>, 'class'> & Omit<ButtonLook, 'isFullWidth'>
 
@@ -11,7 +11,13 @@ export type LabelButtonProps = Omit<Props<'span'>, 'class'> & Omit<ButtonLook, '
  */
 export function LabelButton(handle: Handle<LabelButtonProps>) {
   return () => {
-    let { size, tone, variant, ...attributes } = handle.props
-    return <span {...attributes} class={buttonClass({ size, tone, variant })} />
+    let { mix, size, tone, variant, ...attributes } = handle.props
+    return (
+      <span
+        {...attributes}
+        {...buttonAttributes({ size, tone, variant })}
+        mix={withButtonStyle(mix)}
+      />
+    )
   }
 }

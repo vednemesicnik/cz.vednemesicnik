@@ -1,4 +1,5 @@
 import * as assert from 'remix/assert'
+import { css } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
@@ -7,7 +8,16 @@ import { Button } from './component.tsx'
 describe('Button', () => {
   it('draws a medium solid primary of type button', async () => {
     let html = await renderToString(<Button>Uložit</Button>)
-    assert.equal(html, '<button type="button" class="vdm-btn vdm-btn--primary">Uložit</button>')
+    assert.match(
+      html,
+      /<button data-size="md" data-tone="primary" data-variant="solid" type="button" class="rmxc-[^"]+">Uložit<\/button>/,
+    )
+    assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('draws its look with its own style, not the stylesheet', async () => {
+    let html = await renderToString(<Button>Uložit</Button>)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-variant="outline"\]/)
   })
 
   it('adds the size and the full width', async () => {
@@ -16,14 +26,26 @@ describe('Button', () => {
         Odebrat
       </Button>,
     )
-    assert.match(small, /type="submit" class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat</)
+    assert.match(small, /data-size="sm" data-tone="danger" data-variant="solid" type="submit"/)
 
     let large = await renderToString(
       <Button isFullWidth size="lg" variant="outline">
         Poslat
       </Button>,
     )
-    assert.match(large, /class="vdm-btn vdm-btn--outline vdm-btn--lg vdm-btn--full-width"/)
+    assert.match(
+      large,
+      /data-full-width="" data-size="lg" data-tone="neutral" data-variant="outline"/,
+    )
+  })
+
+  it('keeps a mix of its caller beside its style', async () => {
+    let html = await renderToString(
+      <Button mix={css({ marginTop: '8px' })} variant="ghost">
+        Zrušit
+      </Button>,
+    )
+    assert.match(html, /<button [^>]*class="rmxc-[^" ]+ rmxc-[^" ]+">Zrušit/)
   })
 
   it('waits with the spinner and the pending label, locked', async () => {
@@ -32,8 +54,11 @@ describe('Button', () => {
         Uložit
       </Button>,
     )
-    assert.match(html, /<button disabled type="submit"/)
-    assert.match(html, /><span aria-hidden="true" class="vdm-spinner"><\/span>Ukládá se…<\/button>/)
+    assert.match(html, /<button [^>]*disabled type="submit"/)
+    assert.match(
+      html,
+      /><span aria-hidden="true" data-spinner="" class="rmxc-[^"]+"><\/span>Ukládá se…<\/button>/,
+    )
     assert.doesNotMatch(html, /Uložit/)
   })
 
@@ -44,7 +69,7 @@ describe('Button', () => {
       </Button>,
     )
     assert.match(html, /disabled/)
-    assert.doesNotMatch(html, /vdm-spinner/)
+    assert.doesNotMatch(html, /data-spinner/)
     assert.match(html, />Zrušit<\/button>/)
   })
 

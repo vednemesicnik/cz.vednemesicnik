@@ -7,7 +7,10 @@ import { ButtonLink } from './component.tsx'
 describe('ButtonLink', () => {
   it('draws a medium solid primary', async () => {
     let html = await renderToString(<ButtonLink href="/vydani/nove">Nové vydání</ButtonLink>)
-    assert.equal(html, '<a href="/vydani/nove" class="vdm-btn vdm-btn--primary">Nové vydání</a>')
+    assert.match(
+      html,
+      /<a href="\/vydani\/nove" data-size="md" data-tone="primary" data-variant="solid" class="rmxc-[^"]+">Nové vydání<\/a>/,
+    )
   })
 
   it('adds the size and the full width', async () => {
@@ -16,23 +19,26 @@ describe('ButtonLink', () => {
         Zrušit
       </ButtonLink>,
     )
-    assert.match(small, /class="vdm-btn vdm-btn--ghost vdm-btn--sm"/)
+    assert.match(small, /data-size="sm" data-tone="neutral" data-variant="ghost"/)
 
     let large = await renderToString(
       <ButtonLink href="/" isFullWidth size="lg" variant="outline">
         Otevřít obrázky
       </ButtonLink>,
     )
-    assert.match(large, /class="vdm-btn vdm-btn--outline vdm-btn--lg vdm-btn--full-width"/)
+    assert.match(
+      large,
+      /data-full-width="" data-size="lg" data-tone="neutral" data-variant="outline"/,
+    )
   })
 
-  it('draws the tone of a ghost after its variant', async () => {
+  it('draws a ghost in the tone it is given', async () => {
     let html = await renderToString(
       <ButtonLink href="/" tone="danger" variant="ghost">
         Zamítnout
       </ButtonLink>,
     )
-    assert.match(html, /class="vdm-btn vdm-btn--ghost vdm-btn--danger"/)
+    assert.match(html, /data-tone="danger" data-variant="ghost"/)
   })
 
   it('passes the attributes of an `<a>` through', async () => {

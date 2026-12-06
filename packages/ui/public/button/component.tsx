@@ -1,6 +1,7 @@
 import type { Handle, Props } from 'remix/component'
+import { css } from 'remix/component'
 
-import { type ButtonLook, buttonClass } from '../button-class.ts'
+import { type ButtonLook, buttonAttributes, withButtonStyle } from '../button-style.ts'
 
 export type ButtonProps = Omit<Props<'button'>, 'class'> &
   ButtonLook & {
@@ -9,6 +10,25 @@ export type ButtonProps = Omit<Props<'button'>, 'class'> &
     /** What the button says while it waits, `Ukládá se…`. */
     pendingLabel?: string
   }
+
+/**
+ * The design system's spinner (`.vdm-spinner`): a ring in the label's colour with an open
+ * quarter, slower under reduced motion, and kept in forced colours, which would close the quarter
+ * (otvhtt91).
+ */
+const spinnerStyle = css({
+  '@keyframes vdm-button-spin': { to: { transform: 'rotate(360deg)' } },
+  animation: 'vdm-button-spin 900ms linear infinite',
+  border: '2px solid currentColor',
+  borderRadius: '50%',
+  borderTopColor: 'transparent',
+  display: 'inline-block',
+  flex: 'none',
+  height: '0.75em',
+  width: '0.75em',
+  '@media (prefers-reduced-motion: reduce)': { animationDuration: '2.4s' },
+  '@media (forced-colors: active)': { forcedColorAdjust: 'none' },
+})
 
 /**
  * The design system's `Button` on a `<button>`, `type="button"` unless the caller says
@@ -26,6 +46,7 @@ export function Button(handle: Handle<ButtonProps>) {
       disabled,
       isFullWidth,
       isPending = false,
+      mix,
       pendingLabel,
       size,
       tone,
@@ -37,13 +58,14 @@ export function Button(handle: Handle<ButtonProps>) {
     return (
       <button
         {...attributes}
+        {...buttonAttributes({ isFullWidth, size, tone, variant })}
         disabled={isPending || disabled === true ? true : undefined}
+        mix={withButtonStyle(mix)}
         type={type}
-        class={buttonClass({ isFullWidth, size, tone, variant })}
       >
         {isPending ? (
           <>
-            <span aria-hidden="true" class="vdm-spinner"></span>
+            <span aria-hidden="true" data-spinner="" mix={spinnerStyle}></span>
             {pendingLabel}
           </>
         ) : (

@@ -33,7 +33,10 @@ describe('PendingSubmit', () => {
       />,
     )
     assert.match(submitOf(html), /data-return="\/vydani"/)
-    assert.match(html, /<a href="\/vydani" class="vdm-btn vdm-btn--ghost vdm-btn--sm">Zrušit<\/a>/)
+    assert.match(
+      html,
+      /<a href="\/vydani" data-size="sm"[^>]*data-variant="ghost"[^>]*>Zrušit<\/a>/,
+    )
   })
 
   it('leaves the return mark out without a way back', async () => {

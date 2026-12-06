@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
-import type { ButtonTone, ButtonVariant } from '../button-class.ts'
+import type { ButtonTone, ButtonVariant } from '../button-style.ts'
 import { ButtonLink } from '../button-link/component.tsx'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
@@ -62,7 +62,7 @@ export const PENDING_SCOPE_MARK = { [SCOPE_ATTRIBUTE]: '' }
  */
 export const PENDING_LOCK_MARK = { [LOCK_ATTRIBUTE]: '' }
 
-/** The look of a link `PENDING_LOCK_MARK` locks: a locked button's (`.vdm-btn:disabled`). */
+/** The look of a link `PENDING_LOCK_MARK` locks: a locked button's (`buttonStyle`'s `:disabled`). */
 export const pendingLockStyle = css({
   '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.5 },
 })

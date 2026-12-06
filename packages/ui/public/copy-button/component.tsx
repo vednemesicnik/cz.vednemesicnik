@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
-import { buttonClass } from '../button-class.ts'
+import { buttonAttributes, buttonStyle } from '../button-style.ts'
 import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
@@ -128,8 +128,10 @@ export const CopyButton = clientEntry(
             </span>
             <button
               autofocus={isFocused ? true : undefined}
-              class={`${buttonClass({ variant: 'outline', size: 'sm' })} vdm-copybutton__button`}
+              {...buttonAttributes({ size: 'sm', variant: 'outline' })}
+              class="vdm-copybutton__button"
               mix={[
+                buttonStyle,
                 on('click', () => void copy()),
                 ref((node) => {
                   button = node as HTMLButtonElement
