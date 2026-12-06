@@ -105,8 +105,9 @@ describe('closing an issue (12g)', () => {
       )
       assert.ok(!text.includes('grafik'), 'the dialog makes no exception of the designer’s folder')
       assert.ok(!text.includes('Přesto uzavřít'))
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Uzavřít vydání</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Uzavřít vydání<\/button>/,
       )
 
       let form = dialogForm(html)
@@ -155,8 +156,9 @@ describe('closing an issue (12g)', () => {
       let html = await (await editor.get(path)).text()
       assert.ok(textOf(html).includes('Uzavřít vydání VDM_2026_7?'))
       assert.ok(html.includes('aria-label="Vydání"'), 'the overview stands under the dialog')
-      assert.ok(
-        html.includes('href="/?state=open" class="vdm-btn vdm-btn--ghost vdm-btn--sm">Zrušit</a>'),
+      assert.match(
+        html,
+        /href="\/\?state=open" data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Zrušit<\/a>/,
       )
 
       let form = dialogForm(html)
@@ -274,9 +276,7 @@ describe('a closed issue and reopening it (12h)', () => {
         /Vydání je uzavřené od \d+\. \d+\. \d{4}\. Odkazy neplatí, úlohy ho přeskakují\./,
       )
       assert.ok(
-        html.includes(
-          `href="${REOPEN}" class="vdm-btn vdm-btn--outline vdm-btn--sm">Znovu otevřít</a>`,
-        ),
+        html.includes(`href="${REOPEN}" data-size="sm" data-tone="neutral" data-variant="outline"`),
       )
       assert.ok(html.includes('<del'))
       assert.ok(text.includes('Neplatí od uzavření'))
@@ -314,8 +314,9 @@ describe('a closed issue and reopening it (12h)', () => {
           'Původní odkazy pro redakci začnou znovu platit a úlohy na pozadí vydání zase zpracují.',
         ),
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--primary vdm-btn--sm">Znovu otevřít</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="primary" data-variant="solid"[^>]*>Znovu otevřít<\/button>/,
       )
 
       let answered = await editor.post(REOPEN, dialogForm(html)?.fields ?? {}, REOPEN)
