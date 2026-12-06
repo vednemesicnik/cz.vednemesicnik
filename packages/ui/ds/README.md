@@ -31,6 +31,9 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `.vdm-avatar` into `avatar/`; `.vdm-wordmark*` into `wordmark/`; `.vdm-signin`, `__head`,
   `__names`, `__title` and `--wordmark` into `sign-in-card/`, its rules for a link and a button
   into `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `parent-link/`;
-  `.vdm-link` into `public/link/`. `.vdm-signin__text` and `__note` still style the sentences
-  the apps write in the card, until #1246. The rest of `.vdm-status*` still serves the hand-written tag of Publikace's
-  `author-cards` until #1248.
+  `.vdm-link` into `public/link/`. A block no component draws is ported nowhere until one does:
+  `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and `__row + __form`,
+  `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars` and
+  `.vdm-wordmark--gradient`. `.vdm-signin__text` and `__note` still style the sentences the apps
+  write in the card, until #1246. The rest of `.vdm-status*` still serves the hand-written tag
+  of Publikace's `author-cards` until #1248.
