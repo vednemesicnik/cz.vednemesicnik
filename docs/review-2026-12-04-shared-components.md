@@ -167,8 +167,9 @@ the wait through `PENDING_WAIT_EVENT`. The spinners inside hand-written submits 
 settings' `<summary>`, which goes with its hand-written action menu to #1248 (C-09). Its look is
 two props, not the one `emphasis` sketched above: `variant` (solid, outline, ghost) and `tone`
 (neutral, primary, secondary, danger), which the design system draws in every combination
-(design answer `qc3ww1ah`). It styles itself with `css()` from the start, as #1278 asks, so no
-button writes `vdm-btn` or `vdm-spinner`.
+(design answer `qc3ww1ah`). It styles itself with `css()` from the start, as #1278 asks, so
+`Button`, `ButtonLink`, `LabelButton` and the package's triggers write neither `vdm-btn` nor
+`vdm-spinner`.
 
 ## C-04 Callout parts
 

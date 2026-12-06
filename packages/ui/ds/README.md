@@ -21,3 +21,6 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
 - **Components write the markup, this styles it.** The design system's components are React,
   which the Remix apps do not run; a component in this package or in an app's `app/ui/` writes
   the same `vdm-*` classes, as Publikace's `app/ui/panel/` does for `AdminSidebar`.
+- **But a ported component styles itself.** The `.vdm-btn*` and `.vdm-spinner` blocks of
+  `components.css` live on in `public/button-style.ts` and `public/button/component.tsx`, so a
+  refresh that changes them is ported there by hand, in the same PR (epic #1274).
