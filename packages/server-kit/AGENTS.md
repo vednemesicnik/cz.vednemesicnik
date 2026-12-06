@@ -13,8 +13,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md) and [Účty](../../apps/uc
   with only `ds/**` and `public/**` allowed, compiled for the app's `.browserslistrc`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
-  puts above its pages, and `logRequests()`, Remix's logger with what the app's `redaction`
-  says left out of the line (a callback's query, a shared link's key), and
+  puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
+  `packages/ui/favicon/` at the app's root, and `logRequests()`, Remix's logger with what the
+  app's `redaction` says left out of the line (a callback's query, a shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`

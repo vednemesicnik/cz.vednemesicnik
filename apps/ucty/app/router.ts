@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -9,7 +8,6 @@ import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
-import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import {
   createMailer,
@@ -17,6 +15,7 @@ import {
   mailerUnavailable,
 } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
+import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
@@ -55,9 +54,6 @@ import { outsideApi } from './middleware/outside-api.server.ts'
 import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
-
-/* `favicon.svg` and the like, from the app's folder whichever directory the process started in. */
-const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
 
 /**
  * The context every controller sees. Outside the administrators' pages the session, the sign-in
@@ -112,10 +108,10 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`; the applicant's pages have no session to
      *     hold a CSRF token, and the administrators' pages check theirs below as well,
-     *   - `compression()` above the static files, because the stylesheet and the fonts are the
+     *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - the fast exits next — `staticFiles()` and `serveAssets()` — so a file request reaches
+     *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so a file request reaches
      *     no session; `serveAssets()` also leaves the assets in the context,
      *   - `plainAdminPath()` before the session, so `/%61dmin/…` is sent to `/admin/…`, where the
      *     browser sends the session cookie,
@@ -137,7 +133,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       logRequests(),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
-      staticFiles(PUBLIC_DIR, { index: false }),
+      serveFavicons(),
       serveAssets(dependencies.assets),
       plainAdminPath(),
       asyncContext(),

@@ -21,6 +21,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
   the end of a write's own wait, which every app's islands share. An app's asset server allows
   `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
+- **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
+  the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
+  since all of it is served.
 - **`hand-written-classes.ts`** counts the design system's classes an app's sources write by
   hand, for each app's `app/design-system-classes.test.ts`. It is never served.
 
