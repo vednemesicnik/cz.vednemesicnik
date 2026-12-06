@@ -157,8 +157,9 @@ describe('removing an article (12z)', () => {
         dialogOf(html),
         'Odebrat článek? Složka článku „Školní jídelna po roce“ se přesune do koše sdíleného disku Publikace i s dokumentem a vším ostatním, co v ní je. Článek zmizí z vydání a z Evidence. Odkaz na nahrání děl k článku přestane platit. Obnovením složky z koše se článek do aplikace nevrátí. Odebráním článku se žádný e-mail nepošle. Zrušit Odebrat článek',
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat článek</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat článek<\/button>/,
       )
     }))
 

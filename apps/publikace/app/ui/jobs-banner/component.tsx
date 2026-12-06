@@ -27,7 +27,7 @@ export function JobsBanner(_handle: Handle) {
         <p style={{ margin: isOnJobs ? 0 : '0 0 8px' }}>{failingJobsBanner(jobs)}</p>
         {isOnJobs ? null : (
           <div class="vdm-callout__actions">
-            <ButtonLink emphasis="outline" href={jobsHref} size="sm">
+            <ButtonLink href={jobsHref} size="sm" variant="outline">
               {SHOW_JOBS_LABEL}
             </ButtonLink>
           </div>

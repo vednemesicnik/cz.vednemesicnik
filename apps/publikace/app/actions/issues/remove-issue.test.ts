@@ -96,8 +96,9 @@ describe('removing an issue (12w)', () => {
           'Složka vydání se přesune do koše sdíleného disku Publikace i se vším, co v ní je. Vydání zmizí z přehledu i z Registru a jeho název půjde použít znovu. Odkaz pro redakci přestane platit. Obnovením složky z koše se vydání do aplikace nevrátí. Nikomu se nic nepošle.',
         ),
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat vydání</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat vydání<\/button>/,
       )
     }))
 

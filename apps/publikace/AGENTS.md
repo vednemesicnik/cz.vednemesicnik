@@ -355,7 +355,10 @@ apply here.
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
 A change goes into the design system first and is copied there after, whole, for every Remix
 app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy. A
-component writes the design system's `vdm-*` markup and lets `components.css` style it.
+component writes the design system's `vdm-*` markup and lets `components.css` style it, unless
+the epic #1274 has ported it to a `css()` of its own: a refresh that changes `.vdm-btn*` or
+`.vdm-spinner` is ported by hand into `packages/ui/public/button-style.ts` and
+`packages/ui/public/button/component.tsx` ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)).
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth

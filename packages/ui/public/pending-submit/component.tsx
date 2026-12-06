@@ -1,7 +1,9 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
+import type { ButtonTone, ButtonVariant } from '../button-style.ts'
 import { ButtonLink } from '../button-link/component.tsx'
+import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'
 
@@ -22,13 +24,15 @@ export type PendingSubmitProps = {
    * so the first render picks the same label.
    */
   changedLabel?: { drawn: string; field: string; label: string; stored: string }
-  /** `primary` or `danger` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
-  emphasis: 'danger' | 'ghost' | 'outline' | 'primary'
   label: string
   /** What the submit says while its form is on its way, `Odesílá se e-mail…`. */
   pendingLabel: string
   /** `sm` in a dialog's row and beside a link, `full-width` under a page's form. */
   size?: 'full-width' | 'sm'
+  /** As `Button`'s: `danger` for a dialog that removes or refuses. */
+  tone?: ButtonTone
+  /** As `Button`'s: `solid` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
+  variant?: ButtonVariant
 }
 
 const LOCKED_FIELD = 'vdm-field__input--locked'
@@ -58,7 +62,7 @@ export const PENDING_SCOPE_MARK = { [SCOPE_ATTRIBUTE]: '' }
  */
 export const PENDING_LOCK_MARK = { [LOCK_ATTRIBUTE]: '' }
 
-/** The look of a link `PENDING_LOCK_MARK` locks: a locked button's (`.vdm-btn:disabled`). */
+/** The look of a link `PENDING_LOCK_MARK` locks: a locked button's (`buttonStyle`'s `:disabled`). */
 export const pendingLockStyle = css({
   '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.5 },
 })
@@ -213,10 +217,11 @@ export const PendingSubmit = clientEntry(
         accessibleLabel,
         cancel,
         changedLabel,
-        emphasis,
         label,
         pendingLabel,
         size = 'sm',
+        tone,
+        variant,
       } = handle.props
       let shownLabel =
         changedLabel !== undefined &&
@@ -227,23 +232,24 @@ export const PendingSubmit = clientEntry(
       return (
         <>
           {cancel === undefined ? null : isWaiting ? (
-            <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
+            <Button disabled size="sm" variant="ghost">
               {cancel.label}
-            </button>
+            </Button>
           ) : (
             <ButtonLink
               autofocus={cancel.hasFocus === true}
-              emphasis="ghost"
               href={cancel.href}
               size="sm"
+              variant="ghost"
             >
               {cancel.label}
             </ButtonLink>
           )}
-          <button
+          <Button
             aria-label={isWaiting ? undefined : accessibleLabel}
-            class={`vdm-btn vdm-btn--${emphasis} vdm-btn--${size}`}
-            disabled={isWaiting || isLockedByOther}
+            disabled={isLockedByOther}
+            isFullWidth={size === 'full-width'}
+            isPending={isWaiting}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               /* Found at the press: when `ref` runs, the island may not stand in the page yet. */
@@ -310,19 +316,16 @@ export const PendingSubmit = clientEntry(
                 { signal },
               )
             })}
+            pendingLabel={pendingLabel}
+            size={size === 'full-width' ? 'md' : size}
+            tone={tone}
             type="submit"
+            variant={variant}
             {...OWN_WAIT_MARK}
             {...(cancel === undefined ? {} : returnMark(cancel.href))}
           >
-            {isWaiting ? (
-              <>
-                <span aria-hidden="true" class="vdm-spinner"></span>
-                {pendingLabel}
-              </>
-            ) : (
-              shownLabel
-            )}
-          </button>
+            {shownLabel}
+          </Button>
           {/* The locked submit loses focus, so the wait is said here. */}
           <span class="vdm-sr-only" role="status">
             {isWaiting ? pendingLabel : ''}

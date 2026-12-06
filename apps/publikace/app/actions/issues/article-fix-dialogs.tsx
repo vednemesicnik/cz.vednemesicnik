@@ -16,6 +16,7 @@ import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
@@ -96,7 +97,6 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={RENAME_ARTICLE_CONFIRM_LABEL}
               pendingLabel={RENAME_ARTICLE_PENDING_LABEL}
             />
@@ -126,12 +126,12 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

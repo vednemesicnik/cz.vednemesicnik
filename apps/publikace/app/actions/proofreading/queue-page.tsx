@@ -28,6 +28,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { UNDO_LABEL } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
@@ -165,7 +166,6 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {card.markFinal === null ? null : (
             <ButtonLink
               aria-label={markFinalButtonLabel(card.title)}
-              emphasis="primary"
               href={card.markFinal}
               size="sm"
             >
@@ -180,32 +180,28 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
                   buttons does not reflow on a phone (`15d`). */}
               <PendingSubmit
                 accessibleLabel={tied`${TAKE_LABEL}: ${card.title}`}
-                emphasis={card.take.isPrimary ? 'primary' : 'outline'}
                 label={TAKE_LABEL}
                 pendingLabel={TAKE_LABEL}
+                variant={card.take.isPrimary ? 'solid' : 'outline'}
               />
             </form>
           )}
           {card.undoAction === null ? null : (
             <form action={card.undoAction} method="post">
               <CsrfField />
-              <button
-                aria-describedby={aboutId}
-                class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-                type="submit"
-              >
+              <Button aria-describedby={aboutId} size="sm" type="submit" variant="ghost">
                 {UNDO_LABEL}
-              </button>
+              </Button>
             </form>
           )}
           {card.pdfUrl === null ? null : (
             <ButtonLink
               aria-describedby={aboutId}
-              emphasis="outline"
               href={card.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <NewTabMark />
@@ -213,11 +209,11 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           )}
           <ButtonLink
             aria-describedby={aboutId}
-            emphasis="outline"
             href={card.documentUrl}
             rel="noopener"
             size="sm"
             target="_blank"
+            variant="outline"
           >
             {OPEN_DOCUMENT_LABEL}
             <NewTabMark />
@@ -328,7 +324,7 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{empty.text}</EmptyStateText>
               {empty.hasAction ? (
-                <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
+                <ButtonLink href={routes.home.href()} size="sm" variant="outline">
                   {EMPTY_ACTION_EDITOR}
                 </ButtonLink>
               ) : null}

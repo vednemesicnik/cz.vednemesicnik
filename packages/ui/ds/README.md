@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.css`,
 `project/tokens/font-files/*.woff2` and `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796500285-8f7b`** on 5 December 2026.
+**Copied from version `1796561522-dac9`** on 6 December 2026.
 
 - **One copy for every Remix app.** Publikace draws from it today, and Účty and Schůzky are
   designed to. A refresh is one PR that changes every app at once, as a token changed in the
@@ -21,3 +21,6 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
 - **Components write the markup, this styles it.** The design system's components are React,
   which the Remix apps do not run; a component in this package or in an app's `app/ui/` writes
   the same `vdm-*` classes, as Publikace's `app/ui/panel/` does for `AdminSidebar`.
+- **But a ported component styles itself.** The `.vdm-btn*` and `.vdm-spinner` blocks of
+  `components.css` live on in `public/button-style.ts` and `public/button/component.tsx`, so a
+  refresh that changes them is ported there by hand, in the same PR (epic #1274).

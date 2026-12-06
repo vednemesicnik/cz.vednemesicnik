@@ -541,6 +541,8 @@ describe('the requests', () => {
       body,
       /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
     )
+    // _Zamítnout_ is a ghost in the danger tone (qc3ww1ah).
+    assert.match(body, /data-tone="danger" data-variant="ghost"[^>]*>Zamítnout<\/a>/)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: '9999' }))).status, 404)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: 'abc' }))).status, 404)
     /* Past `Number.MAX_SAFE_INTEGER`, the address would name another id than it says. */
@@ -697,7 +699,7 @@ describe('the requests', () => {
     // `20d` waits through the island: the same row as served, its submit marked (09150jo4).
     assert.match(
       dialog,
-      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--primary vdm-btn--sm"[^>]*>Označit a\u00a0poslat e-mail</,
+      /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="primary" data-variant="solid"[^>]*>Označit a\u00a0poslat e-mail</,
     )
     assert.match(dialog, /<span role="status" class="vdm-sr-only"><\/span>/)
 
@@ -774,7 +776,7 @@ describe('the requests', () => {
     assert.match(longBody, new RegExp(`>${'a'.repeat(1001)}</textarea>`))
     assert.match(
       longBody,
-      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--danger vdm-btn--sm"[^>]*>Zamítnout a\u00a0poslat e-mail</,
+      /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Zamítnout a\u00a0poslat e-mail</,
     )
 
     let declined = await browser.post(routes.admin.requests.decline.href({ id: id }), {
@@ -826,7 +828,7 @@ describe('the requests', () => {
       assert.match(failed, new RegExp(`action="${routes.admin.requests.resendMail.href({ id })}"`))
       assert.match(
         failed,
-        /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--outline vdm-btn--sm"[^>]*>Poslat znovu</,
+        /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="neutral" data-variant="outline"[^>]*>Poslat znovu</,
       )
       assert.match(failed, /Nepodařilo se odeslat e-mail o\u00a0založení účtu/)
       assert.equal(

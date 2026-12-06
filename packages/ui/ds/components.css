@@ -30,7 +30,7 @@
 }
 .vdm-btn:active:not(:disabled) { transform: scale(0.98); }
 .vdm-btn:disabled { cursor: not-allowed; opacity: 0.5; }
-.vdm-btn:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-btn:focus-visible { outline: none; box-shadow: var(--vdm-btn-focus, var(--focus-shadow)); }
 
 .vdm-btn--sm { padding-block: 6px; padding-inline: 14px; font-size: var(--font-size-sm); }
 .vdm-btn--lg { padding-block: 14px; padding-inline: 30px; font-size: var(--font-size-lg); }
@@ -39,24 +39,54 @@
    and does not wrap. box-sizing keeps a link button (<a>) inside the column. Rozhodnuto 17. 11. 2026 (fvdpd3ps). */
 .vdm-btn--full-width { box-sizing: border-box; width: 100%; }
 
-.vdm-btn--primary { background-color: var(--primary); color: var(--text-on-accent); }
-.vdm-btn--primary:hover:not(:disabled):not(:focus-visible) { background-color: var(--primary-hover); }
-.vdm-btn--primary:active:not(:disabled) { background-color: var(--primary-active); }
+/* Variant × tone. Two choices that do not depend on each other: the variant is how the button is
+   drawn (solid, outline, ghost), the tone is its colour (neutral, primary violet, secondary amber,
+   danger rose). Every variant takes every tone. Classes: the tone is .vdm-btn--neutral, --primary,
+   --secondary or --danger, the variant .vdm-btn--outline or --ghost; a solid has no class of its
+   own. Without a tone class a solid is primary and an outline or a ghost neutral, so the five
+   classes of before keep their look (vdm-btn--primary = solid primary, vdm-btn--outline =
+   neutral outline). The tone sets the colours below and the variant reads them:
+   - solid: the tone's fill with its hover and active step, text on the fill;
+   - outline: ink (text, >= 4.5 : 1 on the page and on the tint), a 2px line (>= 3 : 1 on the
+     page; neutral keeps --border, as before), hover = the tone's tint and a line one
+     step darker;
+   - ghost: ink (neutral the quieter --text-secondary), hover = --bg-tertiary in every tone, as
+     the rows of a menu (.vdm-menu__item--danger stays rose on grey too);
+   - focus: --focus-shadow, danger --focus-shadow-danger in every variant.
+   Rozhodnuto 6. 12. 2026 (qc3ww1ah). */
+.vdm-btn--outline, .vdm-btn--ghost, .vdm-btn--neutral {
+  --vdm-btn-fill: var(--neutral); --vdm-btn-fill-hover: var(--neutral-hover); --vdm-btn-fill-active: var(--neutral-active); --vdm-btn-on-fill: var(--text-primary);
+  --vdm-btn-ink: var(--text-primary); --vdm-btn-ink-quiet: var(--text-secondary);
+  --vdm-btn-line: var(--border); --vdm-btn-line-hover: var(--border-accent); --vdm-btn-tint: var(--bg-accent);
+}
+.vdm-btn--primary {
+  --vdm-btn-fill: var(--primary); --vdm-btn-fill-hover: var(--primary-hover); --vdm-btn-fill-active: var(--primary-active); --vdm-btn-on-fill: var(--text-on-accent);
+  --vdm-btn-ink: var(--link-strong); --vdm-btn-ink-quiet: var(--link-strong);
+  --vdm-btn-line: var(--primary); --vdm-btn-line-hover: var(--primary-hover); --vdm-btn-tint: var(--bg-accent);
+}
+/* Amber: ink amber-800 (7.1 : 1), line amber-600 (3.2 : 1); amber-500 would be 2.2 : 1. */
+.vdm-btn--secondary {
+  --vdm-btn-fill: var(--secondary); --vdm-btn-fill-hover: var(--secondary-hover); --vdm-btn-fill-active: var(--secondary-active); --vdm-btn-on-fill: var(--text-on-accent);
+  --vdm-btn-ink: var(--state-pending-text); --vdm-btn-ink-quiet: var(--state-pending-text);
+  --vdm-btn-line: var(--secondary-hover); --vdm-btn-line-hover: var(--secondary-active); --vdm-btn-tint: var(--secondary-light);
+}
+.vdm-btn--danger {
+  --vdm-btn-fill: var(--danger); --vdm-btn-fill-hover: var(--danger-hover); --vdm-btn-fill-active: var(--danger-active); --vdm-btn-on-fill: var(--danger-text);
+  --vdm-btn-ink: var(--error-text); --vdm-btn-ink-quiet: var(--error-text);
+  --vdm-btn-line: var(--danger); --vdm-btn-line-hover: var(--danger-hover); --vdm-btn-tint: var(--error-bg);
+  --vdm-btn-focus: var(--focus-shadow-danger);
+}
 
-.vdm-btn--secondary { background-color: var(--secondary); color: var(--text-on-accent); }
-.vdm-btn--secondary:hover:not(:disabled):not(:focus-visible) { background-color: var(--secondary-hover); }
-.vdm-btn--secondary:active:not(:disabled) { background-color: var(--secondary-active); }
+/* Solid: a tone class without a variant class (:where keeps the weight of one class, as before). */
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)) { background-color: var(--vdm-btn-fill); color: var(--vdm-btn-on-fill); }
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)):hover:not(:disabled):not(:focus-visible) { background-color: var(--vdm-btn-fill-hover); }
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)):active:not(:disabled) { background-color: var(--vdm-btn-fill-active); }
 
-.vdm-btn--outline { background-color: transparent; color: var(--text-primary); border-color: var(--border); }
-.vdm-btn--outline:hover:not(:disabled):not(:focus-visible) { background-color: var(--bg-accent); border-color: var(--border-accent); }
+.vdm-btn--outline { background-color: transparent; color: var(--vdm-btn-ink); border-color: var(--vdm-btn-line); }
+.vdm-btn--outline:hover:not(:disabled):not(:focus-visible) { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
 
-.vdm-btn--ghost { background-color: transparent; color: var(--text-secondary); }
-.vdm-btn--ghost:hover:not(:disabled):not(:focus-visible) { background-color: var(--bg-tertiary); color: var(--text-primary); }
-
-.vdm-btn--danger { background-color: var(--danger); color: var(--danger-text); }
-.vdm-btn--danger:hover:not(:disabled):not(:focus-visible) { background-color: var(--danger-hover); }
-.vdm-btn--danger:active:not(:disabled) { background-color: var(--danger-active); }
-.vdm-btn--danger:focus-visible { box-shadow: var(--focus-shadow-danger); }
+.vdm-btn--ghost { background-color: transparent; color: var(--vdm-btn-ink-quiet); }
+.vdm-btn--ghost:hover:not(:disabled):not(:focus-visible) { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
 
 /* ---------- Badge ---------- */
 .vdm-badge {
@@ -161,8 +191,10 @@
 .vdm-callout--warning .vdm-callout__icon { color: var(--callout-warning-icon); }
 .vdm-callout--error .vdm-callout__icon   { color: var(--callout-error-icon); }
 .vdm-callout__body { flex: 1; min-width: 0; }
-/* Outline button on a tinted callout: own fill and a 3:1 border (WCAG 1.4.11). Rozhodnuto 15. 10. 2026 (jb81di02) */
-.vdm-callout .vdm-btn--outline { background-color: var(--bg-primary); border-color: var(--border-on-tint); }
+/* Outline button on a tinted callout: own fill and a 3:1 border (WCAG 1.4.11). Rozhodnuto 15. 10. 2026 (jb81di02)
+   A toned outline keeps its own line, >= 3 : 1 on the callouts' tints too (qc3ww1ah). */
+.vdm-callout .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-callout .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
 
 /* ---------- Nav item ---------- */
 .vdm-navitem {
@@ -1124,13 +1156,13 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-split { display: inline-flex; align-items: stretch; }
 .vdm-split > .vdm-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
 .vdm-split > .vdm-btn + .vdm-btn { margin-left: 1px; padding-inline: 10px; border-start-start-radius: 0; border-end-start-radius: 0; }
-.vdm-split > .vdm-btn--primary[aria-expanded="true"] { background-color: var(--primary-active); }
+.vdm-split > :is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost))[aria-expanded="true"] { background-color: var(--vdm-btn-fill-active); }
 
 /* ---------- Open trigger ----------
    A button that opens a menu or a popover holds its hover look while its
-   panel stands; hover does not add a third, darker step. */
-.vdm-btn--outline[aria-expanded="true"] { background-color: var(--bg-accent); border-color: var(--border-accent); }
-.vdm-btn--ghost[aria-expanded="true"] { background-color: var(--bg-tertiary); color: var(--text-primary); }
+   panel stands; hover does not add a third, darker step. In every tone (qc3ww1ah). */
+.vdm-btn--outline[aria-expanded="true"] { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
+.vdm-btn--ghost[aria-expanded="true"] { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
 
 /* ---------- Selection bar ----------
    Takes the place of the filter row while rows are selected, at the filter
@@ -1142,7 +1174,8 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-selectionbar__sum { font-variant-numeric: tabular-nums; color: var(--link-strong); white-space: nowrap; }
 .vdm-selectionbar__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border-accent); }
 .vdm-selectionbar__end { margin-left: auto; }
-.vdm-selectionbar .vdm-btn--outline { background-color: var(--bg-primary); border-color: var(--border-on-tint); }
+.vdm-selectionbar .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-selectionbar .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
 
 /* ---------- Metric ----------
    A figure on an overview: no card and no frame, at most two side by side,

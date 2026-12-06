@@ -164,11 +164,11 @@ export function ArticleCreatedPage(handle: Handle<ArticleCreatedPageProps>) {
             {isEveryWelcomeSent ? ` ${ALL_WELCOMES_SENT}` : null}
           </p>
         </DoneHeader>
-        <ButtonLink emphasis="primary" href={documentUrl} isFullWidth size="lg">
+        <ButtonLink href={documentUrl} isFullWidth size="lg">
           {OPEN_DOCUMENT_LABEL}
         </ButtonLink>
         {artworksUrl === '' ? null : (
-          <ButtonLink emphasis="outline" href={artworksUrl} isFullWidth size="lg">
+          <ButtonLink href={artworksUrl} isFullWidth size="lg" variant="outline">
             {UPLOAD_ARTWORKS_LABEL}
           </ButtonLink>
         )}

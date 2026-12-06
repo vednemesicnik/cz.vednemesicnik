@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type FolderCheckProps = {
@@ -163,21 +164,16 @@ export const FolderCheck = clientEntry(
               })}
             >
               <input name="_csrf" type="hidden" value={csrfToken} />
-              <button
-                class="vdm-btn vdm-btn--outline vdm-btn--sm"
-                disabled={isPending}
+              <Button
+                isPending={isPending}
+                pendingLabel={action.pendingLabel}
+                size="sm"
                 type="submit"
+                variant="outline"
                 {...OWN_WAIT_MARK}
               >
-                {isPending ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {action.pendingLabel}
-                  </>
-                ) : (
-                  action.label
-                )}
-              </button>
+                {action.label}
+              </Button>
             </form>
           )}
         </>

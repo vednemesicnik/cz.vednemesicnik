@@ -56,7 +56,9 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { summaryTitle } from '../../../../domain/public/article-form.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { LabelButton } from '@vednemesicnik/ui/public/label-button/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -627,15 +629,15 @@ export const ArtworksForm = clientEntry(
       let titleId = `artwork-${card.key}-title`
       let isUploaded = card.state === 'uploaded'
       let removeButton = (
-        <button
+        <Button
           aria-label={removeArtworkName(number)}
-          class="vdm-btn vdm-btn--ghost vdm-btn--sm"
           disabled={isPending}
           mix={on('click', () => removeCard(card))}
-          type="button"
+          size="sm"
+          variant="ghost"
         >
           {REMOVE_ARTWORK_LABEL}
-        </button>
+        </Button>
       )
 
       if (card.state === 'unreadable') {
@@ -652,14 +654,14 @@ export const ArtworksForm = clientEntry(
               <p mix={noteStyle}>{UNREADABLE_TEXT}</p>
             </div>
             <div mix={actionsStyle}>
-              <button
-                class="vdm-btn vdm-btn--outline vdm-btn--sm"
+              <Button
                 disabled={isPending || isClosed()}
                 mix={on('click', () => chooseAnother(card))}
-                type="button"
+                size="sm"
+                variant="outline"
               >
                 {CHOOSE_ANOTHER_LABEL}
-              </button>
+              </Button>
               {removeButton}
             </div>
           </div>
@@ -715,13 +717,9 @@ export const ArtworksForm = clientEntry(
               <p class="vdm-imagetile__failtext">{card.message ?? INTERRUPTED_TEXT}</p>
               {card.file === null || isClosed() ? null : (
                 <div>
-                  <button
-                    class="vdm-btn vdm-btn--outline vdm-btn--sm"
-                    mix={on('click', () => retry(card))}
-                    type="button"
-                  >
+                  <Button mix={on('click', () => retry(card))} size="sm" variant="outline">
                     {RETRY_LABEL}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -849,21 +847,16 @@ export const ArtworksForm = clientEntry(
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
             {closed ? null : (
               <div class="vdm-callout__actions">
-                <button
-                  class="vdm-btn vdm-btn--outline"
+                <Button
                   disabled={isPending || !canSend}
+                  isPending={isPending && isSentFromNoAnswer}
+                  pendingLabel={SUBMITTING_ARTWORKS_LABEL}
                   type="submit"
+                  variant="outline"
                   {...OWN_WAIT_MARK}
                 >
-                  {isPending && isSentFromNoAnswer ? (
-                    <>
-                      <span aria-hidden="true" class="vdm-spinner"></span>
-                      {SUBMITTING_ARTWORKS_LABEL}
-                    </>
-                  ) : (
-                    SUBMIT_ARTWORKS_LABEL
-                  )}
-                </button>
+                  {SUBMIT_ARTWORKS_LABEL}
+                </Button>
               </div>
             )}
           </NoAnswerCallout>
@@ -978,7 +971,9 @@ export const ArtworksForm = clientEntry(
                         <span mix={touchOnlyStyle}>{CHOOSE_HINT}</span>
                         <span mix={pointerOnlyStyle}>{DROP_LEAD}</span>
                       </span>
-                      <span class="vdm-btn vdm-btn--outline vdm-btn--sm">{CHOOSE_LABEL}</span>
+                      <LabelButton size="sm" variant="outline">
+                        {CHOOSE_LABEL}
+                      </LabelButton>
                     </>
                   )}
                 </label>
@@ -1002,21 +997,17 @@ export const ArtworksForm = clientEntry(
             <p mix={noteStyle}>{SENDING_CLOSED_LINE}</p>
           ) : (
             <>
-              <button
-                class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width"
+              <Button
                 disabled={isPending || !canSend}
+                isFullWidth
+                isPending={isPending && !isSentFromNoAnswer}
+                pendingLabel={SUBMITTING_ARTWORKS_LABEL}
+                size="lg"
                 type="submit"
                 {...OWN_WAIT_MARK}
               >
-                {isPending && !isSentFromNoAnswer ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {SUBMITTING_ARTWORKS_LABEL}
-                  </>
-                ) : (
-                  SUBMIT_ARTWORKS_LABEL
-                )}
-              </button>
+                {SUBMIT_ARTWORKS_LABEL}
+              </Button>
               {waiting === -1 ? null : <p mix={noteStyle}>{waitingForUploadNote(waiting + 1)}</p>}
             </>
           )}

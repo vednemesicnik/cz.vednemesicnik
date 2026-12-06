@@ -22,6 +22,7 @@ import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -147,7 +148,6 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
                 label: SAVE_AND_RENAME_GROUP_LABEL,
                 stored: currentName,
               }}
-              emphasis="primary"
               label={SAVE_GROUP_LABEL}
               pendingLabel={SAVE_GROUP_PENDING_LABEL}
             />
@@ -176,12 +176,12 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
         </DialogBody>
         <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
           <CsrfField />
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -208,12 +208,12 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -271,7 +271,6 @@ export function NewGroupDialog(
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={CREATE_GROUP_LABEL}
               pendingLabel={CREATE_GROUP_PENDING_LABEL}
             />

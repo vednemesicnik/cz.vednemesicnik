@@ -417,8 +417,9 @@ describe('removing a group (12f)', () => {
         dialogOf(html),
         'Odebrat skupinu „Mapa obce k rozhovoru i reportáži“? Složka skupiny se přesune do koše sdíleného disku Publikace i s nahranými soubory, které nikdo neodeslal. Skupina zmizí z vydání. Odkaz na nahrání děl přestane platit. Obnovením složky z koše se skupina do aplikace nevrátí. Nikomu se nic nepošle. Zrušit Odebrat skupinu',
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat skupinu</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat skupinu<\/button>/,
       )
     }))
 

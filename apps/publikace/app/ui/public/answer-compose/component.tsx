@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
 
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import {
   PENDING_WAIT_EVENT,
@@ -221,25 +222,21 @@ export const AnswerCompose = clientEntry(
             )}
             <div class="vdm-queue-item__actions">
               {props.mode === 'closed' ? null : (
-                <PendingSubmit
-                  emphasis="primary"
-                  label={props.submitLabel}
-                  pendingLabel={props.pendingLabel}
-                />
+                <PendingSubmit label={props.submitLabel} pendingLabel={props.pendingLabel} />
               )}
               {isWaiting ? (
-                <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
+                <Button disabled size="sm" variant="ghost">
                   {props.closeLabel}
-                </button>
+                </Button>
               ) : (
                 <ButtonLink
-                  emphasis="ghost"
                   href={props.closeHref}
                   mix={on('click', (event) => {
                     event.preventDefault()
                     close()
                   })}
                   size="sm"
+                  variant="ghost"
                 >
                   {props.closeLabel}
                 </ButtonLink>

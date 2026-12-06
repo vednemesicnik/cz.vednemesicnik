@@ -16,9 +16,9 @@ describe('PendingSubmit', () => {
     let html = await renderToString(
       <PendingSubmit
         accessibleLabel="Předat ke korektuře článek Úvodník"
-        emphasis="outline"
         label="Předat ke korektuře"
         pendingLabel="Předává se…"
+        variant="outline"
       />,
     )
     assert.match(submitOf(html), /aria-label="Předat ke korektuře článek Úvodník"/)
@@ -28,19 +28,19 @@ describe('PendingSubmit', () => {
     let html = await renderToString(
       <PendingSubmit
         cancel={{ href: '/vydani', label: 'Zrušit' }}
-        emphasis="primary"
         label="Vytvořit vydání"
         pendingLabel="Vydání se vytváří…"
       />,
     )
     assert.match(submitOf(html), /data-return="\/vydani"/)
-    assert.match(html, /<a href="\/vydani" class="vdm-btn vdm-btn--ghost vdm-btn--sm">Zrušit<\/a>/)
+    assert.match(
+      html,
+      /<a href="\/vydani" data-size="sm"[^>]*data-variant="ghost"[^>]*>Zrušit<\/a>/,
+    )
   })
 
   it('leaves the return mark out without a way back', async () => {
-    let html = await renderToString(
-      <PendingSubmit emphasis="primary" label="Odeslat" pendingLabel="Odesílá se…" />,
-    )
+    let html = await renderToString(<PendingSubmit label="Odeslat" pendingLabel="Odesílá se…" />)
     assert.doesNotMatch(submitOf(html), /data-return/)
   })
 
@@ -49,7 +49,6 @@ describe('PendingSubmit', () => {
     let same = await renderToString(
       <PendingSubmit
         changedLabel={{ ...changedLabel, drawn: ' Rozhovory ' }}
-        emphasis="primary"
         label="Uložit"
         pendingLabel="Ukládá se…"
       />,
@@ -59,7 +58,6 @@ describe('PendingSubmit', () => {
     let renamed = await renderToString(
       <PendingSubmit
         changedLabel={{ ...changedLabel, drawn: 'rozhovory' }}
-        emphasis="primary"
         label="Uložit"
         pendingLabel="Ukládá se…"
       />,

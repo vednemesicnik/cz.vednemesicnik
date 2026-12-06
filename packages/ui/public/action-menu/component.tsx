@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on, ref } from 'remix/component'
+import { buttonAttributes, buttonStyle } from '../button-style.ts'
 import { tied } from '../typography.ts'
 
 /**
@@ -203,13 +204,18 @@ export const ActionMenu = clientEntry(
             aria-controls={menuId}
             aria-expanded={isOpen ? 'true' : 'false'}
             aria-label={label}
-            class="vdm-btn vdm-btn--outline vdm-btn--sm vdm-actionmenu__trigger"
+            {...buttonAttributes({ size: 'sm', variant: 'outline' })}
+            class="vdm-actionmenu__trigger"
             mix={[
+              buttonStyle,
               on('click', () => (isOpen ? close(false) : open())),
               ref((node) => {
                 trigger = node as HTMLButtonElement
               }),
             ]}
+            /* A small trigger is square, 30px (`.vdm-btn--sm.vdm-actionmenu__trigger`); inline,
+               since the stylesheet's 40px outranks a `css()`. */
+            style={{ width: '30px' }}
             type="button"
           >
             ⋯

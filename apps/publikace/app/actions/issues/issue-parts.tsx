@@ -36,6 +36,7 @@ import {
 } from '../../domain/issue-fixes.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -109,9 +110,9 @@ export function FinishIssueForm(
               ? { href: `${routes.home.href()}${issueFilterSearch(filter)}`, label: 'Zavřít' }
               : undefined
           }
-          emphasis={isDialog ? 'primary' : 'outline'}
           label="Dokončit vydání"
           pendingLabel="Vydání se dokončuje…"
+          variant={isDialog ? 'solid' : 'outline'}
         />
       </form>
     )
@@ -268,22 +269,19 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           {/* Focus starts on the way back, so Enter on arrival changes nothing. */}
           <ButtonLink
             autofocus
-            emphasis="ghost"
             href={stepBackHref(issue, returnTo, filter)}
             size="sm"
+            variant="ghost"
           >
             Zrušit
           </ButtonLink>
-          <button
-            class={`vdm-btn ${isClosing ? 'vdm-btn--danger' : 'vdm-btn--primary'} vdm-btn--sm`}
-            type="submit"
-          >
+          <Button size="sm" tone={isClosing ? 'danger' : 'primary'} type="submit">
             {isClosing
               ? warning === null
                 ? CLOSE_CONFIRM_LABEL
                 : CLOSE_ANYWAY_LABEL
               : REOPEN_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -392,7 +390,6 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zrušit' }}
-              emphasis="primary"
               label={RENAME_CONFIRM_LABEL}
               pendingLabel={RENAME_PENDING_LABEL}
             />
@@ -430,15 +427,15 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           <StepFields step={step} />
           <ButtonLink
             autofocus
-            emphasis="ghost"
             href={stepBackHref(issue, returnTo, filter)}
             size="sm"
+            variant="ghost"
           >
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_CONFIRM_LABEL}
-          </button>
+          </Button>
         </form>
       </Dialog>
     )

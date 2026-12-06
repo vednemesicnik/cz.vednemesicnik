@@ -36,7 +36,7 @@ export function AccountBanner(handle: Handle<AccountBannerProps>) {
         </p>
         <div class="vdm-callout__actions">
           {/* A whole page, so the browser itself jumps to the card. */}
-          <ButtonLink data-rmx-document emphasis="outline" href={href} size="sm">
+          <ButtonLink data-rmx-document href={href} size="sm" variant="outline">
             {isOnSettings ? tied`Přejít k účtu` : 'Do Nastavení'}
           </ButtonLink>
         </div>

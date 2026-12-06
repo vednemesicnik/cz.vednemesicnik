@@ -82,6 +82,13 @@
   --danger-active: light-dark(#9f1239, #9f1239);
   --danger-text: light-dark(#ffffff, #ffffff);
 
+  /* Neutral (grey) — the fill of a solid neutral Button: charcoal-200 → 300 → 400,
+     dark 700 → 600 → 500, with --text-primary on it (15 : 1 at rest in both modes,
+     7.3 : 1 and 4.6 : 1 when pressed). Rozhodnuto 6. 12. 2026 (qc3ww1ah). */
+  --neutral: light-dark(#e2ebf3, #1e2229);
+  --neutral-hover: light-dark(#cad5e2, #4b5563);
+  --neutral-active: light-dark(#9ca3af, #6b7280);
+
   /* Links. --link-strong = small accent text on tinted/gray grounds
      (active tab, active sidebar item, preview bar link, step links) */
   --link: light-dark(#8b5cf6, #a78bfa);

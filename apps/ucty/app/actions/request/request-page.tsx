@@ -276,7 +276,6 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               </div>
             )}
             <PendingSubmit
-              emphasis="primary"
               label="Pokračovat"
               pendingLabel={tied`Odesílá se kód…`}
               size="full-width"

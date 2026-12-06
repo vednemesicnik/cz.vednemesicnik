@@ -221,7 +221,7 @@ describe('Ke kontrole', () => {
       )
       assert.match(
         settled,
-        /<button[^>]*data-own-wait[^>]*vdm-btn--ghost vdm-btn--sm"[^>]*>Vrátit</,
+        /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Vrátit</,
       )
       assert.doesNotMatch(settled, />Ke kontrole<span/)
 
@@ -273,7 +273,10 @@ describe('Ke kontrole', () => {
       await reportAgain(app, batch, replyMessageId ?? '', { error: 'Drive' })
       let html = await (await browser.get('/review')).text()
       assert.match(html, /konverzace se neuložila/)
-      assert.doesNotMatch(html, /vdm-btn--ghost vdm-btn--sm">Vrátit</)
+      assert.doesNotMatch(
+        html,
+        /data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Vrátit</,
+      )
 
       await browser.post(`/review/batches/${batch.id}/consent/undo`, {}, '/review')
       let stored = await store.findBatch(batch.id)
@@ -558,7 +561,7 @@ describe('Ke kontrole narrowed to one kind', () => {
       let html = await (await browser.get('/review?kind=articles')).text()
       assert.match(html, /U\u00a0článků tu nic není/)
       assert.match(html, /Filtr Vše ukáže 1 položku\./)
-      assert.match(html, /href="\/review" class="vdm-btn[^"]*">Zobrazit vše</)
+      assert.match(html, /href="\/review" data-size="[^>]*>Zobrazit vše</)
       assert.doesNotMatch(html, /Obrazová díla · 2 díla/)
     } finally {
       await app.close()

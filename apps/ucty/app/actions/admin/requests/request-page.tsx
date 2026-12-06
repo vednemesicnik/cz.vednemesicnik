@@ -6,6 +6,7 @@ import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
@@ -223,15 +224,19 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
         </ol>
         <div mix={actionsStyle}>
-          <ButtonLink emphasis="outline" href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank">
+          <ButtonLink href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank" variant="outline">
             Otevřít Admin konzoli
             <NewTabMark />
           </ButtonLink>
-          <ButtonLink emphasis="primary" href={routes.admin.requests.askMarkDone.href({ id })}>
+          <ButtonLink href={routes.admin.requests.askMarkDone.href({ id })}>
             {tied`Označit jako založené`}
           </ButtonLink>
           <span mix={declineSlotStyle}>
-            <ButtonLink emphasis="ghost" href={routes.admin.requests.askDecline.href({ id })}>
+            <ButtonLink
+              href={routes.admin.requests.askDecline.href({ id })}
+              tone="danger"
+              variant="ghost"
+            >
               Zamítnout
             </ButtonLink>
           </span>
@@ -301,15 +306,15 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           </div>
           <div class="vdm-dialog__actions">
             <ButtonLink
-              emphasis="ghost"
               href={routes.admin.requests.show.href({ id: requestId })}
               size="sm"
+              variant="ghost"
             >
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button size="sm" type="submit">
               Uložit jméno
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -420,7 +425,6 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
                 href: routes.admin.requests.show.href({ id: requestId }),
                 label: 'Zrušit',
               }}
-              emphasis="primary"
               label={tied`Označit a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
             />
@@ -461,9 +465,9 @@ function DeclineDialog(
           <div class="vdm-dialog__actions">
             <PendingSubmit
               cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
-              emphasis="danger"
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
+              tone="danger"
             />
           </div>
         </form>
@@ -513,7 +517,7 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
           method="post"
         >
           <CsrfField />
-          <PendingSubmit emphasis="outline" label="Poslat znovu" pendingLabel={SENDING_MAIL} />
+          <PendingSubmit label="Poslat znovu" pendingLabel={SENDING_MAIL} variant="outline" />
         </form>
       </Callout>
     )
@@ -581,9 +585,9 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               {isWaiting ? (
                 <div mix={correctStyle}>
                   <ButtonLink
-                    emphasis="ghost"
                     href={routes.admin.requests.askCorrectName.href({ id })}
                     size="sm"
+                    variant="ghost"
                   >
                     Opravit jméno
                   </ButtonLink>

@@ -97,10 +97,10 @@ export function CodePage(handle: Handle<CodePageProps>) {
     let resend = (
       <form action={routes.request.resend.href()} method="post">
         <PendingSubmit
-          emphasis={isSpent ? 'primary' : 'ghost'}
           label="Poslat nový kód"
           pendingLabel={SENDING_CODE}
           size={isSpent ? 'full-width' : 'sm'}
+          variant={isSpent ? 'solid' : 'ghost'}
         />
       </form>
     )
@@ -186,7 +186,6 @@ export function CodePage(handle: Handle<CodePageProps>) {
                     )}
                   </div>
                   <PendingSubmit
-                    emphasis="primary"
                     label="Odeslat žádost"
                     pendingLabel={tied`Odesílá se žádost…`}
                     size="full-width"

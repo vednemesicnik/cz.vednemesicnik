@@ -11,6 +11,7 @@ import {
 import { routes } from '../../../routes.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -128,13 +129,14 @@ export function JobPage(handle: Handle<JobPageProps>) {
                   <form action={start.action} method="post">
                     <CsrfField />
                     <input name="from" type="hidden" value={START_FROM_JOB} />
-                    <button
+                    <Button
                       aria-describedby={start.isOnce ? startOnceId : undefined}
-                      class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                      size="sm"
                       type="submit"
+                      variant="outline"
                     >
                       {START_LABEL}
-                    </button>
+                    </Button>
                   </form>
                 </div>
               )}
@@ -165,7 +167,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
                 ))}
                 {callout.action === undefined ? null : (
                   <div class="vdm-callout__actions">
-                    <ButtonLink emphasis="outline" href={callout.action.href} size="sm">
+                    <ButtonLink href={callout.action.href} size="sm" variant="outline">
                       {callout.action.label}
                     </ButtonLink>
                   </div>

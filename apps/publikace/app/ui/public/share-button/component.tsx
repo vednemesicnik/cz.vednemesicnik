@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on } from 'remix/component'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 
 export type ShareButtonProps = {
   label: string
@@ -31,16 +32,16 @@ export const ShareButton = clientEntry(
       let { label, text } = handle.props
 
       return (
-        <button
-          class="vdm-btn vdm-btn--outline vdm-btn--sm"
+        <Button
           mix={on('click', () => {
             /* A share sheet closed without sending rejects; there is nothing to say about it. */
             navigator.share({ text }).catch(() => undefined)
           })}
-          type="button"
+          size="sm"
+          variant="outline"
         >
           {label}
-        </button>
+        </Button>
       )
     }
   },

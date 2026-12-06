@@ -162,7 +162,14 @@ and their sites, `answer-compose` and `authors-form` draw `PendingSubmit`, which
 `accessibleLabel`, the return mark of its `cancel`, and `changedLabel` for a label that follows a
 field. No `delay` prop: every wait starts after `WAIT_DELAY_MS`. An island around the submit follows
 the wait through `PENDING_WAIT_EVENT`. The spinners inside hand-written submits (the last row) and
-`Button` stay with #1242.
+`Button` stay with #1242. #1242 adds `Button` (`isPending` and `pendingLabel` draw the spinner) and
+`LabelButton` for the drop zone's face, and every button of both apps draws through them, but the
+settings' `<summary>`, which goes with its hand-written action menu to #1248 (C-09). Its look is
+two props, not the one `emphasis` sketched above: `variant` (solid, outline, ghost) and `tone`
+(neutral, primary, secondary, danger), which the design system draws in every combination
+(design answer `qc3ww1ah`). It styles itself with `css()` from the start, as #1278 asks, so
+`Button`, `ButtonLink`, `LabelButton` and the package's triggers write neither `vdm-btn` nor
+`vdm-spinner`.
 
 ## C-04 Callout parts
 

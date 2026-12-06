@@ -14,7 +14,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-table': 1,
   },
   'actions/admin/requests/request-page.tsx': {
-    'vdm-btn': 1,
     'vdm-callout__actions': 1,
     'vdm-callout__title': 1,
     'vdm-detail-header': 1,

@@ -1,14 +1,15 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type QueueCardSubmitProps = {
   /** The card's anchor: the button is described by `reply-{anchor}-about`, which says which reply. */
   anchor: string
   children: RemixNode
-  /** `primary` for _Je to souhlas_, `ghost` for _Vrátit_. */
-  emphasis: 'ghost' | 'primary'
+  /** `solid` for _Je to souhlas_, `ghost` for _Vrátit_. */
+  variant: 'ghost' | 'solid'
 }
 
 /*
@@ -51,7 +52,7 @@ export const QueueCardSubmit = clientEntry(
     })
 
     return () => {
-      let { anchor, children, emphasis } = handle.props
+      let { anchor, children, variant } = handle.props
 
       /* The line's containing block is the card itself, `.vdm-queue-item`, positioned; nothing
          between it and this button is. */
@@ -65,9 +66,8 @@ export const QueueCardSubmit = clientEntry(
               ></span>
             </span>
           ) : null}
-          <button
+          <Button
             aria-describedby={`reply-${anchor}-about`}
-            class={`vdm-btn vdm-btn--${emphasis} vdm-btn--sm`}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               form?.addEventListener(
@@ -85,11 +85,13 @@ export const QueueCardSubmit = clientEntry(
                 { signal },
               )
             })}
+            size="sm"
             type="submit"
+            variant={variant}
             {...OWN_WAIT_MARK}
           >
             {children}
-          </button>
+          </Button>
         </>
       )
     }

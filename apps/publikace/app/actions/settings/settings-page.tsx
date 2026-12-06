@@ -43,6 +43,7 @@ import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
@@ -436,9 +437,10 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
         </span>
         <ButtonLink
           data-rmx-document
-          emphasis="ghost"
           href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
           size="sm"
+          tone="danger"
+          variant="ghost"
         >
           Odebrat
         </ButtonLink>
@@ -527,9 +529,9 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
             )}
           </div>
           <div mix={addButtonStyle}>
-            <button class="vdm-btn vdm-btn--outline" type="submit">
+            <Button type="submit" variant="outline">
               Přidat
-            </button>
+            </Button>
           </div>
         </div>
       </form>
@@ -634,12 +636,12 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         >
           <CsrfField />
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <ButtonLink autofocus emphasis="ghost" href={routes.settings.index.href()} size="sm">
+          <ButtonLink autofocus href={routes.settings.index.href()} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             Odebrat
-          </button>
+          </Button>
         </form>
       </Dialog>
     )
@@ -705,9 +707,9 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
                 accounts.google.com, which the client runtime's fetch could not follow. */}
             <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
               <CsrfField />
-              <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+              <Button size="sm" type="submit">
                 {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
-              </button>
+              </Button>
             </form>
             <p mix={hintStyle}>{connectHint(expectedEmail)}</p>
           </>
@@ -780,9 +782,9 @@ function ProofreadersPart(
           </span>
           {isAdmin ? (
             <ButtonLink
-              emphasis={address === null ? 'outline' : 'ghost'}
               href={routes.settings.askProofreaders.href()}
               size="sm"
+              variant={address === null ? 'outline' : 'ghost'}
             >
               {address === null ? 'Nastavit' : 'Změnit'}
               <span class="vdm-sr-only"> {PROOFREADERS_LABEL.toLowerCase()}</span>
@@ -861,12 +863,12 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             </div>
           </DialogBody>
           <div class="vdm-dialog__actions">
-            <ButtonLink emphasis="ghost" href={routes.settings.index.href()} size="sm">
+            <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button size="sm" type="submit">
               Uložit
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
