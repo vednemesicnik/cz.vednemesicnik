@@ -6,6 +6,7 @@ import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
@@ -307,9 +308,9 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
             >
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button emphasis="primary" size="sm" type="submit">
               Uložit jméno
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
