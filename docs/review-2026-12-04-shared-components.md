@@ -250,6 +250,10 @@ and `ToastStatuses` as its parts. A `ToastSlot` writes the sticky slot and its e
 `TOAST_ROOM` exports the main column's mix, with `tallest` (px) as the app's setting.
 `AppShell` stays as it is.
 
+_Resolution:_ #1277 for the stack. Both apps draw `ToastStack`, `ToastAlerts` and
+`ToastStatuses` from `packages/ui`, and Účty's stack now carries `TOAST_STACK_ATTRIBUTE` too.
+The toast's room (`ToastSlot`, `TOAST_ROOM`) is still copied, until #1245.
+
 ## C-07 Page frames
 
 - **`Document`**: `apps/ucty/app/actions/document.tsx` and `apps/publikace/app/actions/document.tsx`
