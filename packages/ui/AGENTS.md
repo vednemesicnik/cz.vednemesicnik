@@ -34,7 +34,10 @@ design-system component is drawn through the package's component). Each app's
 `app/design-system-classes.test.ts` lists the sites that still do, and the list only shrinks
 (epic #1251). A link that is not a part of
 another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
-drawn as a button) and `parent-link/` (the way one level up).
+drawn as a button) and `parent-link/` (the way one level up). A button is `public/button/`
+(`Button`, with the look of its wait); the look of one on a label's face, for a hidden file input,
+is `public/label-button/`. Both, `ButtonLink` and the package's own triggers take their classes
+from `public/button-class.ts`.
 
 ## Commands
 
