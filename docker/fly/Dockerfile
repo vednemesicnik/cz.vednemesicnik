@@ -33,6 +33,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
+ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
@@ -46,6 +47,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
+ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --prod --frozen-lockfile
