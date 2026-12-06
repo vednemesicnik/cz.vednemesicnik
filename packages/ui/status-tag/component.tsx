@@ -1,4 +1,5 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props, RemixNode } from 'remix/component'
+import { css } from 'remix/component'
 
 /**
  * The tones the design system's `StatusTag` takes, by who is on the move: gray nobody, amber
@@ -7,17 +8,7 @@ import type { Handle, RemixNode } from 'remix/component'
  */
 export type StatusTone = 'done' | 'done-outline' | 'neutral' | 'problem' | 'running' | 'waiting'
 
-/* The design system's `TONE_CLASSES`: a tone names a modifier its stylesheet defines. */
-const TONE_CLASSES: Record<StatusTone, string> = {
-  done: 'published',
-  'done-outline': 'approved',
-  neutral: 'draft',
-  problem: 'problem',
-  running: 'running',
-  waiting: 'pending',
-}
-
-export type StatusTagProps = {
+export type StatusTagProps = Omit<Props<'span'>, 'children' | 'class'> & {
   children?: RemixNode
   /** The line under the tag: _založen 10. 11._ (`12a`). */
   detail?: string
@@ -28,19 +19,86 @@ export type StatusTagProps = {
   tone: StatusTone
 }
 
+/* A tone names the design system's state whose colours the tag takes. */
+function stateColours(state: string) {
+  return {
+    '--vdm-status-fill': `var(--state-${state}-bg)`,
+    '--vdm-status-ink': `var(--state-${state}-text)`,
+    '--vdm-status-line': `var(--state-${state}-border)`,
+  }
+}
+
+/* The design system's `.vdm-status` (`ds/components.css`), read from the attributes the
+   component writes. The tone sets the colours and the tag reads them. */
+const statusTagStyle = css({
+  alignItems: 'flex-start',
+  display: 'inline-flex',
+  flexDirection: 'column',
+  fontFamily: 'var(--font-family)',
+  gap: '4px',
+  verticalAlign: 'middle',
+
+  '&[data-tone="done"]': stateColours('published'),
+  '&[data-tone="done-outline"]': stateColours('approved'),
+  '&[data-tone="neutral"]': stateColours('draft'),
+  '&[data-tone="problem"]': stateColours('problem'),
+  '&[data-tone="running"]': stateColours('running'),
+  '&[data-tone="waiting"]': stateColours('pending'),
+  /* After the tones, which it overrides: the tag keeps its outline on a page-colour fill. */
+  '&[data-on-tint]': { '--vdm-status-fill': 'var(--bg-primary)' },
+
+  '&[data-inline]': { alignItems: 'center', flexDirection: 'row', gap: '8px' },
+
+  /* The containers the design system styles around the tag, until they have components of
+     their own: a detail page's header (`.vdm-detail-header`) and a queue card's head (#1250). */
+  '.vdm-detail-header > &': { flex: 'none' },
+  '.vdm-detail-header > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },
+  '@container (width >= 438px)': {
+    '.vdm-queue-item__head > &': { flex: '0 1 auto', maxWidth: 'calc(100% - 296px)' },
+    '.vdm-queue-item__head > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },
+  },
+})
+
+const tagStyle = css({
+  alignItems: 'center',
+  backgroundColor: 'var(--vdm-status-fill)',
+  border: '1px solid var(--vdm-status-line)',
+  borderRadius: 'var(--radius-full)',
+  color: 'var(--vdm-status-ink)',
+  display: 'inline-flex',
+  fontSize: 'var(--font-size-xs)',
+  fontWeight: 'var(--font-weight-medium)',
+  lineHeight: '16px',
+  padding: '2px 9px',
+  whiteSpace: 'nowrap',
+})
+
+const detailStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: 'var(--font-size-xs)',
+  lineHeight: 1.4,
+})
+
 /**
- * The design system's state tag. It writes only the `vdm-status` markup and leaves the look to
- * `components.css`, so the pill keeps the width of its text in any cell (`3dzxetrk`).
+ * The design system's state tag: a pill in the tone's colours that keeps the width of its text
+ * in any cell (`3dzxetrk`), with an optional line under it or beside it. Its other attributes
+ * reach the `<span>` as they are (`aria-*`, `data-*`, a `mix` that places it).
  */
 export function StatusTag(handle: Handle<StatusTagProps>) {
-  return () => (
-    <span
-      class={`vdm-status vdm-status--${TONE_CLASSES[handle.props.tone]}${handle.props.isOnTint === true ? ' vdm-status--on-tint' : ''}${handle.props.isInline === true ? ' vdm-status--inline' : ''}`}
-    >
-      <span class="vdm-status__tag">{handle.props.children}</span>
-      {handle.props.detail === undefined ? null : (
-        <span class="vdm-status__detail">{handle.props.detail}</span>
-      )}
-    </span>
-  )
+  return () => {
+    let { children, detail, isInline, isOnTint, mix, tone, ...attributes } = handle.props
+
+    return (
+      <span
+        {...attributes}
+        data-inline={isInline === true ? '' : undefined}
+        data-on-tint={isOnTint === true ? '' : undefined}
+        data-tone={tone}
+        mix={[statusTagStyle, mix]}
+      >
+        <span mix={tagStyle}>{children}</span>
+        {detail === undefined ? null : <span mix={detailStyle}>{detail}</span>}
+      </span>
+    )
+  }
 }

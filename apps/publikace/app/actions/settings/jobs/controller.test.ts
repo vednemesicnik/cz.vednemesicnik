@@ -108,7 +108,7 @@ describe('Úlohy na pozadí (14d)', () => {
     try {
       await run(app, 70, { outcome: 'failed' })
       let html = await (await browser.get('/settings/jobs')).text()
-      assert.match(html, /vdm-status--problem"><span class="vdm-status__tag">Neběží/)
+      assert.match(html, /data-tone="problem" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Neběží/)
       assert.doesNotMatch(html, /další kolem/)
       assert.match(html, /href="\/settings\/jobs\/artwork-replies"/)
       assert.doesNotMatch(html, /artwork-replies\/start/)
@@ -472,7 +472,7 @@ describe('Spustit teď (14d, 14e)', () => {
         ['artwork-replies'],
       )
       let html = await (await browser.get('/settings/jobs')).text()
-      assert.match(html, /vdm-status--running"><span class="vdm-status__tag">Běží/)
+      assert.match(html, /data-tone="running" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Běží/)
       assert.doesNotMatch(html, /artwork-replies\/start/)
 
       /* A second press while it waits sends nothing. */

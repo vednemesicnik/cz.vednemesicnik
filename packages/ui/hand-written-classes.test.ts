@@ -24,10 +24,7 @@ describe('classesIn', () => {
   })
 
   it('leaves a modifier built from a value to its block', () => {
-    assert.deepEqual(
-      classesIn('class={`vdm-status vdm-status--${state}`}'),
-      new Map([['vdm-status', 1]]),
-    )
+    assert.deepEqual(classesIn('class={`vdm-chip vdm-chip--${state}`}'), new Map([['vdm-chip', 1]]))
   })
 
   it('allows the design system’s one utility', () => {
