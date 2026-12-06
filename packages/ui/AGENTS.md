@@ -16,11 +16,12 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
   `panel-version/`) and
   `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
-- **`public/`** is the whole of what a browser may fetch: the islands
+- **`public/`** is the whole of what the asset server hands a browser: the islands
   (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
   (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
   the end of a write's own wait, which every app's islands share. An app's asset server allows
-  `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
+  `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served but
+  `favicon/`, below.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
   since all of it is served.

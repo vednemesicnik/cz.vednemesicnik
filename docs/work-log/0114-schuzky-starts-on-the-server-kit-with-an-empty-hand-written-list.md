@@ -40,5 +40,10 @@ serves all of it. [apps/schuzky/AGENTS.md](../../apps/schuzky/AGENTS.md) has the
 
 - **A sentence on the placeholder through a hand-written class** (`vdm-signin__text`), as Účty's
   had: it would open Schůzky's list with an entry that 0111 forbids adding.
+- **One `Document`, `server.ts` and fake-app runner for every app**, the second look 0103 asked
+  for at Schůzky. They are still copied: Publikace's `Document` carries a `head` slot and the
+  page-change wait as the first thing in `body`, which a shared one would need as slots, and a
+  shared runner would still trade about 30 lines per app for a callback API. A reason to look
+  again is a fourth app, or a change that has to be made in all three copies at once.
 - **A third copy of the favicons in `apps/schuzky/public/`**: the repository's rule moves code a
   second app needs into a package, and a static file is no different.

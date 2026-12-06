@@ -33,9 +33,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools, being built behind its release gate until `schuzky-v1.0.0` (#1303). The host does not
   serve it yet.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
-  private) holds the design system's copy (`ds/`), the apps' favicons and the generic
-  components that write its `vdm-*` markup, as sources each app loads and serves through a mount
-  of its own asset server
+  private) holds the design system's copy (`ds/`) and the generic components that write its
+  `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,
+  and the apps' favicons, which the server kit answers at each app's root
   ([packages/ui/AGENTS.md](packages/ui/AGENTS.md)). It has its own tools (oxlint, oxfmt,
   `remix test`), is never deployed or tagged on its own, and its change counts as a change of
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)

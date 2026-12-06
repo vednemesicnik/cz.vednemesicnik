@@ -34,7 +34,9 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logger()` outermost, so what it reports is the status and duration the browser saw, a
-     *     refusal and a static file included,
+     *     refusal and a static file included; it logs the query as it is, so the first route
+     *     with a secret in its URL (Google's callback, a guest's personal link) takes the kit's
+     *     redacting `logRequests()` instead,
      *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
      *     a file,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
