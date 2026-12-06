@@ -58,7 +58,7 @@ export function Wordmark(handle: Handle<WordmarkProps>) {
             <span mix={letterStyle}>{letter}</span>
           ))}
           {MIRRORED.map((letter) => (
-            <span data-flip="1" data-mirror="1" mix={letterStyle}>
+            <span data-mirror="" mix={letterStyle}>
               {letter}
             </span>
           ))}
