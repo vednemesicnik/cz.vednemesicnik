@@ -128,7 +128,7 @@ export const CopyButton = clientEntry(
             </span>
             <button
               autofocus={isFocused ? true : undefined}
-              class={`${buttonClass({ emphasis: 'outline', size: 'sm' })} vdm-copybutton__button`}
+              class={`${buttonClass({ variant: 'outline', size: 'sm' })} vdm-copybutton__button`}
               mix={[
                 on('click', () => void copy()),
                 ref((node) => {

@@ -5,21 +5,21 @@ import { describe, it } from 'remix/test'
 import { Button } from './component.tsx'
 
 describe('Button', () => {
-  it('draws a medium button of its emphasis, of type button', async () => {
-    let html = await renderToString(<Button emphasis="primary">Uložit</Button>)
+  it('draws a medium solid primary of type button', async () => {
+    let html = await renderToString(<Button>Uložit</Button>)
     assert.equal(html, '<button type="button" class="vdm-btn vdm-btn--primary">Uložit</button>')
   })
 
   it('adds the size and the full width', async () => {
     let small = await renderToString(
-      <Button emphasis="danger" size="sm" type="submit">
+      <Button size="sm" tone="danger" type="submit">
         Odebrat
       </Button>,
     )
     assert.match(small, /type="submit" class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat</)
 
     let large = await renderToString(
-      <Button emphasis="outline" isFullWidth size="lg">
+      <Button isFullWidth size="lg" variant="outline">
         Poslat
       </Button>,
     )
@@ -28,7 +28,7 @@ describe('Button', () => {
 
   it('waits with the spinner and the pending label, locked', async () => {
     let html = await renderToString(
-      <Button emphasis="primary" isPending pendingLabel="Ukládá se…" type="submit">
+      <Button isPending pendingLabel="Ukládá se…" type="submit">
         Uložit
       </Button>,
     )
@@ -39,7 +39,7 @@ describe('Button', () => {
 
   it('is locked without a spinner when only disabled', async () => {
     let html = await renderToString(
-      <Button disabled emphasis="ghost" size="sm">
+      <Button disabled size="sm" variant="ghost">
         Zrušit
       </Button>,
     )
@@ -53,10 +53,10 @@ describe('Button', () => {
       <Button
         aria-describedby="about"
         data-own-wait
-        emphasis="outline"
         name="isAdmin"
         type="submit"
         value="1"
+        variant="outline"
       >
         Nastavit
       </Button>,

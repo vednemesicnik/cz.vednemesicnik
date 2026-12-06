@@ -29,10 +29,10 @@ export function SignedOutCard(handle: Handle<SignedOutCardProps>) {
         <p class="vdm-signin__text">
           {signedOutAt === undefined ? note : `Odhlášeno ${signedOutAt}. ${note}`}
         </p>
-        <ButtonLink data-rmx-document emphasis="primary" href={signInHref}>
+        <ButtonLink data-rmx-document href={signInHref}>
           Přihlásit se znovu
         </ButtonLink>
-        <ButtonLink emphasis="ghost" href={GOOGLE_SIGN_OUT_URL}>
+        <ButtonLink href={GOOGLE_SIGN_OUT_URL} variant="ghost">
           {tied`Odhlásit i účet Google`}
         </ButtonLink>
       </SignInCard>

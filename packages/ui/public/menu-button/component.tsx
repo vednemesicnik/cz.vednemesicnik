@@ -37,7 +37,7 @@ export const MenuButton = clientEntry(
         aria-controls={handle.props.controls}
         aria-expanded={isOpen ? 'true' : 'false'}
         aria-haspopup="dialog"
-        class={`${buttonClass({ emphasis: 'ghost', size: 'sm' })} vdm-topbar__menu`}
+        class={`${buttonClass({ variant: 'ghost', size: 'sm' })} vdm-topbar__menu`}
         mix={on('click', () => {
           let dialog = document.getElementById(handle.props.controls)
           if (!(dialog instanceof HTMLDialogElement)) return

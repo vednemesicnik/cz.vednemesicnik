@@ -30,7 +30,7 @@ export function PanelBrand(handle: Handle<PanelBrandProps>) {
               runtime leaves such a form alone. */}
           {isMenu ? (
             <form class="vdm-sidebar__close" method="dialog">
-              <Button emphasis="ghost" size="sm" type="submit">
+              <Button size="sm" type="submit" variant="ghost">
                 Zavřít
               </Button>
             </form>

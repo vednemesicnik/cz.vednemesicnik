@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
+import type { ButtonTone, ButtonVariant } from '../button-class.ts'
 import { ButtonLink } from '../button-link/component.tsx'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
@@ -23,13 +24,15 @@ export type PendingSubmitProps = {
    * so the first render picks the same label.
    */
   changedLabel?: { drawn: string; field: string; label: string; stored: string }
-  /** `primary` or `danger` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
-  emphasis: 'danger' | 'ghost' | 'outline' | 'primary'
   label: string
   /** What the submit says while its form is on its way, `Odesílá se e-mail…`. */
   pendingLabel: string
   /** `sm` in a dialog's row and beside a link, `full-width` under a page's form. */
   size?: 'full-width' | 'sm'
+  /** As `Button`'s: `danger` for a dialog that removes or refuses. */
+  tone?: ButtonTone
+  /** As `Button`'s: `solid` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
+  variant?: ButtonVariant
 }
 
 const LOCKED_FIELD = 'vdm-field__input--locked'
@@ -214,10 +217,11 @@ export const PendingSubmit = clientEntry(
         accessibleLabel,
         cancel,
         changedLabel,
-        emphasis,
         label,
         pendingLabel,
         size = 'sm',
+        tone,
+        variant,
       } = handle.props
       let shownLabel =
         changedLabel !== undefined &&
@@ -228,15 +232,15 @@ export const PendingSubmit = clientEntry(
       return (
         <>
           {cancel === undefined ? null : isWaiting ? (
-            <Button disabled emphasis="ghost" size="sm">
+            <Button disabled size="sm" variant="ghost">
               {cancel.label}
             </Button>
           ) : (
             <ButtonLink
               autofocus={cancel.hasFocus === true}
-              emphasis="ghost"
               href={cancel.href}
               size="sm"
+              variant="ghost"
             >
               {cancel.label}
             </ButtonLink>
@@ -244,7 +248,6 @@ export const PendingSubmit = clientEntry(
           <Button
             aria-label={isWaiting ? undefined : accessibleLabel}
             disabled={isLockedByOther}
-            emphasis={emphasis}
             isFullWidth={size === 'full-width'}
             isPending={isWaiting}
             mix={ref((node, signal) => {
@@ -315,7 +318,9 @@ export const PendingSubmit = clientEntry(
             })}
             pendingLabel={pendingLabel}
             size={size === 'full-width' ? 'md' : size}
+            tone={tone}
             type="submit"
+            variant={variant}
             {...OWN_WAIT_MARK}
             {...(cancel === undefined ? {} : returnMark(cancel.href))}
           >

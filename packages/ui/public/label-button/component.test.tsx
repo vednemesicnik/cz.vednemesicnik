@@ -7,7 +7,7 @@ import { LabelButton } from './component.tsx'
 describe('LabelButton', () => {
   it('draws the look of a button on a span', async () => {
     let html = await renderToString(
-      <LabelButton emphasis="outline" size="sm">
+      <LabelButton size="sm" variant="outline">
         Vybrat soubory
       </LabelButton>,
     )
