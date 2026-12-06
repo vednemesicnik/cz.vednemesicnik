@@ -17,7 +17,9 @@ relative to that folder unless they say otherwise; the tool wants the whole path
 and Fakturace draw from it too, so a token or a component changed there changes all three. The
 canvas carries a copy of it under `project/ds/vednemsnkdesignsystem-4b4840/` and loads the
 components from its `_ds_bundle.js`. The app's copy is `packages/ui/ds/`, shared with the other
-Remix apps, where a refresh of the system lands. **The connection runs both ways:** whatever
+Remix apps, where a refresh of the system lands as a diff of that reference copy; each block it
+changed is ported by hand into the `packages/ui` component that owns it, in the same PR
+([packages/ui/ds/README.md](../../../packages/ui/ds/README.md)). **The connection runs both ways:** whatever
 Publikace needs and the system lacks is added to the system rather than kept as a second one
 here.
 
