@@ -26,5 +26,11 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   that changed, and each is ported by hand into the component that owns it, in the same PR:
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
-  `status-tag/`. The rest of `.vdm-status*` still serves the hand-written tag of Publikace's
+  `status-tag/`; `.vdm-sidebar*` into `panel/` and the `panel-*/` part that draws each element;
+  `.vdm-topbar` and `__title` into `app-shell/`, `__menu` into `public/button-style.ts`;
+  `.vdm-avatar` into `avatar/`; `.vdm-wordmark*` into `wordmark/`; `.vdm-signin`, `__head`,
+  `__names`, `__title` and `--wordmark` into `sign-in-card/`, its rules for a link and a button
+  into `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `parent-link/`;
+  `.vdm-link` into `public/link/`. `.vdm-signin__text` and `__note` still style the sentences
+  the apps write in the card, until #1246. The rest of `.vdm-status*` still serves the hand-written tag of Publikace's
   `author-cards` until #1248.

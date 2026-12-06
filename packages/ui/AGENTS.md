@@ -51,8 +51,11 @@ colour (neutral, primary, secondary, danger), with a solid primary unless they s
 
 **A component styles itself with `css()`**, one per element, its variants and flags as data
 attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
-package component styles itself). `Button` and `status-tag/` (`StatusTag`: `data-tone`,
-`data-on-tint`, `data-inline`) are ported; epic #1274 ports the rest.
+package component styles itself). Ported so far: `Button`; `status-tag/` (`StatusTag`:
+`data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
+and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
+`AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `SignInCard`
+(`data-sign-in-card`, `data-has-wordmark`), `ParentLink` and `Link`. Epic #1274 ports the rest.
 
 ## Commands
 
