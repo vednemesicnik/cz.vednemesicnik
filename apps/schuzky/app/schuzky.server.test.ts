@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
 
@@ -74,8 +75,13 @@ describe('createSchuzky', () => {
   })
 
   it('answers 404 on every path in production, files and assets included', async () => {
+    /* Production fingerprints the assets, so their addresses come from the asset server. */
+    let assets = await createAssets(PRODUCTION)
+    let { scriptEntry, stylesheetHref } = assets
+    await assets.close()
+
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of ['/', '/favicon.svg', '/assets/ui/ds/styles.css', '/anything']) {
+      for (let path of ['/', '/favicon.svg', stylesheetHref, scriptEntry.href, '/anything']) {
         let response = await fetch(path)
         assert.equal(response.status, 404, path)
       }
