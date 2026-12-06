@@ -23,7 +23,7 @@ export function SentPage(handle: Handle<SentPageProps>) {
     let { email, outcome, source } = handle.props
     let back =
       source === null ? null : (
-        <ButtonLink emphasis="primary" href={source.url} isFullWidth>
+        <ButtonLink href={source.url} isFullWidth>
           {source.label}
         </ButtonLink>
       )
