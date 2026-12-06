@@ -41,6 +41,12 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/ucty.yml
 
+  schuzky-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/schuzky.yml
+
   ui-checks:
     permissions:
       contents: read
@@ -55,7 +61,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [web-checks, repo-checks, publikace-checks, ucty-checks, ui-checks, server-kit-checks]
+    needs: [web-checks, repo-checks, publikace-checks, ucty-checks, schuzky-checks, ui-checks, server-kit-checks]
     # pull-requests: read finds the PR this push merged, for the apps' versions.
     permissions:
       contents: read

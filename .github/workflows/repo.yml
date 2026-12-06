@@ -140,6 +140,7 @@ jobs:
               - 'apps/ucty/package.json'
               - 'apps/ucty/tsconfig.json'
               - 'apps/ucty/remix.json'
+              - 'apps/schuzky/package.json'
               - 'packages/ui/**'
               - 'packages/server-kit/**'
               - '.github/workflows/repo.yml'
