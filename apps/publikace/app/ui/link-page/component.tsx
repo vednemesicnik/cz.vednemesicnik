@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Document } from '../../actions/document.tsx'
-import { VdmLogo } from '@vednemesicnik/ui/vdm-logo/component.tsx'
+import { BrandHead } from '@vednemesicnik/ui/brand-head/component.tsx'
 
 /** What a messenger shows under the link (`02c`). An invalid key gets a title alone. */
 export type LinkPreview = {
@@ -50,22 +50,6 @@ const cardStyle = css({
   },
 })
 
-const brandStyle = css({
-  alignItems: 'center',
-  borderBottom: '1px solid var(--border)',
-  display: 'flex',
-  gap: '10px',
-  padding: '16px 20px 12px',
-  '& b': { display: 'block', fontSize: '14px', fontWeight: 600, lineHeight: 1.2 },
-  '& small': {
-    color: 'var(--text-secondary)',
-    display: 'block',
-    fontSize: '12px',
-    lineHeight: 1.2,
-  },
-  '@media (min-width: 768px)': { padding: '20px 32px 14px' },
-})
-
 const bodyStyle = css({
   display: 'flex',
   flexDirection: 'column',
@@ -100,13 +84,7 @@ export function LinkPage(handle: Handle<LinkPageProps>) {
       >
         <div mix={pageStyle}>
           <main mix={cardStyle}>
-            <div mix={brandStyle}>
-              <VdmLogo size={28} />
-              <span>
-                <b>Vedneměsíčník</b>
-                <small>Publikace</small>
-              </span>
-            </div>
+            <BrandHead appName="Publikace" />
             <div mix={bodyStyle}>{children}</div>
           </main>
         </div>
