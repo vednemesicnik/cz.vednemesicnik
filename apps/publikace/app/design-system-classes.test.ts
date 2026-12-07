@@ -10,9 +10,6 @@ import { describe, it } from 'remix/test'
  * package's component).
  */
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
-  'actions/auth/sign-in-page.tsx': {
-    'vdm-signin__note': 1,
-  },
   'actions/issues/detail-page.tsx': {
     'vdm-changed': 2,
     'vdm-page-title': 2,

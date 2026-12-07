@@ -28,9 +28,9 @@ const letterStyle = css({
 })
 
 export type WordmarkProps = {
-  /** `p` where the name stands as a line of its own, as on the sign-in card. */
+  /** `p` where the name stands as a line of its own, as on a `SoloCard`. */
   as?: 'p' | 'span'
-  /** Font size in pixels. The panel draws it at 14, the sign-in card at 28. */
+  /** Font size in pixels. The panel draws it at 14, a `SoloCard` at 28. */
   size?: number
   /** The panel sets 600; the design system's own default is 700. */
   weight?: number

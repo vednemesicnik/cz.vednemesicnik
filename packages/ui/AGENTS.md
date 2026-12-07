@@ -13,8 +13,12 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   refresh diffs the copy and ports each changed block into the component that owns it. oxfmt
   and oxlint leave it alone.
 - **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
-  shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
-  phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
+  itself is here, `document/` (`Document`, the HTML shell every page stands in, handed the app's
+  name and assets), and the frames of a page without the panel: `card-page/` (`CardPage`, one
+  card in the middle of the window) and `brand-head/` (`BrandHead`, the mark and the two names
+  above a hairline). The page shell of the administrators' screens is here too: `app-shell/`
+  (the panel beside the page, the phone's top bar and menu), the panel's parts (`panel/`,
+  `panel-brand/`, `panel-nav/`,
   `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
   `panel-version/`),
   `page-column.ts`, the page's padding and width, and the toast's place at the page's end:
@@ -59,10 +63,12 @@ attributes read by selectors in that one style, and writes no `vdm-*` class (Com
 package component styles itself). Ported so far: `Button`; `status-tag/` (`StatusTag`:
 `data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
 and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
-`AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `SignInCard`
-(`data-sign-in-card`, `data-has-wordmark`), `ParentLink` and `Link`; content and feedback, which
-are `Callout` (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`),
-`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
+`AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
+(`data-brand-head`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
+sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
+`data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
+(`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
+(`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), `StateFilter` (an
@@ -90,8 +96,7 @@ the component's own unless the page reaches the control by a key of its own. **T
 replaces the hint**, as the design system decided on 7 Dec 2026: a field draws its label, the
 control, the error and then the hint, which a caller passes whether there is an error or not; a
 group draws its legend, its hint, its error and then its fields or choices, so the error stands
-where focus on the group lands, however long the group is. What remains waits
-on epic #1251: the signed-out card's text (#1246).
+where focus on the group lands, however long the group is.
 
 ## Commands
 

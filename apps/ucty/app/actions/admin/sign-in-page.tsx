@@ -1,13 +1,14 @@
 import type { Handle } from 'remix/component'
+import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
+import { SoloCardNote } from '@vednemesicnik/ui/solo-card-note/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
 
 import type { SignInError } from '../../auth/sign-in.ts'
 import { routes } from '../../routes.ts'
-import { CardPage } from '../../ui/card-page/component.tsx'
 import { Document } from '../document.tsx'
 
 export type SignInPageProps = {
@@ -65,7 +66,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <SignInCard hasWordmark title="Přihlášení do Účtů">
+          <SoloCard hasWordmark title="Přihlášení do Účtů">
             {error === undefined ? null : (
               <Callout tone={error === 'expired' ? 'info' : 'error'}>
                 {errorMessage(error, domain, refusedEmail)}
@@ -74,8 +75,8 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
-            <p class="vdm-signin__note vdm-signin__note--quiet">{tied`Jen pro správce.`}</p>
-          </SignInCard>
+            <SoloCardNote isQuiet>{tied`Jen pro správce.`}</SoloCardNote>
+          </SoloCard>
         </CardPage>
       </Document>
     )

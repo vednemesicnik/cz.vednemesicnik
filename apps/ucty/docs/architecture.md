@@ -334,13 +334,13 @@ components that write the design system's `vdm-*` markup over its stylesheet. Th
 workspace package **`packages/ui`** (`@vednemesicnik/ui`, private), which Publikace draws from
 too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1168)):
 
-| In the package                                                       | In the app                                                 |
-| -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes        |
-| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the components that know the app's sections and routes     |
-| the page shell: `AppShell`, the panel's parts, the page column       | `Layout` and `Panel`, which put the app's sections in them |
-| `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
-| the wait of a submit and the message of a send without an answer     | the message's words, by the form it names                  |
+| In the package                                                                                                                      | In the app                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| the design system's copy (`ds/`), with its README and pinned version                                                                | the components that know the app's domain or routes        |
+| the generic components (`Callout`, `SoloCard`, `Dialog`, `Toast`…)                                                                  | the components that know the app's sections and routes     |
+| the page shell: `Document`, `AppShell`, the panel's parts, the page column, and the page without the panel: `CardPage`, `BrandHead` | `Layout` and `Panel`, which put the app's sections in them |
+| `typography.ts` (`` tied`…` ``), which the islands import                                                                           | the browser floor (`.browserslistrc`) and the asset server |
+| the wait of a submit and the message of a send without an answer                                                                    | the message's words, by the form it names                  |
 
 - **One copy of the design system for the Remix apps.** A refresh is one PR that changes every
   app at once, which is what the design system already means: a token changed there changes all
@@ -359,10 +359,12 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **The package has its own checks** (oxlint, oxfmt, `tsc`, `remix test`, CI `ui-*`), and every
   app that depends on it runs its own on a change there. A change in the package counts as a
   change of Účty for its version once Účty depends on it.
-- **The page shell is shared.** `AppShell` (the panel beside the page, the phone's top bar and
-  its menu), the panel's parts (`Panel`, `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`,
-  `PanelUser`, `PanelSignOut`, `PanelVersion`) and the page column are in the package; each app's `Layout` and
-  `Panel` name its sections and what stands over and under its page.
+- **The page shell is shared.** The HTML `Document`, given the app's name and assets, `AppShell`
+  (the panel beside the page, the phone's top bar and its menu), the panel's parts (`Panel`,
+  `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`, `PanelUser`, `PanelSignOut`,
+  `PanelVersion`), the page column, and the frames of a page without the panel (`CardPage`,
+  `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections and what
+  stands over and under its page.
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
   whose answer never came from one that came, `public/no-answer-callout/` and
   `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's

@@ -29,8 +29,9 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `status-tag/`; `.vdm-sidebar*` into `panel/` and the `panel-*/` part that draws each element;
   `.vdm-topbar` and `__title` into `app-shell/`, `__menu` into `public/button-style.ts`;
   `.vdm-avatar` into `avatar/`; `.vdm-wordmark*` into `wordmark/`; `.vdm-signin`, `__head`,
-  `__names`, `__title` and `--wordmark` into `sign-in-card/`, its rules for a link and a button
-  into `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `parent-link/`;
+  `__names`, `__title` and `--wordmark` into `solo-card/`, `__text` into `solo-card-text/`,
+  `__note` and `--quiet` into `solo-card-note/`, its rules for a link and a button into
+  `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `parent-link/`;
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
@@ -71,6 +72,5 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `--end` (the
   menu's inline `fixed` placement stands in for it), `__item--active`, `.vdm-copybutton__value--selected`, `__button--hover`,
-  `__button--focus` and `.vdm-copybutton-icon*`. `.vdm-signin__text` and `__note` still style
-  the sentences the apps write in the card, until #1246. The rest of `.vdm-status*` still serves
+  `__button--focus` and `.vdm-copybutton-icon*`. The rest of `.vdm-status*` still serves
   the hand-written tag of Publikace's `author-cards` until #1248.
