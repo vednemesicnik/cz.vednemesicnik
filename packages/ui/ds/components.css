@@ -15,7 +15,7 @@
   font-weight: var(--font-weight-semibold);
   line-height: 1;
   /* Every variant carries the 2px border (transparent unless outline) and it is
-     taken out of the padding, so each size has one height for all variants: sm 30, md 40 px (zf1nry4o). */
+     taken out of the padding, so each size has one height for all variants: sm 30, md 40 px. */
   padding-block: 10px;
   padding-inline: 22px;
   border-radius: var(--radius-lg);
@@ -23,7 +23,7 @@
   cursor: pointer;
   user-select: none;
   text-decoration: none;
-  /* A button label never wraps; in a row it holds its width and the text beside it wraps instead (w3nb7rq2). */
+  /* A button label never wraps; in a row it holds its width and the text beside it wraps instead. */
   white-space: nowrap;
   transition: background-color var(--transition-fast), color var(--transition-fast),
     border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
@@ -36,7 +36,7 @@
 .vdm-btn--lg { padding-block: 14px; padding-inline: 30px; font-size: var(--font-size-lg); }
 /* Full width (fullWidth): the button spans its container, also when a form or another wrapper holds it.
    For the one action that ends a single-column form or page, on every width; the label stays centred
-   and does not wrap. box-sizing keeps a link button (<a>) inside the column. Rozhodnuto 17. 11. 2026 (fvdpd3ps). */
+   and does not wrap. box-sizing keeps a link button (<a>) inside the column. Rozhodnuto 17. 11. 2026. */
 .vdm-btn--full-width { box-sizing: border-box; width: 100%; }
 
 /* Variant × tone. Two choices that do not depend on each other: the variant is how the button is
@@ -53,7 +53,7 @@
    - ghost: ink (neutral the quieter --text-secondary), hover = --bg-tertiary in every tone, as
      the rows of a menu (.vdm-menu__item--danger stays rose on grey too);
    - focus: --focus-shadow, danger --focus-shadow-danger in every variant.
-   Rozhodnuto 6. 12. 2026 (qc3ww1ah). */
+   Rozhodnuto 6. 12. 2026. */
 .vdm-btn--outline, .vdm-btn--ghost, .vdm-btn--neutral {
   --vdm-btn-fill: var(--neutral); --vdm-btn-fill-hover: var(--neutral-hover); --vdm-btn-fill-active: var(--neutral-active); --vdm-btn-on-fill: var(--text-primary);
   --vdm-btn-ink: var(--text-primary); --vdm-btn-ink-quiet: var(--text-secondary);
@@ -99,7 +99,7 @@
   font-weight: var(--font-weight-semibold);
   /* One line is 1em + 12px tall and fully round, as before. A long label (a name a person typed)
      wraps onto lines 1.3 apart inside a box with that same corner, never an oval whose lines
-     touch, and is never cut short; a word longer than the line breaks (iuepzv2t). */
+     touch, and is never cut short; a word longer than the line breaks. */
   line-height: 1.3;
   padding: calc(6px - 0.15em) 14px;
   border-radius: calc(0.5em + 6px);
@@ -114,7 +114,7 @@
 /* ---------- Copy button ----------
    With a value: the value as plain text, beside it Button outline sm with the copy icon and
    Kopírovat; the button under the value when they do not fit, one rule at every width.
-   Rozhodnuto 8. 11. 2026 (4c4ynjih), in the system since 10. 11. 2026 (4rk17v4o). */
+   Rozhodnuto 8. 11. 2026, in the system since 10. 11. 2026. */
 .vdm-copybutton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; text-align: start; vertical-align: middle; }
 .vdm-copybutton__value { min-width: 0; user-select: text; }
 /* Drawings only (state="failed"): the selection the live component makes with a Range. */
@@ -133,7 +133,7 @@
 .vdm-copybutton__off { opacity: 0; }
 /* Clipboard refused: grey, not an error, from the value's first character (17b). */
 .vdm-copybutton__failed { display: block; margin-block-start: 4px; color: var(--text-secondary); font-family: var(--font-family); font-size: var(--font-size-sm); font-variant-numeric: normal; font-weight: var(--font-weight-regular); letter-spacing: normal; line-height: 1.5; text-align: start; word-break: normal; }
-/* The icon alone: transparent, the icon in the line's size, Tooltip Kopírovat (jhwfoyxs). */
+/* The icon alone: transparent, the icon in the line's size, Tooltip Kopírovat. */
 .vdm-copybutton-icon { position: relative; display: inline-grid; place-items: center; padding: 2px 4px; font: inherit; border-radius: 6px; background: transparent; color: var(--text-primary); border: none; cursor: pointer; vertical-align: middle; transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out; }
 .vdm-copybutton-icon::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: min(0px, calc((100% - 44px) / 2)); }
 .vdm-copybutton-icon:hover:not(:focus-visible),
@@ -164,7 +164,7 @@
    no leading bar, no shadow. Warning and error carry an icon (Lucide triangle-alert /
    circle-alert, 16 px, centred on the first line) so the tone is not carried by colour alone;
    info and success have none. One look for the web and the administration.
-   Rozhodnuto 22. 10. 2026 (rmridl1f) */
+   Rozhodnuto 22. 10. 2026 */
 .vdm-callout {
   font-family: var(--font-family);
   background: var(--callout-info-bg);
@@ -182,7 +182,7 @@
    `anywhere`, not `break-word`: only it lets the word give up its width where the box is sized by its
    content (an inline-flex toast, a flex item), so a 62-character address in a 358 px toast wraps
    instead of widening it. No hyphen is added; text whose words fit does not change.
-   Rozhodnuto 24. 11. 2026 (pnmcwbca) */
+   Rozhodnuto 24. 11. 2026 */
 .vdm-callout--success { background: var(--callout-success-bg); border-color: var(--callout-success-border); }
 .vdm-callout--warning { background: var(--callout-warning-bg); border-color: var(--callout-warning-border); }
 .vdm-callout--error   { background: var(--callout-error-bg);   border-color: var(--callout-error-border); }
@@ -191,8 +191,8 @@
 .vdm-callout--warning .vdm-callout__icon { color: var(--callout-warning-icon); }
 .vdm-callout--error .vdm-callout__icon   { color: var(--callout-error-icon); }
 .vdm-callout__body { flex: 1; min-width: 0; }
-/* Outline button on a tinted callout: own fill and a 3:1 border (WCAG 1.4.11). Rozhodnuto 15. 10. 2026 (jb81di02)
-   A toned outline keeps its own line, >= 3 : 1 on the callouts' tints too (qc3ww1ah). */
+/* Outline button on a tinted callout: own fill and a 3:1 border (WCAG 1.4.11). Rozhodnuto 15. 10. 2026
+   A toned outline keeps its own line, >= 3 : 1 on the callouts' tints too. */
 .vdm-callout .vdm-btn--outline { background-color: var(--bg-primary); }
 .vdm-callout .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
 
@@ -246,9 +246,9 @@
 .vdm-field__input--error:focus-visible { box-shadow: var(--focus-shadow-error); }
 .vdm-field__hint { font-size: var(--font-size-sm); color: var(--text-tertiary); }
 .vdm-field__hint--error { color: var(--error-text); }
-/* Grows into free space of a filter row; 240 px leaves 162 px of text (cioukqn6) */
+/* Grows into free space of a filter row; 240 px leaves 162 px of text */
 .vdm-field--grow { flex: 1 1 240px; min-width: 240px; max-width: 480px; }
-/* Search look (qx3tx3bz) */
+/* Search look */
 .vdm-field__search { position: relative; display: flex; }
 .vdm-field__search .vdm-field__input { flex: 1; min-width: 0; }
 .vdm-field__search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
@@ -282,7 +282,7 @@
 .vdm-postcontentlink:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
 .vdm-postcontentlink:hover .vdm-postcontentlink__title { color: var(--primary-hover); }
 /* Keyboard focus: the ring is the card's, in place of its shadow; nothing else changes.
-   A preview keeps its dashed frame, so only a card without one drops the outline (pwldhxq3). */
+   A preview keeps its dashed frame, so only a card without one drops the outline. */
 .vdm-postcontentlink:focus-visible { box-shadow: var(--focus-shadow); }
 .vdm-postcontentlink:focus-visible:not(.vdm-preview) { outline: none; }
 .vdm-postcontentlink__title {
@@ -323,19 +323,19 @@
 }
 .vdm-postcontentlink:hover .vdm-postcontentlink__image::after { opacity: 0.2; }
 /* Under 640px: stacked, left-aligned like every card on the page; title stays --font-size-xl;
-   the frame keeps 16:9 at every width, no height cap (vhn58g3f). */
+   the frame keeps 16:9 at every width, no height cap. */
 @media (max-width: 640px) {
   .vdm-postcontentlink { grid-template-columns: 1fr; grid-template-areas: "image" "title" "details"; padding: 16px; }
   .vdm-postcontentlink__image { width: 100%; height: auto; aspect-ratio: 16 / 9; }
 }
-/* No image: no image area, full-width text, like the page the row opens (0q3rezo1). */
+/* No image: no image area, full-width text, like the page the row opens. */
 .vdm-postcontentlink:not(:has(> .vdm-postcontentlink__image)) { grid-template-columns: 1fr; grid-template-areas: "title" "details"; }
 
 /* ---------- MediaContentLink (square cover) ----------
    A written-down exception to PostContentLink (Principles): the square cover shows
    whole, in its own shape, instead of inscribed in a 16:9 frame on the gradient.
    The exception belongs to the shape: any content with a square cover gets this
-   card (wa4gbn6u); today every episode list. No veil, like the show Tile (aec7mifb). */
+   card; today every episode list. No veil, like the show Tile. */
 .vdm-mediacontentlink {
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr);
@@ -354,7 +354,7 @@
 }
 .vdm-mediacontentlink:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
 .vdm-mediacontentlink:hover .vdm-mediacontentlink__title { color: var(--primary-hover); }
-/* Keyboard focus as on PostContentLink; a preview keeps its dashed frame (pwldhxq3). */
+/* Keyboard focus as on PostContentLink; a preview keeps its dashed frame. */
 .vdm-mediacontentlink:focus-visible { box-shadow: var(--focus-shadow); }
 .vdm-mediacontentlink:focus-visible:not(.vdm-preview) { outline: none; }
 .vdm-mediacontentlink__cover { grid-area: cover; align-self: start; width: 108px; height: 108px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-tertiary); }
@@ -369,7 +369,7 @@
   .vdm-mediacontentlink { grid-template-columns: 80px minmax(0, 1fr); padding: 16px; }
   .vdm-mediacontentlink__cover { width: 80px; height: 80px; }
 }
-/* No cover: no cover area, text runs full width, like PostContentLink (0q3rezo1). */
+/* No cover: no cover area, text runs full width, like PostContentLink. */
 .vdm-mediacontentlink:not(:has(> .vdm-mediacontentlink__cover)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "title" "details"; }
 
 /* ---------- Tile (cover tile) ---------- */
@@ -377,7 +377,7 @@
 .vdm-tile__card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; transition: box-shadow var(--transition-base); aspect-ratio: 1; }
 .vdm-tile:hover .vdm-tile__card { box-shadow: var(--shadow-lg); }
 /* Keyboard focus: one link round card and caption, the ring on the card alone, in place
-   of its shadow, where hover acts. A preview keeps its dashed frame (pwldhxq3). */
+   of its shadow, where hover acts. A preview keeps its dashed frame. */
 .vdm-tile:focus-visible:not(.vdm-tile--preview) { outline: none; }
 .vdm-tile:focus-visible .vdm-tile__card { box-shadow: var(--focus-shadow); }
 .vdm-tile__card img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -388,15 +388,15 @@
 .vdm-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ============================================================
-   Additions 2026-10 (yv8gi9i0): candidates from the app screens,
+   Additions 2026-10: candidates from the app screens,
    variants of existing components, form set, dark map support.
    ============================================================ */
 
 .vdm-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .vdm-preview { outline: 2px dashed var(--preview-outline); outline-offset: 4px; }
-/* Small pill with its own edge (badge, NavRow item): the line replaces the edge, no offset (b04zn65r). */
+/* Small pill with its own edge (badge, NavRow item): the line replaces the edge, no offset. */
 .vdm-badge--preview, .vdm-navrow__item--preview { outline: 2px dashed var(--preview-outline); outline-offset: -2px; }
-/* Text item in a line (tag index, link strip): frame on its own edge, 6px to the sides, nothing moves (b04zn65r). */
+/* Text item in a line (tag index, link strip): frame on its own edge, 6px to the sides, nothing moves. */
 .vdm-preview--inline { outline: 2px dashed var(--preview-outline); outline-offset: 0; border-radius: var(--radius-sm); padding: 0 6px; margin: 0 -6px; }
 
 /* ---------- Badge — outline (tags) ---------- */
@@ -453,16 +453,16 @@
 
 /* ---------- Dialog ---------- */
 .vdm-dialog { box-sizing: border-box; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); font-family: var(--font-family); color: var(--text-primary); overflow-wrap: anywhere; }
-/* overflow-wrap: anywhere as in Callout (pnmcwbca). */
+/* overflow-wrap: anywhere as in Callout. */
 .vdm-dialog__title { margin: 0; font-size: 18px; font-weight: var(--font-weight-semibold); line-height: 1.35; text-wrap: pretty; }
 .vdm-dialog__body { display: flex; flex-direction: column; gap: 12px; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
 .vdm-dialog__text { margin: 0; text-wrap: pretty; }
-/* 12 px between paragraphs in every dialog body (0zgyl1ao). */
+/* 12 px between paragraphs in every dialog body. */
 .vdm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 /* A dialog taller than the window scrolls on the backdrop: a shorter one stays centred, a taller one starts at the top
-   and scrolls to its buttons; the page under it does not move (Rozhodnuto 24. 11. 2026, ta8xzaqr).
+   and scrolls to its buttons; the page under it does not move (Rozhodnuto 24. 11. 2026).
    16 px from the window's side edges, as a toast on a phone, and 24 px above and below, at every width: a 390 px phone
-   gets a 358 px dialog; in a window 32 px wider than the dialog's max-width the max-width alone decides (Rozhodnuto 27. 11. 2026, heanoud2). */
+   gets a 358 px dialog; in a window 32 px wider than the dialog's max-width the max-width alone decides (Rozhodnuto 27. 11. 2026). */
 .vdm-dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; justify-items: center; overflow-y: auto; overscroll-behavior: contain; padding: 24px 16px; background: var(--overlay); }
 .vdm-dialog-backdrop > .vdm-dialog { margin-block: auto; }
 
@@ -470,16 +470,16 @@
 /* A message that wraps keeps the icon on its first line, in a box one line
    high as in Callout; the action stays at the end, centred on the toast's
    height as a snackbar's short action does, and never wraps or shrinks: the
-   message wraps beside it. Rozhodnuto 22. 11. 2026 (mndtjoni). */
+   message wraps beside it. Rozhodnuto 22. 11. 2026. */
 .vdm-toast { display: inline-flex; align-items: flex-start; gap: 12px; max-width: 440px; box-sizing: border-box; padding: 12px 16px; background: var(--surface-inverse); color: var(--text-inverse); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; overflow-wrap: anywhere; }
-/* overflow-wrap: anywhere as in Callout, on every width: a 62-character address is about 430 px at 14 px, wider than the 408 px of text in a 440 px toast (pnmcwbca). */
+/* overflow-wrap: anywhere as in Callout, on every width: a 62-character address is about 430 px at 14 px, wider than the 408 px of text in a 440 px toast. */
 .vdm-toast__icon { flex: none; width: 16px; height: 1lh; color: var(--toast-error); }
 .vdm-toast__action { position: relative; flex: none; align-self: center; margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--toast-action); font: inherit; font-weight: var(--font-weight-semibold); white-space: nowrap; cursor: pointer; }
 /* Tap area 44 px high, centred on the action, out to the toast's end edge
    (its 16 px padding) and half the 12 px gap toward the message, at every
    width; the look does not change. A toast with an action takes every tap on
    its surface, so one that misses the action lands on nothing, never on the
-   page under a stack that lets taps through. Rozhodnuto 22. 11. 2026 (zulb5phd). */
+   page under a stack that lets taps through. Rozhodnuto 22. 11. 2026. */
 .vdm-toast__action::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: -6px -16px; }
 .vdm-toast:has(.vdm-toast__action) { pointer-events: auto; }
 /* A toast that stays until the next load can be closed (closeLabel): a 16 px
@@ -489,7 +489,7 @@
    before it. Beside an action the gap is 16 px and the action's area stops
    4 px into it, so the two areas meet and never overlap. A toast with a close
    button takes every tap on its surface, as one with an action does. A toast
-   that leaves by itself has none. Rozhodnuto 28. 11. 2026 (vl3galcr). */
+   that leaves by itself has none. Rozhodnuto 28. 11. 2026. */
 .vdm-toast__close { position: relative; flex: none; align-self: center; display: inline-flex; margin-left: auto; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .vdm-toast__close > svg { display: block; width: 16px; height: 16px; }
 .vdm-toast__close::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: -12px -16px; }
@@ -504,14 +504,14 @@
    band falls to 2.46:1 on the light toast of the dark mode. The ring follows
    the button's own box (the word, the 16 px icon) with --radius-sm, as on
    .vdm-link; nothing moves and the tap areas stay. Keyboard only.
-   Rozhodnuto 28. 11. 2026 (1pvb5o8r). */
+   Rozhodnuto 28. 11. 2026. */
 .vdm-toast__action:focus-visible, .vdm-toast__close:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow-inverse); }
 /* Drawings only: the same ring without a keyboard. */
 .vdm-toast__action--focus, .vdm-toast__close--focus { border-radius: var(--radius-sm); box-shadow: var(--focus-shadow-inverse); }
 /* A second line under the message: who and when, as the detail line of a
    StatusTag ("21. 11. v 9:40 · Jana Veselá"). Same colour and size as the
    message, so it keeps the toast's contrast; it wraps on its own. Rozhodnuto
-   21. 11. 2026 (tlb36tk0). */
+   21. 11. 2026. */
 .vdm-toast__text { min-width: 0; text-wrap: pretty; }
 .vdm-toast__detail { display: block; font-variant-numeric: tabular-nums; }
 /* Two toasts at once: a column with 8 px between toasts, each with its own
@@ -525,7 +525,7 @@
    to a toast that comes after it. The column lets taps through; a toast with
    an action or a close button takes them back, and the 8 px between two lets
    them through as the edge of one toast does. Tap areas of two one-line
-   toasts stay 7.6 px apart. Rozhodnuto 30. 11. 2026 (63d280th). */
+   toasts stay 7.6 px apart. Rozhodnuto 30. 11. 2026. */
 .vdm-toast-stack { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .vdm-toast-stack > :not(.vdm-toast):not(:has(.vdm-toast:not([hidden]))) { margin-block-start: -8px; }
 /* The unlayered display: inline-flex above beats the user agent's [hidden] { display: none }, so hidden is restated here. */
@@ -540,7 +540,7 @@
 
 /* ---------- Admin sidebar ---------- */
 .vdm-sidebar { box-sizing: border-box; width: 224px; min-height: 100%; padding: 20px 12px; display: flex; flex-direction: column; gap: 24px; background: var(--bg-secondary); border-right: 1px solid var(--border); font-family: var(--font-family); color: var(--text-primary); }
-/* Brand + public site link (s21ljh49): the link is a row under the brand, text on the logo's left edge. */
+/* Brand + public site link: the link is a row under the brand, text on the logo's left edge. */
 .vdm-sidebar__head { display: flex; flex-direction: column; gap: 8px; }
 .vdm-sidebar__brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
 .vdm-sidebar__site { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 7px 8px; border-radius: var(--radius-lg); transition: background-color var(--transition-fast), color var(--transition-fast); }
@@ -556,7 +556,7 @@
 .vdm-sidebar__foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 8px; }
 .vdm-sidebar__user { display: flex; align-items: center; gap: 10px; }
 .vdm-sidebar__usertext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-/* The signed-in person (6oq3nr06): a name or an address of any length stays inside the panel, by CSS alone, in the column
+/* The signed-in person: a name or an address of any length stays inside the panel, by CSS alone, in the column
    and in the menu alike. The name wraps at its spaces, a word without one breaks anywhere, and it takes at most two
    lines, with an ellipsis where more would follow. The line under it (the address, or a role) keeps one line and ends in an ellipsis: an address is told apart by
    its start, and its end is the domain every account that signs in shares. Truncation is visual only, the whole value
@@ -568,18 +568,18 @@
 .vdm-sidebar__link:hover { color: var(--text-primary); }
 /* Foot rows: Nastavení (accountLabel) and Odhlásit se are siblings under the name, so both get the same box,
    hit area and hover as an item; the box is the same in every state so nothing moves, text lines up with
-   the name (u6432mlm, puutrqhh). Two rows sit 2px apart, like items. */
+   the name. Two rows sit 2px apart, like items. */
 .vdm-sidebar__row { margin: 0 -8px; padding: 7px 8px; border-radius: var(--radius-lg); transition: background-color var(--transition-fast), color var(--transition-fast); }
 .vdm-sidebar__row:hover { background: var(--bg-tertiary); }
 .vdm-sidebar__row + .vdm-sidebar__row { margin-top: -8px; }
-/* Odhlásit se posts a form, never a link (jc95okgx): the form adds no box and the button inside takes the
+/* Odhlásit se posts a form, never a link: the form adds no box and the button inside takes the
    row's look, so a button row and a link row are one box with one hover and line up the same way. */
 .vdm-sidebar__form { display: contents; }
 button.vdm-sidebar__row { appearance: none; border: 0; background: transparent; font-family: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .vdm-sidebar__row + .vdm-sidebar__form > .vdm-sidebar__row { margin-top: -8px; }
-/* Nastavení is a page, so it has an active state like an item (u6432mlm); Odhlásit se is an action and has none. */
+/* Nastavení is a page, so it has an active state like an item; Odhlásit se is an action and has none. */
 .vdm-sidebar__account--active, .vdm-sidebar__account--active:hover { background: var(--primary-light); color: var(--link-strong); font-weight: var(--font-weight-semibold); }
-/* App version (2h61bu5l, from Publikace): the last line of the foot, under Odhlásit se, in the column and in the menu, for
+/* App version (from Publikace): the last line of the foot, under Odhlásit se, in the column and in the menu, for
    every signed-in role. Read a few times a month, so it is quieter than the rows above it: 12px in --text-tertiary, and the
    foot's 10px gap parts it from the account rows. A link to the version's release notes opens in a new tab with the
    external-link icon at the text's size and the hidden new-tab note, the shape of __site; with nothing to link to
@@ -588,7 +588,7 @@ button.vdm-sidebar__row { appearance: none; border: 0; background: transparent; 
 a.vdm-sidebar__version { transition: background-color var(--transition-fast), color var(--transition-fast); }
 a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .vdm-sidebar__version svg { flex: none; }
-/* Below 768px: whole screen from Menu in AdminTopBar (tbi5qpq9). */
+/* Below 768px: whole screen from Menu in AdminTopBar. */
 .vdm-sidebar--menu { width: 100%; min-height: 100dvh; padding: 0 12px 20px; gap: 16px; border-right: 0; }
 .vdm-sidebar--menu .vdm-sidebar__brand { margin: 0 -12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .vdm-sidebar__close { margin-left: auto; }
@@ -605,7 +605,7 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-tabs__tab:hover { color: var(--text-primary); }
 .vdm-tabs__tab--active, .vdm-tabs__tab--active:hover { color: var(--link-strong); font-weight: var(--font-weight-semibold); border-bottom-color: var(--primary-hover); }
 
-/* ---------- Editor detail row (phone editor, u94oosdp) ---------- */
+/* ---------- Editor detail row (phone editor) ---------- */
 .vdm-editorrow { position: relative; display: grid; grid-template-columns: 90px minmax(0, 1fr) 20px; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 48px; margin: 0 -8px; padding: 8px; box-sizing: border-box; border: 0; border-radius: var(--radius-md); background: transparent; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); text-align: left; cursor: pointer; transition: background-color var(--transition-fast); }
 .vdm-editorrow::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 1px; background: var(--border); }
 .vdm-editorrow:hover, .vdm-editorrow:active { background: var(--bg-hover); }
@@ -629,14 +629,14 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 /* ---------- Table row ---------- */
 .vdm-row { display: grid; gap: 12px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-primary); }
 .vdm-row--head { padding: 0 8px 10px; font-size: var(--font-size-xs); color: var(--text-tertiary); }
-/* One scroll (5r4m681k): the table never scrolls vertically; the head sticks to the window from 1024px, below that the wrapper scrolls sideways only. */
+/* One scroll: the table never scrolls vertically; the head sticks to the window from 1024px, below that the wrapper scrolls sideways only. */
 .vdm-table { display: flex; flex-direction: column; min-width: 0; }
 @media (width >= 1024px) { .vdm-table { overflow: visible; } .vdm-table > .vdm-row--head { position: sticky; top: 0; z-index: 1; padding-top: 10px; background: var(--bg-primary); } }
 /* A band under a row (its open detail, a notice about it) is one cell across the table, with the row's hairline under it. */
 .vdm-table__band { padding: 0 20px 16px; border-bottom: 1px solid var(--border); }
 .vdm-table__band--selected { padding-top: 16px; padding-bottom: 20px; background: var(--bg-secondary); }
 .vdm-table__band--last { border-bottom: 0; }
-/* Scrolled sideways, it stays one table (hl2qgic4): the first track is the visible width, the second takes what the rows'
+/* Scrolled sideways, it stays one table: the first track is the visible width, the second takes what the rows'
    column minimums need beyond it, and every row and band spans both, so a hairline or a tint reaches the last column at
    any scroll. A band's content keeps the first track and scrolls with the table, so its text never needs a sideways
    scroll to be read. Its right inset is a margin on the content, not padding, because a subgrid's padding would widen
@@ -717,7 +717,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-imagetile__pill { position: relative; font-size: 11px; font-weight: var(--font-weight-semibold); line-height: 18px; padding: 0 7px; border-radius: var(--radius-full); background: var(--card-bg); color: var(--text-primary); }
 .vdm-imagetile__pill--muted { font-weight: var(--font-weight-medium); color: var(--text-secondary); }
 .vdm-imagetile__menu { position: relative; margin-left: auto; }
-/* Order chip: number + drag grip, a mark, not a button; the whole preview drags (yj2t50dd) */
+/* Order chip: number + drag grip, a mark, not a button; the whole preview drags */
 .vdm-imagetile__order { position: relative; flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; min-width: 20px; box-sizing: border-box; justify-content: center; padding: 0 6px; border-radius: var(--radius-md); background: var(--card-bg); color: var(--text-secondary); font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
 .vdm-imagetile__order--grip { padding-right: 2px; }
 .vdm-imagetile__order--gripOnly { padding: 0 2px; }
@@ -748,7 +748,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-imagetile__failaction { padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .vdm-imagetile__failaction--quiet { color: var(--text-secondary); }
 
-/* ---------- Upload status (one step for every file, indeterminate bar; bxy8xxqs) ---------- */
+/* ---------- Upload status (one step for every file, indeterminate bar) ---------- */
 .vdm-upload { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--font-family); }
 .vdm-upload__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--font-size-xs); line-height: 1.5; color: var(--text-secondary); }
 .vdm-upload__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -780,7 +780,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 /* ---------- Form set ---------- */
 /* Required = asterisk in the label's own colour and weight (not --error-text: nothing is wrong yet), aria-hidden;
    optional = "(nepovinné)" in regular --text-tertiary. Legend line before the first field of every form with an asterisk.
-   Public web and administration; no marks only on sign-in and single-field dialogs. Rozhodnuto 3. 11. 2026 (34on3abs). */
+   Public web and administration; no marks only on sign-in and single-field dialogs. Rozhodnuto 3. 11. 2026. */
 .vdm-field__required { color: inherit; font-weight: inherit; }
 .vdm-field__optional { font-weight: var(--font-weight-regular); color: var(--text-tertiary); }
 .vdm-form__legend { margin: 0; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: var(--line-height-sm); color: var(--text-secondary); }
@@ -800,19 +800,19 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-radio__input:checked { border-color: var(--primary); }
 .vdm-radio__input:checked::before { opacity: 1; }
 .vdm-radio__input:focus-visible { outline: none; border-color: var(--primary); box-shadow: var(--focus-shadow); }
-/* Tile: 6 px padding so a two-word label in a narrow tile wraps once, in balanced lines, not twice (a third of a 390 px phone is 99 px: Když to / bude nutné, 83 px in bold); a row of tiles takes its tallest tile's height. vnd8eoj5 */
+/* Tile: 6 px padding so a two-word label in a narrow tile wraps once, in balanced lines, not twice (a third of a 390 px phone is 99 px: Když to / bude nutné, 83 px in bold); a row of tiles takes its tallest tile's height. */
 .vdm-radio--tile { position: relative; width: auto; justify-content: center; min-height: 48px; padding: 6px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-size: 15px; line-height: 1.25; text-align: center; text-wrap: balance; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
 .vdm-radio--tile:hover { border-color: var(--border-hover); }
 .vdm-radio--tile .vdm-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .vdm-radio--tile:has(:checked) { padding: 5px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
 .vdm-radio--tile:has(:focus-visible) { box-shadow: var(--focus-shadow); }
-/* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026, ab5f4mdl. */
+/* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026. */
 .vdm-radio:has(.vdm-radio__input[aria-disabled="true"]), .vdm-radio__input[aria-disabled="true"] { cursor: not-allowed; }
 .vdm-radio:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { color: var(--text-secondary); }
 .vdm-radio__input[aria-disabled="true"]:not(:checked) { background: var(--bg-disabled); }
 .vdm-radio--tile:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { background: var(--bg-disabled); border-color: var(--border); }
 
-/* ---------- PartnerLogo (gm5nuxml) ----------
+/* ---------- PartnerLogo ----------
    Foreign logo (grant provider, partner) on a white plate in light and dark alike.
    Logo 64px high; a logo wider than the plate (over 3.875 : 1 in a 320px frame)
    is limited by the width and sits in the middle of the 64px. Plate height is
@@ -831,12 +831,12 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 
 /* ---------- ParentLink ---------- */
 .vdm-parentlink { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.25em; min-height: 44px; margin: -10px 0; box-sizing: border-box; font-family: var(--font-family); font-size: 15px; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: none; }
-/* The underline runs under the label only, the "‹" stays outside it (jnd2p832). */
+/* The underline runs under the label only, the "‹" stays outside it. */
 .vdm-parentlink > :last-child { text-decoration: underline; text-underline-offset: 2px; }
 .vdm-parentlink:hover > :last-child { text-decoration-thickness: 2px; }
 .vdm-parentlink:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 
-/* ---------- NavRow: one shape at every width, scrolls only when it does not fit (d104jrnd) ---------- */
+/* ---------- NavRow: one shape at every width, scrolls only when it does not fit ---------- */
 .vdm-navrow { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: var(--font-family); font-size: 15px; line-height: 1.4; }
 .vdm-navrow__label { flex: none; color: var(--text-secondary); }
 .vdm-navrow__scroller { flex: 1 1 auto; min-width: 0; position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; white-space: nowrap; }
@@ -854,17 +854,17 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-navrow__step[aria-disabled="true"], .vdm-navrow__step[aria-disabled="true"]:hover { background: transparent; color: var(--text-tertiary); cursor: default; }
 .vdm-navrow__step:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 
-/* ---------- Admin detail page (bbih22nt) ----------
+/* ---------- Admin detail page ----------
    One layout for every detail page (settings, article, issue, podcast, episode,
    author, user, category, tag). Container queries, not viewport: the sidebar
    takes width above 768px and leaves it below.
-   - The columns narrow before they stack (8kd9crag): full from a 900px
+   - The columns narrow before they stack: full from a 900px
      container (main 560–620 + --detail-column-gap 40 + --detail-aside-width 300),
      narrow from 732px (main >= 440 + 32 + 260), one column below. The block
      stands centred; every grid nested in the main column holds at 440px.
    - A row keeps its name column only while it is >= 480px wide; narrower
      (phone, the 300px right column) the name stands above the value.
-   - Named parts AdminDetailMain / AdminDetailAside (zq49rfjo).
+   - Named parts AdminDetailMain / AdminDetailAside.
    - An empty aside is not drawn (:empty); the main column takes the width.
    - Every child of a column is a section; after the first, a hairline. */
 .vdm-detail { container-type: inline-size; min-width: 0; }
@@ -887,7 +887,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-detail-row__value { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vdm-detail-row__actions { display: flex; align-items: center; gap: 16px; }
 .vdm-detail-row__actions:empty { display: none; }
-.vdm-detail-row--list { grid-template-columns: var(--detail-label-width) minmax(0, 1fr); } /* 0p3dlr4w: no actions column */
+.vdm-detail-row--list { grid-template-columns: var(--detail-label-width) minmax(0, 1fr); } /* no actions column */
 .vdm-detail-row__list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 10px; }
 .vdm-detail-list { margin: 0; display: grid; grid-template-columns: var(--detail-label-width) minmax(0, 1fr); gap: 10px 12px; font-size: 13px; line-height: 1.5; }
 .vdm-detail-list > dt { color: var(--text-secondary); }
@@ -900,31 +900,31 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
   .vdm-detail-list > dd + dt { margin-top: 10px; }
 }
 
-/* ---------- Checkbox (0zgyl1ao) ---------- */
+/* ---------- Checkbox ---------- */
 .vdm-check { display: flex; align-items: flex-start; gap: 8px; width: fit-content; font-family: var(--font-family); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); line-height: 1.4; color: var(--text-primary); cursor: pointer; }
 .vdm-check__input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--primary); cursor: inherit; }
 .vdm-check__input:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 .vdm-check__input:disabled { cursor: not-allowed; }
 .vdm-check:has(:disabled) { color: var(--text-tertiary); cursor: not-allowed; }
-/* Zamčené zaškrtávací pole (aria-disabled, dokud formulář čeká): políčko nese odeslanou hodnotu a zůstává, popisek jako text zamčeného pole. Rozhodnuto 5. 12. 2026, ab5f4mdl. */
+/* Zamčené zaškrtávací pole (aria-disabled, dokud formulář čeká): políčko nese odeslanou hodnotu a zůstává, popisek jako text zamčeného pole. Rozhodnuto 5. 12. 2026. */
 .vdm-check:has(.vdm-check__input[aria-disabled="true"]) { color: var(--text-secondary); cursor: not-allowed; }
 .vdm-check__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
 .vdm-check__hint { font-size: var(--font-size-xs); color: var(--text-secondary); }
 
-/* ---------- Link (0zgyl1ao) ---------- */
+/* ---------- Link ---------- */
 .vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 .vdm-link:hover { text-decoration-thickness: 2px; }
 .vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 /* A link inside heavier text keeps that text's weight, so a sentence does not thin out halfway: a Callout title (600), strong text, a heading.
-   In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026 (24972ef5), z Publikace. */
+   In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026, z Publikace. */
 :where(.vdm-callout__title, strong, b, h1, h2, h3, h4) .vdm-link { font-weight: inherit; }
 
-/* ---------- List header (cioukqn6) ---------- */
+/* ---------- List header ---------- */
 .vdm-list-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .vdm-list-header > .vdm-page-title { min-width: 0; }
 .vdm-list-header__action { flex: none; display: flex; align-items: center; gap: 8px; }
 
-/* ---------- Detail header (7svesjn7) ----------
+/* ---------- Detail header ----------
    One record's page title and its StatusTag on one row at every width, like
    .vdm-list-header: the row never wraps, so the state stands in the same place
    whatever the length of the title. The title takes the rest of the row and
@@ -932,18 +932,18 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    end, level with the top of the title's first line, never under it; inside its
    block the tag and its detail are flush to the end, so the row has one clean
    end edge whichever of the two is wider. Elsewhere a StatusTag keeps them at
-   the start. Rozhodnuto 3. 12. 2026 (7svesjn7), z Účtů. */
+   the start. Rozhodnuto 3. 12. 2026, z Účtů. */
 .vdm-detail-header { display: flex; align-items: flex-start; gap: 16px; }
 .vdm-detail-header > .vdm-page-title { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .vdm-detail-header > .vdm-status { flex: none; }
 .vdm-detail-header > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; }
 
-/* ---------- Page title (kh6gf6k6) ---------- */
+/* ---------- Page title ---------- */
 .vdm-page-title { margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
 
-/* ---------- Admin sign-in card (0zgyl1ao) ---------- */
+/* ---------- Admin sign-in card ---------- */
 .vdm-signin { box-sizing: border-box; width: 100%; max-width: 400px; padding: 32px; display: flex; flex-direction: column; gap: 16px; font-family: var(--font-family); color: var(--text-primary); background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); overflow-wrap: anywhere; }
-/* overflow-wrap: anywhere as in Callout, on the root so it holds for the heading, every sentence, note and field message, with the card and without it: a word with no space (an applicant's address of up to 254 characters, a link) breaks anywhere instead of running out. `anywhere` also lets the card give up its min-content width as a flex item of a centring page. Buttons keep nowrap. Rozhodnuto 2. 12. 2026 (v1y9ogzg). */
+/* overflow-wrap: anywhere as in Callout, on the root so it holds for the heading, every sentence, note and field message, with the card and without it: a word with no space (an applicant's address of up to 254 characters, a link) breaks anywhere instead of running out. `anywhere` also lets the card give up its min-content width as a flex item of a centring page. Buttons keep nowrap. Rozhodnuto 2. 12. 2026. */
 .vdm-signin__head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .vdm-signin__title { margin: 0; font-size: 24px; font-weight: var(--font-weight-semibold); line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
 .vdm-signin__names { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -953,19 +953,19 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-signin__note--quiet { color: var(--text-tertiary); }
 .vdm-signin .vdm-link { align-self: center; font-size: 13px; }
 /* Every button in sign-in content spans the card, also when a form or another wrapper holds it; one in a Callout keeps its width.
-   The heading, the sentences and the notes are centred, and a full-width button is centred with them. Rozhodnuto 17. 11. 2026 (wrwd8vx1). */
+   The heading, the sentences and the notes are centred, and a full-width button is centred with them. Rozhodnuto 17. 11. 2026. */
 .vdm-signin .vdm-btn:not(.vdm-callout .vdm-btn) { box-sizing: border-box; width: 100%; }
 .vdm-signin--page { max-width: none; padding: 24px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 @media (max-width: 767.98px) { .vdm-signin:not(.vdm-signin--card) { max-width: none; padding: 24px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; } }
-/* Standalone links in sign-in content (np5evn40): wherever there is no card, a 44 px touch target with the text in the middle; look unchanged. A link inside a sentence stays text height. */
+/* Standalone links in sign-in content: wherever there is no card, a 44 px touch target with the text in the middle; look unchanged. A link inside a sentence stays text height. */
 .vdm-signin--page a:not(:is(p, span) a) { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 767.98px) { .vdm-signin:not(.vdm-signin--card) a:not(:is(p, span) a) { display: inline-flex; align-items: center; min-height: 44px; } }
 
 /* ---------- Tooltip ---------- */
 /* Only for an action whose name is not visible (icon-only, truncated). Never the only
-   carrier of information; text = the trigger's aria-label. Rozhodnuto 15. 10. 2026 (jb81di02)
+   carrier of information; text = the trigger's aria-label. Rozhodnuto 15. 10. 2026
    Live bubble in the top layer, anchored to the trigger, flips below when there is no room;
-   it can be hovered (6 px bridge). --static = drawn in place, for drawings (`open`). Rozhodnuto 16. 10. 2026 (jhwfoyxs) */
+   it can be hovered (6 px bridge). --static = drawn in place, for drawings (`open`). Rozhodnuto 16. 10. 2026 */
 .vdm-tooltip-anchor { position: relative; display: inline-flex; }
 .vdm-tooltip { width: max-content; max-width: 240px; box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: var(--radius-md); background: var(--tooltip-bg); color: var(--tooltip-text); box-shadow: var(--shadow-sm); font-family: var(--font-family); font-size: 12px; font-weight: var(--font-weight-medium); font-style: normal; line-height: 1.4; letter-spacing: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
 .vdm-tooltip[popover] { position: fixed; inset: auto; margin: 0 0 6px; overflow: visible; position-area: top; position-try-fallbacks: flip-block; opacity: 0; transition: opacity var(--transition-fast), display var(--transition-fast) allow-discrete, overlay var(--transition-fast) allow-discrete; }
@@ -980,7 +980,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 @media (prefers-reduced-motion: reduce) { .vdm-tooltip, .vdm-tooltip[popover] { transition: none; } }
 
 /* ============================================================
-   From Fakturace (a6bqeswz, 14. 11. 2026)
+   From Fakturace (14. 11. 2026)
    What the invoicing administration needed and the system lacked,
    shaped so the magazine's administration can use it too. Plain classes
    on plain HTML; the React components for the ones that have behaviour
@@ -1046,7 +1046,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-dropzone input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .vdm-dropzone:has(input:focus-visible) { box-shadow: var(--focus-shadow); }
 .vdm-dropzone--over { border-style: solid; border-color: var(--border-accent); background: var(--bg-accent); color: var(--link-strong); }
-/* Výběr teď nejde: vstup má disabled (například dokud neběží skript, který soubory nahrává). Jako zakázané tlačítko; důvod stojí mimo plochu (o9aaif0j). */
+/* Výběr teď nejde: vstup má disabled (například dokud neběží skript, který soubory nahrává). Jako zakázané tlačítko; důvod stojí mimo plochu. */
 .vdm-dropzone:has(input:disabled) { cursor: not-allowed; opacity: 0.5; }
 .vdm-dropzone__thumb { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: var(--radius-sm); background: repeating-conic-gradient(var(--bg-tertiary) 0% 25%, var(--bg-primary) 0% 50%) 0 0 / 12px 12px; }
 .vdm-dropzone__actions { display: flex; gap: 8px; margin-left: auto; }
@@ -1091,12 +1091,12 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    screen's own gap sets its distance from the title, header or filter. A
    dashed line already means a drop zone or a preview. The sentence keeps a
    measure of about 75 characters. An empty section of a page is the sentence
-   alone, under the section's own heading. Rozhodnuto 22. 11. 2026 (mndtjoni). */
+   alone, under the section's own heading. Rozhodnuto 22. 11. 2026. */
 .vdm-empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; text-align: start; font-family: var(--font-family); }
 .vdm-empty__title { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--text-primary); text-wrap: pretty; }
 .vdm-empty__text { margin: 0 0 12px; max-width: 520px; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
 /* Title and the next step with no sentence between: the step keeps the
-   12 px it has after a sentence (tlb36tk0). */
+   12 px it has after a sentence. */
 .vdm-empty__title:not(:has(+ .vdm-empty__text)) { margin-bottom: 12px; }
 /* Nothing after the last part: a sentence without a step adds no space below. */
 .vdm-empty > :last-child { margin-bottom: 0; }
@@ -1115,7 +1115,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    --window marks a move to another page: from 300 ms after the first click
    until the new page stands, fails or is stopped, never over a write that
    shows its own mark, aria-hidden beside one role="status" sentence; it
-   takes no clicks (otvhtt91). */
+   takes no clicks. */
 .vdm-waitline { position: relative; display: block; height: 3px; overflow: hidden; background: var(--bg-tertiary); }
 .vdm-waitline::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--primary); animation: vdm-upload-slide 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .vdm-waitline::after { animation: none; left: 35%; } }
@@ -1134,7 +1134,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 /* A list of things in several places (folders): a lead line names each place once, in the words a
    sentence of up to three would use, and its things follow in their own list. Lead 6 px under the
    title like a list, its list 2 px under it so the lead keeps the items' step, 10 px between places.
-   Rozhodnuto 25. 11. 2026 (tw25hpbd, z Publikace) */
+   Rozhodnuto 25. 11. 2026 (z Publikace) */
 .vdm-callout__group { margin: 6px 0 0; }
 .vdm-callout__group + .vdm-callout__list { margin-top: 2px; }
 .vdm-callout__list + .vdm-callout__group { margin-top: 10px; }
@@ -1142,7 +1142,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    (e-mails nobody confirmed were sent): plain items, not links; a lead line per recipient, in the
    words the title counts (E-mail pro ‹adresa›:), its things under it, also for a single recipient.
    It stands under the text, which says what happens next. Nothing is shortened or collapsed.
-   Rozhodnuto 26. 11. 2026 (ezhxaz35, z Publikace) */
+   Rozhodnuto 26. 11. 2026 (z Publikace) */
 .vdm-callout__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .vdm-callout__close { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -6px auto; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); cursor: pointer; }
 .vdm-callout__close:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -1160,7 +1160,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 
 /* ---------- Open trigger ----------
    A button that opens a menu or a popover holds its hover look while its
-   panel stands; hover does not add a third, darker step. In every tone (qc3ww1ah). */
+   panel stands; hover does not add a third, darker step. In every tone. */
 .vdm-btn--outline[aria-expanded="true"] { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
 .vdm-btn--ghost[aria-expanded="true"] { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
 
@@ -1195,19 +1195,18 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-history__item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
 .vdm-history__time { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-tertiary); }
 .vdm-history__event { min-width: 0; color: var(--text-primary); text-wrap: pretty; overflow-wrap: anywhere; }
-/* overflow-wrap: anywhere as in Callout (pnmcwbca): a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026 (6rbewbcd). */
+/* overflow-wrap: anywhere as in Callout: a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026. */
 .vdm-history__who { color: var(--text-secondary); }
 @container (max-width: 479.98px) { .vdm-history__item { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
-/* ---------- Queue item (r1oqllvb) ----------
+/* ---------- Queue item ----------
    One incoming message that waits for a person's decision: what it is about,
    who sent it and when, the message itself, the actions, and what the app has
    already answered. Publikace's Ke kontrole draws it; the same shape serves any
    queue of replies or submissions in the magazine's administration or in
    Fakturace. A card surface (--card-bg, --card-border, --radius-lg,
    --shadow-sm) without overflow: hidden, so the "⋯" menu is never clipped.
-   __head decides by its own width, the same for every card on a screen
-   (xubfvf4o): from 438 px (280 px of text, the 16 px gap and 142 px, the
+   __head decides by its own width, the same for every card on a screen: from 438 px (280 px of text, the 16 px gap and 142 px, the
    widest tag) the StatusTag stands at the end beside the text, level with
    its top, and the tag and its detail are flush to the end, as in
    .vdm-detail-header; the block takes at most what 280 px of text leave and
@@ -1248,7 +1247,7 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-queue-item__compose .vdm-field__textarea { min-height: 144px; }
 @media (max-width: 767.98px) { .vdm-queue-item__sent > summary { padding-block: 12px; } }
 
-/* ---------- Board, task card, avatar stack (u9q9bb7z, z Úkolů) ----------
+/* ---------- Board, task card, avatar stack (z Úkolů) ----------
    A board is a row of columns of cards: the work moves left to right
    (Zásobník → K řešení → Rozpracováno → Hotovo in Úkoly; any app with a few
    states that people move by hand can use it). One shape at every width:
@@ -1269,8 +1268,7 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    drag keeps a way without it (WCAG 2.5.7): the order mode, each card with
    __order: three __step icon buttons (Lucide arrow-up-to-line, arrow-up,
    arrow-down at 16 px, each with aria-label and Tooltip: Na začátek, Výš,
-   Níž) and the move across in words (outline sm). Rozhodnuto 1. 12. 2026
-   (u9q9bb7z). */
+   Níž) and the move across in words (outline sm). Rozhodnuto 1. 12. 2026. */
 .vdm-board { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-family: var(--font-family); color: var(--text-primary); }
 .vdm-board__cols { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
 .vdm-board__col { box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
@@ -1325,7 +1323,7 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 .vdm-avatars > * + * { margin-left: -6px; }
 .vdm-avatars__more { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); font-family: var(--font-family); font-size: 11px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
-/* ---------- Overview card (kpz6a7si, z Portálu) ----------
+/* ---------- Overview card (z Portálu) ----------
    One figure another tool owns, on an overview: how many things wait for the
    person (or how something stands), since when, and the way to where the work
    is done. Portál draws it for its sources; any app's overview can use it.
@@ -1346,7 +1344,7 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
    __problem in problem ink). __wide spans two tracks once the grid has two.
    .vdm-dashcards is the grid: tracks of at least 160 px, so a 390 px phone
    (350 px of content) shows two cards a row and a 912 px column five; every
-   card in a row is as tall as the tallest. Rozhodnuto 2. 12. 2026 (kpz6a7si). */
+   card in a row is as tall as the tallest. Rozhodnuto 2. 12. 2026. */
 .vdm-dashcards { container-type: inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; font-family: var(--font-family); }
 .vdm-dashcards > * { min-width: 0; display: flex; }
 @container (width >= 332px) { .vdm-dashcards > .vdm-dashcards__wide { grid-column: span 2; } }
@@ -1369,7 +1367,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-dashcard__parts b { font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .vdm-dashcard__problem, .vdm-dashcard__problem b { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
 
-/* ---------- Prose (kpz6a7si, z Portálu) ----------
+/* ---------- Prose (z Portálu) ----------
    Text a person wrote to be read: a guide, a page of rules. Headings (h2, h3),
    paragraphs, lists, strong and em, links and tables; no images, no code.
    16 px at 1.65 in text ink, a measure of 680 px, 16 px between blocks, more
@@ -1377,7 +1375,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    .vdm-prose__table, which scrolls sideways on its own when its columns do not
    fit, so the page never does; cells wrap, the head row is set apart by a
    stronger hairline. The same class reads the text behind a sign-in and on a
-   public page. Rozhodnuto 2. 12. 2026 (kpz6a7si). */
+   public page. Rozhodnuto 2. 12. 2026. */
 .vdm-prose { max-width: 680px; font-family: var(--font-family); font-size: var(--font-size-md); line-height: 1.65; color: var(--text-primary); overflow-wrap: break-word; }
 .vdm-prose > * { margin: 0; }
 .vdm-prose > * + * { margin-top: 16px; }
@@ -1430,7 +1428,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 /* Stamp: the only capitals on the sheet, because it is a stamp, not a label. */
 .vdm-doc-stamp { display: inline-block; padding: 2pt 8pt; border: 1.5pt solid var(--doc-mark); border-radius: 3pt; background: var(--doc-mark-fill); color: var(--doc-mark); font-weight: 700; letter-spacing: 1pt; text-transform: uppercase; }
 
-/* ---------- Keyboard focus in forced colours (80lyvxih) ----------
+/* ---------- Keyboard focus in forced colours ----------
    Windows high contrast does not draw box-shadow, and every component sets
    outline: none, so the ring would vanish. There keyboard focus is a 2px outline
    in the system's Highlight colour on the focused element, one rule for all. */
@@ -1438,7 +1436,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
   :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
 }
 
-/* ---------- Waiting marks in forced colours (otvhtt91) ----------
+/* ---------- Waiting marks in forced colours ----------
    Windows high contrast drops background colours, so the waiting line and the
    upload bar would vanish, and the spinner's open quarter would close into a
    still ring. There they keep their own colours from the system's: the
@@ -1450,7 +1448,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
   .vdm-spinner { forced-color-adjust: none; }
 }
 
-/* ---------- Access list and app account card (zc1lk2cd, z Publikace a Schůzek) ----------
+/* ---------- Access list and app account card (z Publikace a Schůzek) ----------
    Who may do what in an app's Settings, and the Google account the app works
    under. Publikace drew and built both (its 14a, 14b, 14c, 14g, 14h); Schůzky
    is the second app to need them, so the shape lives here.
@@ -1483,7 +1481,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    connected) and __hint under it say which account to pick in Google. The same state
    stands as a Callout over every screen of those who can act, warning while
    never connected and error when disconnected, with one action to the card
-   (#accounts). Rozhodnuto 5. 12. 2026 (zc1lk2cd). */
+   (#accounts). Rozhodnuto 5. 12. 2026. */
 .vdm-access { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; min-width: 0; font-family: var(--font-family); }
 .vdm-access__heading { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; color: var(--text-primary); }
 .vdm-access__lead { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
@@ -1504,7 +1502,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-account__text, .vdm-account__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; text-wrap: pretty; }
 .vdm-account__act { display: flex; }
 
-/* ---------- Vote choice and vote cell (hoojcda3, ze Schůzek) ----------
+/* ---------- Vote choice and vote cell (ze Schůzek) ----------
    A person's answer to one option, where many people answer the same
    options and the answers are read side by side (Schůzky: Můžu · Když to
    bude nutné · Nemůžu for each proposed date; any yes / maybe / no poll can
@@ -1524,7 +1522,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    the viewport, because a panel beside the list takes 224 px of it. A label
    is never shortened: in a narrow tile it wraps in balanced lines (a third
    of a 390 px phone is 99 px: Když to / bude nutné) and every tile of the
-   row takes the tallest one's height. Rozhodnuto 5. 12. 2026 (vnd8eoj5).
+   row takes the tallest one's height. Rozhodnuto 5. 12. 2026.
    Locked after the answers close: aria-disabled on each input, as every
    locked choice; the chosen tile keeps its tone, the others take the locked
    fill.
@@ -1538,7 +1536,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    obsazeno, nevíme, bez hlasu) and is never shortened: a long one wraps in
    balanced lines (Když to / bude nutné in a 132 px column) and the cell
    stretches to its row's height, so every cell of a row is as tall as the
-   tallest. Rozhodnuto 5. 12. 2026 (hoojcda3, zalomení vnd8eoj5). */
+   tallest. Rozhodnuto 5. 12. 2026. */
 .vdm-radio--tile.vdm-radio--yes:has(:checked) { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border-color: var(--state-published-border); }
 .vdm-radio--tile.vdm-radio--maybe:has(:checked) { background: var(--badge-amber-bg); color: var(--badge-amber-text); border-color: var(--state-pending-border); }
 .vdm-radio--tile.vdm-radio--no:has(:checked) { background: var(--bg-tertiary); color: var(--text-primary); border-color: var(--border-strong); }

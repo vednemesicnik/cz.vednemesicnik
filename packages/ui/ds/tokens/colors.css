@@ -5,7 +5,7 @@
    components actually consume, plus the one signature gradient.
    Never reference primitives directly in a component — use the
    semantic aliases in semantic.css. Every semantic value is one step
-   of these ramps (0imbycuj).
+   of these ramps.
 
    Accent ramps run 50–950 like charcoal; step 200 is not used.
 
@@ -23,7 +23,7 @@
      the browser paints the canvas dark before the CSS arrives. A consumer
      that must stay light (a drawing's own chrome) sets color-scheme: light
      on its root; a frame drawn dark sets color-scheme: dark on itself.
-     Rozhodnuto 30. 11. 2026 (n5hzy5fr). */
+     Rozhodnuto 30. 11. 2026. */
   color-scheme: light dark;
 
   /* ========================================

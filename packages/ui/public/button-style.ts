@@ -1,10 +1,10 @@
 import { type MixValue, css } from 'remix/component'
 
-/** How a button is drawn: a filled shape, a 2px line, or neither (qc3ww1ah). */
+/** How a button is drawn: a filled shape, a 2px line, or neither. */
 export type ButtonVariant = 'ghost' | 'outline' | 'solid'
 
 /**
- * A button's colour, which every variant takes (qc3ww1ah). `danger` is for an action that removes
+ * A button's colour, which every variant takes. `danger` is for an action that removes
  * or refuses what exists outside the form being filled: access, a request, a record.
  */
 export type ButtonTone = 'danger' | 'neutral' | 'primary' | 'secondary'
@@ -48,7 +48,7 @@ export function withButtonStyle<node extends Element>(
   return [buttonStyle, ...(Array.isArray(mix) ? mix : [mix])]
 }
 
-/* The tone sets the colours and the variant reads them (qc3ww1ah). */
+/* The tone sets the colours and the variant reads them. */
 const tones = {
   danger: {
     '--vdm-btn-fill': 'var(--danger)',
