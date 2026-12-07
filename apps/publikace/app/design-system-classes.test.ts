@@ -21,7 +21,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-callout__actions': 2,
     'vdm-callout__title': 6,
     'vdm-changed': 2,
-    'vdm-copybutton__value': 1,
     'vdm-dialog__actions': 2,
     'vdm-dialog__text': 3,
     'vdm-page-title': 2,
@@ -226,7 +225,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'ui/public/page-change-failure-callout/component.tsx': {
     'vdm-callout__actions': 1,
     'vdm-callout__title': 1,
-    'vdm-dialog': 1,
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,

@@ -524,11 +524,6 @@ const linkBodyStyle = css({
   minWidth: 0,
   /* _Sdílet_ draws nothing on a computer, and its empty wrapper would still take a gap. */
   '& > :empty': { display: 'none' },
-  '& .vdm-copybutton__value': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: '13px',
-    overflowWrap: 'anywhere',
-  },
 })
 
 const linkLabelStyle = css({ fontSize: '15px', fontWeight: 600 })
@@ -804,7 +799,7 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
             <div mix={linkRowStyle}>
               <div mix={linkBodyStyle}>
                 <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
-                <CopyButton isFocused={link.isChanged} shown={link.shown} value={link.url} />
+                <CopyButton isCode isFocused={link.isChanged} shown={link.shown} value={link.url} />
                 <span mix={metaStyle}>{link.usage}</span>
                 <span>
                   <ShareButton label={SHARE_LABEL} text={link.shareText} />
@@ -1497,7 +1492,12 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
                 <del mix={closedLinkStyle}>{group.shown}</del>
               </span>
             ) : (
-              <CopyButton isFocused={group.isCopyFocused} shown={group.shown} value={group.url} />
+              <CopyButton
+                isCode
+                isFocused={group.isCopyFocused}
+                shown={group.shown}
+                value={group.url}
+              />
             )}
           </div>
           {/* Opening the folder writes nothing, so it stays on a closed issue too (`12h`); the

@@ -44,14 +44,14 @@ function statusText(html: string): string {
 
 /** The dialog's text, from its title to its buttons. */
 function dialogOf(html: string): string {
-  let start = html.indexOf('class="vdm-dialog"')
+  let start = html.indexOf('data-dialog=""')
   if (start === -1) return ''
   let body = html.slice(html.indexOf('>', start) + 1, html.indexOf('</form>', start))
   return textOf(body).trim()
 }
 
 function calloutOf(html: string): string | null {
-  let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
+  let dialog = html.slice(html.indexOf('data-dialog=""'))
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )

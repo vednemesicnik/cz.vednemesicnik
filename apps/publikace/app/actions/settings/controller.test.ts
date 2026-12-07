@@ -314,7 +314,7 @@ describe('settings, Přístup', () => {
       let jakub = await idOf(app, 'jakub@vednemesicnik.test')
 
       let question = await (await browser.get(`/settings/access/accounts/${jakub}/remove`)).text()
-      assert.ok(/<h2 [^>]*class="vdm-dialog__title"[^>]*>Odebrat účet\?<\/h2>/.test(question))
+      assert.ok(/<h2 id="dialog-title-[^"]+"[^>]*>Odebrat účet\?<\/h2>/.test(question))
       assert.ok(textOf(question).includes('Účet bude odhlášen ze všech zařízení.'))
       // Nothing behind the question can be reached while it is asked.
       assert.ok(/<div inert[^>]*>\s*<header data-top-bar=""/.test(question))

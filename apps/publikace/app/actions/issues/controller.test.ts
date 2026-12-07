@@ -221,7 +221,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
     try {
       let empty = await (await browser.get('/issues/new')).text()
       assert.ok(/<div inert[^>]*>/.test(empty))
-      assert.ok(/<h2 [^>]*class="vdm-dialog__title"[^>]*>Nové vydání<\/h2>/.test(empty))
+      assert.ok(/<h2 id="dialog-title-[^"]+"[^>]*>Nové vydání<\/h2>/.test(empty))
       assert.ok(textOf(empty).includes('Na sdíleném disku Publikace vznikne složka vydání'))
       assert.ok(textOf(empty).includes('Ve tvaru VDM_RRRR_N.'))
       assert.match(empty, /name="name"[^>]*value=""/)
