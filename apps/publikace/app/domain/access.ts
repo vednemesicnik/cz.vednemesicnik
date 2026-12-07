@@ -30,23 +30,22 @@ export function isOnDomain(email: string, domain: string): boolean {
 
 export type AddressCheck = { email: string; ok: true } | { message: string; ok: false }
 
+/**
+ * `14b`, `14f`: an address off the domain, for an account, a group and the proofreaders alike.
+ * The hint under it names the domain and the field's label the kind, so it repeats neither
+ * (`xlzjoy97`, worded by the copywriter).
+ */
+export const OFF_DOMAIN_MESSAGE = tied`Použijte adresu na doméně spolku.`
+
 /** Checks what was typed into the add form, before anything is asked of the database. */
-export function checkAddress(kind: AccessKind, value: string, domain: string): AddressCheck {
+export function checkAddress(value: string, domain: string): AddressCheck {
   let email = normalizeEmail(value)
 
   if (!isEmailShaped(email)) {
     return { message: 'Zadejte platnou e-mailovou adresu.', ok: false }
   }
 
-  if (!isOnDomain(email, domain)) {
-    return {
-      message:
-        kind === 'account'
-          ? `Zadejte adresu @${domain} — jinou se přihlásit nelze.`
-          : `Zadejte adresu skupiny na doméně ${domain}.`,
-      ok: false,
-    }
-  }
+  if (!isOnDomain(email, domain)) return { message: OFF_DOMAIN_MESSAGE, ok: false }
 
   return { email, ok: true }
 }
@@ -105,9 +104,7 @@ export function checkProofreadersAddress(value: string, domain: string): Address
   let email = normalizeEmail(value)
   if (email === '') return { message: 'Zadejte adresu korektorů.', ok: false }
   if (!isEmailShaped(email)) return { message: 'Zadejte platnou e-mailovou adresu.', ok: false }
-  if (!isOnDomain(email, domain)) {
-    return { message: tied`Zadejte adresu na doméně ${domain}.`, ok: false }
-  }
+  if (!isOnDomain(email, domain)) return { message: OFF_DOMAIN_MESSAGE, ok: false }
   return { email, ok: true }
 }
 

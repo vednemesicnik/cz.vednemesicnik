@@ -187,7 +187,7 @@ describe('settings, Přístup', () => {
       let elsewhere = await (
         await browser.post('/settings/access', { email: 'vybor@external.test', kind: 'group' })
       ).text()
-      assert.ok(elsewhere.includes('Zadejte adresu skupiny na doméně vednemesicnik.test.'))
+      assert.ok(elsewhere.includes('Použijte adresu na doméně spolku.'))
       assert.ok(
         /<input checked[^>]*value="group"/.test(elsewhere) ||
           /value="group"[^>]*checked/.test(elsewhere),
@@ -594,7 +594,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let cases = [
         ['', 'Zadejte adresu korektorů.'],
         ['korektori', 'Zadejte platnou e-mailovou adresu.'],
-        ['korektori@external.test', 'Zadejte adresu na doméně vednemesicnik.test.'],
+        ['korektori@external.test', 'Použijte adresu na doméně spolku.'],
       ]
       for (let [value, message] of cases) {
         let answer = await browser.post(PATH, { email: value ?? '' }, PATH)
