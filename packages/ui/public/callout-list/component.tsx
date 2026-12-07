@@ -4,8 +4,9 @@ import { css } from 'remix/component'
 export type CalloutListProps = Omit<Props<'ul'>, 'class'>
 
 /*
- * The design system's `.vdm-callout__list`. Its items and their links stay bare: the list draws
- * them. Under a group's lead it keeps the items' 2 px step, so the lead reads as one of them.
+ * The design system's `.vdm-callout__list`. Its items and a bare `<a>` in one are drawn here; a
+ * `Link` takes the callout's colour through its own rule. Under a group's lead it keeps the
+ * items' 2 px step, so the lead reads as one of them.
  */
 const listStyle = css({
   margin: '6px 0 0',
