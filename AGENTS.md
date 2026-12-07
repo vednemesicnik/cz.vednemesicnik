@@ -268,7 +268,7 @@ A search tool for modern web development best practices, for both applications. 
 
 ```sh
 # Step 1: search for relevant use cases
-npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_09-5bcc021b
+npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_26-0b45137d
 
 # Step 2: retrieve the full guide by id from step 1
 npx -y modern-web-guidance@latest retrieve "<id>"
