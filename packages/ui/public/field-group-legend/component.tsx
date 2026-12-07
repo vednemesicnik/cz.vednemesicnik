@@ -4,7 +4,8 @@ import { css } from 'remix/component'
 import { FieldGroup } from '../field-group/component.tsx'
 import { FIELD_LABEL_LOOK } from '../field-label-style.ts'
 import { FieldMarks } from '../field-marks/component.tsx'
-import { fieldErrorStyle, fieldHintStyle } from '../field-note-style.ts'
+import { FieldError } from '../field-error/component.tsx'
+import { fieldHintStyle } from '../field-note-style.ts'
 
 export type FieldGroupLegendProps = Omit<Props<'legend'>, 'class'>
 
@@ -31,11 +32,7 @@ export function FieldGroupLegend(handle: Handle<FieldGroupLegendProps>) {
             {hint}
           </span>
         )}
-        {error === undefined ? null : (
-          <span data-field-error="" id={errorId} mix={fieldErrorStyle}>
-            {error}
-          </span>
-        )}
+        {error === undefined ? null : <FieldError id={errorId}>{error}</FieldError>}
       </>
     )
   }

@@ -16,7 +16,7 @@ describe('FieldGroupLegend', () => {
     )
     assert.match(
       html,
-      /<fieldset[^>]*><legend data-field-group-legend="" class="rmxc-[^" ]+">Druh <span aria-hidden="true" data-field-required="">\*<\/span><\/legend><span data-field-hint=""[^>]*>Nápověda<\/span><span data-field-error=""[^>]*>Vyberte jednu\.<\/span><p>Volby<\/p><\/fieldset>/,
+      /<fieldset[^>]*><legend data-field-group-legend="" class="rmxc-[^" ]+">Druh <span aria-hidden="true" data-field-required="">\*<\/span><\/legend><span data-field-hint=""[^>]*>Nápověda<\/span><span data-field-error=""[^>]*><svg aria-hidden="true"[^>]*>.*?<\/svg><span>Vyberte jednu\.<\/span><\/span><p>Volby<\/p><\/fieldset>/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })

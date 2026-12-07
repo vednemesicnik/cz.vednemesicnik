@@ -1,7 +1,8 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-import { fieldErrorStyle, fieldHintStyle } from '../field-note-style.ts'
+import { FieldError } from '../field-error/component.tsx'
+import { fieldHintStyle } from '../field-note-style.ts'
 import { SharedHint } from '../shared-hint/component.tsx'
 
 export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
@@ -9,7 +10,7 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
   children?: RemixNode
   /** Why the value was refused, under the control and before the hint. */
   error?: string
-  /** The line under the control, after the error; a caller whose hint the error replaces leaves it out. */
+  /** The line under the control, after the error; it stays with an error. */
   hint?: RemixNode
   /**
    * The control's id, where the page reaches it by a key of its own: the key of a server's error
@@ -86,14 +87,9 @@ export function Field(handle: Handle<FieldProps, FieldContext>) {
       <div {...attributes} data-field="" mix={[fieldStyle, mix]}>
         {children}
         {error === undefined ? null : (
-          <span
-            data-field-error=""
-            data-replaced-by-no-answer={isErrorReplacedByNoAnswer === true ? '' : undefined}
-            id={errorId}
-            mix={fieldErrorStyle}
-          >
+          <FieldError id={errorId} isReplacedByNoAnswer={isErrorReplacedByNoAnswer}>
             {error}
-          </span>
+          </FieldError>
         )}
         {hint === undefined ? null : (
           <span data-field-hint="" id={hintId} mix={fieldHintStyle}>

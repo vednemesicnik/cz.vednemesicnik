@@ -55,15 +55,17 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` and `__optional` into `public/field-marks/`, `__input`, its `--error` and
   `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
-  `public/field-textarea/` draw with, `__hint`, `--error` and `__error` into
-  `public/field-note-style.ts`; `.vdm-fieldgroup` into `public/field-group/`, `__legend` into
+  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
+  `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
+  never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
+  `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
   link and a group, and Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
-  without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__erricon`,
+  without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,

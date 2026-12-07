@@ -6,7 +6,7 @@ import { FieldLabel } from '../field-label/component.tsx'
 import { Field } from '../field/component.tsx'
 
 export type SelectedFieldProps = {
-  /** Why the value was refused; it takes the hint's place under the field. */
+  /** Why the value was refused, under the field and above the hint. */
   error?: string
   /** The line under the field; `12x` has none. */
   hint?: string
@@ -41,7 +41,7 @@ export const SelectedField = clientEntry(
       shownError = error
 
       return (
-        <Field error={error} hint={error === undefined ? hint : undefined}>
+        <Field error={error} hint={hint}>
           <FieldLabel>{label}</FieldLabel>
           <FieldInput
             autocomplete="off"

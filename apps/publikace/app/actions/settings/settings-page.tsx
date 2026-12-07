@@ -269,17 +269,27 @@ const addFormStyle = css({
   '&:has(input[name="kind"][value="account"]:checked) [data-kind="group"]': { display: 'none' },
 })
 
+/*
+ * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
+ * when there is one and the hint, so _Přidat_ stays level with the input whatever stands under it.
+ * The row's gap is the field's own 6 px: a subgrid with another gap pads its tracks, and the button
+ * would sit lower than the input.
+ */
 const addRowStyle = css({
-  alignItems: 'flex-end',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px',
+  columnGap: '8px',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 380px) auto',
+  rowGap: '6px',
 })
 
-const fieldStyle = css({ flex: '1 1 280px', maxWidth: '380px' })
+const fieldStyle = css({
+  display: 'grid',
+  gridRow: 'span 3',
+  gridTemplateRows: 'subgrid',
+  '&:has([data-field-error])': { gridRow: 'span 4' },
+})
 
-/* Level with the input while the hint hangs below it. */
-const addButtonStyle = css({ paddingBottom: '26px' })
+const addButtonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
 
 const readOnlyListStyle = css({
   display: 'flex',
@@ -493,12 +503,10 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
           <Field
             error={error}
             hint={
-              error === undefined ? (
-                <>
-                  <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
-                  <span data-kind="group">Skupina Google na doméně {domain}.</span>
-                </>
-              ) : undefined
+              <>
+                <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
+                <span data-kind="group">Skupina Google na doméně {domain}.</span>
+              </>
             }
             mix={fieldStyle}
           >
@@ -822,10 +830,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
         >
           <CsrfField />
           <PageChangeDialogBody>
-            <Field
-              error={error ?? undefined}
-              hint={error === null ? proofreadersHint(domain) : undefined}
-            >
+            <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
               <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
               <FieldInput
                 autocapitalize="none"

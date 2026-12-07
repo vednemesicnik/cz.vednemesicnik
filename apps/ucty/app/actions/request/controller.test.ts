@@ -207,6 +207,20 @@ describe('the applicant’s request', () => {
     assert.equal(ucty.mailer.sent.length, sent)
   })
 
+  it('comes back with focus on the first field in error, in the page’s order', async () => {
+    for (let [fields, focused] of [
+      [{ email: 'petr', firstName: '', lastName: '' }, 'firstName'],
+      [{ email: 'petr', firstName: '' }, 'firstName'],
+      [{ email: 'petr', lastName: '' }, 'lastName'],
+      [{ email: 'petr' }, 'email'],
+    ] as const) {
+      let body = await (await browserOf(ucty).post('/', { ...PETR, ...fields })).text()
+
+      assert.equal(body.match(/<input[^>]*\sautofocus[\s=>]/g)?.length, 1)
+      assert.match(body, new RegExp(`<input[^>]*\\sautofocus[^>]*name="${focused}"`))
+    }
+  })
+
   it('sends no code to an address on the association’s domain', async () => {
     let response = await browserOf(ucty).post('/', { ...PETR, email: 'petr@vednemesicnik.test' })
 

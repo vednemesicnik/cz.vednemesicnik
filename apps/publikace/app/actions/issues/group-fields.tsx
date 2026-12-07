@@ -37,11 +37,7 @@ export function GroupFields(handle: Handle<GroupFieldsProps>) {
             placeholder={GROUP_NAME_PLACEHOLDER}
           />
         </Field>
-        <Field
-          error={errors.note ?? undefined}
-          hint={errors.note === null ? GROUP_NOTE_HINT : undefined}
-          isOptional
-        >
+        <Field error={errors.note ?? undefined} hint={GROUP_NOTE_HINT} isOptional>
           <FieldLabel>{GROUP_NOTE_LABEL}</FieldLabel>
           <FieldTextarea
             autofocus={errors.name === null && errors.note !== null ? true : undefined}
