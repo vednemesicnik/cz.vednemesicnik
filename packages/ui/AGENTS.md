@@ -16,8 +16,12 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
   phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
   `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
-  `panel-version/`) and
-  `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
+  `panel-version/`),
+  `page-column.ts`, the page's padding and width, and the toast's place at the page's end:
+  `toast-slot/` (`ToastSlot`, with the app's tallest toast) and `toast-room.ts` (`TOAST_ROOM`,
+  spread into the page column's `css()`, and `toastScrollPadding`), both keyed on a toast in the
+  slot rather than on a prop, so a toast the browser draws there takes the same room; each app's
+  `Layout` and `Panel` fill them.
 - **`public/`** is the whole of what the asset server hands a browser: the islands
   (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
   (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
@@ -66,7 +70,8 @@ item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `da
 `data-last`, `data-selected`, `data-changed`), `TableRowTitle`, and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
-`ToastAlerts` and `ToastStatuses` (`data-toast-stack`); forms and actions, which are `Dialog`
+`ToastAlerts` and `ToastStatuses` (`data-toast-stack`), and the slot it stands in, `ToastSlot`
+(`data-toast-slot`); forms and actions, which are `Dialog`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
