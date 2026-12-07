@@ -1127,7 +1127,14 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    state strip under a record's header (waits for you / failed) = Callout
    warning / error with a title, one sentence and the one action the state
    needs. Only a callout that is a deferred message (a failed download) closes. */
-.vdm-callout__title { display: block; margin: 0 0 2px; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+/* The title stands 4 px above the sentence under it, the step a semibold line and its text take in
+   .vdm-empty too. In 16/24 text 2 px set the title no further from the sentence than a list sets
+   its items (26 px), so a long title (14 lines on a phone) ran on into it. Before a list, a group
+   or the actions their own larger top margin wins. A title with nothing under it ends on the
+   callout's padding. No app gives a part of Callout a margin of its own.
+   Rozhodnuto 7. 12. 2026 (z Publikace) */
+.vdm-callout__title { display: block; margin: 0 0 4px; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+.vdm-callout__title:last-child { margin-bottom: 0; }
 .vdm-callout__list { margin: 6px 0 0; padding-left: 18px; }
 .vdm-callout__list li + li { margin-top: 2px; }
 .vdm-callout__list a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

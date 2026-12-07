@@ -58,8 +58,9 @@ const bodyStyle = css({ flex: 1, minWidth: 0 })
 
 /**
  * The design system's `Callout`: a tinted note inside the page. A `div` where the design system
- * writes `aside`: a note inside `main` is not a landmark of its own. An action goes into the
- * children as `<div class="vdm-callout__actions">`.
+ * writes `aside`: a note inside `main` is not a landmark of its own. Its parts go into the
+ * children: `CalloutTitle`, the sentences, `CalloutList` (under a `CalloutGroup` for each place),
+ * and the row of actions, `CalloutActions` or `CalloutActionsForm` when the row is a form.
  */
 export function Callout(handle: Handle<CalloutProps>) {
   return () => {

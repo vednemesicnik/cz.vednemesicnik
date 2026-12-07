@@ -6,7 +6,8 @@ export type LinkProps = Omit<Props<'a'>, 'class' | 'role'> & { href: string }
 
 /*
  * The design system's `.vdm-link` (`ds/components.css`, 0zgyl1ao). Inside heavier text it keeps
- * that text's weight (24972ef5). In the sign-in card it is smaller and centred, and where the
+ * that text's weight (24972ef5), and in a callout's list it takes the callout's ink, as the list's
+ * own links do. In the sign-in card it is smaller and centred, and where the
  * card has no frame a link on its own line is a 44 px target (np5evn40); a link in a sentence
  * stays text height.
  */
@@ -22,7 +23,8 @@ const linkStyle = css({
     boxShadow: 'var(--focus-shadow)',
     outline: 'none',
   },
-  ':where(.vdm-callout__title, strong, b, h1, h2, h3, h4) &': { fontWeight: 'inherit' },
+  ':where([data-callout-title], strong, b, h1, h2, h3, h4) &': { fontWeight: 'inherit' },
+  '[data-callout-list] &': { color: 'inherit' },
   '[data-sign-in-card] &': { alignSelf: 'center', fontSize: '13px' },
   '@media (max-width: 767.98px)': {
     '[data-sign-in-card] &:not(:is(p, span) *)': {
