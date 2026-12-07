@@ -189,4 +189,29 @@ export const buttonStyle = css({
   },
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },
+  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
+     the sizes so it outranks their padding. */
+  '[data-action-menu] > &': {
+    flexShrink: 0,
+    fontWeight: 'var(--font-weight-bold)',
+    letterSpacing: '0.05em',
+    paddingInline: 0,
+    width: '30px',
+  },
+  /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
+     the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
+     anything, the 8 px gap keeping it off the value (17b). */
+  '[data-copy-button] > &': {
+    flex: 'none',
+    fontVariantNumeric: 'normal',
+    letterSpacing: 'normal',
+    position: 'relative',
+    wordBreak: 'normal',
+    '&::after': {
+      content: '""',
+      insetBlock: 'min(0px, calc((100% - 44px) / 2))',
+      insetInline: 0,
+      position: 'absolute',
+    },
+  },
 })
