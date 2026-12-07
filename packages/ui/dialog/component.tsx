@@ -47,8 +47,9 @@ const dialogStyle = css({
 
 /**
  * The design system's `Dialog`, drawn over the page at its own address: the page under it is
- * made inert by `Layout`, so it works with no script to open it as a modal. `DialogTitle`
- * names it. Its box carries `data-dialog`, which a part inside finds it by.
+ * made inert by `Layout`, so it works with no script to open it as a modal. Not a native
+ * `<dialog>`: only `showModal()`, a script, makes one modal, and one drawn `open` by the server is
+ * not. `DialogTitle` names it. Its box carries `data-dialog`, which a part inside finds it by.
  */
 export function Dialog(handle: Handle<DialogProps, DialogContext>) {
   let titleId = `dialog-title-${handle.id}`
