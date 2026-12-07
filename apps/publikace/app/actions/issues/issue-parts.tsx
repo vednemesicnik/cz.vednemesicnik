@@ -38,6 +38,9 @@ import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
@@ -46,6 +49,7 @@ import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.t
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
@@ -110,13 +114,12 @@ export function FinishIssueForm(
     )
 
     if (isDialog) return <DialogActionsForm action={action}>{fields}</DialogActionsForm>
+    if (placement === 'callout') {
+      return <CalloutActionsForm action={action}>{fields}</CalloutActionsForm>
+    }
 
     return (
-      <form
-        action={action}
-        class={placement === 'callout' ? 'vdm-callout__actions' : undefined}
-        method="post"
-      >
+      <form action={action} method="post">
         <CsrfField />
         {fields}
       </form>
@@ -288,43 +291,42 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
 }
 
 /**
- * The step as the heading, a list of links when there are many, and what came of it. A list over
- * several places takes its spacing from the design system's `.vdm-callout__group`, so it sets no
- * margin of its own between the title and the last paragraph (`12w`).
+ * The step as the heading, a list of links when there are many, and what came of it. What came
+ * of it stands 6 px under a list or the last place's list, as `12v` and `12w` draw it.
  */
 export function FixCalloutView(handle: Handle<{ callout: FixCallout }>) {
   return () => {
     let { groups, list, text, title } = handle.props.callout
-    let isGrouped = groups !== undefined
+    let hasList = list !== undefined || groups !== undefined
     return (
       <Callout tone="error">
-        <p class="vdm-callout__title" style={{ margin: isGrouped ? 0 : '0 0 4px' }}>
+        <CalloutTitle>
           <CalloutParts parts={title} />
-        </p>
+        </CalloutTitle>
         {list === undefined ? null : (
-          <ul class="vdm-callout__list" style={{ margin: '0 0 4px' }}>
+          <CalloutList>
             {list.map((item) => (
               <li>
                 <CalloutParts parts={[item]} />
               </li>
             ))}
-          </ul>
+          </CalloutList>
         )}
         {groups?.map((group) => (
           <>
-            <p class="vdm-callout__group">
+            <CalloutGroup>
               <CalloutParts parts={group.lead} />
-            </p>
-            <ul class="vdm-callout__list">
+            </CalloutGroup>
+            <CalloutList>
               {group.list.map((item) => (
                 <li>
                   <CalloutParts parts={[item]} />
                 </li>
               ))}
-            </ul>
+            </CalloutList>
           </>
         ))}
-        <p style={{ margin: isGrouped ? '6px 0 0' : 0 }}>
+        <p style={{ margin: hasList ? '6px 0 0' : 0 }}>
           <CalloutParts parts={text} />
         </p>
       </Callout>

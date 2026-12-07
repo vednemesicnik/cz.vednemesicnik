@@ -36,6 +36,7 @@ import { COPY_ARTICLE_LINK_LABEL } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
@@ -508,9 +509,7 @@ function DialogCallout(
     if (isDriveUnavailable) {
       return (
         <Callout tone="error">
-          <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-            {CREATE_UNAVAILABLE_TITLE}
-          </p>
+          <CalloutTitle>{CREATE_UNAVAILABLE_TITLE}</CalloutTitle>
           <p style={{ margin: 0 }}>{CREATE_UNAVAILABLE_TEXT}</p>
         </Callout>
       )
@@ -538,9 +537,7 @@ function NewIssueDialogView(
           <DialogTitle>Nové vydání</DialogTitle>
           <PageChangeDialogBody>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {unfinishedTitle(dialog.issue.name)}
-              </p>
+              <CalloutTitle>{unfinishedTitle(dialog.issue.name)}</CalloutTitle>
               <p style={{ margin: 0 }}>{unfinishedText(missingFolders(dialog.issue))}</p>
             </Callout>
           </PageChangeDialogBody>

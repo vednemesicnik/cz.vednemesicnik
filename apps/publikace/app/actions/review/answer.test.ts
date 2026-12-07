@@ -450,7 +450,9 @@ function assertLockedOnCard(html: string, title: string, reason: string) {
   assert.match(html, /vdm-queue-item--settled/)
   assert.match(
     html,
-    new RegExp(`<p class="vdm-callout__title">${escape(title)}</p><p[^>]*>${escape(reason)}</p>`),
+    new RegExp(
+      `<p data-callout-title="" class="rmxc-[^"]+">${escape(title)}</p><p[^>]*>${escape(reason)}</p>`,
+    ),
   )
   assert.match(
     html,

@@ -18,6 +18,9 @@ import {
 } from '../../../domain/public/article-form.ts'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -205,11 +208,9 @@ export const ArticleForm = clientEntry(
           />
           <input name="formKey" type="hidden" value={formKey} />
           <NoAnswerCallout attempt={noAnswer}>
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {NO_ANSWER_MESSAGE.title}
-            </p>
+            <CalloutTitle>{NO_ANSWER_MESSAGE.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
-            <div class="vdm-callout__actions">
+            <CalloutActions>
               <Button
                 disabled={isPending}
                 isPending={isPending && isSentFromNoAnswer}
@@ -222,7 +223,7 @@ export const ArticleForm = clientEntry(
               >
                 {CREATE_ARTICLE_LABEL}
               </Button>
-            </div>
+            </CalloutActions>
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
@@ -232,10 +233,8 @@ export const ArticleForm = clientEntry(
               tabIndex={-1}
             >
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {summaryTitle(errors.length)}
-                </p>
-                <ul class="vdm-callout__list">
+                <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                <CalloutList>
                   {errors.map((error) => (
                     <li key={error.key}>
                       <a
@@ -245,7 +244,7 @@ export const ArticleForm = clientEntry(
                       </a>
                     </li>
                   ))}
-                </ul>
+                </CalloutList>
               </Callout>
             </div>
           )}

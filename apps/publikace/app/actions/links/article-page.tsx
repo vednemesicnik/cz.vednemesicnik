@@ -20,6 +20,7 @@ import {
 } from '../../domain/article.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
@@ -122,9 +123,7 @@ export function ArticleFormPage(handle: Handle<ArticleFormPageProps>) {
         {message === undefined ? null : (
           <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {message.title}
-              </p>
+              <CalloutTitle>{message.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{message.text}</p>
             </Callout>
           </div>

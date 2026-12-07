@@ -57,7 +57,10 @@ package component styles itself). Ported so far: `Button`; `status-tag/` (`Statu
 and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `SignInCard`
 (`data-sign-in-card`, `data-has-wordmark`), `ParentLink` and `Link`; content and feedback, which
-are `Callout` (`data-callout`, `data-tone`), `EmptyState` and its parts (`data-empty-state`,
+are `Callout` (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`),
+`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
+`CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
+in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), `StateFilter` (an
 item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `data-muted`,
 `data-last`, `data-selected`, `data-changed`), `TableRowTitle`, and the toast with its parts

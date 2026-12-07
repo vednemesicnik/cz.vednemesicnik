@@ -822,7 +822,12 @@ describe('the requests', () => {
       )
       assert.match(failed, /aria-label="Zavřít hlášku"/)
       assert.match(failed, /E-mail o\u00a0založení účtu se nepodařilo odeslat/)
-      assert.match(failed, new RegExp(`action="${routes.admin.requests.resendMail.href({ id })}"`))
+      assert.match(
+        failed,
+        new RegExp(
+          `<form action="${routes.admin.requests.resendMail.href({ id })}" data-callout-actions="" method="post"[^>]*><input name="_csrf" type="hidden"`,
+        ),
+      )
       assert.match(
         failed,
         /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="neutral" data-variant="outline"[^>]*>Poslat znovu</,

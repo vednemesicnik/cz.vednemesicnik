@@ -58,6 +58,9 @@ import {
 import { summaryTitle } from '../../../../domain/public/article-form.ts'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { LabelButton } from '@vednemesicnik/ui/public/label-button/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
@@ -833,20 +836,16 @@ export const ArtworksForm = clientEntry(
           {linkGone ? (
             <div id={LINK_GONE_ID} role="alert" tabIndex={-1}>
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {LINK_GONE_AFTER_UPLOAD.title}
-                </p>
+                <CalloutTitle>{LINK_GONE_AFTER_UPLOAD.title}</CalloutTitle>
                 <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
               </Callout>
             </div>
           ) : null}
           <NoAnswerCallout attempt={noAnswer}>
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {NO_ANSWER_MESSAGE.title}
-            </p>
+            <CalloutTitle>{NO_ANSWER_MESSAGE.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
             {closed ? null : (
-              <div class="vdm-callout__actions">
+              <CalloutActions>
                 <Button
                   disabled={isPending || !canSend}
                   isPending={isPending && isSentFromNoAnswer}
@@ -857,7 +856,7 @@ export const ArtworksForm = clientEntry(
                 >
                   {SUBMIT_ARTWORKS_LABEL}
                 </Button>
-              </div>
+              </CalloutActions>
             )}
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
@@ -868,16 +867,14 @@ export const ArtworksForm = clientEntry(
               tabIndex={-1}
             >
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {summaryTitle(errors.length)}
-                </p>
-                <ul class="vdm-callout__list">
+                <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                <CalloutList>
                   {errors.map((error) => (
                     <li key={error.key}>
                       <a href={`#${anchorOf(error.key, cards)}`}>{labelOf(error.key, cards)}</a>
                     </li>
                   ))}
-                </ul>
+                </CalloutList>
               </Callout>
             </div>
           )}

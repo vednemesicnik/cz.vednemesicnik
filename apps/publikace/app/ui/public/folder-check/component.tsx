@@ -3,6 +3,7 @@ import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 
 export type FolderCheckProps = {
@@ -148,7 +149,6 @@ export const FolderCheck = clientEntry(
           {action === null ? null : (
             <form
               action={action.href}
-              class="vdm-callout__actions"
               method="post"
               mix={ref((node, signal) => {
                 form = node as HTMLFormElement
@@ -164,16 +164,18 @@ export const FolderCheck = clientEntry(
               })}
             >
               <input name="_csrf" type="hidden" value={csrfToken} />
-              <Button
-                isPending={isPending}
-                pendingLabel={action.pendingLabel}
-                size="sm"
-                type="submit"
-                variant="outline"
-                {...OWN_WAIT_MARK}
-              >
-                {action.label}
-              </Button>
+              <CalloutActions>
+                <Button
+                  isPending={isPending}
+                  pendingLabel={action.pendingLabel}
+                  size="sm"
+                  type="submit"
+                  variant="outline"
+                  {...OWN_WAIT_MARK}
+                >
+                  {action.label}
+                </Button>
+              </CalloutActions>
             </form>
           )}
         </>

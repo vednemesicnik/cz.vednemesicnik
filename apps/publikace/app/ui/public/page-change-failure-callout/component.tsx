@@ -3,6 +3,8 @@ import { clientEntry, css, ref } from 'remix/component'
 
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import {
   OPEN_PAGE,
   PAGE_CHANGE_CALLOUT_ATTRIBUTE,
@@ -81,15 +83,13 @@ export const PageChangeFailureCallout = clientEntry(
       >
         {failure === null ? null : (
           <Callout tone="error">
-            <p class="vdm-callout__title" style={{ margin: 0 }}>
-              {failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}
-            </p>
+            <CalloutTitle>{failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}</CalloutTitle>
             {failure.kind === 'write' && failure.href !== null ? (
-              <div class="vdm-callout__actions">
+              <CalloutActions>
                 <ButtonLink href={failure.href} size="sm" variant="outline">
                   {OPEN_PAGE}
                 </ButtonLink>
-              </div>
+              </CalloutActions>
             ) : null}
           </Callout>
         )}

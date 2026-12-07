@@ -8,6 +8,8 @@ import {
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import {
   type CalloutPart,
   CalloutParts,
@@ -199,9 +201,9 @@ export const AuthorsForm = clientEntry(
             <DialogText>{props.lead}</DialogText>
             {props.callout === null ? null : (
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+                <CalloutTitle>
                   <CalloutParts parts={props.callout.title} />
-                </p>
+                </CalloutTitle>
                 <p style={{ margin: 0 }}>
                   <CalloutParts parts={props.callout.text} />
                 </p>
@@ -216,10 +218,8 @@ export const AuthorsForm = clientEntry(
                 tabIndex={-1}
               >
                 <Callout tone="error">
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {summaryTitle(errors.length)}
-                  </p>
-                  <ul class="vdm-callout__list">
+                  <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                  <CalloutList>
                     {errors.map((error) => (
                       <li key={error.key}>
                         <a href={`#${error.key === 'authors' ? 'author-1-name' : error.key}`}>
@@ -227,7 +227,7 @@ export const AuthorsForm = clientEntry(
                         </a>
                       </li>
                     ))}
-                  </ul>
+                  </CalloutList>
                 </Callout>
               </div>
             )}

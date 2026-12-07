@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.css`,
 `project/tokens/font-files/*.woff2` and `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796638681-5b4c`** on 7 December 2026.
+**Copied from version `1796640446-0e36`** on 7 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -32,7 +32,10 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `__names`, `__title` and `--wordmark` into `sign-in-card/`, its rules for a link and a button
   into `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `parent-link/`;
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
-  into `public/callout/`; `.vdm-empty`, `__title` and `__text` into `empty-state/` and its two
+  into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
+  into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
+  `public/callout-group/`, `__actions` into `public/callout-actions-style.ts`, which
+  `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `list-header/` and its parts, `.vdm-page-title`
   into `list-header-title/`; `.vdm-statefilter*` into `state-filter/`; `.vdm-row`, its four
   modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into `table-row/`,
@@ -48,8 +51,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
   `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
-  `public/required-legend/`. Hand-written markup still draws from some of these blocks: the
-  callout's `__title`, `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band`
+  `public/required-legend/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
   link and a group, Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every

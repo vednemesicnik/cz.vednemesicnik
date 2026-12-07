@@ -135,7 +135,7 @@ describe('the banner of a job that keeps failing (14d)', () => {
   const BANNER = 'Odpovědi k obrazovým dílům se teď v aplikaci nepromítají do stavu děl.'
   /* Right after the banner's sentence: Settings has a button of its own to the same page. */
   const BUTTON =
-    /nepromítají do stavu děl\.<\/p><div class="vdm-callout__actions"><a href="\/settings\/jobs" data-size="[^>]*>Zobrazit úlohy<\/a>/
+    /nepromítají do stavu děl\.<\/p><div data-callout-actions="" class="rmxc-[^"]+"><a href="\/settings\/jobs" data-size="[^>]*>Zobrazit úlohy<\/a>/
 
   it('stands over every editor screen after two failed runs, leading to the jobs', async () => {
     let { app, browser } = await setup()
@@ -293,7 +293,7 @@ describe('the history of a job (14e)', () => {
       let text = textOf(html)
       assert.match(
         html,
-        /class="vdm-callout__title">Dejte vědět tomu, kdo má úlohu na starosti\.<\/p><p[^>]*>Úloha má běžet/,
+        /data-callout-title="" class="rmxc-[^"]+">Dejte vědět tomu, kdo má úlohu na starosti\.<\/p><p[^>]*>Úloha má běžet/,
       )
       assert.match(
         html,
@@ -446,7 +446,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e)', () => {
       assert.ok(text.includes('Odeslání 2 e-mailů se nepodařilo potvrdit.'))
       assert.ok(text.includes('Při dalším běhu se úloha pokusí upozornění odeslat znovu.'))
       assert.ok(text.includes('Poslala 1 e-mail · u 2 e-mailů chybí potvrzení odeslání'))
-      assert.equal(html.match(/class="vdm-callout__group"/g)?.length, 2)
+      assert.equal(html.match(/data-callout-group=""/g)?.length, 2)
       let novotny = text.indexOf('E-mail pro j.novotny@external.test:')
       let kralova = text.indexOf('E-mail pro l.kralova@external.test:')
       assert.ok(novotny !== -1 && novotny < kralova)

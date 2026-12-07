@@ -7,6 +7,7 @@ import { JOBS_TITLE } from '../../domain/jobs.ts'
 import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import {
@@ -126,9 +127,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
         )}
         {card.callout === null ? null : (
           <Callout tone={card.callout.tone}>
-            {card.callout.title === null ? null : (
-              <p class="vdm-callout__title">{card.callout.title}</p>
-            )}
+            {card.callout.title === null ? null : <CalloutTitle>{card.callout.title}</CalloutTitle>}
             {/* Inline, as the other Callouts write it: `css()` would lose to the design system's
                 own rules for a paragraph in the body. */}
             <p style={{ margin: 0 }}>{card.callout.text}</p>

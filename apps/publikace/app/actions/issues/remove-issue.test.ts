@@ -189,7 +189,7 @@ describe('removing an issue (12w)', () => {
       let answered = await remove(context)
       assert.equal(answered.status, 409)
       let html = await answered.text()
-      assert.equal(html.match(/class="vdm-callout__group"/g)?.length, 3)
+      assert.equal(html.match(/data-callout-group=""/g)?.length, 3)
       assert.equal(
         calloutOf(html)?.replace(/\s+/g, ' '),
         `Přesuňte ze složky vydání soubory, které do ní nedala aplikace. Ve složce „${ISSUE}“: rozpocet.xlsx Ve složce „Články“: obalka-2.pdf obalka-10.pdf Ve složce „_Podklady_pro_tisk“: logo.png Vydání zůstalo, jak bylo.`,

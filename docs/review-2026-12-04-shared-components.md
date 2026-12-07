@@ -206,6 +206,13 @@ That is a question for `/ask-design`.
 plus `CalloutActionsForm` (`action`, with `CsrfField` inside, like `ToastActionForm`). Each is a
 part with its own folder in `packages/ui/public/`. `Callout`'s docblock then names the parts.
 
+_Resolution:_ #1243. Both apps draw `CalloutTitle`, `CalloutList`, `CalloutGroup` and
+`CalloutActions` from `packages/ui`, and `CalloutActionsForm` for an action row that is a form of
+its own; it lives outside `public/` because it draws `CsrfField`, so Publikace's folder-check
+island, which posts with a token of its own, puts `CalloutActions` inside its own form. The
+design system settled the title at 4 px above its sentence and 0 px as a callout's last line;
+no title carries an inline style.
+
 ## C-05 Dialog parts
 
 `Dialog` and `DialogTitle` are shared, but the body, the paragraphs and the action row are not.
