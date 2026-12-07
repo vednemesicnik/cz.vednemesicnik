@@ -41,7 +41,7 @@ export const SelectedField = clientEntry(
       shownError = error
 
       return (
-        <Field error={error} hint={error === undefined ? hint : undefined} id={`field-${name}`}>
+        <Field error={error} hint={error === undefined ? hint : undefined}>
           <FieldLabel>{label}</FieldLabel>
           <FieldInput
             autocomplete="off"

@@ -93,7 +93,7 @@ function comparable(body: string, email: string): string {
   return body
     .replaceAll(email, '…')
     .replace(/logo-gradient-[\w-]+/g, 'logo-gradient')
-    .replace(/\bfield-[\w-]+/g, 'field')
+    .replace(/\bfield-s\w+-\d+\b/g, 'field')
     .replace(/\bh[0-9a-f]{8}\b/g, 'h')
 }
 

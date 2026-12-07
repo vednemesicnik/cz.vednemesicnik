@@ -183,7 +183,6 @@ export const AnswerCompose = clientEntry(
                   </>
                 )
               }
-              id={`reply-${props.anchor}-text`}
             >
               <FieldLabel>{props.label}</FieldLabel>
               <FieldTextarea
