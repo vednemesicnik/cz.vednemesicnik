@@ -58,9 +58,8 @@ function markHref(html: string, id: string): string | null {
 /** The dialog's form action, unescaped. */
 function dialogAction(html: string): string | null {
   return (
-    /<form action="([^"]*)"[^>]*class="vdm-dialog__actions"/
-      .exec(html)?.[1]
-      ?.replaceAll('&amp;', '&') ?? null
+    /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
+    null
   )
 }
 

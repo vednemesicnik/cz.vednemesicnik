@@ -49,6 +49,7 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
@@ -57,7 +58,9 @@ import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/status-tag/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
 export type AddForm = {
@@ -582,6 +585,16 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
   }
 }
 
+/* `14b`: who is removed, the name over the address as they are, in the ink of the dialog's
+   title; a long address breaks anywhere, as everything in a dialog does. */
+const removalNameStyle = css({
+  color: 'var(--text-primary)',
+  display: 'block',
+  fontWeight: 'var(--font-weight-semibold)',
+})
+
+const removalAddressStyle = css({ display: 'block' })
+
 /** `14b`, the two removal dialogs, at their own address over the page. */
 function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
@@ -596,45 +609,36 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogTitle>
           {question.kind === 'account' ? 'Odebrat účet?' : 'Odebrat skupinu?'}
         </DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {question.kind === 'account' ? (
             <>
-              <p class="vdm-dialog__text" style={{ display: 'flex', flexDirection: 'column' }}>
-                <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  {accountName(question.account)}
-                </strong>
+              <DialogText>
+                <strong mix={removalNameStyle}>{accountName(question.account)}</strong>
                 {question.account.displayName === null ? null : (
-                  <span>{question.account.email}</span>
+                  <span mix={removalAddressStyle}>{question.account.email}</span>
                 )}
-              </p>
-              <p class="vdm-dialog__text">
+              </DialogText>
+              <DialogText>
                 {tied`Účet bude odhlášen ze všech zařízení. Znovu se s ním lze přihlásit jen přes skupinu s přístupem. Vydání založená tímto účtem zůstanou.`}
-              </p>
+              </DialogText>
             </>
           ) : (
             <>
-              <p
-                class="vdm-dialog__text"
-                style={{ display: 'flex', flexDirection: 'column', overflowWrap: 'anywhere' }}
-              >
-                <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <DialogText>
+                <strong mix={removalNameStyle}>
                   {question.group.name ?? question.group.email}
                 </strong>
-                {question.group.name === null ? null : <span>{question.group.email}</span>}
-              </p>
-              <p class="vdm-dialog__text">
+                {question.group.name === null ? null : (
+                  <span mix={removalAddressStyle}>{question.group.email}</span>
+                )}
+              </DialogText>
+              <DialogText>
                 {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
-              </p>
+              </DialogText>
             </>
           )}
-        </DialogBody>
-        <form
-          action={action}
-          class="vdm-dialog__actions"
-          method="post"
-          {...returnMark(routes.settings.index.href())}
-        >
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <ButtonLink autofocus href={routes.settings.index.href()} size="sm" variant="ghost">
             Zrušit
@@ -642,7 +646,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           <Button size="sm" tone="danger" type="submit">
             Odebrat
           </Button>
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -831,7 +835,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
           noValidate
         >
           <CsrfField />
-          <DialogBody>
+          <PageChangeDialogBody>
             <div class="vdm-field">
               <label class="vdm-field__label" for="proofreaders-email">
                 {PROOFREADERS_FIELD_LABEL}
@@ -861,15 +865,15 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
                 {error ?? proofreadersHint(domain)}
               </span>
             </div>
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">
               Zrušit
             </ButtonLink>
             <Button size="sm" type="submit">
               Uložit
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )

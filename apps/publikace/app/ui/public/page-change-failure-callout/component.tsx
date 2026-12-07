@@ -15,9 +15,15 @@ import {
 } from '@vednemesicnik/ui/public/page-change-failures.ts'
 
 /* Empty, the region would add the body's 12 px gap above the first paragraph; the margin takes it
-   back. It stays in the tree, so the Callout put into it is announced. */
+   back. It stays in the tree, so the Callout put into it is announced. Shown, it replaces a
+   Callout the dialog drew from an earlier attempt (`32c`), on its own or in an alert region of
+   its own, which follows it in the body. `important`, because the Callout's own `display` sits in
+   a layer of its own, which would rank against this one by which the page inserted first. */
 const regionStyle = css({
   [`&:not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"])`]: { marginBlockEnd: '-12px' },
+  [`&[${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"] ~ :is([data-callout], :has(> [data-callout]))`]: {
+    display: 'none !important',
+  },
 })
 
 /**

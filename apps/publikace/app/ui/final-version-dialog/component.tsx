@@ -2,11 +2,12 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
-import { DialogBody } from '../public/dialog-body/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { PageChangeDialogBody } from '../public/page-change-dialog-body/component.tsx'
 
 export type FinalVersionDialogProps = {
   action: string
@@ -53,7 +54,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{title}</DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {error === null ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -65,7 +66,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
             </div>
           )}
           {lead.map((text) => (
-            <p class="vdm-dialog__text">{text}</p>
+            <DialogText>{text}</DialogText>
           ))}
           <div>
             <p mix={signaturesLabelStyle}>{signatures.label}</p>
@@ -76,17 +77,16 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
             </ul>
           </div>
           {after.map((text) => (
-            <p class="vdm-dialog__text">{text}</p>
+            <DialogText>{text}</DialogText>
           ))}
-        </DialogBody>
-        <form action={action} class="vdm-dialog__actions" method="post">
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={action}>
           <PendingSubmit
             cancel={{ ...cancel, hasFocus: true }}
             label={confirmLabel}
             pendingLabel={pendingLabel}
           />
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }

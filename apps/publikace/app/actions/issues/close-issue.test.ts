@@ -39,7 +39,7 @@ function statusText(html: string): string {
 
 /** The dialog's form: where it posts and the fields it carries back. */
 function dialogForm(html: string): { action: string; fields: Record<string, string> } | null {
-  let form = /<form action="([^"]*)"[^>]*class="vdm-dialog__actions"[^>]*>(.*?)<\/form>/s.exec(html)
+  let form = /<form action="([^"]*)"[^>]*data-dialog-actions=""[^>]*>(.*?)<\/form>/s.exec(html)
   if (form === null) return null
   let fields: Record<string, string> = {}
   for (let input of (form[2] ?? '').matchAll(
