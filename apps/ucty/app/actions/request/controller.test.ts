@@ -204,6 +204,8 @@ describe('the applicant’s request', () => {
     assert.match(body, /Napište\sjméno\./)
     assert.match(body, /Napište\splatnou\se-mailovou\sadresu\./)
     assert.match(body, /value="Malý"/)
+    assert.equal(body.match(/<input[^>]*\sautofocus[\s=>]/g)?.length, 1)
+    assert.match(body, /<input[^>]*\sautofocus[^>]*name="firstName"/)
     assert.equal(ucty.mailer.sent.length, sent)
   })
 

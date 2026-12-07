@@ -123,6 +123,10 @@ function refusalText(refusal: FormRefusal) {
 export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
     let { domain, errors, formKey, refusal, source, values } = handle.props
+    /* `10h`: the form comes back with focus on the first field in error, in the page's order. */
+    let firstInError = (['firstName', 'lastName', 'email'] as const).find(
+      (name) => errors[name] !== undefined,
+    )
 
     function field(
       name: 'email' | 'firstName' | 'lastName',
@@ -146,6 +150,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <FieldLabel>{attributes.label}</FieldLabel>
           <FieldInput
             autocomplete={attributes.autocomplete}
+            autofocus={name === firstInError ? true : undefined}
             defaultValue={values?.[name] ?? ''}
             maxLength={attributes.maxLength}
             name={name}

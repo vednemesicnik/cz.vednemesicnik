@@ -42,7 +42,7 @@ describe('Field', () => {
     assert.match(html, /aria-describedby="email-error email-hint"/)
     assert.match(
       html,
-      /<span data-field-error="" id="email-error"[^>]*>Zadejte e-mail\.<\/span><span data-field-hint="" id="email-hint"[^>]*>Pošleme na něj kód\.<\/span><\/div>$/,
+      /<span data-field-error="" id="email-error"[^>]*><svg aria-hidden="true"[^>]*>.*?<\/svg><span>Zadejte e-mail\.<\/span><\/span><span data-field-hint="" id="email-hint"[^>]*>Pošleme na něj kód\.<\/span><\/div>$/,
     )
   })
 

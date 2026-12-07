@@ -493,12 +493,10 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
           <Field
             error={error}
             hint={
-              error === undefined ? (
-                <>
-                  <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
-                  <span data-kind="group">Skupina Google na doméně {domain}.</span>
-                </>
-              ) : undefined
+              <>
+                <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
+                <span data-kind="group">Skupina Google na doméně {domain}.</span>
+              </>
             }
             mix={fieldStyle}
           >
@@ -822,10 +820,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
         >
           <CsrfField />
           <PageChangeDialogBody>
-            <Field
-              error={error ?? undefined}
-              hint={error === null ? proofreadersHint(domain) : undefined}
-            >
+            <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
               <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
               <FieldInput
                 autocapitalize="none"
