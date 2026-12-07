@@ -12,6 +12,7 @@ const createMockField = (
   overrides?: Partial<FieldMetadata<string>>,
 ): FieldMetadata<string> =>
   ({
+    errorId: `${overrides?.id ?? 'mock-field'}-error`,
     errors: undefined,
     id: 'mock-field',
     name: 'mockField',
@@ -109,8 +110,8 @@ export const WithHint: Story = {
 }
 
 /**
- * Over the limit: the error at the row's start, the counter in the error
- * colour at its end (design 28c).
+ * Over the limit: the error at the start of the row under the textarea, the
+ * counter in the error colour at its end (design 28c).
  */
 export const WithCounterError: Story = {
   args: {
@@ -124,6 +125,28 @@ export const WithCounterError: Story = {
     <TextareaField {...args}>
       <TextareaFieldLabel>Bio</TextareaFieldLabel>
       <TextareaFieldControl />
+      <TextareaFieldCounter>512 / 500</TextareaFieldCounter>
+    </TextareaField>
+  ),
+}
+
+/**
+ * Over the limit with a hint: the error and the counter on the row under the
+ * textarea, the hint under the error and still shown.
+ */
+export const WithErrorAndHint: Story = {
+  args: {
+    field: createMockField({
+      errors: ['Zkraťte bio na nejvýše 500 znaků.'],
+      id: 'bio-error-hint',
+      name: 'bio',
+    }),
+  },
+  render: (args) => (
+    <TextareaField {...args}>
+      <TextareaFieldLabel>Bio</TextareaFieldLabel>
+      <TextareaFieldControl />
+      <TextareaFieldHint>Zatím se na webu nezobrazuje.</TextareaFieldHint>
       <TextareaFieldCounter>512 / 500</TextareaFieldCounter>
     </TextareaField>
   ),
@@ -151,8 +174,7 @@ export const WithCounterAttention: Story = {
 }
 
 /**
- * Textarea with error messages displayed below.
- * Shows validation errors to the user.
+ * Textarea with error messages right under it.
  */
 export const WithErrors: Story = {
   args: {

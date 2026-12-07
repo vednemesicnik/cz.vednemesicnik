@@ -66,3 +66,10 @@
     }
   }
 }
+
+/* The field's errors, at the start of the row under the textarea. */
+.errors {
+  @layer variant {
+    grid-column: 1;
+  }
+}
