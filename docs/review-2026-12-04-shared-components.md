@@ -265,7 +265,10 @@ and `ToastStatuses` as its parts. A `ToastSlot` writes the sticky slot and its e
 
 _Resolution:_ #1277 for the stack. Both apps draw `ToastStack`, `ToastAlerts` and
 `ToastStatuses` from `packages/ui`, and Účty's stack now carries `TOAST_STACK_ATTRIBUTE` too.
-The toast's room (`ToastSlot`, `TOAST_ROOM`) is still copied, until #1245.
+#1245 for the room: both apps draw `ToastSlot` with their tallest toast and spread `TOAST_ROOM`
+into their page column, from `packages/ui/toast-slot/` and `packages/ui/toast-room.ts`. The
+room is keyed on a toast in the slot rather than on a prop, so Publikace's failure toast takes
+it with no rule of its own; Publikace adds only the scroll padding of the pair (`32e`).
 
 ## C-07 Page frames
 
