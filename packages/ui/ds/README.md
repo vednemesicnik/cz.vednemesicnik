@@ -41,13 +41,22 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
   `public/toast-stack.ts`, which `toast-stack/`, `toast-alerts/` and `toast-statuses/` draw
-  with. Hand-written markup still draws from some of these blocks: the callout's `__title`,
-  `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band` and the hand-written
-  `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the hand-written
-  `h1.vdm-page-title` until #1249, and `.vdm-changed` on Publikace's own wrappers of a link and
-  a group. A block no component draws is ported nowhere until one does: `.vdm-sidebar__site`,
-  `__account--active`, the rows' `__row + __row` and `__row + __form`, `.vdm-signin--page` and
-  `--card`, `.vdm-avatar img`, `.vdm-avatars`, `.vdm-wordmark--gradient`, `.vdm-row__more` and
-  `.vdm-callout__close`. `.vdm-signin__text` and `__note` still style the sentences the apps
-  write in the card, until #1246. The rest of `.vdm-status*` still serves the hand-written tag
-  of Publikace's `author-cards` until #1248.
+  with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `dialog/`, `__title` into
+  `dialog-title/`; `.vdm-actionmenu` and `.vdm-menu`, `__item` and `__sep` into
+  `public/action-menu/`, `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
+  `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
+  `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
+  `public/required-legend/`. Hand-written markup still draws from some of these blocks: the
+  callout's `__title`, `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band`
+  and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
+  hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
+  link and a group, the dialog's `__body`, `__text` and `__actions` until #1244, Nastavení's
+  `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every `.vdm-field*` block, the fields'
+  `.vdm-field__required` included, until #1241. A block no component draws is ported nowhere
+  until one does: `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
+  `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
+  `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
+  `.vdm-menu--start`, `__item--active`, `.vdm-copybutton__value--selected`, `__button--hover`,
+  `__button--focus` and `.vdm-copybutton-icon*`. `.vdm-signin__text` and `__note` still style
+  the sentences the apps write in the card, until #1246. The rest of `.vdm-status*` still serves
+  the hand-written tag of Publikace's `author-cards` until #1248.

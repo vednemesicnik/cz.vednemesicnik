@@ -62,7 +62,10 @@ item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `da
 `data-last`, `data-selected`, `data-changed`), `TableRowTitle`, and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
-`ToastAlerts` and `ToastStatuses` (`data-toast-stack`). Epic #1274 ports the rest.
+`ToastAlerts` and `ToastStatuses` (`data-toast-stack`); forms and actions, which are `Dialog`
+(`data-dialog`, `data-dialog-backdrop`) and `DialogTitle`, `ActionMenu` (`data-action-menu`),
+`CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`) and `RequiredLegend`. Epic
+#1274 ports the rest: the field, with `Field` (#1241), and the dialog's parts (#1244).
 
 ## Commands
 
