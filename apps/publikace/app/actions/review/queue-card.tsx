@@ -128,8 +128,6 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
         {card.callout === null ? null : (
           <Callout tone={card.callout.tone}>
             {card.callout.title === null ? null : <CalloutTitle>{card.callout.title}</CalloutTitle>}
-            {/* Inline, as the other Callouts write it: `css()` would lose to the design system's
-                own rules for a paragraph in the body. */}
             <p style={{ margin: 0 }}>{card.callout.text}</p>
           </Callout>
         )}

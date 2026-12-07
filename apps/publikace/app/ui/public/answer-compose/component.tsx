@@ -215,8 +215,6 @@ export const AnswerCompose = clientEntry(
               <div role={props.callout.tone === 'success' ? 'status' : 'alert'}>
                 <Callout tone={props.callout.tone}>
                   <CalloutTitle>{props.callout.title}</CalloutTitle>
-                  {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
                   <p style={{ margin: 0 }}>{props.callout.text}</p>
                 </Callout>
               </div>
