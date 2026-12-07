@@ -28,20 +28,6 @@ export type ActionMenuProps = {
   items: readonly ActionMenuItem[]
 }
 
-/**
- * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
- * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
- * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape or following an item
- * that stays in the app closes it, Escape returning focus to `⋯`.
- *
- * Drawn as the design system's `.vdm-actionmenu` and `.vdm-menu`, but placed `fixed` from where
- * its trigger is, so a card that rounds its corners with `overflow: hidden` or a table that
- * scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
- * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, and closes when the page scrolls or resizes,
- * which would leave it behind its row.
- */
-
 /** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
 const GAP = 6
 
@@ -99,6 +85,20 @@ const separatorStyle = css({
  * width and height a page wider than a phone's screen would make wrong.
  */
 type Place = { right: number; top: number }
+
+/**
+ * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
+ * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
+ * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape or following an item
+ * that stays in the app closes it, Escape returning focus to `⋯`.
+ *
+ * Drawn as the design system's `.vdm-actionmenu` and `.vdm-menu`, but placed `fixed` from where
+ * its trigger is, so a card that rounds its corners with `overflow: hidden` or a table that
+ * scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
+ * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
+ * above it where the window has no room below, and closes when the page scrolls or resizes,
+ * which would leave it behind its row.
+ */
 export const ActionMenu = clientEntry(
   import.meta.url,
   function ActionMenu(handle: Handle<ActionMenuProps>) {

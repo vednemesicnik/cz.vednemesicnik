@@ -39,10 +39,10 @@ const dialogStyle = css({
   flexDirection: 'column',
   fontFamily: 'var(--font-family)',
   gap: '16px',
-  marginBlock: 'auto',
   overflowWrap: 'anywhere',
   padding: '24px',
   width: '100%',
+  '[data-dialog-backdrop] > &': { marginBlock: 'auto' },
 })
 
 /**

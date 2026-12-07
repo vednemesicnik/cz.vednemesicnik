@@ -35,7 +35,7 @@ const rowStyle = css({
   verticalAlign: 'middle',
 })
 
-/* `.vdm-copybutton__value`; a code's face as the issue page sets it (`12c`). */
+/* `.vdm-copybutton__value`; a link or a code in a monospace face that breaks anywhere (`12c`). */
 const valueStyle = css({
   minWidth: 0,
   userSelect: 'text',
