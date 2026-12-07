@@ -140,7 +140,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
         <Field
           error={problem === undefined ? undefined : problemText(name, problem, domain)}
           hint={attributes.hint}
-          id={`request-${name}`}
+          isErrorReplacedByNoAnswer
           isRequired
         >
           <FieldLabel>{attributes.label}</FieldLabel>
@@ -207,7 +207,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 ))}
               </RadioTileGroup>
             </FieldGroup>
-            <Field id="request-message" isOptional>
+            <Field isOptional>
               <FieldLabel>{tied`Zpráva pro správce`}</FieldLabel>
               <FieldTextarea
                 defaultValue={values?.message ?? ''}

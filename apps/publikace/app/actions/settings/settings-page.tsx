@@ -500,7 +500,6 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
                 </>
               ) : undefined
             }
-            id="access-email"
             mix={fieldStyle}
           >
             <FieldLabel>
@@ -826,7 +825,6 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             <Field
               error={error ?? undefined}
               hint={error === null ? proofreadersHint(domain) : undefined}
-              id="proofreaders-email"
             >
               <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
               <FieldInput

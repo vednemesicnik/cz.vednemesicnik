@@ -179,7 +179,7 @@ describe('settings, Přístup', () => {
       assert.ok(duplicateHtml.includes('Účet eva@vednemesicnik.test už je přidaný.'))
       assert.ok(duplicateHtml.includes('value="eva@vednemesicnik.test"'))
       assert.ok(
-        /<input [^>]*autofocus[^>]*id="access-email"|<input [^>]*id="access-email"[^>]*autofocus/.test(
+        /<input [^>]*autofocus[^>]*name="email"|<input [^>]*name="email"[^>]*autofocus/.test(
           duplicateHtml,
         ),
       )

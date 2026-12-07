@@ -1,4 +1,5 @@
 import * as assert from 'remix/assert'
+import { css } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
@@ -27,5 +28,19 @@ describe('FieldGroupLegend', () => {
       </FieldGroup>,
     )
     assert.match(html, />Autoři <span data-field-optional=""[^>]*>\(nepovinné\)<\/span><\/legend>/)
+  })
+
+  it('passes the attributes of a `<legend>` and a `mix` through', async () => {
+    let html = await renderToString(
+      <FieldGroup>
+        <FieldGroupLegend data-kind="kind" mix={css({ marginTop: '4px' })}>
+          Druh
+        </FieldGroupLegend>
+      </FieldGroup>,
+    )
+    assert.match(
+      html,
+      /<legend data-kind="kind" data-field-group-legend="" class="rmxc-[^" ]+ rmxc-[^" ]+">/,
+    )
   })
 })

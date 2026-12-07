@@ -27,7 +27,7 @@ export function GroupFields(handle: Handle<GroupFieldsProps>) {
     let { errors, values } = handle.props
     return (
       <>
-        <Field error={errors.name ?? undefined} id="group-name" isRequired>
+        <Field error={errors.name ?? undefined} isRequired>
           <FieldLabel>{GROUP_NAME_LABEL}</FieldLabel>
           <FieldInput
             autocomplete="off"
@@ -40,7 +40,6 @@ export function GroupFields(handle: Handle<GroupFieldsProps>) {
         <Field
           error={errors.note ?? undefined}
           hint={errors.note === null ? GROUP_NOTE_HINT : undefined}
-          id="group-note"
           isOptional
         >
           <FieldLabel>{GROUP_NOTE_LABEL}</FieldLabel>

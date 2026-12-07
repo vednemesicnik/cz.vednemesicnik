@@ -9,7 +9,7 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
   children?: RemixNode
   /** Why the value was refused, under the control and before the hint. */
   error?: string
-  /** The line under the control; left out where an error takes its place. */
+  /** The line under the control, after the error; a caller whose hint the error replaces leaves it out. */
   hint?: RemixNode
   /**
    * The control's id, where the page reaches it by a key of its own: the key of a server's error
@@ -17,6 +17,11 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
    * key, since two forms on one page, or two cards in one form, share one.
    */
   id?: string
+  /**
+   * The error is the server's last answer and steps aside while the page says a send got no
+   * answer. An error the browser found itself stays.
+   */
+  isErrorReplacedByNoAnswer?: boolean
   /** `(nepovinné)` after the label. */
   isOptional?: boolean
   /** The asterisk after the label and `required` on the control. */
@@ -46,7 +51,17 @@ const fieldStyle = css({
  */
 export function Field(handle: Handle<FieldProps, FieldContext>) {
   return () => {
-    let { children, error, hint, id, isOptional, isRequired, mix, ...attributes } = handle.props
+    let {
+      children,
+      error,
+      hint,
+      id,
+      isErrorReplacedByNoAnswer,
+      isOptional,
+      isRequired,
+      mix,
+      ...attributes
+    } = handle.props
     let controlId = id ?? `field-${handle.id}`
     let errorId = `${controlId}-error`
     let hintId = `${controlId}-hint`
@@ -71,7 +86,12 @@ export function Field(handle: Handle<FieldProps, FieldContext>) {
       <div {...attributes} data-field="" mix={[fieldStyle, mix]}>
         {children}
         {error === undefined ? null : (
-          <span data-field-error="" id={errorId} mix={fieldErrorStyle}>
+          <span
+            data-field-error=""
+            data-replaced-by-no-answer={isErrorReplacedByNoAnswer === true ? '' : undefined}
+            id={errorId}
+            mix={fieldErrorStyle}
+          >
             {error}
           </span>
         )}

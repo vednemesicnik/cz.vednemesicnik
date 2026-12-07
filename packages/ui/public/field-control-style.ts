@@ -35,8 +35,21 @@ const CONTROL = {
   '&[data-invalid]:focus-visible': { boxShadow: 'var(--focus-shadow-error)' },
 }
 
-/** The look of `FieldInput`. */
-export const inputStyle = css(CONTROL)
+/**
+ * The look of `FieldInput`, and of a code copied by hand from an e-mail (`data-code`): a
+ * fixed-width face with space between the characters, so nothing is misread (Účty's `10b`).
+ */
+export const inputStyle = css({
+  ...CONTROL,
+
+  '&[data-code]': {
+    fontFamily: 'ui-monospace, monospace',
+    fontSize: '22px',
+    letterSpacing: '0.2em',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+})
 
 /**
  * The look of `FieldTextarea`: the input's, with `.vdm-field__textarea`, and the answer box of a

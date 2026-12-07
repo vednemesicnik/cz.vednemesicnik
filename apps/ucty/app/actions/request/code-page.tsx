@@ -38,17 +38,6 @@ export type CodePageProps = {
   state: CodeState
 }
 
-/* `.code` in `navrh.css`: one field for the whole code, a fixed-width face and space between the
-   characters, so a code copied by hand has nothing to misread (`10b`, `03a` question 5). Inline,
-   so it wins over the field's own look whichever order the two styles reach the page in. */
-const CODE_FIELD_STYLE = {
-  fontFamily: 'ui-monospace, monospace',
-  fontSize: '22px',
-  letterSpacing: '0.2em',
-  textAlign: 'center',
-  textTransform: 'uppercase',
-} as const
-
 const linksStyle = css({
   alignItems: 'center',
   display: 'flex',
@@ -155,17 +144,17 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 resend
               ) : (
                 <form action={routes.request.verify.href()} method="post" mix={formStyle}>
-                  <Field error={error ?? undefined} id="request-code">
+                  <Field error={error ?? undefined} isErrorReplacedByNoAnswer>
                     <FieldLabel>Kód</FieldLabel>
                     <FieldInput
                       autocapitalize="characters"
                       autocomplete="one-time-code"
                       autofocus
+                      isCode
                       maxLength={CODE_LENGTH + 1}
                       name="code"
                       required
                       spellcheck="false"
-                      style={CODE_FIELD_STYLE}
                     />
                   </Field>
                   <PendingSubmit

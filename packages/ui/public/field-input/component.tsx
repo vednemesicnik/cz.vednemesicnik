@@ -7,6 +7,8 @@ export type FieldInputProps = Omit<
   Props<'input'>,
   'aria-describedby' | 'aria-invalid' | 'class' | 'id' | 'list' | 'role' | 'type'
 > & {
+  /** A code copied by hand from an e-mail, in a fixed-width face with space between its characters. */
+  isCode?: boolean
   /**
    * Read-only in the locked look, while the form waits on its answer; the reason stands in the
    * hint. `PendingSubmit` locks a field the same way, by `data-locked`.
@@ -24,12 +26,13 @@ export type FieldInputProps = Omit<
 export function FieldInput(handle: Handle<FieldInputProps>) {
   return () => {
     let { controlId, describedBy, isInvalid, isRequired } = handle.context.get(Field)
-    let { isLocked, mix, readOnly, required, type = 'text', ...attributes } = handle.props
+    let { isCode, isLocked, mix, readOnly, required, type = 'text', ...attributes } = handle.props
     return (
       <input
         {...attributes}
         aria-describedby={describedBy}
         aria-invalid={isInvalid ? 'true' : undefined}
+        data-code={isCode === true ? '' : undefined}
         data-invalid={isInvalid ? '' : undefined}
         data-locked={isLocked === true ? '' : undefined}
         id={controlId}

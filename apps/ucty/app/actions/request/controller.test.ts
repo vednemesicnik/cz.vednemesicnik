@@ -87,12 +87,13 @@ type Browser = ReturnType<typeof browserOf>
 
 /**
  * A page as two applicants would compare it: their own address aside, and the ids drawn anew for
- * every page (the logo's gradient, an island's hydration).
+ * every page (the logo's gradient, a field's control, an island's hydration).
  */
 function comparable(body: string, email: string): string {
   return body
     .replaceAll(email, '…')
     .replace(/logo-gradient-[\w-]+/g, 'logo-gradient')
+    .replace(/\bfield-[\w-]+/g, 'field')
     .replace(/\bh[0-9a-f]{8}\b/g, 'h')
 }
 

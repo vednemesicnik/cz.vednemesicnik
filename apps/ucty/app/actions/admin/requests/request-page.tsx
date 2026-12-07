@@ -266,7 +266,6 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
       return (
         <Field
           error={problem === undefined ? undefined : nameProblemText(name, problem)}
-          id={`name-${name}`}
           isRequired
         >
           <FieldLabel>{label}</FieldLabel>
@@ -331,7 +330,7 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
     let { error, hint, label, name, value } = handle.props
 
     return (
-      <Field error={error} hint={hint} id={`decision-${name}`}>
+      <Field error={error} hint={hint}>
         <FieldLabel>{label}</FieldLabel>
         <FieldTextarea autofocus defaultValue={value} name={name} rows={5} />
       </Field>

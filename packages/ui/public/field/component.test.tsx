@@ -48,14 +48,24 @@ describe('Field', () => {
 
   it('hides a server’s error while the page says it could not be reached', async () => {
     let html = await renderToString(
-      <Field error="Chyba" id="email">
+      <Field error="Chyba" id="email" isErrorReplacedByNoAnswer>
         <FieldInput name="email" />
       </Field>,
     )
+    assert.match(html, /<span data-field-error="" data-replaced-by-no-answer="" id="email-error"/)
     assert.match(
       html,
-      /<style data-rmx-style[^>]*>[^<]*:root:has\(\[data-no-answer\]\) &[^<]*display: none/,
+      /<style data-rmx-style[^>]*>[^<]*:root:has\(\[data-no-answer\]\) &\[data-replaced-by-no-answer\][^<]*display: none/,
     )
+  })
+
+  it('keeps an error the browser found while the page says a send got no answer', async () => {
+    let html = await renderToString(
+      <Field error="Chyba" id="source">
+        <FieldInput name="source" />
+      </Field>,
+    )
+    assert.match(html, /<span data-field-error="" id="source-error"/)
   })
 
   it('passes the attributes of a `<div>` and a `mix` through', async () => {

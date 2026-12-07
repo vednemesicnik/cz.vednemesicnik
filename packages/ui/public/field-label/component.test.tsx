@@ -1,4 +1,5 @@
 import * as assert from 'remix/assert'
+import { css } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
@@ -34,6 +35,20 @@ describe('FieldLabel', () => {
     assert.match(
       html,
       />Zpráva <span data-field-optional="" class="rmxc-[^" ]+">\(nepovinné\)<\/span><\/label>/,
+    )
+  })
+
+  it('passes the attributes of a `<label>` and a `mix` through', async () => {
+    let html = await renderToString(
+      <Field id="name">
+        <FieldLabel data-kind="name" mix={css({ marginTop: '4px' })}>
+          Jméno
+        </FieldLabel>
+      </Field>,
+    )
+    assert.match(
+      html,
+      /<label data-kind="name" data-field-label="" for="name" class="rmxc-[^" ]+ rmxc-[^" ]+">/,
     )
   })
 })

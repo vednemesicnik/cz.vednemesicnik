@@ -1,4 +1,5 @@
 import * as assert from 'remix/assert'
+import { css } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
@@ -29,5 +30,15 @@ describe('SharedHint', () => {
     assert.match(html, /<div data-shared-hint=""/)
     assert.doesNotMatch(html, /<fieldset/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('passes the attributes of a `<div>` and a `mix` through', async () => {
+    let html = await renderToString(
+      <SharedHint data-kind="names" hint="Nápověda" mix={css({ marginTop: '4px' })} />,
+    )
+    assert.match(
+      html,
+      /<div data-kind="names" data-shared-hint="" class="rmxc-[^" ]+ rmxc-[^" ]+">/,
+    )
   })
 })

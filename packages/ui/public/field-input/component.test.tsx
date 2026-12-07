@@ -47,4 +47,17 @@ describe('FieldInput', () => {
     assert.match(html, /data-locked="" id="answer" readonly/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-locked\][^<]*cursor: not-allowed/)
   })
+
+  it('draws a code copied by hand in a fixed-width face', async () => {
+    let html = await renderToString(
+      <Field id="code">
+        <FieldInput isCode name="code" />
+      </Field>,
+    )
+    assert.match(html, /<input name="code" data-code="" id="code"/)
+    assert.match(
+      html,
+      /<style data-rmx-style[^>]*>[^<]*&\[data-code\][^<]*font-family: ui-monospace/,
+    )
+  })
 })
