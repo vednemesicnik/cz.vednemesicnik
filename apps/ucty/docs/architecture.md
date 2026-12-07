@@ -337,7 +337,7 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 | In the package                                                       | In the app                                                 |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
 | the design system's copy (`ds/`), with its README and pinned version | the components that know the app's domain or routes        |
-| the generic components (`Callout`, `SignInCard`, `Dialog`, `Toast`…) | the components that know the app's sections and routes     |
+| the generic components (`Callout`, `SoloCard`, `Dialog`, `Toast`…)   | the components that know the app's sections and routes     |
 | the page shell: `AppShell`, the panel's parts, the page column       | `Layout` and `Panel`, which put the app's sections in them |
 | `typography.ts` (`` tied`…` ``), which the islands import            | the browser floor (`.browserslistrc`) and the asset server |
 | the wait of a submit and the message of a send without an answer     | the message's words, by the form it names                  |

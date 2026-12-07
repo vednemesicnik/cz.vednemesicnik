@@ -17,7 +17,7 @@ describe('Link', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*text-decoration: underline/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*:where\(\[data-callout-title\], strong/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-callout-list\] &[^<]*color: inherit/)
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-sign-in-card\] & \{/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-solo-card\] & \{/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*@media \(max-width: 767\.98px\)/)
   })
 

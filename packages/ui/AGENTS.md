@@ -64,8 +64,8 @@ package component styles itself). Ported so far: `Button`; `status-tag/` (`Statu
 `data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
 and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
-(`data-brand-head`), `CardPage`, `SignInCard` (`data-sign-in-card`, `data-has-wordmark`) and its
-sentences `SignInText` (`data-sign-in-text`) and `SignInNote` (`data-sign-in-note`,
+(`data-brand-head`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
+sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
 `data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
 (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
 (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,

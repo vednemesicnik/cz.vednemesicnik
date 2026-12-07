@@ -1,7 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-export type SignInNoteProps = Omit<Props<'p'>, 'class'> & {
+export type SoloCardNoteProps = Omit<Props<'p'>, 'class'> & {
   /** A note that only says who the card is for, in the tertiary text's colour. */
   isQuiet?: boolean
 }
@@ -18,17 +18,17 @@ const noteStyle = css({
 })
 
 /**
- * A small note of a `SignInCard`, under its action. Its attributes reach the `<p>` as they are,
+ * A small note of a `SoloCard`, under its action. Its attributes reach the `<p>` as they are,
  * a `mix` included.
  */
-export function SignInNote(handle: Handle<SignInNoteProps>) {
+export function SoloCardNote(handle: Handle<SoloCardNoteProps>) {
   return () => {
     let { isQuiet, mix, ...attributes } = handle.props
     return (
       <p
         {...attributes}
         data-quiet={isQuiet ? '' : undefined}
-        data-sign-in-note=""
+        data-solo-card-note=""
         mix={[noteStyle, mix]}
       />
     )

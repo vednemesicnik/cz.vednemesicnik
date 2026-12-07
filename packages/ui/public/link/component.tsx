@@ -25,9 +25,9 @@ const linkStyle = css({
   },
   ':where([data-callout-title], strong, b, h1, h2, h3, h4) &': { fontWeight: 'inherit' },
   '[data-callout-list] &': { color: 'inherit' },
-  '[data-sign-in-card] &': { alignSelf: 'center', fontSize: '13px' },
+  '[data-solo-card] &': { alignSelf: 'center', fontSize: '13px' },
   '@media (max-width: 767.98px)': {
-    '[data-sign-in-card] &:not(:is(p, span) *)': {
+    '[data-solo-card] &:not(:is(p, span) *)': {
       alignItems: 'center',
       display: 'inline-flex',
       minHeight: '44px',

@@ -178,14 +178,14 @@ export const buttonStyle = css({
     paddingInline: '30px',
   },
   /* A sign-in page's actions span its card, but those inside a Callout (wrwd8vx1). */
-  '&[data-full-width], [data-sign-in-card] &:not([data-callout] *)': {
+  '&[data-full-width], [data-solo-card] &:not([data-callout] *)': {
     boxSizing: 'border-box',
     width: '100%',
   },
   /* Where the sign-in card has no frame, a link standing on its own is a 44 px target (np5evn40),
      a link drawn as a button too. */
   '@media (max-width: 767.98px)': {
-    '[data-sign-in-card] &:is(a):not(:is(p, span) *)': { minHeight: '44px' },
+    '[data-solo-card] &:is(a):not(:is(p, span) *)': { minHeight: '44px' },
   },
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },

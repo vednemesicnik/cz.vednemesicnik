@@ -5,7 +5,7 @@ import { PHONE } from '../page-column.ts'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 
-export type SignInCardProps = {
+export type SoloCardProps = {
   children?: RemixNode
   /** The magazine's name between the mark and the title, only on the sign-in itself (`10a`). */
   hasWordmark?: boolean
@@ -17,7 +17,7 @@ export type SignInCardProps = {
  * 768 px the frame goes. `overflow-wrap: anywhere` on the root holds for every line of the card
  * (v1y9ogzg). With the wordmark the title is smaller, which the title reads from the root. What
  * the card sets on a link or a button in it is in `public/link/` and `public/button-style.ts`,
- * as `[data-sign-in-card] &`.
+ * as `[data-solo-card] &`.
  */
 const cardStyle = css({
   background: 'var(--card-bg)',
@@ -74,17 +74,19 @@ const titleStyle = css({
 })
 
 /**
- * The design system's `AdminSignInCard` with `layout="auto"`: a card from 768 px, and below it
- * the same content without the frame (`10c`). The children are the card's parts — a Callout,
- * buttons, sentences — 16 px apart.
+ * The one card of a page without the panel: a sign-in, the state after signing out, a step of a
+ * form that stands alone, a placeholder. The design system's `AdminSignInCard` with
+ * `layout="auto"`: a card from 768 px, and below it the same content without the frame (`10c`).
+ * The children are the card's parts — a Callout, buttons, `SoloCardText`, `SoloCardNote` — 16 px
+ * apart.
  */
-export function SignInCard(handle: Handle<SignInCardProps>) {
+export function SoloCard(handle: Handle<SoloCardProps>) {
   return () => {
     let { children, hasWordmark = false, title } = handle.props
     let heading = <h1 mix={titleStyle}>{title}</h1>
 
     return (
-      <div data-has-wordmark={hasWordmark ? '' : undefined} data-sign-in-card="" mix={cardStyle}>
+      <div data-has-wordmark={hasWordmark ? '' : undefined} data-solo-card="" mix={cardStyle}>
         <div mix={headStyle}>
           <VdmLogo size={40} />
           {hasWordmark ? (

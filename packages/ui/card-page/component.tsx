@@ -25,7 +25,7 @@ const pageStyle = css({
 })
 
 /**
- * A page of one `SignInCard` or `SignedOutCard` and nothing else: a sign-in, the state after
+ * A page of one `SoloCard` or `SignedOutCard` and nothing else: a sign-in, the state after
  * signing out, a step of a form that stands alone, a placeholder.
  */
 export function CardPage(handle: Handle<CardPageProps>) {

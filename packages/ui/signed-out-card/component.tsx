@@ -2,8 +2,8 @@ import type { Handle } from 'remix/component'
 
 import { ButtonLink } from '../public/button-link/component.tsx'
 import { tied } from '../public/typography.ts'
-import { SignInCard } from '../sign-in-card/component.tsx'
-import { SignInText } from '../sign-in-text/component.tsx'
+import { SoloCard } from '../solo-card/component.tsx'
+import { SoloCardText } from '../solo-card-text/component.tsx'
 
 /* Google's own sign-out, the only way to end the Google session an app never held. */
 const GOOGLE_SIGN_OUT_URL = 'https://accounts.google.com/Logout'
@@ -26,17 +26,17 @@ export function SignedOutCard(handle: Handle<SignedOutCardProps>) {
     let note = tied`Na sdíleném počítači se ještě odhlaste z účtu Google.`
 
     return (
-      <SignInCard title="Jste odhlášeni">
-        <SignInText>
+      <SoloCard title="Jste odhlášeni">
+        <SoloCardText>
           {signedOutAt === undefined ? note : `Odhlášeno ${signedOutAt}. ${note}`}
-        </SignInText>
+        </SoloCardText>
         <ButtonLink data-rmx-document href={signInHref}>
           Přihlásit se znovu
         </ButtonLink>
         <ButtonLink href={GOOGLE_SIGN_OUT_URL} variant="ghost">
           {tied`Odhlásit i účet Google`}
         </ButtonLink>
-      </SignInCard>
+      </SoloCard>
     )
   }
 }

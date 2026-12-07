@@ -1,7 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-export type SignInTextProps = Omit<Props<'p'>, 'class'>
+export type SoloCardTextProps = Omit<Props<'p'>, 'class'>
 
 /* The design system's `.vdm-signin__text`. */
 const textStyle = css({
@@ -14,12 +14,12 @@ const textStyle = css({
 })
 
 /**
- * A sentence of a `SignInCard` under its title: what happened, what comes next. Its attributes
+ * A sentence of a `SoloCard` under its title: what happened, what comes next. Its attributes
  * reach the `<p>` as they are, a `mix` included.
  */
-export function SignInText(handle: Handle<SignInTextProps>) {
+export function SoloCardText(handle: Handle<SoloCardTextProps>) {
   return () => {
     let { mix, ...attributes } = handle.props
-    return <p {...attributes} data-sign-in-text="" mix={[textStyle, mix]} />
+    return <p {...attributes} data-solo-card-text="" mix={[textStyle, mix]} />
   }
 }

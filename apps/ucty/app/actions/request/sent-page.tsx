@@ -2,8 +2,8 @@ import type { Handle } from 'remix/component'
 import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
-import { SignInText } from '@vednemesicnik/ui/sign-in-text/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
+import { SoloCardText } from '@vednemesicnik/ui/solo-card-text/component.tsx'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
 import { Document } from '../document.tsx'
@@ -33,17 +33,17 @@ export function SentPage(handle: Handle<SentPageProps>) {
       <Document title={outcome.kind === 'sent' ? 'Žádost je odeslaná' : 'Žádost už čeká'}>
         <CardPage>
           {outcome.kind === 'sent' ? (
-            <SignInCard title="Žádost je odeslaná">
-              <SignInText>{tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}</SignInText>
+            <SoloCard title="Žádost je odeslaná">
+              <SoloCardText>{tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}</SoloCardText>
               {back}
-            </SignInCard>
+            </SoloCard>
           ) : (
-            <SignInCard title="Žádost už čeká">
-              <SignInText>
+            <SoloCard title="Žádost už čeká">
+              <SoloCardText>
                 {tied`Žádost s kontaktním e-mailem ${email} čeká na vyřízení od ${outcome.since}.`}
-              </SignInText>
+              </SoloCardText>
               {back}
-            </SignInCard>
+            </SoloCard>
           )}
         </CardPage>
       </Document>

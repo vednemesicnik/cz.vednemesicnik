@@ -15,8 +15,8 @@ import {
   pendingLockStyle,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
-import { SignInText } from '@vednemesicnik/ui/sign-in-text/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
+import { SoloCardText } from '@vednemesicnik/ui/solo-card-text/component.tsx'
 
 import { CODE_LENGTH } from '../../domain/code.ts'
 import { routes } from '../../routes.ts'
@@ -102,7 +102,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
       <Document title="Kód z e-mailu">
         <CardPage>
           <div {...PENDING_SCOPE_MARK} mix={scopeStyle}>
-            <SignInCard title="Zadejte kód z e-mailu">
+            <SoloCard title="Zadejte kód z e-mailu">
               <NoAnswerMessage
                 messages={[
                   {
@@ -139,7 +139,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               )}
               {/* Unless the mail service refused it, the code went as far as the applicant can tell. */}
               {notice === 'unsent' ? null : (
-                <SignInText>{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</SignInText>
+                <SoloCardText>{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</SoloCardText>
               )}
               {isSpent ? (
                 resend
@@ -171,7 +171,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 </Link>
                 {isSpent ? null : resend}
               </div>
-            </SignInCard>
+            </SoloCard>
           </div>
         </CardPage>
       </Document>

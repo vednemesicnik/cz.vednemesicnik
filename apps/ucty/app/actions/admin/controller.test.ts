@@ -273,7 +273,7 @@ describe('the administrators’ sign-in', () => {
     assert.match(page, /href="https:\/\/accounts\.google\.com\/Logout"/)
     let reload = await (await browser.get(`${routes.admin.signIn.href()}?signed-out=1`)).text()
     assert.match(reload, /Jste odhlášeni/)
-    assert.match(reload, /<p data-sign-in-text=""[^>]*>Na sdíleném počítači/)
+    assert.match(reload, /<p data-solo-card-text=""[^>]*>Na sdíleném počítači/)
 
     // Leaving is not an expiry: the next visit without a session is a plain one.
     let next = await browser.get(routes.admin.settings.href())

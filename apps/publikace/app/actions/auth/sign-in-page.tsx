@@ -4,8 +4,8 @@ import { routes } from '../../routes.ts'
 import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
-import { SignInNote } from '@vednemesicnik/ui/sign-in-note/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
+import { SoloCardNote } from '@vednemesicnik/ui/solo-card-note/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -78,7 +78,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <SignInCard hasWordmark title="Přihlášení do Publikace">
+          <SoloCard hasWordmark title="Přihlášení do Publikace">
             {error === undefined ? null : (
               <Callout tone={error === 'expired' ? 'info' : 'error'}>
                 {errorMessage(error, domain, refusedEmail)}
@@ -87,10 +87,10 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
-            <SignInNote isQuiet>
+            <SoloCardNote isQuiet>
               {tied`S účtem @${domain}, který má přístup do Publikace.`}
-            </SignInNote>
-          </SignInCard>
+            </SoloCardNote>
+          </SoloCard>
         </CardPage>
       </Document>
     )
