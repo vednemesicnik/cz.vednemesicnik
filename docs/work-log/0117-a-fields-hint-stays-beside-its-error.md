@@ -11,7 +11,8 @@ fields, and `SelectedField`. Where a group's error stands was left to the design
 the design system's `TextField` replaced the hint with the error and its `FieldGroup` put the
 error after the choices, while Účty's `20e` and Publikace's fieldsets did otherwise.
 
-The design project answered both canvases on 7 Dec 2026 (Publikace `ikifg43p`, Účty `0raoipb7`).
+The design project answered both canvases on 7 Dec 2026, in the notes of Publikace's `11d`,
+`14f`, `20b` and `21a` and Účty's `10b`, `10h`, `20e` and `20k`.
 
 ## Outcome
 
