@@ -66,6 +66,11 @@ import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/comp
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
+import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
@@ -207,17 +212,6 @@ const lateWarningStyle = css({
 
 /* The form's default button for Enter in a field, which would otherwise be _Odebrat_. */
 const defaultSubmitStyle = css({ display: 'none' })
-
-function Required() {
-  return () => (
-    <>
-      {' '}
-      <span aria-hidden="true" class="vdm-field__required">
-        *
-      </span>
-    </>
-  )
-}
 
 function isUploading(card: Card): boolean {
   return card.state === 'queued' || card.state === 'uploading'
@@ -573,58 +567,24 @@ export const ArtworksForm = clientEntry(
       type: 'email' | 'text' | 'url'
       value: string
     }) {
-      let hintId = `${props.id}-hint`
-      let errorId = `${props.id}-error`
-      let describedBy = [
-        props.hint === undefined ? null : hintId,
-        props.error === undefined ? null : errorId,
-      ]
-        .filter((id) => id !== null)
-        .join(' ')
-      let inputProps = {
-        'aria-describedby': describedBy === '' ? undefined : describedBy,
-        'aria-invalid': props.error === undefined ? undefined : ('true' as const),
-        autocomplete: props.autocomplete ?? 'off',
-        class:
-          props.error === undefined
-            ? 'vdm-field__input'
-            : 'vdm-field__input vdm-field__input--error',
-        defaultValue: props.value,
-        id: props.id,
-        mix:
-          props.onBlur === undefined
-            ? undefined
-            : on<HTMLInputElement, 'blur'>('blur', (event) =>
-                props.onBlur?.((event.currentTarget as HTMLInputElement).value),
-              ),
-        name: props.name,
-        readOnly: isPending,
-        required: props.isRequired,
-      }
       return (
-        <div class="vdm-field">
-          <label class="vdm-field__label" for={props.id}>
-            {props.label}
-            {props.isRequired ? <Required /> : null}
-          </label>
-          {props.type === 'email' ? (
-            <input {...inputProps} type="email" />
-          ) : props.type === 'url' ? (
-            <input {...inputProps} type="url" />
-          ) : (
-            <input {...inputProps} type="text" />
-          )}
-          {props.hint === undefined ? null : (
-            <span class="vdm-field__hint" id={hintId}>
-              {props.hint}
-            </span>
-          )}
-          {props.error === undefined ? null : (
-            <span class="vdm-field__hint vdm-field__hint--error" id={errorId}>
-              {props.error}
-            </span>
-          )}
-        </div>
+        <Field error={props.error} hint={props.hint} id={props.id} isRequired={props.isRequired}>
+          <FieldLabel>{props.label}</FieldLabel>
+          <FieldInput
+            autocomplete={props.autocomplete ?? 'off'}
+            defaultValue={props.value}
+            mix={
+              props.onBlur === undefined
+                ? undefined
+                : on<HTMLInputElement, 'blur'>('blur', (event) =>
+                    props.onBlur?.((event.currentTarget as HTMLInputElement).value),
+                  )
+            }
+            name={props.name}
+            readOnly={isPending}
+            type={props.type}
+          />
+        </Field>
       )
     }
 
@@ -879,11 +839,8 @@ export const ArtworksForm = clientEntry(
             </div>
           )}
           <RequiredLegend />
-          <fieldset aria-describedby="provider-hint" class="vdm-fieldgroup">
-            <legend class="vdm-field__label vdm-fieldgroup__legend">{PROVIDER_LEGEND}</legend>
-            <span class="vdm-field__hint" id="provider-hint">
-              {PROVIDER_HINT}
-            </span>
+          <FieldGroup hint={PROVIDER_HINT}>
+            <FieldGroupLegend>{PROVIDER_LEGEND}</FieldGroupLegend>
             <div mix={stackStyle}>
               {field({
                 autocomplete: 'name',
@@ -907,27 +864,15 @@ export const ArtworksForm = clientEntry(
                 value: provider.email,
               })}
             </div>
-          </fieldset>
-          <fieldset
-            aria-describedby={
-              errorFor('artworks') === undefined ? 'artworks-hint' : 'artworks-hint artworks-error'
-            }
-            class="vdm-fieldgroup"
+          </FieldGroup>
+          <FieldGroup
+            error={errorFor('artworks')}
+            hint={ARTWORKS_HINT}
             id="artworks"
+            isRequired
             tabIndex={-1}
           >
-            <legend class="vdm-field__label vdm-fieldgroup__legend">
-              {ARTWORKS_LEGEND}
-              <Required />
-            </legend>
-            <span class="vdm-field__hint" id="artworks-hint">
-              {ARTWORKS_HINT}
-            </span>
-            {errorFor('artworks') === undefined ? null : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="artworks-error">
-                {errorFor('artworks')}
-              </span>
-            )}
+            <FieldGroupLegend>{ARTWORKS_LEGEND}</FieldGroupLegend>
             <div mix={stackStyle}>
               {cards.map((card, index) => {
                 let number = card.state === 'uploaded' ? ++uploadedNumber : null
@@ -989,7 +934,7 @@ export const ArtworksForm = clientEntry(
                 </p>
               )}
             </div>
-          </fieldset>
+          </FieldGroup>
           {closed ? (
             <p mix={noteStyle}>{SENDING_CLOSED_LINE}</p>
           ) : (

@@ -228,7 +228,7 @@ describe('answering a reply from Ke kontrole', () => {
       app.failMail(true)
       let html = await landing(browser, await answerBatch(app, browser, batch, ANSWER))
       assert.match(html, /Zkuste odpověď odeslat za chvíli znovu\./)
-      assert.match(html, /vdm-field__input--locked/)
+      assert.match(html, /<textarea [^>]*data-locked=""[^>]* readonly/)
       assert.match(html, /Odeslat znovu/)
       assert.equal(await store.reviewCount(), 1)
 
@@ -456,7 +456,7 @@ function assertLockedOnCard(html: string, title: string, reason: string) {
   )
   assert.match(
     html,
-    /vdm-field__input--locked[^>]*>[^<]*fotka vyjde na straně 12, zhruba na třetinu strany\./,
+    /<textarea [^>]*data-locked=""[^>]*>[^<]*fotka vyjde na straně 12, zhruba na třetinu strany\./,
   )
   assert.match(html, />Zavřít</)
   assert.doesNotMatch(html, />Odeslat odpověď</)

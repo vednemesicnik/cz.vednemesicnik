@@ -35,8 +35,6 @@ export type PendingSubmitProps = {
   variant?: ButtonVariant
 }
 
-const LOCKED_FIELD = 'vdm-field__input--locked'
-
 const SCOPE_ATTRIBUTE = 'data-pending-scope'
 const LOCK_ATTRIBUTE = 'data-pending-lock'
 /* Set on the scope from the press until the wait ends, so no form in it sends a second time. */
@@ -102,10 +100,11 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
  * The submit of a form whose answer takes seconds, as the design system's `Dialog` waits
  * (09150jo4): from `WAIT_DELAY_MS` after the submit until the page stands again, the submit shows
  * the spinner and `pendingLabel` and is locked, _Zrušit_ is a locked button in its link's place,
- * and the form's fields are read-only and its choices refuse a change, since what was sent is
- * what they held. A click from the submit on sends nothing a second time: the runtime would take
- * it as a new page change that replaces the first. A submit the page's own handler cancels starts
- * nothing. Inside `PENDING_SCOPE_MARK` all of that covers the scope (Účty's `10b`).
+ * and the form's fields are read-only, marked `data-locked` for their look, and its choices
+ * refuse a change, since what was sent is what they held. A click from the submit on sends
+ * nothing a second time: the runtime would take it as a new page change that replaces the first.
+ * A submit the page's own handler cancels starts nothing. Inside `PENDING_SCOPE_MARK` all of that
+ * covers the scope (Účty's `10b`).
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page
@@ -152,7 +151,7 @@ export const PendingSubmit = clientEntry(
       lockedFields = typedFields(scope).filter((field) => !field.readOnly)
       for (let field of lockedFields) {
         field.readOnly = true
-        if (field.classList.contains('vdm-field__input')) field.classList.add(LOCKED_FIELD)
+        field.setAttribute('data-locked', '')
       }
       lockedChoices = choiceFields(scope)
       for (let choice of lockedChoices) choice.setAttribute('aria-disabled', 'true')
@@ -184,7 +183,7 @@ export const PendingSubmit = clientEntry(
     function unlock(): void {
       for (let field of lockedFields) {
         field.readOnly = false
-        field.classList.remove(LOCKED_FIELD)
+        field.removeAttribute('data-locked')
       }
       lockedFields = []
       choicesLock?.abort()

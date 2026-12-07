@@ -14,6 +14,10 @@ import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
@@ -259,38 +263,20 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
 
     function field(name: 'firstName' | 'lastName', label: string) {
       let problem = form.errors[name]
-      let id = `name-${name}`
-      let errorId = `${id}-error`
       return (
-        <div class="vdm-field">
-          <label class="vdm-field__label" for={id}>
-            {label}{' '}
-            <span aria-hidden="true" class="vdm-field__required">
-              *
-            </span>
-          </label>
-          <input
-            aria-describedby={problem === undefined ? undefined : errorId}
-            aria-invalid={problem === undefined ? undefined : 'true'}
+        <Field
+          error={problem === undefined ? undefined : nameProblemText(name, problem)}
+          id={`name-${name}`}
+          isRequired
+        >
+          <FieldLabel>{label}</FieldLabel>
+          <FieldInput
             autocomplete="off"
             autofocus={(firstError ?? 'firstName') === name ? true : undefined}
-            class={
-              problem === undefined
-                ? 'vdm-field__input'
-                : 'vdm-field__input vdm-field__input--error'
-            }
-            id={id}
             name={name}
-            required
-            type="text"
             value={form.values[name]}
           />
-          {problem === undefined ? null : (
-            <span class="vdm-field__error" id={errorId}>
-              {nameProblemText(name, problem)}
-            </span>
-          )}
-        </div>
+        </Field>
       )
     }
 
@@ -336,42 +322,6 @@ type DecisionFieldProps = {
   value: string
 }
 
-/** The ids and the class the field, its error and its hint share; the id comes from the name. */
-function decisionFieldParts({ error, name }: Pick<DecisionFieldProps, 'error' | 'name'>) {
-  let id = `decision-${name}`
-  let errorId = `${id}-error`
-  let hintId = `${id}-hint`
-  return {
-    describedBy: error === undefined ? hintId : `${errorId} ${hintId}`,
-    errorId,
-    hintId,
-    id,
-    inputClass:
-      error === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error',
-  }
-}
-
-/** The error under the field, then the hint, which stays under it; their ids come from the name. */
-function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'hint' | 'name'>>) {
-  return () => {
-    let { error, hint, name } = handle.props
-    let { errorId, hintId } = decisionFieldParts({ error, name })
-
-    return (
-      <>
-        {error === undefined ? null : (
-          <span class="vdm-field__error" id={errorId}>
-            {error}
-          </span>
-        )}
-        <span class="vdm-field__hint" id={hintId}>
-          {hint}
-        </span>
-      </>
-    )
-  }
-}
-
 /**
  * `20e`'s one field, the reason. Focus starts in it, as in every dialog with a field; no asterisk,
  * as a dialog with one field has none.
@@ -379,25 +329,12 @@ function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'h
 function ReasonField(handle: Handle<DecisionFieldProps>) {
   return () => {
     let { error, hint, label, name, value } = handle.props
-    let { describedBy, id, inputClass } = decisionFieldParts({ error, name })
 
     return (
-      <div class="vdm-field">
-        <label class="vdm-field__label" for={id}>
-          {label}
-        </label>
-        <textarea
-          aria-describedby={describedBy}
-          aria-invalid={error === undefined ? undefined : 'true'}
-          autofocus
-          class={`${inputClass} vdm-field__textarea`}
-          defaultValue={value}
-          id={id}
-          name={name}
-          rows={5}
-        />
-        <DecisionFieldNotes error={error} hint={hint} name={name} />
-      </div>
+      <Field error={error} hint={hint} id={`decision-${name}`}>
+        <FieldLabel>{label}</FieldLabel>
+        <FieldTextarea autofocus defaultValue={value} name={name} rows={5} />
+      </Field>
     )
   }
 }

@@ -45,6 +45,9 @@ import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -487,50 +490,36 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
           </label>
         </div>
         <div mix={addRowStyle}>
-          <div class="vdm-field" mix={fieldStyle}>
-            <label class="vdm-field__label" for="access-email">
+          <Field
+            error={error}
+            hint={
+              error === undefined ? (
+                <>
+                  <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
+                  <span data-kind="group">Skupina Google na doméně {domain}.</span>
+                </>
+              ) : undefined
+            }
+            id="access-email"
+            mix={fieldStyle}
+          >
+            <FieldLabel>
               <span data-kind="account">Adresa účtu</span>
               <span data-kind="group">Adresa skupiny</span>
-            </label>
-            <input
-              aria-describedby={
-                error === undefined
-                  ? 'access-email-hint-account access-email-hint-group'
-                  : 'access-email-error'
-              }
-              aria-invalid={error === undefined ? undefined : 'true'}
+            </FieldLabel>
+            <FieldInput
               autocapitalize="none"
               autocomplete="off"
               autocorrect="off"
               // A refused address gets the focus back, so it is the next thing typed into.
               autofocus={error === undefined ? undefined : true}
-              class={
-                error === undefined
-                  ? 'vdm-field__input'
-                  : 'vdm-field__input vdm-field__input--error'
-              }
-              id="access-email"
               name="email"
               placeholder={`jmeno@${domain}`}
               spellcheck={false}
               type="email"
               value={addForm?.value ?? ''}
             />
-            {error === undefined ? (
-              <>
-                <span class="vdm-field__hint" data-kind="account" id="access-email-hint-account">
-                  Jen adresa @{domain}. Pozvánka se neposílá.
-                </span>
-                <span class="vdm-field__hint" data-kind="group" id="access-email-hint-group">
-                  Skupina Google na doméně {domain}.
-                </span>
-              </>
-            ) : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="access-email-error">
-                {error}
-              </span>
-            )}
-          </div>
+          </Field>
           <div mix={addButtonStyle}>
             <Button type="submit" variant="outline">
               Přidat
@@ -834,35 +823,23 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
         >
           <CsrfField />
           <PageChangeDialogBody>
-            <div class="vdm-field">
-              <label class="vdm-field__label" for="proofreaders-email">
-                {PROOFREADERS_FIELD_LABEL}
-              </label>
-              <input
-                aria-describedby="proofreaders-email-hint"
-                aria-invalid={error === null ? undefined : 'true'}
+            <Field
+              error={error ?? undefined}
+              hint={error === null ? proofreadersHint(domain) : undefined}
+              id="proofreaders-email"
+            >
+              <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
+              <FieldInput
                 autocapitalize="none"
                 autocomplete="off"
                 autocorrect="off"
                 autofocus
-                class={
-                  error === null ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error'
-                }
-                id="proofreaders-email"
                 name="email"
                 spellcheck={false}
                 type="email"
                 value={form.value}
               />
-              <span
-                class={
-                  error === null ? 'vdm-field__hint' : 'vdm-field__hint vdm-field__hint--error'
-                }
-                id="proofreaders-email-hint"
-              >
-                {error ?? proofreadersHint(domain)}
-              </span>
-            </div>
+            </Field>
           </PageChangeDialogBody>
           <DialogActions>
             <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">

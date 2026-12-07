@@ -90,6 +90,15 @@ parts by context.
 - `RadioTileGroup` / `RadioTile`, for Účty's `10a` tiles.
 - `SelectedField` and `PendingSubmit`'s lock then read the same parts.
 
+_Resolution:_ #1241. Both apps and `SelectedField` draw `Field`, `FieldLabel`, `FieldInput`,
+`FieldTextarea`, `FieldGroup` with `FieldGroupLegend`, and `RadioTileGroup` with `RadioTile` from
+`packages/ui/public/`, each styled with its own `css()`. Two departures from the proposal: the
+hint and the error are props of `Field` (and of `FieldGroup`), not parts, since the control names
+them in `aria-describedby` before a part after it could render; and the id is the component's own
+unless the caller gives one, the key a link page focuses on its error, because a field's `name`
+repeats on one page. A hint shared by two fields without a legend is `SharedHint`, not a
+fieldset. `PendingSubmit` locks a field by `data-locked`.
+
 ## C-02 RequiredLegend
 
 The sentence above a form that explains the star. It has seven sites with three wordings, and one

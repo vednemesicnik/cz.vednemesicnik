@@ -3,10 +3,19 @@ import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
+import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RadioTileGroup } from '@vednemesicnik/ui/public/radio-tile-group/component.tsx'
+import { RadioTile } from '@vednemesicnik/ui/public/radio-tile/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { SharedHint } from '@vednemesicnik/ui/public/shared-hint/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
@@ -55,8 +64,6 @@ const namesStyle = css({
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   [PHONE]: { gap: '20px', gridTemplateColumns: 'minmax(0, 1fr)' },
 })
-
-const namesHintStyle = css({ marginTop: '-12px' })
 
 /* `--vdm-cols` sets the tiles' columns: two side by side, one under the other on a phone. */
 const tilesStyle = css({ [PHONE]: { '--vdm-cols': '1' } })
@@ -123,60 +130,28 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
         autocomplete: 'email' | 'family-name' | 'given-name'
         /** A hint under this field alone. */
         hint?: string
-        /** A hint this field shares with another, written after both. */
-        sharedHintId?: string
         label: string
         maxLength: number
         type: 'email' | 'text'
       },
     ) {
       let problem = errors[name]
-      let errorId = `request-${name}-error`
-      let hintId = attributes.hint === undefined ? attributes.sharedHintId : `request-${name}-hint`
-      let described = [problem === undefined ? undefined : errorId, hintId]
-        .filter((id) => id !== undefined)
-        .join(' ')
-      /* The type is written out in each branch: the input's props are typed by its type. */
-      let input = {
-        'aria-describedby': described === '' ? undefined : described,
-        'aria-invalid': problem === undefined ? undefined : ('true' as const),
-        autocomplete: attributes.autocomplete,
-        class:
-          problem === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error',
-        defaultValue: values?.[name] ?? '',
-        id: `request-${name}`,
-        maxLength: attributes.maxLength,
-        name,
-        required: true,
-      }
       return (
-        <div class="vdm-field">
-          <label class="vdm-field__label" for={`request-${name}`}>
-            {attributes.label}{' '}
-            <span aria-hidden="true" class="vdm-field__required">
-              *
-            </span>
-          </label>
-          {attributes.type === 'email' ? (
-            <input {...input} type="email" />
-          ) : (
-            <input {...input} type="text" />
-          )}
-          {problem === undefined ? null : (
-            <span
-              class="vdm-field__hint vdm-field__hint--error"
-              id={errorId}
-              mix={replacedByNoAnswerStyle}
-            >
-              {problemText(name, problem, domain)}
-            </span>
-          )}
-          {attributes.hint === undefined ? null : (
-            <span class="vdm-field__hint" id={hintId}>
-              {attributes.hint}
-            </span>
-          )}
-        </div>
+        <Field
+          error={problem === undefined ? undefined : problemText(name, problem, domain)}
+          hint={attributes.hint}
+          id={`request-${name}`}
+          isRequired
+        >
+          <FieldLabel>{attributes.label}</FieldLabel>
+          <FieldInput
+            autocomplete={attributes.autocomplete}
+            defaultValue={values?.[name] ?? ''}
+            maxLength={attributes.maxLength}
+            name={name}
+            type={attributes.type}
+          />
+        </Field>
       )
     }
 
@@ -194,25 +169,22 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
             <RequiredLegend />
-            <div mix={namesStyle}>
-              {field('firstName', {
-                autocomplete: 'given-name',
-                label: 'Jméno',
-                maxLength: NAME_MAX_LENGTH,
-                sharedHintId: 'request-names-hint',
-                type: 'text',
-              })}
-              {field('lastName', {
-                autocomplete: 'family-name',
-                label: 'Příjmení',
-                maxLength: NAME_MAX_LENGTH,
-                sharedHintId: 'request-names-hint',
-                type: 'text',
-              })}
-            </div>
-            <span class="vdm-field__hint" id="request-names-hint" mix={namesHintStyle}>
-              {tied`Napište je tak, jak je chcete mít v adrese účtu.`}
-            </span>
+            <SharedHint hint={tied`Napište je tak, jak je chcete mít v adrese účtu.`}>
+              <div mix={namesStyle}>
+                {field('firstName', {
+                  autocomplete: 'given-name',
+                  label: 'Jméno',
+                  maxLength: NAME_MAX_LENGTH,
+                  type: 'text',
+                })}
+                {field('lastName', {
+                  autocomplete: 'family-name',
+                  label: 'Příjmení',
+                  maxLength: NAME_MAX_LENGTH,
+                  type: 'text',
+                })}
+              </div>
+            </SharedHint>
             {field('email', {
               autocomplete: 'email',
               hint: tied`Na tuto adresu se odešle kód i zpráva o vyřízení žádosti.`,
@@ -220,45 +192,31 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               maxLength: EMAIL_MAX_LENGTH,
               type: 'email',
             })}
-            <fieldset class="vdm-fieldgroup">
-              <legend class="vdm-fieldgroup__legend vdm-field__label">
-                {tied`Účet chci jako`}{' '}
-                <span aria-hidden="true" class="vdm-field__required">
-                  *
-                </span>
-              </legend>
-              <div mix={tilesStyle}>
-                <div class="vdm-radiogroup vdm-radiogroup--tile">
-                  {KINDS.map((option) => (
-                    <label class="vdm-radio vdm-radio--tile" key={option.value}>
-                      <input
-                        checked={option.value === kind}
-                        class="vdm-radio__input"
-                        name="kind"
-                        type="radio"
-                        value={option.value}
-                      />
-                      {option.label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </fieldset>
-            <div class="vdm-field">
-              <label class="vdm-field__label" for="request-message">
-                {tied`Zpráva pro správce`}{' '}
-                <span class="vdm-field__optional">{tied`(nepovinné)`}</span>
-              </label>
-              <textarea
-                class="vdm-field__input vdm-field__textarea"
+            <FieldGroup isRequired>
+              <FieldGroupLegend>{tied`Účet chci jako`}</FieldGroupLegend>
+              <RadioTileGroup mix={tilesStyle}>
+                {KINDS.map((option) => (
+                  <RadioTile
+                    checked={option.value === kind}
+                    key={option.value}
+                    name="kind"
+                    value={option.value}
+                  >
+                    {option.label}
+                  </RadioTile>
+                ))}
+              </RadioTileGroup>
+            </FieldGroup>
+            <Field id="request-message" isOptional>
+              <FieldLabel>{tied`Zpráva pro správce`}</FieldLabel>
+              <FieldTextarea
                 defaultValue={values?.message ?? ''}
-                id="request-message"
                 maxLength={MESSAGE_MAX_LENGTH}
                 name="message"
                 placeholder="Můžete doplnit, od kdy jste ve spolku nebo od kdy vedete redakci."
                 rows={3}
               />
-            </div>
+            </Field>
             <p mix={noticeStyle}>
               {tied`Po potvrzení kontaktního e-mailu žádost uvidí správce. Neověřená žádost se smaže po 24 hodinách, vyřízená 6 měsíců po rozhodnutí.`}
             </p>
