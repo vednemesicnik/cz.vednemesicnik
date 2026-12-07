@@ -78,6 +78,7 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
@@ -129,6 +130,7 @@ import {
 import { DocRevisionCheck } from '../../ui/public/doc-revision-check/component.tsx'
 import { FolderCheck } from '../../ui/public/folder-check/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { CANCEL_FINAL_LABEL, OPEN_PDF_LABEL } from '../../domain/proofreading-queue.ts'
 import { REPLACE_FINAL_LABEL } from '../../domain/final-version-replacement.ts'
 import {
@@ -145,7 +147,7 @@ import {
   NEW_GROUP_LABEL,
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */
 export type LinkBlockView = {
@@ -1569,7 +1571,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{discardDialogTitle(discarding.count)}</DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {discarding.folderGone === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -1593,17 +1595,11 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           )}
           {discardDialogText(discarding.holder, discarding.email, discarding.isRequestSent).map(
             (paragraph) => (
-              <p class="vdm-dialog__text">{paragraph}</p>
+              <DialogText>{paragraph}</DialogText>
             ),
           )}
-        </DialogBody>
-        <form
-          action={discarding.action}
-          class="vdm-dialog__actions"
-          method="post"
-          {...returnMark(discarding.cancelHref)}
-        >
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={discarding.action} {...returnMark(discarding.cancelHref)}>
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
           <ButtonLink autofocus href={discarding.cancelHref} size="sm" variant="ghost">
@@ -1612,7 +1608,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           <Button size="sm" tone="danger" type="submit">
             {DISCARD_CONFIRM_LABEL}
           </Button>
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -1661,17 +1657,14 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{RENEW_DIALOG_TITLE}</DialogTitle>
-        <DialogBody>
-          <p class="vdm-dialog__text">{RENEW_DIALOG_TEXT}</p>
-          <p class="vdm-dialog__text">{RENEW_DIALOG_NOTE}</p>
-        </DialogBody>
-        <form
+        <PageChangeDialogBody>
+          <DialogText>{RENEW_DIALOG_TEXT}</DialogText>
+          <DialogText>{RENEW_DIALOG_NOTE}</DialogText>
+        </PageChangeDialogBody>
+        <DialogActionsForm
           action={routes.issues.renewLink.href({ name: issue.name })}
-          class="vdm-dialog__actions"
-          method="post"
           {...returnMark(routes.issues.show.href({ name: issue.name }))}
         >
-          <CsrfField />
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
@@ -1686,7 +1679,7 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
           </Button>
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }

@@ -24,7 +24,9 @@ import {
   PendingSubmit,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
-import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { PageChangeDialogBody } from '../../../ui/public/page-change-dialog-body/component.tsx'
 
 export type AuthorsFormProps = {
   action: string
@@ -193,8 +195,8 @@ export const AuthorsForm = clientEntry(
           {props.hidden.map((field) => (
             <input name={field.name} type="hidden" value={field.value} />
           ))}
-          <DialogBody>
-            <p class="vdm-dialog__text">{props.lead}</p>
+          <PageChangeDialogBody>
+            <DialogText>{props.lead}</DialogText>
             {props.callout === null ? null : (
               <Callout tone="error">
                 <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
@@ -240,8 +242,8 @@ export const AuthorsForm = clientEntry(
               removable={props.isFinal ? 'none' : 'all-of-two'}
             />
             <p mix={noteStyle}>{props.note}</p>
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             {/* No `intent`: the server takes a save without one, and the hidden submit above sends
                 `save` for Enter. */}
             <PendingSubmit
@@ -249,7 +251,7 @@ export const AuthorsForm = clientEntry(
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />
-          </div>
+          </DialogActions>
         </form>
       )
     }

@@ -37,7 +37,7 @@ export type ToastMessage = {
 export type ToastsProps = {
   /**
    * A dialog stands over the page, which is `inert`: a failed page change is then the dialog's
-   * Callout (`DialogBody`, `32c`), not a toast here that could be neither heard nor pressed.
+   * Callout (`PageChangeDialogBody`, `32c`), not a toast here that could be neither heard nor pressed.
    */
   isUnderDialog?: boolean
   messages: readonly ToastMessage[]

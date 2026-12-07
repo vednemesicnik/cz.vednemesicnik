@@ -63,10 +63,13 @@ item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `da
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
 `ToastAlerts` and `ToastStatuses` (`data-toast-stack`); forms and actions, which are `Dialog`
-(`data-dialog`, `data-dialog-backdrop`) and `DialogTitle`, `ActionMenu` (`data-action-menu`),
-`CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`) and `RequiredLegend`. What
-remains waits on epic #1251: the field (#1241), the dialog's parts (#1244) and the signed-out
-card's text (#1246).
+(`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
+(`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
+form that wraps the whole dialog or `DialogActionsForm` as a form of its own
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu`
+(`data-action-menu`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`) and
+`RequiredLegend`. What remains waits on epic #1251: the field (#1241) and the signed-out card's
+text (#1246).
 
 ## Commands
 

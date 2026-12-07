@@ -53,6 +53,8 @@ import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { IssueContents } from '../../domain/issue-fixes.ts'
@@ -67,7 +69,7 @@ import {
   stepDialogHref,
   withSeparators,
 } from './issue-parts.tsx'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 export type DriveStatus = 'connected' | 'disconnected' | 'not-connected'
 
@@ -534,14 +536,14 @@ function NewIssueDialogView(
       return (
         <Dialog maxWidth="460px">
           <DialogTitle>Nové vydání</DialogTitle>
-          <DialogBody>
+          <PageChangeDialogBody>
             <Callout tone="error">
               <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
                 {unfinishedTitle(dialog.issue.name)}
               </p>
               <p style={{ margin: 0 }}>{unfinishedText(missingFolders(dialog.issue))}</p>
             </Callout>
-          </DialogBody>
+          </PageChangeDialogBody>
           <FinishIssueForm
             filter={filter}
             issue={dialog.issue}
@@ -563,14 +565,12 @@ function NewIssueDialogView(
           noValidate
         >
           <CsrfField />
-          <DialogBody>
+          <PageChangeDialogBody>
             <DialogCallout
               driveAccount={driveAccount}
               isDriveUnavailable={dialog.isDriveUnavailable === true}
             />
-            <p class="vdm-dialog__text" style={{ margin: 0 }}>
-              {newIssueText(hasRegistry)}
-            </p>
+            <DialogText>{newIssueText(hasRegistry)}</DialogText>
             <SelectedField
               error={error}
               hint={NAME_HINT}
@@ -578,14 +578,14 @@ function NewIssueDialogView(
               name="name"
               value={dialog.name}
             />
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
               label="Vytvořit vydání"
               pendingLabel="Vydání se vytváří…"
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )

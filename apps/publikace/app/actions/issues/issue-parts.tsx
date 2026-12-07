@@ -46,7 +46,10 @@ import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.t
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** `01c`: pink waits for you, blue is in motion, grey is out of play. */
 const STATE_TONES: Record<IssueState, StatusTone> = {
@@ -69,12 +72,6 @@ export type ReturnTo = 'detail' | 'overview'
  */
 export type FinishPlacement = 'callout' | 'dialog' | 'row'
 
-const PLACEMENT_CLASSES: Record<FinishPlacement, string | undefined> = {
-  callout: 'vdm-callout__actions',
-  dialog: 'vdm-dialog__actions',
-  row: undefined,
-}
-
 /**
  * _Dokončit vydání_ as a form of its own, wherever it stands. It acts at once, without a
  * question, because it takes nothing and creates nothing twice (`11d`, `12i`). `returnTo` says
@@ -92,14 +89,9 @@ export function FinishIssueForm(
   return () => {
     let { filter = 'all', issue, placement, returnTo } = handle.props
     let isDialog = placement === 'dialog'
-
-    return (
-      <form
-        action={routes.issues.finish.href({ name: issue.name })}
-        class={PLACEMENT_CLASSES[placement]}
-        method="post"
-      >
-        <CsrfField />
+    let action = routes.issues.finish.href({ name: issue.name })
+    let fields = (
+      <>
         <input name="returnTo" type="hidden" value={returnTo} />
         {returnTo === 'overview' && filter !== 'all' ? (
           <input name="state" type="hidden" value={filter} />
@@ -114,6 +106,19 @@ export function FinishIssueForm(
           pendingLabel="Vydání se dokončuje…"
           variant={isDialog ? 'solid' : 'outline'}
         />
+      </>
+    )
+
+    if (isDialog) return <DialogActionsForm action={action}>{fields}</DialogActionsForm>
+
+    return (
+      <form
+        action={action}
+        class={placement === 'callout' ? 'vdm-callout__actions' : undefined}
+        method="post"
+      >
+        <CsrfField />
+        {fields}
       </form>
     )
   }
@@ -240,28 +245,22 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
         <DialogTitle>
           {isClosing ? closeDialogTitle(issue.name) : reopenDialogTitle(issue.name)}
         </DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {isClosing ? (
             <>
-              <p class="vdm-dialog__text">{CLOSE_DIALOG_TEXT}</p>
+              <DialogText>{CLOSE_DIALOG_TEXT}</DialogText>
               {warning === null ? null : (
                 <Callout tone="warning">
                   <p style={{ margin: 0 }}>{warning}</p>
                 </Callout>
               )}
-              <p class="vdm-dialog__text">{CLOSE_DIALOG_NOTE}</p>
+              <DialogText>{CLOSE_DIALOG_NOTE}</DialogText>
             </>
           ) : (
-            <p class="vdm-dialog__text">{REOPEN_DIALOG_TEXT}</p>
+            <DialogText>{REOPEN_DIALOG_TEXT}</DialogText>
           )}
-        </DialogBody>
-        <form
-          action={action}
-          class="vdm-dialog__actions"
-          method="post"
-          {...returnMark(stepBackHref(issue, returnTo, filter))}
-        >
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={action} {...returnMark(stepBackHref(issue, returnTo, filter))}>
           <input name="returnTo" type="hidden" value={returnTo} />
           {returnTo === 'overview' && filter !== 'all' ? (
             <input name="state" type="hidden" value={filter} />
@@ -282,7 +281,7 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
                 : CLOSE_ANYWAY_LABEL
               : REOPEN_CONFIRM_LABEL}
           </Button>
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -339,7 +338,6 @@ function StepFields(handle: Handle<{ step: IssueStepDialogView }>) {
     let { filter, issue, returnTo } = handle.props.step
     return (
       <>
-        <CsrfField />
         <input name="id" type="hidden" value={String(issue.id)} />
         <input name="shownName" type="hidden" value={issue.name} />
         <input name="returnTo" type="hidden" value={returnTo} />
@@ -374,11 +372,12 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           mix={dialogFormStyle}
           noValidate
         >
+          <CsrfField />
           <StepFields step={step} />
-          <DialogBody>
+          <PageChangeDialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
-            <p class="vdm-dialog__text">{first}</p>
-            <p class="vdm-dialog__text">{second}</p>
+            <DialogText>{first}</DialogText>
+            <DialogText>{second}</DialogText>
             <SelectedField
               error={fieldError}
               hint={NAME_HINT}
@@ -386,14 +385,14 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
               name="name"
               value={name ?? issue.name}
             />
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zrušit' }}
               label={RENAME_CONFIRM_LABEL}
               pendingLabel={RENAME_PENDING_LABEL}
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -412,16 +411,14 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{removeDialogTitle(issue.name)}</DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
-            <p class="vdm-dialog__text">{paragraph}</p>
+            <DialogText>{paragraph}</DialogText>
           ))}
-        </DialogBody>
-        <form
+        </PageChangeDialogBody>
+        <DialogActionsForm
           action={routes.issues.remove.href({ name: issue.name })}
-          class="vdm-dialog__actions"
-          method="post"
           {...returnMark(stepBackHref(issue, returnTo, filter))}
         >
           <StepFields step={step} />
@@ -436,7 +433,7 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_CONFIRM_LABEL}
           </Button>
-        </form>
+        </DialogActionsForm>
       </Dialog>
     )
   }

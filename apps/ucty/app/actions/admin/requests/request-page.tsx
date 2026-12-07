@@ -9,6 +9,9 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
@@ -298,13 +301,13 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
+          <DialogBody>
+            <DialogText>{tied`Oprava jména může změnit i navrženou adresu.`}</DialogText>
             <RequiredLegend />
             {field('firstName', 'Jméno')}
             {field('lastName', 'Příjmení')}
-          </div>
-          <div class="vdm-dialog__actions">
+          </DialogBody>
+          <DialogActions>
             <ButtonLink
               href={routes.admin.requests.show.href({ id: requestId })}
               size="sm"
@@ -315,7 +318,7 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
             <Button size="sm" type="submit">
               Uložit jméno
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -412,13 +415,13 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
         <form action={routes.admin.requests.markDone.href({ id: requestId })} method="post">
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Rozhodnutí nejde později změnit.`}</p>
-            <p class="vdm-dialog__text">
+          <DialogBody>
+            <DialogText>{tied`Rozhodnutí nejde později změnit.`}</DialogText>
+            <DialogText>
               {tied`Aplikace odešle e-mail o založení účtu na ${contactEmail}. Zkontrolujte, že jste v Admin konzoli zvolili odeslání přihlašovacích údajů na tuto adresu.`}
-            </p>
-          </div>
-          <div class="vdm-dialog__actions">
+            </DialogText>
+          </DialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{
                 hasFocus: true,
@@ -428,7 +431,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
               label={tied`Označit a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -452,8 +455,8 @@ function DeclineDialog(
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Rozhodnutí ani důvod nejde později změnit.`}</p>
+          <DialogBody>
+            <DialogText>{tied`Rozhodnutí ani důvod nejde později změnit.`}</DialogText>
             <ReasonField
               error={problem === undefined ? undefined : reasonProblemText(problem)}
               hint={tied`Aplikace odešle důvod beze změn na ${contactEmail}.`}
@@ -461,15 +464,15 @@ function DeclineDialog(
               name="reason"
               value={form.values.reason}
             />
-          </div>
-          <div class="vdm-dialog__actions">
+          </DialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
               tone="danger"
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )

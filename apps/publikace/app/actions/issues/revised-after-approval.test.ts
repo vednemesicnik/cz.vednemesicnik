@@ -55,9 +55,8 @@ function buttonHref(html: string): string | null {
 
 function dialogAction(html: string): string | null {
   return (
-    /<form action="([^"]*)"[^>]*class="vdm-dialog__actions"/
-      .exec(html)?.[1]
-      ?.replaceAll('&amp;', '&') ?? null
+    /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
+    null
   )
 }
 

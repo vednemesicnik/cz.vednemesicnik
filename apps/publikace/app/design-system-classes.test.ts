@@ -13,16 +13,11 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/auth/sign-in-page.tsx': {
     'vdm-signin__note': 1,
   },
-  'actions/issues/article-fix-dialogs.tsx': {
-    'vdm-dialog__actions': 2,
-    'vdm-dialog__text': 3,
-  },
+  'actions/issues/article-fix-dialogs.tsx': {},
   'actions/issues/detail-page.tsx': {
     'vdm-callout__actions': 2,
     'vdm-callout__title': 6,
     'vdm-changed': 2,
-    'vdm-dialog__actions': 2,
-    'vdm-dialog__text': 3,
     'vdm-page-title': 2,
     'vdm-queue-item__sent': 1,
     'vdm-table': 2,
@@ -39,29 +34,21 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'actions/issues/group-fix-dialogs.tsx': {
     'vdm-callout__title': 1,
-    'vdm-dialog__actions': 4,
-    'vdm-dialog__text': 6,
   },
   'actions/issues/issue-parts.tsx': {
     'vdm-callout__actions': 1,
     'vdm-callout__group': 1,
     'vdm-callout__list': 2,
     'vdm-callout__title': 1,
-    'vdm-dialog__actions': 4,
-    'vdm-dialog__text': 6,
   },
   'actions/issues/overview-page.tsx': {
     'vdm-callout__title': 2,
-    'vdm-dialog__actions': 1,
-    'vdm-dialog__text': 1,
     'vdm-num': 3,
     'vdm-table': 1,
   },
   'actions/issues/public/authors-form.tsx': {
     'vdm-callout__list': 1,
     'vdm-callout__title': 2,
-    'vdm-dialog__actions': 1,
-    'vdm-dialog__text': 1,
   },
   'actions/links/article-page.tsx': {
     'vdm-badge': 1,
@@ -171,8 +158,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-detail-row__actions': 1,
     'vdm-detail-row__label': 1,
     'vdm-detail-row__value': 1,
-    'vdm-dialog__actions': 2,
-    'vdm-dialog__text': 4,
     'vdm-field': 2,
     'vdm-field__hint': 5,
     'vdm-field__input': 4,
@@ -189,8 +174,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'ui/final-version-dialog/component.tsx': {
     'vdm-callout__title': 1,
-    'vdm-dialog__actions': 1,
-    'vdm-dialog__text': 2,
   },
   'ui/jobs-banner/component.tsx': {
     'vdm-callout__actions': 1,
@@ -215,9 +198,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-status__detail': 1,
     'vdm-status__tag': 1,
   },
-  'ui/public/dialog-body/component.tsx': {
-    'vdm-dialog__body': 1,
-  },
+  'ui/public/dialog-body/component.tsx': {},
   'ui/public/folder-check/component.tsx': {
     'vdm-callout__actions': 1,
     'vdm-waitline': 1,
