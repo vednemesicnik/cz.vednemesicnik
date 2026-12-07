@@ -298,6 +298,13 @@ it with no rule of its own; Publikace adds only the scroll padding of the pair (
   `apps/ucty/app/actions/request/code-page.tsx:148` and `apps/ucty/app/actions/request/sent-page.tsx:35, 42`.
   Proposed: `SignInText` and `SignInNote` (`isQuiet?`). The web already has `AdminSignInText`.
 
+_Resolution:_ #1246. Publikace, Účty and Schůzky draw `Document` and `CardPage` from
+`packages/ui`, each app's `actions/document.tsx` only passing its name and assets. Both brand
+heads draw `BrandHead`, with the mark's size and padding settled with the designer and the name
+as the mirrored wordmark. The card a page stands alone in is `SoloCard`, not a sign-in card,
+since the state after signing out draws it too; its sentences are `SoloCardText` and
+`SoloCardNote` (`isQuiet`), and no app writes a `vdm-signin__*` class.
+
 ## C-08 Table root, actions header and History
 
 - **Table root** `div.vdm-table[role=table][aria-label]`, written by hand at
