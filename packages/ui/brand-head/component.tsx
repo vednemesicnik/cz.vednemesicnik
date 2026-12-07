@@ -3,7 +3,6 @@ import { css } from 'remix/component'
 
 import { PHONE } from '../page-column.ts'
 import { VdmLogo } from '../vdm-logo/component.tsx'
-import { Wordmark } from '../wordmark/component.tsx'
 
 export type BrandHeadProps = {
   /** The app's name under the magazine's: _Publikace_, _Účty_. */
@@ -23,6 +22,9 @@ const headStyle = css({
 
 const namesStyle = css({ display: 'flex', flexDirection: 'column', lineHeight: 1.2 })
 
+/* The magazine's name in plain type, as the design system's `__name` draws it: no wordmark. */
+const nameStyle = css({ fontSize: '14px', fontWeight: 600 })
+
 const appNameStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)' })
 
 /**
@@ -34,7 +36,7 @@ export function BrandHead(handle: Handle<BrandHeadProps>) {
     <header data-brand-head="" mix={headStyle}>
       <VdmLogo size={30} />
       <span mix={namesStyle}>
-        <Wordmark />
+        <span mix={nameStyle}>Vedneměsíčník</span>
         <span mix={appNameStyle}>{handle.props.appName}</span>
       </span>
     </header>
