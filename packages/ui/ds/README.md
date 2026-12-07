@@ -37,16 +37,17 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   into `list-header-title/`; `.vdm-statefilter*` into `state-filter/`; `.vdm-row`, its four
   modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into `table-row/`,
   `.vdm-row__title`, `__link` and `__sub` into `table-row-title/`; `.vdm-toast` into
-  `public/toast/`, `__text`, `__detail` and `__icon` into
-  `public/toast-text/`, `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
+  `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
+  `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
-  `public/toast-stack.ts`, which `toast-stack/`, `toast-alerts/` and `toast-statuses/` draw with. Hand-written markup still draws from some of these blocks: the
-  callout's `__title`, `__list`, `__group` and `__actions` until #1243, `.vdm-table`,
-  `__band` and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until
-  #1247, the hand-written `h1.vdm-page-title` until #1249, and `.vdm-changed` on Publikace's
-  own wrappers of a link and a group. A block no component draws is ported nowhere until one does:
-  `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and `__row + __form`,
-  `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars` and
-  `.vdm-wordmark--gradient`, `.vdm-row__more` and `.vdm-callout__close`. `.vdm-signin__text` and `__note` still style the sentences the apps
+  `public/toast-stack.ts`, which `toast-stack/`, `toast-alerts/` and `toast-statuses/` draw
+  with. Hand-written markup still draws from some of these blocks: the callout's `__title`,
+  `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band` and the hand-written
+  `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the hand-written
+  `h1.vdm-page-title` until #1249, and `.vdm-changed` on Publikace's own wrappers of a link and
+  a group. A block no component draws is ported nowhere until one does: `.vdm-sidebar__site`,
+  `__account--active`, the rows' `__row + __row` and `__row + __form`, `.vdm-signin--page` and
+  `--card`, `.vdm-avatar img`, `.vdm-avatars`, `.vdm-wordmark--gradient`, `.vdm-row__more` and
+  `.vdm-callout__close`. `.vdm-signin__text` and `__note` still style the sentences the apps
   write in the card, until #1246. The rest of `.vdm-status*` still serves the hand-written tag
   of Publikace's `author-cards` until #1248.
