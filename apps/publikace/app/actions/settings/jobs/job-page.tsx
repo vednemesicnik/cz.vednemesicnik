@@ -13,6 +13,10 @@ import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
@@ -145,11 +149,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
               <Callout tone={callout.tone}>
                 {/* Inline, as the other Callouts write it: `css()` would lose to the design
                     system's own rules for a paragraph in the body. */}
-                {callout.title === null ? null : (
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {callout.title}
-                  </p>
-                )}
+                {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
                 <p style={{ margin: callout.action === undefined ? 0 : '0 0 8px' }}>
                   {callout.text}
                 </p>
@@ -157,20 +157,20 @@ export function JobPage(handle: Handle<JobPageProps>) {
                     would otherwise stand screens away from the title (`ezhxaz35`). */}
                 {callout.groups?.map((group) => (
                   <>
-                    <p class="vdm-callout__group">{group.lead}</p>
-                    <ul class="vdm-callout__list">
+                    <CalloutGroup>{group.lead}</CalloutGroup>
+                    <CalloutList>
                       {group.articles.map((article) => (
                         <li>{article}</li>
                       ))}
-                    </ul>
+                    </CalloutList>
                   </>
                 ))}
                 {callout.action === undefined ? null : (
-                  <div class="vdm-callout__actions">
+                  <CalloutActions>
                     <ButtonLink href={callout.action.href} size="sm" variant="outline">
                       {callout.action.label}
                     </ButtonLink>
-                  </div>
+                  </CalloutActions>
                 )}
                 {callout.error === null ? null : (
                   <details mix={detailsStyle}>

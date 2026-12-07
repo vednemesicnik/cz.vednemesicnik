@@ -25,6 +25,7 @@ import {
 } from '../../../domain/public/artwork-form.ts'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
@@ -148,9 +149,7 @@ export function ArtworksFormPage(handle: Handle<ArtworksFormPageProps>) {
         {props.message === undefined ? null : (
           <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {props.message.title}
-              </p>
+              <CalloutTitle>{props.message.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{props.message.text}</p>
             </Callout>
           </div>
@@ -186,16 +185,12 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
         </DoneHeader>
         {isRefused ? (
           <Callout tone="warning">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {refused.title}
-            </p>
+            <CalloutTitle>{refused.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{refused.text}</p>
           </Callout>
         ) : (
           <Callout tone="info">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {CONSENT_CALLOUT_TITLE}
-            </p>
+            <CalloutTitle>{CONSENT_CALLOUT_TITLE}</CalloutTitle>
             <p style={{ margin: '0 0 8px' }}>{consentCalloutText(provider.email)}</p>
             <p style={{ margin: 0 }}>{CONSENT_CALLOUT_NOTE}</p>
           </Callout>

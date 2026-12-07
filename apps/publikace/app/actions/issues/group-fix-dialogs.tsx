@@ -24,6 +24,7 @@ import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
@@ -257,9 +258,7 @@ export function NewGroupDialog(
               </Callout>
             ) : refusal === 'unavailable' ? (
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {CREATE_GROUP_UNAVAILABLE_TITLE}
-                </p>
+                <CalloutTitle>{CREATE_GROUP_UNAVAILABLE_TITLE}</CalloutTitle>
                 <p style={{ margin: 0 }}>{CREATE_GROUP_UNAVAILABLE_TEXT}</p>
               </Callout>
             ) : null}

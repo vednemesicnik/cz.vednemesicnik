@@ -30,6 +30,7 @@ import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
@@ -307,7 +308,7 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
           </div>
           {callout === null ? null : (
             <Callout tone="info">
-              {callout.title === null ? null : <p class="vdm-callout__title">{callout.title}</p>}
+              {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
               {/* Inline, as the other Callouts write it: `css()` would lose to the design
                   system's own rules for a paragraph in the body. */}
               <p style={{ margin: 0 }}>{callout.text}</p>

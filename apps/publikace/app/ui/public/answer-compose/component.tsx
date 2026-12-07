@@ -4,6 +4,7 @@ import { clientEntry, on, ref } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import {
   PENDING_WAIT_EVENT,
   PendingSubmit,
@@ -213,7 +214,7 @@ export const AnswerCompose = clientEntry(
             {props.callout === null ? null : (
               <div role={props.callout.tone === 'success' ? 'status' : 'alert'}>
                 <Callout tone={props.callout.tone}>
-                  <p class="vdm-callout__title">{props.callout.title}</p>
+                  <CalloutTitle>{props.callout.title}</CalloutTitle>
                   {/* Inline, as the other Callouts write it: `css()` would lose to the design
                     system's own rules for a paragraph in the body. */}
                   <p style={{ margin: 0 }}>{props.callout.text}</p>

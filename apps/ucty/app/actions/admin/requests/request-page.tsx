@@ -1,5 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
@@ -8,6 +9,7 @@ import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
@@ -512,16 +514,11 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
     let { kind, requestId } = handle.props
     return (
       <Callout tone="error">
-        <strong class="vdm-callout__title">{DECISION_UNSENT[kind]}</strong>
+        <CalloutTitle>{DECISION_UNSENT[kind]}</CalloutTitle>
         <span>{tied`Rozhodnutí platí.`}</span>
-        <form
-          action={routes.admin.requests.resendMail.href({ id: requestId })}
-          class="vdm-callout__actions"
-          method="post"
-        >
-          <CsrfField />
+        <CalloutActionsForm action={routes.admin.requests.resendMail.href({ id: requestId })}>
           <PendingSubmit label="Poslat znovu" pendingLabel={SENDING_MAIL} variant="outline" />
-        </form>
+        </CalloutActionsForm>
       </Callout>
     )
   }

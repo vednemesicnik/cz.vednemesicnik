@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
@@ -58,9 +59,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
           {error === null ? null : (
             <div role="alert">
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {error.title}
-                </p>
+                <CalloutTitle>{error.title}</CalloutTitle>
                 <p style={{ margin: 0 }}>{error.text}</p>
               </Callout>
             </div>

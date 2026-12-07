@@ -14,8 +14,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-signin__note': 1,
   },
   'actions/issues/detail-page.tsx': {
-    'vdm-callout__actions': 2,
-    'vdm-callout__title': 6,
     'vdm-changed': 2,
     'vdm-page-title': 2,
     'vdm-queue-item__sent': 1,
@@ -31,38 +29,19 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-field__required': 1,
     'vdm-field__textarea': 2,
   },
-  'actions/issues/group-fix-dialogs.tsx': {
-    'vdm-callout__title': 1,
-  },
-  'actions/issues/issue-parts.tsx': {
-    'vdm-callout__actions': 1,
-    'vdm-callout__group': 1,
-    'vdm-callout__list': 2,
-    'vdm-callout__title': 1,
-  },
   'actions/issues/overview-page.tsx': {
-    'vdm-callout__title': 2,
     'vdm-num': 3,
     'vdm-table': 1,
   },
-  'actions/issues/public/authors-form.tsx': {
-    'vdm-callout__list': 1,
-    'vdm-callout__title': 2,
-  },
   'actions/links/article-page.tsx': {
     'vdm-badge': 1,
-    'vdm-callout__title': 1,
     'vdm-page-title': 1,
   },
   'actions/links/artworks/page.tsx': {
     'vdm-badge': 1,
-    'vdm-callout__title': 3,
     'vdm-page-title': 1,
   },
   'actions/links/artworks/public/artworks-form.tsx': {
-    'vdm-callout__actions': 1,
-    'vdm-callout__list': 1,
-    'vdm-callout__title': 3,
     'vdm-dropzone': 2,
     'vdm-field': 1,
     'vdm-field__hint': 5,
@@ -86,16 +65,12 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-page-title': 1,
   },
   'actions/links/public/article-form.tsx': {
-    'vdm-callout__actions': 1,
-    'vdm-callout__list': 1,
-    'vdm-callout__title': 2,
     'vdm-field__hint': 2,
     'vdm-field__label': 1,
     'vdm-fieldgroup': 1,
     'vdm-fieldgroup__legend': 1,
   },
   'actions/proofreading/queue-page.tsx': {
-    'vdm-callout__title': 1,
     'vdm-queue': 1,
     'vdm-queue-item': 2,
     'vdm-queue-item__about': 1,
@@ -109,7 +84,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-waitline': 1,
   },
   'actions/review/queue-card.tsx': {
-    'vdm-callout__title': 1,
     'vdm-queue-item': 2,
     'vdm-queue-item__about': 1,
     'vdm-queue-item__actions': 1,
@@ -125,14 +99,9 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-queue-item__title': 2,
   },
   'actions/review/review-page.tsx': {
-    'vdm-callout__title': 1,
     'vdm-queue': 1,
   },
   'actions/settings/jobs/job-page.tsx': {
-    'vdm-callout__actions': 1,
-    'vdm-callout__group': 1,
-    'vdm-callout__list': 1,
-    'vdm-callout__title': 1,
     'vdm-foot': 1,
     'vdm-history': 1,
     'vdm-history__event': 1,
@@ -168,17 +137,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-seg': 1,
     'vdm-seg__opt': 2,
   },
-  'ui/account-banner/component.tsx': {
-    'vdm-callout__actions': 1,
-  },
-  'ui/final-version-dialog/component.tsx': {
-    'vdm-callout__title': 1,
-  },
-  'ui/jobs-banner/component.tsx': {
-    'vdm-callout__actions': 1,
-  },
   'ui/public/answer-compose/component.tsx': {
-    'vdm-callout__title': 1,
     'vdm-field': 1,
     'vdm-field__hint': 3,
     'vdm-field__input': 2,
@@ -198,12 +157,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-status__tag': 1,
   },
   'ui/public/folder-check/component.tsx': {
-    'vdm-callout__actions': 1,
     'vdm-waitline': 1,
-  },
-  'ui/public/page-change-failure-callout/component.tsx': {
-    'vdm-callout__actions': 1,
-    'vdm-callout__title': 1,
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,

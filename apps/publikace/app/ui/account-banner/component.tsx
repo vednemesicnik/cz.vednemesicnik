@@ -4,6 +4,7 @@ import { disconnectedBanner, notConnectedBanner } from '../../domain/drive-accou
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type AccountBannerProps = {
@@ -34,12 +35,12 @@ export function AccountBanner(handle: Handle<AccountBannerProps>) {
             ? notConnectedBanner(expectedEmail)
             : disconnectedBanner(expectedEmail)}
         </p>
-        <div class="vdm-callout__actions">
+        <CalloutActions>
           {/* A whole page, so the browser itself jumps to the card. */}
           <ButtonLink data-rmx-document href={href} size="sm" variant="outline">
             {isOnSettings ? tied`Přejít k účtu` : 'Do Nastavení'}
           </ButtonLink>
-        </div>
+        </CalloutActions>
       </Callout>
     )
   }

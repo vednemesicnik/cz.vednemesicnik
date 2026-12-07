@@ -74,6 +74,8 @@ import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -823,7 +825,7 @@ function FolderHeading(
   return () => {
     let { heading, urls } = handle.props
     return (
-      <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+      <CalloutTitle>
         {heading.map((part) => {
           if (typeof part === 'string') return part
           let url = urls[part.folder]
@@ -835,7 +837,7 @@ function FolderHeading(
             </Link>
           )
         })}
-      </p>
+      </CalloutTitle>
     )
   }
 }
@@ -907,9 +909,7 @@ function IssueMissingCallout(handle: Handle<{ missing: IssueMissingView }>) {
     return (
       <div mix={checkedCalloutStyle}>
         <Callout tone="error">
-          <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-            {missing.heading}
-          </p>
+          <CalloutTitle>{missing.heading}</CalloutTitle>
           <p style={{ margin: missing.checkAction === null ? 0 : '0 0 8px' }}>{missing.text}</p>
           <FolderCheckActions missing={missing} />
         </Callout>
@@ -1059,9 +1059,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
         <div mix={clauseBodyStyle} role="cell">
           {clauses.revised === null ? null : (
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {clauses.revised.title}
-              </p>
+              <CalloutTitle>{clauses.revised.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{clauses.revised.text}</p>
             </Callout>
           )}
@@ -1214,18 +1212,16 @@ function Articles(
       <Section count={articles.length} isFocused={isHeadingFocused} title="Články">
         {missingAddress === undefined ? null : (
           <Callout tone="warning">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {missingAddress.title}
-            </p>
+            <CalloutTitle>{missingAddress.title}</CalloutTitle>
             <p style={{ margin: missingAddress.action === undefined ? 0 : '0 0 8px' }}>
               {missingAddress.text}
             </p>
             {missingAddress.action === undefined ? null : (
-              <div class="vdm-callout__actions">
+              <CalloutActions>
                 <ButtonLink href={missingAddress.action.href} size="sm" variant="outline">
                   {missingAddress.action.label}
                 </ButtonLink>
-              </div>
+              </CalloutActions>
             )}
           </Callout>
         )}
@@ -1586,9 +1582,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           {discarding.refusal === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {DISCARD_REFUSALS[discarding.refusal].title}
-                </p>
+                <CalloutTitle>{DISCARD_REFUSALS[discarding.refusal].title}</CalloutTitle>
                 <p style={{ margin: 0 }}>{DISCARD_REFUSALS[discarding.refusal].text}</p>
               </Callout>
             </div>
@@ -1783,7 +1777,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
             {state === 'closed' && issue.closedAt !== null ? (
               <Callout tone="info">
                 <p style={{ margin: '0 0 8px' }}>{closedCalloutText(issue.closedAt)}</p>
-                <div class="vdm-callout__actions">
+                <CalloutActions>
                   <ButtonLink
                     href={stepDialogHref('reopen', issue, 'detail')}
                     size="sm"
@@ -1791,7 +1785,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                   >
                     {REOPEN_CONFIRM_LABEL}
                   </ButtonLink>
-                </div>
+                </CalloutActions>
               </Callout>
             ) : null}
 
@@ -1802,9 +1796,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                     <p style={{ margin: '0 0 8px' }}>{folderGoneMessage(issue.name)}</p>
                   ) : (
                     <>
-                      <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                        {unfinishedTitle(issue.name)}
-                      </p>
+                      <CalloutTitle>{unfinishedTitle(issue.name)}</CalloutTitle>
                       <p style={{ margin: '0 0 8px' }}>{unfinishedText(missingFolders(issue))}</p>
                     </>
                   )}

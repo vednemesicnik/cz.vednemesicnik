@@ -19,6 +19,7 @@ import {
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
@@ -163,7 +164,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
           ) : null}
           {unsent === undefined || unsent === null ? null : (
             <Callout tone="info">
-              <p class="vdm-callout__title">{unsent.title}</p>
+              <CalloutTitle>{unsent.title}</CalloutTitle>
               {unsent.line === '' ? null : <p style={{ margin: '0 0 8px' }}>{unsent.line}</p>}
               <div style={{ margin: '0 0 8px' }}>
                 <CopyButton shown={unsent.text} value={unsent.text} />
