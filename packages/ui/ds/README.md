@@ -42,7 +42,9 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
   `public/toast-stack.ts`, which `toast-stack/`, `toast-alerts/` and `toast-statuses/` draw
   with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `dialog/`, `__title` into
-  `dialog-title/`; `.vdm-actionmenu` and `.vdm-menu`, `__item` and `__sep` into
+  `dialog-title/`, `__body` into `public/dialog-body/`, `__text` into `public/dialog-text/`,
+  `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
+  `dialog-actions-form/` draw with; `.vdm-actionmenu` and `.vdm-menu`, `__item` and `__sep` into
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
   `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
@@ -50,7 +52,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   callout's `__title`, `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
-  link and a group, the dialog's `__body`, `__text` and `__actions` until #1244, Nastavení's
+  link and a group, Nastavení's
   `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every `.vdm-field*` block, the fields'
   `.vdm-field__required` included, until #1241. A block no component draws is ported nowhere
   until one does: `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and

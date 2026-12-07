@@ -13,7 +13,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/auth/sign-in-page.tsx': {
     'vdm-signin__note': 1,
   },
-  'actions/issues/article-fix-dialogs.tsx': {},
   'actions/issues/detail-page.tsx': {
     'vdm-callout__actions': 2,
     'vdm-callout__title': 6,
@@ -198,7 +197,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-status__detail': 1,
     'vdm-status__tag': 1,
   },
-  'ui/public/dialog-body/component.tsx': {},
   'ui/public/folder-check/component.tsx': {
     'vdm-callout__actions': 1,
     'vdm-waitline': 1,
