@@ -52,9 +52,8 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   callout's `__title`, `__list`, `__group` and `__actions` until #1243, `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
-  link and a group, Nastavení's
-  `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every `.vdm-field*` block, the fields'
-  `.vdm-field__required` included, until #1241. A block no component draws is ported nowhere
+  link and a group, Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every
+  `.vdm-field*` block, the fields' `.vdm-field__required` included, until #1241. A block no component draws is ported nowhere
   until one does: `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,

@@ -232,10 +232,10 @@ part with its own folder in `packages/ui/public/`. `Callout`'s docblock then nam
 mechanism too (`/discover-idea` of 4 Dec 2026, candidate 1).
 
 _Resolution:_ #1244. Both apps draw `DialogBody`, `DialogText` and `DialogActions` from
-`packages/ui`, and Publikace's action rows that are forms of their own `DialogActionsForm`, which
-always posts, so it takes no `method`. Publikace's `PageChangeDialogBody` draws the package's
-body with `PageChangeFailureCallout` first, and the Callout's region hides the older Callout
-after it.
+`packages/ui`, and Publikace draws `DialogActionsForm` for an action row that is a form of its
+own; it always posts, so it takes no `method`. Publikace's `PageChangeDialogBody` draws the
+package's body with `PageChangeFailureCallout` first, and the Callout's region hides the older
+Callout after it.
 
 ## C-06 Toast stack and the toast's room
 
