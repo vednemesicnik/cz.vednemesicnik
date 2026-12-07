@@ -46,7 +46,7 @@ function statusText(html: string): string {
 }
 
 function calloutOf(html: string): string | null {
-  let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
+  let dialog = html.slice(html.indexOf('data-dialog=""'))
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
