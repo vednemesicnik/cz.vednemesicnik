@@ -51,12 +51,20 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
   `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
-  `public/required-legend/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
+  `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
+  `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
+  with, `__required` and `__optional` into `public/field-marks/`, `__input`, its `--error` and
+  `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
+  `public/field-textarea/` draw with, `__hint`, `--error` and `__error` into
+  `public/field-note-style.ts`; `.vdm-fieldgroup` into `public/field-group/`, `__legend` into
+  `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
-  link and a group, Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248, and every
-  `.vdm-field*` block, the fields' `.vdm-field__required` included, until #1241. A block no component draws is ported nowhere
-  until one does: `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
+  link and a group, and Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248. A block
+  no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
+  without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__erricon`,
+  `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `--end` (the

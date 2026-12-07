@@ -76,9 +76,17 @@ item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `da
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 (`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu`
-(`data-action-menu`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`) and
-`RequiredLegend`. What remains waits on epic #1251: the field (#1241) and the signed-out card's
-text (#1246).
+(`data-action-menu`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
+(`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
+input's `data-code`), its hint and error (`data-field-hint`, `data-field-error`,
+`data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
+`SharedHint` for one hint under two fields (`data-shared-hint`),
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
+`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`). The field's hint
+and error are props of `Field`, since its control names them before they render, and its id is
+the component's own unless the page reaches the control by a key of its own. What remains waits
+on epic #1251: the signed-out card's text (#1246).
 
 ## Commands
 

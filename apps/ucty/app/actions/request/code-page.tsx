@@ -1,6 +1,9 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
@@ -34,17 +37,6 @@ export type CodePageProps = {
   resendRefusal: FormRefusal | null
   state: CodeState
 }
-
-/* `.code` in `navrh.css`: one field for the whole code, a fixed-width face and space between the
-   characters, so a code copied by hand has nothing to misread (`10b`, `03a` question 5). Inline,
-   because the design system's `vdm-field__input` on the same element would win over a mix. */
-const CODE_FIELD_STYLE = {
-  fontFamily: 'ui-monospace, monospace',
-  fontSize: '22px',
-  letterSpacing: '0.2em',
-  textAlign: 'center',
-  textTransform: 'uppercase',
-} as const
 
 const linksStyle = css({
   alignItems: 'center',
@@ -152,39 +144,19 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 resend
               ) : (
                 <form action={routes.request.verify.href()} method="post" mix={formStyle}>
-                  <div class="vdm-field">
-                    <label class="vdm-field__label" for="request-code">
-                      Kód
-                    </label>
-                    <input
-                      aria-describedby={error === null ? undefined : 'request-code-error'}
-                      aria-invalid={error === null ? undefined : 'true'}
+                  <Field error={error ?? undefined} isErrorReplacedByNoAnswer>
+                    <FieldLabel>Kód</FieldLabel>
+                    <FieldInput
                       autocapitalize="characters"
                       autocomplete="one-time-code"
                       autofocus
-                      class={
-                        error === null
-                          ? 'vdm-field__input'
-                          : 'vdm-field__input vdm-field__input--error'
-                      }
-                      id="request-code"
+                      isCode
                       maxLength={CODE_LENGTH + 1}
                       name="code"
                       required
                       spellcheck="false"
-                      style={CODE_FIELD_STYLE}
-                      type="text"
                     />
-                    {error === null ? null : (
-                      <span
-                        class="vdm-field__hint vdm-field__hint--error"
-                        id="request-code-error"
-                        mix={replacedByNoAnswerStyle}
-                      >
-                        {error}
-                      </span>
-                    )}
-                  </div>
+                  </Field>
                   <PendingSubmit
                     label="Odeslat žádost"
                     pendingLabel={tied`Odesílá se žádost…`}

@@ -25,13 +25,14 @@ import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/comp
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
+import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,
   AuthorCards,
   FormField,
-  Required,
 } from '../../../ui/public/author-cards/component.tsx'
 
 export type ArticleFormProps = {
@@ -260,26 +261,14 @@ export const ArticleForm = clientEntry(
             type="text"
             value={name}
           />
-          <fieldset
-            aria-describedby={
-              errorFor('authors') === undefined ? 'authors-hint' : 'authors-hint authors-error'
-            }
-            class="vdm-fieldgroup"
+          <FieldGroup
+            error={errorFor('authors')}
+            hint={AUTHORS_HINT}
             id="authors"
+            isRequired
             tabIndex={-1}
           >
-            <legend class="vdm-field__label vdm-fieldgroup__legend">
-              {AUTHORS_LEGEND}
-              <Required />
-            </legend>
-            <span class="vdm-field__hint" id="authors-hint">
-              {AUTHORS_HINT}
-            </span>
-            {errorFor('authors') === undefined ? null : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="authors-error">
-                {errorFor('authors')}
-              </span>
-            )}
+            <FieldGroupLegend>{AUTHORS_LEGEND}</FieldGroupLegend>
             <AuthorCards
               canAdd
               cards={cards.map((card, index) => ({
@@ -295,7 +284,7 @@ export const ArticleForm = clientEntry(
               onRemove={removeCard}
               removable="not-first"
             />
-          </fieldset>
+          </FieldGroup>
           <p mix={consentStyle}>{CONSENT_SENTENCE}</p>
           {isClosed ? null : (
             <Button
