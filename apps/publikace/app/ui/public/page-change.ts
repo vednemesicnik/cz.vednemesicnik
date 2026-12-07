@@ -2,8 +2,9 @@ import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
- * Marks the toast of a failed page change, which the browser draws: the layout gives it the place
- * and the room at the page's end that a toast from the server gets (`11f`).
+ * Marks the toast of a failed page change, which the browser draws into the page's `ToastSlot`,
+ * where it gets the place and the room a toast from the server gets (`11f`); the layout reads
+ * it for the room of the pair it makes with the server's toast (`32e`).
  */
 export const PAGE_CHANGE_FAILURE_ATTRIBUTE = 'data-page-change-failure'
 
