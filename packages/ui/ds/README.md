@@ -43,7 +43,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/toast-stack.ts`, which `toast-stack/`, `toast-alerts/` and `toast-statuses/` draw
   with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `dialog/`, `__title` into
   `dialog-title/`; `.vdm-actionmenu` and `.vdm-menu`, `__item` and `__sep` into
-  `public/action-menu/`, `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
+  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
   `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
   `public/required-legend/`. Hand-written markup still draws from some of these blocks: the
@@ -56,7 +56,8 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   until one does: `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
-  `.vdm-menu--start`, `__item--active`, `.vdm-copybutton__value--selected`, `__button--hover`,
+  the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `--end` (the
+  menu's inline `fixed` placement stands in for it), `__item--active`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus` and `.vdm-copybutton-icon*`. `.vdm-signin__text` and `__note` still style
   the sentences the apps write in the card, until #1246. The rest of `.vdm-status*` still serves
   the hand-written tag of Publikace's `author-cards` until #1248.
