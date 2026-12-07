@@ -146,4 +146,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) | The Remix apps run every write one at a time, one queue per database | 2026-12-05 |  |
 | [0114](0114-schuzky-starts-on-the-server-kit-with-an-empty-hand-written-list.md) | Schůzky starts on the server kit with an empty hand-written list, and the favicons are shared | 2026-12-06 |  |
 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md) | The Remix apps' components own their styles, and `ds/` is a reference copy | 2026-12-06 |  |
-| [0116](0116-a-fields-notes-are-the-roots-data-and-its-id-a-key-the-page-owns.md) | A field's notes are its root's data, and its id is a key the page owns | 2026-12-07 |  |
+| [0116](0116-a-fields-notes-are-the-roots-data-and-its-id-a-key-the-page-owns.md) | A field's notes are its root's data, and its id is a key the page owns | 2026-12-07 | [0117](0117-a-fields-hint-stays-beside-its-error.md) |
+| [0117](0117-a-fields-hint-stays-beside-its-error.md) | A field's hint stays beside its error, and the error comes first | 2026-12-07 |  |

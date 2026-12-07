@@ -269,17 +269,25 @@ const addFormStyle = css({
   '&:has(input[name="kind"][value="account"]:checked) [data-kind="group"]': { display: 'none' },
 })
 
+/*
+ * The field's label, input, error and hint are the row's four tracks (subgrid), so _Přidat_ stays
+ * level with the input whatever stands under it.
+ */
 const addRowStyle = css({
-  alignItems: 'flex-end',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px',
+  columnGap: '8px',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 380px) auto',
+  gridTemplateRows: 'repeat(4, auto)',
+  rowGap: '6px',
 })
 
-const fieldStyle = css({ flex: '1 1 280px', maxWidth: '380px' })
+const fieldStyle = css({
+  display: 'grid',
+  gridRow: 'span 4',
+  gridTemplateRows: 'subgrid',
+})
 
-/* Level with the input while the hint hangs below it. */
-const addButtonStyle = css({ paddingBottom: '26px' })
+const addButtonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
 
 const readOnlyListStyle = css({
   display: 'flex',
