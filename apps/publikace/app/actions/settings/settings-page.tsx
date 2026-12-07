@@ -802,8 +802,6 @@ function ProofreadersPart(
                 the live `hidden` until its own answer, so a shown warning does not blink. */}
             <div data-rmx-preserve-attrs="hidden" hidden id={UNKNOWN_GROUP_WARNING_ID}>
               <Callout tone="warning">
-                {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
                 <p style={{ margin: 0 }}>{proofreadersUnknownGroupMessage(address)}</p>
               </Callout>
             </div>

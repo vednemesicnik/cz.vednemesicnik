@@ -147,8 +147,6 @@ export function JobPage(handle: Handle<JobPageProps>) {
             </div>
             {callout === null ? null : (
               <Callout tone={callout.tone}>
-                {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
                 {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
                 <p style={{ margin: callout.action === undefined ? 0 : '0 0 8px' }}>
                   {callout.text}

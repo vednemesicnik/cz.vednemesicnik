@@ -309,8 +309,6 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
           {callout === null ? null : (
             <Callout tone="info">
               {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
-              {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                  system's own rules for a paragraph in the body. */}
               <p style={{ margin: 0 }}>{callout.text}</p>
             </Callout>
           )}
