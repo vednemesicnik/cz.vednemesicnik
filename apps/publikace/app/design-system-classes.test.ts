@@ -216,11 +216,7 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-status__detail': 1,
     'vdm-status__tag': 1,
   },
-  'ui/public/detail-checks.ts': {
-    'vdm-toast': 1,
-  },
   'ui/public/dialog-body/component.tsx': {
-    'vdm-callout': 2,
     'vdm-dialog__body': 1,
   },
   'ui/public/folder-check/component.tsx': {
@@ -234,9 +230,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'ui/public/page-change-wait/component.tsx': {
     'vdm-waitline': 1,
-  },
-  'ui/toast/component.tsx': {
-    'vdm-toast-stack': 3,
   },
 }
 

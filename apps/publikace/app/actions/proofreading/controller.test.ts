@@ -31,13 +31,13 @@ function textOf(html: string): string {
 
 /** The confirmations' toasts, each with its line and its action. */
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** Where the toast's _Vrátit_ posts. */
 function toastAction(html: string): string | null {
-  let toast = /<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
+  let toast = /<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
   return /action="([^"]*)"/.exec(toast)?.[1]?.replaceAll('&amp;', '&') ?? null
 }
 
@@ -190,10 +190,9 @@ describe('the page Korektura (15a, 15b, 15e)', () => {
       await articles.takeProofreading(articleId, LENKA, Temporal.Now.instant(), 'writing')
       let nothingWaiting = await (await proofreader.get(PAGE)).text()
       assert.deepEqual(partsOf(nothingWaiting), ['Moje korektury 1', 'Čeká na korekturu'])
-      assert.ok(
-        nothingWaiting.includes(
-          '<div class="vdm-empty"><p class="vdm-empty__text">Žádný článek teď nečeká na korekturu.</p></div>',
-        ),
+      assert.match(
+        nothingWaiting,
+        /<div data-empty-state="" class="[^"]+"><p data-empty-state-text="" class="[^"]+">Žádný článek teď nečeká na korekturu\.<\/p><\/div>/,
       )
 
       await app.database.exec(sql`DELETE FROM article_authors`)

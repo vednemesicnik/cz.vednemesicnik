@@ -312,7 +312,7 @@ describe('the administrators’ sign-in', () => {
     let page = await (await browser.get(`${routes.admin.signIn.href()}?error=expired`)).text()
     assert.match(
       page,
-      /<div class="vdm-callout">Přihlášení vypršelo\. Přihlaste se znovu a\spokračujte tam, kde jste skončili\.<\/div>/,
+      /<div data-callout="" data-tone="info"[^>]*>Přihlášení vypršelo\. Přihlaste se znovu a\spokračujte tam, kde jste skončili\.<\/div>/,
     )
 
     let again = await browser.get(routes.admin.settings.href())

@@ -41,14 +41,16 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The Callout of the dialog as text, or `null` when it has none. */
 function calloutOf(html: string): string | null {
   let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
-  let found = /class="vdm-callout__body">(.*?)<\/div>/s.exec(dialog)
+  let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
+    dialog,
+  )
   return found === null ? null : textOf(found[1] ?? '').trim()
 }
 
@@ -255,7 +257,7 @@ describe('renaming an issue (12v)', () => {
       assert.equal(answered.headers.get('Location'), '/?state=open')
       let overview = await (await context.editor.get('/?state=open')).text()
       assert.equal(statusText(overview), 'Vydání i jeho složka jsou přejmenované.')
-      let changed = overview.indexOf('vdm-changed')
+      let changed = overview.indexOf('data-changed=""')
       assert.ok(changed > 0, 'a row is on the tint of a change')
       assert.ok(overview.slice(changed, changed + 400).includes(RENAMED))
     }))

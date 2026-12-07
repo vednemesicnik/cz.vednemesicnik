@@ -1,8 +1,29 @@
+import { css } from 'remix/component'
+
+import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-attributes.ts'
+
 /**
- * Set on the column that holds every toast of the page (`Toasts`), so that the browser's toasts
- * find the server's beside them (`32e`).
+ * Set on the column that holds every toast of the page (`ToastStack`), so that the browser's
+ * toasts find the server's beside them (`32e`).
  */
 export const TOAST_STACK_ATTRIBUTE = 'data-toast-stack'
+
+/**
+ * The design system's `.vdm-toast-stack` (63d280th), the look of `ToastStack` and of its two
+ * regions: a column with 8 px between toasts, which lets taps through to the page. A child with no
+ * toast in sight (an empty region, a wrapper whose toast is `hidden`) takes the gap back, so it
+ * adds no room.
+ */
+export const toastStackStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+  pointerEvents: 'none',
+
+  [`& > :not([${TOAST_ATTRIBUTE}]):not(:has([${TOAST_ATTRIBUTE}]:not([hidden])))`]: {
+    marginBlockStart: '-8px',
+  },
+})
 
 /**
  * The close button of another toast in the same column that is in sight, where keyboard focus
@@ -12,9 +33,9 @@ export const TOAST_STACK_ATTRIBUTE = 'data-toast-stack'
 export function otherToastClose(toast: Element): HTMLElement | null {
   let stack = toast.closest(`[${TOAST_STACK_ATTRIBUTE}]`)
   if (stack === null) return null
-  for (let other of stack.querySelectorAll<HTMLElement>('.vdm-toast')) {
+  for (let other of stack.querySelectorAll<HTMLElement>(`[${TOAST_ATTRIBUTE}]`)) {
     if (other === toast || !other.checkVisibility({ visibilityProperty: true })) continue
-    let close = other.querySelector<HTMLElement>('.vdm-toast__close')
+    let close = other.querySelector<HTMLElement>(`[${TOAST_CLOSE_ATTRIBUTE}]`)
     if (close !== null) return close
   }
   return null
@@ -33,7 +54,7 @@ export function otherToastClose(toast: Element): HTMLElement | null {
 export function handOverGoneToasts(own: Element): number | null {
   let stack = own.closest(`[${TOAST_STACK_ATTRIBUTE}]`)
   if (stack === null) return null
-  let gone = [...stack.querySelectorAll<HTMLElement>('.vdm-toast')].filter(
+  let gone = [...stack.querySelectorAll<HTMLElement>(`[${TOAST_ATTRIBUTE}]`)].filter(
     (toast) => !own.contains(toast),
   )
   if (gone.length === 0) return null

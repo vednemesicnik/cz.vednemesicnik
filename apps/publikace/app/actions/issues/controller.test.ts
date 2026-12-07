@@ -37,7 +37,7 @@ async function newsroom(
 function alertText(html: string): string {
   let region = /<div [^>]*role="alert"[^>]*>(.*?)<\/div>\s*<div [^>]*role="status"/s.exec(html)
   let inside = region?.[1] ?? ''
-  assert.ok(inside === '' || inside.includes('vdm-toast vdm-toast--error'))
+  assert.ok(inside === '' || inside.includes('data-tone="error" data-toast=""'))
   return textOf(inside).trim()
 }
 
@@ -53,7 +53,7 @@ function hrefsOf(html: string, label: string): string[] {
 
 /** The words of the filter item the page marks current. */
 function activeFilter(html: string): string {
-  let item = /<a [^>]*aria-current="true"[^>]*class="vdm-statefilter__item[^>]*>([^<]*)</.exec(html)
+  let item = /<a [^>]*aria-current="true"[^>]*>([^<]*)</.exec(html)
   return item?.[1]?.trim() ?? ''
 }
 
@@ -86,7 +86,7 @@ describe('home, the shell', () => {
       assert.match(response.headers.get('Content-Type') ?? '', /text\/html/)
       assert.match(html, /<html lang="cs">/)
       assert.match(html, /<title>Vydání · Publikace<\/title>/)
-      assert.match(html, /<h1 class="vdm-page-title">Vydání<\/h1>/)
+      assert.match(html, /<h1 class="[^"]+">Vydání<\/h1>/)
       assert.ok(html.includes(`<link rel="stylesheet" href="${app.assets.stylesheetHref}" />`))
       assert.ok(html.includes('<meta name="color-scheme" content="light dark" />'))
     } finally {
@@ -137,7 +137,7 @@ describe('home, the banner of the Drive account', () => {
       await browser.signInAs('marie@vednemesicnik.test')
       let html = await (await browser.get('/')).text()
 
-      assert.ok(html.includes('vdm-callout--warning'))
+      assert.ok(html.includes('data-callout="" data-tone="warning"'))
       assert.ok(
         html.includes(
           'Připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
@@ -159,11 +159,11 @@ describe('home, the banner of the Drive account', () => {
       await browser.signInAs('marie@vednemesicnik.test')
 
       let connected = await (await browser.get('/')).text()
-      assert.ok(!connected.includes('vdm-callout--'))
+      assert.ok(!connected.includes('data-callout=""'))
 
       await app.driveAccount.markDisconnected(Temporal.Now.instant())
       let disconnected = await (await browser.get('/')).text()
-      assert.ok(disconnected.includes('vdm-callout--error'))
+      assert.ok(disconnected.includes('data-callout="" data-tone="error"'))
       assert.ok(disconnected.includes('Účet publikace.app@ je odpojený.'))
     } finally {
       await app.close()
@@ -185,7 +185,7 @@ describe('the overview of issues (11a, 11b)', () => {
         ),
       )
       assert.ok(html.includes('href="/issues/new"'))
-      assert.ok(!html.includes('vdm-statefilter'))
+      assert.ok(!html.includes('aria-label="Stav"'))
     } finally {
       await app.close()
     }
@@ -509,7 +509,7 @@ describe('finishing an issue (12i)', () => {
       assert.equal(alertText(html), 'Zkuste dokončit vydání za chvíli znovu.')
       assert.match(
         html,
-        /<span class="vdm-toast__text">Zkuste dokončit vydání za chvíli znovu\.<\/span><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" class="vdm-toast__close">/,
+        /<span class="[^"]+">Zkuste dokončit vydání za chvíli znovu\.<\/span><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" data-toast-close=""/,
         'an error toast ends with its close (11g)',
       )
       assert.ok(textOf(html).includes(`Vydání VDM_${YEAR}_6 není dokončené`))

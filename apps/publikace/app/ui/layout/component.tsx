@@ -44,7 +44,7 @@ const PHONE_TOAST_INSET = 16
    a toast with an action whose message takes three beside its close button at 390 px (`11g`). */
 const TALLEST_TOAST = 83
 
-/* The tallest pair that can stand at once (`32e`): that toast, the 8 px of `vdm-toast-stack`, and
+/* The tallest pair that can stand at once (`32e`): that toast, the 8 px of `ToastStack`, and
    above it the tallest toast of a failed page change, a write's on two lines (`32c`). */
 const TALLEST_TOAST_PAIR = TALLEST_TOAST + 8 + 63
 

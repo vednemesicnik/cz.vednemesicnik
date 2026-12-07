@@ -43,7 +43,7 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
@@ -57,7 +57,9 @@ function dialogOf(html: string): string {
 
 function calloutOf(html: string): string | null {
   let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
-  let found = /class="vdm-callout__body">(.*?)<\/div>/s.exec(dialog)
+  let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
+    dialog,
+  )
   return found === null ? null : textOf(found[1] ?? '').trim()
 }
 

@@ -65,9 +65,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/request/sent-page.tsx': {
     'vdm-signin__text': 2,
   },
-  'ui/layout/component.tsx': {
-    'vdm-toast-stack': 3,
-  },
 }
 
 describe('the design system’s classes', () => {

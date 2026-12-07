@@ -3,7 +3,10 @@ import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/app-shell/component.tsx'
 import { PAGE, PAGE_COLUMN, PHONE, PHONE_PAGE } from '@vednemesicnik/ui/page-column.ts'
 import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { ToastAlerts } from '@vednemesicnik/ui/toast-alerts/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
+import { ToastStack } from '@vednemesicnik/ui/toast-stack/component.tsx'
+import { ToastStatuses } from '@vednemesicnik/ui/toast-statuses/component.tsx'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
@@ -97,23 +100,23 @@ export function Layout(handle: Handle<LayoutProps>) {
           {children}
           <div mix={toast === undefined ? emptyToastSlotStyle : toastSlotStyle}>
             {toast === undefined ? null : <style>{TOAST_SCROLL_PADDING}</style>}
-            <div class="vdm-toast-stack">
-              <div class="vdm-toast-stack" role="alert">
+            <ToastStack>
+              <ToastAlerts>
                 {toast?.tone === 'error' ? (
                   <Toast tone="error">
                     <ToastText>{toast.message}</ToastText>
                     <ToastClose />
                   </Toast>
                 ) : null}
-              </div>
-              <div class="vdm-toast-stack" role="status">
+              </ToastAlerts>
+              <ToastStatuses>
                 {toast?.tone === 'neutral' ? (
                   <Toast isLeaving tone="neutral">
                     <ToastText>{toast.message}</ToastText>
                   </Toast>
                 ) : null}
-              </div>
-            </div>
+              </ToastStatuses>
+            </ToastStack>
           </div>
         </main>
       </AppShell>

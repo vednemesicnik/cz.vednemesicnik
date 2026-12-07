@@ -10,10 +10,10 @@ export type DialogBodyProps = {
 }
 
 /* A failed page change replaces a Callout the dialog drew from an earlier attempt (`32c`), on its
-   own or in an alert region of its own. `important`, because the design system's unlayered
-   `.vdm-callout` wins over a layered `css()`. */
+   own or in an alert region of its own. `important`, because the Callout's own `display` sits in
+   a layer of its own, which would rank against this one by which the page inserted first. */
 const bodyStyle = css({
-  [`&:has([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"]) > :not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}]):is(.vdm-callout, :has(> .vdm-callout))`]:
+  [`&:has([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"]) > :not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}]):is([data-callout], :has(> [data-callout]))`]:
     { display: 'none !important' },
 })
 

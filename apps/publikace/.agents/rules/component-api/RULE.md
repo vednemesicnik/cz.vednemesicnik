@@ -89,6 +89,10 @@ const ribbonStyle = css({
   marks itself with a data attribute named after it (`data-shelf=""`) and the selector moves to
   that, `'[data-shelf] > &'`, in the PR that ports the container. The rule stays in the child's style either way: a container's
   `css()` that set the same property on the child would rank against it by insertion order.
+- **A container whose unlayered rule names the child's class is ported with the child.** Once
+  the child writes no class, a rule such as `.vdm-shelf > :not(.vdm-ribbon)` matches the child
+  itself, and no layered style can undo it. So the PR that ports the ribbon ports the shelf
+  (`Shelf`), and the rule reads the child's attribute: `'& > :not([data-ribbon])'`.
 - **A ported component writes no `vdm-*` class.** While `components.css` is linked, its unlayered
   rule would beat the component's style. A selector on an unported container's class is not a
   class the component writes, and is allowed.

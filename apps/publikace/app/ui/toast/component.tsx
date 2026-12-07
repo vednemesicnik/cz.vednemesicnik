@@ -3,10 +3,12 @@ import { getContext } from 'remix/middleware/async-context'
 
 import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
 import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
+import { ToastAlerts } from '@vednemesicnik/ui/toast-alerts/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
 import { ToastDetail } from '@vednemesicnik/ui/public/toast-detail/component.tsx'
+import { ToastStack } from '@vednemesicnik/ui/toast-stack/component.tsx'
+import { ToastStatuses } from '@vednemesicnik/ui/toast-statuses/component.tsx'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
-import { TOAST_STACK_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-stack.ts'
 import { ToastActionForm } from '@vednemesicnik/ui/toast-action-form/component.tsx'
 
 /**
@@ -56,9 +58,7 @@ export type ToastsProps = {
  * it asks for a step and could otherwise leave before it is read.
  *
  * A page has two toasts at most: the one the server left, and above it the toast of a page change
- * that failed afterwards, first in `alert` (`32e`). Each region is a `vdm-toast-stack` of its
- * own, so two toasts stand 8 px apart whichever regions they are in, and an empty region takes
- * its gap back.
+ * that failed afterwards, first in `alert` (`32e`).
  */
 export function Toasts(handle: Handle<ToastsProps>) {
   return () => {
@@ -69,8 +69,8 @@ export function Toasts(handle: Handle<ToastsProps>) {
     let confirmations = messages.filter((toast) => toast.tone === 'neutral')
 
     return (
-      <div class="vdm-toast-stack" {...{ [TOAST_STACK_ATTRIBUTE]: '' }}>
-        <div class="vdm-toast-stack" role="alert">
+      <ToastStack>
+        <ToastAlerts>
           {isUnderDialog === true ? null : <PageChangeFailure pageHref={pageHref} />}
           {errors.map((toast) => (
             <Toast isClosed={toast.isClosed} tone="error">
@@ -81,8 +81,8 @@ export function Toasts(handle: Handle<ToastsProps>) {
               <ToastClose />
             </Toast>
           ))}
-        </div>
-        <div class="vdm-toast-stack" role="status">
+        </ToastAlerts>
+        <ToastStatuses>
           {confirmations.map((toast) => (
             <Toast isClosed={toast.isClosed} isLeaving={toast.action === undefined} tone="neutral">
               <ToastText>
@@ -99,8 +99,8 @@ export function Toasts(handle: Handle<ToastsProps>) {
               )}
             </Toast>
           ))}
-        </div>
-      </div>
+        </ToastStatuses>
+      </ToastStack>
     )
   }
 }

@@ -57,7 +57,7 @@ describe('Úlohy na pozadí (14d)', () => {
       assert.doesNotMatch(html, /každých/)
       assert.doesNotMatch(html, />\s*Zobrazit\s*</)
       assert.match(html, /action="\/settings\/jobs\/artwork-replies\/start"/)
-      assert.doesNotMatch(html, /vdm-callout--error/)
+      assert.doesNotMatch(html, /data-callout="" data-tone="error"/)
       assert.doesNotMatch(textOf(await (await browser.get('/')).text()), /nepromítají do stavu děl/)
     } finally {
       await app.close()

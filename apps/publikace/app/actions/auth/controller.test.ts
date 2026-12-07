@@ -13,10 +13,10 @@ function locationOf(response: Response): URL {
 
 /** The text of the page's Callout, or `null` when it has none. */
 function calloutOf(html: string): { isError: boolean; text: string } | null {
-  let match = /<div class="(vdm-callout[^"]*)">(.*?)<\/div>/s.exec(html)
+  let match = /<div data-callout="" data-tone="(\w+)"[^>]*>(.*?)<\/div>/s.exec(html)
   if (match === null) return null
   let text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim()
-  return { isError: (match[1] ?? '').includes('vdm-callout--error'), text }
+  return { isError: match[1] === 'error', text }
 }
 
 describe('sign-in page', () => {

@@ -152,7 +152,7 @@ describe('settings, Přístup', () => {
       let html = await (await browser.get('/settings')).text()
       assert.ok(/<div[^>]*role="status"[^>]*>.*jan@vednemesicnik\.test má přístup\./s.test(html))
       assert.ok(
-        !html.includes('vdm-toast__close'),
+        !html.includes('data-toast-close=""'),
         'a toast that leaves by itself has no close (11g)',
       )
       assert.ok(
@@ -497,7 +497,7 @@ describe('settings, Účty Publikace', () => {
       )
       assert.ok(text.includes('publikace@ vednemesicnik.test'), 'the mailbox, without a state')
       // The banner, with the action that jumps to the card on the page it is already on.
-      assert.ok(html.includes('vdm-callout--warning'))
+      assert.ok(html.includes('data-callout="" data-tone="warning"'))
       assert.ok(text.includes('Přejít k účtu'))
       assert.ok(html.includes('href="#accounts"'))
     } finally {
@@ -546,7 +546,7 @@ describe('settings, Účty Publikace', () => {
         ),
       )
       assert.ok(text.includes('Připojit znovu'))
-      assert.ok(html.includes('vdm-callout--error'))
+      assert.ok(html.includes('data-callout="" data-tone="error"'))
       assert.ok(
         text.includes(
           'Účet publikace.app@ je odpojený. Akce se soubory na Disku teď nejsou dostupné.',
