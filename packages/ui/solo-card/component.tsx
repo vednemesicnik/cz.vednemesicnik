@@ -36,8 +36,8 @@ const cardStyle = css({
   width: '100%',
 
   '&[data-has-wordmark]': {
-    '--vdm-signin-title-line-height': 1.4,
-    '--vdm-signin-title-size': '17px',
+    '--solo-card-title-line-height': 1.4,
+    '--solo-card-title-size': '17px',
   },
   [PHONE]: {
     background: 'transparent',
@@ -65,10 +65,10 @@ const namesStyle = css({
 })
 
 const titleStyle = css({
-  fontSize: 'var(--vdm-signin-title-size, 24px)',
+  fontSize: 'var(--solo-card-title-size, 24px)',
   fontWeight: 'var(--font-weight-semibold)',
   letterSpacing: 0,
-  lineHeight: 'var(--vdm-signin-title-line-height, 1.25)',
+  lineHeight: 'var(--solo-card-title-line-height, 1.25)',
   margin: 0,
   textWrap: 'balance',
 })

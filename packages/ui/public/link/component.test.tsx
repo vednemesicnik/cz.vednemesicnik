@@ -12,7 +12,7 @@ describe('Link', () => {
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
 
-  it('draws its look with its own style, and the sign-in card’s rules for it', async () => {
+  it('draws its look with its own style, and the solo card’s rules for it', async () => {
     let html = await renderToString(<Link href="/">Opravit údaje</Link>)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*text-decoration: underline/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*:where\(\[data-callout-title\], strong/)

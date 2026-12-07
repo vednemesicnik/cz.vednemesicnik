@@ -21,7 +21,7 @@ describe('SoloCard', () => {
     let html = await renderToString(<SoloCard hasWordmark title="Přihlášení do Publikace" />)
     assert.match(html, /<div data-has-wordmark="" data-solo-card=""/)
     assert.match(html, /<span class="vdm-sr-only">Vedneměsíčník<\/span>/)
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*--vdm-signin-title-size: 17px/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*--solo-card-title-size: 17px/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
 
