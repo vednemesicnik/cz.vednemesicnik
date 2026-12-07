@@ -3,12 +3,10 @@ import { css } from 'remix/component'
 
 import { PAGE, PHONE, PHONE_PAGE } from '../page-column.ts'
 import { TOAST_ATTRIBUTE } from '../public/toast-attributes.ts'
-import {
-  PHONE_TOAST_INSET,
-  TOAST_OFFSET,
-  TOAST_SLOT_ATTRIBUTE,
-  toastScrollPadding,
-} from '../toast-room.ts'
+import { TOAST_OFFSET, TOAST_SLOT_ATTRIBUTE, toastScrollPadding } from '../toast-room.ts'
+
+/* On a phone, with no panel, the toast stands 16 px from the window's edge (`11f`). */
+const PHONE_TOAST_INSET = 16
 
 export type ToastSlotProps = {
   children?: RemixNode
@@ -18,7 +16,7 @@ export type ToastSlotProps = {
 
 /*
  * With no toast, the slot holds only the empty live regions, which must be in the page before a
- * message is put into them, or a screen reader skips it; the margin takes back the gap it adds.
+ * message is put into them, or a screen reader skips the message; the margin takes back the gap it adds.
  *
  * With a toast, from the server or drawn by the browser into the empty regions, the toast is its
  * own spacer: it stands last in the page, `sticky` 18 px above the window's edge, and the page's

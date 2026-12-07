@@ -7,9 +7,6 @@ export const TOAST_SLOT_ATTRIBUTE = 'data-toast-slot'
 /** The toast stands 18 px above the window's bottom edge and from the page's edge (`11f`). */
 export const TOAST_OFFSET = 18
 
-/** On a phone, with no panel, 16 px from the window's edge (`11f`). */
-export const PHONE_TOAST_INSET = 16
-
 /*
  * A toast in the slot, from the server or drawn by the browser, is what gives the page its room:
  * one that left or was closed stays in the page, hidden, so the room stays until the next load
@@ -24,10 +21,7 @@ const HAS_TOAST = `:has(> [${TOAST_SLOT_ATTRIBUTE}] [${TOAST_ATTRIBUTE}])`
  * under it (`11f`, 8oz79qvl).
  */
 export const TOAST_ROOM = {
-  [`&${HAS_TOAST}`]: {
-    paddingBottom: `${TOAST_OFFSET}px`,
-    [PHONE]: { paddingBottom: `${TOAST_OFFSET}px` },
-  },
+  [`&${HAS_TOAST}`]: { paddingBottom: `${TOAST_OFFSET}px` },
 } as const
 
 /** The document while a toast stands in its slot, the root `toastScrollPadding` takes by default. */
