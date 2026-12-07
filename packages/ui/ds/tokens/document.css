@@ -7,9 +7,9 @@
    dependable face is Arial, and the sheet is drawn the way it prints.
    Arial has no U+2011 (non-breaking hyphen): use U+00A0 or U+2060
    instead. Sizes are in pt because the sheet is measured on paper.
-   Every colour is one step of colors.css (0imbycuj).
+   Every colour is one step of colors.css.
    Carried from Fakturace, where they were --doc-*; the names stay.
-   Rozhodnuto 14. 11. 2026 (a6bqeswz).
+   Rozhodnuto 14. 11. 2026.
    ============================================================ */
 
 :root {

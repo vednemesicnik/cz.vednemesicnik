@@ -6,7 +6,7 @@
 
 :root {
   /* Static Inter (text cut) is the fallback; InterVariable (display cut at
-     large sizes) where variable fonts work, as in the app (btiprlvb). */
+     large sizes) where variable fonts work, as in the app. */
   --font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --font-size: 16px;
@@ -45,7 +45,7 @@
   --letter-spacing-normal: 0;
   --letter-spacing-wide:   0.025em;
 
-  /* Page headline (Headline) — one set everywhere, both widths (vkjflc75).
+  /* Page headline (Headline) — one set everywhere, both widths.
      No negative tracking: Inter switches to its display cut at large sizes
      (font-optical-sizing: auto), which is already tighter. */
   --headline-font-size:      var(--font-size-5xl);   /* 61px ≥768px, 32.4px below */
@@ -55,14 +55,14 @@
      (×1.25) above the headline; line height and tracking stay the headline's. */
   --masthead-font-size: calc(var(--font-size-5xl) * var(--scale-ratio-major-third)); /* 76.3px / 40.5px */
   /* Subheadline under the headline or masthead (HeadlineGroup), one set on
-     every page; --text-secondary, regular. Rozhodnuto 3. 11. 2026 (34on3abs). */
+     every page; --text-secondary, regular. Rozhodnuto 3. 11. 2026. */
   --subheadline-font-size:   var(--font-size-lg);   /* 20px ≥768px, 18px below */
   --subheadline-line-height: var(--line-height-lg); /* 1.5 */
   --headline-group-gap:      12px;                  /* headline → subheadline */
   /* Page title (PageTitle) — the h1 of every administration working screen
      (lists, details, forms, Nastavení, Přehled, admin error page). Not the
      public Headline: no gradient. A scale step, so phones follow the scale;
-     no negative tracking, same rule as the headline (kh6gf6k6). */
+     no negative tracking, same rule as the headline. */
   --page-title-font-size:      var(--font-size-2xl);      /* 31.25px ≥768px, 22.8px below */
   --page-title-line-height:    var(--line-height-2xl);    /* 1.35 */
   --page-title-font-weight:    var(--font-weight-semibold); /* 600 */
@@ -75,7 +75,7 @@
   }
 }
 
-/* After every :root block so it wins (btiprlvb). */
+/* After every :root block so it wins. */
 @supports (font-variation-settings: normal) {
   :root { --font-family: "InterVariable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
 }

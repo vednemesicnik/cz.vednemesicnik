@@ -538,7 +538,7 @@ describe('the requests', () => {
       body,
       /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
     )
-    // _Zamítnout_ is a ghost in the danger tone (qc3ww1ah).
+    // _Zamítnout_ refuses a request, so it is a ghost in the danger tone.
     assert.match(body, /data-tone="danger" data-variant="ghost"[^>]*>Zamítnout<\/a>/)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: '9999' }))).status, 404)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: 'abc' }))).status, 404)

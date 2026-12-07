@@ -88,8 +88,10 @@ Follow what the neighbouring screens do, and the layout the design-project docum
   files where it keeps one;
 - the canvas's own page chrome — a `URL` line, the document's legend, notes that open with a
   `<strong>` lead, decision notes — as its neighbouring screens have it;
-- decisions cited as `Rozhodnuto ⟨datum⟩ (<code>)` or `(#n)`, **without a path**, so the question
-  can be retired later without leaving a citation that points at nothing; never an invented code;
+- a decision written out where it applies, as `Rozhodnuto ⟨datum⟩.` with what was decided and
+  why, **never a question's code or path**: the questions are retired once answered, so a note
+  stands on its own. An issue may be cited as `(#n)`. The design system holds the same, in its
+  comments, cards and `README.md` too, and a code you find in a note you are changing goes;
 - invented data only: made-up people, `vednemesicnik.test` for the newsroom, `external.test` for
   everybody outside it, no real address, Drive ID, folder link or shared-link key;
 - wording as a draft. The copywriter goes through it after the screen settles, so write the words

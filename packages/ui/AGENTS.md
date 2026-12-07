@@ -45,9 +45,10 @@ drawn as a button) and `parent-link/` (the way one level up). A button is `publi
 is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
 `public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`
 classes (#1278): `variant` is how a button is drawn (solid, outline, ghost) and `tone` its
-colour (neutral, primary, secondary, danger), with a solid primary unless they say otherwise
-(design answer `qc3ww1ah`). They write them as `data-variant`, `data-tone`, `data-size` and
-`data-full-width`, which the style reads and a test asserts.
+colour (neutral, primary, secondary, danger), with a solid primary unless they say otherwise,
+as the design system's card _Button — provedení × tón_ draws them. They write them as
+`data-variant`, `data-tone`, `data-size` and `data-full-width`, which the style reads and a test
+asserts.
 
 **A component styles itself with `css()`**, one per element, its variants and flags as data
 attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
