@@ -1,7 +1,7 @@
 # 0117. A field's hint stays beside its error, and the error comes first
 
 - Date: 2026-12-07
-- Issues: follow-up of #1241
+- Issues: #1241, PR #1324
 
 ## Context
 
@@ -23,7 +23,8 @@ choices, so the error stands where focus on the group lands, however long the gr
 its hint on an error too; none chooses.
 
 Účty's request form comes back with focus on the first field in error, in the page's order
-(`10h`).
+(`10h`). Nastavení's add row in Přístup lines _Přidat_ up with the input through a subgrid of the
+field's lines, since the error and the hint now stand under it together.
 
 ## What follows
 

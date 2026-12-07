@@ -57,7 +57,8 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
   `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
-  never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into `public/field-group/`, `__legend` into
+  never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
+  `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
   and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the

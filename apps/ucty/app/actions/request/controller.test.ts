@@ -209,6 +209,7 @@ describe('the applicant’s request', () => {
 
   it('comes back with focus on the first field in error, in the page’s order', async () => {
     for (let [fields, focused] of [
+      [{ email: 'petr', firstName: '', lastName: '' }, 'firstName'],
       [{ email: 'petr', firstName: '' }, 'firstName'],
       [{ email: 'petr', lastName: '' }, 'lastName'],
       [{ email: 'petr' }, 'email'],

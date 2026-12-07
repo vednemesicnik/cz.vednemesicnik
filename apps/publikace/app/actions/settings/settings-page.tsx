@@ -270,21 +270,23 @@ const addFormStyle = css({
 })
 
 /*
- * The field's label, input, error and hint are the row's four tracks (subgrid), so _Přidat_ stays
- * level with the input whatever stands under it.
+ * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
+ * when there is one and the hint, so _Přidat_ stays level with the input whatever stands under it.
+ * The row's gap is the field's own 6 px: a subgrid with another gap pads its tracks, and the button
+ * would sit lower than the input.
  */
 const addRowStyle = css({
   columnGap: '8px',
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 380px) auto',
-  gridTemplateRows: 'repeat(4, auto)',
   rowGap: '6px',
 })
 
 const fieldStyle = css({
   display: 'grid',
-  gridRow: 'span 4',
+  gridRow: 'span 3',
   gridTemplateRows: 'subgrid',
+  '&:has([data-field-error])': { gridRow: 'span 4' },
 })
 
 const addButtonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
