@@ -27,7 +27,7 @@ const meta: Meta<typeof TextField> = {
     docs: {
       description: {
         component:
-          "The design system's TextField: a label, an input, a hint and the errors under it, 6 px apart. No row is reserved for errors. The field owns the input's id and `required`; `TextFieldLabel`, `TextFieldControl` and `TextFieldHint` read them.",
+          "The design system's TextField: a label, an input, the errors right under it, then a hint, which stays beside an error; 6 px apart. No row is reserved for errors. The field owns the input's id and `required`; `TextFieldLabel`, `TextFieldControl` and `TextFieldHint` read them, and the control renders the errors.",
       },
     },
     layout: 'centered',
@@ -75,6 +75,21 @@ export const WithErrors: Story = {
     <TextField {...args}>
       <TextFieldLabel>Kód</TextFieldLabel>
       <TextFieldControl defaultValue={'4817'} />
+    </TextField>
+  ),
+}
+
+/** The error right under the input, the hint after it and still shown. */
+export const WithErrorAndHint: Story = {
+  args: {
+    errors: ['Zadejte rok jako čtyři číslice.'],
+    id: 'year',
+  },
+  render: (args) => (
+    <TextField {...args}>
+      <TextFieldLabel>Rok</TextFieldLabel>
+      <TextFieldControl defaultValue={'26'} />
+      <TextFieldHint>Rok vydání, např. 2026.</TextFieldHint>
     </TextField>
   ),
 }

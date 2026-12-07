@@ -1,6 +1,7 @@
-/* The label and the control over one row: the hint and the errors at its
-   start, the counter at its end (28c). Dense placement keeps the errors on
-   the counter's row when there is no hint. */
+/* The label and the control across the row, then the errors and the hint
+   down its start, the counter at its end (28c). Dense placement puts the
+   counter on the first row under the control: beside the errors when there
+   are any, beside the hint otherwise. */
 .container {
   @layer component {
     display: grid;
@@ -9,11 +10,5 @@
     row-gap: 6px;
     justify-items: start;
     width: 100%;
-  }
-}
-
-.errors {
-  @layer variant {
-    grid-column: 1;
   }
 }
