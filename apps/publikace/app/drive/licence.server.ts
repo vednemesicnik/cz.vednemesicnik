@@ -1,4 +1,4 @@
-import { ASSOCIATION_ID, escapeHtml } from '../mail/association.server.ts'
+import { ASSOCIATION_ID, ASSOCIATION_NAME, escapeHtml } from '../mail/association.server.ts'
 import type { Preview } from './artwork-files.server.ts'
 
 /**
@@ -134,7 +134,7 @@ export function licenceHtml(details: LicenceDetails): string {
     ]),
     `<p style="${LABEL}">NÁHLED</p>`,
     preview,
-    `<p style="font-size:8pt;color:#9ca3af;text-align:center">Vedneměsíčník, z.s.  |  IČO ${ASSOCIATION_ID}</p>`,
+    `<p style="font-size:8pt;color:#9ca3af;text-align:center">${escapeHtml(ASSOCIATION_NAME)}  |  IČO ${ASSOCIATION_ID}</p>`,
     '</body></html>',
   ].join('')
 }
