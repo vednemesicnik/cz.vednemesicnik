@@ -1,10 +1,11 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
+import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SignInNote } from '@vednemesicnik/ui/sign-in-note/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -19,26 +20,6 @@ export const SIGN_IN_ERRORS: readonly SignInError[] = [
   'oauth',
   'unavailable',
 ]
-
-/*
- * The card in the middle of the window from 768 px, on the secondary ground the drawing stands
- * it on; below, the card's own media query drops its frame and the column starts near the top
- * (`10c`).
- */
-const pageStyle = css({
-  alignItems: 'center',
-  background: 'var(--bg-secondary)',
-  boxSizing: 'border-box',
-  display: 'flex',
-  justifyContent: 'center',
-  minHeight: '100dvh',
-  padding: '48px 24px',
-  '@media (max-width: 767.98px)': {
-    alignItems: 'flex-start',
-    background: 'var(--bg-primary)',
-    padding: '32px 20px',
-  },
-})
 
 export type SignInPageProps = {
   /** Without the `@`. */
@@ -87,16 +68,16 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     if (isSignedOut) {
       return (
         <Document title="Odhlášeno">
-          <div mix={pageStyle}>
+          <CardPage>
             <SignedOutCard signInHref={start} signedOutAt={signedOutAt} />
-          </div>
+          </CardPage>
         </Document>
       )
     }
 
     return (
       <Document title="Přihlášení">
-        <div mix={pageStyle}>
+        <CardPage>
           <SignInCard hasWordmark title="Přihlášení do Publikace">
             {error === undefined ? null : (
               <Callout tone={error === 'expired' ? 'info' : 'error'}>
@@ -106,11 +87,11 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
-            <p class="vdm-signin__note vdm-signin__note--quiet">
+            <SignInNote isQuiet>
               {tied`S účtem @${domain}, který má přístup do Publikace.`}
-            </p>
+            </SignInNote>
           </SignInCard>
-        </div>
+        </CardPage>
       </Document>
     )
   }

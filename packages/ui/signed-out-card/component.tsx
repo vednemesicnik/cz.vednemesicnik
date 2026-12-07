@@ -3,6 +3,7 @@ import type { Handle } from 'remix/component'
 import { ButtonLink } from '../public/button-link/component.tsx'
 import { tied } from '../public/typography.ts'
 import { SignInCard } from '../sign-in-card/component.tsx'
+import { SignInText } from '../sign-in-text/component.tsx'
 
 /* Google's own sign-out, the only way to end the Google session an app never held. */
 const GOOGLE_SIGN_OUT_URL = 'https://accounts.google.com/Logout'
@@ -26,9 +27,9 @@ export function SignedOutCard(handle: Handle<SignedOutCardProps>) {
 
     return (
       <SignInCard title="Jste odhlášeni">
-        <p class="vdm-signin__text">
+        <SignInText>
           {signedOutAt === undefined ? note : `Odhlášeno ${signedOutAt}. ${note}`}
-        </p>
+        </SignInText>
         <ButtonLink data-rmx-document href={signInHref}>
           Přihlásit se znovu
         </ButtonLink>

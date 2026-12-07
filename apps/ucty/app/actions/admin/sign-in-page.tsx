@@ -1,13 +1,14 @@
 import type { Handle } from 'remix/component'
+import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SignInNote } from '@vednemesicnik/ui/sign-in-note/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
 
 import type { SignInError } from '../../auth/sign-in.ts'
 import { routes } from '../../routes.ts'
-import { CardPage } from '../../ui/card-page/component.tsx'
 import { Document } from '../document.tsx'
 
 export type SignInPageProps = {
@@ -74,7 +75,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
-            <p class="vdm-signin__note vdm-signin__note--quiet">{tied`Jen pro správce.`}</p>
+            <SignInNote isQuiet>{tied`Jen pro správce.`}</SignInNote>
           </SignInCard>
         </CardPage>
       </Document>

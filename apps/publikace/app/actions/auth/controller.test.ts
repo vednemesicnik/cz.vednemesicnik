@@ -38,7 +38,7 @@ describe('sign-in page', () => {
       // The client runtime must leave the way to Google to the browser.
       assert.ok(/<a [^>]*data-rmx-document[^>]*>Přihlásit se přes Google<\/a>/.test(html))
       assert.equal(calloutOf(html), null)
-      assert.ok(!html.includes('vdm-signin__text'), 'no sentence under the title')
+      assert.ok(!html.includes('data-sign-in-text'), 'no sentence under the title')
     } finally {
       await app.close()
     }
@@ -503,7 +503,7 @@ describe('sign-out', () => {
 
       // A reload keeps the state and loses the time.
       let again = await (await browser.get('/sign-in?signed-out=1')).text()
-      assert.ok(again.includes('<p class="vdm-signin__text">Na sdíleném počítači'))
+      assert.ok(/<p data-sign-in-text=""[^>]*>Na sdíleném počítači/.test(again))
       assert.equal((await browser.get('/')).status, 303)
     } finally {
       await app.close()

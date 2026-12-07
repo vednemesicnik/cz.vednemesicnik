@@ -25,17 +25,8 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/admin/settings-page.tsx': {
     'vdm-page-title': 1,
   },
-  'actions/admin/sign-in-page.tsx': {
-    'vdm-signin__note': 1,
-  },
-  'actions/request/code-page.tsx': {
-    'vdm-signin__text': 1,
-  },
   'actions/request/request-page.tsx': {
     'vdm-page-title': 1,
-  },
-  'actions/request/sent-page.tsx': {
-    'vdm-signin__text': 2,
   },
 }
 

@@ -1,5 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
@@ -15,10 +16,10 @@ import {
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SignInText } from '@vednemesicnik/ui/sign-in-text/component.tsx'
 
 import { CODE_LENGTH } from '../../domain/code.ts'
 import { routes } from '../../routes.ts'
-import { CardPage } from '../../ui/card-page/component.tsx'
 import { Document } from '../document.tsx'
 import type { FormRefusal } from './request-page.tsx'
 
@@ -138,7 +139,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               )}
               {/* Unless the mail service refused it, the code went as far as the applicant can tell. */}
               {notice === 'unsent' ? null : (
-                <p class="vdm-signin__text">{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</p>
+                <SignInText>{tied`Kód byl odeslán na ${email}. Platí 15 minut.`}</SignInText>
               )}
               {isSpent ? (
                 resend

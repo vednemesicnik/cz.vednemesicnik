@@ -1,10 +1,11 @@
 import type { Handle } from 'remix/component'
+import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SignInText } from '@vednemesicnik/ui/sign-in-text/component.tsx'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
-import { CardPage } from '../../ui/card-page/component.tsx'
 import { Document } from '../document.tsx'
 
 export type SentPageProps = {
@@ -33,16 +34,14 @@ export function SentPage(handle: Handle<SentPageProps>) {
         <CardPage>
           {outcome.kind === 'sent' ? (
             <SignInCard title="Žádost je odeslaná">
-              <p class="vdm-signin__text">
-                {tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}
-              </p>
+              <SignInText>{tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}</SignInText>
               {back}
             </SignInCard>
           ) : (
             <SignInCard title="Žádost už čeká">
-              <p class="vdm-signin__text">
+              <SignInText>
                 {tied`Žádost s kontaktním e-mailem ${email} čeká na vyřízení od ${outcome.since}.`}
-              </p>
+              </SignInText>
               {back}
             </SignInCard>
           )}
