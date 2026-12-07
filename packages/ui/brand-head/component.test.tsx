@@ -11,10 +11,11 @@ describe('BrandHead', () => {
       html,
       /<header data-brand-head="" class="rmxc-[^" ]+"><svg aria-hidden="true" height="30"/,
     )
-    assert.match(html, /<span class="rmxc-[^" ]+">Vedneměsíčník<\/span>/)
+    assert.match(html, /<span class="vdm-sr-only">Vedneměsíčník<\/span>/)
+    assert.match(html, /<span data-mirror="" class="rmxc-[^" ]+">m<\/span>/)
     assert.match(html, /<span class="rmxc-[^" ]+">Účty<\/span><\/span><\/header>/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*padding: 20px 32px 14px/)
     assert.match(html, /@media \(max-width: 767\.98px\)[^<]*padding: 16px 20px 12px/)
-    assert.doesNotMatch(html, /class="[^"]*vdm-/)
+    assert.doesNotMatch(html, /class="vdm-(?!sr-only)/)
   })
 })
