@@ -53,7 +53,7 @@ export const PageChangeFailureCallout = clientEntry(
       document.addEventListener(
         'submit',
         (event) => {
-          let dialog = region?.closest('.vdm-dialog')
+          let dialog = region?.closest('[data-dialog]')
           if (failure === null || !dialog?.contains(event.target as Node)) return
           failure = null
           handle.update()
