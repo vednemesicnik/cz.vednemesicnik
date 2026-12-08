@@ -152,3 +152,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) | A hand-written design-system class is a lint error, `packages/ui` included | 2026-12-08 |  |
 | [0120](0120-the-remix-apps-link-the-tokens-and-not-components-css.md) | The Remix apps link the tokens, not `components.css` | 2026-12-08 |  |
 | [0121](0121-uctys-public-form-answers-a-bot-as-it-answers-a-person.md) | Účty's public form answers a bot as it answers a person, and does nothing | 2026-12-08 |  |
+| [0122](0122-esc-presses-a-dialogs-own-way-out-and-the-backdrop-does-nothing.md) | Esc presses a dialog's own way out, and the backdrop does nothing | 2026-12-08 |  |
