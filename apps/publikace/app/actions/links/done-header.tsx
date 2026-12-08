@@ -10,7 +10,7 @@ export type DoneHeaderProps = {
   title: string
 }
 
-/* The 8 px between the title and its lead (`gpu40miz`), measured from the row, which the
+/* The 8 px between the title and its lead, measured from the row, which the
    44 px check sets as tall as the title on a computer and some 13 px taller on a phone. */
 const headerStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 

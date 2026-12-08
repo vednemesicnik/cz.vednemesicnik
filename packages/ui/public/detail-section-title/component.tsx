@@ -11,7 +11,8 @@ export type DetailSectionTitleProps = Omit<Props<'h2'>, 'class'> & {
   isFocused?: boolean
 }
 
-/* The design system's `.vdm-detail-section__title`: 16/600 at every width (gpu40miz). */
+/* The design system's `.vdm-detail-section__title`: 16/600 at every width, a clear step under the
+   page title even on a phone and above the 14 px rows. */
 const titleStyle = css({
   fontSize: 'var(--font-size-md)',
   fontWeight: 'var(--font-weight-semibold)',

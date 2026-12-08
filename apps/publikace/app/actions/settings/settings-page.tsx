@@ -142,7 +142,7 @@ const columnStyle = css({
   width: '100%',
 })
 
-/* The page's title and its lead, 8 px apart (gpu40miz). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /* The hairline between the parts, as the design system's detail column draws it. */

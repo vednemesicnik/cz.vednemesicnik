@@ -77,7 +77,7 @@ export type ArtworksSentPageProps = {
   provider: { email: string; name: string }
 }
 
-/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const listStyle = css({
