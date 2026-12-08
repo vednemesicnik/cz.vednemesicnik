@@ -47,7 +47,7 @@ const closeStyle = css({
   },
 })
 
-const iconStyle = css({ display: 'block', height: '16px', width: '16px' })
+const iconStyle = css({ display: 'block' })
 
 /**
  * The close button at the end of a toast that stays until the next load (`11g`): the toast hides

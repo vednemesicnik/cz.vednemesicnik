@@ -46,8 +46,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
   written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
   the package's component). Its own file and test are exempt, since they name classes to test
-  the rule. `vdm/no-inline-svg` fails on an `<svg>` in JSX: only `public/icon-*/` and
-  `public/vdm-logo/` draw one. It is never served.
+  the rule. It is never served. Its `vdm/no-inline-svg` fails on an `<svg>` in JSX: only
+  `public/icon-*/` and `public/vdm-logo/` draw one.
 
 **Every icon the apps draw is a component of its own**, `public/icon-<lucide name>/`
 (`IconCircleAlert` in `public/icon-circle-alert/`), so the `icon-*` folders are the list of icons

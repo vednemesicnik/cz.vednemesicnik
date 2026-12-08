@@ -68,8 +68,6 @@ const stateStyle = css({
 
 const iconStyle = css({
   gridArea: '1 / 1',
-  height: '16px',
-  width: '16px',
   '&[data-off]': { opacity: 0 },
 })
 
