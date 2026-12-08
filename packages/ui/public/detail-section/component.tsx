@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 
 /** Everything a `<section>` takes but a class and its name, which the section pairs itself. */
 export type DetailSectionProps = Omit<Props<'section'>, 'aria-labelledby' | 'class'> & {
-  /** The heading's id where the page reaches the heading by a key of its own. */
+  /** The heading's id where the page or its tests reach the section by a key of their own. */
   titleId?: string
 }
 
