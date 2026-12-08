@@ -14,7 +14,7 @@ import {
   AnswerCompose,
   type AnswerComposeProps,
 } from '../../ui/public/answer-compose/component.tsx'
-import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { QueueCardSubmit } from './public/queue-card-submit.tsx'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */

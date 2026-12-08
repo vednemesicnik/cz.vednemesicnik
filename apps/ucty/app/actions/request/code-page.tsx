@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
-import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
+import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
@@ -15,8 +15,8 @@ import {
   pendingLockStyle,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
-import { SoloCardText } from '@vednemesicnik/ui/solo-card-text/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
+import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
 import { CODE_LENGTH } from '../../domain/code.ts'
 import { routes } from '../../routes.ts'

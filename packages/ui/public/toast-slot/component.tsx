@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { PAGE, PHONE, PHONE_PAGE } from '../page-column.ts'
-import { TOAST_ATTRIBUTE } from '../public/toast-attributes.ts'
+import { TOAST_ATTRIBUTE } from '../toast-attributes.ts'
 import { TOAST_OFFSET, TOAST_SLOT_ATTRIBUTE, toastScrollPadding } from '../toast-room.ts'
 
 /* On a phone, with no panel, the toast stands 16 px from the window's edge (`11f`). */

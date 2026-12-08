@@ -4,10 +4,10 @@ import { css } from 'remix/component'
 import { AccountBanner, type AccountBannerProps } from '../account-banner/component.tsx'
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import { Panel, type PanelPerson, type PanelSection } from '../panel/component.tsx'
-import { AppShell } from '@vednemesicnik/ui/app-shell/component.tsx'
-import { PAGE_COLUMN } from '@vednemesicnik/ui/page-column.ts'
-import { TOAST_ROOM, TOAST_ROOT, toastScrollPadding } from '@vednemesicnik/ui/toast-room.ts'
-import { ToastSlot } from '@vednemesicnik/ui/toast-slot/component.tsx'
+import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
+import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { TOAST_ROOM, TOAST_ROOT, toastScrollPadding } from '@vednemesicnik/ui/public/toast-room.ts'
+import { ToastSlot } from '@vednemesicnik/ui/public/toast-slot/component.tsx'
 import {
   PAGE_CHANGE_FAILURE_ATTRIBUTE,
   PAGE_CHANGE_STATUS_ATTRIBUTE,
@@ -57,7 +57,7 @@ const PAIR_SCROLL_PADDING = toastScrollPadding(
 )
 
 /**
- * A screen of the app on the shared shell (`@vednemesicnik/ui/app-shell`): the panel on the
+ * A screen of the app on the shared shell (`@vednemesicnik/ui/public/app-shell`): the panel on the
  * left and the page beside it, as every screen from `11` on draws it, with the banners of an
  * editor-in-chief over the page and the toasts under it.
  */

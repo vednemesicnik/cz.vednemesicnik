@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
-import { tied } from '../public/typography.ts'
+import { tied } from '../typography.ts'
 import { PanelVersion } from './component.tsx'
 
 describe('PanelVersion', () => {

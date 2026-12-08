@@ -1,9 +1,9 @@
 import type { Handle } from 'remix/component'
-import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
+import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
-import { SoloCardText } from '@vednemesicnik/ui/solo-card-text/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
+import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
 import { Document } from '../document.tsx'

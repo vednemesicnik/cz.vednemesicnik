@@ -1,8 +1,8 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { NewTabMark } from '../public/new-tab-mark/component.tsx'
-import { tied } from '../public/typography.ts'
+import { NewTabMark } from '../new-tab-mark/component.tsx'
+import { tied } from '../typography.ts'
 import { type PanelVersionValue, versionLink } from './version-link.ts'
 
 export type PanelVersionProps = {
