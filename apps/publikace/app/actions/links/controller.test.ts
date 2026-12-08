@@ -377,21 +377,21 @@ describe('the link and the articles in the detail (12a, 12c, 02d)', () => {
       assert.ok(textOf(fresh).includes('Odkaz pro redakci'))
       assert.ok(fresh.includes(`/l/${key}/article`))
       assert.ok(textOf(fresh).includes('Zatím nepoužit'))
-      assert.ok(fresh.includes('vdm-changed'))
+      assert.ok(fresh.includes('<div data-changed="" class='))
 
       await visitor.send(
         `/l/${key}/article`,
         articleForm(newKey(), 'Školní jídelna po roce', [TEREZA, ONDREJ]),
       )
       let detail = await (await editor.get('/issues/VDM_2026_5')).text()
-      assert.ok(!detail.includes('vdm-changed'))
+      assert.ok(!detail.includes('<div data-changed="" class='))
       assert.ok(textOf(detail).includes('Použit 1×, naposledy'))
       assert.ok(textOf(detail).includes('Školní jídelna po roce'))
       assert.ok(textOf(detail).includes('Tereza Vlková, Ondřej Beneš'))
       assert.ok(textOf(detail).includes('Píše se'))
 
       let overview = await (await editor.get('/')).text()
-      assert.match(overview, /<span class="vdm-num">1<\/span><small>0 schválených<\/small>/)
+      assert.match(overview, /<span class="rmxc-[^"]+">1<\/span><small>0 schválených<\/small>/)
     }))
 
   it('asks before renewing, then shows the new link with the toast', () =>
@@ -439,7 +439,7 @@ describe('the link and the articles in the detail (12a, 12c, 02d)', () => {
           'Odkaz pro redakci se mezitím změnil. Aktuální odkaz můžete zkopírovat.',
         ),
       )
-      assert.ok(detail.includes('vdm-changed'))
+      assert.ok(detail.includes('<div data-changed="" class='))
       assert.equal(await validKey(), renewed)
     }))
 

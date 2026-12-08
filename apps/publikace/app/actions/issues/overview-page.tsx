@@ -58,6 +58,7 @@ import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
 import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
@@ -318,15 +319,11 @@ function CountCell(handle: Handle<{ count: number; line: string | null }>) {
   return () => {
     let { count, line } = handle.props
     if (line === null) {
-      return (
-        <span class="vdm-num" role="cell">
-          {count}
-        </span>
-      )
+      return <TabularFigure role="cell">{count}</TabularFigure>
     }
     return (
       <span mix={countCellStyle} role="cell">
-        <span class="vdm-num">{count}</span>
+        <TabularFigure>{count}</TabularFigure>
         <small>{line}</small>
       </span>
     )

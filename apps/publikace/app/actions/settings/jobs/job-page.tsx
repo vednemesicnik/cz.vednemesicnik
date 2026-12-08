@@ -19,6 +19,7 @@ import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.t
 import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { BlockFoot } from '@vednemesicnik/ui/public/block-foot/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -81,6 +82,8 @@ const detailsStyle = css({
     whiteSpace: 'pre-wrap',
   },
 })
+
+const footStyle = css({ marginTop: '14px' })
 
 const neverStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
@@ -190,7 +193,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
                 ))}
               </History>
             )}
-            <div class="vdm-foot">{HISTORY_FOOT}</div>
+            <BlockFoot mix={footStyle}>{HISTORY_FOOT}</BlockFoot>
           </div>
         </Layout>
       </Document>

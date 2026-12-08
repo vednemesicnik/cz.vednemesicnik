@@ -83,12 +83,18 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
   into `public/field-control-style.ts`; `.vdm-upload`, `__row`, `__text`, `__track`, `__bar`, the
   `vdm-upload-slide` keyframes, copied as `vdm-upload-status-slide`, and the track's and the bar's
-  rules in forced colours into `public/upload-status/` (`.vdm-waitline` still slides by the
-  stylesheet's `vdm-upload-slide`),
+  rules in forced colours into `public/upload-status/`,
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
   `--over` and the locked zone into `public/drop-zone/`; `.vdm-imagetile__failtext` into
-  `public/image-tile-fail-text/`. Hand-written markup still draws from some of these blocks:
-  `.vdm-changed` on Publikace's own wrappers of a link and a group. A block
+  `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
+  `public/detail-rows/`, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
+  `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
+  into `public/detail-row-actions/`; `.vdm-seg` into `public/segmented-choice/`, `__opt` and its
+  input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
+  rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
+  `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
+  `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` outside a row into
+  `public/change-tint/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
@@ -96,4 +102,6 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, and every `.vdm-imagetile` rule but `__failtext`.
+  `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
+  (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
+  `.vdm-detail-list`, `.vdm-seg__result` and `.vdm-num--amount`.

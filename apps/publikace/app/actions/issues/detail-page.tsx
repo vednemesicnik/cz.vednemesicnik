@@ -75,6 +75,7 @@ import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { ChangeTint } from '@vednemesicnik/ui/public/change-tint/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
@@ -505,7 +506,6 @@ const placeholderStyle = css({ color: 'var(--text-secondary)', fontSize: '14px',
 
 const linkHeadStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
-/* On a wrapper: `css()` sits in a cascade layer and loses to `.vdm-changed` on the same element. */
 const linkBoxStyle = css({
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-xl)',
@@ -767,21 +767,19 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
           <DetailSectionTitle>{LINK_SECTION_TITLE}</DetailSectionTitle>
           <p mix={metaStyle}>{LINK_SECTION_TEXT}</p>
         </div>
-        <div mix={linkBoxStyle}>
-          <div class={link.isChanged ? 'vdm-changed' : undefined}>
-            <div mix={linkRowStyle}>
-              <div mix={linkBodyStyle}>
-                <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
-                <CopyButton isCode isFocused={link.isChanged} shown={link.shown} value={link.url} />
-                <span mix={metaStyle}>{link.usage}</span>
-                <span>
-                  <ShareButton label={SHARE_LABEL} text={link.shareText} />
-                </span>
-              </div>
-              <ActionMenu items={items} label="Další akce odkazu na nový článek" />
+        <ChangeTint isChanged={link.isChanged} mix={linkBoxStyle}>
+          <div mix={linkRowStyle}>
+            <div mix={linkBodyStyle}>
+              <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
+              <CopyButton isCode isFocused={link.isChanged} shown={link.shown} value={link.url} />
+              <span mix={metaStyle}>{link.usage}</span>
+              <span>
+                <ShareButton label={SHARE_LABEL} text={link.shareText} />
+              </span>
             </div>
+            <ActionMenu items={items} label="Další akce odkazu na nový článek" />
           </div>
-        </div>
+        </ChangeTint>
       </DetailSection>
     )
   }
@@ -1443,7 +1441,7 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
       items.push(...(items.length > 0 ? [{ isSeparator: true as const }] : []), ...block)
     }
     return (
-      <div class={group.isChanged ? 'vdm-changed' : undefined}>
+      <ChangeTint isChanged={group.isChanged}>
         <div mix={linkRowStyle}>
           <div mix={linkBodyStyle}>
             <span mix={linkLabelStyle}>
@@ -1477,7 +1475,7 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
             <MissingFoldersCallout missing={group.missing} />
           </div>
         )}
-      </div>
+      </ChangeTint>
     )
   }
 }

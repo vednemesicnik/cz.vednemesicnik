@@ -9,35 +9,7 @@ import { describe, it } from 'remix/test'
  * list; no change adds to it (Component API, § A design-system component is drawn through the
  * package's component).
  */
-const HAND_WRITTEN: Record<string, Record<string, number>> = {
-  'actions/issues/detail-page.tsx': {
-    'vdm-changed': 2,
-  },
-  'actions/issues/overview-page.tsx': {
-    'vdm-num': 2,
-  },
-  'actions/review/public/queue-card-submit.tsx': {
-    'vdm-waitline': 1,
-  },
-  'actions/settings/jobs/job-page.tsx': {
-    'vdm-foot': 1,
-  },
-  'actions/settings/settings-page.tsx': {
-    'vdm-detail': 1,
-    'vdm-detail-row': 1,
-    'vdm-detail-row__actions': 1,
-    'vdm-detail-row__label': 1,
-    'vdm-detail-row__value': 1,
-    'vdm-seg': 1,
-    'vdm-seg__opt': 2,
-  },
-  'ui/public/folder-check/component.tsx': {
-    'vdm-waitline': 1,
-  },
-  'ui/public/page-change-wait/component.tsx': {
-    'vdm-waitline': 1,
-  },
-}
+const HAND_WRITTEN: Record<string, Record<string, number>> = {}
 
 describe('the design system’s classes', () => {
   let comparison = compareHandWrittenClasses(

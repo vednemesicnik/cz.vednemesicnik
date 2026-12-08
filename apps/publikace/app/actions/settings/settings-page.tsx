@@ -65,6 +65,13 @@ import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { DetailRowActions } from '@vednemesicnik/ui/public/detail-row-actions/component.tsx'
+import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
+import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
+import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
+import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
+import { SegmentedChoiceOption } from '@vednemesicnik/ui/public/segmented-choice-option/component.tsx'
+import { SegmentedChoice } from '@vednemesicnik/ui/public/segmented-choice/component.tsx'
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
@@ -253,6 +260,8 @@ const addFormStyle = css({
   '&:has(input[name="kind"][value="group"]:checked) [data-kind="account"]': { display: 'none' },
   '&:has(input[name="kind"][value="account"]:checked) [data-kind="group"]': { display: 'none' },
 })
+
+const kindChoiceStyle = css({ alignSelf: 'flex-start' })
 
 /*
  * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
@@ -461,19 +470,14 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
         noValidate
       >
         <CsrfField />
-        <div
-          aria-label="Co přidat"
-          class="vdm-seg"
-          role="radiogroup"
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <label class="vdm-seg__opt">
-            <input checked={kind === 'account'} name="kind" type="radio" value="account" /> Účet
-          </label>
-          <label class="vdm-seg__opt">
-            <input checked={kind === 'group'} name="kind" type="radio" value="group" /> Skupinu
-          </label>
-        </div>
+        <SegmentedChoice aria-label="Co přidat" mix={kindChoiceStyle}>
+          <SegmentedChoiceOption checked={kind === 'account'} name="kind" value="account">
+            Účet
+          </SegmentedChoiceOption>
+          <SegmentedChoiceOption checked={kind === 'group'} name="kind" value="group">
+            Skupinu
+          </SegmentedChoiceOption>
+        </SegmentedChoice>
         <div mix={addRowStyle}>
           <Field
             error={error}
@@ -872,8 +876,8 @@ function DriveFileValueView(handle: Handle<{ value: DriveFileValue }>) {
 /**
  * Soubory na Disku (`14a`, `14j`): where the app's files and its record are, the same for every
  * editor-in-chief. The rows are the design system's `AdminDetailRow`, whose name stands over the
- * value below 480 px of the row; `vdm-detail` is the container that query reads. The Evidence's
- * _jen pro čtení_ sits in the row's actions column.
+ * value below 480 px of `DetailRows`. The Evidence's _jen pro čtení_ sits in the row's actions
+ * column.
  */
 function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFileRow[] }>) {
   return () => {
@@ -882,19 +886,19 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
       <DetailSection titleId="drive-files-title" mix={partStyle}>
         <DetailSectionTitle>{DRIVE_FILES_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{intro}</p>
-        <div class="vdm-detail">
+        <DetailRows>
           {rows.map((row) => (
-            <div class="vdm-detail-row">
-              <span class="vdm-detail-row__label">{row.label}</span>
-              <div class="vdm-detail-row__value">
+            <DetailRow>
+              <DetailRowLabel>{row.label}</DetailRowLabel>
+              <DetailRowValue>
                 <DriveFileValueView value={row.value} />
-              </div>
-              <div class="vdm-detail-row__actions">
+              </DetailRowValue>
+              <DetailRowActions>
                 {row.isReadOnly ? <span mix={locStyle}>{READ_ONLY_TAG}</span> : null}
-              </div>
-            </div>
+              </DetailRowActions>
+            </DetailRow>
           ))}
-        </div>
+        </DetailRows>
       </DetailSection>
     )
   }
