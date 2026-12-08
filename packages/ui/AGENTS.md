@@ -80,6 +80,10 @@ in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-s
 `StatusTag` select as their container), the detail section: `DetailSection`, named by its `DetailSectionTitle` through
 context, `DetailSectionHead` and `DetailSectionActions`, the counts
 `HeadingCount` and `WaitingCount`, whose ink `StateFilter` shares (`public/waiting-ink.ts`),
+`TabularFigure`, a number in a table, the detail's rows: `DetailRows` (`data-detail-rows`, the
+container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
+`DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
+block, `ChangeTint` (`data-changed`), a block that just changed,
 `StateFilter` (an item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
 rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
@@ -103,7 +107,10 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
-`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`); and the queue
+`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
+`SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
+(`data-segmented-choice-option`); the wait for the server, `WaitLine` (`data-wait-line`, its
+`data-place`, `edge` or `window`); and the queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
 `data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
 selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`),

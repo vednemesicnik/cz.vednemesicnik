@@ -1,6 +1,7 @@
 import type { Handle, NavigationEvent } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 import { OWN_WAIT_ATTRIBUTE } from '@vednemesicnik/ui/public/own-wait.ts'
+import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 import {
   delayLeft,
@@ -13,7 +14,7 @@ import {
 /*
  * The line stands in the top layer, so that it is above the phone's menu, a modal `<dialog>`
  * (`32a`). The wrapper is a manual popover with the browser's own popover box taken away; the
- * line inside it is the design system's `.vdm-waitline--window`, fixed to the window's top edge.
+ * line inside it is `WaitLine` in its window place, fixed to the window's top edge.
  * The browser hides it while it is closed.
  */
 const layerStyle = css({
@@ -196,7 +197,7 @@ export const PageChangeWait = clientEntry(import.meta.url, function PageChangeWa
         ]}
         popover="manual"
       >
-        <span aria-hidden="true" class="vdm-waitline vdm-waitline--window"></span>
+        <WaitLine place="window" />
       </div>
       <span class="vdm-sr-only" role="status">
         {isAnnounced && menuRegion === null ? WAITING_ANNOUNCEMENT : null}

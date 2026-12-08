@@ -3,6 +3,7 @@ import { clientEntry, ref } from 'remix/component'
 
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 export type QueueCardSubmitProps = {
   /** The card's anchor: the button is described by `reply-{anchor}-about`, which says which reply. */
@@ -13,8 +14,8 @@ export type QueueCardSubmitProps = {
 }
 
 /*
- * The card's padding box, rounded as the card is inside its 1px border: the design system's
- * `.vdm-waitline` is a square 3px bar, which would stand out past the card's top corners.
+ * The card's padding box, rounded as the card is inside its 1px border: `WaitLine` is a square
+ * 3px bar, which would stand out past the card's top corners.
  */
 const WAITLINE_CLIP = {
   borderRadius: 'calc(var(--radius-lg) - 1px)',
@@ -60,10 +61,7 @@ export const QueueCardSubmit = clientEntry(
         <>
           {isWaiting ? (
             <span aria-hidden="true" style={WAITLINE_CLIP}>
-              <span
-                class="vdm-waitline"
-                style={{ left: 0, position: 'absolute', right: 0, top: 0 }}
-              ></span>
+              <WaitLine place="edge" />
             </span>
           ) : null}
           <Button

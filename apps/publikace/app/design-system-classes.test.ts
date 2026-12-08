@@ -10,12 +10,6 @@ import { describe, it } from 'remix/test'
  * package's component).
  */
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
-  'actions/issues/detail-page.tsx': {
-    'vdm-changed': 2,
-  },
-  'actions/issues/overview-page.tsx': {
-    'vdm-num': 2,
-  },
   'actions/links/artworks/public/artworks-form.tsx': {
     'vdm-dropzone': 2,
     'vdm-imagetile__failtext': 2,
@@ -25,27 +19,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-upload__row': 1,
     'vdm-upload__text': 1,
     'vdm-upload__track': 1,
-  },
-  'actions/review/public/queue-card-submit.tsx': {
-    'vdm-waitline': 1,
-  },
-  'actions/settings/jobs/job-page.tsx': {
-    'vdm-foot': 1,
-  },
-  'actions/settings/settings-page.tsx': {
-    'vdm-detail': 1,
-    'vdm-detail-row': 1,
-    'vdm-detail-row__actions': 1,
-    'vdm-detail-row__label': 1,
-    'vdm-detail-row__value': 1,
-    'vdm-seg': 1,
-    'vdm-seg__opt': 2,
-  },
-  'ui/public/folder-check/component.tsx': {
-    'vdm-waitline': 1,
-  },
-  'ui/public/page-change-wait/component.tsx': {
-    'vdm-waitline': 1,
   },
 }
 
