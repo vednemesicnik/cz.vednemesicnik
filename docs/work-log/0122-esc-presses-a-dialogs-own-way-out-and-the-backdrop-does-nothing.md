@@ -26,11 +26,19 @@ with focus landing as after a click. Esc does nothing:
 - when a part inside took the key for itself (`preventDefault`, as `ActionMenu` does), during an
   IME composition, while held, or with a modifier.
 
-**A click on the backdrop does nothing** (design `k0c9t2j1`, Publikace canvas 03c row 78). Every
+**A click on the backdrop does nothing**, as the design decided (Publikace canvas, page 03c). Every
 dialog of the apps confirms something or holds fields, and closing throws away what was filled
 in; the backdrop takes stray hits on the 16 px edge of a phone, on its own scrollbar under a tall
 dialog and at the end of a drag out of a field. The design system's `Dialog` now closes on the
 backdrop only a read-only dialog, when both the press and the release land on it.
+
+## What follows
+
+- A new dialog draws its way out with `DialogCancel`, or with a `PendingSubmit` `cancel`; a way
+  out without the mark leaves Esc doing nothing there. `packages/ui/AGENTS.md` lists the parts.
+- A part inside a dialog that takes Esc for itself calls `preventDefault`, as `ActionMenu` does.
+- The backdrop question opens again with the first read-only dialog of the Remix apps, which the
+  design system closes on the backdrop.
 
 ## Turned down
 
