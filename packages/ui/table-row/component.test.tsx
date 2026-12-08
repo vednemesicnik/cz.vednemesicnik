@@ -41,7 +41,17 @@ describe('TableRow', () => {
     ]) {
       assert.match(html, new RegExp(`<style data-rmx-style[^>]*>[^<]*${selector}`))
     }
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\.vdm-table > &\[data-head\]/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-table\] > &\[data-head\]/)
+    assert.match(html, /<style data-rmx-style[^>]*>(?:(?!<\/style>)[\s\S])*grid-column: 1 \/ -1/)
+  })
+
+  it('draws a title with nothing to open in the link’s weight', async () => {
+    let html = await renderToString(<TableRowTitle sub="každé ráno" title="Přehled" />)
+    assert.match(
+      html,
+      /<div role="cell" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Přehled<\/span><span class="rmxc-[^"]+">každé ráno<\/span><\/div>/,
+    )
+    assert.doesNotMatch(html, /<a /)
   })
 
   it('opens a Doc in a new tab and says so', async () => {

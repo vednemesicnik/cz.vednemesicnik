@@ -72,8 +72,12 @@ sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), `StateFilter` (an
-item's `aria-current`, a count's `data-attention`), `TableRow` (`data-head`, `data-muted`,
-`data-last`, `data-selected`, `data-changed`), `TableRowTitle`, and the toast with its parts
+item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
+rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
+`data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
+`data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
+(`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
+`data-history-event`, `data-history-who`); and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
 `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), and the slot it stands in, `ToastSlot`
