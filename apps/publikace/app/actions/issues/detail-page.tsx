@@ -102,7 +102,7 @@ import {
 } from './group-fix-dialogs.tsx'
 import { EDIT_GROUP_LABEL, REMOVE_GROUP_LABEL } from '../../domain/group-fixes.ts'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
-import { ShareButton } from '../../ui/public/share-button/component.tsx'
+import { ShareButton } from '@vednemesicnik/ui/public/share-button/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
