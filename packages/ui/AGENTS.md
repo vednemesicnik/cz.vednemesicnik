@@ -33,9 +33,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `callout-actions-form/`, `dialog-actions-form/`, `panel-sign-out/`
-  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: nothing under `public/`
-  imports from outside it or anything server-only (`node:`, `remix/middleware/`,
-  `remix/component/server`, `remix/assets`), and nothing at the top could be loaded by a browser.
+  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  imports only from `public/` and the component runtime (`remix/component`), and nothing at the
+  top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
   since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.

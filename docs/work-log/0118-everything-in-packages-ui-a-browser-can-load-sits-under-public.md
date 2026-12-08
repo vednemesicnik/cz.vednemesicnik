@@ -23,15 +23,16 @@ reads the request's context through `remix/middleware/`) and the four components
 `hand-written-classes.ts` (`node:fs`) and `favicon/`. The page frames, the panel, the table, the
 toasts' stack and `StatusTag` moved under `public/`, and the apps import them from there.
 
-`packages/ui/public-boundary.test.ts` holds both sides: a module under `public/` imports nothing
-outside it and nothing from `node:`, `remix/middleware/`, `remix/component/server` or
-`remix/assets`, and a module at the top imports at least one of those or another module at the
-top.
+`packages/ui/public-boundary.test.ts` holds both sides: a module under `public/` imports only from
+`public/` and the packages a browser runs, which today is the component runtime
+(`remix/component`), and a module at the top imports something else.
 
 ## What follows
 
 - A new component goes under `public/` unless it needs the request, the server's renderer or the
   disk; the test says which when it is put in the wrong place.
+- An island that needs another package a browser can run adds it to the test's list; the list
+  allows rather than denies, so a server-only package is caught without being named.
 - Serving a folder is decided by where it is, not by a list: the asset server's `allowFiles`
   stays `public/**` and `ds/**`.
 - A component that comes to need the request (a CSRF token, say) moves to the top, and an island

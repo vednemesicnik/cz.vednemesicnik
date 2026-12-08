@@ -14,14 +14,22 @@ import { describe, it } from 'remix/test'
 const PACKAGE = dirname(fileURLToPath(import.meta.url))
 const PUBLIC = join(PACKAGE, 'public')
 
-/** Modules a browser cannot run: the request's context, the server renderer, the disk. */
-const SERVER_ONLY = /^(node:|remix\/middleware\/|remix\/component\/server$|remix\/assets$)/
+/**
+ * The only package a module under `public/` may load: the component runtime. A browser cannot run
+ * `node:`, the request's context, the server renderer or the disk; a package joins this list when
+ * an island needs it and a browser can run it.
+ */
+const BROWSER = /^remix\/component$/
 
 /** Folders at the top that hold no code of the package's own. */
 const NOT_CODE = new Set(['ds', 'favicon', 'node_modules', 'public'])
 
-/** `import … from '…'`, `export … from '…'` and `import '…'`, skipping `import type`. */
-const IMPORT = /^\s*(?:import|export)\s+(?!type\s)(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]/gm
+/**
+ * `import … from '…'`, `export … from '…'`, `import '…'` and `import('…')`, skipping
+ * `import type`.
+ */
+const IMPORT =
+  /^\s*(?:import|export)\s+(?!type\s)(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/gm
 
 async function sourcesUnder(directory: string): Promise<string[]> {
   let paths: string[] = []
@@ -39,9 +47,10 @@ async function sourcesUnder(directory: string): Promise<string[]> {
 /** The modules a source loads at runtime: a resolved path for a relative one, else as written. */
 async function importsOf(path: string): Promise<string[]> {
   let source = await readFile(path, 'utf8')
-  return [...source.matchAll(IMPORT)].map(([, specifier]) =>
-    specifier!.startsWith('.') ? resolve(dirname(path), specifier!) : specifier!,
-  )
+  return [...source.matchAll(IMPORT)].map(([, fromSpecifier, dynamicSpecifier]) => {
+    let specifier = (fromSpecifier ?? dynamicSpecifier)!
+    return specifier.startsWith('.') ? resolve(dirname(path), specifier) : specifier
+  })
 }
 
 function isInPublic(path: string): boolean {
@@ -58,7 +67,7 @@ describe('the package’s public boundary', () => {
     for (let path of await sourcesUnder(PUBLIC)) {
       for (let target of await importsOf(path)) {
         let isRelative = target.startsWith(PACKAGE)
-        if ((isRelative && !isInPublic(target)) || (!isRelative && SERVER_ONLY.test(target))) {
+        if (isRelative ? !isInPublic(target) : !BROWSER.test(target)) {
           reaching.push(`${name(path)} imports ${isRelative ? name(target) : target}`)
         }
       }
@@ -66,7 +75,7 @@ describe('the package’s public boundary', () => {
     assert.deepEqual(
       reaching,
       [],
-      `A module under public/ is served to the browser; keep the server-only import out of it: ${reaching.join('; ')}`,
+      `A module under public/ is served to the browser, so it loads only public/ and the component runtime: ${reaching.join('; ')}`,
     )
   })
 
@@ -74,7 +83,7 @@ describe('the package’s public boundary', () => {
     let loadable: string[] = []
     for (let path of await sourcesUnder(PACKAGE)) {
       let isServerOnly = (await importsOf(path)).some((target) =>
-        target.startsWith(PACKAGE) ? !isInPublic(target) : SERVER_ONLY.test(target),
+        target.startsWith(PACKAGE) ? !isInPublic(target) : !BROWSER.test(target),
       )
       if (!isServerOnly) loadable.push(name(path))
     }
