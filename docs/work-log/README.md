@@ -153,4 +153,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0120](0120-the-remix-apps-link-the-tokens-and-not-components-css.md) | The Remix apps link the tokens, not `components.css` | 2026-12-08 |  |
 | [0121](0121-uctys-public-form-answers-a-bot-as-it-answers-a-person.md) | Účty's public form answers a bot as it answers a person, and does nothing | 2026-12-08 |  |
 | [0122](0122-esc-presses-a-dialogs-own-way-out-and-the-backdrop-does-nothing.md) | Esc presses a dialog's own way out, and the backdrop does nothing | 2026-12-08 |  |
-| [0123](0123-the-remix-apps-draw-every-icon-through-one-icon-from-one-list.md) | The Remix apps draw every icon through one `Icon` from one list | 2026-12-08 |  |
+| [0123](0123-each-icon-the-remix-apps-draw-is-a-component-of-its-own.md) | Each icon the Remix apps draw is a component of its own | 2026-12-08 |  |

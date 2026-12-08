@@ -55,9 +55,9 @@ place, so a change to how it looks is one change.
   and shows in the editor as it is typed. A `--vdm-*` custom property, a keyframe name a string
   of the file declares, an import path, a comment and a regular expression pass. A site it flags
   is drawn through the package; it is never silenced with a disable comment.
-- **An icon is drawn through `Icon`** (`packages/ui/public/icon/`), by its Lucide name, never as an
-  `<svg>` in place; a new one is added to the list in its folder first. `vdm/no-inline-svg` fails
-  on an `<svg>` in JSX anywhere but there and the magazine's mark (log 0123).
+- **An icon is drawn through its component** in `packages/ui/public/icon-<lucide name>/`, never as
+  an `<svg>` in place; a new one gets its folder there first. `vdm/no-inline-svg` fails on an
+  `<svg>` in JSX anywhere but those folders and the magazine's mark (log 0123).
 
 ## A package component styles itself
 
