@@ -35,7 +35,6 @@ import {
   renameDialogText,
 } from '../../domain/issue-fixes.ts'
 import { routes } from '../../routes.ts'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.tsx'
@@ -43,6 +42,7 @@ import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
@@ -269,14 +269,9 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
             <input name="state" type="hidden" value={filter} />
           ) : null}
           {/* Focus starts on the way back, so Enter on arrival changes nothing. */}
-          <ButtonLink
-            autofocus
-            href={stepBackHref(issue, returnTo, filter)}
-            size="sm"
-            variant="ghost"
-          >
+          <DialogCancel autofocus href={stepBackHref(issue, returnTo, filter)}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone={isClosing ? 'danger' : 'primary'} type="submit">
             {isClosing
               ? warning === null
@@ -424,14 +419,9 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           {...returnMark(stepBackHref(issue, returnTo, filter))}
         >
           <StepFields step={step} />
-          <ButtonLink
-            autofocus
-            href={stepBackHref(issue, returnTo, filter)}
-            size="sm"
-            variant="ghost"
-          >
+          <DialogCancel autofocus href={stepBackHref(issue, returnTo, filter)}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_CONFIRM_LABEL}
           </Button>

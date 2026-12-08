@@ -53,6 +53,7 @@ import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
@@ -615,9 +616,9 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         </PageChangeDialogBody>
         <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <ButtonLink autofocus href={routes.settings.index.href()} size="sm" variant="ghost">
+          <DialogCancel autofocus href={routes.settings.index.href()}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             Odebrat
           </Button>
@@ -824,9 +825,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             </Field>
           </PageChangeDialogBody>
           <DialogActions>
-            <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">
-              Zrušit
-            </ButtonLink>
+            <DialogCancel href={routes.settings.index.href()}>Zrušit</DialogCancel>
             <Button size="sm" type="submit">
               Uložit
             </Button>
