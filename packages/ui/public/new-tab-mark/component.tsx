@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { Icon } from '../icon/component.tsx'
+import { IconExternalLink } from '../icon-external-link/component.tsx'
 import { tied } from '../typography.ts'
 
 const iconStyle = css({ marginLeft: '2px', verticalAlign: '-0.125em' })
@@ -13,7 +13,7 @@ const iconStyle = css({ marginLeft: '2px', verticalAlign: '-0.125em' })
 export function NewTabMark(_handle: Handle) {
   return () => (
     <>
-      <Icon mix={iconStyle} name="external-link" size="1em" />
+      <IconExternalLink mix={iconStyle} size="1em" />
       <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
     </>
   )

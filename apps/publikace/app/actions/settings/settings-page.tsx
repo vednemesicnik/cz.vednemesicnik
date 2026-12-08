@@ -50,7 +50,7 @@ import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { Icon } from '@vednemesicnik/ui/public/icon/component.tsx'
+import { IconUsers } from '@vednemesicnik/ui/public/icon-users/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
@@ -320,7 +320,7 @@ function Address(handle: Handle<{ email: string }>) {
 function GroupIcon(_handle: Handle) {
   return () => (
     <span mix={groupIconStyle}>
-      <Icon name="users" />
+      <IconUsers />
     </span>
   )
 }

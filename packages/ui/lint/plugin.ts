@@ -74,11 +74,11 @@ const noInlineSvg = {
     type: 'problem',
     docs: {
       description:
-        'An icon is drawn through packages/ui’s Icon, from the one list of icons in use, never as an <svg> in place.',
+        'An icon is drawn through its packages/ui icon component, never as an <svg> in place.',
     },
     messages: {
       inPlace:
-        'An `<svg>` drawn in place: draw the icon through `Icon` (`packages/ui/public/icon/`), adding it to the list there if it is new.',
+        'An `<svg>` drawn in place: draw the icon through its component in `packages/ui/public/icon-*/`, adding one there if it is new.',
     },
   },
   create(context) {
@@ -98,7 +98,8 @@ const noInlineSvg = {
  * or the bare prefix a class is built from, in a string, a template or a `css()` selector, except
  * `vdm-sr-only`; comments, regular expressions, import paths and the keyframe names a string of
  * the file declares pass. `vdm/no-inline-svg` reports an `<svg>` in JSX: an icon is drawn through
- * `Icon`, and the package's own config lets only the icon and the magazine's mark draw one.
+ * its `icon-*` component, and the package's own config lets only those and the magazine's mark
+ * draw one.
  */
 export default {
   meta: { name: 'vdm' },

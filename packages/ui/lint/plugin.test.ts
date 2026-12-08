@@ -107,7 +107,7 @@ tester.run('vdm/no-design-system-class', plugin.rules['no-design-system-class'],
 
 tester.run('vdm/no-inline-svg', plugin.rules['no-inline-svg'], {
   valid: [
-    { name: 'the icon', code: '<Icon name="check" />' },
+    { name: 'an icon component', code: '<IconCheck />' },
     { name: 'another element', code: '<span aria-hidden="true" />' },
     { name: 'a string', code: 'assert.match(html, /<svg aria-hidden/)' },
   ],
@@ -116,7 +116,7 @@ tester.run('vdm/no-inline-svg', plugin.rules['no-inline-svg'], {
       name: 'an svg in place',
       code: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg>',
       errors: [
-        'An `<svg>` drawn in place: draw the icon through `Icon` (`packages/ui/public/icon/`), adding it to the list there if it is new.',
+        'An `<svg>` drawn in place: draw the icon through its component in `packages/ui/public/icon-*/`, adding one there if it is new.',
       ],
     },
   ],

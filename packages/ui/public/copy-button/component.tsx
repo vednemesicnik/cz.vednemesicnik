@@ -1,7 +1,8 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
-import { Icon } from '../icon/component.tsx'
+import { IconCheck } from '../icon-check/component.tsx'
+import { IconCopy } from '../icon-copy/component.tsx'
 import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
@@ -174,8 +175,8 @@ export const CopyButton = clientEntry(
               <span class="vdm-sr-only">{`${LABEL} ${value}`}</span>
               <span aria-hidden="true" mix={contentStyle}>
                 <span mix={cellStyle}>
-                  <Icon data-off={isCopied ? '' : undefined} mix={iconStyle} name="copy" />
-                  <Icon data-off={isCopied ? undefined : ''} mix={iconStyle} name="check" />
+                  <IconCopy data-off={isCopied ? '' : undefined} mix={iconStyle} />
+                  <IconCheck data-off={isCopied ? undefined : ''} mix={iconStyle} />
                 </span>
                 <span mix={cellStyle}>
                   <span data-off={isCopied ? '' : undefined} mix={stateStyle}>

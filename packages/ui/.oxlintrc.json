@@ -27,7 +27,7 @@
       "rules": { "vdm/no-design-system-class": "off" }
     },
     {
-      "files": ["public/icon/component.tsx", "public/vdm-logo/component.tsx"],
+      "files": ["public/icon-*/component.tsx", "public/vdm-logo/component.tsx"],
       "rules": { "vdm/no-inline-svg": "off" }
     }
   ]

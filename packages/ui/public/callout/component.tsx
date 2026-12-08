@@ -1,8 +1,9 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-import type { IconName } from '../icon/component.tsx'
-import { Icon } from '../icon/component.tsx'
+import { IconCircleAlert } from '../icon-circle-alert/component.tsx'
+import { IconCircleCheck } from '../icon-circle-check/component.tsx'
+import { IconTriangleAlert } from '../icon-triangle-alert/component.tsx'
 
 export type CalloutProps = {
   children?: RemixNode
@@ -57,10 +58,10 @@ const iconStyle = css({
   width: '16px',
 })
 
-const TONE_ICON: Record<Exclude<CalloutProps['tone'], 'info'>, IconName> = {
-  error: 'circle-alert',
-  success: 'circle-check',
-  warning: 'triangle-alert',
+const TONE_ICON = {
+  error: IconCircleAlert,
+  success: IconCircleCheck,
+  warning: IconTriangleAlert,
 }
 
 const bodyStyle = css({ flex: 1, minWidth: 0 })
@@ -83,9 +84,10 @@ export function Callout(handle: Handle<CalloutProps>) {
       )
     }
 
+    let ToneIcon = TONE_ICON[tone]
     return (
       <div data-callout="" data-tone={tone} mix={calloutStyle}>
-        <Icon mix={iconStyle} name={TONE_ICON[tone]} />
+        <ToneIcon mix={iconStyle} />
         <div mix={bodyStyle}>{children}</div>
       </div>
     )

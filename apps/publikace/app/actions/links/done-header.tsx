@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
-import { Icon } from '@vednemesicnik/ui/public/icon/component.tsx'
+import { IconCheck } from '@vednemesicnik/ui/public/icon-check/component.tsx'
 
 import { ArrivalHeading } from './public/arrival-heading.tsx'
 
@@ -44,7 +44,7 @@ export function DoneHeader(handle: Handle<DoneHeaderProps>) {
     <div mix={headerStyle}>
       <div mix={rowStyle}>
         <span aria-hidden="true" mix={markStyle}>
-          <Icon name="check" size={22} />
+          <IconCheck size={22} />
         </span>
         <ArrivalHeading text={handle.props.title} />
       </div>

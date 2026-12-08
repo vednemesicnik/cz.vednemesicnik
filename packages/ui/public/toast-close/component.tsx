@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on } from 'remix/component'
 
-import { Icon } from '../icon/component.tsx'
+import { IconX } from '../icon-x/component.tsx'
 import { tied } from '../typography.ts'
 import {
   TOAST_ACTION_ATTRIBUTE,
@@ -84,7 +84,7 @@ export const ToastClose = clientEntry(import.meta.url, function ToastClose(_hand
       type="button"
       {...{ [TOAST_CLOSE_ATTRIBUTE]: '' }}
     >
-      <Icon mix={iconStyle} name="x" />
+      <IconX mix={iconStyle} />
     </button>
   )
 })
