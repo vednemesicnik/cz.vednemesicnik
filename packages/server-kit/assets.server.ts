@@ -82,10 +82,11 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
      * the whole of what a browser may fetch, so everything else there — controllers, the
      * database, auth — is server-only by being where it is. The shared package keeps the same
      * boundary: its `public/` and the tokens, fonts and share image of the design system's copy
-     * in `ds/`, never its server components, its manifest or the copy's reference stylesheets. `denyFiles`
-     * takes back what `public/**` would otherwise hand over, in the app and the package alike,
-     * since every pattern resolves from `rootDir`: a `.server.` module an island imported by
-     * mistake, and a test sitting beside the code it tests. This package is mounted by nothing.
+     * in `ds/`, never its server components, its manifest or the copy's reference stylesheets.
+     * `denyFiles` takes back what `public/**` would otherwise hand over, in the app and the
+     * package alike, since every pattern resolves from `rootDir`: a `.server.` module an island
+     * imported by mistake, and a test sitting beside the code it tests. This package is mounted
+     * by nothing.
      */
     allowFiles: [
       'app/routes.ts',

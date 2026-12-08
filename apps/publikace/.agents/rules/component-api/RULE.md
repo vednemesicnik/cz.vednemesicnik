@@ -91,8 +91,8 @@ const ribbonStyle = css({
   `@container` query where the design system has one. A container's `css()` that set the same
   property on the child would rank against it by insertion order.
 - **A component writes no `vdm-*` class.** `components.css` is not linked
-  (`packages/ui/public/styles.css` carries only the tokens, `vdm-sr-only` and the forced-colours focus ring), so the class would
-  style nothing, and `vdm/no-design-system-class` fails on it.
+  (`packages/ui/public/styles.css` carries only the tokens, `vdm-sr-only` and the forced-colours
+  focus ring), so the class would style nothing, and `vdm/no-design-system-class` fails on it.
 
 ## Choose the shape in this order
 
