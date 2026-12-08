@@ -143,7 +143,8 @@ and the web's rules never apply here. When Schůzky needs a rule Publikace does 
 - **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `../publikace/.agents/rules/component-api/RULE.md`, which also says the
-  design system is drawn through `packages/ui`, as `app/design-system-classes.test.ts` checks.
+  design system is drawn through `packages/ui`, as the lint rule `vdm/no-design-system-class`
+  checks.
 - **Test Mocks** — `../publikace/.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — `../publikace/.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — `../publikace/.agents/rules/no-layout-shift/RULE.md`.
@@ -181,10 +182,10 @@ that transaction and rolls back with it. Every write of Schůzky's stores goes t
 `oneAtATime(database, …)` from `@vednemesicnik/server-kit/database.server.ts`, one queue per
 database. Nothing inside it waits on another call of it, nor on anything but the database.
 
-**No design-system class is written by hand, from the first screen.** `HAND_WRITTEN` in
-`app/design-system-classes.test.ts` is empty and stays so: a screen draws the design system
-through `packages/ui`, and a part the package lacks (a field, the vote tile) is added there in the
-change that needs it, or by the issue of epic #1251 that ports it.
+**No design-system class is written by hand, from the first screen.** The lint rule
+`vdm/no-design-system-class` fails on one: a screen draws the design system through
+`packages/ui`, and a part the package lacks (a field, the vote tile) is added there in the change
+that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
 design system first and is copied there whole, for every Remix app at once, and each block of

@@ -21,8 +21,11 @@ const PUBLIC = join(PACKAGE, 'public')
  */
 const BROWSER = /^remix\/component$/
 
-/** Folders at the top that hold no code of the package's own. */
-const NOT_CODE = new Set(['ds', 'favicon', 'node_modules', 'public'])
+/**
+ * Folders at the top that hold no code of the package's own, and `lint/`, the plugin oxlint loads,
+ * which no page imports.
+ */
+const NOT_CODE = new Set(['ds', 'favicon', 'lint', 'node_modules', 'public'])
 
 /**
  * `import … from '…'`, `export … from '…'`, `import '…'` and `import('…')`, skipping
