@@ -15,9 +15,9 @@ import {
 import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
@@ -128,9 +128,9 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
           ))}
         </PageChangeDialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
-          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
+          <DialogCancel autofocus href={cancelHref}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}
           </Button>

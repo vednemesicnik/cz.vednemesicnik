@@ -158,7 +158,7 @@ describe('closing an issue (12g)', () => {
       assert.ok(html.includes('aria-label="Vydání"'), 'the overview stands under the dialog')
       assert.match(
         html,
-        /href="\/\?state=open" data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Zrušit<\/a>/,
+        /href="\/\?state=open" data-dialog-cancel="" data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Zrušit<\/a>/,
       )
 
       let form = dialogForm(html)

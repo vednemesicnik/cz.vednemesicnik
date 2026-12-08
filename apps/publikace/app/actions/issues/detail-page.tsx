@@ -87,6 +87,7 @@ import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.t
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
@@ -1559,9 +1560,9 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
         <DialogActionsForm action={discarding.action} {...returnMark(discarding.cancelHref)}>
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
-          <ButtonLink autofocus href={discarding.cancelHref} size="sm" variant="ghost">
+          <DialogCancel autofocus href={discarding.cancelHref}>
             {DISCARD_CANCEL_LABEL}
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {DISCARD_CONFIRM_LABEL}
           </Button>
@@ -1625,14 +1626,9 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <ButtonLink
-            autofocus
-            href={routes.issues.show.href({ name: issue.name })}
-            size="sm"
-            variant="ghost"
-          >
+          <DialogCancel autofocus href={routes.issues.show.href({ name: issue.name })}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
           </Button>

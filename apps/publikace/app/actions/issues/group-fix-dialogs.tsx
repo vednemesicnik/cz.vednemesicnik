@@ -21,13 +21,13 @@ import {
 import { type IssueFilter, notConnectedDialogMessage } from '../../domain/issue.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { RENEW_CONFIRM_LABEL, RENEW_GROUP_LINK_TEXT } from '../../domain/link.ts'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
@@ -179,9 +179,9 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
           ))}
         </PageChangeDialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
-          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
+          <DialogCancel autofocus href={cancelHref}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
           </Button>
@@ -210,9 +210,9 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
-          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
+          <DialogCancel autofocus href={cancelHref}>
             Zrušit
-          </ButtonLink>
+          </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
           </Button>
