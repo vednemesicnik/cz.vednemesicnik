@@ -110,7 +110,10 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`); the wait for the server, `WaitLine` (`data-wait-line`, its
-`data-place`, `edge` or `window`); and the queue
+`data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
+(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
+`UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
+queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
 `data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
 selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`),

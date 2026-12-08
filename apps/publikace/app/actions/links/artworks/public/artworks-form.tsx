@@ -61,6 +61,8 @@ import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
 import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { DropZone } from '@vednemesicnik/ui/public/drop-zone/component.tsx'
+import { ImageTileFailText } from '@vednemesicnik/ui/public/image-tile-fail-text/component.tsx'
 import { LabelButton } from '@vednemesicnik/ui/public/label-button/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
@@ -72,6 +74,8 @@ import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { UploadStatusCancel } from '@vednemesicnik/ui/public/upload-status-cancel/component.tsx'
+import { UploadStatus } from '@vednemesicnik/ui/public/upload-status/component.tsx'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
 export type ArtworkCard = { author: string; id: string; name: string; size: number; source: string }
@@ -182,8 +186,6 @@ const failedStyle = css({
 
 const actionsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
-/* The drawn area: its text grows over two lines on a phone, so its height follows it. */
-const dropzoneStyle = css({ flexWrap: 'wrap', height: 'auto', minHeight: '96px' })
 const dropTextStyle = css({ flex: '1 1 160px' })
 
 /* The hint for a pointer that can drag, the phone's otherwise (`21a`). */
@@ -613,7 +615,7 @@ export const ArtworksForm = clientEntry(
               {statusOf(card)}
             </span>
             <div mix={failedStyle}>
-              <p class="vdm-imagetile__failtext">{unreadableTitle(card.name)}</p>
+              <ImageTileFailText>{unreadableTitle(card.name)}</ImageTileFailText>
               <p mix={noteStyle}>{UNREADABLE_TEXT}</p>
             </div>
             <div mix={actionsStyle}>
@@ -655,29 +657,19 @@ export const ArtworksForm = clientEntry(
             </small>
           </div>
           {isUploading(card) ? (
-            <div class="vdm-upload">
-              <div class="vdm-upload__row">
-                <span aria-hidden="true" class="vdm-upload__text">
-                  {UPLOADING_LABEL}
-                </span>
-                <button
-                  aria-label={cancelUploadName(card.name)}
-                  class="vdm-upload__cancel"
-                  data-cancel={String(card.key)}
-                  mix={on('click', () => removeCard(card))}
-                  type="button"
-                >
-                  {CANCEL_UPLOAD_LABEL}
-                </button>
-              </div>
-              <div aria-label={UPLOADING_LABEL} class="vdm-upload__track" role="progressbar">
-                <div class="vdm-upload__bar"></div>
-              </div>
-            </div>
+            <UploadStatus label={UPLOADING_LABEL}>
+              <UploadStatusCancel
+                aria-label={cancelUploadName(card.name)}
+                data-cancel={String(card.key)}
+                mix={on('click', () => removeCard(card))}
+              >
+                {CANCEL_UPLOAD_LABEL}
+              </UploadStatusCancel>
+            </UploadStatus>
           ) : null}
           {card.state === 'interrupted' || card.state === 'failed' ? (
             <div mix={failedStyle}>
-              <p class="vdm-imagetile__failtext">{card.message ?? INTERRUPTED_TEXT}</p>
+              <ImageTileFailText>{card.message ?? INTERRUPTED_TEXT}</ImageTileFailText>
               {card.file === null || isClosed() ? null : (
                 <div>
                   <Button mix={on('click', () => retry(card))} size="sm" variant="outline">
@@ -879,10 +871,10 @@ export const ArtworksForm = clientEntry(
                 return cardView(card, index + 1, number)
               })}
               {cards.length >= MAX_ARTWORKS || closed ? null : (
-                <label
-                  class={isOver ? 'vdm-dropzone vdm-dropzone--over' : 'vdm-dropzone'}
+                <DropZone
+                  isOver={isOver}
+                  isWrapping
                   mix={[
-                    dropzoneStyle,
                     on<HTMLLabelElement, 'dragenter'>('dragenter', (event) => onDrag(event, true)),
                     on<HTMLLabelElement, 'dragover'>('dragover', (event) => onDrag(event, true)),
                     on<HTMLLabelElement, 'dragleave'>('dragleave', (event) => onDrag(event, false)),
@@ -918,7 +910,7 @@ export const ArtworksForm = clientEntry(
                       </LabelButton>
                     </>
                   )}
-                </label>
+                </DropZone>
               )}
               {cards.length >= MAX_ARTWORKS || isTooMany ? (
                 <p mix={noteStyle}>{TOO_MANY_NOTE}</p>
