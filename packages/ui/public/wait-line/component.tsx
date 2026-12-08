@@ -12,7 +12,8 @@ export type WaitLineProps = Omit<Props<'span'>, 'aria-hidden' | 'children' | 'cl
 /*
  * The design system's `.vdm-waitline` and `--window`: a 3 px track with a segment that travels
  * along it, still in the middle for reduced motion, and in the system's own colours where forced
- * colours would drop the background.
+ * colours would drop the background. Its places are the component's, not a caller's `mix`: the
+ * design system draws the line as the top edge of whatever changes, or of the window.
  */
 const lineStyle = css({
   '@keyframes vdm-wait-line-slide': {
