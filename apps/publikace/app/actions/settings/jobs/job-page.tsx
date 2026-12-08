@@ -18,6 +18,8 @@ import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.t
 import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { History } from '@vednemesicnik/ui/history/component.tsx'
+import { HistoryItem } from '@vednemesicnik/ui/history-item/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
@@ -181,17 +183,13 @@ export function JobPage(handle: Handle<JobPageProps>) {
             {history.length === 0 ? (
               <p mix={neverStyle}>{neverText}</p>
             ) : (
-              <ol class="vdm-history">
+              <History>
                 {history.map((item) => (
-                  <li class="vdm-history__item">
-                    <span class="vdm-history__time">{item.time}</span>
-                    <span class="vdm-history__event">
-                      {item.event}
-                      <span class="vdm-history__who"> · {item.who}</span>
-                    </span>
-                  </li>
+                  <HistoryItem time={item.time} who={item.who}>
+                    {item.event}
+                  </HistoryItem>
                 ))}
-              </ol>
+              </History>
             )}
             <div class="vdm-foot">{HISTORY_FOOT}</div>
           </div>

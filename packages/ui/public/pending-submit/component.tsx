@@ -111,8 +111,8 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
  * back from its cache, or when the submit itself is drawn no more. Without the browser runtime it
  * is an ordinary form and the browser shows the wait.
  *
- * Its status line is `vdm-sr-only`, absolute: inside a container that scrolls sideways, such as
- * a table on a phone, the submit's parent needs `position: relative`.
+ * Its status line is `vdm-sr-only`, absolute: a `Table` holds it while it scrolls sideways, and
+ * inside any other container that scrolls sideways the submit's parent needs `position: relative`.
  */
 export const PendingSubmit = clientEntry(
   import.meta.url,

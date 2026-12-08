@@ -3,6 +3,8 @@ import { css } from 'remix/component'
 import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { History } from '@vednemesicnik/ui/history/component.tsx'
+import { HistoryItem } from '@vednemesicnik/ui/history-item/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/page-column.ts'
 import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
@@ -537,29 +539,29 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             )}
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
-                <ol aria-label="Historie žádosti" class="vdm-history">
+                <History label="Historie žádosti">
                   {decision?.mailedAt == null ? null : (
-                    <li class="vdm-history__item">
-                      <span class="vdm-history__time">{historyTime(decision.mailedAt)}</span>
-                      <span class="vdm-history__event">{DECISION_MAILED[decision.kind]}</span>
-                    </li>
+                    <HistoryItem time={historyTime(decision.mailedAt)}>
+                      {DECISION_MAILED[decision.kind]}
+                    </HistoryItem>
                   )}
                   {history.map((event) => (
-                    <li class="vdm-history__item" key={event.id}>
-                      <span class="vdm-history__time">{historyTime(event.at)}</span>
-                      <span class="vdm-history__event">
-                        {eventText(event)}
-                        {event.kind !== 'mail_failed' && event.administrator !== null ? (
-                          <span class="vdm-history__who"> · {event.administrator}</span>
-                        ) : null}
-                      </span>
-                    </li>
+                    <HistoryItem
+                      key={event.id}
+                      time={historyTime(event.at)}
+                      who={
+                        event.kind !== 'mail_failed' && event.administrator !== null
+                          ? event.administrator
+                          : undefined
+                      }
+                    >
+                      {eventText(event)}
+                    </HistoryItem>
                   ))}
-                  <li class="vdm-history__item">
-                    <span class="vdm-history__time">{historyTime(request.verifiedAt)}</span>
-                    <span class="vdm-history__event">Kontaktní e-mail ověřen kódem</span>
-                  </li>
-                </ol>
+                  <HistoryItem time={historyTime(request.verifiedAt)}>
+                    Kontaktní e-mail ověřen kódem
+                  </HistoryItem>
+                </History>
               </div>
             </div>
           </div>

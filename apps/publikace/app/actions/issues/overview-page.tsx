@@ -52,6 +52,8 @@ import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
+import { Table } from '@vednemesicnik/ui/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
@@ -126,8 +128,8 @@ const COLUMNS = 'minmax(160px, 3fr) 112px minmax(110px, 1fr) minmax(112px, 1fr) 
 
 const PHONE = '@media (max-width: 767.98px)'
 
-/* Both on wrappers: `css()` sits in a cascade layer and loses to a design-system class on the
-   same element, `.vdm-table { display: flex }` among them. */
+/* Both on wrappers: two `css()` classes on one element rank by which the page inserted first,
+   so on the table itself `Table`'s own `display` could win. */
 const desktopOnlyStyle = css({ [PHONE]: { display: 'none' } })
 const phoneOnlyStyle = css({ display: 'none', [PHONE]: { display: 'block' } })
 
@@ -142,10 +144,6 @@ const countCellStyle = css({
   gap: '2px',
   '& small': { color: 'var(--text-secondary)', fontSize: '12px' },
 })
-
-/* Holds the hidden name of the actions column: an absolute `.vdm-sr-only` with no positioned
-   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
-const actionHeaderStyle = css({ position: 'relative' })
 
 /*
  * `11e`: a row is two lines, and the whole row leads to the detail. The name's link is
@@ -181,9 +179,7 @@ const phoneLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
 const phoneActionStyle = css({ position: 'relative', zIndex: 1 })
 
-/* Positioned to hold `PendingSubmit`'s hidden status line inside the table, which scrolls
-   sideways below 1024 px. */
-const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start', position: 'relative' })
+const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start' })
 
 /* The form holds the body and the actions so that the field and the button are sent together,
    while the dialog's own gaps still fall between them. */
@@ -437,16 +433,14 @@ function IssueList(
         ) : (
           <>
             <div mix={desktopOnlyStyle}>
-              <div aria-label="Vydání" class="vdm-table" role="table">
+              <Table label="Vydání">
                 <TableRow columns={COLUMNS} isHead>
                   <span role="columnheader">Vydání</span>
                   <span role="columnheader">Stav</span>
                   <span role="columnheader">Články</span>
                   <span role="columnheader">Obrazová díla</span>
                   <span role="columnheader">Čeká na vás</span>
-                  <span mix={actionHeaderStyle} role="columnheader">
-                    <span class="vdm-sr-only">Akce</span>
-                  </span>
+                  <TableActionsHeader />
                 </TableRow>
                 {shown.map((issue, index) => (
                   <IssueRow
@@ -461,7 +455,7 @@ function IssueList(
                     waiting={waitingCounts.get(issue.id) ?? 0}
                   />
                 ))}
-              </div>
+              </Table>
             </div>
             <div mix={phoneOnlyStyle}>
               {shown.map((issue) => (

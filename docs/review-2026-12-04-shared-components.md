@@ -324,6 +324,13 @@ since the state after signing out draws it too; its sentences are `SoloCardText`
   `apps/ucty/app/actions/admin/requests/request-page.tsx:599-619`. Proposed: `History` and
   `HistoryItem` (`time`, `who?`, the event as children).
 
+_Resolution:_ #1247. Every table in Publikace and Účty is a `Table` (`label`) of `TableRow`s, with
+`TableBand` (`isLast`, `isSelected`) for a band and `TableActionsHeader` for the hidden _Akce_.
+The table holds what is hidden in its cells while it scrolls sideways, so no cell needs the
+positioning trick. `TableRowTitle` takes no `href` for a row that opens nothing, and both apps'
+histories are `History` and `HistoryItem`. No app writes a `vdm-table`, `vdm-row__*` or
+`vdm-history*` class.
+
 ## C-09 Components an island cannot load
 
 The package guide (`packages/ui/AGENTS.md`) says an app's asset server serves only `ds/**` and

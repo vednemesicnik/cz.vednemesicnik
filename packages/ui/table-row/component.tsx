@@ -20,7 +20,8 @@ export type TableRowProps = {
 /*
  * The design system's `.vdm-row`, its head, muted, selected and last rows, and `.vdm-changed`,
  * whose tint wins over the selected one. From 1024 px the head row sticks to the window (one
- * scroll, 5r4m681k); below it the table scrolls sideways.
+ * scroll, 5r4m681k); below it the table scrolls sideways and the row spans both of its tracks,
+ * so the hairline and a tint reach the last column (`Table`).
  */
 const rowStyle = css({
   alignItems: 'center',
@@ -38,7 +39,7 @@ const rowStyle = css({
     padding: '0 8px 10px',
   },
   '@media (width >= 1024px)': {
-    '.vdm-table > &[data-head]': {
+    '[data-table] > &[data-head]': {
       backgroundColor: 'var(--bg-primary)',
       paddingTop: '10px',
       position: 'sticky',
@@ -46,13 +47,16 @@ const rowStyle = css({
       zIndex: 1,
     },
   },
+  '@media (width < 1024px)': {
+    '[data-table] > &': { gridColumn: '1 / -1' },
+  },
   '&[data-selected]': { backgroundColor: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)' },
   '&[data-muted]': { color: 'var(--text-tertiary)' },
   '&[data-last]': { borderBottom: 0 },
   '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
 })
 
-/** The design system's `TableRow`: one row of a `.vdm-table`, its cells on a shared grid. */
+/** The design system's `TableRow`: one row of a `Table`, its cells on a shared grid. */
 export function TableRow(handle: Handle<TableRowProps>) {
   return () => {
     let {

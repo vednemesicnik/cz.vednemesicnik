@@ -12,7 +12,10 @@ import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { Table } from '@vednemesicnik/ui/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { Document } from '../../document.tsx'
 
@@ -78,21 +81,16 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
             <h1 class="vdm-page-title" style={{ margin: 0 }}>
               {JOBS_TITLE}
             </h1>
-            <div aria-label={JOBS_TITLE} class="vdm-table" role="table">
+            <Table label={JOBS_TITLE}>
               <TableRow columns={COLUMNS} isHead>
                 <span role="columnheader">Úloha</span>
                 <span role="columnheader">Kdy</span>
                 <span role="columnheader">Poslední běh</span>
-                <span role="columnheader">
-                  <span class="vdm-sr-only">Akce</span>
-                </span>
+                <TableActionsHeader />
               </TableRow>
               {rows.map((row, index) => (
                 <TableRow columns={COLUMNS} isLast={index === rows.length - 1}>
-                  <div class="vdm-row__title" role="cell">
-                    <span style={{ fontWeight: 500 }}>{row.name}</span>
-                    <span class="vdm-row__sub">{row.summary}</span>
-                  </div>
+                  <TableRowTitle sub={row.summary} title={row.name} />
                   <span role="cell">{row.schedule ?? ''}</span>
                   <span role="cell">
                     <StatusTag detail={row.tag.detail} tone={JOB_TONES[row.state]}>
@@ -118,7 +116,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                   </div>
                 </TableRow>
               ))}
-            </div>
+            </Table>
           </div>
         </Layout>
       </Document>

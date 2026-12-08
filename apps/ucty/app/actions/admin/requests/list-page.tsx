@@ -6,6 +6,7 @@ import { ListHeader } from '@vednemesicnik/ui/list-header/component.tsx'
 import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
+import { Table } from '@vednemesicnik/ui/table/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
 
@@ -115,7 +116,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
           {requests.length === 0 ? (
             <Empty adminEmail={adminEmail} state={state} />
           ) : (
-            <div aria-label="Žádosti o účet" class="vdm-table" role="table">
+            <Table label="Žádosti o účet">
               <TableRow columns={COLUMNS} isHead>
                 <span role="columnheader">Žadatel</span>
                 <span role="columnheader">Účet chce jako</span>
@@ -136,7 +137,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
                   </span>
                 </TableRow>
               ))}
-            </div>
+            </Table>
           )}
         </Layout>
       </Document>

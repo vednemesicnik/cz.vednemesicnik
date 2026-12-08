@@ -10,16 +10,8 @@ import { describe, it } from 'remix/test'
  * package's component).
  */
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
-  'actions/admin/requests/list-page.tsx': {
-    'vdm-table': 1,
-  },
   'actions/admin/requests/request-page.tsx': {
     'vdm-detail-header': 1,
-    'vdm-history': 1,
-    'vdm-history__event': 3,
-    'vdm-history__item': 3,
-    'vdm-history__time': 3,
-    'vdm-history__who': 1,
     'vdm-page-title': 1,
   },
   'actions/admin/settings-page.tsx': {

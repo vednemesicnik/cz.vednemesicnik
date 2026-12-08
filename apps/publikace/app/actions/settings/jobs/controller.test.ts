@@ -275,7 +275,7 @@ describe('the history of a job (14e)', () => {
       await run(app, 60 * 24 * 40, { outcome: 'ok' })
       await run(app, 60 * 24 * 35, { outcome: 'ok' })
       let html = await (await browser.get('/settings/jobs/artwork-replies')).text()
-      assert.equal(html.match(/vdm-history__item/g)?.length, 1)
+      assert.equal(html.match(/data-history-item/g)?.length, 1)
       assert.match(
         html,
         /Z\u00a0běhu podle plánu se naposledy ohlásila \d+\. \d+\.( \d{4})? ve?\u00a0\d+:\d\d\./,
