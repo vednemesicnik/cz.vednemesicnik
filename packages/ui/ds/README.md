@@ -81,7 +81,11 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   into `public/queue-item-more/`, `__actions` into `public/queue-item-actions/`, `__sent` and its
   summary into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
   `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
-  into `public/field-control-style.ts`. Hand-written markup still draws from some of these blocks:
+  into `public/field-control-style.ts`; `.vdm-upload`, `__row`, `__text`, `__track`, `__bar`, the
+  `vdm-upload-slide` keyframes and the track's and the bar's rules in forced colours into `public/upload-status/`,
+  `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
+  `--over` and the locked zone into `public/drop-zone/`; `.vdm-imagetile__failtext` into
+  `public/image-tile-fail-text/`. Hand-written markup still draws from some of these blocks:
   `.vdm-changed` on Publikace's own wrappers of a link and a group. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
@@ -89,4 +93,5 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
-  `__button--focus` and `.vdm-copybutton-icon*`.
+  `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
+  `__actions`, and every `.vdm-imagetile` rule but `__failtext`.
