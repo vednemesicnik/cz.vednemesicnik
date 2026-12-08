@@ -28,8 +28,9 @@ export type PanelProps = {
 
 /**
  * Účty's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Účty_, the
- * sections with a line before _Nastavení_, and in the foot the signed-in administrator with _Odhlásit se_ and, last, the version
- * that runs, as the design system's sidebar gives every app's panel (2h61bu5l).
+ * sections with a line before _Nastavení_, and in the foot the signed-in administrator with
+ * _Odhlásit se_ and, last, the version that runs, as the design system's sidebar gives every
+ * app's panel (2h61bu5l).
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {

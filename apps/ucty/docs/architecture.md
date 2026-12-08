@@ -362,9 +362,9 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **The page shell is shared.** The HTML `Document`, given the app's name and assets, `AppShell`
   (the panel beside the page, the phone's top bar and its menu), the panel's parts (`Panel`,
   `PanelBrand`, `PanelNav`, `PanelItem`, `PanelSeparator`, `PanelFoot`, `PanelUser`,
-  `PanelSignOut`, `PanelVersion`), the page column, and the frames of a page without the panel (`CardPage`,
-  `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections and what
-  stands over and under its page.
+  `PanelSignOut`, `PanelVersion`), the page column, and the frames of a page without the panel
+  (`CardPage`, `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections
+  and what stands over and under its page.
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
   whose answer never came from one that came, `public/no-answer-callout/` and
   `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's
