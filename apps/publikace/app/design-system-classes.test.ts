@@ -16,16 +16,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/issues/overview-page.tsx': {
     'vdm-num': 2,
   },
-  'actions/links/artworks/public/artworks-form.tsx': {
-    'vdm-dropzone': 2,
-    'vdm-imagetile__failtext': 2,
-    'vdm-upload': 1,
-    'vdm-upload__bar': 1,
-    'vdm-upload__cancel': 1,
-    'vdm-upload__row': 1,
-    'vdm-upload__text': 1,
-    'vdm-upload__track': 1,
-  },
   'actions/review/public/queue-card-submit.tsx': {
     'vdm-waitline': 1,
   },
