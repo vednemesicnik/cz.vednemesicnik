@@ -362,8 +362,9 @@ component not ported yet still writes the `vdm-*` markup and lets `components.cs
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
-goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), an island under
-its `public/`; the asset server serves only that and `ds/` of the package. A change there is
+goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), under its
+`public/` whenever it imports nothing server-only, an island or not; the asset server serves only
+that and `ds/` of the package. A change there is
 checked by the package's gates and by Publikace's typecheck and suite alike.
 
 **Server code another Remix app needs lives in `@vednemesicnik/server-kit`.** The asset server's

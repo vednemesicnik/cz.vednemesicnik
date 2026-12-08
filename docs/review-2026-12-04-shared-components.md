@@ -352,6 +352,14 @@ The package guide (`packages/ui/AGENTS.md`) says an app's asset server serves on
 That means `StatusTag` at least, and with C-01–C-05 everything new is created there. Then add
 `Badge` (`tone`), the `ActionMenu` items above, and move `ShareButton`.
 
+_Resolution:_ #1248. Everything in `packages/ui` that a browser can load sits under `public/`,
+and only `Document`, `CsrfField` and the four components that draw it stay at the top, which
+`public-boundary.test.ts` holds. `author-cards` draws `StatusTag`, the link pages and Nastavení
+draw `Badge` (`tone`), and Nastavení's account menu is an `ActionMenu`, whose action takes hidden
+`fields`, whose items take `tone: 'danger'` and whose link takes `isDocument`; it is a
+`<details>`, so it opens without the runtime too. `ShareButton` is in `packages/ui/public/`. No
+app writes a `vdm-badge`, `vdm-actionmenu`, `vdm-menu`, `vdm-status` or `vdm-btn` class.
+
 ## C-10 Restyled by `css()`
 
 Here a design-system element keeps its class, but an app's `css()` mix restyles it, or an app
