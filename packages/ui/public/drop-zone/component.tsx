@@ -2,8 +2,8 @@ import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
 export type DropZoneProps = Omit<Props<'label'>, 'class'> & {
-  /** Lets the zone's height follow its text, which a phone wraps over two lines. */
-  isGrowing?: boolean
+  /** Lets its text and its button wrap onto two rows, as on a narrow phone, in the same height. */
+  isWrapping?: boolean
   /** Files are being dragged over the zone. */
   isOver?: boolean
 }
@@ -37,7 +37,7 @@ const dropZoneStyle = css({
     borderStyle: 'solid',
     color: 'var(--link-strong)',
   },
-  '&[data-growing]': { flexWrap: 'wrap', height: 'auto', minHeight: '96px' },
+  '&[data-wrapping]': { flexWrap: 'wrap' },
   /* Choosing is not possible now, the input disabled: drawn as a disabled button, the reason
      stands outside the zone. */
   '&:has(input:disabled)': { cursor: 'not-allowed', opacity: 0.5 },
@@ -46,16 +46,16 @@ const dropZoneStyle = css({
 /**
  * The design system's drop zone: a `<label>` over the caller's hidden `<input type="file">`,
  * which it draws the focus ring for, so pressing anywhere on it opens the chooser and files can
- * be dropped on it. Its height is fixed, so no state moves what is under it, unless `isGrowing`
- * lets it follow its text. A disabled input locks it.
+ * be dropped on it. Its height is fixed, so no state moves what is under it. A disabled input
+ * locks it.
  */
 export function DropZone(handle: Handle<DropZoneProps>) {
   return () => {
-    let { isGrowing = false, isOver = false, mix, ...attributes } = handle.props
+    let { isOver = false, isWrapping = false, mix, ...attributes } = handle.props
     return (
       <label
         {...attributes}
-        data-growing={isGrowing ? '' : undefined}
+        data-wrapping={isWrapping ? '' : undefined}
         data-over={isOver ? '' : undefined}
         mix={[dropZoneStyle, mix]}
       />

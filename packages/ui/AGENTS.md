@@ -104,7 +104,7 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`); the upload of
-a file: `DropZone` around a hidden file input (`data-over`, `data-growing`), `UploadStatus`
+a file: `DropZone` around a hidden file input (`data-over`, `data-wrapping`), `UploadStatus`
 (`data-upload-status`) with its `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a
 tile whose file failed; and the queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,

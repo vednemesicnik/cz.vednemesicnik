@@ -872,8 +872,8 @@ export const ArtworksForm = clientEntry(
               })}
               {cards.length >= MAX_ARTWORKS || closed ? null : (
                 <DropZone
-                  isGrowing
                   isOver={isOver}
+                  isWrapping
                   mix={[
                     on<HTMLLabelElement, 'dragenter'>('dragenter', (event) => onDrag(event, true)),
                     on<HTMLLabelElement, 'dragover'>('dragover', (event) => onDrag(event, true)),

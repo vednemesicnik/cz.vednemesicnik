@@ -82,7 +82,9 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   summary into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
   `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
   into `public/field-control-style.ts`; `.vdm-upload`, `__row`, `__text`, `__track`, `__bar`, the
-  `vdm-upload-slide` keyframes and the track's and the bar's rules in forced colours into `public/upload-status/`,
+  `vdm-upload-slide` keyframes, copied as `vdm-upload-status-slide`, and the track's and the bar's
+  rules in forced colours into `public/upload-status/` (`.vdm-waitline` still slides by the
+  stylesheet's `vdm-upload-slide`),
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
   `--over` and the locked zone into `public/drop-zone/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`. Hand-written markup still draws from some of these blocks:
