@@ -105,6 +105,9 @@ import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { ShareButton } from '../../ui/public/share-button/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { Table } from '@vednemesicnik/ui/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/table-actions-header/component.tsx'
+import { TableBand } from '@vednemesicnik/ui/table-band/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
@@ -546,14 +549,11 @@ const actionsCellStyle = css({
   justifyContent: 'flex-end',
 })
 
-/* Holds `PendingSubmit`'s hidden status line, for the reason `actionHeaderStyle` gives. */
+/* Holds `PendingSubmit`'s hidden status line: an absolute `.vdm-sr-only` with no positioned
+   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
 const handOverFormStyle = css({ display: 'flex', position: 'relative' })
 
 const quietStyle = css({ color: 'var(--text-tertiary)' })
-
-/* Holds the hidden name of the actions column: an absolute `.vdm-sr-only` with no positioned
-   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
-const actionHeaderStyle = css({ position: 'relative' })
 
 const artworksCellStyle = css({
   display: 'flex',
@@ -859,19 +859,16 @@ function MissingFoldersCallout(handle: Handle<{ missing: MissingFoldersView }>) 
 }
 
 /**
- * A band under a row, as the open row's is: the design system's `.vdm-table__band`, so that on a
- * table scrolled sideways its rule reaches the last column while the Callout stays in the visible
- * width (hl2qgic4). It works only as a direct child of `.vdm-table`.
+ * A band under a row, as the open row's is: a `TableBand`, so that on a table scrolled sideways
+ * its rule reaches the last column while the Callout stays in the visible width (hl2qgic4).
  */
 function MissingFoldersBand(handle: Handle<{ isLast: boolean; missing: MissingFoldersView }>) {
   return () => {
     let { isLast, missing } = handle.props
     return (
-      <div class={isLast ? 'vdm-table__band vdm-table__band--last' : 'vdm-table__band'} role="row">
-        <div role="cell">
-          <MissingFoldersCallout missing={missing} />
-        </div>
-      </div>
+      <TableBand isLast={isLast}>
+        <MissingFoldersCallout missing={missing} />
+      </TableBand>
     )
   }
 }
@@ -1055,8 +1052,8 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
   return () => {
     let { clauses } = handle.props
     return (
-      <div class="vdm-table__band vdm-table__band--selected" role="row">
-        <div mix={clauseBodyStyle} role="cell">
+      <TableBand isSelected>
+        <div mix={clauseBodyStyle}>
           {clauses.revised === null ? null : (
             <Callout tone="error">
               <CalloutTitle>{clauses.revised.title}</CalloutTitle>
@@ -1141,7 +1138,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             <ReplacedVersion version={version} />
           ))}
         </div>
-      </div>
+      </TableBand>
     )
   }
 }
@@ -1230,14 +1227,12 @@ function Articles(
             <EmptyStateText>{ARTICLES_EMPTY_TEXT}</EmptyStateText>
           </EmptyState>
         ) : (
-          <div aria-label="Články" class="vdm-table" role="table">
+          <Table label="Články">
             <TableRow columns={ARTICLE_COLUMNS} isHead>
               <span role="columnheader">Článek</span>
               <span role="columnheader">Stav</span>
               <span role="columnheader">Obrazová díla</span>
-              <span mix={actionHeaderStyle} role="columnheader">
-                <span class="vdm-sr-only">Akce</span>
-              </span>
+              <TableActionsHeader />
             </TableRow>
             {articles.map((article, index) => (
               <ArticleRow
@@ -1247,7 +1242,7 @@ function Articles(
                 key={article.id}
               />
             ))}
-          </div>
+          </Table>
         )}
         {/* Stands empty from the first render, so a sentence the check's reload adds is
             announced; outside the island, which the check's reload takes away (`12q`). */}
@@ -1424,15 +1419,13 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
             <EmptyStateText>{ARTWORKS_EMPTY_TEXT}</EmptyStateText>
           </EmptyState>
         ) : artworks.rows.length === 0 ? null : (
-          <div aria-label={ARTWORKS_SECTION_TITLE} class="vdm-table" role="table">
+          <Table label={ARTWORKS_SECTION_TITLE}>
             <TableRow columns={ARTWORK_COLUMNS} isHead>
               <span role="columnheader">{ARTWORK_COLUMN}</span>
               <span role="columnheader">{PROVIDER_COLUMN}</span>
               <span role="columnheader">{AUTHOR_SOURCE_COLUMN}</span>
               <span role="columnheader">{STATE_COLUMN}</span>
-              <span mix={actionHeaderStyle} role="columnheader">
-                <span class="vdm-sr-only">Akce</span>
-              </span>
+              <TableActionsHeader />
             </TableRow>
             {artworks.rows.map((artwork, index) => (
               <ArtworkRow
@@ -1442,7 +1435,7 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
                 key={artwork.id}
               />
             ))}
-          </div>
+          </Table>
         )}
       </section>
     )

@@ -73,7 +73,7 @@ async function ask(props: DocRevisionCheckProps, signal: AbortSignal): Promise<s
  * screen reader reads on its own. A Drive that does not answer, or an answer with nothing new,
  * changes nothing. It draws nothing itself.
  *
- * A full reload rather than a frame per row: `.vdm-table` takes its rows and bands as direct
+ * A full reload rather than a frame per row: `Table` takes its rows and bands as direct
  * children, which a frame's wrapper would break, and the reload already keeps what a frame was
  * there to keep.
  *

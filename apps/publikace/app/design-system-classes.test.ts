@@ -14,12 +14,9 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-changed': 2,
     'vdm-page-title': 2,
     'vdm-queue-item__sent': 1,
-    'vdm-table': 2,
-    'vdm-table__band': 3,
   },
   'actions/issues/overview-page.tsx': {
     'vdm-num': 3,
-    'vdm-table': 1,
   },
   'actions/links/article-page.tsx': {
     'vdm-badge': 1,
@@ -78,18 +75,10 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   },
   'actions/settings/jobs/job-page.tsx': {
     'vdm-foot': 1,
-    'vdm-history': 1,
-    'vdm-history__event': 1,
-    'vdm-history__item': 1,
-    'vdm-history__time': 1,
-    'vdm-history__who': 1,
     'vdm-page-title': 1,
   },
   'actions/settings/jobs/jobs-page.tsx': {
     'vdm-page-title': 1,
-    'vdm-row__sub': 1,
-    'vdm-row__title': 1,
-    'vdm-table': 1,
   },
   'actions/settings/settings-page.tsx': {
     'vdm-actionmenu': 1,
