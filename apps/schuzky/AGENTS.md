@@ -56,8 +56,8 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy, the
   generic components and the favicons ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)).
   Schůzky declares it as `workspace:*` and `remix` at the same version the packages, Publikace and
-  Účty do; its asset server mounts the package as `ui` and allows its `ds/**` and `public/**`
-  only.
+  Účty do; its asset server mounts the package as `ui` and allows its `public/**`, `ds/tokens/**`
+  and `ds/assets/**` only.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, and later the Google sign-in and

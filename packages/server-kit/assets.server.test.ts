@@ -80,6 +80,8 @@ describe('createAppAssets', () => {
     for (let path of [
       '/assets/ui/package.json',
       '/assets/ui/ds/README.md',
+      '/assets/ui/ds/components.css',
+      '/assets/ui/ds/styles.css',
       '/assets/ui/avatar/component.tsx',
       '/assets/ui/public/typography.test.ts',
     ]) {

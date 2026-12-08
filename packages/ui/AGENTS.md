@@ -30,7 +30,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   threshold, the mark and the end of a write's own wait, which every app's islands share.
   `public/styles.css` is the one stylesheet every page links: the tokens and fonts of `ds/`, and
   `vdm-sr-only` and the keyboard ring in forced colours, the two rules no component owns. An
-  app's asset server allows `ds/**` and `public/**` of the package and denies its tests.
+  app's asset server allows `public/**`, `ds/tokens/**` and `ds/assets/**` of the package and
+  denies its tests.
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's

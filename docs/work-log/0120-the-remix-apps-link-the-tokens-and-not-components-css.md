@@ -17,8 +17,10 @@ the keyboard ring Windows high contrast would otherwise lose. It has no reset an
 
 **Each page links `packages/ui/public/styles.css`**, which imports the six token files of `ds/` in
 the order of `ds/styles.css` and carries those two rules, copied as they are and unlayered.
-`ds/styles.css` and `ds/components.css` are never linked: `ds/` is the byte-for-byte reference
-the components are ported from, and the tokens and fonts are the only part of it a browser loads.
+`ds/styles.css` and `ds/components.css` are neither linked nor served: the asset server allows
+only `ds/tokens/**` and `ds/assets/**` of the copy. `ds/` is the byte-for-byte reference the
+components are ported from, and the tokens, fonts and share image are the only part of it a
+browser loads.
 
 - `vdm-sr-only` stays a class, the lint rule's one exception, now styled by the package's own
   stylesheet.

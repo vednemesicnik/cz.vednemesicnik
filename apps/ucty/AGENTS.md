@@ -61,7 +61,7 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
   asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
-  allows its `ds/**` and `public/**` only. The page shell is the package's (`AppShell`, the
+  allows its `public/**`, `ds/tokens/**` and `ds/assets/**` only. The page shell is the package's (`AppShell`, the
   panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel` put Účty's sections in it.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
