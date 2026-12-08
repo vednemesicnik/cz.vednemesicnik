@@ -135,6 +135,7 @@ import {
 import { DocRevisionCheck } from '../../ui/public/doc-revision-check/component.tsx'
 import { FolderCheck } from '../../ui/public/folder-check/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { QueueItemSent } from '@vednemesicnik/ui/public/queue-item-sent/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { CANCEL_FINAL_LABEL, OPEN_PDF_LABEL } from '../../domain/proofreading-queue.ts'
 import { REPLACE_FINAL_LABEL } from '../../domain/final-version-replacement.ts'
@@ -1150,8 +1151,7 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
   return () => {
     let { version } = handle.props
     return (
-      <details class="vdm-queue-item__sent">
-        <summary>{version.summary}</summary>
+      <QueueItemSent summary={version.summary}>
         <div mix={replacedBodyStyle}>
           <span mix={clauseMetaStyle}>{version.markedLine}</span>
           <p mix={namesLabelStyle}>{version.clausesLabel}</p>
@@ -1187,7 +1187,7 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
             </ButtonLink>
           </div>
         </div>
-      </details>
+      </QueueItemSent>
     )
   }
 }

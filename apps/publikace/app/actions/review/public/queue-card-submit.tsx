@@ -54,8 +54,8 @@ export const QueueCardSubmit = clientEntry(
     return () => {
       let { anchor, children, variant } = handle.props
 
-      /* The line's containing block is the card itself, `.vdm-queue-item`, positioned; nothing
-         between it and this button is. */
+      /* The line's containing block is the card itself, `QueueItem`, positioned; nothing between
+         it and this button is. */
       return (
         <>
           {isWaiting ? (

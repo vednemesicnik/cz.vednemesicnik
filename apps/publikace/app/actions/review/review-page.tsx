@@ -33,6 +33,7 @@ import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { DriveStatus } from '../issues/overview-page.tsx'
+import { Queue } from '@vednemesicnik/ui/public/queue/component.tsx'
 import { QueueCard, type QueueCardView } from './queue-card.tsx'
 
 export type ReviewPageProps = {
@@ -189,13 +190,13 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
               </ButtonLink>
             </EmptyState>
           ) : (
-            <ol class="vdm-queue">
+            <Queue>
               {cards.map((card) => (
                 /* Keyed, so a card that leaves the list does not hand its open form and its
                    typed text to the card after it. */
                 <QueueCard card={card} key={card.id} />
               ))}
-            </ol>
+            </Queue>
           )}
         </Layout>
       </Document>

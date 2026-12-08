@@ -15,6 +15,13 @@ import {
   type AnswerComposeProps,
 } from '../../ui/public/answer-compose/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
+import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
+import { QueueItemMore } from '@vednemesicnik/ui/public/queue-item-more/component.tsx'
+import { QueueItemQuote } from '@vednemesicnik/ui/public/queue-item-quote/component.tsx'
+import { QueueItemReply } from '@vednemesicnik/ui/public/queue-item-reply/component.tsx'
+import { QueueItemSent } from '@vednemesicnik/ui/public/queue-item-sent/component.tsx'
+import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
 import { QueueCardSubmit } from './public/queue-card-submit.tsx'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */
@@ -57,9 +64,9 @@ export type QueueCardView = {
 }
 
 /**
- * The design system's `.vdm-queue-item` (`13a`, r1oqllvb): what the reply is about, who sent it
- * and when, the reply itself, and what can be done about it. It writes the markup only and leaves
- * the look to `components.css`. Each action is a form, so it works with no script.
+ * The design system's queue item (`13a`, r1oqllvb): what the reply is about, who sent it and
+ * when, the reply itself, and what can be done about it. Each action is a form, so it works with
+ * no script.
  */
 export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
   return () => {
@@ -75,55 +82,32 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
       openHref !== null
 
     return (
-      <li
-        class={card.isSettled ? 'vdm-queue-item vdm-queue-item--settled' : 'vdm-queue-item'}
-        id={`reply-${card.id}`}
-      >
-        <div class="vdm-queue-item__head">
-          <div class="vdm-queue-item__about" id={aboutId}>
-            <span class="vdm-queue-item__kind">{card.kind}</span>
-            {card.titleHref === null ? (
-              <span class="vdm-queue-item__title">{card.title}</span>
-            ) : (
-              <a class="vdm-queue-item__title" href={card.titleHref}>
-                {card.title}
-              </a>
-            )}
-            <span class="vdm-queue-item__meta">{card.meta}</span>
-          </div>
+      <QueueItem id={`reply-${card.id}`} isSettled={card.isSettled}>
+        <QueueItemHead
+          aboutId={aboutId}
+          kind={card.kind}
+          meta={card.meta}
+          title={card.title}
+          titleHref={card.titleHref ?? undefined}
+        >
           <StatusTag detail={card.tag.detail} isOnTint={card.isSettled} tone={card.tag.tone}>
             {card.tag.label}
           </StatusTag>
-        </div>
+        </QueueItemHead>
         {card.quote === null ? null : (
-          <blockquote
-            class={
-              card.quote.isClamped
-                ? 'vdm-queue-item__quote vdm-queue-item__quote--clamp'
-                : 'vdm-queue-item__quote'
-            }
-          >
-            {card.quote.text}
-          </blockquote>
+          <QueueItemQuote isClamped={card.quote.isClamped}>{card.quote.text}</QueueItemQuote>
         )}
         {card.quote?.moreHref ? (
-          <a class="vdm-queue-item__more" href={card.quote.moreHref}>
-            {SHOW_WHOLE_REPLY_LABEL}
-          </a>
+          <QueueItemMore href={card.quote.moreHref}>{SHOW_WHOLE_REPLY_LABEL}</QueueItemMore>
         ) : null}
         {card.answers === null ? null : (
-          <details class="vdm-queue-item__sent" open={card.answers.isOpen ? true : undefined}>
-            <summary>{card.answers.title}</summary>
+          <QueueItemSent isOpen={card.answers.isOpen} summary={card.answers.title}>
             {card.answers.items.map((item) => (
-              <div class="vdm-queue-item__reply">
-                <span class="vdm-queue-item__reply-meta">
-                  {item.meta}
-                  {item.line === null ? null : ` · ${item.line}`}
-                </span>
-                <p class="vdm-queue-item__reply-text">{item.text}</p>
-              </div>
+              <QueueItemReply meta={item.line === null ? item.meta : `${item.meta} · ${item.line}`}>
+                {item.text}
+              </QueueItemReply>
             ))}
-          </details>
+          </QueueItemSent>
         )}
         {card.callout === null ? null : (
           <Callout tone={card.callout.tone}>
@@ -139,7 +123,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
             hidden={card.answer?.isOpen === true ? true : undefined}
             id={`reply-${card.id}-actions`}
           >
-            <div class="vdm-queue-item__actions">
+            <QueueItemActions>
               {card.consentAction === null ? null : (
                 <form action={card.consentAction} method="post">
                   <CsrfField />
@@ -176,13 +160,13 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                   {JOBS_TITLE}
                 </ButtonLink>
               )}
-            </div>
+            </QueueItemActions>
           </div>
         ) : null}
         {card.answer === null ? null : (
           <AnswerCompose {...card.answer} csrfToken={getCsrfToken(getContext())} />
         )}
-      </li>
+      </QueueItem>
     )
   }
 }

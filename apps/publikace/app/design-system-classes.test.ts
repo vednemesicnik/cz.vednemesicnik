@@ -13,7 +13,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/issues/detail-page.tsx': {
     'vdm-changed': 2,
     'vdm-page-title': 2,
-    'vdm-queue-item__sent': 1,
   },
   'actions/issues/overview-page.tsx': {
     'vdm-num': 3,
@@ -40,36 +39,8 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/links/public/arrival-heading.tsx': {
     'vdm-page-title': 1,
   },
-  'actions/proofreading/queue-page.tsx': {
-    'vdm-queue': 1,
-    'vdm-queue-item': 2,
-    'vdm-queue-item__about': 1,
-    'vdm-queue-item__actions': 1,
-    'vdm-queue-item__head': 1,
-    'vdm-queue-item__kind': 1,
-    'vdm-queue-item__meta': 1,
-    'vdm-queue-item__title': 1,
-  },
   'actions/review/public/queue-card-submit.tsx': {
     'vdm-waitline': 1,
-  },
-  'actions/review/queue-card.tsx': {
-    'vdm-queue-item': 2,
-    'vdm-queue-item__about': 1,
-    'vdm-queue-item__actions': 1,
-    'vdm-queue-item__head': 1,
-    'vdm-queue-item__kind': 1,
-    'vdm-queue-item__meta': 1,
-    'vdm-queue-item__more': 1,
-    'vdm-queue-item__quote': 2,
-    'vdm-queue-item__reply': 1,
-    'vdm-queue-item__reply-meta': 1,
-    'vdm-queue-item__reply-text': 1,
-    'vdm-queue-item__sent': 1,
-    'vdm-queue-item__title': 2,
-  },
-  'actions/review/review-page.tsx': {
-    'vdm-queue': 1,
   },
   'actions/settings/jobs/job-page.tsx': {
     'vdm-foot': 1,
@@ -87,10 +58,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-page-title': 1,
     'vdm-seg': 1,
     'vdm-seg__opt': 2,
-  },
-  'ui/public/answer-compose/component.tsx': {
-    'vdm-queue-item__actions': 1,
-    'vdm-queue-item__compose': 1,
   },
   'ui/public/folder-check/component.tsx': {
     'vdm-waitline': 1,
