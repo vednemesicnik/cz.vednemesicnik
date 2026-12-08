@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { DialogDismiss } from '../dialog-dismiss/component.tsx'
+
 export type DialogProps = {
   children?: RemixNode
   /**
@@ -50,6 +52,12 @@ const dialogStyle = css({
  * made inert by `Layout`, so it works with no script to open it as a modal. Not a native
  * `<dialog>`: only `showModal()`, a script, makes one modal, and one drawn `open` by the server is
  * not. `DialogTitle` names it. Its box carries `data-dialog`, which a part inside finds it by.
+ *
+ * Its way out is a `DialogCancel`, or the `cancel` of a `PendingSubmit`: _Zrušit_ and the
+ * browser's Back close it with no script, and Esc presses that link once `DialogDismiss` runs. A
+ * click on the backdrop does nothing: every dialog of the apps confirms or holds fields, and
+ * closing it would throw away what was filled in. The design system's `Dialog` closes on the
+ * backdrop only a dialog that is read only.
  */
 export function Dialog(handle: Handle<DialogProps, DialogContext>) {
   let titleId = `dialog-title-${handle.id}`
@@ -57,6 +65,7 @@ export function Dialog(handle: Handle<DialogProps, DialogContext>) {
 
   return () => (
     <div data-dialog-backdrop="" mix={backdropStyle}>
+      <DialogDismiss />
       <div
         aria-labelledby={titleId}
         aria-modal="true"

@@ -3,6 +3,7 @@ import { clientEntry, css, ref } from 'remix/component'
 
 import type { ButtonTone, ButtonVariant } from '../button-style.ts'
 import { ButtonLink } from '../button-link/component.tsx'
+import { DIALOG_CANCEL_MARK } from '../dialog-cancel/component.tsx'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'
@@ -15,7 +16,9 @@ export type PendingSubmitProps = {
   accessibleLabel?: string
   /**
    * The way back, as a link, drawn before the submit. `hasFocus` where focus starts on it, so
-   * Enter on arrival sends nothing. A write with no answer leads where it leads.
+   * Enter on arrival sends nothing. A write with no answer leads where it leads. It carries
+   * `DialogCancel`'s mark, so Esc in a `Dialog` presses it; the locked button the wait draws in
+   * its place does not.
    */
   cancel?: { hasFocus?: boolean; href: string; label: string }
   /**
@@ -238,6 +241,7 @@ export const PendingSubmit = clientEntry(
             <ButtonLink
               autofocus={cancel.hasFocus === true}
               href={cancel.href}
+              {...DIALOG_CANCEL_MARK}
               size="sm"
               variant="ghost"
             >
