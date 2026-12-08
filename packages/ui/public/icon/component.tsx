@@ -5,7 +5,20 @@ import { ICON_PATHS } from './paths.tsx'
 
 export type { IconName }
 
-export type IconProps = Omit<Props<'svg'>, 'children' | 'class'> & {
+/** What every icon shares is the component's, never the caller's. */
+type SharedAttribute =
+  | 'aria-hidden'
+  | 'fill'
+  | 'focusable'
+  | 'height'
+  | 'stroke'
+  | 'stroke-linecap'
+  | 'stroke-linejoin'
+  | 'stroke-width'
+  | 'viewBox'
+  | 'width'
+
+export type IconProps = Omit<Props<'svg'>, 'children' | 'class' | SharedAttribute> & {
   /** The icon's Lucide name; the names are the list of icons the apps draw. */
   name: IconName
   /** Width and height: pixels, or `1em` to follow the text. 16 unless the design says else. */
