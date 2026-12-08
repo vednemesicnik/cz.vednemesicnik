@@ -267,7 +267,7 @@ describe('editing a group (12f)', () => {
 
       let detail = await (await context.editor.get(DETAIL)).text()
       assert.equal(statusText(detail), 'Poznámka pro grafika je uložená.')
-      assert.ok(detail.includes('data-changed=""'))
+      assert.ok(detail.includes('<div data-changed="" class='))
       assert.ok(/<h2 (?=[^>]*autofocus)(?=[^>]*id="groups-title")[^>]*>/.test(detail))
     }))
 
@@ -643,7 +643,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
       assert.equal((await visitor.get(`/l/${old}/artworks`)).status, 410)
       assert.equal((await visitor.get(`/l/${renewed}/artworks`)).status, 200)
       let next = await (await context.editor.get(DETAIL)).text()
-      assert.ok(!next.includes('data-changed=""'))
+      assert.ok(!next.includes('<div data-changed="" class='))
     }))
 
   it('keeps a sent batch and its request, whose reply is still claimed', () =>
@@ -668,7 +668,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
         statusText(detail),
         `Odkaz ke skupině „${NAME}“ se mezitím změnil. Aktuální odkaz můžete zkopírovat.`,
       )
-      assert.ok(detail.includes('data-changed=""'))
+      assert.ok(detail.includes('<div data-changed="" class='))
       assert.equal(await linkKeyOf(context), renewed)
 
       await createIssueStore(context.app.database).close(context.issueId, now())
