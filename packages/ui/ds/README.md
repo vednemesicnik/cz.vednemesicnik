@@ -38,9 +38,13 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/callout-group/`, `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `list-header/` and its parts, `.vdm-page-title`
-  into `list-header-title/`; `.vdm-statefilter*` into `state-filter/`; `.vdm-row`, its four
-  modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into `table-row/`,
-  `.vdm-row__title`, `__link` and `__sub` into `table-row-title/`; `.vdm-toast` into
+  into `list-header-title/`; `.vdm-statefilter*` into `state-filter/`; `.vdm-table` into
+  `table/`, its `> *` rule as `[data-table] > &` into `table-row/` and `table-band/`; `.vdm-row`,
+  its four modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into
+  `table-row/`, `.vdm-row__title`, `__link` and `__sub` into `table-row-title/`;
+  `.vdm-table__band`, `--selected`, `--last` and `> *` into `table-band/`; `.vdm-history` into
+  `history/`, `__item`, `__time`, `__event`, `__who` and the 480 px container query into
+  `history-item/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
@@ -61,8 +65,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
-  `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`. Hand-written markup still draws from some of these blocks: `.vdm-table`, `__band`
-  and the hand-written `.vdm-row__title` and `__sub` of Publikace's jobs list until #1247, the
+  `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`. Hand-written markup still draws from some of these blocks: the
   hand-written `h1.vdm-page-title` until #1249, `.vdm-changed` on Publikace's own wrappers of a
   link and a group, and Nastavení's `.vdm-actionmenu` and `.vdm-menu*` until #1248. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`

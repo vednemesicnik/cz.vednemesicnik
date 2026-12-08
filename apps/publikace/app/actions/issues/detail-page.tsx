@@ -549,9 +549,7 @@ const actionsCellStyle = css({
   justifyContent: 'flex-end',
 })
 
-/* Holds `PendingSubmit`'s hidden status line: an absolute `.vdm-sr-only` with no positioned
-   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
-const handOverFormStyle = css({ display: 'flex', position: 'relative' })
+const handOverFormStyle = css({ display: 'flex' })
 
 const quietStyle = css({ color: 'var(--text-tertiary)' })
 
