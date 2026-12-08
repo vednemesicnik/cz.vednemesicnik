@@ -47,6 +47,7 @@ import {
   googleCredentials,
   mailSendEndpoint,
   publicMailPerDay,
+  sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
 import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
@@ -163,6 +164,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     cookie: createRequestCookie(environment),
     domain,
     environment,
+    formSecrets: sessionSecrets(environment),
     limits: createLimitStore(database),
     mailer,
     mailPerDay: publicMailPerDay(environment),

@@ -1,7 +1,15 @@
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
+import { signFormStamp, STAMP_FIELD } from './actions/request/form-stamp.server.ts'
+import { type Environment, sessionSecrets } from './environment.server.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+
+const ENVIRONMENT: Environment = {
+  APP_ORIGIN: 'http://127.0.0.1:44210',
+  DATABASE_PATH: './db/never-opened.sqlite',
+  NODE_ENV: 'test',
+}
 
 let fakeApp: FakeApp
 
@@ -11,11 +19,7 @@ function fetchPath(path: string) {
 
 describe('the fake app', () => {
   before(async () => {
-    fakeApp = await createFakeApp({
-      APP_ORIGIN: 'http://127.0.0.1:44210',
-      DATABASE_PATH: './db/never-opened.sqlite',
-      NODE_ENV: 'test',
-    })
+    fakeApp = await createFakeApp(ENVIRONMENT)
   })
 
   after(async () => {
@@ -42,6 +46,11 @@ describe('the fake app', () => {
       firstName: 'Petr',
       kind: 'member',
       lastName: 'Malý',
+      /* Drawn an hour ago, so the honeypot takes it for a person's. */
+      [STAMP_FIELD]: signFormStamp(
+        sessionSecrets(ENVIRONMENT),
+        Temporal.Now.instant().subtract({ hours: 1 }),
+      ),
     })
     let sent = await fakeApp.fetch(
       new Request('http://127.0.0.1:44210/', {

@@ -43,6 +43,8 @@ export type FormRefusal =
 export type RequestPageProps = {
   /** The association's domain, without the `@`. */
   domain: string
+  /** The instant the form was drawn, signed: the honeypot's time (`form-stamp.server.ts`). */
+  drawnAt: string
   errors: FieldErrors
   /** The form's one-time key: sent again, it leads to the request its first send created (`10g`). */
   formKey: string
@@ -118,7 +120,7 @@ function refusalText(refusal: FormRefusal) {
  */
 export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
-    let { domain, errors, formKey, refusal, source, values } = handle.props
+    let { domain, drawnAt, errors, formKey, refusal, source, values } = handle.props
     /* `10h`: the form comes back with focus on the first field in error, in the page's order. */
     let firstInError = (['firstName', 'lastName', 'email'] as const).find(
       (name) => errors[name] !== undefined,
@@ -171,6 +173,15 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
+            <input name="drawnAt" type="hidden" value={drawnAt} />
+            {/* The honeypot's field. Not drawn, so no person, screen reader or autofill reaches
+                it; a bot that fills every field fills it too. */}
+            <div hidden>
+              <label>
+                Fax
+                <input autocomplete="off" name="fax" tabIndex={-1} type="text" />
+              </label>
+            </div>
             <RequiredLegend />
             <SharedHint hint={tied`Napište je tak, jak je chcete mít v adrese účtu.`}>
               <div mix={namesStyle}>

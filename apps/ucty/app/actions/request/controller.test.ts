@@ -7,10 +7,11 @@ import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
 
-import type { Environment } from '../../environment.server.ts'
+import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
 import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
+import { HONEYPOT_FIELD, signFormStamp, STAMP_FIELD } from './form-stamp.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
 
@@ -22,7 +23,14 @@ const ENVIRONMENT: Environment = {
   NODE_ENV: 'test',
 }
 
+/* A form drawn an hour ago, so a send from a test is never refused as too fast. */
+const DRAWN_AN_HOUR_AGO = signFormStamp(
+  sessionSecrets(ENVIRONMENT),
+  Temporal.Now.instant().subtract({ hours: 1 }),
+)
+
 const PETR = {
+  [STAMP_FIELD]: DRAWN_AN_HOUR_AGO,
   email: 'petr.maly@external.test',
   firstName: 'Petr',
   kind: 'member',
@@ -108,6 +116,11 @@ function formKeyOf(body: string): string {
   return /name="formKey" type="hidden" value="([\w-]{43})"/.exec(body)?.[1] ?? ''
 }
 
+/** The signed instant a drawn form carries. */
+function drawnAtOf(body: string): string {
+  return /name="drawnAt" type="hidden" value="(\d+\.[\w-]{43})"/.exec(body)?.[1] ?? ''
+}
+
 /** Sends the form and follows to the code step. */
 async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
   let response = await browser.post('/', { ...PETR, ...fields })
@@ -181,6 +194,8 @@ describe('the applicant’s request', () => {
     assert.match(body, /maxlength="60"/i)
     assert.match(body, /Pokračovat/)
     assert.doesNotMatch(body, /<span aria-hidden="true">‹<\/span>/)
+    assert.notEqual(drawnAtOf(body), '')
+    assert.match(body, /<div hidden><label>Fax<input autocomplete="off" name="fax" tabindex="-1"/i)
   })
 
   it('leads back only to an app ENTRY_SOURCES lists', async () => {
@@ -245,6 +260,46 @@ describe('the applicant’s request', () => {
     }
     assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM requests'), requests)
     assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM limit_events'), events)
+  })
+
+  describe('answers what the honeypot catches as a sent form, and does nothing', () => {
+    /** Sends `fields` as the form and checks the answer is a sent form's, with nothing done. */
+    async function caught(browser: Browser, fields: Record<string, string>) {
+      let email = 'robot@external.test'
+      let requests = count(ucty.database, 'SELECT count(*) AS n FROM requests')
+      let events = count(ucty.database, 'SELECT count(*) AS n FROM limit_events')
+      let mails = ucty.mailer.sent.length
+
+      let response = await browser.post('/', { ...PETR, email, ...fields })
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/code')
+      assert.equal(response.headers.get('Cache-Control'), 'no-store')
+      assert.ok(browser.hasCookie())
+
+      assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM requests'), requests)
+      assert.equal(count(ucty.database, 'SELECT count(*) AS n FROM limit_events'), events)
+      assert.equal(ucty.mailer.sent.length, mails)
+      let code = await browser.get('/code')
+      assert.equal(code.status, 303)
+      assert.equal(code.headers.get('Location'), '/')
+    }
+
+    it('with the hidden field filled', async () => {
+      await caught(browserOf(ucty), { [HONEYPOT_FIELD]: '+420 777 000 000' })
+    })
+
+    it('sent sooner than a person could fill it', async () => {
+      let browser = browserOf(ucty)
+      let drawnAt = drawnAtOf(await (await browser.get('/')).text())
+      await caught(browser, { [STAMP_FIELD]: drawnAt })
+    })
+
+    it('with no stamp, or a forged one', async () => {
+      let [, signature] = DRAWN_AN_HOUR_AGO.split('.')
+      for (let stamp of ['', '1', `0.${signature}`]) {
+        await caught(browserOf(ucty), { [STAMP_FIELD]: stamp })
+      }
+    })
   })
 
   it('takes the request through the code to “sent”', async () => {
