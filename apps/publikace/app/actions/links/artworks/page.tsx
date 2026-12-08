@@ -28,6 +28,8 @@ import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
 import { DoneHeader } from '../done-header.tsx'
@@ -75,14 +77,8 @@ export type ArtworksSentPageProps = {
   provider: { email: string; name: string }
 }
 
-const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '10px' })
-
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '16px',
-  lineHeight: 1.5,
-  margin: 0,
-})
+/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const listStyle = css({
   display: 'flex',
@@ -117,13 +113,11 @@ function Heading(handle: Handle<{ holder: PageHolder }>) {
             {holder.kind === 'group' ? groupBadge(holder.name) : articleBadge(holder.name)}
           </Badge>
         </span>
-        <h1 class="vdm-page-title" style={{ margin: 0 }}>
-          {ARTWORKS_PAGE_TITLE}
-        </h1>
+        <PageTitle>{ARTWORKS_PAGE_TITLE}</PageTitle>
         {holder.kind === 'group' && holder.note !== '' ? (
           <p mix={noteStyle}>{groupNoteLine(holder.note)}</p>
         ) : null}
-        <p mix={leadStyle}>{ARTWORKS_PAGE_LEAD}</p>
+        <PageLead>{ARTWORKS_PAGE_LEAD}</PageLead>
       </div>
     )
   }
@@ -182,7 +176,7 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
     return (
       <LinkPage preview={preview} title={SENT_TITLE}>
         <DoneHeader title={SENT_TITLE}>
-          <p mix={leadStyle}>{sentLead(artworks.length, holder)}</p>
+          <PageLead>{sentLead(artworks.length, holder)}</PageLead>
         </DoneHeader>
         {isRefused ? (
           <Callout tone="warning">

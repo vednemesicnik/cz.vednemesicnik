@@ -10,8 +10,8 @@ export type DoneHeaderProps = {
   title: string
 }
 
-/* 4 px under the row, so the lead stands about 10 px from the heading's text, as on the form. */
-const headerStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
+/* The 8 px between the title and its lead (`gpu40miz`), measured from the row. */
+const headerStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /* The heading wraps beside the check rather than widening the row. */
 const rowStyle = css({

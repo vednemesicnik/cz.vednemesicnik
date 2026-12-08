@@ -1,6 +1,8 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+
 /**
  * The heading of a page that took the place of a sent form (`20d`, `21c`), focused once it
  * arrives. The button that sent the form is gone with it, so without this the runtime has nothing
@@ -18,16 +20,14 @@ export const ArrivalHeading = clientEntry(
     handle.queueTask(() => heading?.focus())
 
     return () => (
-      <h1
-        class="vdm-page-title"
+      <PageTitle
         mix={ref((node) => {
           heading = node as HTMLElement
         })}
-        style={{ margin: 0 }}
         tabIndex={-1}
       >
         {handle.props.text}
-      </h1>
+      </PageTitle>
     )
   },
 )

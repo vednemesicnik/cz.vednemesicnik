@@ -12,16 +12,9 @@ import { describe, it } from 'remix/test'
 const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'actions/issues/detail-page.tsx': {
     'vdm-changed': 2,
-    'vdm-page-title': 2,
   },
   'actions/issues/overview-page.tsx': {
-    'vdm-num': 3,
-  },
-  'actions/links/article-page.tsx': {
-    'vdm-page-title': 1,
-  },
-  'actions/links/artworks/page.tsx': {
-    'vdm-page-title': 1,
+    'vdm-num': 2,
   },
   'actions/links/artworks/public/artworks-form.tsx': {
     'vdm-dropzone': 2,
@@ -33,21 +26,11 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-upload__text': 1,
     'vdm-upload__track': 1,
   },
-  'actions/links/link-gone-page.tsx': {
-    'vdm-page-title': 1,
-  },
-  'actions/links/public/arrival-heading.tsx': {
-    'vdm-page-title': 1,
-  },
   'actions/review/public/queue-card-submit.tsx': {
     'vdm-waitline': 1,
   },
   'actions/settings/jobs/job-page.tsx': {
     'vdm-foot': 1,
-    'vdm-page-title': 1,
-  },
-  'actions/settings/jobs/jobs-page.tsx': {
-    'vdm-page-title': 1,
   },
   'actions/settings/settings-page.tsx': {
     'vdm-detail': 1,
@@ -55,7 +38,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-detail-row__actions': 1,
     'vdm-detail-row__label': 1,
     'vdm-detail-row__value': 1,
-    'vdm-page-title': 1,
     'vdm-seg': 1,
     'vdm-seg__opt': 2,
   },

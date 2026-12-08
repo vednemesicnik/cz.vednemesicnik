@@ -71,6 +71,13 @@ import {
 } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -492,23 +499,9 @@ const titleStyle = css({
 
 const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
-const sectionStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
-})
-
-const countStyle = css({ color: 'var(--text-tertiary)', fontWeight: 400, marginLeft: '6px' })
-
 const placeholderStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
-const linkHeadStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
-})
+const linkHeadStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
 /* On a wrapper: `css()` sits in a cascade layer and loses to `.vdm-changed` on the same element. */
 const linkBoxStyle = css({
@@ -697,9 +690,6 @@ const bandStyle = css({ padding: '0 20px 16px' })
 /* A folder's name and its icon never part at a line break. */
 const folderLinkStyle = css({ whiteSpace: 'nowrap' })
 
-/* What waits on the editors, in the ink of _Čeká na vás_ (`12a`, `11a`). */
-const waitingLineStyle = css({ color: 'var(--state-attention-text)', fontWeight: 600 })
-
 /* The file and its article take most of the row; the tag and `⋯` keep their width (`12a`). Their
    minimums, four gaps of 12 px and the row's 2 × 8 px come to 718 px, within the 719 px from
    which the table no longer scrolls (`11a`). */
@@ -715,15 +705,6 @@ const providerStyle = css({
   fontSize: '14px',
   minWidth: 0,
   '& small': { color: 'var(--text-secondary)', fontSize: '13px', overflowWrap: 'anywhere' },
-})
-
-const sectionBarStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  justifyContent: 'space-between',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
 })
 
 const STATE_TONES: Readonly<Record<ArtworkState, StatusTone>> = {
@@ -744,23 +725,14 @@ function Section(
 
   return () => {
     let { children, count, isFocused = false, title } = handle.props
-    let content = (
-      <>
-        {title}
-        {count === undefined ? null : <span mix={countStyle}>{count}</span>}
-      </>
-    )
     return (
-      <section aria-labelledby={headingId} mix={sectionStyle}>
-        {isFocused ? (
-          <h2 autofocus id={headingId} tabIndex={-1}>
-            {content}
-          </h2>
-        ) : (
-          <h2 id={headingId}>{content}</h2>
-        )}
+      <DetailSection aria-labelledby={headingId}>
+        <DetailSectionTitle id={headingId} isFocused={isFocused}>
+          {title}
+          {count === undefined ? null : <HeadingCount>{count}</HeadingCount>}
+        </DetailSectionTitle>
         {children}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -770,10 +742,8 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     let { link } = handle.props
     if (link.isClosed) {
       return (
-        <section aria-labelledby="link-title" mix={sectionStyle}>
-          <div mix={linkHeadStyle}>
-            <h2 id="link-title">{LINK_SECTION_TITLE}</h2>
-          </div>
+        <DetailSection aria-labelledby="link-title">
+          <DetailSectionTitle id="link-title">{LINK_SECTION_TITLE}</DetailSectionTitle>
           <div mix={linkBoxStyle}>
             <div mix={linkBodyStyle}>
               <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
@@ -783,7 +753,7 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
               <span mix={metaStyle}>{CLOSED_LINK_META}</span>
             </div>
           </div>
-        </section>
+        </DetailSection>
       )
     }
     let items: ActionMenuItem[] = [
@@ -792,9 +762,9 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     ]
 
     return (
-      <section aria-labelledby="link-title" mix={sectionStyle}>
+      <DetailSection aria-labelledby="link-title">
         <div mix={linkHeadStyle}>
-          <h2 id="link-title">{LINK_SECTION_TITLE}</h2>
+          <DetailSectionTitle id="link-title">{LINK_SECTION_TITLE}</DetailSectionTitle>
           <p mix={metaStyle}>{LINK_SECTION_TEXT}</p>
         </div>
         <div mix={linkBoxStyle}>
@@ -812,7 +782,7 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
             </div>
           </div>
         </div>
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -1002,8 +972,13 @@ function ArticleRow(
             <span mix={artworksCellStyle} role="cell">
               <span>{article.artworks.count}</span>
               {article.artworks.line === null ? null : (
-                <small mix={article.artworks.line.isWaiting ? waitingLineStyle : undefined}>
-                  {article.artworks.line.text}
+                <small>
+                  {/* What waits on the editors, in the ink of _Čeká na vás_ (`12a`, `11a`). */}
+                  {article.artworks.line.isWaiting ? (
+                    <WaitingCount>{article.artworks.line.text}</WaitingCount>
+                  ) : (
+                    article.artworks.line.text
+                  )}
                 </small>
               )}
             </span>
@@ -1339,7 +1314,6 @@ const printTextStyle = css({
   flexDirection: 'column',
   gap: '4px',
   minWidth: 0,
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
 })
 
 const printLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px', margin: 0 })
@@ -1358,7 +1332,7 @@ function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
     return (
       <section aria-labelledby="print-title" mix={printBoxStyle}>
         <div mix={printTextStyle}>
-          <h2 id="print-title">{PRINT_SECTION_TITLE}</h2>
+          <DetailSectionTitle id="print-title">{PRINT_SECTION_TITLE}</DetailSectionTitle>
           <p mix={printLineStyle}>
             {lead}
             {line.job === null ? null : (
@@ -1393,25 +1367,27 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
     let { artworks, csrfToken } = handle.props
     let total = artworks.counts.all
     return (
-      <section aria-labelledby="artworks-title" mix={sectionStyle}>
-        <div mix={sectionBarStyle}>
-          <h2 id="artworks-title">
+      <DetailSection aria-labelledby="artworks-title">
+        <DetailSectionHead>
+          <DetailSectionTitle id="artworks-title">
             {ARTWORKS_SECTION_TITLE}
-            <span mix={countStyle}>{total}</span>
-          </h2>
+            <HeadingCount>{total}</HeadingCount>
+          </DetailSectionTitle>
           {total === 0 ? null : (
-            <StateFilter
-              label="Stav"
-              items={ARTWORK_FILTERS.map((filter) => ({
-                count: artworks.counts[filter.value],
-                href: artworks.hrefOf(filter.value),
-                isActive: filter.value === artworks.filter,
-                isWaiting: filter.value !== 'all' && isWaiting(filter.value),
-                label: filter.label,
-              }))}
-            />
+            <DetailSectionActions>
+              <StateFilter
+                label="Stav"
+                items={ARTWORK_FILTERS.map((filter) => ({
+                  count: artworks.counts[filter.value],
+                  href: artworks.hrefOf(filter.value),
+                  isActive: filter.value === artworks.filter,
+                  isWaiting: filter.value !== 'all' && isWaiting(filter.value),
+                  label: filter.label,
+                }))}
+              />
+            </DetailSectionActions>
           )}
-        </div>
+        </DetailSectionHead>
         {total === 0 ? (
           <EmptyState>
             <EmptyStateText>{ARTWORKS_EMPTY_TEXT}</EmptyStateText>
@@ -1435,7 +1411,7 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
             ))}
           </Table>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -1517,22 +1493,20 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
   return () => {
     let { groups } = handle.props
     return (
-      <section aria-labelledby="groups-title" mix={sectionStyle}>
-        <div mix={sectionBarStyle}>
-          <h2
-            autofocus={groups.isHeadingFocused ? true : undefined}
-            id="groups-title"
-            tabIndex={groups.isHeadingFocused ? -1 : undefined}
-          >
+      <DetailSection aria-labelledby="groups-title">
+        <DetailSectionHead>
+          <DetailSectionTitle id="groups-title" isFocused={groups.isHeadingFocused}>
             {GROUPS_SECTION_TITLE}
-            <span mix={countStyle}>{groups.rows.length}</span>
-          </h2>
+            <HeadingCount>{groups.rows.length}</HeadingCount>
+          </DetailSectionTitle>
           {groups.newHref === null ? null : (
-            <ButtonLink href={groups.newHref} size="sm" variant="outline">
-              {NEW_GROUP_LABEL}
-            </ButtonLink>
+            <DetailSectionActions>
+              <ButtonLink href={groups.newHref} size="sm" variant="outline">
+                {NEW_GROUP_LABEL}
+              </ButtonLink>
+            </DetailSectionActions>
           )}
-        </div>
+        </DetailSectionHead>
         {groups.rows.length === 0 ? (
           <EmptyState>
             <EmptyStateText>{GROUPS_EMPTY_TEXT}</EmptyStateText>
@@ -1546,7 +1520,7 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
             </div>
           </div>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -1734,13 +1708,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
               <ParentLink href={routes.home.href()}>Vydání</ParentLink>
               <div mix={titleBarStyle}>
                 <div mix={titleStyle}>
-                  {isTitleFocused ? (
-                    <h1 autofocus class="vdm-page-title" tabIndex={-1}>
-                      {issue.name}
-                    </h1>
-                  ) : (
-                    <h1 class="vdm-page-title">{issue.name}</h1>
-                  )}
+                  <PageTitle isFocused={isTitleFocused}>{issue.name}</PageTitle>
                   <IssueStateTag state={state} />
                 </div>
                 <div mix={headActionsStyle}>

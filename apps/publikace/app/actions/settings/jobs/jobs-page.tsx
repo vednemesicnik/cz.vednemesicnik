@@ -7,6 +7,7 @@ import type { DriveStatus } from '../../issues/overview-page.tsx'
 import { routes } from '../../../routes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -78,9 +79,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
         >
           <div mix={pageStyle}>
             <ParentLink href={routes.settings.index.href()}>Nastavení</ParentLink>
-            <h1 class="vdm-page-title" style={{ margin: 0 }}>
-              {JOBS_TITLE}
-            </h1>
+            <PageTitle>{JOBS_TITLE}</PageTitle>
             <Table label={JOBS_TITLE}>
               <TableRow columns={COLUMNS} isHead>
                 <span role="columnheader">Úloha</span>

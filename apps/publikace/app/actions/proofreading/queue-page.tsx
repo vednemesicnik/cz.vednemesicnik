@@ -38,7 +38,11 @@ import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/comp
 import { FinalVersionDialog } from '../../ui/final-version-dialog/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/public/list-header-title/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
@@ -109,22 +113,10 @@ export type ProofreadingPageProps = {
   toasts?: readonly ToastMessage[]
 }
 
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
-
-/* The page's sentence is text, so it takes the design system's text measure; the parts of the
-   queue under it fill the page (`15a`, `33b`). */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '15px',
-  margin: 0,
-  maxInlineSize: 'var(--detail-main-width)',
-})
+/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const queueStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
-
-const partStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
-
-const countStyle = css({ color: 'var(--text-tertiary)', fontWeight: 400, marginLeft: '6px' })
 
 const noteStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
@@ -230,11 +222,12 @@ function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>)
   return () => {
     let { csrfToken, part } = handle.props
     return (
-      <section aria-labelledby={headingId} mix={partStyle}>
-        <h2 class="h2" id={headingId} style={{ margin: 0 }}>
+      <DetailSection aria-labelledby={headingId}>
+        {/* The count stands even at 0 (`gpu40miz`). */}
+        <DetailSectionTitle id={headingId}>
           {part.title}
-          {part.cards.length === 0 ? null : <span mix={countStyle}>{part.cards.length}</span>}
-        </h2>
+          <HeadingCount>{part.cards.length}</HeadingCount>
+        </DetailSectionTitle>
         {/* Only _Čeká na korekturu_ stands empty, and its sentence is then the part's empty
             state (`15e`); _Ještě se píšou_'s sentence is a note over its cards. */}
         {part.note === null ? null : part.cards.length === 0 ? (
@@ -251,7 +244,7 @@ function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>)
             ))}
           </Queue>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -298,9 +291,9 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
         >
           <div mix={headStyle}>
             <ListHeader>
-              <ListHeaderTitle>{PROOFREADING_TITLE}</ListHeaderTitle>
+              <PageTitle>{PROOFREADING_TITLE}</PageTitle>
             </ListHeader>
-            {empty === null ? <p mix={leadStyle}>{lead}</p> : null}
+            {empty === null ? <PageLead>{lead}</PageLead> : null}
           </div>
           {callout === null ? null : (
             <Callout tone="info">
