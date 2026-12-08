@@ -18,6 +18,7 @@
     ],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
-    "vdm/no-design-system-class": "error"
+    "vdm/no-design-system-class": "error",
+    "vdm/no-inline-svg": "error"
   }
 }
