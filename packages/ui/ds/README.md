@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.css`,
 `project/tokens/font-files/*.woff2` and `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796640446-0e36`** on 7 December 2026.
+**Copied from version `1796722858-8738`** on 8 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -28,7 +28,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
   `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element;
   `.vdm-topbar` and `__title` into `public/app-shell/`, `__menu` into `public/button-style.ts`;
-  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-signin`, `__head`,
+  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-brandhead*` into `public/brand-head/`; `.vdm-signin`, `__head`,
   `__names`, `__title` and `--wordmark` into `public/solo-card/`, `__text` into `public/solo-card-text/`,
   `__note` and `--quiet` into `public/solo-card-note/`, its rules for a link and a button into
   `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `public/parent-link/`;
@@ -37,8 +37,16 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
   `public/callout-group/`, `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
-  parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts, `.vdm-page-title`
-  into `public/list-header-title/`; `.vdm-statefilter*` into `public/state-filter/`; `.vdm-table` into
+  parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts; `.vdm-page-title`,
+  with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
+  `.vdm-page-lead` into `public/page-lead/`; `.vdm-detail-header` into `public/detail-header/`,
+  its rules on `.vdm-status` into `public/status-tag/`; `.vdm-detail-section` into
+  `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
+  `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
+  `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
+  `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
+  which `public/waiting-count/`, `public/state-filter/` and the panel's count in
+  `public/panel-item/` draw with; `.vdm-statefilter*` into `public/state-filter/`; `.vdm-table` into
   `public/table/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
@@ -73,9 +81,8 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   into `public/queue-item-more/`, `__actions` into `public/queue-item-actions/`, `__sent` and its
   summary into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
   `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
-  into `public/field-control-style.ts`. Hand-written markup still draws from some of these blocks: the
-  hand-written `h1.vdm-page-title` until #1249 and `.vdm-changed` on Publikace's own wrappers of a
-  link and a group. A block
+  into `public/field-control-style.ts`. Hand-written markup still draws from some of these blocks:
+  `.vdm-changed` on Publikace's own wrappers of a link and a group. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and

@@ -11,7 +11,7 @@ const headerStyle = css({
 })
 
 /**
- * The design system's `ListHeader`: the page title of a list (`ListHeaderTitle`) and its one
+ * The design system's `ListHeader`: the page title of a list (`PageTitle`) and its one
  * action (`ListHeaderAction`).
  */
 export function ListHeader(handle: Handle<{ children?: RemixNode }>) {

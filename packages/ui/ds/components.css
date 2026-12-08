@@ -599,6 +599,28 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-topbar__title { min-width: 0; font-size: 15px; font-weight: var(--font-weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vdm-topbar__menu { margin-left: auto; }
 
+/* ---------- Brand head ----------
+   The row over a page without the panel (a shared link, a public form): the mark, Vedneměsíčník and under it the
+   app's name, a hairline under it. __name is the Wordmark, tone text, 14/600, letter-spacing 0, as in the panel's
+   head: the name stands alone as the brand there. The turned letters take the room of upright ones, so the row
+   keeps its width and height. It tells the reader where they are and whose page it is, nothing else, so it
+   carries no link and no action, and it scrolls away with the page at every width: on a 390 px phone with the
+   keyboard open a pinned row would take a fifth of what is left and could cover the focused field.
+   The mark is 30 px at every width: the two lines beside it are 31 px high, so a smaller mark saves no height. The
+   Wordmark gives the name to a screen reader once, so the mark is aria-hidden. Padding 16/20/12 below 768 px, 20/32/14 from 768 px, so the mark's
+   left edge stands on the left edge of a card whose body is inset 20 px on a phone and 32 px on a computer; across a
+   full-width page the same values hold. __end is an optional right part (who is signed in, say): 13 px, the value in
+   <strong>, it keeps beside the brand and an address breaks anywhere rather than being cut. */
+.vdm-brandhead { box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-brandhead__brand { flex: none; display: flex; align-items: center; gap: 10px; }
+.vdm-brandhead__brand > :first-child { flex: none; line-height: 0; }
+.vdm-brandhead__text { display: flex; flex-direction: column; }
+.vdm-brandhead__name { font-size: 14px; font-weight: var(--font-weight-semibold); line-height: 1.2; }
+.vdm-brandhead__app { font-size: var(--font-size-xs); line-height: 1.2; color: var(--text-secondary); }
+.vdm-brandhead__end { margin-inline-start: auto; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--text-secondary); text-align: end; overflow-wrap: anywhere; }
+.vdm-brandhead__end strong { display: block; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+@media (min-width: 768px) { .vdm-brandhead { padding: 20px 32px 14px; } }
+
 /* ---------- Tabs ---------- */
 .vdm-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); }
 .vdm-tabs__tab { padding: 8px 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-secondary); text-decoration: none; }
@@ -624,7 +646,18 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-statefilter__item:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-statefilter__item--active { background: var(--card-bg); color: var(--text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-sm); }
 .vdm-statefilter__count { color: var(--text-tertiary); font-weight: var(--font-weight-regular); }
-.vdm-statefilter__count--attention { color: var(--state-attention-text); font-weight: var(--font-weight-semibold); }
+
+/* ---------- Waiting count ----------
+   What waits for the person who looks at the screen: a count or a short phrase
+   in attention ink, 600, tabular digits, at the size of the text it stands in
+   (a table cell, a row's line under its value, a panel item, a StateFilter
+   pill). Weight and words or place carry it too, never colour alone. One part
+   in the system: StateFilter's --attention and the task card's __free are this
+   part under their own class names. Where it is written is each component's:
+   a panel item only above 0, StateFilter on every count but in this ink only
+   for the pill that waits. WaitingCount in code; a class for now, a component
+   comes with the next bundle build. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-waiting-count, .vdm-statefilter__count--attention, .vdm-taskcard__free { color: var(--state-attention-text); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
 /* ---------- Table row ---------- */
 .vdm-row { display: grid; gap: 12px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-primary); }
@@ -821,7 +854,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-partner-logo__img { display: block; min-width: 0; max-width: 100%; width: auto; height: var(--partner-logo-height); object-fit: contain; object-position: left center; }
 .vdm-partner-logos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 
-/* ---------- Wordmark ---------- */
+/* ---------- Wordmark ----------
+   The magazine's name wherever it stands alone as the brand: the panel's head and the brand head (14/600), the
+   sign-in card (28/700), in the text tone in the apps. Plain text wherever the name is part of written text (a
+   sentence, an inflected form, an e-mail's signature, the association's official name Vedneměsíčník, z. s.) or
+   the page does not draw it (the window title, a link preview, an e-mail's sender, a logo's alt). Rozhodnuto 7. 12. 2026. */
 .vdm-wordmark { display: inline-flex; margin: 0; font-family: var(--font-family); line-height: var(--headline-line-height); color: var(--text-primary); }
 .vdm-wordmark__letters { display: inline-flex; }
 .vdm-wordmark__l { display: inline-block; }
@@ -878,9 +915,26 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-detail__col > * { min-width: 0; }
 .vdm-detail__col > * + * { padding-top: 24px; border-top: 1px solid var(--border); }
 .vdm-detail-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; font-family: var(--font-family); color: var(--text-primary); }
-.vdm-detail-section__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.vdm-detail-section__title { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; }
-.vdm-detail-section__actions { display: flex; align-items: center; gap: 8px; flex: none; }
+/* Section of a working screen (a detail, Nastavení, a part of a queue): the
+   heading 16/600 at every width, with a HeadingCount after it where the section
+   lists rows. The head wraps: what stands beside the heading (a button,
+   StateFilter) goes under it, at the start and 8 px lower, when both do not fit,
+   and a StateFilter then wraps inside the width. On a 390 px phone (350 px of
+   column) a heading with an outline sm button mostly fits beside it; a heading
+   with a five-pill StateFilter never does. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-detail-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.vdm-detail-section__title { margin: 0; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
+.vdm-detail-section__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; max-width: 100%; }
+/* ---------- Heading count ----------
+   The number of rows a section holds, after its heading: one space in the text,
+   so a screen reader says "Články 5", then the count in regular weight,
+   --text-tertiary, tabular digits, at the heading's size. Written also at 0,
+   so the heading has the same parts in every state; the empty section's
+   sentence stands under it. A short phrase with a number ("hlasovalo 5 z 9")
+   takes the same look. The board column's __count is the same shape with a
+   margin in place of the space. HeadingCount in code; a class for now, a
+   component comes with the next bundle build. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-heading-count { font-weight: var(--font-weight-regular); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .vdm-detail-row { display: grid; grid-template-columns: var(--detail-label-width) minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: var(--font-size-sm); line-height: 1.5; }
 .vdm-detail-row--start { align-items: start; }
 .vdm-detail-row__label { font-weight: var(--font-weight-medium); }
@@ -940,6 +994,21 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 
 /* ---------- Page title ---------- */
 .vdm-page-title { margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
+
+/* ---------- Page lead ----------
+   One or two sentences right under PageTitle that say what the page is or what
+   to do on it, on every kind of page: a working screen with the panel, a shared
+   link's page with BrandHead and a public form. One look on all of them and at
+   every width: 16/1.5 (--font-size-md, --line-height-md), regular,
+   --text-secondary, at most the text measure (--detail-main-width, 620 px, about
+   77 characters a line) even where the content under it fills the page.
+   8 px under the title: the page keeps the two in one block with that gap, as
+   .vdm-detail-header keeps the title and its tag. Two sentences stay one
+   paragraph. A word with no space breaks anywhere, as in Callout. On a 390 px
+   phone (350 px of text) about 44 characters a line: 128 characters are three
+   or four lines. PageLead in code; a class for now, a component comes with the
+   next bundle build. Rozhodnuto 8. 12. 2026, z Publikace a Účtů. */
+.vdm-page-lead { margin: 0; max-width: var(--detail-main-width); font-family: var(--font-family); font-size: var(--font-size-md); line-height: var(--line-height-md); font-weight: var(--font-weight-regular); color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
 
 /* ---------- Admin sign-in card ---------- */
 .vdm-signin { box-sizing: border-box; width: 100%; max-width: 400px; padding: 32px; display: flex; flex-direction: column; gap: 16px; font-family: var(--font-family); color: var(--text-primary); background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); overflow-wrap: anywhere; }
@@ -1306,7 +1375,6 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 .vdm-taskcard__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
 .vdm-taskcard__num { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
 .vdm-taskcard__due--late { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
-.vdm-taskcard__free { font-weight: var(--font-weight-semibold); color: var(--state-attention-text); }
 .vdm-taskcard__people { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
 .vdm-taskcard__people > span:last-child { min-width: 0; }
 .vdm-taskcard__actions { display: flex; flex-wrap: wrap; gap: 6px; }

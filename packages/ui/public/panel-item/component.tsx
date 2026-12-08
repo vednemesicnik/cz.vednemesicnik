@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { WaitingCount } from '../waiting-count/component.tsx'
+
 export type PanelItemProps = {
   /** The section's name. */
   children?: RemixNode
@@ -47,13 +49,6 @@ const itemStyle = css({
   },
 })
 
-const countStyle = css({
-  color: 'var(--state-attention-text)',
-  fontSize: '13px',
-  fontVariantNumeric: 'tabular-nums',
-  fontWeight: 600,
-})
-
 /** One section in the panel, the active one marked for the eye and for a screen reader. */
 export function PanelItem(handle: Handle<PanelItemProps>) {
   return () => {
@@ -67,7 +62,7 @@ export function PanelItem(handle: Handle<PanelItemProps>) {
         mix={itemStyle}
       >
         {children}
-        {count !== undefined && count > 0 ? <span mix={countStyle}>{String(count)}</span> : null}
+        {count !== undefined && count > 0 ? <WaitingCount>{String(count)}</WaitingCount> : null}
       </a>
     )
   }

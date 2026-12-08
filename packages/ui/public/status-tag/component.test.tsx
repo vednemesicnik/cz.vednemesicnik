@@ -26,7 +26,7 @@ describe('StatusTag', () => {
   it('draws its look with its own style, not the stylesheet', async () => {
     let html = await renderToString(<StatusTag tone="problem">Neběží</StatusTag>)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-tone="problem"\]/)
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\.vdm-detail-header > &/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-detail-header\] > &/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*@container \(width >= 438px\)/)
   })
 

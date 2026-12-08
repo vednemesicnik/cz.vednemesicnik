@@ -3,14 +3,14 @@ import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
 import { ListHeaderAction } from '../list-header-action/component.tsx'
-import { ListHeaderTitle } from '../list-header-title/component.tsx'
+import { PageTitle } from '../page-title/component.tsx'
 import { ListHeader } from './component.tsx'
 
 describe('ListHeader', () => {
   it('draws the page’s heading and its action', async () => {
     let html = await renderToString(
       <ListHeader>
-        <ListHeaderTitle>Vydání</ListHeaderTitle>
+        <PageTitle>Vydání</PageTitle>
         <ListHeaderAction>Nové</ListHeaderAction>
       </ListHeader>,
     )
@@ -24,7 +24,7 @@ describe('ListHeader', () => {
   it('lets the heading shrink inside the header, with the page title’s tokens', async () => {
     let html = await renderToString(
       <ListHeader>
-        <ListHeaderTitle>Vydání</ListHeaderTitle>
+        <PageTitle>Vydání</PageTitle>
       </ListHeader>,
     )
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-list-header\] > &/)
