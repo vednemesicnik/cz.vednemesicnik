@@ -10,6 +10,7 @@ import {
 } from '../../../domain/jobs.ts'
 import { routes } from '../../../routes.ts'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -126,9 +127,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
           <div mix={pageStyle}>
             <ParentLink href={routes.settings.jobs.index.href()}>{JOBS_TITLE}</ParentLink>
             <div mix={headStyle}>
-              <h1 class="vdm-page-title" style={{ margin: 0 }}>
-                {name}
-              </h1>
+              <PageTitle>{name}</PageTitle>
               {start === null ? null : (
                 <div mix={startStyle}>
                   {start.isOnce ? <p id={startOnceId}>{START_ONCE_TEXT}</p> : null}

@@ -268,7 +268,7 @@ describe('editing a group (12f)', () => {
       let detail = await (await context.editor.get(DETAIL)).text()
       assert.equal(statusText(detail), 'Poznámka pro grafika je uložená.')
       assert.ok(detail.includes('class="vdm-changed"'))
-      assert.ok(/<h2\s[^>]*autofocus[^>]*id="groups-title"/.test(detail))
+      assert.ok(/<h2 (?=[^>]*autofocus)(?=[^>]*id="groups-title")[^>]*>/.test(detail))
     }))
 
   it('saves a note alone while Drive does not answer', () =>

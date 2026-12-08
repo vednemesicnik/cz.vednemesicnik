@@ -46,7 +46,7 @@ import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/comp
 import { Layout } from '../../ui/layout/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/public/list-header-title/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
@@ -58,6 +58,7 @@ import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { IssueContents } from '../../domain/issue-fixes.ts'
@@ -244,9 +245,6 @@ function rowItems(
   return withSeparators([opens, [step], fixes])
 }
 
-/* What waits on the editors, in the ink of _Čeká na vás_ (`01d`). */
-const waitingCountStyle = css({ color: 'var(--state-attention-text)', fontWeight: 600 })
-
 /** One row of `11a`; the unfinished one carries _Dokončit vydání_ where the counts would be. */
 function IssueRow(
   handle: Handle<{
@@ -300,9 +298,8 @@ function IssueRow(
                 —
               </span>
             ) : (
-              <span class="vdm-num" mix={waitingCountStyle} role="cell">
-                {waiting}
-              </span>
+              /* What waits on the editors, in the ink of _Čeká na vás_ (`01d`). */
+              <WaitingCount role="cell">{waiting}</WaitingCount>
             )}
           </>
         )}
@@ -363,9 +360,11 @@ function PhoneRow(
           {line.tail === null ? null : (
             <>
               {' · '}
-              <span mix={line.tail.isWaiting ? waitingCountStyle : undefined}>
-                {line.tail.text}
-              </span>
+              {line.tail.isWaiting ? (
+                <WaitingCount>{line.tail.text}</WaitingCount>
+              ) : (
+                <span>{line.tail.text}</span>
+              )}
             </>
           )}
         </span>
@@ -619,7 +618,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           toasts={toasts}
         >
           <ListHeader>
-            <ListHeaderTitle isFocused={isHeadingFocused}>Vydání</ListHeaderTitle>
+            <PageTitle isFocused={isHeadingFocused}>Vydání</PageTitle>
             <ListHeaderAction>
               <ButtonLink href={newIssueHref}>Nové vydání</ButtonLink>
             </ListHeaderAction>

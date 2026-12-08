@@ -43,8 +43,8 @@ function toastAction(html: string): string | null {
 
 /** The headings of the parts, in their order, with their counts. */
 function partsOf(html: string): string[] {
-  return [...html.matchAll(/<h2[^>]*class="h2"[^>]*>(.*?)<\/h2>/gs)].map((part) =>
-    textOf(part[1] ?? '').trim(),
+  return [...html.matchAll(/<h2[^>]*id="detail-section-title-[^"]*"[^>]*>(.*?)<\/h2>/gs)].map(
+    (part) => textOf(part[1] ?? '').trim(),
   )
 }
 
@@ -189,7 +189,7 @@ describe('the page Korektura (15a, 15b, 15e)', () => {
       let articles = createArticleStore(app.database)
       await articles.takeProofreading(articleId, LENKA, Temporal.Now.instant(), 'writing')
       let nothingWaiting = await (await proofreader.get(PAGE)).text()
-      assert.deepEqual(partsOf(nothingWaiting), ['Moje korektury 1', 'Čeká na korekturu'])
+      assert.deepEqual(partsOf(nothingWaiting), ['Moje korektury 1', 'Čeká na korekturu 0'])
       assert.match(
         nothingWaiting,
         /<div data-empty-state="" class="[^"]+"><p data-empty-state-text="" class="[^"]+">Žádný článek teď nečeká na korekturu\.<\/p><\/div>/,

@@ -65,6 +65,12 @@ import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
@@ -129,26 +135,14 @@ const columnStyle = css({
   width: '100%',
 })
 
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
+/* The page's title and its lead, 8 px apart (gpu40miz). */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
-const leadStyle = css({ color: 'var(--text-secondary)', fontSize: '15px', margin: 0 })
-
+/* The hairline between the parts, as the design system's detail column draws it. */
 const partStyle = css({
   borderTop: '1px solid var(--border)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px',
   paddingTop: '24px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
   '& h3': { fontSize: '14px', fontWeight: 600, margin: '8px 0 0' },
-})
-
-/* `14a`'s `.bar`: the part's title, and its link at the far end. */
-const partBarStyle = css({
-  alignItems: 'baseline',
-  display: 'flex',
-  gap: '12px',
-  justifyContent: 'space-between',
 })
 
 const partLinkStyle = css({ fontSize: '14px' })
@@ -752,8 +746,8 @@ function ProofreadersPart(
   return () => {
     let { address, check, domain, isAdmin } = handle.props
     return (
-      <section aria-labelledby="proofreading-title" id="proofreading" mix={partStyle}>
-        <h2 id="proofreading-title">{PROOFREADERS_TITLE}</h2>
+      <DetailSection id="proofreading" mix={partStyle}>
+        <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{proofreadersSectionText(domain)}</p>
         <div mix={addressRowStyle}>
           <span mix={addressTextStyle}>
@@ -790,7 +784,7 @@ function ProofreadersPart(
             />
           </>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -885,8 +879,8 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
   return () => {
     let { intro, rows } = handle.props
     return (
-      <section aria-labelledby="drive-files-title" mix={partStyle}>
-        <h2 id="drive-files-title">{DRIVE_FILES_TITLE}</h2>
+      <DetailSection titleId="drive-files-title" mix={partStyle}>
+        <DetailSectionTitle>{DRIVE_FILES_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{intro}</p>
         <div class="vdm-detail">
           {rows.map((row) => (
@@ -901,7 +895,7 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
             </div>
           ))}
         </div>
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -947,14 +941,12 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         >
           <div mix={columnStyle}>
             <div mix={headStyle}>
-              <h1 class="vdm-page-title" style={{ margin: 0 }}>
-                Nastavení
-              </h1>
-              <p mix={leadStyle}>{SETTINGS_LEAD}</p>
+              <PageTitle>Nastavení</PageTitle>
+              <PageLead>{SETTINGS_LEAD}</PageLead>
             </div>
 
-            <section aria-labelledby="access-title" mix={partStyle}>
-              <h2 id="access-title">Přístup</h2>
+            <DetailSection titleId="access-title" mix={partStyle}>
+              <DetailSectionTitle>Přístup</DetailSectionTitle>
               {editor.isAdmin ? (
                 <>
                   <p mix={metaStyle}>{accessIntro(domain)}</p>
@@ -990,17 +982,17 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               ) : (
                 <ReadOnlyAccess accounts={accounts} groups={groups} isRoleLost={isRoleLost} />
               )}
-            </section>
+            </DetailSection>
 
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
-            <section aria-labelledby="accounts-title" id="accounts" mix={partStyle}>
-              <h2 id="accounts-title">Účty Publikace</h2>
+            <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
+              <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <div mix={cardsStyle}>
                 <DriveAccountCard view={driveAccount} />
                 <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
               </div>
-            </section>
+            </DetailSection>
 
             <ProofreadersPart
               address={proofreaders}
@@ -1009,17 +1001,19 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               isAdmin={editor.isAdmin}
             />
 
-            <section aria-labelledby="jobs-title" mix={partStyle}>
-              <div mix={partBarStyle}>
-                <h2 id="jobs-title">{JOBS_TITLE}</h2>
-                <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
-                  {SHOW_JOBS_LABEL}
-                </Link>
-              </div>
+            <DetailSection mix={partStyle}>
+              <DetailSectionHead>
+                <DetailSectionTitle>{JOBS_TITLE}</DetailSectionTitle>
+                <DetailSectionActions>
+                  <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
+                    {SHOW_JOBS_LABEL}
+                  </Link>
+                </DetailSectionActions>
+              </DetailSectionHead>
               <p mix={metaStyle}>
                 {jobsSummary.map((part) => (part.isName ? <em>{part.text}</em> : part.text))}
               </p>
-            </section>
+            </DetailSection>
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

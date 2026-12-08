@@ -587,7 +587,7 @@ describe('the detail of an issue (12a, 12c, 12i)', () => {
       let text = textOf(html)
       let folderId = app.drive.folders()[0]?.id ?? ''
 
-      assert.ok(html.includes(`<h1 class="vdm-page-title">VDM_${YEAR}_6</h1>`))
+      assert.match(html, new RegExp(`<h1 class="[^"]+">VDM_${YEAR}_6</h1>`))
       assert.ok(html.includes(`href="https://drive.google.com/drive/folders/${folderId}"`))
       assert.ok(text.includes('Složka na Disku'))
       assert.match(text, /Založeno \d+\. \d+\. \d{4} · Marie Horáková/)

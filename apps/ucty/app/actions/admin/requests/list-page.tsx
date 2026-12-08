@@ -3,7 +3,7 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/public/list-header-title/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
@@ -98,7 +98,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
           waiting={counts.waiting}
         >
           <ListHeader>
-            <ListHeaderTitle>Žádosti</ListHeaderTitle>
+            <PageTitle>Žádosti</PageTitle>
           </ListHeader>
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>

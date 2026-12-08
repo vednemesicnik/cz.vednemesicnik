@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
@@ -20,8 +22,6 @@ export type SettingsPageProps = {
 /* `20f`'s column and its boxes, `.det` and `.st` in `20-Sprava.dc.html`. */
 const columnStyle = css(DETAIL_COLUMN)
 
-const titleStyle = css({ margin: 0 })
-
 const boxStyle = css({
   background: 'var(--card-bg)',
   border: '1px solid var(--border)',
@@ -38,7 +38,6 @@ const boxHeadStyle = css({
   gap: '8px 16px',
   justifyContent: 'space-between',
   padding: '14px 20px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
 })
 
 /* The label and the value, as the drawing's two tracks; on a phone the label stands over the
@@ -83,7 +82,9 @@ function SettingsBox(handle: Handle<{ children?: RemixNode }, SettingsBoxContext
 function SettingsBoxTitle(handle: Handle<{ children?: RemixNode }>) {
   return () => (
     <div mix={boxHeadStyle}>
-      <h2 id={handle.context.get(SettingsBox).titleId}>{handle.props.children}</h2>
+      <DetailSectionTitle id={handle.context.get(SettingsBox).titleId}>
+        {handle.props.children}
+      </DetailSectionTitle>
     </div>
   )
 }
@@ -135,9 +136,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       <Document title="Nastavení">
         <Layout active="settings" administrator={administrator} title="Nastavení" waiting={waiting}>
           <div mix={columnStyle}>
-            <h1 class="vdm-page-title" mix={titleStyle}>
-              Nastavení
-            </h1>
+            <PageTitle>Nastavení</PageTitle>
             <SettingsBox>
               <SettingsBoxTitle>{tied`Přístup do správy`}</SettingsBoxTitle>
               <SettingsRow>

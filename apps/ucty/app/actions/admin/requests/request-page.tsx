@@ -2,7 +2,9 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
@@ -491,10 +493,10 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <div mix={columnStyle}>
             <ParentLink href={routes.admin.requests.index.href()}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
-            <div class="vdm-detail-header">
-              <h1 class="vdm-page-title">{name}</h1>
+            <DetailHeader>
+              <PageTitle>{name}</PageTitle>
               <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
-            </div>
+            </DetailHeader>
             {decision !== null && decision.mailedAt === null ? (
               <UnsentCallout kind={decision.kind} requestId={id} />
             ) : null}

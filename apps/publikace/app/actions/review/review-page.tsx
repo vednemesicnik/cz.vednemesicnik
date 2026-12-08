@@ -25,8 +25,8 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/public/list-header-title/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
@@ -67,16 +67,8 @@ export type UnsentAnswer = {
   text: string
   title: string
 }
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
-
-/* The page's sentence is text, so it takes the design system's text measure; the queue under it
-   fills the page (`13a`, `33b`). */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '15px',
-  margin: 0,
-  maxInlineSize: 'var(--detail-main-width)',
-})
+/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /*
  * One line a job (`13i`). A part stays whole and the line breaks between parts, at „·“, unless a
@@ -143,10 +135,8 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
           toasts={toasts}
         >
           <div mix={headStyle}>
-            <ListHeader>
-              <ListHeaderTitle>{REVIEW_TITLE}</ListHeaderTitle>
-            </ListHeader>
-            <p mix={leadStyle}>{REVIEW_LEAD}</p>
+            <PageTitle>{REVIEW_TITLE}</PageTitle>
+            <PageLead>{REVIEW_LEAD}</PageLead>
             {hasCards ? null : read}
           </div>
           {hasCards ? (

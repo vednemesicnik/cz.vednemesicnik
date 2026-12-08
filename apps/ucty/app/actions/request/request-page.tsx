@@ -11,6 +11,8 @@ import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RadioTileGroup } from '@vednemesicnik/ui/public/radio-tile-group/component.tsx'
 import { RadioTile } from '@vednemesicnik/ui/public/radio-tile/component.tsx'
@@ -68,14 +70,8 @@ const namesStyle = css({
 /* `--vdm-cols` sets the tiles' columns: two side by side, one under the other on a phone. */
 const tilesStyle = css({ [PHONE]: { '--vdm-cols': '1' } })
 
-/* `.text` in `navrh.css`. */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '15px',
-  lineHeight: 1.6,
-  margin: 0,
-  textWrap: 'pretty',
-})
+/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /* `.notice` in `navrh.css`: who sees the data and for how long, above the button. */
 const noticeStyle = css({
@@ -166,10 +162,12 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
       <Document title="Žádost o účet">
         <RequestFrame>
           {source === null ? null : <ParentLink href={source.url}>{source.label}</ParentLink>}
-          <h1 class="vdm-page-title">{tied`Účet na doméně spolku`}</h1>
-          <p mix={leadStyle}>
-            {tied`O účet na doméně @${domain} mohou požádat členové spolku a šéfredaktoři.`}
-          </p>
+          <div mix={headStyle}>
+            <PageTitle>{tied`Účet na doméně spolku`}</PageTitle>
+            <PageLead>
+              {tied`O účet na doméně @${domain} mohou požádat členové spolku a šéfredaktoři.`}
+            </PageLead>
+          </div>
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />

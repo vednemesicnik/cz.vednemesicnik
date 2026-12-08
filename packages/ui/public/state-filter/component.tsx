@@ -1,6 +1,8 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
+import { WAITING_INK } from '../waiting-ink.ts'
+
 export type StateFilterItem = {
   count: number
   /** The count waits on whoever reads it, in the design system's ink for that (`!`). */
@@ -55,15 +57,12 @@ const itemStyle = css({
   },
 })
 
-/* A count that waits on whoever reads it stands out in the ink for that. */
+/* A count that waits on whoever reads it is the design system's waiting count (gpu40miz). */
 const countStyle = css({
   color: 'var(--text-tertiary)',
   fontWeight: 'var(--font-weight-regular)',
 
-  '&[data-attention]': {
-    color: 'var(--state-attention-text)',
-    fontWeight: 'var(--font-weight-semibold)',
-  },
+  '&[data-attention]': WAITING_INK,
 })
 
 /**

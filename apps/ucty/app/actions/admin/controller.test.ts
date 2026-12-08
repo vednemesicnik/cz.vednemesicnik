@@ -157,7 +157,7 @@ describe('the administrators’ sign-in', () => {
     // the menu (2h61bu5l).
     assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
-      assert.match(body, new RegExp(`<h2 id="${id}">`), id)
+      assert.match(body, new RegExp(`<h2 id="${id}"[^>]*>`), id)
     }
     assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 2)
   })
