@@ -19,11 +19,9 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-num': 3,
   },
   'actions/links/article-page.tsx': {
-    'vdm-badge': 1,
     'vdm-page-title': 1,
   },
   'actions/links/artworks/page.tsx': {
-    'vdm-badge': 1,
     'vdm-page-title': 1,
   },
   'actions/links/artworks/public/artworks-form.tsx': {
@@ -81,18 +79,11 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
     'vdm-page-title': 1,
   },
   'actions/settings/settings-page.tsx': {
-    'vdm-actionmenu': 1,
-    'vdm-actionmenu__trigger': 1,
-    'vdm-badge': 1,
-    'vdm-btn': 1,
     'vdm-detail': 1,
     'vdm-detail-row': 1,
     'vdm-detail-row__actions': 1,
     'vdm-detail-row__label': 1,
     'vdm-detail-row__value': 1,
-    'vdm-menu': 1,
-    'vdm-menu__item': 2,
-    'vdm-menu__sep': 1,
     'vdm-page-title': 1,
     'vdm-seg': 1,
     'vdm-seg__opt': 2,
@@ -100,11 +91,6 @@ const HAND_WRITTEN: Record<string, Record<string, number>> = {
   'ui/public/answer-compose/component.tsx': {
     'vdm-queue-item__actions': 1,
     'vdm-queue-item__compose': 1,
-  },
-  'ui/public/author-cards/component.tsx': {
-    'vdm-status': 1,
-    'vdm-status__detail': 1,
-    'vdm-status__tag': 1,
   },
   'ui/public/folder-check/component.tsx': {
     'vdm-waitline': 1,

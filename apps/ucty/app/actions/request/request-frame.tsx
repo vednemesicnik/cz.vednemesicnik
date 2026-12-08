@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
-import { BrandHead } from '@vednemesicnik/ui/brand-head/component.tsx'
-import { PHONE } from '@vednemesicnik/ui/page-column.ts'
+import { BrandHead } from '@vednemesicnik/ui/public/brand-head/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
 export type RequestFrameProps = { children?: RemixNode }
 

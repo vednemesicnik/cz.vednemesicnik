@@ -4,8 +4,8 @@ import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
 import { PAGE_COLUMN } from '../page-column.ts'
-import { Toast } from '../public/toast/component.tsx'
-import { ToastText } from '../public/toast-text/component.tsx'
+import { Toast } from '../toast/component.tsx'
+import { ToastText } from '../toast-text/component.tsx'
 import { TOAST_ROOM, toastScrollPadding } from '../toast-room.ts'
 import { ToastSlot } from './component.tsx'
 

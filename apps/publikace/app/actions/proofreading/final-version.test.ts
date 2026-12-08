@@ -46,9 +46,9 @@ function cardOf(html: string, id: string): string {
   return card?.[1] ?? ''
 }
 
-/** Where the card's _Označit finální verzi…_ leads, unescaped. */
+/** Where the card's own _Označit finální verzi…_ leads, unescaped; not the one in its „⋯“. */
 function markHref(html: string, id: string): string | null {
-  let card = cardOf(html, id)
+  let card = cardOf(html, id).replace(/<details data-action-menu[\s\S]*?<\/details>/g, '')
   let match = new RegExp(`href="(/proofreading/articles/${id}/final-version\\?take=[^"]*)"`).exec(
     card,
   )

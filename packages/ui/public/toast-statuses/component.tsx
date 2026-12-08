@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { toastStackStyle } from '../public/toast-stack.ts'
+import { toastStackStyle } from '../toast-stack.ts'
 
 /**
  * The `status` region of a `ToastStack`: the confirmations, announced politely. It stays on the

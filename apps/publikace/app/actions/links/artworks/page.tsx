@@ -23,6 +23,7 @@ import {
   ARTWORKS_PAGE_LEAD,
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -112,9 +113,9 @@ function Heading(handle: Handle<{ holder: PageHolder }>) {
     return (
       <div mix={titleStyle}>
         <span>
-          <span class="vdm-badge vdm-badge--emerald">
+          <Badge tone="emerald">
             {holder.kind === 'group' ? groupBadge(holder.name) : articleBadge(holder.name)}
-          </span>
+          </Badge>
         </span>
         <h1 class="vdm-page-title" style={{ margin: 0 }}>
           {ARTWORKS_PAGE_TITLE}

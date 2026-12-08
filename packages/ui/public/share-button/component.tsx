@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, on } from 'remix/component'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { Button } from '../button/component.tsx'
 
 export type ShareButtonProps = {
   label: string
@@ -9,8 +9,8 @@ export type ShareButtonProps = {
 }
 
 /**
- * _Sdílet_ (`02b`): opens the system's share sheet with the message prefilled, so the
- * editors-in-chief pick whichever messenger they send to. Only where the browser has
+ * _Sdílet_, as Publikace's newsroom link draws it (`02b`): opens the system's share sheet with
+ * the message prefilled, so a person picks whichever messenger they send to. Only where the browser has
  * `navigator.share` and the pointer is a finger: on a computer the sheet is missing or poor, and
  * _Kopírovat_ into WhatsApp Web is quicker.
  *

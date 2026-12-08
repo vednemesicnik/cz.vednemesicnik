@@ -1,12 +1,12 @@
 import type { Handle } from 'remix/component'
 
 import { routes } from '../../routes.ts'
-import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
+import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
-import { SoloCardNote } from '@vednemesicnik/ui/solo-card-note/component.tsx'
-import { SignedOutCard } from '@vednemesicnik/ui/signed-out-card/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
+import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
+import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 

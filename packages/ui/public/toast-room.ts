@@ -1,5 +1,5 @@
 import { PAGE, PHONE, PHONE_PAGE } from './page-column.ts'
-import { TOAST_ATTRIBUTE } from './public/toast-attributes.ts'
+import { TOAST_ATTRIBUTE } from './toast-attributes.ts'
 
 /** Set on `ToastSlot`, the place at the page's end where its toasts stand. */
 export const TOAST_SLOT_ATTRIBUTE = 'data-toast-slot'

@@ -12,16 +12,68 @@ describe('ActionMenu', () => {
         label="Další akce VDM_2026_5"
       />,
     )
-    assert.match(html, /<span data-action-menu="" class="rmxc-[^"]+">/)
+    assert.match(html, /<details data-action-menu="" class="rmxc-[^"]+">/)
     assert.match(
       html,
-      /<button aria-controls="action-menu-[^"]+" aria-expanded="false" aria-label="Další akce VDM_2026_5" data-size="sm" data-tone="neutral" data-variant="outline" type="button" class="rmxc-[^"]+">⋯<\/button>/,
+      /<summary aria-label="Další akce VDM_2026_5" data-size="sm" data-tone="neutral" data-variant="outline" class="rmxc-[^"]+">⋯<\/summary>/,
     )
+    assert.doesNotMatch(html, /<details[^>]* open/)
     assert.match(
       html,
       /<style data-rmx-style[^>]*>[^<]*\[data-action-menu\] > & \{[^}]*width: 30px/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
+  })
+
+  it('draws the menu inside the `<details>`, below `⋯`, so it opens without the runtime', async () => {
+    let html = await renderToString(
+      <ActionMenu
+        items={[{ href: '/issues/new', isSameTab: true, label: 'Nové vydání' }]}
+        label="Další akce"
+      />,
+    )
+    assert.match(html, /<\/summary><div class="rmxc-[^"]+"><a href="\/issues\/new"/)
+    assert.match(
+      html,
+      /<style data-rmx-style[^>]*>[^<]*position: absolute;[^<]*right: 0;[^<]*top: calc\(100% \+ 6px\)/,
+    )
+    /* The announcement of a copy stays outside, where a closed `<details>` hides nothing. */
+    assert.match(html, /<\/details><span role="status" class="vdm-sr-only">/)
+  })
+
+  it('sends an action with its hidden fields and marks an item that takes something away', async () => {
+    let html = await renderToString(
+      <ActionMenu
+        items={[
+          {
+            action: '/settings/accounts/7/admin',
+            csrfToken: 'token',
+            fields: { isAdmin: '1' },
+            label: 'Nastavit jako správce',
+          },
+          { isSeparator: true },
+          {
+            href: '/settings/accounts/7/remove',
+            isDocument: true,
+            label: 'Odebrat…',
+            tone: 'danger',
+          },
+        ]}
+        label="Další akce"
+      />,
+    )
+    assert.match(
+      html,
+      /<form action="\/settings\/accounts\/7\/admin" method="post"><input name="_csrf" type="hidden" value="token" \/><input name="isAdmin" type="hidden" value="1" \/><button type="submit" class="rmxc-[^"]+">Nastavit jako správce<\/button><\/form>/,
+    )
+    assert.match(
+      html,
+      /<a data-rmx-document="" data-tone="danger" href="\/settings\/accounts\/7\/remove" class="rmxc-[^"]+">Odebrat…<\/a>/,
+    )
+    assert.match(
+      html,
+      /<style data-rmx-style[^>]*>[^<]*&\[data-tone="danger"\] \{[^}]*color: var\(--error-text\)/,
+    )
   })
 
   it('draws nothing without an item', async () => {

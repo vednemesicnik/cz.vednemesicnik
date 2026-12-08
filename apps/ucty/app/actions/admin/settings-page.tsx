@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
-import { PHONE } from '@vednemesicnik/ui/page-column.ts'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'

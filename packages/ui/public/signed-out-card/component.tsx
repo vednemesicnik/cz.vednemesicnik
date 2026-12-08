@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 
-import { ButtonLink } from '../public/button-link/component.tsx'
-import { tied } from '../public/typography.ts'
+import { ButtonLink } from '../button-link/component.tsx'
+import { tied } from '../typography.ts'
 import { SoloCard } from '../solo-card/component.tsx'
 import { SoloCardText } from '../solo-card-text/component.tsx'
 

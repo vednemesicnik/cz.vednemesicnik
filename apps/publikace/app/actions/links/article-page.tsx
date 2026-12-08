@@ -18,6 +18,7 @@ import {
   UPLOAD_ARTWORKS_LABEL,
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -105,7 +106,7 @@ export function ArticleFormPage(handle: Handle<ArticleFormPageProps>) {
       <LinkPage preview={preview} title={ARTICLE_PAGE_TITLE}>
         <div mix={titleStyle}>
           <span>
-            <span class="vdm-badge vdm-badge--violet">{issueLine(issueName)}</span>
+            <Badge tone="violet">{issueLine(issueName)}</Badge>
           </span>
           <h1 class="vdm-page-title" style={{ margin: 0 }}>
             {ARTICLE_PAGE_TITLE}

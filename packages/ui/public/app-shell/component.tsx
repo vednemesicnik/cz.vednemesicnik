@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { PHONE } from '../page-column.ts'
-import { MenuButton } from '../public/menu-button/component.tsx'
+import { MenuButton } from '../menu-button/component.tsx'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 
 export type AppShellProps = {

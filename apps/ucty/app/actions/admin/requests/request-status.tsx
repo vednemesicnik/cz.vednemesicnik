@@ -1,5 +1,5 @@
 import type { Handle } from 'remix/component'
-import { type StatusTone, StatusTag } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { type StatusTone, StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import type { LISTED_STATES } from '../../../domain/request-state.ts'
 

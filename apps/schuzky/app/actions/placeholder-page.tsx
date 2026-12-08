@@ -1,5 +1,5 @@
-import { CardPage } from '@vednemesicnik/ui/card-page/component.tsx'
-import { SoloCard } from '@vednemesicnik/ui/solo-card/component.tsx'
+import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 
 import { Document } from './document.tsx'
 

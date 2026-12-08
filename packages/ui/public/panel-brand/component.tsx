@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Panel } from '../panel/component.tsx'
-import { Button } from '../public/button/component.tsx'
+import { Button } from '../button/component.tsx'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 

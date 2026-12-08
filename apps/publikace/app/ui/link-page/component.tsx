@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Document } from '../../actions/document.tsx'
-import { BrandHead } from '@vednemesicnik/ui/brand-head/component.tsx'
+import { BrandHead } from '@vednemesicnik/ui/public/brand-head/component.tsx'
 
 /** What a messenger shows under the link (`02c`). An invalid key gets a title alone. */
 export type LinkPreview = {

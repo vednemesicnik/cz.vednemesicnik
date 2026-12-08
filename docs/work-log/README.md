@@ -131,7 +131,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
 | [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
 | [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 |  |
-| [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md) |
+| [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md), [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) |
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
@@ -148,3 +148,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md) | The Remix apps' components own their styles, and `ds/` is a reference copy | 2026-12-06 |  |
 | [0116](0116-a-fields-notes-are-the-roots-data-and-its-id-a-key-the-page-owns.md) | A field's notes are its root's data, and its id is a key the page owns | 2026-12-07 | [0117](0117-a-fields-hint-stays-beside-its-error.md) |
 | [0117](0117-a-fields-hint-stays-beside-its-error.md) | A field's hint stays beside its error, and the error comes first | 2026-12-07 |  |
+| [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) | Everything in `packages/ui` a browser can load sits under `public/` | 2026-12-08 |  |

@@ -41,7 +41,9 @@ import { JOBS_TITLE, SHOW_JOBS_LABEL, type SummaryPart } from '../../domain/jobs
 import { formatDate, formatDay } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
+import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -51,14 +53,14 @@ import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { ProofreadersCheck } from '../../ui/public/proofreaders-check/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
@@ -246,17 +248,6 @@ const groupIconStyle = css({
 })
 
 /*
- * The "⋯" menu opens with no script: a `<details>` keeps the design system's trigger and panel
- * and holds the panel under the trigger, where a popover would need anchor positioning, which
- * not every browser of the floor in `.browserslistrc` has.
- */
-const menuStyle = css({
-  '& > summary': { listStyle: 'none' },
-  '& > summary::-webkit-details-marker': { display: 'none' },
-  '& form': { display: 'contents' },
-})
-
-/*
  * One field for both kinds: the label and the hint follow the switch above it, by the switch's
  * own state, so it works before and without a script.
  */
@@ -391,36 +382,26 @@ function AccountRow(handle: Handle<AccountRowProps>) {
           </span>
         </span>
         <span mix={endStyle}>
-          {account.isAdmin ? <span class="vdm-badge vdm-badge--violet">Správce</span> : null}
+          {account.isAdmin ? <Badge tone="violet">Správce</Badge> : null}
           {hasMenu ? (
-            <details class="vdm-actionmenu" mix={menuStyle}>
-              <summary
-                aria-label={`Další akce ${name}`}
-                class="vdm-btn vdm-btn--outline vdm-btn--sm vdm-actionmenu__trigger"
-              >
-                ⋯
-              </summary>
-              <div class="vdm-menu vdm-menu--end">
-                <form
-                  action={routes.settings.setAdmin.href({ id: String(account.id) })}
-                  method="post"
-                >
-                  <CsrfField />
-                  <input name="isAdmin" type="hidden" value={account.isAdmin ? '0' : '1'} />
-                  <button class="vdm-menu__item" type="submit">
-                    {account.isAdmin ? 'Odebrat roli správce' : 'Nastavit jako správce'}
-                  </button>
-                </form>
-                <span class="vdm-menu__sep" role="separator"></span>
-                <a
-                  class="vdm-menu__item vdm-menu__item--danger"
-                  data-rmx-document
-                  href={routes.settings.askRemoveAccount.href({ id: String(account.id) })}
-                >
-                  Odebrat…
-                </a>
-              </div>
-            </details>
+            <ActionMenu
+              items={[
+                {
+                  action: routes.settings.setAdmin.href({ id: String(account.id) }),
+                  csrfToken: getCsrfToken(getContext()),
+                  fields: { isAdmin: account.isAdmin ? '0' : '1' },
+                  label: account.isAdmin ? 'Odebrat roli správce' : 'Nastavit jako správce',
+                },
+                { isSeparator: true },
+                {
+                  href: routes.settings.askRemoveAccount.href({ id: String(account.id) }),
+                  isDocument: true,
+                  label: 'Odebrat…',
+                  tone: 'danger',
+                },
+              ]}
+              label={`Další akce ${name}`}
+            />
           ) : null}
         </span>
       </div>

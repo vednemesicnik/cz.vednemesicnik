@@ -12,29 +12,33 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   components are ported from. Its [README.md](ds/README.md) says which version, and that a
   refresh diffs the copy and ports each changed block into the component that owns it. oxfmt
   and oxlint leave it alone.
-- **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
-  itself is here, `document/` (`Document`, the HTML shell every page stands in, handed the app's
-  name and assets), and the frames of a page without the panel: `card-page/` (`CardPage`, one
-  card in the middle of the window) and `brand-head/` (`BrandHead`, the mark and the two names
-  above a hairline). The page shell of the administrators' screens is here too: `app-shell/`
-  (the panel beside the page, the phone's top bar and menu), the panel's parts (`panel/`,
-  `panel-brand/`, `panel-nav/`,
-  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
-  `panel-version/`),
-  `page-column.ts`, the page's padding and width, and the toast's place at the page's end:
-  `toast-slot/` (`ToastSlot`, with the app's tallest toast) and `toast-room.ts` (`TOAST_ROOM`,
-  spread into the page column's `css()`, and `toastScrollPadding`), both keyed on a toast in the
-  slot rather than on a prop, so a toast the browser draws there takes the same room; each app's
-  `Layout` and `Panel` fill them.
-- **`public/`** is the whole of what the asset server hands a browser: the islands
-  (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
-  (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
-  the end of a write's own wait, which every app's islands share. An app's asset server allows
-  `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served but
-  `favicon/`, below.
+- **`public/`** is the whole of what the asset server hands a browser, and so every component
+  and module that a browser can load: anything that imports nothing server-only lives here, an
+  island or not (log 0118). The page frames are here, `public/card-page/` (`CardPage`, one card in
+  the middle of the window) and `public/brand-head/` (`BrandHead`, the mark and the two names
+  above a hairline), and the page shell of the administrators' screens: `public/app-shell/` (the
+  panel beside the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
+  `public/panel-brand/`, `public/panel-nav/`, `public/panel-item/`, `public/panel-separator/`,
+  `public/panel-foot/`, `public/panel-user/`, `public/panel-version/`),
+  `public/page-column.ts`, the page's padding and width, and the toast's place at the page's end:
+  `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and `public/toast-room.ts`
+  (`TOAST_ROOM`, spread into the page column's `css()`, and `toastScrollPadding`), both keyed on
+  a toast in the slot rather than on a prop, so a toast the browser draws there takes the same
+  room; each app's `Layout` and `Panel` fill them. The islands (`public/copy-button/component.tsx`,
+  `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
+  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
+  threshold, the mark and the end of a write's own wait, which every app's islands share. An
+  app's asset server allows `ds/**` and `public/**` of the package and denies its tests.
+- **The top holds only what a browser cannot load**, which is never served: `document/`
+  (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
+  renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
+  token) and what draws it, `callout-actions-form/`, `dialog-actions-form/`, `panel-sign-out/`
+  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  imports only from `public/` and the component runtime (`remix/component`), and nothing at the
+  top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
-  since all of it is served.
+  since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.
 - **`hand-written-classes.ts`** counts the design system's classes an app's sources write by
   hand, for each app's `app/design-system-classes.test.ts`. It is never served.
 
@@ -48,7 +52,7 @@ design-system component is drawn through the package's component). Each app's
 `app/design-system-classes.test.ts` lists the sites that still do, and the list only shrinks
 (epic #1251). A link that is not a part of
 another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
-drawn as a button) and `parent-link/` (the way one level up). A button is `public/button/`
+drawn as a button) and `public/parent-link/` (the way one level up). A button is `public/button/`
 (`Button`, with the look of its wait); the look of one on a label's face, for a hidden file input,
 is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
 `public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`
@@ -60,7 +64,7 @@ asserts.
 
 **A component styles itself with `css()`**, one per element, its variants and flags as data
 attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
-package component styles itself). Ported so far: `Button`; `status-tag/` (`StatusTag`:
+package component styles itself). Ported so far: `Button`; `public/status-tag/` (`StatusTag`:
 `data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
 and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
@@ -85,8 +89,9 @@ rows and bands select as their container), `TableRow` (`data-head`, `data-muted`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
-(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu`
-(`data-action-menu`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu` (a
+`<details data-action-menu>`, so it opens before and without the runtime, its items'
+`data-tone`), `Badge` (`data-tone`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`), its hint and its error, `FieldError` with the design system's icon
