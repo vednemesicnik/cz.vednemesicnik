@@ -357,8 +357,9 @@ A change goes into the design system first and is copied there after, whole, for
 app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy.
 The copy is the reference: a component ported by the epic #1274 owns its block in a `css()` of
 its own, so a refresh also ports each block its diff changed into the component that owns it, by
-hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them). A
-component not ported yet still writes the `vdm-*` markup and lets `components.css` style it.
+hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them).
+Only the tokens and fonts are served, through `packages/ui/public/styles.css`; `components.css`
+is never linked.
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
@@ -449,10 +450,9 @@ can pass its own names; one that production requires is added to `checkConfigura
 second argument is what else the host gives: `reportError`, the host's Sentry, which an error no
 retry mends is handed to beside its log line (`@vednemesicnik/server-kit/report.ts`).
 
-**`css()` loses to a `vdm-*` class on the same element.** The mixes sit in the cascade layer
-`rmx`, and the design system's classes are unlayered, so on one element the class wins whatever
-the order. Put the mix on a wrapper, or the value inline. It is also why a component ported to
-its own `css()` writes no `vdm-*` class.
+**`css()` loses to `vdm-sr-only` on the same element.** The mixes sit in the cascade layer `rmx`,
+and the page's stylesheet (`packages/ui/public/styles.css`) keeps the utility unlayered, so on one
+element the class wins whatever the order. Put the mix on a wrapper, or the value inline.
 
 **A hydrated island's `<input value>` is controlled.** Typing into it is undone on the next
 render. An island's inputs take `defaultValue`.

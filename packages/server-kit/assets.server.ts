@@ -30,9 +30,9 @@ export type Assets = {
   /** The design system's share image, which a messenger shows under a shared link. */
   shareImageHref: string
   /**
-   * The magazine's design system, tokens and components, from the pinned copy in
-   * `packages/ui`. `@import` and `url()` inside it are rewritten to asset URLs, so one link
-   * carries the fonts too.
+   * The UI package's `public/styles.css`: the design system's tokens and fonts from its pinned
+   * copy, and the rules no component owns. `@import` and `url()` inside it are rewritten to asset
+   * URLs, so one link carries the fonts too.
    */
   stylesheetHref: string
 }
@@ -81,13 +81,20 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
      * The boundary between server code and the browser. Inside `app/`, a `public/` directory is
      * the whole of what a browser may fetch, so everything else there — controllers, the
      * database, auth — is server-only by being where it is. The shared package keeps the same
-     * boundary: its `public/` and the design system's copy in `ds/`, never its server
-     * components or manifest (a README in `ds/` has no extension `files` serves). `denyFiles`
-     * takes back what `public/**` would otherwise hand over, in the app and the package alike,
-     * since every pattern resolves from `rootDir`: a `.server.` module an island imported by
-     * mistake, and a test sitting beside the code it tests. This package is mounted by nothing.
+     * boundary: its `public/` and the tokens, fonts and share image of the design system's copy
+     * in `ds/`, never its server components, its manifest or the copy's reference stylesheets.
+     * `denyFiles` takes back what `public/**` would otherwise hand over, in the app and the
+     * package alike, since every pattern resolves from `rootDir`: a `.server.` module an island
+     * imported by mistake, and a test sitting beside the code it tests. This package is mounted
+     * by nothing.
      */
-    allowFiles: ['app/routes.ts', 'app/**/public/**', `${uiDir}/public/**`, `${uiDir}/ds/**`],
+    allowFiles: [
+      'app/routes.ts',
+      'app/**/public/**',
+      `${uiDir}/public/**`,
+      `${uiDir}/ds/tokens/**`,
+      `${uiDir}/ds/assets/**`,
+    ],
     allowPackages: ['remix'],
     denyFiles: [
       '**/*.server.*',
@@ -126,7 +133,7 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
       scriptEntry: await server.getScriptEntry(options.scriptEntry),
       server,
       shareImageHref: await server.getHref(`${uiDir}/ds/assets/og-share.jpg`),
-      stylesheetHref: await server.getHref(`${uiDir}/ds/styles.css`),
+      stylesheetHref: await server.getHref(`${uiDir}/public/styles.css`),
     }
   } catch (error) {
     await server.close()

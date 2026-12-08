@@ -11,7 +11,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
 - **`assets.server.ts`** — `createAppAssets({ environment, rootDir, scriptEntry })`, an app's
   asset server: its `app/`, its `node_modules/`, and `packages/ui` mounted at `/assets/ui/…`
-  with only `ds/**` and `public/**` allowed, compiled for the app's `.browserslistrc`; the
+  with only `public/**`, `ds/tokens/**` and `ds/assets/**` allowed, compiled for the app's
+  `.browserslistrc`, and the stylesheet every page links, the package's `public/styles.css`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from

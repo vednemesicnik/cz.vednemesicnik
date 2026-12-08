@@ -10,7 +10,7 @@ type Rule = Parameters<RuleTester['run']>[1]
  */
 const CLASS_PATTERN = /(?<![\w/@-])vdm-[a-z0-9_-]*(?![\w/-])/g
 
-/** The design system's one utility, which a source may write itself. */
+/** The design system's one utility, which a source may write itself; `public/styles.css` styles it. */
 const ALLOWED = new Set(['vdm-sr-only'])
 
 /** A keyframe name a string of the file declares, which its `animation` values name too. */

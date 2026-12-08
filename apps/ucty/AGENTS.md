@@ -61,8 +61,9 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
   asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
-  allows its `ds/**` and `public/**` only. The page shell is the package's (`AppShell`, the
-  panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel` put Účty's sections in it.
+  allows its `public/**`, `ds/tokens/**` and `ds/assets/**` only. The page shell is the
+  package's (`AppShell`, the panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel`
+  put Účty's sections in it.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule and the release gate
@@ -240,7 +241,7 @@ that knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one 
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
 a change in `docs/` or the push fails on `format:check`.
 
-**`css()` loses to a `vdm-*` class on the same element**, and **a hydrated island's
+**`css()` loses to `vdm-sr-only` on the same element**, and **a hydrated island's
 `<input value>` is controlled**: Publikace's § Things that will bite you has both.
 
 ## Data rules

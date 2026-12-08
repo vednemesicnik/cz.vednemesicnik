@@ -41,10 +41,11 @@ const bodyStyle = css({
 /**
  * The HTML shell of every page of the Remix apps.
  *
- * The magazine's design system is the one stylesheet, from the copy in `packages/ui/ds/`,
- * fonts included, so the page makes no request outside the app. Its roles are `light-dark()`
- * under `color-scheme: light dark`, so the page follows the system's light or dark mode; the
- * `color-scheme` meta lets the browser paint the canvas dark before the stylesheet arrives.
+ * The one stylesheet is `packages/ui/public/styles.css`: the design system's tokens and fonts from
+ * the copy in `packages/ui/ds/`, so the page makes no request outside the app; the components
+ * carry their own styles. The roles are `light-dark()` under `color-scheme: light dark`, so the
+ * page follows the system's light or dark mode; the `color-scheme` meta lets the browser paint
+ * the canvas dark before the stylesheet arrives.
  */
 export function Document(handle: Handle<DocumentProps>) {
   return () => {

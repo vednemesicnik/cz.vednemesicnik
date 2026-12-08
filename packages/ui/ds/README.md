@@ -12,18 +12,21 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   copied again, all of them, and the version above is updated.
   `apps/publikace/docs/design-project.md` says why: the system is shared by the magazine,
   Fakturace and the Remix apps.
-- **`styles.css` is the one entry.** Each app's asset server mounts the package and links it
-  (`apps/publikace/app/assets.ts`), and rewrites its `@import` and `url()` references to the
-  app's `/assets/ui/ds/…`, the two fonts included.
+- **Only the tokens and the fonts are served.** Each app's asset server mounts the package and
+  links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports `tokens/*.css`
+  in the order of this `styles.css` and carries the two rules of `components.css` that no
+  component owns; the server rewrites its `@import` and `url()` references to the app's
+  `/assets/ui/ds/…`, the two fonts included. `styles.css` and `components.css` are never linked,
+  nor served. A token file a refresh adds to `styles.css` is imported in `public/styles.css`.
 - **oxfmt leaves this folder alone** (`packages/ui/.oxfmtrc.json`), so a refresh stays a
   byte-for-byte copy and its diff shows only what the design system changed.
 - **The copy is the reference, and the components own their styles.** The design system's
   components are React, which the Remix apps do not run. A component of this package carries its
   block of `components.css` in a `css()` of its own and writes no `vdm-*` class (epic #1274;
-  Component API, § A package component styles itself). One not ported yet still writes the
-  classes and draws from the linked `styles.css`, until #1279 stops serving `components.css`.
+  Component API, § A package component styles itself).
 - **A refresh is ported, not only copied.** Its diff of `components.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
+  `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
   `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element;

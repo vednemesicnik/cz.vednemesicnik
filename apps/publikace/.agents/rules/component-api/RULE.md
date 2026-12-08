@@ -85,19 +85,14 @@ const ribbonStyle = css({
   leaves alone. A design-system root's outer margin is not carried over. What sizes the
   component's own box stays in its style: the panel's 224 px, the solo card's 400 px cap,
   and a negative margin that takes back its own tap area (`ParentLink`'s `-10px 0`).
-- **What a container sets on it stays in its style**, as a selector on the container:
-  `'.vdm-shelf > &': { flex: 'none' }`, nested under the container's `@container` query where
-  the design system has one. Once the container is ported it writes no class to select, so it
-  marks itself with a data attribute named after it (`data-shelf=""`) and the selector moves to
-  that, `'[data-shelf] > &'`, in the PR that ports the container. The rule stays in the child's style either way: a container's
-  `css()` that set the same property on the child would rank against it by insertion order.
-- **A container whose unlayered rule names the child's class is ported with the child.** Once
-  the child writes no class, a rule such as `.vdm-shelf > :not(.vdm-ribbon)` matches the child
-  itself, and no layered style can undo it. So the PR that ports the ribbon ports the shelf
-  (`Shelf`), and the rule reads the child's attribute: `'& > :not([data-ribbon])'`.
-- **A ported component writes no `vdm-*` class.** While `components.css` is linked, its unlayered
-  rule would beat the component's style. A selector on an unported container's class is not a
-  class the component writes, and is allowed.
+- **What a container sets on it stays in its style**, as a selector on the container: the
+  container marks itself with a data attribute named after it (`data-shelf=""`), and the child's
+  style reads it, `'[data-shelf] > &': { flex: 'none' }`, nested under the container's
+  `@container` query where the design system has one. A container's `css()` that set the same
+  property on the child would rank against it by insertion order.
+- **A component writes no `vdm-*` class.** `components.css` is not linked
+  (`packages/ui/public/styles.css` carries only the tokens, `vdm-sr-only` and the forced-colours
+  focus ring), so the class would style nothing, and `vdm/no-design-system-class` fails on it.
 
 ## Choose the shape in this order
 

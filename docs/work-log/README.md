@@ -150,3 +150,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0117](0117-a-fields-hint-stays-beside-its-error.md) | A field's hint stays beside its error, and the error comes first | 2026-12-07 |  |
 | [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) | Everything in `packages/ui` a browser can load sits under `public/` | 2026-12-08 |  |
 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) | A hand-written design-system class is a lint error, `packages/ui` included | 2026-12-08 |  |
+| [0120](0120-the-remix-apps-link-the-tokens-and-not-components-css.md) | The Remix apps link the tokens, not `components.css` | 2026-12-08 |  |
