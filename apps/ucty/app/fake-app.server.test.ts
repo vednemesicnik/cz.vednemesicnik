@@ -117,6 +117,31 @@ describe('the fake app', () => {
     assert.match(controls, /\{&quot;ok&quot;:true,&quot;pending&quot;:false\}/)
   })
 
+  it('seeds a waiting request through the form and its code', async () => {
+    await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
+        body: new URLSearchParams({ fail: 'no' }),
+        method: 'POST',
+      }),
+    )
+    let seeded = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/request`, { method: 'POST' }),
+    )
+    assert.equal(seeded.status, 303)
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /Tereza Vlková \(tereza\.vlkova@external\.test\) waits\./,
+    )
+
+    await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/status`, {
+        body: new URLSearchParams({ email: 'tereza.vlkova@external.test' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /&quot;pending&quot;:true/)
+  })
+
   it('leads back to the fake Schůzky', async () => {
     assert.match(
       await (await fetchPath('/?from=schuzky')).text(),
