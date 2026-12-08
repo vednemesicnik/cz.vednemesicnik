@@ -34,6 +34,10 @@ tester.run('vdm/no-design-system-class', plugin.rules['no-design-system-class'],
       code: "css({ '@keyframes vdm-wait-line-slide': {}, animation: 'vdm-wait-line-slide 1.6s' })",
     },
     {
+      name: 'a keyframe used above its declaration',
+      code: "let x = { animation: 'vdm-slide 1s' }\nlet y = { '@keyframes vdm-slide': {} }",
+    },
+    {
       name: 'a keyframe name in a template',
       code: 'new RegExp(`${STYLE}@keyframes vdm-wait-line-slide`)',
     },
@@ -77,6 +81,21 @@ tester.run('vdm/no-design-system-class', plugin.rules['no-design-system-class'],
       name: 'a keyframe name the file does not declare',
       code: "css({ animation: 'vdm-spin 1s' })",
       errors: handWritten('vdm-spin'),
+    },
+    {
+      name: 'a keyframe name a comment declares',
+      code: "/* @keyframes vdm-chip */\nlet name = 'vdm-chip'",
+      errors: handWritten('vdm-chip'),
+    },
+    {
+      name: 'a class built in a template',
+      code: '<p class={`vdm-${block}__title`} />',
+      errors: handWritten('vdm-'),
+    },
+    {
+      name: 'a class built by concatenation',
+      code: "let name = 'vdm-' + block",
+      errors: handWritten('vdm-'),
     },
     {
       name: 'a string type',

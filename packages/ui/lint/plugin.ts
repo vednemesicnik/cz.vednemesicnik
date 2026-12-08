@@ -3,16 +3,17 @@ import type { RuleTester } from 'oxlint/plugins-dev'
 type Rule = Parameters<RuleTester['run']>[1]
 
 /**
- * A design-system class as written, modifiers included. A letter, `-`, `/` or `@` before it, or a
- * `/` after it, makes it part of something else: a custom property (`--vdm-space-4`), an
- * attribute (`data-vdm-x`) or a path (`../vdm-logo/component.tsx`).
+ * A design-system class as written, modifiers included, or the bare prefix a class is built from
+ * (`` `vdm-${block}` ``). A letter, `-`, `/` or `@` before it, or a `/` after it, makes it part of
+ * something else: a custom property (`--vdm-space-4`), an attribute (`data-vdm-x`) or a path
+ * (`../vdm-logo/component.tsx`).
  */
-const CLASS_PATTERN = /(?<![\w/@-])vdm-[a-z0-9_-]+(?![\w/-])/g
+const CLASS_PATTERN = /(?<![\w/@-])vdm-[a-z0-9_-]*(?![\w/-])/g
 
 /** The design system's one utility, which a source may write itself. */
 const ALLOWED = new Set(['vdm-sr-only'])
 
-/** A keyframe name the file declares, which its `animation` values name too. */
+/** A keyframe name a string of the file declares, which its `animation` values name too. */
 const KEYFRAMES_PATTERN = /@keyframes\s+(vdm-[a-z0-9_-]+)/g
 
 const IMPORT_SOURCES = new Set([
@@ -35,28 +36,34 @@ const noDesignSystemClass = {
     },
   },
   create(context) {
-    let keyframes = new Set(
-      [...context.sourceCode.text.matchAll(KEYFRAMES_PATTERN)].map(([, name]) => name),
-    )
+    type Node = NonNullable<Parameters<typeof context.report>[0]['node']>
 
-    function check(
-      node: NonNullable<Parameters<typeof context.report>[0]['node']>,
-      text: string,
-    ): void {
-      for (let [name] of text.matchAll(CLASS_PATTERN)) {
-        if (ALLOWED.has(name) || keyframes.has(name)) continue
-        context.report({ node, messageId: 'handWritten', data: { name } })
-      }
+    /* The strings are reported once the file is read, since a keyframe may be declared below its
+       use; a name counts as a keyframe only when a string declares it, never a comment. */
+    let strings: { node: Node; text: string }[] = []
+    let keyframes = new Set<string>()
+
+    function collect(node: Node, text: string): void {
+      strings.push({ node, text })
+      for (let [, name] of text.matchAll(KEYFRAMES_PATTERN)) keyframes.add(name)
     }
 
     return {
       Literal(node) {
         if (typeof node.value !== 'string') return
         if (IMPORT_SOURCES.has(node.parent?.type ?? '')) return
-        check(node, node.value)
+        collect(node, node.value)
       },
       TemplateElement(node) {
-        check(node, node.value.cooked ?? node.value.raw)
+        collect(node, node.value.cooked ?? node.value.raw)
+      },
+      'Program:exit'() {
+        for (let { node, text } of strings) {
+          for (let [name] of text.matchAll(CLASS_PATTERN)) {
+            if (ALLOWED.has(name) || keyframes.has(name)) continue
+            context.report({ node, messageId: 'handWritten', data: { name } })
+          }
+        }
       },
     }
   },
