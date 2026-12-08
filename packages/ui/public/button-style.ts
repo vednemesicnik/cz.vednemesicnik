@@ -191,9 +191,11 @@ export const buttonStyle = css({
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },
   /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
-     the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, and
-     a block, so the `<details>` around it is no taller than it is. */
+     the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, a
+     block, so the `<details>` around it is no taller than it is, and its border inside the 30 px,
+     as a `<button>`'s is. */
   '[data-action-menu] > &': {
+    boxSizing: 'border-box',
     display: 'flex',
     flexShrink: 0,
     fontWeight: 'var(--font-weight-bold)',
