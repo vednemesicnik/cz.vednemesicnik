@@ -39,8 +39,11 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
   since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.
-- **`hand-written-classes.ts`** counts the design system's classes an app's sources write by
-  hand, for each app's `app/design-system-classes.test.ts`. It is never served.
+- **`lint/`** — `plugin.ts`, the oxlint plugin every Remix app's `.oxlintrc.json` and the
+  package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
+  written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
+  the package's component). Its own file and test are exempt, since they name classes to test
+  the rule. It is never served.
 
 **A module belongs here** when it writes a design-system component's markup and imports nothing
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
@@ -48,11 +51,10 @@ app's `app/ui/`. An app imports by file, `@vednemesicnik/ui/public/callout/compo
 
 **An app never writes a design-system component's `vdm-*` classes by hand**: it draws the
 component from here, and one that is missing is added here first (Component API, § A
-design-system component is drawn through the package's component). Each app's
-`app/design-system-classes.test.ts` lists the sites that still do, and the list only shrinks
-(epic #1251). A link that is not a part of
-another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
-drawn as a button) and `public/parent-link/` (the way one level up). A button is `public/button/`
+design-system component is drawn through the package's component). Neither does the package:
+`vdm/no-design-system-class` (`lint/plugin.ts`) fails on a `vdm-*` class in either. A link that
+is not a part of another component is one of three: `public/link/` (a text link),
+`public/button-link/` (a link drawn as a button) and `public/parent-link/` (the way one level up). A button is `public/button/`
 (`Button`, with the look of its wait); the look of one on a label's face, for a hidden file input,
 is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
 `public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`

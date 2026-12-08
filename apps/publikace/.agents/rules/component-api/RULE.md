@@ -49,10 +49,12 @@ place, so a change to how it looks is one change.
   (`'& .vdm-callout__title'`), and no `style` on a part that changes what the design system sets,
   the spacing between its parts included. That change goes into the package or the design system.
 - **The one class an app writes itself is `vdm-sr-only`**, the design system's only utility.
-- **A test holds the sites that still write the classes.** Each app's
-  `app/design-system-classes.test.ts` lists them by file and class, and fails on a site it does
-  not list or on one the code no longer has. An issue of epic #1251 takes sites off the list; no
-  change adds one. Once the lists are empty, a lint rule takes the check over (#1254).
+- **The linter holds the rule.** `vdm/no-design-system-class` (`packages/ui/lint/plugin.ts`), on
+  in every Remix app and in `packages/ui`, fails on a `vdm-*` class in a string, a template or a
+  `css()` selector, modifiers included, except `vdm-sr-only`, and shows in the editor as it is
+  typed. A `--vdm-*` custom property, a keyframe name the file declares, an import path, a
+  comment and a regular expression pass. A site it flags is drawn through the package; it is
+  never silenced with a disable comment.
 
 ## A package component styles itself
 

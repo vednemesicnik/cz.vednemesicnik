@@ -169,7 +169,8 @@ rules never apply here. When Účty needs a rule Publikace does not have, it get
 - **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `../publikace/.agents/rules/component-api/RULE.md`, which also says the
-  design system is drawn through `packages/ui`, as `app/design-system-classes.test.ts` checks.
+  design system is drawn through `packages/ui`, as the lint rule `vdm/no-design-system-class`
+  checks.
 - **Test Mocks** — `../publikace/.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — `../publikace/.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — `../publikace/.agents/rules/no-layout-shift/RULE.md`.
