@@ -135,9 +135,14 @@ export const ActionMenu = clientEntry(
     let root: HTMLElement | null = null
     let trigger: HTMLElement | null = null
     let menu: HTMLElement | null = null
+    let details: HTMLDetailsElement | null = null
     let place: Place | null = null
     let outside: AbortController | null = null
     handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
+    /* Opened by the browser before the island ran: it takes the open menu over, placed. */
+    handle.queueTask(() => {
+      if (details?.open === true && !isOpen) open()
+    })
     /* The next page is drawn into the same document, so a menu left open would stand over the
        dialog its item led to. It closes once that navigation starts, not in the click: the
        re-render would take the link out before the browser follows it. */
@@ -293,8 +298,12 @@ export const ActionMenu = clientEntry(
                 let details = event.currentTarget as HTMLDetailsElement
                 if (details.open && !isOpen) open()
               }),
+              ref((node) => {
+                details = node as HTMLDetailsElement
+              }),
             ]}
-            open={isOpen}
+            /* Never `false`: hydrating would shut a `<details>` the browser opened before. */
+            open={isOpen || undefined}
           >
             <summary
               aria-label={label}
