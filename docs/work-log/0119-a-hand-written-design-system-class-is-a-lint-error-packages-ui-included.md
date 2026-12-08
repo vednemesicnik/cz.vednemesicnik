@@ -17,13 +17,13 @@ Publikace's, the last one, and by then epic #1274 had ported every `packages/ui`
 ## Outcome
 
 **`vdm/no-design-system-class`, an oxlint JS plugin in `packages/ui/lint/plugin.ts`, fails on a
-`vdm-*` class in a string, a template or a `css()` selector, modifiers included, except
-`vdm-sr-only`.** Publikace, Účty, Schůzky and `packages/ui` load it through `jsPlugins` and
-enable it as an error, with no exception for the package. It reads the tree, so comments, JSX
-text and regular expressions never count; an import path, a `--vdm-*` custom property, a
-`data-vdm-*` attribute and a keyframe name the file declares after `@keyframes` pass. The
-plugin's own folder turns it off, since its test names classes to test it. The tests and the
-scanner are gone.
+`vdm-*` class in a string, a template or a `css()` selector, modifiers and the bare prefix a class
+is built from (`` `vdm-${block}` ``) included, except `vdm-sr-only`.** Publikace, Účty, Schůzky and
+`packages/ui` load it through `jsPlugins` and enable it as an error, with no exception for the
+package. It reads the tree, so comments, JSX text and regular expressions never count; an import
+path, a `--vdm-*` custom property, a `data-vdm-*` attribute and a keyframe name a string of the file
+declares after `@keyframes` pass. The plugin's own folder turns it off, since its test names classes
+to test it. The tests and the scanner are gone.
 
 ## What follows
 
