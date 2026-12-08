@@ -532,7 +532,7 @@ describe('the requests', () => {
     assert.doesNotMatch(body, /Odkud žádost přišla|Zpráva/)
     assert.match(
       body,
-      /2\. 12\. 2026, 18:05<\/span><span class="vdm-history__event">Kontaktní e-mail ověřen kódem/,
+      /2\. 12\. 2026, 18:05<\/span><span data-history-event="" class="rmxc-[^"]+">Kontaktní e-mail ověřen kódem/,
     )
     assert.match(
       body,
@@ -596,7 +596,10 @@ describe('the requests', () => {
     let after = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(after, /Jméno je opravené\./)
     assert.match(after, /petr\.maly@vednemesicnik\.test/)
-    assert.match(after, /Opraveno jméno<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(
+      after,
+      /Opraveno jméno<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
+    )
     assert.match(after, /Ze Schůzek/)
     assert.match(after, /Jsem ve spolku od září\./)
     assert.doesNotMatch(
@@ -720,7 +723,7 @@ describe('the requests', () => {
     assert.match(done, /E-mail o\u00a0založení účtu odeslán/)
     assert.match(
       done,
-      /Žádost označena jako založená<span class="vdm-history__who"> · Marie Horáková/,
+      /Žádost označena jako založená<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
     )
     assert.doesNotMatch(done, /Navržená adresa|Admin konzoli|Opravit jméno|nepodařilo/i)
 
@@ -789,7 +792,10 @@ describe('the requests', () => {
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
-    assert.match(page, /Žádost zamítnuta<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(
+      page,
+      /Žádost zamítnuta<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
+    )
     assert.match(page, /E-mail o\u00a0zamítnutí žádosti odeslán/)
   })
 
