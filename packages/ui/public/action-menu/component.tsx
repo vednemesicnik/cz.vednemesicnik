@@ -295,8 +295,7 @@ export const ActionMenu = clientEntry(
               /* Opened by the browser while the island had it closed, by a search of the page
                  that found an item: the island takes it over, placed. */
               on('toggle', (event) => {
-                let details = event.currentTarget as HTMLDetailsElement
-                if (details.open && !isOpen) open()
+                if ((event.currentTarget as HTMLDetailsElement).open && !isOpen) open()
               }),
               ref((node) => {
                 details = node as HTMLDetailsElement
