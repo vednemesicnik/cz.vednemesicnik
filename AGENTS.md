@@ -161,7 +161,9 @@ spawn by the work, and the effort where the skill says so.
 off `dev` in kebab-case with the issue number (e.g. `feat/155-branching-model-dev`) and
 target `dev` in the PR. A small follow-up goes straight to a PR without an issue, on a
 branch without a number (e.g. `ci/pr-title-check`). Releases (`dev → main`) and hotfixes
-target `main`. See `docs/_branching-model.md` for the full flow and merge-method conventions.
+target `main`. Nobody pushes to `main` or `dev`: a PR needs one approval and green checks,
+and an admin lands their own with `gh pr merge … --admin`, only once its checks are green.
+See `docs/_branching-model.md` for the full flow and merge-method conventions.
 
 ### Issues
 
