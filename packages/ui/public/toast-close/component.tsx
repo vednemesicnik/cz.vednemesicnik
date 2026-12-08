@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on } from 'remix/component'
 
+import { Icon } from '../icon/component.tsx'
 import { tied } from '../typography.ts'
 import {
   TOAST_ACTION_ATTRIBUTE,
@@ -83,22 +84,7 @@ export const ToastClose = clientEntry(import.meta.url, function ToastClose(_hand
       type="button"
       {...{ [TOAST_CLOSE_ATTRIBUTE]: '' }}
     >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        focusable="false"
-        height="16"
-        mix={iconStyle}
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-      >
-        <path d="M18 6 6 18" />
-        <path d="m6 6 12 12" />
-      </svg>
+      <Icon mix={iconStyle} name="x" />
     </button>
   )
 })

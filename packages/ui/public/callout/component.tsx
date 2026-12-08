@@ -1,6 +1,9 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import type { IconName } from '../icon/component.tsx'
+import { Icon } from '../icon/component.tsx'
+
 export type CalloutProps = {
   children?: RemixNode
   /**
@@ -54,6 +57,12 @@ const iconStyle = css({
   width: '16px',
 })
 
+const TONE_ICON: Record<Exclude<CalloutProps['tone'], 'info'>, IconName> = {
+  error: 'circle-alert',
+  success: 'circle-check',
+  warning: 'triangle-alert',
+}
+
 const bodyStyle = css({ flex: 1, minWidth: 0 })
 
 /**
@@ -76,38 +85,7 @@ export function Callout(handle: Handle<CalloutProps>) {
 
     return (
       <div data-callout="" data-tone={tone} mix={calloutStyle}>
-        <svg
-          aria-hidden="true"
-          fill="none"
-          focusable="false"
-          height="16"
-          mix={iconStyle}
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="16"
-        >
-          {tone === 'warning' ? (
-            <>
-              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-              <path d="M12 9v4" />
-              <path d="M12 17h.01" />
-            </>
-          ) : tone === 'success' ? (
-            <>
-              <circle cx="12" cy="12" r="10" />
-              <path d="m9 12 2 2 4-4" />
-            </>
-          ) : (
-            <>
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 8v4" />
-              <path d="M12 16h.01" />
-            </>
-          )}
-        </svg>
+        <Icon mix={iconStyle} name={TONE_ICON[tone]} />
         <div mix={bodyStyle}>{children}</div>
       </div>
     )
