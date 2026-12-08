@@ -67,7 +67,7 @@ export type UnsentAnswer = {
   text: string
   title: string
 }
-/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /*

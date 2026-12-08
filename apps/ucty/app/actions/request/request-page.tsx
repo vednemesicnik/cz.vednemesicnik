@@ -70,7 +70,7 @@ const namesStyle = css({
 /* `--vdm-cols` sets the tiles' columns: two side by side, one under the other on a phone. */
 const tilesStyle = css({ [PHONE]: { '--vdm-cols': '1' } })
 
-/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /* `.notice` in `navrh.css`: who sees the data and for how long, above the button. */

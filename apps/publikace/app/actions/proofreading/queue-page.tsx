@@ -112,7 +112,7 @@ export type ProofreadingPageProps = {
   toasts?: readonly ToastMessage[]
 }
 
-/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const queueStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
@@ -220,7 +220,8 @@ function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>)
     let { csrfToken, part } = handle.props
     return (
       <DetailSection>
-        {/* The count stands even at 0 (`gpu40miz`). */}
+        {/* The count stands even at 0, so the heading has the same parts in every state; the
+            empty state's sentence under it says what the 0 means. */}
         <DetailSectionTitle>
           {part.title}
           <HeadingCount>{part.cards.length}</HeadingCount>

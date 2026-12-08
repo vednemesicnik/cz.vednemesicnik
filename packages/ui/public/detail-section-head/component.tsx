@@ -3,7 +3,8 @@ import { css } from 'remix/component'
 
 /*
  * The design system's `.vdm-detail-section__head`: the title and what stands beside it, which
- * goes under the title, 8 px lower, when the two do not fit on one line (gpu40miz).
+ * goes under the title, 8 px lower, when the two do not fit on one line. 8 px keeps it with the
+ * title rather than with the section's content, which starts 12 px under the head.
  */
 const headStyle = css({
   alignItems: 'center',

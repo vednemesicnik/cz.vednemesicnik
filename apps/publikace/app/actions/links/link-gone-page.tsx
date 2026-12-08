@@ -11,7 +11,7 @@ import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { LinkPage } from '../../ui/link-page/component.tsx'
 
-/* The page sets the 8 px between the title and its lead (`gpu40miz`). */
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /** The page's three sentences: the article link's (`02e`) unless the artworks' (`02f`) are given. */
@@ -38,7 +38,7 @@ export function LinkGonePage(handle: Handle<{ imageUrl: string; words?: LinkGone
       >
         <div mix={headStyle}>
           <PageTitle>{words.title}</PageTitle>
-          {/* The two sentences are one lead (`gpu40miz`). */}
+          {/* The two sentences are one lead in one ink: both say what the page is for. */}
           <PageLead>
             {words.text} {words.note}
           </PageLead>

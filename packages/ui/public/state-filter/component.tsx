@@ -57,7 +57,8 @@ const itemStyle = css({
   },
 })
 
-/* A count that waits on whoever reads it is the design system's waiting count (gpu40miz). */
+/* A count that waits on whoever reads it takes the ink of `WaitingCount`: the same part in
+   another frame. */
 const countStyle = css({
   color: 'var(--text-tertiary)',
   fontWeight: 'var(--font-weight-regular)',
