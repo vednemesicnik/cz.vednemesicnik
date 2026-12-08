@@ -3,7 +3,7 @@ import { clientEntry, css, ref } from 'remix/component'
 
 import type { ButtonTone, ButtonVariant } from '../button-style.ts'
 import { ButtonLink } from '../button-link/component.tsx'
-import { DIALOG_CANCEL_MARK } from '../dialog-cancel/component.tsx'
+import { DIALOG_CANCEL_MARK } from '../dialog-cancel-mark.ts'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'

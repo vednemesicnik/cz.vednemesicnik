@@ -1,12 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 
 import { ButtonLink } from '../button-link/component.tsx'
-
-/** Marks a dialog's way out, which Esc in its `Dialog` presses. */
-export const DIALOG_CANCEL_ATTRIBUTE = 'data-dialog-cancel'
-
-/** `DIALOG_CANCEL_ATTRIBUTE`, to spread onto the link. */
-export const DIALOG_CANCEL_MARK = { [DIALOG_CANCEL_ATTRIBUTE]: '' }
+import { DIALOG_CANCEL_MARK } from '../dialog-cancel-mark.ts'
 
 export type DialogCancelProps = Omit<Props<'a'>, 'class' | 'role'> & {
   /** The page under the dialog, or where the dialog was opened from. */

@@ -55,9 +55,7 @@ const dialogStyle = css({
  *
  * Its way out is a `DialogCancel`, or the `cancel` of a `PendingSubmit`: _Zrušit_ and the
  * browser's Back close it with no script, and Esc presses that link once `DialogDismiss` runs. A
- * click on the backdrop does nothing: every dialog of the apps confirms or holds fields, and
- * closing it would throw away what was filled in. The design system's `Dialog` closes on the
- * backdrop only a dialog that is read only.
+ * click on the backdrop does nothing (log 0122).
  */
 export function Dialog(handle: Handle<DialogProps, DialogContext>) {
   let titleId = `dialog-title-${handle.id}`

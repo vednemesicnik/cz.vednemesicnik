@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
-import { DIALOG_CANCEL_ATTRIBUTE } from '../dialog-cancel/component.tsx'
+import { DIALOG_CANCEL_ATTRIBUTE } from '../dialog-cancel-mark.ts'
 
 /** The parts of a key press that decide whether it closes a dialog. */
 export type DialogKey = Pick<
