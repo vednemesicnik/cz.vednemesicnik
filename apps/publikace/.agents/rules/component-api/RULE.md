@@ -52,9 +52,9 @@ place, so a change to how it looks is one change.
 - **The linter holds the rule.** `vdm/no-design-system-class` (`packages/ui/lint/plugin.ts`), on in
   every Remix app and in `packages/ui`, fails on a `vdm-*` class in a string, a template or a
   `css()` selector, modifiers and a class built from the bare prefix included, except `vdm-sr-only`,
-  and shows in the editor as it is typed. A `--vdm-*` custom property, a keyframe name the file
-  declares, an import path, a comment and a regular expression pass. A site it flags is drawn
-  through the package; it is never silenced with a disable comment.
+  and shows in the editor as it is typed. A `--vdm-*` custom property, a keyframe name a string
+  of the file declares, an import path, a comment and a regular expression pass. A site it flags
+  is drawn through the package; it is never silenced with a disable comment.
 
 ## A package component styles itself
 

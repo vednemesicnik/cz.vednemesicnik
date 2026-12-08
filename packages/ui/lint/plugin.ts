@@ -71,9 +71,10 @@ const noDesignSystemClass = {
 
 /**
  * The repository's oxlint plugin, loaded through `jsPlugins` by every Remix app's
- * `.oxlintrc.json` and by the package's own. `vdm/no-design-system-class` reports a `vdm-*` class
- * in a string, a template or a `css()` selector, except `vdm-sr-only`; comments, regular
- * expressions, import paths and the file's own keyframe names pass.
+ * `.oxlintrc.json` and by the package's own. `vdm/no-design-system-class` reports a `vdm-*` class,
+ * or the bare prefix a class is built from, in a string, a template or a `css()` selector, except
+ * `vdm-sr-only`; comments, regular expressions, import paths and the keyframe names a string of
+ * the file declares pass.
  */
 export default {
   meta: { name: 'vdm' },
