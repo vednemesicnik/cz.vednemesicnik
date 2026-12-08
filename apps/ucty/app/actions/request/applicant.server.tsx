@@ -33,6 +33,7 @@ import { noticeEmail } from '../../mail/notice-email.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { clientAddress } from './client-address.server.ts'
+import { isPersonsSend, signFormStamp } from './form-stamp.server.ts'
 import { type CodeState, CodePage } from './code-page.tsx'
 import { type FormRefusal, RequestPage } from './request-page.tsx'
 import { SentPage } from './sent-page.tsx'
@@ -53,6 +54,8 @@ export type ApplicantDependencies = {
   /** The association's domain, without the `@`. */
   domain: string
   environment: Environment
+  /** `SESSION_SECRET`'s values, which sign the instant the form was drawn. */
+  formSecrets: readonly string[]
   limits: LimitStore
   mailer: Mailer
   /** `PUBLIC_MAIL_PER_DAY`: the e-mails the public page may start in any 24 hours. */
@@ -95,8 +98,18 @@ export type Applicant = ReturnType<typeof createApplicant>
  * waiting: the same limits, the same e-mail, the same code step (`10d`).
  */
 export function createApplicant(dependencies: ApplicantDependencies) {
-  let { adminEmail, cookie, domain, environment, limits, mailer, origin, requests, sources } =
-    dependencies
+  let {
+    adminEmail,
+    cookie,
+    domain,
+    environment,
+    formSecrets,
+    limits,
+    mailer,
+    origin,
+    requests,
+    sources,
+  } = dependencies
   let mailCap: Limit = {
     cap: dependencies.mailPerDay,
     window: Temporal.Duration.from({ hours: 24 }),
@@ -193,6 +206,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       context,
       <RequestPage
         domain={domain}
+        drawnAt={signFormStamp(formSecrets, now())}
         errors={props.errors ?? {}}
         formKey={props.formKey}
         refusal={props.refusal ?? null}
@@ -237,6 +251,13 @@ export function createApplicant(dependencies: ApplicantDependencies) {
 
     async create(context: AppContext) {
       let form = context.get(FormData) as FormData
+      /* The honeypot goes before anything else, the field checks and the form key included: what a
+         bot sends is neither counted nor stored. It is answered as a sent form is, a cookie of the
+         same shape included; the token matches no request, so `/code` leads back to `/` as for a
+         request that is gone. */
+      if (!isPersonsSend(form, formSecrets, now())) {
+        return seeOther(routes.request.code.href(), await cookie.write({ token: newFormToken() }))
+      }
       let parsed = parseRequestForm(form, domain)
       // Only a forged form sends a field over its limit: refused before anything is stored.
       if (parsed.refused) return new Response('Bad Request', { headers: NO_STORE, status: 400 })

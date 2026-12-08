@@ -182,6 +182,7 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
 | Contact address                      | never on the association's domain                                                                                                                  |
 | Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
+| A form sent                          | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing           |
 | Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
 | E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
 | Reason for declining                 | plain text, up to 1 000 characters                                                                                                                 |
