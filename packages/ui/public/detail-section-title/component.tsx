@@ -1,8 +1,12 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
+import { DetailSection } from '../detail-section/component.tsx'
+
 /** Everything an `<h2>` takes but a class, since the look is the heading's own. */
 export type DetailSectionTitleProps = Omit<Props<'h2'>, 'class'> & {
+  /** Only in a box of the page's own; in a `DetailSection` the section gives the id. */
+  id?: string
   /** Focus lands on the heading, which stays where it was while the content under it changes. */
   isFocused?: boolean
 }
@@ -18,16 +22,18 @@ const titleStyle = css({
 })
 
 /**
- * The `<h2>` of a section, in a `DetailSection` or in a box of the page's own. A count after it is
- * a `HeadingCount`. Its attributes reach the `<h2>` as they are, a `mix` included, which places it.
+ * The `<h2>` of a section, which names its `DetailSection`, or of a box of the page's own, which
+ * hands it an `id`. A count after it is a `HeadingCount`. Its attributes reach the `<h2>` as they
+ * are, a `mix` included, which places it.
  */
 export function DetailSectionTitle(handle: Handle<DetailSectionTitleProps>) {
   return () => {
-    let { isFocused = false, mix, ...attributes } = handle.props
+    let { id, isFocused = false, mix, ...attributes } = handle.props
+    let titleId = id ?? handle.context.get(DetailSection).titleId
     return isFocused ? (
-      <h2 {...attributes} autofocus mix={[titleStyle, mix]} tabIndex={-1} />
+      <h2 {...attributes} autofocus id={titleId} mix={[titleStyle, mix]} tabIndex={-1} />
     ) : (
-      <h2 {...attributes} mix={[titleStyle, mix]} />
+      <h2 {...attributes} id={titleId} mix={[titleStyle, mix]} />
     )
   }
 }

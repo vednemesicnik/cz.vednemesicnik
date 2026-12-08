@@ -77,8 +77,8 @@ sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), the page's
 `PageTitle` and `PageLead`, `DetailHeader` (`data-detail-header`, which `PageTitle` and
-`StatusTag` select as their container), the detail section: `DetailSection`, `DetailSectionHead`
-(`data-detail-section-head`), `DetailSectionTitle` and `DetailSectionActions`, the counts
+`StatusTag` select as their container), the detail section: `DetailSection`, named by its `DetailSectionTitle` through
+context, `DetailSectionHead` and `DetailSectionActions`, the counts
 `HeadingCount` and `WaitingCount`, whose ink `StateFilter` shares (`public/waiting-ink.ts`),
 `StateFilter` (an item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
 rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,

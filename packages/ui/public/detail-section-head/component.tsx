@@ -15,9 +15,5 @@ const headStyle = css({
 
 /** The row of a `DetailSection`'s title and its `DetailSectionActions`. */
 export function DetailSectionHead(handle: Handle<{ children?: RemixNode }>) {
-  return () => (
-    <div data-detail-section-head="" mix={headStyle}>
-      {handle.props.children}
-    </div>
-  )
+  return () => <div mix={headStyle}>{handle.props.children}</div>
 }
