@@ -1,13 +1,14 @@
 import type { Handle } from 'remix/component'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
+import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
-import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
-import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
+import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
+import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
+import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 
 import type { ListedRequest } from '../../../data/requests.server.ts'
 import { REQUEST_KIND_LABELS } from '../../../domain/request-form.ts'
@@ -97,7 +98,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
           waiting={counts.waiting}
         >
           <ListHeader>
-            <ListHeaderTitle>Žádosti</ListHeaderTitle>
+            <PageTitle>Žádosti</PageTitle>
           </ListHeader>
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>
@@ -115,7 +116,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
           {requests.length === 0 ? (
             <Empty adminEmail={adminEmail} state={state} />
           ) : (
-            <div aria-label="Žádosti o účet" class="vdm-table" role="table">
+            <Table label="Žádosti o účet">
               <TableRow columns={COLUMNS} isHead>
                 <span role="columnheader">Žadatel</span>
                 <span role="columnheader">Účet chce jako</span>
@@ -136,7 +137,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
                   </span>
                 </TableRow>
               ))}
-            </div>
+            </Table>
           )}
         </Layout>
       </Document>

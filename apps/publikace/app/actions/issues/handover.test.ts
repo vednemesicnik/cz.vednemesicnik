@@ -29,7 +29,7 @@ function textOf(html: string): string {
 
 /** The confirmations' toasts, each with its line and its action. */
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
@@ -156,7 +156,7 @@ describe('handing an article over to proofreading (12k, 12l)', () => {
         statusText(html),
         'Článek už je předaný ke korektuře. 21. 11. v 9:40 · Jana Veselá',
       )
-      assert.ok(html.includes('class="vdm-toast__detail"'))
+      assert.match(html, /korektuře\.<span class="[^"]+">21\./)
       assert.equal(undoAction(html), null)
       assert.deepEqual((await articles.findById(articleId))?.handover, { at, ...JANA })
     } finally {

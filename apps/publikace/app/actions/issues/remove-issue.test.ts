@@ -41,13 +41,15 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 function calloutOf(html: string): string | null {
-  let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
-  let found = /class="vdm-callout__body">(.*?)<\/div>/s.exec(dialog)
+  let dialog = html.slice(html.indexOf('data-dialog=""'))
+  let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
+    dialog,
+  )
   return found === null ? null : textOf(found[1] ?? '').trim()
 }
 
@@ -96,8 +98,9 @@ describe('removing an issue (12w)', () => {
           'Složka vydání se přesune do koše sdíleného disku Publikace i se vším, co v ní je. Vydání zmizí z přehledu i z Registru a jeho název půjde použít znovu. Odkaz pro redakci přestane platit. Obnovením složky z koše se vydání do aplikace nevrátí. Nikomu se nic nepošle.',
         ),
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat vydání</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat vydání<\/button>/,
       )
     }))
 
@@ -186,7 +189,7 @@ describe('removing an issue (12w)', () => {
       let answered = await remove(context)
       assert.equal(answered.status, 409)
       let html = await answered.text()
-      assert.equal(html.match(/class="vdm-callout__group"/g)?.length, 3)
+      assert.equal(html.match(/data-callout-group=""/g)?.length, 3)
       assert.equal(
         calloutOf(html)?.replace(/\s+/g, ' '),
         `Přesuňte ze složky vydání soubory, které do ní nedala aplikace. Ve složce „${ISSUE}“: rozpocet.xlsx Ve složce „Články“: obalka-2.pdf obalka-10.pdf Ve složce „_Podklady_pro_tisk“: logo.png Vydání zůstalo, jak bylo.`,

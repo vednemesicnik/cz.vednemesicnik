@@ -5,9 +5,9 @@
    color-scheme of the element that uses it. colors.css sets
    color-scheme: light dark on :root, so a page that loads styles.css
    follows the system; nothing here switches on an attribute
-   (no [data-theme]). Rozhodnuto 30. 11. 2026 (n5hzy5fr).
-   One map for the public web and the administration (rd9daf6z). Each
-   dark value is written out by hand, not derived (yv8gi9i0); a role
+   (no [data-theme]). Rozhodnuto 30. 11. 2026.
+   One map for the public web and the administration. Each
+   dark value is written out by hand, not derived; a role
    that is the same in both modes says so with the same value twice.
    - light-dark() takes colours only, so a composite role (a focus ring,
      a shadow, a gradient) carries it at each colour.
@@ -25,7 +25,7 @@
    - status / badge / state fills go to the 900–950 shade, text to 300.
    Every value is exactly one step of colors.css — a hex is a step,
    an rgba() is a step at an alpha — or white / black / transparent.
-   Nothing outside colors.css (0imbycuj). Logo colors are not roles;
+   Nothing outside colors.css. Logo colors are not roles;
    they live in VdmLogo. The shadows are in spacing.css and
    --gradient-signature in colors.css, written the same way.
    ============================================================ */
@@ -44,14 +44,14 @@
   --border-hover: light-dark(#cad5e2, #4b5563);
   --border-strong: light-dark(#9ca3af, #6b7280);
   --border-accent: light-dark(#8b5cf6, #a78bfa);
-  --border-on-tint: light-dark(#6b7280, #9ca3af); /* charcoal-500: control border on a tinted surface, ≥3:1 (jb81di02) */
-  --tooltip-bg: light-dark(#121418, #f0f4f8); /* charcoal-900 (jb81di02) */
+  --border-on-tint: light-dark(#6b7280, #9ca3af); /* charcoal-500: control border on a tinted surface, ≥3:1 */
+  --tooltip-bg: light-dark(#121418, #f0f4f8); /* charcoal-900 */
   --tooltip-text: light-dark(#ffffff, #121418);
 
   /* Text */
   --text-primary: light-dark(#121418, #f8fafb);
   --text-secondary: light-dark(#4b5563, #cad5e2);
-  --text-tertiary: light-dark(#6b7280, #9ca3af); /* charcoal-500, 4,8 : 1 na bílém; dřív charcoal-400. Rozhodnuto 13. 10. 2026 (5mehib4t) */
+  --text-tertiary: light-dark(#6b7280, #9ca3af); /* charcoal-500, 4,8 : 1 na bílém; dřív charcoal-400. Rozhodnuto 13. 10. 2026 */
   --text-on-accent: light-dark(#ffffff, #ffffff);
 
   /* Primary (violet) & secondary (amber) */
@@ -82,6 +82,13 @@
   --danger-active: light-dark(#9f1239, #9f1239);
   --danger-text: light-dark(#ffffff, #ffffff);
 
+  /* Neutral (grey) — the fill of a solid neutral Button: charcoal-200 → 300 → 400,
+     dark 700 → 600 → 500, with --text-primary on it (15 : 1 at rest in both modes,
+     7.3 : 1 and 4.6 : 1 when pressed). Rozhodnuto 6. 12. 2026. */
+  --neutral: light-dark(#e2ebf3, #1e2229);
+  --neutral-hover: light-dark(#cad5e2, #4b5563);
+  --neutral-active: light-dark(#9ca3af, #6b7280);
+
   /* Links. --link-strong = small accent text on tinted/gray grounds
      (active tab, active sidebar item, preview bar link, step links) */
   --link: light-dark(#8b5cf6, #a78bfa);
@@ -105,11 +112,11 @@
   --state-published-bg: light-dark(#d1fae5, #064e3b); --state-published-text: light-dark(#065f46, #6ee7b7); --state-published-border: light-dark(#6ee7b7, #047857);
   --state-archived-bg: light-dark(#f0f4f8, #1a1d24); --state-archived-text: light-dark(#4b5563, #cad5e2); --state-archived-border: light-dark(#cad5e2, #4b5563);
   --state-attention-text: light-dark(#92400e, #fcd34d); /* queue count that waits for you */
-  /* Two more meanings, from Fakturace (a6bqeswz): red = something went wrong
+  /* Two more meanings, from Fakturace: red = something went wrong
      and waits for you (an undelivered e-mail, a payment past due), blue = in
      motion, nobody has to act (sent, waiting for the money). Fill 100, text
      800 / 700, border 300, as the states above. A tag picks them by meaning
-     (StatusTag `tone`), never by hue. Rozhodnuto 14. 11. 2026 (a6bqeswz). */
+     (StatusTag `tone`), never by hue. Rozhodnuto 14. 11. 2026. */
   --state-problem-bg: light-dark(#ffe4e6, #4c0519); --state-problem-text: light-dark(#9f1239, #fda4af); --state-problem-border: light-dark(#fda4af, #be123c);
   --state-running-bg: light-dark(#dbeafe, #172554); --state-running-text: light-dark(#1d4ed8, #93c5fd); --state-running-border: light-dark(#93c5fd, #1d4ed8);
 
@@ -123,11 +130,11 @@
   --surface-inverse: light-dark(#121418, #f0f4f8); /* toast */
   --text-inverse: light-dark(#ffffff, #121418);
   --toast-action: light-dark(#c4b5fd, #6d28d9);
-  --partner-logo-bg: light-dark(#ffffff, #ffffff); /* plocha cizího loga, v obou režimech bílá: logo v originále na bílém (gm5nuxml) */
-  --qr-bg: light-dark(#ffffff, #ffffff); /* plocha QR kódu, v obou režimech bílá: čtečky v bankách čekají tmavé moduly na světlém (tfma8scr) */
+  --partner-logo-bg: light-dark(#ffffff, #ffffff); /* plocha cizího loga, v obou režimech bílá: logo v originále na bílém */
+  --qr-bg: light-dark(#ffffff, #ffffff); /* plocha QR kódu, v obou režimech bílá: čtečky v bankách čekají tmavé moduly na světlém */
   --toast-error: light-dark(#fda4af, #be123c);
   --overlay: light-dark(rgba(10, 10, 15, 0.4), rgba(0, 0, 0, 0.6)); /* charcoal-950 / 40 % · dark black / 60 % */
-  --viewer-backdrop: light-dark(rgba(10, 10, 15, 0.92), rgba(10, 10, 15, 0.92)); /* charcoal-950 / 92 %: prohlížeč obrázků přes celé okno, v obou režimech stejné (zn43av9y) */
+  --viewer-backdrop: light-dark(rgba(10, 10, 15, 0.92), rgba(10, 10, 15, 0.92)); /* charcoal-950 / 92 %: prohlížeč obrázků přes celé okno, v obou režimech stejné */
   --placeholder-bg: light-dark(#cad5e2, #1e2229);   /* drawing stand-in for a real cover / photo */
   --preview-outline: light-dark(#6b7280, #9ca3af);  /* dashed frame: newsroom preview */
 
@@ -136,7 +143,7 @@
   --callout-warning-bg: light-dark(#fffbeb, rgba(245, 158, 11, 0.14));
   --callout-error-bg: light-dark(#fff1f2, rgba(244, 63, 94, 0.14));
   /* Callout border = the tone's 300 step (dark: 700, as the dark state-tag
-     borders), icon = its text step (dark: 300, as dark badge text) (rmridl1f) */
+     borders), icon = its text step (dark: 300, as dark badge text) */
   --callout-info-border: light-dark(#93c5fd, #1d4ed8);
   --callout-success-border: light-dark(#6ee7b7, #047857);
   --callout-warning-border: light-dark(#fcd34d, #b45309);
@@ -154,13 +161,13 @@
   /* Focus rings: a 1px gap in the page colour, then a solid 2px band, 3px
      from the edge in all. The band is one step past the element's accent and
      has ≥ 3:1 against every surface it is drawn on (WCAG 1.4.11); the gap
-     parts it from a filled button. No alpha. Rozhodnuto 12. 11. 2026 (80lyvxih). */
+     parts it from a filled button. No alpha. Rozhodnuto 12. 11. 2026. */
   --focus-shadow: 0 0 0 1px light-dark(#ffffff, #0a0a0f), 0 0 0 3px light-dark(#7c3aed, #a78bfa); /* violet-600 5.7:1 on white · dark violet-400 7.3:1 on charcoal-950 */
   --focus-shadow-error: 0 0 0 1px light-dark(#ffffff, #0a0a0f), 0 0 0 3px light-dark(#e11d48, #fb7185); /* rose-600 4.7:1 · dark rose-400 7.3:1 */
   --focus-shadow-danger: 0 0 0 1px light-dark(#ffffff, #0a0a0f), 0 0 0 3px light-dark(#be123c, #fb7185); /* rose-700 6.3:1 · dark rose-400 7.3:1 */
   /* The same ring on a surface of the opposite colour (--surface-inverse, the
      toast): the gap in that surface's colour, the band the other mode's.
-     Rozhodnuto 28. 11. 2026 (1pvb5o8r). */
+     Rozhodnuto 28. 11. 2026. */
   --focus-shadow-inverse: 0 0 0 1px light-dark(#121418, #f0f4f8), 0 0 0 3px light-dark(#a78bfa, #7c3aed); /* violet-400 6.8:1 on charcoal-900 · dark violet-600 5.2:1 on charcoal-100 */
 }
 

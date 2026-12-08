@@ -1,12 +1,17 @@
+import { css } from 'remix/component'
+
+/* A box one line high, so the icon stays on the message's first line (mndtjoni). */
+const iconStyle = css({ color: 'var(--toast-error)', flex: 'none', height: '1lh', width: '16px' })
+
 /** The alert icon an error `Toast` starts with, as the design system draws it. */
 export function ToastErrorIcon() {
   return () => (
     <svg
       aria-hidden="true"
-      class="vdm-toast__icon"
       fill="none"
       focusable="false"
       height="16"
+      mix={iconStyle}
       stroke="currentColor"
       stroke-linecap="round"
       stroke-linejoin="round"

@@ -63,7 +63,9 @@ test('the Remix apps and the shared packages declare one remix version', async (
   )
 
   // By name, so an app whose manifest went missing cannot pass by not being read.
-  expect(remixApps).toEqual(expect.arrayContaining(['publikace', 'ucty']))
+  expect(remixApps).toEqual(
+    expect.arrayContaining(['publikace', 'schuzky', 'ucty']),
+  )
   expect(
     new Set([
       ...appVersions,

@@ -46,23 +46,23 @@ k pozvání neobjevují.
 
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                          | Význam                                                                                              |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **schůzka**                     | Co organizátor založí a o čem se hlasuje. Ne „událost“: to je až v Kalendáři Google po potvrzení.   |
-| **termín**                      | Jeden navržený den a čas. Všechny termíny schůzky mají stejnou délku.                               |
-| **hlas**                        | Odpověď jednoho pozvaného u všech termínů najednou; posílá se celý. Jeden na člověka, tedy _váš hlas_, ne _vaše hlasy_. Volba u jednoho termínu se říká slovesem (_hlasovali jste Můžu_), ne „odpověď“. |
-| **Můžu**, **Když to bude nutné**, **Nemůžu** | Tři možnosti hlasu, přesně takto. „Nejvíc hlasů“ počítá jen _Můžu_.                    |
-| **pozvaný**                     | Kdokoli pozvaný na schůzku, s účtem i bez.                                                          |
-| **organizátor**                 | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                        |
-| **host**                        | Pozvaný bez účtu na doméně.                                                                         |
-| **osobní odkaz**                | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí. |
-| **účet na doméně**, **účet**    | Účet `@vednemesicnik.cz`.                                                                           |
-| **volno**, **obsazeno**, **nevíme** | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                      |
-| **bez hlasu**                   | Pozvaný, který hlas neodeslal. Ne „nehlasoval“: nese rod.                                           |
-| **konec hlasování**             | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.         |
-| **kalendář spolku**             | Sdílený kalendář _Schůzky spolku_, do kterého zapisuje jen aplikace. Druhá možnost je _Můj kalendář_ organizátora. |
-| **správce**                     | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                             |
-| **úlohy na pozadí**             | Co aplikace dělá sama každou noc nebo každé ráno (připomínky, úklid). Jména úloh jsou štítky v Nastavení. |
+| Termín                                       | Význam                                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **schůzka**                                  | Co organizátor založí a o čem se hlasuje. Ne „událost“: to je až v Kalendáři Google po potvrzení.                                                                                                       |
+| **termín**                                   | Jeden navržený den a čas. Všechny termíny schůzky mají stejnou délku.                                                                                                                                   |
+| **hlas**                                     | Odpověď jednoho pozvaného u všech termínů najednou; posílá se celý. Jeden na člověka, tedy _váš hlas_, ne _vaše hlasy_. Volba u jednoho termínu se říká slovesem (_hlasovali jste Můžu_), ne „odpověď“. |
+| **Můžu**, **Když to bude nutné**, **Nemůžu** | Tři možnosti hlasu, přesně takto. „Nejvíc hlasů“ počítá jen _Můžu_.                                                                                                                                     |
+| **pozvaný**                                  | Kdokoli pozvaný na schůzku, s účtem i bez.                                                                                                                                                              |
+| **organizátor**                              | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                                                                                                                            |
+| **host**                                     | Pozvaný bez účtu na doméně.                                                                                                                                                                             |
+| **osobní odkaz**                             | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí.                                                                            |
+| **účet na doméně**, **účet**                 | Účet `@vednemesicnik.cz`.                                                                                                                                                                               |
+| **volno**, **obsazeno**, **nevíme**          | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                                                                                                                              |
+| **bez hlasu**                                | Pozvaný, který hlas neodeslal. Ne „nehlasoval“: nese rod.                                                                                                                                               |
+| **konec hlasování**                          | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.                                                                                                             |
+| **kalendář spolku**                          | Sdílený kalendář _Schůzky spolku_, do kterého zapisuje jen aplikace. Druhá možnost je _Můj kalendář_ organizátora.                                                                                      |
+| **správce**                                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                                                                                 |
+| **úlohy na pozadí**                          | Co aplikace dělá sama každou noc nebo každé ráno (připomínky, úklid). Jména úloh jsou štítky v Nastavení.                                                                                               |
 
 ## Stavy: přesná jména
 
@@ -104,9 +104,7 @@ v Publikaci).
 
 - **Datum se píše podle toho, co z něj čtenář vyčte.** Kdy se sejít (termín schůzky) a dokdy
   může něco udělat (živá lhůta): dnem v týdnu a měsícem slovem, _úterý 1. prosince 2026,
-  18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku
-  27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno
-  23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
+  18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
   smí stát _út 1. 12._ a _do pá 27. 11._
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
 - Všechny časy jsou pražské a píšou se bez pásma; e-mail to řekne jednou větou: _Časy jsou

@@ -354,13 +354,18 @@ apply here.
 `components.css` and the fonts come byte for byte from the design system's artifact
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
 A change goes into the design system first and is copied there after, whole, for every Remix
-app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy. A
-component writes the design system's `vdm-*` markup and lets `components.css` style it.
+app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy.
+The copy is the reference: a component ported by the epic #1274 owns its block in a `css()` of
+its own, so a refresh also ports each block its diff changed into the component that owns it, by
+hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them).
+Only the tokens and fonts are served, through `packages/ui/public/styles.css`; `components.css`
+is never linked.
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth
-goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), an island under
-its `public/`; the asset server serves only that and `ds/` of the package. A change there is
+goes into `packages/ui` ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)), under its
+`public/` whenever it imports nothing server-only, an island or not; the asset server serves only
+that and `ds/` of the package. A change there is
 checked by the package's gates and by Publikace's typecheck and suite alike.
 
 **Server code another Remix app needs lives in `@vednemesicnik/server-kit`.** The asset server's
@@ -445,9 +450,9 @@ can pass its own names; one that production requires is added to `checkConfigura
 second argument is what else the host gives: `reportError`, the host's Sentry, which an error no
 retry mends is handed to beside its log line (`@vednemesicnik/server-kit/report.ts`).
 
-**`css()` loses to a `vdm-*` class on the same element.** The mixes sit in the cascade layer
-`rmx`, and the design system's classes are unlayered, so on one element the class wins whatever
-the order. Put the mix on a wrapper, or the value inline.
+**`css()` loses to `vdm-sr-only` on the same element.** The mixes sit in the cascade layer `rmx`,
+and the page's stylesheet (`packages/ui/public/styles.css`) keeps the utility unlayered, so on one
+element the class wins whatever the order. Put the mix on a wrapper, or the value inline.
 
 **A hydrated island's `<input value>` is controlled.** Typing into it is undone on the next
 render. An island's inputs take `defaultValue`.

@@ -12,32 +12,28 @@ import {
 
 describe('checkAddress', () => {
   it('normalises an address on the domain', () => {
-    assert.deepEqual(checkAddress('account', '  Eva@Vednemesicnik.test ', 'vednemesicnik.test'), {
+    assert.deepEqual(checkAddress('  Eva@Vednemesicnik.test ', 'vednemesicnik.test'), {
       email: 'eva@vednemesicnik.test',
       ok: true,
     })
   })
 
   it('says nothing about the domain when the text is not an address at all', () => {
-    assert.deepEqual(checkAddress('account', 'eva', 'vednemesicnik.test'), {
+    assert.deepEqual(checkAddress('eva', 'vednemesicnik.test'), {
       message: 'Zadejte platnou e-mailovou adresu.',
       ok: false,
     })
   })
 
-  it('has a sentence of its own for a group on another domain, where nobody signs in', () => {
-    assert.deepEqual(checkAddress('account', 'eva@external.test', 'vednemesicnik.test'), {
-      message: 'Zadejte adresu @vednemesicnik.test — jinou se přihlásit nelze.',
-      ok: false,
-    })
-    assert.deepEqual(checkAddress('group', 'vybor@external.test', 'vednemesicnik.test'), {
-      message: 'Zadejte adresu skupiny na doméně vednemesicnik.test.',
+  it('refuses an address on another domain without repeating the domain the hint names', () => {
+    assert.deepEqual(checkAddress('eva@external.test', 'vednemesicnik.test'), {
+      message: 'Použijte adresu na doméně spolku.',
       ok: false,
     })
   })
 
   it('refuses everything when no domain is configured', () => {
-    assert.equal(checkAddress('account', 'eva@vednemesicnik.test', '').ok, false)
+    assert.equal(checkAddress('eva@vednemesicnik.test', '').ok, false)
   })
 })
 
@@ -106,6 +102,6 @@ describe('the proofreaders’ address (14f)', () => {
     }
     assert.equal(message('  '), 'Zadejte adresu korektorů.')
     assert.equal(message('korektori'), 'Zadejte platnou e-mailovou adresu.')
-    assert.equal(message('korektori@external.test'), 'Zadejte adresu na doméně vednemesicnik.test.')
+    assert.equal(message('korektori@external.test'), 'Použijte adresu na doméně spolku.')
   })
 })

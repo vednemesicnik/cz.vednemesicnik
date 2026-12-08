@@ -1,0 +1,44 @@
+/*
+ * The one stylesheet every page of the Remix apps links (`Document`): the design system's tokens
+ * and fonts from the copy in `../ds/`, in the order of its `styles.css`, and the two rules of its
+ * `components.css` that no component owns. The components carry their own styles in `css()`, so
+ * `ds/styles.css` and `ds/components.css` are a reference and are never linked. A refresh that adds
+ * a token file to `ds/styles.css` adds its import here.
+ */
+
+@import '../ds/tokens/fonts.css';
+@import '../ds/tokens/colors.css';
+@import '../ds/tokens/typography.css';
+@import '../ds/tokens/spacing.css';
+@import '../ds/tokens/semantic.css';
+@import '../ds/tokens/document.css';
+
+/*
+ * Both rules stay unlayered, as in the design system: they must win over every component's
+ * `css()`, which sits in the cascade layer `rmx`.
+ */
+
+/* The design system's one utility: text for a screen reader alone. */
+.vdm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Keyboard focus in forced colours. Windows high contrast does not draw box-shadow, and every
+ * component sets outline: none, so the ring would vanish. There keyboard focus is a 2px outline in
+ * the system's Highlight colour on the focused element, one rule for all.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}

@@ -6,14 +6,14 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 
 ## What is worth protecting
 
-| Asset | Why it matters | Where it lives |
-| --- | --- | --- |
-| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar | database, encrypted (`TOKEN_KEY` in `fly secrets`) |
-| Refresh tokens of organisers | writes events into a person's own calendar | database, encrypted, one per organiser who chose _Můj kalendář_ |
-| Guest links | each one is a vote in someone's name | only a hash in the database; the link itself only in the e-mail |
-| Free/busy of members | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory |
-| Names and addresses of guests | personal data of people outside the association | database, deleted with the meeting (12 months) |
-| Mail service secret | sends e-mail from the association's mailbox to any address | `fly secrets`, signs requests (HMAC) |
+| Asset                           | Why it matters                                                          | Where it lives                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)              |
+| Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_ |
+| Guest links                     | each one is a vote in someone's name                                    | only a hash in the database; the link itself only in the e-mail |
+| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory       |
+| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months)                  |
+| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                            |
 
 ## Trust boundaries
 
@@ -111,24 +111,24 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ## Personal data
 
-| Data | Purpose | Kept |
-| --- | --- | --- |
-| Domain user: e-mail, name (from Google) | sign-in, invitee list | while they have a session or a meeting |
-| Guest: e-mail, name | invitation, vote, display to other invitees | 12 months after the meeting ended |
-| Votes | finding a date | 12 months after the meeting ended |
-| Free/busy | the calendar estimate | not stored |
-| Logs | operations | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail` |
+| Data                                    | Purpose                                     | Kept                                                                        |
+| --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
+| Domain user: e-mail, name (from Google) | sign-in, invitee list                       | while they have a session or a meeting                                      |
+| Guest: e-mail, name                     | invitation, vote, display to other invitees | 12 months after the meeting ended                                           |
+| Votes                                   | finding a date                              | 12 months after the meeting ended                                           |
+| Free/busy                               | the calendar estimate                       | not stored                                                                  |
+| Logs                                    | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail` |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page.
 
 ## Secrets
 
-| Secret | Where |
-| --- | --- |
-| Google OAuth client ID and secret | `fly secrets` |
-| `TOKEN_KEY` (encrypts refresh tokens) | `fly secrets` |
-| `SESSION_SECRET` | `fly secrets` |
+| Secret                                                    | Where                                            |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| Google OAuth client ID and secret                         | `fly secrets`                                    |
+| `TOKEN_KEY` (encrypts refresh tokens)                     | `fly secrets`                                    |
+| `SESSION_SECRET`                                          | `fly secrets`                                    |
 | Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
 
 Never in git, never in `.env.example` with a value, never in a log line.

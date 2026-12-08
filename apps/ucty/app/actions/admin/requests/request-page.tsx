@@ -1,13 +1,27 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { PHONE } from '@vednemesicnik/ui/page-column.ts'
-import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { History } from '@vednemesicnik/ui/public/history/component.tsx'
+import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
+import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
@@ -223,15 +237,19 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </li>
         </ol>
         <div mix={actionsStyle}>
-          <ButtonLink emphasis="outline" href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank">
+          <ButtonLink href={ADMIN_CONSOLE_URL} rel="noopener" target="_blank" variant="outline">
             Otevřít Admin konzoli
             <NewTabMark />
           </ButtonLink>
-          <ButtonLink emphasis="primary" href={routes.admin.requests.askMarkDone.href({ id })}>
+          <ButtonLink href={routes.admin.requests.askMarkDone.href({ id })}>
             {tied`Označit jako založené`}
           </ButtonLink>
           <span mix={declineSlotStyle}>
-            <ButtonLink emphasis="ghost" href={routes.admin.requests.askDecline.href({ id })}>
+            <ButtonLink
+              href={routes.admin.requests.askDecline.href({ id })}
+              tone="danger"
+              variant="ghost"
+            >
               Zamítnout
             </ButtonLink>
           </span>
@@ -249,38 +267,19 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
 
     function field(name: 'firstName' | 'lastName', label: string) {
       let problem = form.errors[name]
-      let id = `name-${name}`
-      let errorId = `${id}-error`
       return (
-        <div class="vdm-field">
-          <label class="vdm-field__label" for={id}>
-            {label}{' '}
-            <span aria-hidden="true" class="vdm-field__required">
-              *
-            </span>
-          </label>
-          <input
-            aria-describedby={problem === undefined ? undefined : errorId}
-            aria-invalid={problem === undefined ? undefined : 'true'}
+        <Field
+          error={problem === undefined ? undefined : nameProblemText(name, problem)}
+          isRequired
+        >
+          <FieldLabel>{label}</FieldLabel>
+          <FieldInput
             autocomplete="off"
             autofocus={(firstError ?? 'firstName') === name ? true : undefined}
-            class={
-              problem === undefined
-                ? 'vdm-field__input'
-                : 'vdm-field__input vdm-field__input--error'
-            }
-            id={id}
             name={name}
-            required
-            type="text"
             value={form.values[name]}
           />
-          {problem === undefined ? null : (
-            <span class="vdm-field__error" id={errorId}>
-              {nameProblemText(name, problem)}
-            </span>
-          )}
-        </div>
+        </Field>
       )
     }
 
@@ -293,24 +292,24 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Oprava jména může změnit i navrženou adresu.`}</p>
+          <DialogBody>
+            <DialogText>{tied`Oprava jména může změnit i navrženou adresu.`}</DialogText>
             <RequiredLegend />
             {field('firstName', 'Jméno')}
             {field('lastName', 'Příjmení')}
-          </div>
-          <div class="vdm-dialog__actions">
+          </DialogBody>
+          <DialogActions>
             <ButtonLink
-              emphasis="ghost"
               href={routes.admin.requests.show.href({ id: requestId })}
               size="sm"
+              variant="ghost"
             >
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button size="sm" type="submit">
               Uložit jméno
-            </button>
-          </div>
+            </Button>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -326,42 +325,6 @@ type DecisionFieldProps = {
   value: string
 }
 
-/** The ids and the class the field, its error and its hint share; the id comes from the name. */
-function decisionFieldParts({ error, name }: Pick<DecisionFieldProps, 'error' | 'name'>) {
-  let id = `decision-${name}`
-  let errorId = `${id}-error`
-  let hintId = `${id}-hint`
-  return {
-    describedBy: error === undefined ? hintId : `${errorId} ${hintId}`,
-    errorId,
-    hintId,
-    id,
-    inputClass:
-      error === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error',
-  }
-}
-
-/** The error under the field, then the hint, which stays under it; their ids come from the name. */
-function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'hint' | 'name'>>) {
-  return () => {
-    let { error, hint, name } = handle.props
-    let { errorId, hintId } = decisionFieldParts({ error, name })
-
-    return (
-      <>
-        {error === undefined ? null : (
-          <span class="vdm-field__error" id={errorId}>
-            {error}
-          </span>
-        )}
-        <span class="vdm-field__hint" id={hintId}>
-          {hint}
-        </span>
-      </>
-    )
-  }
-}
-
 /**
  * `20e`'s one field, the reason. Focus starts in it, as in every dialog with a field; no asterisk,
  * as a dialog with one field has none.
@@ -369,25 +332,12 @@ function DecisionFieldNotes(handle: Handle<Pick<DecisionFieldProps, 'error' | 'h
 function ReasonField(handle: Handle<DecisionFieldProps>) {
   return () => {
     let { error, hint, label, name, value } = handle.props
-    let { describedBy, id, inputClass } = decisionFieldParts({ error, name })
 
     return (
-      <div class="vdm-field">
-        <label class="vdm-field__label" for={id}>
-          {label}
-        </label>
-        <textarea
-          aria-describedby={describedBy}
-          aria-invalid={error === undefined ? undefined : 'true'}
-          autofocus
-          class={`${inputClass} vdm-field__textarea`}
-          defaultValue={value}
-          id={id}
-          name={name}
-          rows={5}
-        />
-        <DecisionFieldNotes error={error} hint={hint} name={name} />
-      </div>
+      <Field error={error} hint={hint}>
+        <FieldLabel>{label}</FieldLabel>
+        <FieldTextarea autofocus defaultValue={value} name={name} rows={5} />
+      </Field>
     )
   }
 }
@@ -407,24 +357,23 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
         <form action={routes.admin.requests.markDone.href({ id: requestId })} method="post">
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Rozhodnutí nejde později změnit.`}</p>
-            <p class="vdm-dialog__text">
+          <DialogBody>
+            <DialogText>{tied`Rozhodnutí nejde později změnit.`}</DialogText>
+            <DialogText>
               {tied`Aplikace odešle e-mail o založení účtu na ${contactEmail}. Zkontrolujte, že jste v Admin konzoli zvolili odeslání přihlašovacích údajů na tuto adresu.`}
-            </p>
-          </div>
-          <div class="vdm-dialog__actions">
+            </DialogText>
+          </DialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{
                 hasFocus: true,
                 href: routes.admin.requests.show.href({ id: requestId }),
                 label: 'Zrušit',
               }}
-              emphasis="primary"
               label={tied`Označit a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -448,8 +397,8 @@ function DeclineDialog(
           noValidate
         >
           <CsrfField />
-          <div class="vdm-dialog__body">
-            <p class="vdm-dialog__text">{tied`Rozhodnutí ani důvod nejde později změnit.`}</p>
+          <DialogBody>
+            <DialogText>{tied`Rozhodnutí ani důvod nejde později změnit.`}</DialogText>
             <ReasonField
               error={problem === undefined ? undefined : reasonProblemText(problem)}
               hint={tied`Aplikace odešle důvod beze změn na ${contactEmail}.`}
@@ -457,15 +406,15 @@ function DeclineDialog(
               name="reason"
               value={form.values.reason}
             />
-          </div>
-          <div class="vdm-dialog__actions">
+          </DialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
-              emphasis="danger"
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
+              tone="danger"
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -505,16 +454,11 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
     let { kind, requestId } = handle.props
     return (
       <Callout tone="error">
-        <strong class="vdm-callout__title">{DECISION_UNSENT[kind]}</strong>
+        <CalloutTitle>{DECISION_UNSENT[kind]}</CalloutTitle>
         <span>{tied`Rozhodnutí platí.`}</span>
-        <form
-          action={routes.admin.requests.resendMail.href({ id: requestId })}
-          class="vdm-callout__actions"
-          method="post"
-        >
-          <CsrfField />
-          <PendingSubmit emphasis="outline" label="Poslat znovu" pendingLabel={SENDING_MAIL} />
-        </form>
+        <CalloutActionsForm action={routes.admin.requests.resendMail.href({ id: requestId })}>
+          <PendingSubmit label="Poslat znovu" pendingLabel={SENDING_MAIL} variant="outline" />
+        </CalloutActionsForm>
       </Callout>
     )
   }
@@ -549,10 +493,10 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <div mix={columnStyle}>
             <ParentLink href={routes.admin.requests.index.href()}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
-            <div class="vdm-detail-header">
-              <h1 class="vdm-page-title">{name}</h1>
+            <DetailHeader>
+              <PageTitle>{name}</PageTitle>
               <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
-            </div>
+            </DetailHeader>
             {decision !== null && decision.mailedAt === null ? (
               <UnsentCallout kind={decision.kind} requestId={id} />
             ) : null}
@@ -581,9 +525,9 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               {isWaiting ? (
                 <div mix={correctStyle}>
                   <ButtonLink
-                    emphasis="ghost"
                     href={routes.admin.requests.askCorrectName.href({ id })}
                     size="sm"
+                    variant="ghost"
                   >
                     Opravit jméno
                   </ButtonLink>
@@ -597,29 +541,29 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             )}
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
-                <ol aria-label="Historie žádosti" class="vdm-history">
+                <History label="Historie žádosti">
                   {decision?.mailedAt == null ? null : (
-                    <li class="vdm-history__item">
-                      <span class="vdm-history__time">{historyTime(decision.mailedAt)}</span>
-                      <span class="vdm-history__event">{DECISION_MAILED[decision.kind]}</span>
-                    </li>
+                    <HistoryItem time={historyTime(decision.mailedAt)}>
+                      {DECISION_MAILED[decision.kind]}
+                    </HistoryItem>
                   )}
                   {history.map((event) => (
-                    <li class="vdm-history__item" key={event.id}>
-                      <span class="vdm-history__time">{historyTime(event.at)}</span>
-                      <span class="vdm-history__event">
-                        {eventText(event)}
-                        {event.kind !== 'mail_failed' && event.administrator !== null ? (
-                          <span class="vdm-history__who"> · {event.administrator}</span>
-                        ) : null}
-                      </span>
-                    </li>
+                    <HistoryItem
+                      key={event.id}
+                      time={historyTime(event.at)}
+                      who={
+                        event.kind !== 'mail_failed' && event.administrator !== null
+                          ? event.administrator
+                          : undefined
+                      }
+                    >
+                      {eventText(event)}
+                    </HistoryItem>
                   ))}
-                  <li class="vdm-history__item">
-                    <span class="vdm-history__time">{historyTime(request.verifiedAt)}</span>
-                    <span class="vdm-history__event">Kontaktní e-mail ověřen kódem</span>
-                  </li>
-                </ol>
+                  <HistoryItem time={historyTime(request.verifiedAt)}>
+                    Kontaktní e-mail ověřen kódem
+                  </HistoryItem>
+                </History>
               </div>
             </div>
           </div>

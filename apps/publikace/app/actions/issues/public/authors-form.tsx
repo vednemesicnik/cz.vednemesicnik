@@ -8,6 +8,8 @@ import {
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import {
   type CalloutPart,
   CalloutParts,
@@ -24,7 +26,9 @@ import {
   PendingSubmit,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
-import { DialogBody } from '../../../ui/public/dialog-body/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { PageChangeDialogBody } from '../../../ui/public/page-change-dialog-body/component.tsx'
 
 export type AuthorsFormProps = {
   action: string
@@ -193,13 +197,13 @@ export const AuthorsForm = clientEntry(
           {props.hidden.map((field) => (
             <input name={field.name} type="hidden" value={field.value} />
           ))}
-          <DialogBody>
-            <p class="vdm-dialog__text">{props.lead}</p>
+          <PageChangeDialogBody>
+            <DialogText>{props.lead}</DialogText>
             {props.callout === null ? null : (
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+                <CalloutTitle>
                   <CalloutParts parts={props.callout.title} />
-                </p>
+                </CalloutTitle>
                 <p style={{ margin: 0 }}>
                   <CalloutParts parts={props.callout.text} />
                 </p>
@@ -214,10 +218,8 @@ export const AuthorsForm = clientEntry(
                 tabIndex={-1}
               >
                 <Callout tone="error">
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {summaryTitle(errors.length)}
-                  </p>
-                  <ul class="vdm-callout__list">
+                  <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                  <CalloutList>
                     {errors.map((error) => (
                       <li key={error.key}>
                         <a href={`#${error.key === 'authors' ? 'author-1-name' : error.key}`}>
@@ -225,7 +227,7 @@ export const AuthorsForm = clientEntry(
                         </a>
                       </li>
                     ))}
-                  </ul>
+                  </CalloutList>
                 </Callout>
               </div>
             )}
@@ -240,17 +242,16 @@ export const AuthorsForm = clientEntry(
               removable={props.isFinal ? 'none' : 'all-of-two'}
             />
             <p mix={noteStyle}>{props.note}</p>
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             {/* No `intent`: the server takes a save without one, and the hidden submit above sends
                 `save` for Enter. */}
             <PendingSubmit
               cancel={{ href: props.cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />
-          </div>
+          </DialogActions>
         </form>
       )
     }

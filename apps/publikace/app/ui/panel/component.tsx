@@ -5,15 +5,15 @@ import { ProofreadingCount } from '../../middleware/proofreading-count.server.ts
 import { ReviewCount } from '../../middleware/review-count.server.ts'
 import { RunningVersionKey } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { routes } from '../../routes.ts'
-import { Panel as SharedPanel } from '@vednemesicnik/ui/panel/component.tsx'
-import { PanelBrand } from '@vednemesicnik/ui/panel-brand/component.tsx'
-import { PanelFoot } from '@vednemesicnik/ui/panel-foot/component.tsx'
-import { PanelItem } from '@vednemesicnik/ui/panel-item/component.tsx'
-import { PanelNav } from '@vednemesicnik/ui/panel-nav/component.tsx'
-import { PanelSeparator } from '@vednemesicnik/ui/panel-separator/component.tsx'
+import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.tsx'
+import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
+import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
+import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
+import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
+import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
-import { PanelUser } from '@vednemesicnik/ui/panel-user/component.tsx'
-import { PanelVersion } from '@vednemesicnik/ui/panel-version/component.tsx'
+import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
+import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
 /** `null` on a page that belongs to no section: the refusal of `10d`. */
 export type PanelSection = 'issues' | 'proofreading' | 'review' | 'settings' | null
@@ -47,7 +47,7 @@ export type PanelProps = {
  * not even greyed out: they never open them (`10d`). An editor-in-chief has _Korektura_ after _Ke
  * kontrole_.
  *
- * The parts are the shared panel's (`@vednemesicnik/ui/panel`); _Odhlásit se_ posts to
+ * The parts are the shared panel's (`@vednemesicnik/ui/public/panel`); _Odhlásit se_ posts to
  * `/sign-out` (`03`, rozhodnuto 17. 11. 2026). _Ke kontrole_
  * carries the number of its cards, read from the request the panel is drawn in, and none when
  * the queue is empty. _Korektura_ carries the articles waiting for a proofreader, only for a

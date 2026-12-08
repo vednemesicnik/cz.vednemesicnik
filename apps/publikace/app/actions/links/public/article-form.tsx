@@ -16,18 +16,23 @@ import {
   NO_ANSWER_MESSAGE,
   summaryTitle,
 } from '../../../domain/public/article-form.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
+import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import {
   AUTHOR_EMAIL_FIELD,
   AUTHOR_NAME_FIELD,
   AuthorCards,
   FormField,
-  Required,
 } from '../../../ui/public/author-cards/component.tsx'
 
 export type ArticleFormProps = {
@@ -204,29 +209,22 @@ export const ArticleForm = clientEntry(
           />
           <input name="formKey" type="hidden" value={formKey} />
           <NoAnswerCallout attempt={noAnswer}>
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {NO_ANSWER_MESSAGE.title}
-            </p>
+            <CalloutTitle>{NO_ANSWER_MESSAGE.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
-            <div class="vdm-callout__actions">
-              <button
-                class="vdm-btn vdm-btn--outline"
+            <CalloutActions>
+              <Button
                 disabled={isPending}
+                isPending={isPending && isSentFromNoAnswer}
                 name="intent"
+                pendingLabel={CREATING_ARTICLE_LABEL}
                 type="submit"
                 value="create"
+                variant="outline"
                 {...OWN_WAIT_MARK}
               >
-                {isPending && isSentFromNoAnswer ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {CREATING_ARTICLE_LABEL}
-                  </>
-                ) : (
-                  CREATE_ARTICLE_LABEL
-                )}
-              </button>
-            </div>
+                {CREATE_ARTICLE_LABEL}
+              </Button>
+            </CalloutActions>
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
             <div
@@ -236,10 +234,8 @@ export const ArticleForm = clientEntry(
               tabIndex={-1}
             >
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {summaryTitle(errors.length)}
-                </p>
-                <ul class="vdm-callout__list">
+                <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                <CalloutList>
                   {errors.map((error) => (
                     <li key={error.key}>
                       <a
@@ -249,7 +245,7 @@ export const ArticleForm = clientEntry(
                       </a>
                     </li>
                   ))}
-                </ul>
+                </CalloutList>
               </Callout>
             </div>
           )}
@@ -265,26 +261,14 @@ export const ArticleForm = clientEntry(
             type="text"
             value={name}
           />
-          <fieldset
-            aria-describedby={
-              errorFor('authors') === undefined ? 'authors-hint' : 'authors-hint authors-error'
-            }
-            class="vdm-fieldgroup"
+          <FieldGroup
+            error={errorFor('authors')}
+            hint={AUTHORS_HINT}
             id="authors"
+            isRequired
             tabIndex={-1}
           >
-            <legend class="vdm-field__label vdm-fieldgroup__legend">
-              {AUTHORS_LEGEND}
-              <Required />
-            </legend>
-            <span class="vdm-field__hint" id="authors-hint">
-              {AUTHORS_HINT}
-            </span>
-            {errorFor('authors') === undefined ? null : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="authors-error">
-                {errorFor('authors')}
-              </span>
-            )}
+            <FieldGroupLegend>{AUTHORS_LEGEND}</FieldGroupLegend>
             <AuthorCards
               canAdd
               cards={cards.map((card, index) => ({
@@ -300,26 +284,22 @@ export const ArticleForm = clientEntry(
               onRemove={removeCard}
               removable="not-first"
             />
-          </fieldset>
+          </FieldGroup>
           <p mix={consentStyle}>{CONSENT_SENTENCE}</p>
           {isClosed ? null : (
-            <button
-              class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width"
+            <Button
               disabled={isPending}
+              isFullWidth
+              isPending={isPending && !isSentFromNoAnswer}
               name="intent"
+              pendingLabel={CREATING_ARTICLE_LABEL}
+              size="lg"
               type="submit"
               value="create"
               {...OWN_WAIT_MARK}
             >
-              {isPending && !isSentFromNoAnswer ? (
-                <>
-                  <span aria-hidden="true" class="vdm-spinner"></span>
-                  {CREATING_ARTICLE_LABEL}
-                </>
-              ) : (
-                CREATE_ARTICLE_LABEL
-              )}
-            </button>
+              {CREATE_ARTICLE_LABEL}
+            </Button>
           )}
         </form>
       )

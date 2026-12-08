@@ -18,10 +18,14 @@ import {
   UPLOAD_ARTWORKS_LABEL,
   HAND_OVER_STEP,
 } from '../../domain/article.ts'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { LinkPage, type LinkPreview } from '../../ui/link-page/component.tsx'
 import { ArticleForm, MESSAGE_ID } from './public/article-form.tsx'
 import { DoneHeader } from './done-header.tsx'
@@ -55,14 +59,8 @@ export type ArticleCreatedPageProps = {
   preview: LinkPreview
 }
 
-const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '10px' })
-
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '16px',
-  lineHeight: 1.5,
-  margin: 0,
-})
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const nextStyle = css({
   color: 'var(--text-secondary)',
@@ -104,12 +102,10 @@ export function ArticleFormPage(handle: Handle<ArticleFormPageProps>) {
       <LinkPage preview={preview} title={ARTICLE_PAGE_TITLE}>
         <div mix={titleStyle}>
           <span>
-            <span class="vdm-badge vdm-badge--violet">{issueLine(issueName)}</span>
+            <Badge tone="violet">{issueLine(issueName)}</Badge>
           </span>
-          <h1 class="vdm-page-title" style={{ margin: 0 }}>
-            {ARTICLE_PAGE_TITLE}
-          </h1>
-          <p mix={leadStyle}>{ARTICLE_PAGE_LEAD}</p>
+          <PageTitle>{ARTICLE_PAGE_TITLE}</PageTitle>
+          <PageLead>{ARTICLE_PAGE_LEAD}</PageLead>
         </div>
         {warning === undefined ? null : message === undefined && messageKey !== undefined ? (
           /* A send that met the warning has no other message: the warning is what to focus. */
@@ -122,9 +118,7 @@ export function ArticleFormPage(handle: Handle<ArticleFormPageProps>) {
         {message === undefined ? null : (
           <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {message.title}
-              </p>
+              <CalloutTitle>{message.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{message.text}</p>
             </Callout>
           </div>
@@ -159,16 +153,16 @@ export function ArticleCreatedPage(handle: Handle<ArticleCreatedPageProps>) {
     return (
       <LinkPage preview={preview} title={CREATED_TITLE}>
         <DoneHeader title={CREATED_TITLE}>
-          <p mix={leadStyle}>
+          <PageLead>
             {createdLead(articleName, issueName)}
             {isEveryWelcomeSent ? ` ${ALL_WELCOMES_SENT}` : null}
-          </p>
+          </PageLead>
         </DoneHeader>
-        <ButtonLink emphasis="primary" href={documentUrl} isFullWidth size="lg">
+        <ButtonLink href={documentUrl} isFullWidth size="lg">
           {OPEN_DOCUMENT_LABEL}
         </ButtonLink>
         {artworksUrl === '' ? null : (
-          <ButtonLink emphasis="outline" href={artworksUrl} isFullWidth size="lg">
+          <ButtonLink href={artworksUrl} isFullWidth size="lg" variant="outline">
             {UPLOAD_ARTWORKS_LABEL}
           </ButtonLink>
         )}

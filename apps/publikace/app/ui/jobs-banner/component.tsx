@@ -6,6 +6,7 @@ import { FailingJobs } from '../../middleware/failing-jobs.server.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
 
 /**
  * The banner over every screen of the editors-in-chief once a job failed twice in a row or stopped
@@ -26,11 +27,11 @@ export function JobsBanner(_handle: Handle) {
       <Callout tone="error">
         <p style={{ margin: isOnJobs ? 0 : '0 0 8px' }}>{failingJobsBanner(jobs)}</p>
         {isOnJobs ? null : (
-          <div class="vdm-callout__actions">
-            <ButtonLink emphasis="outline" href={jobsHref} size="sm">
+          <CalloutActions>
+            <ButtonLink href={jobsHref} size="sm" variant="outline">
               {SHOW_JOBS_LABEL}
             </ButtonLink>
-          </div>
+          </CalloutActions>
         )}
       </Callout>
     )

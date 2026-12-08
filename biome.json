@@ -21,6 +21,7 @@
     "includes": [
       "./**/*",
       "!apps/publikace",
+      "!apps/schuzky",
       "!apps/ucty",
       "!packages/server-kit",
       "!packages/ui"

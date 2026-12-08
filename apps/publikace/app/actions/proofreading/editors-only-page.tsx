@@ -5,8 +5,8 @@ import { EDITORS_ONLY_TITLE, TO_PROOFREADING_LABEL } from '../../domain/proofrea
 import type { Person } from '../../middleware/auth.server.ts'
 import { Toasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
@@ -37,7 +37,7 @@ function EditorsOnlyPage(handle: Handle<EditorsOnlyPageProps>) {
         <Layout active={null} driveAccount={driveAccount} person={person} title="" toasts={toasts}>
           <EmptyState>
             <EmptyStateTitle>{EDITORS_ONLY_TITLE}</EmptyStateTitle>
-            <ButtonLink emphasis="primary" href={routes.proofreading.index.href()} size="sm">
+            <ButtonLink href={routes.proofreading.index.href()} size="sm">
               {TO_PROOFREADING_LABEL}
             </ButtonLink>
           </EmptyState>

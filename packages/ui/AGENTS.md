@@ -8,21 +8,45 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 
 ## What lives here
 
-- **`ds/`** — the design system's copy, byte for byte, pinned to a version; its
-  [README.md](ds/README.md) says which and how it is refreshed. oxfmt and oxlint leave it alone.
-- **A component at the top** (`avatar/component.tsx`) renders on the server only. The page
-  shell of the administrators' screens is here too: `app-shell/` (the panel beside the page, the
-  phone's top bar and menu), the panel's parts (`panel/`, `panel-brand/`, `panel-nav/`,
-  `panel-item/`, `panel-separator/`, `panel-foot/`, `panel-user/`, `panel-sign-out/`,
-  `panel-version/`) and
-  `page-column.ts`, the page's padding and width; each app's `Layout` and `Panel` fill them.
-- **`public/`** is the whole of what a browser may fetch: the islands
-  (`public/copy-button/component.tsx`), what they import, `public/typography.ts`
-  (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the threshold, the mark and
-  the end of a write's own wait, which every app's islands share. An app's asset server allows
-  `ds/**` and `public/**` of the package and denies its tests; nothing else of it is served.
-- **`hand-written-classes.ts`** counts the design system's classes an app's sources write by
-  hand, for each app's `app/design-system-classes.test.ts`. It is never served.
+- **`ds/`** — the design system's copy, byte for byte, pinned to a version: the reference the
+  components are ported from. Its [README.md](ds/README.md) says which version, and that a
+  refresh diffs the copy and ports each changed block into the component that owns it. oxfmt
+  and oxlint leave it alone.
+- **`public/`** is the whole of what the asset server hands a browser, and so every component
+  and module that a browser can load: anything that imports nothing server-only lives here, an
+  island or not (log 0118). The page frames are here, `public/card-page/` (`CardPage`, one card in
+  the middle of the window) and `public/brand-head/` (`BrandHead`, the mark and the two names
+  above a hairline), and the page shell of the administrators' screens: `public/app-shell/` (the
+  panel beside the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
+  `public/panel-brand/`, `public/panel-nav/`, `public/panel-item/`, `public/panel-separator/`,
+  `public/panel-foot/`, `public/panel-user/`, `public/panel-version/`),
+  `public/page-column.ts`, the page's padding and width, and the toast's place at the page's end:
+  `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and `public/toast-room.ts`
+  (`TOAST_ROOM`, spread into the page column's `css()`, and `toastScrollPadding`), both keyed on
+  a toast in the slot rather than on a prop, so a toast the browser draws there takes the same
+  room; each app's `Layout` and `Panel` fill them. The islands (`public/copy-button/component.tsx`,
+  `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
+  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
+  threshold, the mark and the end of a write's own wait, which every app's islands share.
+  `public/styles.css` is the one stylesheet every page links: the tokens and fonts of `ds/`, and
+  `vdm-sr-only` and the keyboard ring in forced colours, the two rules no component owns. An
+  app's asset server allows `public/**`, `ds/tokens/**` and `ds/assets/**` of the package and
+  denies its tests.
+- **The top holds only what a browser cannot load**, which is never served: `document/`
+  (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
+  renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
+  token) and what draws it, `callout-actions-form/`, `dialog-actions-form/`, `panel-sign-out/`
+  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  imports only from `public/` and the component runtime (`remix/component`), and nothing at the
+  top could be loaded by a browser.
+- **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
+  the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
+  since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.
+- **`lint/`** — `plugin.ts`, the oxlint plugin every Remix app's `.oxlintrc.json` and the
+  package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
+  written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
+  the package's component). Its own file and test are exempt, since they name classes to test
+  the rule. It is never served.
 
 **A module belongs here** when it writes a design-system component's markup and imports nothing
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
@@ -30,11 +54,83 @@ app's `app/ui/`. An app imports by file, `@vednemesicnik/ui/public/callout/compo
 
 **An app never writes a design-system component's `vdm-*` classes by hand**: it draws the
 component from here, and one that is missing is added here first (Component API, § A
-design-system component is drawn through the package's component). Each app's
-`app/design-system-classes.test.ts` lists the sites that still do, and the list only shrinks
-(epic #1251). A link that is not a part of
-another component is one of three: `public/link/` (a text link), `public/button-link/` (a link
-drawn as a button) and `parent-link/` (the way one level up).
+design-system component is drawn through the package's component). Neither does the package:
+`vdm/no-design-system-class` (`lint/plugin.ts`) fails on a `vdm-*` class in either. A link that
+is not a part of another component is one of three: `public/link/` (a text link),
+`public/button-link/` (a link drawn as a button) and `public/parent-link/` (the way one level
+up). A button is `public/button/` (`Button`, with the look of its wait); the look of one on a
+label's face, for a hidden file input, is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
+`public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`
+classes (#1278): `variant` is how a button is drawn (solid, outline, ghost) and `tone` its
+colour (neutral, primary, secondary, danger), with a solid primary unless they say otherwise,
+as the design system's card _Button — provedení × tón_ draws them. They write them as
+`data-variant`, `data-tone`, `data-size` and `data-full-width`, which the style reads and a test
+asserts.
+
+**A component styles itself with `css()`**, one per element, its variants and flags as data
+attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
+package component styles itself). Ported so far: `Button`; `public/status-tag/` (`StatusTag`:
+`data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
+and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
+`AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
+(`data-brand-head`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
+sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
+`data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
+(`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
+(`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
+`CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
+in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
+`data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), the page's
+`PageTitle` and `PageLead`, `DetailHeader` (`data-detail-header`, which `PageTitle` and
+`StatusTag` select as their container), the detail section: `DetailSection`, named by its `DetailSectionTitle` through
+context, `DetailSectionHead` and `DetailSectionActions`, the counts
+`HeadingCount` and `WaitingCount`, whose ink `StateFilter` shares (`public/waiting-ink.ts`),
+`TabularFigure`, a number in a table, the detail's rows: `DetailRows` (`data-detail-rows`, the
+container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
+`DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
+block, `ChangeTint` (`data-changed`), a block that just changed,
+`StateFilter` (an item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
+rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
+`data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
+`data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
+(`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
+`data-history-event`, `data-history-who`); and the toast with its parts
+(`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
+`data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
+`ToastAlerts` and `ToastStatuses` (`data-toast-stack`), and the slot it stands in, `ToastSlot`
+(`data-toast-slot`); forms and actions, which are `Dialog`
+(`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
+(`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
+form that wraps the whole dialog or `DialogActionsForm` as a form of its own
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu` (a
+`<details data-action-menu>`, so it opens before and without the runtime, its items'
+`data-tone`), `Badge` (`data-tone`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
+(`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
+input's `data-code`), its hint and its error, `FieldError` with the design system's icon
+(`data-field-hint`, `data-field-error`, `data-replaced-by-no-answer`) and its marks
+(`data-field-required`, `data-field-optional`),
+`SharedHint` for one hint under two fields (`data-shared-hint`),
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
+`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
+`SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
+(`data-segmented-choice-option`); the wait for the server, `WaitLine` (`data-wait-line`, its
+`data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
+(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
+`UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
+queue
+of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
+`data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
+selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`),
+`QueueItemMore`, `QueueItemSent` (`data-queue-item-sent`) of `QueueItemReply`s
+(`data-queue-item-reply`), `QueueItemActions` (`data-queue-item-actions`) and the reply form in
+their place, `QueueItemCompose` (`data-queue-item-compose`). The field's hint
+and error are props of `Field`, since its control names them before they render, and its id is
+the component's own unless the page reaches the control by a key of its own. **The error never
+replaces the hint**, as the design system decided on 7 Dec 2026: a field draws its label, the
+control, the error and then the hint, which a caller passes whether there is an error or not; a
+group draws its legend, its hint, its error and then its fields or choices, so the error stands
+where focus on the group lands, however long the group is.
 
 ## Commands
 

@@ -125,7 +125,7 @@ describe('checkInTurn', () => {
     let cookies: string[] = []
     let page = globalThis as { document?: unknown }
     page.document = {
-      querySelector: (selector: string) => (selector === '.vdm-toast[data-closed]' ? {} : null),
+      querySelector: (selector: string) => (selector === '[data-toast][data-closed]' ? {} : null),
       set cookie(value: string) {
         cookies.push(value)
       },

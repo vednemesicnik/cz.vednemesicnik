@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "import", "unicorn", "oxc"],
+  "jsPlugins": ["@vednemesicnik/ui/lint/plugin.ts"],
+  "env": {
+    "builtin": true,
+    "node": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["node_modules/**", "tmp/**"],
+  "rules": {
+    "import/extensions": ["error", "always", { "ignorePackages": true }],
+    "@typescript-eslint/consistent-type-imports": [
+      "error",
+      { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
+    ],
+    "no-var": "error",
+    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "vdm/no-design-system-class": "error"
+  }
+}

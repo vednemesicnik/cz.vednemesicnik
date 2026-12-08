@@ -7,14 +7,12 @@ import {
   LINK_GONE_TITLE,
   PREVIEW_GENERIC_TITLE,
 } from '../../domain/link.ts'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { LinkPage } from '../../ui/link-page/component.tsx'
 
-const textStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '16px',
-  lineHeight: 1.5,
-  margin: 0,
-})
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /** The page's three sentences: the article link's (`02e`) unless the artworks' (`02f`) are given. */
 export type LinkGoneWords = { note: string; text: string; title: string }
@@ -38,11 +36,13 @@ export function LinkGonePage(handle: Handle<{ imageUrl: string; words?: LinkGone
         preview={{ imageUrl: handle.props.imageUrl, title: PREVIEW_GENERIC_TITLE }}
         title={words.title}
       >
-        <h1 class="vdm-page-title" style={{ margin: 0 }}>
-          {words.title}
-        </h1>
-        <p mix={textStyle}>{words.text}</p>
-        <p mix={textStyle}>{words.note}</p>
+        <div mix={headStyle}>
+          <PageTitle>{words.title}</PageTitle>
+          {/* The two sentences are one lead in one ink: both say what the page is for. */}
+          <PageLead>
+            {words.text} {words.note}
+          </PageLead>
+        </div>
       </LinkPage>
     )
   }

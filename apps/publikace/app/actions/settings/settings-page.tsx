@@ -41,22 +41,44 @@ import { JOBS_TITLE, SHOW_JOBS_LABEL, type SummaryPart } from '../../domain/jobs
 import { formatDate, formatDay } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { Avatar } from '@vednemesicnik/ui/avatar/component.tsx'
+import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { ProofreadersCheck } from '../../ui/public/proofreaders-check/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { DetailRowActions } from '@vednemesicnik/ui/public/detail-row-actions/component.tsx'
+import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
+import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
+import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
+import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
+import { SegmentedChoiceOption } from '@vednemesicnik/ui/public/segmented-choice-option/component.tsx'
+import { SegmentedChoice } from '@vednemesicnik/ui/public/segmented-choice/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
 export type AddForm = {
@@ -120,26 +142,14 @@ const columnStyle = css({
   width: '100%',
 })
 
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
-const leadStyle = css({ color: 'var(--text-secondary)', fontSize: '15px', margin: 0 })
-
+/* The hairline between the parts, as the design system's detail column draws it. */
 const partStyle = css({
   borderTop: '1px solid var(--border)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px',
   paddingTop: '24px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
   '& h3': { fontSize: '14px', fontWeight: 600, margin: '8px 0 0' },
-})
-
-/* `14a`'s `.bar`: the part's title, and its link at the far end. */
-const partBarStyle = css({
-  alignItems: 'baseline',
-  display: 'flex',
-  gap: '12px',
-  justifyContent: 'space-between',
 })
 
 const partLinkStyle = css({ fontSize: '14px' })
@@ -239,17 +249,6 @@ const groupIconStyle = css({
 })
 
 /*
- * The "⋯" menu opens with no script: a `<details>` keeps the design system's trigger and panel
- * and holds the panel under the trigger, where a popover would need anchor positioning, which
- * not every browser of the floor in `.browserslistrc` has.
- */
-const menuStyle = css({
-  '& > summary': { listStyle: 'none' },
-  '& > summary::-webkit-details-marker': { display: 'none' },
-  '& form': { display: 'contents' },
-})
-
-/*
  * One field for both kinds: the label and the hint follow the switch above it, by the switch's
  * own state, so it works before and without a script.
  */
@@ -262,17 +261,29 @@ const addFormStyle = css({
   '&:has(input[name="kind"][value="account"]:checked) [data-kind="group"]': { display: 'none' },
 })
 
+const kindChoiceStyle = css({ alignSelf: 'flex-start' })
+
+/*
+ * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
+ * when there is one and the hint, so _Přidat_ stays level with the input whatever stands under it.
+ * The row's gap is the field's own 6 px: a subgrid with another gap pads its tracks, and the button
+ * would sit lower than the input.
+ */
 const addRowStyle = css({
-  alignItems: 'flex-end',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px',
+  columnGap: '8px',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 380px) auto',
+  rowGap: '6px',
 })
 
-const fieldStyle = css({ flex: '1 1 280px', maxWidth: '380px' })
+const fieldStyle = css({
+  display: 'grid',
+  gridRow: 'span 3',
+  gridTemplateRows: 'subgrid',
+  '&:has([data-field-error])': { gridRow: 'span 4' },
+})
 
-/* Level with the input while the hint hangs below it. */
-const addButtonStyle = css({ paddingBottom: '26px' })
+const addButtonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
 
 const readOnlyListStyle = css({
   display: 'flex',
@@ -374,36 +385,26 @@ function AccountRow(handle: Handle<AccountRowProps>) {
           </span>
         </span>
         <span mix={endStyle}>
-          {account.isAdmin ? <span class="vdm-badge vdm-badge--violet">Správce</span> : null}
+          {account.isAdmin ? <Badge tone="violet">Správce</Badge> : null}
           {hasMenu ? (
-            <details class="vdm-actionmenu" mix={menuStyle}>
-              <summary
-                aria-label={`Další akce ${name}`}
-                class="vdm-btn vdm-btn--outline vdm-btn--sm vdm-actionmenu__trigger"
-              >
-                ⋯
-              </summary>
-              <div class="vdm-menu vdm-menu--end">
-                <form
-                  action={routes.settings.setAdmin.href({ id: String(account.id) })}
-                  method="post"
-                >
-                  <CsrfField />
-                  <input name="isAdmin" type="hidden" value={account.isAdmin ? '0' : '1'} />
-                  <button class="vdm-menu__item" type="submit">
-                    {account.isAdmin ? 'Odebrat roli správce' : 'Nastavit jako správce'}
-                  </button>
-                </form>
-                <span class="vdm-menu__sep" role="separator"></span>
-                <a
-                  class="vdm-menu__item vdm-menu__item--danger"
-                  data-rmx-document
-                  href={routes.settings.askRemoveAccount.href({ id: String(account.id) })}
-                >
-                  Odebrat…
-                </a>
-              </div>
-            </details>
+            <ActionMenu
+              items={[
+                {
+                  action: routes.settings.setAdmin.href({ id: String(account.id) }),
+                  csrfToken: getCsrfToken(getContext()),
+                  fields: { isAdmin: account.isAdmin ? '0' : '1' },
+                  label: account.isAdmin ? 'Odebrat roli správce' : 'Nastavit jako správce',
+                },
+                { isSeparator: true },
+                {
+                  href: routes.settings.askRemoveAccount.href({ id: String(account.id) }),
+                  isDocument: true,
+                  label: 'Odebrat…',
+                  tone: 'danger',
+                },
+              ]}
+              label={`Další akce ${name}`}
+            />
           ) : null}
         </span>
       </div>
@@ -436,9 +437,10 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
         </span>
         <ButtonLink
           data-rmx-document
-          emphasis="ghost"
           href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
           size="sm"
+          tone="danger"
+          variant="ghost"
         >
           Odebrat
         </ButtonLink>
@@ -468,68 +470,46 @@ function AddAccessForm(handle: Handle<AddAccessFormProps>) {
         noValidate
       >
         <CsrfField />
-        <div
-          aria-label="Co přidat"
-          class="vdm-seg"
-          role="radiogroup"
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <label class="vdm-seg__opt">
-            <input checked={kind === 'account'} name="kind" type="radio" value="account" /> Účet
-          </label>
-          <label class="vdm-seg__opt">
-            <input checked={kind === 'group'} name="kind" type="radio" value="group" /> Skupinu
-          </label>
-        </div>
+        <SegmentedChoice aria-label="Co přidat" mix={kindChoiceStyle}>
+          <SegmentedChoiceOption checked={kind === 'account'} name="kind" value="account">
+            Účet
+          </SegmentedChoiceOption>
+          <SegmentedChoiceOption checked={kind === 'group'} name="kind" value="group">
+            Skupinu
+          </SegmentedChoiceOption>
+        </SegmentedChoice>
         <div mix={addRowStyle}>
-          <div class="vdm-field" mix={fieldStyle}>
-            <label class="vdm-field__label" for="access-email">
+          <Field
+            error={error}
+            hint={
+              <>
+                <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
+                <span data-kind="group">Skupina Google na doméně {domain}.</span>
+              </>
+            }
+            mix={fieldStyle}
+          >
+            <FieldLabel>
               <span data-kind="account">Adresa účtu</span>
               <span data-kind="group">Adresa skupiny</span>
-            </label>
-            <input
-              aria-describedby={
-                error === undefined
-                  ? 'access-email-hint-account access-email-hint-group'
-                  : 'access-email-error'
-              }
-              aria-invalid={error === undefined ? undefined : 'true'}
+            </FieldLabel>
+            <FieldInput
               autocapitalize="none"
               autocomplete="off"
               autocorrect="off"
               // A refused address gets the focus back, so it is the next thing typed into.
               autofocus={error === undefined ? undefined : true}
-              class={
-                error === undefined
-                  ? 'vdm-field__input'
-                  : 'vdm-field__input vdm-field__input--error'
-              }
-              id="access-email"
               name="email"
               placeholder={`jmeno@${domain}`}
               spellcheck={false}
               type="email"
               value={addForm?.value ?? ''}
             />
-            {error === undefined ? (
-              <>
-                <span class="vdm-field__hint" data-kind="account" id="access-email-hint-account">
-                  Jen adresa @{domain}. Pozvánka se neposílá.
-                </span>
-                <span class="vdm-field__hint" data-kind="group" id="access-email-hint-group">
-                  Skupina Google na doméně {domain}.
-                </span>
-              </>
-            ) : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="access-email-error">
-                {error}
-              </span>
-            )}
-          </div>
+          </Field>
           <div mix={addButtonStyle}>
-            <button class="vdm-btn vdm-btn--outline" type="submit">
+            <Button type="submit" variant="outline">
               Přidat
-            </button>
+            </Button>
           </div>
         </div>
       </form>
@@ -580,6 +560,16 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
   }
 }
 
+/* `14b`: who is removed, the name over the address as they are, in the ink of the dialog's
+   title; a long address breaks anywhere, as everything in a dialog does. */
+const removalNameStyle = css({
+  color: 'var(--text-primary)',
+  display: 'block',
+  fontWeight: 'var(--font-weight-semibold)',
+})
+
+const removalAddressStyle = css({ display: 'block' })
+
 /** `14b`, the two removal dialogs, at their own address over the page. */
 function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
@@ -594,53 +584,44 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogTitle>
           {question.kind === 'account' ? 'Odebrat účet?' : 'Odebrat skupinu?'}
         </DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {question.kind === 'account' ? (
             <>
-              <p class="vdm-dialog__text" style={{ display: 'flex', flexDirection: 'column' }}>
-                <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  {accountName(question.account)}
-                </strong>
+              <DialogText>
+                <strong mix={removalNameStyle}>{accountName(question.account)}</strong>
                 {question.account.displayName === null ? null : (
-                  <span>{question.account.email}</span>
+                  <span mix={removalAddressStyle}>{question.account.email}</span>
                 )}
-              </p>
-              <p class="vdm-dialog__text">
+              </DialogText>
+              <DialogText>
                 {tied`Účet bude odhlášen ze všech zařízení. Znovu se s ním lze přihlásit jen přes skupinu s přístupem. Vydání založená tímto účtem zůstanou.`}
-              </p>
+              </DialogText>
             </>
           ) : (
             <>
-              <p
-                class="vdm-dialog__text"
-                style={{ display: 'flex', flexDirection: 'column', overflowWrap: 'anywhere' }}
-              >
-                <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <DialogText>
+                <strong mix={removalNameStyle}>
                   {question.group.name ?? question.group.email}
                 </strong>
-                {question.group.name === null ? null : <span>{question.group.email}</span>}
-              </p>
-              <p class="vdm-dialog__text">
+                {question.group.name === null ? null : (
+                  <span mix={removalAddressStyle}>{question.group.email}</span>
+                )}
+              </DialogText>
+              <DialogText>
                 {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
-              </p>
+              </DialogText>
             </>
           )}
-        </DialogBody>
-        <form
-          action={action}
-          class="vdm-dialog__actions"
-          method="post"
-          {...returnMark(routes.settings.index.href())}
-        >
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <ButtonLink autofocus emphasis="ghost" href={routes.settings.index.href()} size="sm">
+          <ButtonLink autofocus href={routes.settings.index.href()} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             Odebrat
-          </button>
-        </form>
+          </Button>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -705,9 +686,9 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
                 accounts.google.com, which the client runtime's fetch could not follow. */}
             <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
               <CsrfField />
-              <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+              <Button size="sm" type="submit">
                 {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
-              </button>
+              </Button>
             </form>
             <p mix={hintStyle}>{connectHint(expectedEmail)}</p>
           </>
@@ -769,8 +750,8 @@ function ProofreadersPart(
   return () => {
     let { address, check, domain, isAdmin } = handle.props
     return (
-      <section aria-labelledby="proofreading-title" id="proofreading" mix={partStyle}>
-        <h2 id="proofreading-title">{PROOFREADERS_TITLE}</h2>
+      <DetailSection id="proofreading" mix={partStyle}>
+        <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{proofreadersSectionText(domain)}</p>
         <div mix={addressRowStyle}>
           <span mix={addressTextStyle}>
@@ -780,9 +761,9 @@ function ProofreadersPart(
           </span>
           {isAdmin ? (
             <ButtonLink
-              emphasis={address === null ? 'outline' : 'ghost'}
               href={routes.settings.askProofreaders.href()}
               size="sm"
+              variant={address === null ? 'outline' : 'ghost'}
             >
               {address === null ? 'Nastavit' : 'Změnit'}
               <span class="vdm-sr-only"> {PROOFREADERS_LABEL.toLowerCase()}</span>
@@ -796,8 +777,6 @@ function ProofreadersPart(
                 the live `hidden` until its own answer, so a shown warning does not blink. */}
             <div data-rmx-preserve-attrs="hidden" hidden id={UNKNOWN_GROUP_WARNING_ID}>
               <Callout tone="warning">
-                {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
                 <p style={{ margin: 0 }}>{proofreadersUnknownGroupMessage(address)}</p>
               </Callout>
             </div>
@@ -809,7 +788,7 @@ function ProofreadersPart(
             />
           </>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -829,45 +808,29 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
           noValidate
         >
           <CsrfField />
-          <DialogBody>
-            <div class="vdm-field">
-              <label class="vdm-field__label" for="proofreaders-email">
-                {PROOFREADERS_FIELD_LABEL}
-              </label>
-              <input
-                aria-describedby="proofreaders-email-hint"
-                aria-invalid={error === null ? undefined : 'true'}
+          <PageChangeDialogBody>
+            <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
+              <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
+              <FieldInput
                 autocapitalize="none"
                 autocomplete="off"
                 autocorrect="off"
                 autofocus
-                class={
-                  error === null ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error'
-                }
-                id="proofreaders-email"
                 name="email"
                 spellcheck={false}
                 type="email"
                 value={form.value}
               />
-              <span
-                class={
-                  error === null ? 'vdm-field__hint' : 'vdm-field__hint vdm-field__hint--error'
-                }
-                id="proofreaders-email-hint"
-              >
-                {error ?? proofreadersHint(domain)}
-              </span>
-            </div>
-          </DialogBody>
-          <div class="vdm-dialog__actions">
-            <ButtonLink emphasis="ghost" href={routes.settings.index.href()} size="sm">
+            </Field>
+          </PageChangeDialogBody>
+          <DialogActions>
+            <ButtonLink href={routes.settings.index.href()} size="sm" variant="ghost">
               Zrušit
             </ButtonLink>
-            <button class="vdm-btn vdm-btn--primary vdm-btn--sm" type="submit">
+            <Button size="sm" type="submit">
               Uložit
-            </button>
-          </div>
+            </Button>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -913,30 +876,30 @@ function DriveFileValueView(handle: Handle<{ value: DriveFileValue }>) {
 /**
  * Soubory na Disku (`14a`, `14j`): where the app's files and its record are, the same for every
  * editor-in-chief. The rows are the design system's `AdminDetailRow`, whose name stands over the
- * value below 480 px of the row; `vdm-detail` is the container that query reads. The Evidence's
- * _jen pro čtení_ sits in the row's actions column.
+ * value below 480 px of `DetailRows`. The Evidence's _jen pro čtení_ sits in the row's actions
+ * column.
  */
 function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFileRow[] }>) {
   return () => {
     let { intro, rows } = handle.props
     return (
-      <section aria-labelledby="drive-files-title" mix={partStyle}>
-        <h2 id="drive-files-title">{DRIVE_FILES_TITLE}</h2>
+      <DetailSection titleId="drive-files-title" mix={partStyle}>
+        <DetailSectionTitle>{DRIVE_FILES_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{intro}</p>
-        <div class="vdm-detail">
+        <DetailRows>
           {rows.map((row) => (
-            <div class="vdm-detail-row">
-              <span class="vdm-detail-row__label">{row.label}</span>
-              <div class="vdm-detail-row__value">
+            <DetailRow>
+              <DetailRowLabel>{row.label}</DetailRowLabel>
+              <DetailRowValue>
                 <DriveFileValueView value={row.value} />
-              </div>
-              <div class="vdm-detail-row__actions">
+              </DetailRowValue>
+              <DetailRowActions>
                 {row.isReadOnly ? <span mix={locStyle}>{READ_ONLY_TAG}</span> : null}
-              </div>
-            </div>
+              </DetailRowActions>
+            </DetailRow>
           ))}
-        </div>
-      </section>
+        </DetailRows>
+      </DetailSection>
     )
   }
 }
@@ -982,14 +945,12 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         >
           <div mix={columnStyle}>
             <div mix={headStyle}>
-              <h1 class="vdm-page-title" style={{ margin: 0 }}>
-                Nastavení
-              </h1>
-              <p mix={leadStyle}>{SETTINGS_LEAD}</p>
+              <PageTitle>Nastavení</PageTitle>
+              <PageLead>{SETTINGS_LEAD}</PageLead>
             </div>
 
-            <section aria-labelledby="access-title" mix={partStyle}>
-              <h2 id="access-title">Přístup</h2>
+            <DetailSection titleId="access-title" mix={partStyle}>
+              <DetailSectionTitle>Přístup</DetailSectionTitle>
               {editor.isAdmin ? (
                 <>
                   <p mix={metaStyle}>{accessIntro(domain)}</p>
@@ -1025,17 +986,17 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               ) : (
                 <ReadOnlyAccess accounts={accounts} groups={groups} isRoleLost={isRoleLost} />
               )}
-            </section>
+            </DetailSection>
 
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
-            <section aria-labelledby="accounts-title" id="accounts" mix={partStyle}>
-              <h2 id="accounts-title">Účty Publikace</h2>
+            <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
+              <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <div mix={cardsStyle}>
                 <DriveAccountCard view={driveAccount} />
                 <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
               </div>
-            </section>
+            </DetailSection>
 
             <ProofreadersPart
               address={proofreaders}
@@ -1044,17 +1005,19 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               isAdmin={editor.isAdmin}
             />
 
-            <section aria-labelledby="jobs-title" mix={partStyle}>
-              <div mix={partBarStyle}>
-                <h2 id="jobs-title">{JOBS_TITLE}</h2>
-                <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
-                  {SHOW_JOBS_LABEL}
-                </Link>
-              </div>
+            <DetailSection mix={partStyle}>
+              <DetailSectionHead>
+                <DetailSectionTitle>{JOBS_TITLE}</DetailSectionTitle>
+                <DetailSectionActions>
+                  <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
+                    {SHOW_JOBS_LABEL}
+                  </Link>
+                </DetailSectionActions>
+              </DetailSectionHead>
               <p mix={metaStyle}>
                 {jobsSummary.map((part) => (part.isName ? <em>{part.text}</em> : part.text))}
               </p>
-            </section>
+            </DetailSection>
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

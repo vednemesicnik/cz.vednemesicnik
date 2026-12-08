@@ -35,15 +35,15 @@ function textOf(html: string): string {
 }
 
 /** A toast the server drew closed (`11g`). */
-const CLOSED_TOAST = /<div data-closed="" class="vdm-toast[ "]/
+const CLOSED_TOAST = /<div [^>]*data-toast="" data-closed=""/
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 function toastAction(html: string): string | null {
-  let toast = /<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
+  let toast = /<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
   return /action="([^"]*)"/.exec(toast)?.[1]?.replaceAll('&amp;', '&') ?? null
 }
 
@@ -55,9 +55,8 @@ function buttonHref(html: string): string | null {
 
 function dialogAction(html: string): string | null {
   return (
-    /<form action="([^"]*)"[^>]*class="vdm-dialog__actions"/
-      .exec(html)?.[1]
-      ?.replaceAll('&amp;', '&') ?? null
+    /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
+    null
   )
 }
 
@@ -87,9 +86,9 @@ function announcement(html: string): string {
 
 /** The IDs of the rows tinted as just found (`12q`). */
 function tintedRows(html: string): string[] {
-  return [
-    ...html.matchAll(/<div id="article-([0-9a-z]+)" role="row"[^>]*class="[^"]*vdm-changed/g),
-  ].map((match) => match[1] ?? '')
+  return [...html.matchAll(/<div data-changed=""[^>]*id="article-([0-9a-z]+)" role="row"/g)].map(
+    (match) => match[1] ?? '',
+  )
 }
 
 /** The articles' rows in the order the detail stands them. */

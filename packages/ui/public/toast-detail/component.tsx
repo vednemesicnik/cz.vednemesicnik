@@ -1,8 +1,12 @@
 import type { Handle, RemixNode } from 'remix/component'
+import { css } from 'remix/component'
 
 export type ToastDetailProps = {
   children?: RemixNode
 }
+
+/* The message's colour and size, so it keeps the toast's contrast (tlb36tk0). */
+const detailStyle = css({ display: 'block', fontVariantNumeric: 'tabular-nums' })
 
 /**
  * The line under a toast's message, inside `ToastText`: who and when, in the shape of a tag's
@@ -10,5 +14,5 @@ export type ToastDetailProps = {
  * (`12y`).
  */
 export function ToastDetail(handle: Handle<ToastDetailProps>) {
-  return () => <span class="vdm-toast__detail">{handle.props.children}</span>
+  return () => <span mix={detailStyle}>{handle.props.children}</span>
 }

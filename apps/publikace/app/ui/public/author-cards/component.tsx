@@ -1,5 +1,11 @@
 import type { Handle } from 'remix/component'
 import { css, on } from 'remix/component'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { fieldHintStyle } from '@vednemesicnik/ui/public/field-note-style.ts'
+import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import {
   ADD_AUTHOR_LABEL,
@@ -96,17 +102,6 @@ const agreedNameStyle = css({ color: 'var(--text-primary)', fontSize: '14px' })
 
 const agreedEmailStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
-export function Required() {
-  return () => (
-    <>
-      {' '}
-      <span aria-hidden="true" class="vdm-field__required">
-        *
-      </span>
-    </>
-  )
-}
-
 export type FormFieldProps = {
   autocomplete: string
   error: string | undefined
@@ -126,37 +121,18 @@ export type FormFieldProps = {
 export function FormField(handle: Handle<FormFieldProps>) {
   return () => {
     let props = handle.props
-    let messageId = `${props.id}-error`
-    let inputProps = {
-      'aria-describedby': props.error === undefined ? undefined : messageId,
-      'aria-invalid': props.error === undefined ? undefined : ('true' as const),
-      autocomplete: props.autocomplete,
-      class:
-        props.error === undefined ? 'vdm-field__input' : 'vdm-field__input vdm-field__input--error',
-      defaultValue: props.value,
-      id: props.id,
-      name: props.name,
-      placeholder: props.placeholder,
-      readOnly: props.isReadOnly,
-      required: true,
-    }
     return (
-      <div class="vdm-field">
-        <label class="vdm-field__label" for={props.id}>
-          {props.label}
-          <Required />
-        </label>
-        {props.type === 'email' ? (
-          <input {...inputProps} type="email" />
-        ) : (
-          <input {...inputProps} type="text" />
-        )}
-        {props.error === undefined ? null : (
-          <span class="vdm-field__hint vdm-field__hint--error" id={messageId}>
-            {props.error}
-          </span>
-        )}
-      </div>
+      <Field error={props.error} id={props.id} isRequired>
+        <FieldLabel>{props.label}</FieldLabel>
+        <FieldInput
+          autocomplete={props.autocomplete}
+          defaultValue={props.value}
+          name={props.name}
+          placeholder={props.placeholder}
+          readOnly={props.isReadOnly}
+          type={props.type}
+        />
+      </Field>
     )
   }
 }
@@ -205,14 +181,9 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                     <span mix={agreedNameStyle}>{card.name}</span>
                     <span mix={agreedEmailStyle}>{card.email}</span>
                   </span>
-                  {/* `StatusTag` in tone `done`, written out: an island loads nothing outside
-                      `public/`. */}
-                  <span class="vdm-status vdm-status--published">
-                    <span class="vdm-status__tag">{card.agreed.label}</span>
-                    {card.agreed.detail === null ? null : (
-                      <span class="vdm-status__detail">{card.agreed.detail}</span>
-                    )}
-                  </span>
+                  <StatusTag detail={card.agreed.detail ?? undefined} tone="done">
+                    {card.agreed.label}
+                  </StatusTag>
                 </div>
               </div>
             )
@@ -232,9 +203,8 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                   {authorCardTitle(number)}
                 </span>
                 {canRemove(number) ? (
-                  <button
+                  <Button
                     aria-label={removeAuthorName(number)}
-                    class="vdm-btn vdm-btn--ghost vdm-btn--sm"
                     disabled={isPending}
                     formNoValidate
                     mix={on('click', (event) => {
@@ -242,11 +212,13 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                       onRemove(card.key)
                     })}
                     name="intent"
+                    size="sm"
                     type="submit"
                     value={`remove-${number}`}
+                    variant="ghost"
                   >
                     {REMOVE_AUTHOR_LABEL}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <div mix={cardFieldsStyle}>
@@ -277,11 +249,10 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
           )
         })}
         {!canAdd ? null : cards.length >= MAX_AUTHORS ? (
-          <span class="vdm-field__hint">{AUTHOR_LIMIT_NOTE}</span>
+          <span mix={fieldHintStyle}>{AUTHOR_LIMIT_NOTE}</span>
         ) : (
           <div>
-            <button
-              class="vdm-btn vdm-btn--outline"
+            <Button
               disabled={isPending}
               formNoValidate
               mix={on('click', (event) => {
@@ -291,9 +262,10 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
               name="intent"
               type="submit"
               value="add-author"
+              variant="outline"
             >
               {ADD_AUTHOR_LABEL}
-            </button>
+            </Button>
           </div>
         )}
       </div>

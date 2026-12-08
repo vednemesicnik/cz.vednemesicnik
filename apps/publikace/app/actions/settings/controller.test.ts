@@ -73,6 +73,8 @@ describe('settings, Přístup', () => {
       // A named group stands by its name with the address under it, the other by its address.
       assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat'))
       assert.ok(text.includes('vybor@vednemesicnik.test Odebrat'))
+      // Removing a group is a ghost in the danger tone (`14b`).
+      assert.match(html, /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<\/a>/)
       assert.ok(!text.includes('a pak každých 10 minut'))
       assert.ok(text.includes('Marie Horáková (vy)'))
       assert.ok(text.includes('jakub@vednemesicnik.test · poslední přihlášení dnes'))
@@ -150,7 +152,7 @@ describe('settings, Přístup', () => {
       let html = await (await browser.get('/settings')).text()
       assert.ok(/<div[^>]*role="status"[^>]*>.*jan@vednemesicnik\.test má přístup\./s.test(html))
       assert.ok(
-        !html.includes('vdm-toast__close'),
+        !html.includes('data-toast-close=""'),
         'a toast that leaves by itself has no close (11g)',
       )
       assert.ok(
@@ -177,7 +179,7 @@ describe('settings, Přístup', () => {
       assert.ok(duplicateHtml.includes('Účet eva@vednemesicnik.test už je přidaný.'))
       assert.ok(duplicateHtml.includes('value="eva@vednemesicnik.test"'))
       assert.ok(
-        /<input [^>]*autofocus[^>]*id="access-email"|<input [^>]*id="access-email"[^>]*autofocus/.test(
+        /<input [^>]*autofocus[^>]*name="email"|<input [^>]*name="email"[^>]*autofocus/.test(
           duplicateHtml,
         ),
       )
@@ -185,7 +187,7 @@ describe('settings, Přístup', () => {
       let elsewhere = await (
         await browser.post('/settings/access', { email: 'vybor@external.test', kind: 'group' })
       ).text()
-      assert.ok(elsewhere.includes('Zadejte adresu skupiny na doméně vednemesicnik.test.'))
+      assert.ok(elsewhere.includes('Použijte adresu na doméně spolku.'))
       assert.ok(
         /<input checked[^>]*value="group"/.test(elsewhere) ||
           /value="group"[^>]*checked/.test(elsewhere),
@@ -312,10 +314,10 @@ describe('settings, Přístup', () => {
       let jakub = await idOf(app, 'jakub@vednemesicnik.test')
 
       let question = await (await browser.get(`/settings/access/accounts/${jakub}/remove`)).text()
-      assert.ok(/<h2 [^>]*class="vdm-dialog__title"[^>]*>Odebrat účet\?<\/h2>/.test(question))
+      assert.ok(/<h2 id="dialog-title-[^"]+"[^>]*>Odebrat účet\?<\/h2>/.test(question))
       assert.ok(textOf(question).includes('Účet bude odhlášen ze všech zařízení.'))
       // Nothing behind the question can be reached while it is asked.
-      assert.ok(/<div inert[^>]*>\s*<div [^>]*>\s*<header class="vdm-topbar"/.test(question))
+      assert.ok(/<div inert[^>]*>\s*<header data-top-bar=""/.test(question))
       assert.ok(!/<div inert/.test(await (await browser.get('/settings')).text()))
 
       let marie = await idOf(app, 'marie@vednemesicnik.test')
@@ -474,7 +476,7 @@ describe('settings, Účty Publikace', () => {
 
       assert.ok(html.includes('id="accounts"'))
       assert.ok(text.includes('Účty Publikace'))
-      assert.ok(html.includes('vdm-status--pending'))
+      assert.ok(html.includes('data-tone="waiting"'))
       assert.ok(text.includes('Nepřipojeno'))
       assert.ok(
         text.includes(
@@ -495,7 +497,7 @@ describe('settings, Účty Publikace', () => {
       )
       assert.ok(text.includes('publikace@ vednemesicnik.test'), 'the mailbox, without a state')
       // The banner, with the action that jumps to the card on the page it is already on.
-      assert.ok(html.includes('vdm-callout--warning'))
+      assert.ok(html.includes('data-callout="" data-tone="warning"'))
       assert.ok(text.includes('Přejít k účtu'))
       assert.ok(html.includes('href="#accounts"'))
     } finally {
@@ -512,7 +514,7 @@ describe('settings, Účty Publikace', () => {
       let html = await (await browser.get('/settings')).text()
       let text = textOf(html)
 
-      assert.ok(html.includes('vdm-status--published'))
+      assert.ok(html.includes('data-tone="done"'))
       assert.ok(text.includes('Připojeno'))
       assert.ok(
         text.includes(
@@ -536,7 +538,7 @@ describe('settings, Účty Publikace', () => {
       let html = await (await browser.get('/settings')).text()
       let text = textOf(html)
 
-      assert.ok(html.includes('vdm-status--problem'))
+      assert.ok(html.includes('data-tone="problem"'))
       assert.ok(text.includes('Odpojeno'))
       assert.ok(
         text.includes(
@@ -544,7 +546,7 @@ describe('settings, Účty Publikace', () => {
         ),
       )
       assert.ok(text.includes('Připojit znovu'))
-      assert.ok(html.includes('vdm-callout--error'))
+      assert.ok(html.includes('data-callout="" data-tone="error"'))
       assert.ok(
         text.includes(
           'Účet publikace.app@ je odpojený. Akce se soubory na Disku teď nejsou dostupné.',
@@ -592,7 +594,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let cases = [
         ['', 'Zadejte adresu korektorů.'],
         ['korektori', 'Zadejte platnou e-mailovou adresu.'],
-        ['korektori@external.test', 'Zadejte adresu na doméně vednemesicnik.test.'],
+        ['korektori@external.test', 'Použijte adresu na doméně spolku.'],
       ]
       for (let [value, message] of cases) {
         let answer = await browser.post(PATH, { email: value ?? '' }, PATH)

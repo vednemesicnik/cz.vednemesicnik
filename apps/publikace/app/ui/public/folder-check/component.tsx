@@ -2,7 +2,10 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { checkInTurn } from '../detail-checks.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
+import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 export type FolderCheckProps = {
   /**
@@ -61,9 +64,9 @@ async function ask(check: { href: string; load: string }, csrfToken: string): Pr
  * drops a Callout whose folder is back without a toast and keeps the one the detail opened with.
  * _Zkontrolovat znovu_ waits the same way, and its answer comes as the page it redirects to.
  *
- * The waitline is a bar along the top edge, inside the Callout's border, and not the class on a
- * wrapper as the drawing writes it: the design system's `.vdm-waitline` is a 3px block that
- * clips what it holds. The page's wrapper gives the Callout a containing block.
+ * The waitline is a bar along the top edge, inside the Callout's border, and not a wrapper as the
+ * drawing writes it: `WaitLine` is a 3px block that clips what it holds. The page's wrapper gives
+ * the Callout a containing block.
  *
  * Without the browser runtime nothing asks on arrival: the marks show as recorded, and
  * _Zkontrolovat znovu_ is an ordinary form.
@@ -138,16 +141,12 @@ export const FolderCheck = clientEntry(
         <>
           {isWaiting ? (
             <span aria-hidden="true" style={WAITLINE_CLIP}>
-              <span
-                class="vdm-waitline"
-                style={{ left: 0, position: 'absolute', right: 0, top: 0 }}
-              ></span>
+              <WaitLine place="edge" />
             </span>
           ) : null}
           {action === null ? null : (
             <form
               action={action.href}
-              class="vdm-callout__actions"
               method="post"
               mix={ref((node, signal) => {
                 form = node as HTMLFormElement
@@ -163,21 +162,18 @@ export const FolderCheck = clientEntry(
               })}
             >
               <input name="_csrf" type="hidden" value={csrfToken} />
-              <button
-                class="vdm-btn vdm-btn--outline vdm-btn--sm"
-                disabled={isPending}
-                type="submit"
-                {...OWN_WAIT_MARK}
-              >
-                {isPending ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {action.pendingLabel}
-                  </>
-                ) : (
-                  action.label
-                )}
-              </button>
+              <CalloutActions>
+                <Button
+                  isPending={isPending}
+                  pendingLabel={action.pendingLabel}
+                  size="sm"
+                  type="submit"
+                  variant="outline"
+                  {...OWN_WAIT_MARK}
+                >
+                  {action.label}
+                </Button>
+              </CalloutActions>
             </form>
           )}
         </>

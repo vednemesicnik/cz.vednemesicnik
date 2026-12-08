@@ -28,20 +28,29 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { UNDO_LABEL } from '../../domain/review.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { FinalVersionDialog } from '../../ui/final-version-dialog/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
-import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
+import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
+import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
+import { Queue } from '@vednemesicnik/ui/public/queue/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { DriveStatus } from '../issues/overview-page.tsx'
@@ -103,27 +112,15 @@ export type ProofreadingPageProps = {
   toasts?: readonly ToastMessage[]
 }
 
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
-
-/* The page's sentence is text, so it takes the design system's text measure; the parts of the
-   queue under it fill the page (`15a`, `33b`). */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '15px',
-  margin: 0,
-  maxInlineSize: 'var(--detail-main-width)',
-})
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const queueStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
-
-const partStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
-
-const countStyle = css({ color: 'var(--text-tertiary)', fontWeight: 400, marginLeft: '6px' })
 
 const noteStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
 /**
- * The design system's `.vdm-queue-item` without its quote (`15a`): the issue, the name, the
+ * The design system's queue item without its quote (`15a`): the issue, the name, the
  * authors by name, the tag of `01a` and the actions. Each action is a form, so it works with no
  * script. The name is text, not a link: _Otevřít dokument_ has its place among the actions.
  */
@@ -147,25 +144,16 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
     }
 
     return (
-      <li
-        class={card.isSettled ? 'vdm-queue-item vdm-queue-item--settled' : 'vdm-queue-item'}
-        id={`article-${card.id}`}
-      >
-        <div class="vdm-queue-item__head">
-          <div class="vdm-queue-item__about" id={aboutId}>
-            <span class="vdm-queue-item__kind">{card.kind}</span>
-            <span class="vdm-queue-item__title">{card.title}</span>
-            <span class="vdm-queue-item__meta">{card.meta}</span>
-          </div>
+      <QueueItem id={`article-${card.id}`} isSettled={card.isSettled}>
+        <QueueItemHead aboutId={aboutId} kind={card.kind} meta={card.meta} title={card.title}>
           <StatusTag detail={card.tag.detail} isOnTint={card.isSettled} tone={card.tag.tone}>
             {card.tag.label}
           </StatusTag>
-        </div>
-        <div class="vdm-queue-item__actions">
+        </QueueItemHead>
+        <QueueItemActions>
           {card.markFinal === null ? null : (
             <ButtonLink
               aria-label={markFinalButtonLabel(card.title)}
-              emphasis="primary"
               href={card.markFinal}
               size="sm"
             >
@@ -180,32 +168,28 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
                   buttons does not reflow on a phone (`15d`). */}
               <PendingSubmit
                 accessibleLabel={tied`${TAKE_LABEL}: ${card.title}`}
-                emphasis={card.take.isPrimary ? 'primary' : 'outline'}
                 label={TAKE_LABEL}
                 pendingLabel={TAKE_LABEL}
+                variant={card.take.isPrimary ? 'solid' : 'outline'}
               />
             </form>
           )}
           {card.undoAction === null ? null : (
             <form action={card.undoAction} method="post">
               <CsrfField />
-              <button
-                aria-describedby={aboutId}
-                class="vdm-btn vdm-btn--ghost vdm-btn--sm"
-                type="submit"
-              >
+              <Button aria-describedby={aboutId} size="sm" type="submit" variant="ghost">
                 {UNDO_LABEL}
-              </button>
+              </Button>
             </form>
           )}
           {card.pdfUrl === null ? null : (
             <ButtonLink
               aria-describedby={aboutId}
-              emphasis="outline"
               href={card.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <NewTabMark />
@@ -213,11 +197,11 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           )}
           <ButtonLink
             aria-describedby={aboutId}
-            emphasis="outline"
             href={card.documentUrl}
             rel="noopener"
             size="sm"
             target="_blank"
+            variant="outline"
           >
             {OPEN_DOCUMENT_LABEL}
             <NewTabMark />
@@ -225,23 +209,23 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {menuItems.length === 0 ? null : (
             <ActionMenu items={menuItems} label={tied`Další akce článku ${card.title}`} />
           )}
-        </div>
-      </li>
+        </QueueItemActions>
+      </QueueItem>
     )
   }
 }
 
 function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>) {
-  let headingId = `part-${handle.id}`
-
   return () => {
     let { csrfToken, part } = handle.props
     return (
-      <section aria-labelledby={headingId} mix={partStyle}>
-        <h2 class="h2" id={headingId} style={{ margin: 0 }}>
+      <DetailSection>
+        {/* The count stands even at 0, so the heading has the same parts in every state; the
+            empty state's sentence under it says what the 0 means. */}
+        <DetailSectionTitle>
           {part.title}
-          {part.cards.length === 0 ? null : <span mix={countStyle}>{part.cards.length}</span>}
-        </h2>
+          <HeadingCount>{part.cards.length}</HeadingCount>
+        </DetailSectionTitle>
         {/* Only _Čeká na korekturu_ stands empty, and its sentence is then the part's empty
             state (`15e`); _Ještě se píšou_'s sentence is a note over its cards. */}
         {part.note === null ? null : part.cards.length === 0 ? (
@@ -252,13 +236,13 @@ function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>)
           <p mix={noteStyle}>{part.note}</p>
         )}
         {part.cards.length === 0 ? null : (
-          <ol class="vdm-queue">
+          <Queue>
             {part.cards.map((card) => (
               <ProofreadingCard card={card} csrfToken={csrfToken} />
             ))}
-          </ol>
+          </Queue>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -304,16 +288,12 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
           toasts={toasts}
         >
           <div mix={headStyle}>
-            <ListHeader>
-              <ListHeaderTitle>{PROOFREADING_TITLE}</ListHeaderTitle>
-            </ListHeader>
-            {empty === null ? <p mix={leadStyle}>{lead}</p> : null}
+            <PageTitle>{PROOFREADING_TITLE}</PageTitle>
+            {empty === null ? <PageLead>{lead}</PageLead> : null}
           </div>
           {callout === null ? null : (
             <Callout tone="info">
-              {callout.title === null ? null : <p class="vdm-callout__title">{callout.title}</p>}
-              {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                  system's own rules for a paragraph in the body. */}
+              {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
               <p style={{ margin: 0 }}>{callout.text}</p>
             </Callout>
           )}
@@ -328,7 +308,7 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{empty.text}</EmptyStateText>
               {empty.hasAction ? (
-                <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
+                <ButtonLink href={routes.home.href()} size="sm" variant="outline">
                   {EMPTY_ACTION_EDITOR}
                 </ButtonLink>
               ) : null}

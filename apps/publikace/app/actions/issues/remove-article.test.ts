@@ -38,21 +38,23 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The dialog's text, from its title to its buttons. */
 function dialogOf(html: string): string {
-  let start = html.indexOf('class="vdm-dialog"')
+  let start = html.indexOf('data-dialog=""')
   if (start === -1) return ''
   let body = html.slice(html.indexOf('>', start) + 1, html.indexOf('</form>', start))
   return textOf(body).trim()
 }
 
 function calloutOf(html: string): string | null {
-  let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
-  let found = /class="vdm-callout__body">(.*?)<\/div>/s.exec(dialog)
+  let dialog = html.slice(html.indexOf('data-dialog=""'))
+  let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
+    dialog,
+  )
   return found === null ? null : textOf(found[1] ?? '').trim()
 }
 
@@ -157,8 +159,9 @@ describe('removing an article (12z)', () => {
         dialogOf(html),
         'Odebrat článek? Složka článku „Školní jídelna po roce“ se přesune do koše sdíleného disku Publikace i s dokumentem a vším ostatním, co v ní je. Článek zmizí z vydání a z Evidence. Odkaz na nahrání děl k článku přestane platit. Obnovením složky z koše se článek do aplikace nevrátí. Odebráním článku se žádný e-mail nepošle. Zrušit Odebrat článek',
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat článek</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat článek<\/button>/,
       )
     }))
 

@@ -297,11 +297,17 @@ hold:
   issues it decides.
 
 - **every citation of it has somewhere else to point** —
-  `grep -rno 'questions/[0-9a-z-]*\.md' apps/<app> docs AGENTS.md .agents --exclude-dir=node_modules`,
+  `grep -rn -e 'questions/[0-9a-z-]*\.md' -e '<code>' apps packages docs AGENTS.md .agents --exclude-dir=node_modules`,
   and a grep of every `.dc.html` (read just now, all in one call with `paths`) for the code or the
-  slug. Rewrite a hit to the document that now carries the decision before the file goes. A pair
-  no issue ever cited needs this proved by hand: name the code that implements it. No path, no
-  retirement.
+  slug. Rewrite a hit in the repository so it says the decision itself, or points to the
+  document that now carries it, before the file goes. A pair no issue ever cited needs this
+  proved by hand: name the code that implements it. No path, no retirement.
+
+  **The design system cites no question.** Its comments, cards and `README.md` say each
+  decision in their own words, so a code found there is a finding: it goes back to the designer
+  as a brief through steps 3–5, and the pair stays until the system no longer names it. A code
+  left in a screen's decision note beside the decision written out in full, which the witness
+  shows, does not hold the pair back; the designer drops it when it next changes that screen.
 
 **Check the witness before deleting**: `<screen cutter> "<saved file>" <screen> | grep -F
 '<witness>'`. A witness that is gone is not a reason to delete — the decision may have been

@@ -9,10 +9,19 @@ import {
   START_ONCE_TEXT,
 } from '../../../domain/jobs.ts'
 import { routes } from '../../../routes.ts'
-import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutGroup } from '@vednemesicnik/ui/public/callout-group/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { BlockFoot } from '@vednemesicnik/ui/public/block-foot/component.tsx'
+import { History } from '@vednemesicnik/ui/public/history/component.tsx'
+import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
@@ -74,6 +83,8 @@ const detailsStyle = css({
   },
 })
 
+const footStyle = css({ marginTop: '14px' })
+
 const neverStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
 /* The title and _Spustit teď_ on one line, which wraps under the title on a phone (`14e`). */
@@ -119,35 +130,28 @@ export function JobPage(handle: Handle<JobPageProps>) {
           <div mix={pageStyle}>
             <ParentLink href={routes.settings.jobs.index.href()}>{JOBS_TITLE}</ParentLink>
             <div mix={headStyle}>
-              <h1 class="vdm-page-title" style={{ margin: 0 }}>
-                {name}
-              </h1>
+              <PageTitle>{name}</PageTitle>
               {start === null ? null : (
                 <div mix={startStyle}>
                   {start.isOnce ? <p id={startOnceId}>{START_ONCE_TEXT}</p> : null}
                   <form action={start.action} method="post">
                     <CsrfField />
                     <input name="from" type="hidden" value={START_FROM_JOB} />
-                    <button
+                    <Button
                       aria-describedby={start.isOnce ? startOnceId : undefined}
-                      class="vdm-btn vdm-btn--outline vdm-btn--sm"
+                      size="sm"
                       type="submit"
+                      variant="outline"
                     >
                       {START_LABEL}
-                    </button>
+                    </Button>
                   </form>
                 </div>
               )}
             </div>
             {callout === null ? null : (
               <Callout tone={callout.tone}>
-                {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
-                {callout.title === null ? null : (
-                  <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                    {callout.title}
-                  </p>
-                )}
+                {callout.title === null ? null : <CalloutTitle>{callout.title}</CalloutTitle>}
                 <p style={{ margin: callout.action === undefined ? 0 : '0 0 8px' }}>
                   {callout.text}
                 </p>
@@ -155,20 +159,20 @@ export function JobPage(handle: Handle<JobPageProps>) {
                     would otherwise stand screens away from the title (`ezhxaz35`). */}
                 {callout.groups?.map((group) => (
                   <>
-                    <p class="vdm-callout__group">{group.lead}</p>
-                    <ul class="vdm-callout__list">
+                    <CalloutGroup>{group.lead}</CalloutGroup>
+                    <CalloutList>
                       {group.articles.map((article) => (
                         <li>{article}</li>
                       ))}
-                    </ul>
+                    </CalloutList>
                   </>
                 ))}
                 {callout.action === undefined ? null : (
-                  <div class="vdm-callout__actions">
-                    <ButtonLink emphasis="outline" href={callout.action.href} size="sm">
+                  <CalloutActions>
+                    <ButtonLink href={callout.action.href} size="sm" variant="outline">
                       {callout.action.label}
                     </ButtonLink>
-                  </div>
+                  </CalloutActions>
                 )}
                 {callout.error === null ? null : (
                   <details mix={detailsStyle}>
@@ -181,19 +185,15 @@ export function JobPage(handle: Handle<JobPageProps>) {
             {history.length === 0 ? (
               <p mix={neverStyle}>{neverText}</p>
             ) : (
-              <ol class="vdm-history">
+              <History>
                 {history.map((item) => (
-                  <li class="vdm-history__item">
-                    <span class="vdm-history__time">{item.time}</span>
-                    <span class="vdm-history__event">
-                      {item.event}
-                      <span class="vdm-history__who"> · {item.who}</span>
-                    </span>
-                  </li>
+                  <HistoryItem time={item.time} who={item.who}>
+                    {item.event}
+                  </HistoryItem>
                 ))}
-              </ol>
+              </History>
             )}
-            <div class="vdm-foot">{HISTORY_FOOT}</div>
+            <BlockFoot mix={footStyle}>{HISTORY_FOOT}</BlockFoot>
           </div>
         </Layout>
       </Document>

@@ -1,10 +1,11 @@
 import type { Handle } from 'remix/component'
+import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SignInCard } from '@vednemesicnik/ui/sign-in-card/component.tsx'
+import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
+import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
-import { CardPage } from '../../ui/card-page/component.tsx'
 import { Document } from '../document.tsx'
 
 export type SentPageProps = {
@@ -23,7 +24,7 @@ export function SentPage(handle: Handle<SentPageProps>) {
     let { email, outcome, source } = handle.props
     let back =
       source === null ? null : (
-        <ButtonLink emphasis="primary" href={source.url} isFullWidth>
+        <ButtonLink href={source.url} isFullWidth>
           {source.label}
         </ButtonLink>
       )
@@ -32,19 +33,17 @@ export function SentPage(handle: Handle<SentPageProps>) {
       <Document title={outcome.kind === 'sent' ? 'Žádost je odeslaná' : 'Žádost už čeká'}>
         <CardPage>
           {outcome.kind === 'sent' ? (
-            <SignInCard title="Žádost je odeslaná">
-              <p class="vdm-signin__text">
-                {tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}
-              </p>
+            <SoloCard title="Žádost je odeslaná">
+              <SoloCardText>{tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}</SoloCardText>
               {back}
-            </SignInCard>
+            </SoloCard>
           ) : (
-            <SignInCard title="Žádost už čeká">
-              <p class="vdm-signin__text">
+            <SoloCard title="Žádost už čeká">
+              <SoloCardText>
                 {tied`Žádost s kontaktním e-mailem ${email} čeká na vyřízení od ${outcome.since}.`}
-              </p>
+              </SoloCardText>
               {back}
-            </SignInCard>
+            </SoloCard>
           )}
         </CardPage>
       </Document>

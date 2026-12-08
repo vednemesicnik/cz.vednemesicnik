@@ -6,10 +6,10 @@
 # install script would do the same and is refused in pnpm-workspace.yaml.
 #
 # One file for the repository; each application's commands check its own files with its
-# own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty
-# and packages/ out), Publikace's and Účty's commands run inside their folders with oxfmt,
-# oxlint, tsc, `remix test` and `remix doctor`, and the shared packages' inside packages/ui and
-# packages/server-kit with the same tools but doctor.
+# own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty,
+# apps/schuzky and packages/ out), Publikace's, Účty's and Schůzky's commands run inside their
+# folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
+# inside packages/ui and packages/server-kit with the same tools but doctor.
 
 pre-push:
   parallel: true
@@ -96,6 +96,38 @@ pre-push:
         - "packages/ui/**"
         - "packages/server-kit/**"
       run: pnpm --filter ucty test
+    # Schůzky's gates, only when the push touches it.
+    schuzky-format:
+      root: apps/schuzky/
+      glob: "apps/schuzky/**"
+      run: pnpm format:check
+    schuzky-lint:
+      root: apps/schuzky/
+      glob: "apps/schuzky/**"
+      run: pnpm lint
+    schuzky-typecheck:
+      root: apps/schuzky/
+      glob: "apps/schuzky/**"
+      run: pnpm typecheck
+    schuzky-test:
+      root: apps/schuzky/
+      glob: "apps/schuzky/**"
+      run: pnpm test
+    schuzky-doctor:
+      root: apps/schuzky/
+      glob: "apps/schuzky/**"
+      run: pnpm app:doctor
+    # Schůzky draws with the shared UI package and runs on the server kit too.
+    schuzky-ui-typecheck:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter schuzky typecheck
+    schuzky-ui-test:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter schuzky test
     # The server kit's gates, only when the push touches it.
     server-kit-format:
       root: packages/server-kit/
@@ -178,6 +210,20 @@ pre-commit:
       glob:
         - "apps/ucty/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/ucty/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    schuzky-format:
+      root: apps/schuzky/
+      glob:
+        - "apps/schuzky/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/schuzky/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    schuzky-lint:
+      root: apps/schuzky/
+      glob:
+        - "apps/schuzky/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/schuzky/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     server-kit-format:

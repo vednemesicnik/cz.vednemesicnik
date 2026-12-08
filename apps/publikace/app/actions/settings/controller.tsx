@@ -205,7 +205,7 @@ export default function createSettingsController(
             { status: 400 },
           )
 
-        let address = checkAddress(kind, value, domain)
+        let address = checkAddress(value, domain)
         if (!address.ok) return refuse(address.message)
 
         let groupName: string | null = null

@@ -3,6 +3,8 @@ import { clientEntry, css, ref } from 'remix/component'
 
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import {
   OPEN_PAGE,
   PAGE_CHANGE_CALLOUT_ATTRIBUTE,
@@ -15,9 +17,15 @@ import {
 } from '@vednemesicnik/ui/public/page-change-failures.ts'
 
 /* Empty, the region would add the body's 12 px gap above the first paragraph; the margin takes it
-   back. It stays in the tree, so the Callout put into it is announced. */
+   back. It stays in the tree, so the Callout put into it is announced. Shown, it replaces a
+   Callout the dialog drew from an earlier attempt (`32c`), on its own or in an alert region of
+   its own, which follows it in the body. `important`, because the Callout's own `display` sits in
+   a layer of its own, which would rank against this one by which the page inserted first. */
 const regionStyle = css({
   [`&:not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"])`]: { marginBlockEnd: '-12px' },
+  [`&[${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"] ~ :is([data-callout], :has(> [data-callout]))`]: {
+    display: 'none !important',
+  },
 })
 
 /**
@@ -53,7 +61,7 @@ export const PageChangeFailureCallout = clientEntry(
       document.addEventListener(
         'submit',
         (event) => {
-          let dialog = region?.closest('.vdm-dialog')
+          let dialog = region?.closest('[data-dialog]')
           if (failure === null || !dialog?.contains(event.target as Node)) return
           failure = null
           handle.update()
@@ -75,15 +83,13 @@ export const PageChangeFailureCallout = clientEntry(
       >
         {failure === null ? null : (
           <Callout tone="error">
-            <p class="vdm-callout__title" style={{ margin: 0 }}>
-              {failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}
-            </p>
+            <CalloutTitle>{failure.kind === 'write' ? WRITE_FAILED : PAGE_FAILED}</CalloutTitle>
             {failure.kind === 'write' && failure.href !== null ? (
-              <div class="vdm-callout__actions">
-                <ButtonLink emphasis="outline" href={failure.href} size="sm">
+              <CalloutActions>
+                <ButtonLink href={failure.href} size="sm" variant="outline">
                   {OPEN_PAGE}
                 </ButtonLink>
-              </div>
+              </CalloutActions>
             ) : null}
           </Callout>
         )}

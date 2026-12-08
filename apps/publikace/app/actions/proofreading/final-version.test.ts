@@ -32,12 +32,12 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 function toastAction(html: string): string | null {
-  let toast = /<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
+  let toast = /<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? ''
   return /action="([^"]*)"/.exec(toast)?.[1]?.replaceAll('&amp;', '&') ?? null
 }
 
@@ -46,9 +46,9 @@ function cardOf(html: string, id: string): string {
   return card?.[1] ?? ''
 }
 
-/** Where the card's _Označit finální verzi…_ leads, unescaped. */
+/** Where the card's own _Označit finální verzi…_ leads, unescaped; not the one in its „⋯“. */
 function markHref(html: string, id: string): string | null {
-  let card = cardOf(html, id)
+  let card = cardOf(html, id).replace(/<details data-action-menu[\s\S]*?<\/details>/g, '')
   let match = new RegExp(`href="(/proofreading/articles/${id}/final-version\\?take=[^"]*)"`).exec(
     card,
   )
@@ -58,9 +58,8 @@ function markHref(html: string, id: string): string | null {
 /** The dialog's form action, unescaped. */
 function dialogAction(html: string): string | null {
   return (
-    /<form action="([^"]*)"[^>]*class="vdm-dialog__actions"/
-      .exec(html)?.[1]
-      ?.replaceAll('&amp;', '&') ?? null
+    /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
+    null
   )
 }
 
@@ -343,12 +342,12 @@ describe('the final version (15f, 15g)', () => {
 
       let row = await (await editor.get(`/issues/${ISSUE}?article=${articleId}`)).text()
       let text = textOf(row)
-      assert.ok(row.includes('vdm-row vdm-row--last vdm-row--selected'))
+      assert.ok(row.includes('data-last="" data-selected=""'))
       assert.ok(text.includes('Chyba chybí potvrzení o odeslání žádosti'), text)
       /* The job's text is closed under Zobrazit podrobnosti, with the job's link inside. */
       assert.match(
         row,
-        /<details[^>]*><summary>Zobrazit podrobnosti<\/summary><div><pre>Mailer answered 503<\/pre><a href="\/settings\/jobs\/approval-send" class="vdm-link">Úloha Žádosti a\u00a0odpovědi u\u00a0článků<\/a>/,
+        /<details[^>]*><summary>Zobrazit podrobnosti<\/summary><div><pre>Mailer answered 503<\/pre><a href="\/settings\/jobs\/approval-send" class="rmxc-[^"]+">Úloha Žádosti a\u00a0odpovědi u\u00a0článků<\/a>/,
       )
       assert.ok(text.includes(`Označení: ${LENKA.name}`))
       assert.ok(text.includes('Jméno v doložce'))

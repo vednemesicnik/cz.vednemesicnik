@@ -148,12 +148,12 @@ describe('answering a reply from Ke kontrole', () => {
       let html = await (await browser.get('/review')).text()
       assert.match(html, new RegExp(`href="/review\\?reply=${batch.id}#reply-${batch.id}"`))
       /* Closed, the form is drawn hidden and the card's actions are not. */
-      assert.match(html, /<div hidden[^>]*><form[^>]*class="vdm-queue-item__compose"/)
+      assert.match(html, /<div hidden[^>]*><form[^>]*data-queue-item-compose=""/)
       assert.doesNotMatch(html, new RegExp(`<div hidden[^>]*id="reply-${batch.id}-actions"`))
 
       let open = plain(await (await browser.get(`/review?reply=${batch.id}`)).text())
       assert.match(open, new RegExp(`<div hidden[^>]*id="reply-${batch.id}-actions"`))
-      assert.doesNotMatch(open, /<div hidden[^>]*><form[^>]*class="vdm-queue-item__compose"/)
+      assert.doesNotMatch(open, /<div hidden[^>]*><form[^>]*data-queue-item-compose=""/)
       assert.match(open, /Odpověď poskytovateli/)
       assert.match(open, /Odpověď odejde jen poskytovateli ve vlákně žádosti o souhlas\./)
       assert.match(open, /Marie Horáková<br\s*\/?>Vedneměsíčník/)
@@ -188,7 +188,7 @@ describe('answering a reply from Ke kontrole', () => {
       )
 
       let after = plain(await (await browser.get('/review')).text())
-      assert.match(after, /vdm-queue-item--settled/)
+      assert.match(after, /data-queue-item="" data-settled=""/)
       assert.match(after, /U poskytovatele/)
       assert.match(after, /Odpovědi z Publikace \(1\)/)
       assert.match(after, /Odpověď odešla na klara\.simkova@external\.test\./)
@@ -228,7 +228,7 @@ describe('answering a reply from Ke kontrole', () => {
       app.failMail(true)
       let html = await landing(browser, await answerBatch(app, browser, batch, ANSWER))
       assert.match(html, /Zkuste odpověď odeslat za chvíli znovu\./)
-      assert.match(html, /vdm-field__input--locked/)
+      assert.match(html, /<textarea [^>]*data-locked=""[^>]* readonly/)
       assert.match(html, /Odeslat znovu/)
       assert.equal(await store.reviewCount(), 1)
 
@@ -335,7 +335,7 @@ describe('answering a reply from Ke kontrole', () => {
       let html = plain(await (await browser.get('/review')).text())
       assert.match(
         html,
-        /<details class="vdm-queue-item__sent"><summary>Dřívější odpovědi z Publikace \(1\)/,
+        /<details data-queue-item-sent="" class="rmxc-[^"]+"><summary class="rmxc-[^"]+">Dřívější odpovědi z Publikace \(1\)/,
       )
       assert.match(html, /Na straně 12 je to v pořádku/)
     } finally {
@@ -447,14 +447,16 @@ describe('answering a reply from Ke kontrole', () => {
  */
 function assertLockedOnCard(html: string, title: string, reason: string) {
   let escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  assert.match(html, /vdm-queue-item--settled/)
+  assert.match(html, /data-queue-item="" data-settled=""/)
   assert.match(
     html,
-    new RegExp(`<p class="vdm-callout__title">${escape(title)}</p><p[^>]*>${escape(reason)}</p>`),
+    new RegExp(
+      `<p data-callout-title="" class="rmxc-[^"]+">${escape(title)}</p><p[^>]*>${escape(reason)}</p>`,
+    ),
   )
   assert.match(
     html,
-    /vdm-field__input--locked[^>]*>[^<]*fotka vyjde na straně 12, zhruba na třetinu strany\./,
+    /<textarea [^>]*data-locked=""[^>]*>[^<]*fotka vyjde na straně 12, zhruba na třetinu strany\./,
   )
   assert.match(html, />Zavřít</)
   assert.doesNotMatch(html, />Odeslat odpověď</)
@@ -464,7 +466,7 @@ function assertLockedOnCard(html: string, title: string, reason: string) {
 /** The next load: the card has left the queue, and its text with it. */
 async function assertGoneOnReload(browser: ReturnType<TestApp['browser']>) {
   let html = await (await browser.get('/review')).text()
-  assert.doesNotMatch(html, /vdm-queue-item--settled/)
+  assert.doesNotMatch(html, /data-queue-item="" data-settled=""/)
   assert.doesNotMatch(html, /fotka vyjde na straně 12, zhruba na třetinu strany\./)
   assert.doesNotMatch(html, /neodešla/)
 }

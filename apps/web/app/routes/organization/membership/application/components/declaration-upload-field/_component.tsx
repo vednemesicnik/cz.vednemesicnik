@@ -151,7 +151,7 @@ export const DeclarationUploadField = ({ id, errors, ...rest }: Props) => {
         <input
           {...rest}
           accept={'application/pdf,image/jpeg,image/png'}
-          aria-describedby={clsx(hintId, hasErrors && errorId)}
+          aria-describedby={clsx(hasErrors && errorId, hintId)}
           aria-invalid={hasErrors || undefined}
           className={styles.input}
           id={id}

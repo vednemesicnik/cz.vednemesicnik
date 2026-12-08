@@ -97,6 +97,14 @@ and permanently diverge the two branches.
 A squash lands the PR title as the commit subject, so every PR title is a Conventional
 Commit; `.github/workflows/pr-title.yml` checks it (and allows `release:` into `main`).
 
+**Every merge into `main` or `dev` passes `--admin`.** The `branch-protection` ruleset
+requires a PR with one approval and green checks, and nobody, admins included, pushes to
+either branch directly. An author cannot approve their own PR, so an admin lands one through
+the ruleset's bypass, which admins may use on a PR only: `gh pr merge <n> … --admin`, or
+"Merge without waiting for requirements to be met" on the web. The bypass skips the checks
+too, so merge only once they are green. A PR by anyone who is not an admin waits for an
+admin's approval. GitHub Actions cannot approve a PR.
+
 ## Stacked PRs
 
 One issue too large for a single reviewable diff becomes an ordered chain: each PR targets
@@ -116,7 +124,7 @@ parent lands:
 ```bash
 git rev-parse origin/<parent-branch>          # note <parent-tip> while the branch exists
 gh pr edit <child> --base dev                 # retarget while the old base still exists
-gh pr merge <parent> --squash --delete-branch
+gh pr merge <parent> --squash --delete-branch --admin
 git fetch origin --prune
 git rebase --onto origin/dev <parent-tip> <child-branch>
 git push --force-with-lease origin <child-branch>

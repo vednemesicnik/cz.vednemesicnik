@@ -155,12 +155,9 @@ describe('the administrators’ sign-in', () => {
     assert.match(body, /Odhlásit se/)
     // Outside production the foot's last line says so and links nothing, in the column and in
     // the menu (2h61bu5l).
-    assert.equal(
-      [...body.matchAll(/<span class="vdm-sidebar__version">Vývojové prostředí<\/span>/g)].length,
-      2,
-    )
+    assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
-      assert.match(body, new RegExp(`<h2 id="${id}">`), id)
+      assert.match(body, new RegExp(`<h2 id="${id}"[^>]*>`), id)
     }
     assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 2)
   })
@@ -276,7 +273,7 @@ describe('the administrators’ sign-in', () => {
     assert.match(page, /href="https:\/\/accounts\.google\.com\/Logout"/)
     let reload = await (await browser.get(`${routes.admin.signIn.href()}?signed-out=1`)).text()
     assert.match(reload, /Jste odhlášeni/)
-    assert.match(reload, /<p class="vdm-signin__text">Na sdíleném počítači/)
+    assert.match(reload, /<p data-solo-card-text=""[^>]*>Na sdíleném počítači/)
 
     // Leaving is not an expiry: the next visit without a session is a plain one.
     let next = await browser.get(routes.admin.settings.href())
@@ -315,7 +312,7 @@ describe('the administrators’ sign-in', () => {
     let page = await (await browser.get(`${routes.admin.signIn.href()}?error=expired`)).text()
     assert.match(
       page,
-      /<div class="vdm-callout">Přihlášení vypršelo\. Přihlaste se znovu a\spokračujte tam, kde jste skončili\.<\/div>/,
+      /<div data-callout="" data-tone="info"[^>]*>Přihlášení vypršelo\. Přihlaste se znovu a\spokračujte tam, kde jste skončili\.<\/div>/,
     )
 
     let again = await browser.get(routes.admin.settings.href())
@@ -535,12 +532,14 @@ describe('the requests', () => {
     assert.doesNotMatch(body, /Odkud žádost přišla|Zpráva/)
     assert.match(
       body,
-      /2\. 12\. 2026, 18:05<\/span><span class="vdm-history__event">Kontaktní e-mail ověřen kódem/,
+      /2\. 12\. 2026, 18:05<\/span><span data-history-event="" class="rmxc-[^"]+">Kontaktní e-mail ověřen kódem/,
     )
     assert.match(
       body,
       /href="https:\/\/admin\.google\.com\/ac\/users" rel="noopener" target="_blank"/,
     )
+    // _Zamítnout_ refuses a request, so it is a ghost in the danger tone.
+    assert.match(body, /data-tone="danger" data-variant="ghost"[^>]*>Zamítnout<\/a>/)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: '9999' }))).status, 404)
     assert.equal((await browser.get(routes.admin.requests.show.href({ id: 'abc' }))).status, 404)
     /* Past `Number.MAX_SAFE_INTEGER`, the address would name another id than it says. */
@@ -597,7 +596,10 @@ describe('the requests', () => {
     let after = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(after, /Jméno je opravené\./)
     assert.match(after, /petr\.maly@vednemesicnik\.test/)
-    assert.match(after, /Opraveno jméno<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(
+      after,
+      /Opraveno jméno<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
+    )
     assert.match(after, /Ze Schůzek/)
     assert.match(after, /Jsem ve spolku od září\./)
     assert.doesNotMatch(
@@ -697,7 +699,7 @@ describe('the requests', () => {
     // `20d` waits through the island: the same row as served, its submit marked (09150jo4).
     assert.match(
       dialog,
-      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--primary vdm-btn--sm"[^>]*>Označit a\u00a0poslat e-mail</,
+      /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="primary" data-variant="solid"[^>]*>Označit a\u00a0poslat e-mail</,
     )
     assert.match(dialog, /<span role="status" class="vdm-sr-only"><\/span>/)
 
@@ -721,7 +723,7 @@ describe('the requests', () => {
     assert.match(done, /E-mail o\u00a0založení účtu odeslán/)
     assert.match(
       done,
-      /Žádost označena jako založená<span class="vdm-history__who"> · Marie Horáková/,
+      /Žádost označena jako založená<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
     )
     assert.doesNotMatch(done, /Navržená adresa|Admin konzoli|Opravit jméno|nepodařilo/i)
 
@@ -774,7 +776,7 @@ describe('the requests', () => {
     assert.match(longBody, new RegExp(`>${'a'.repeat(1001)}</textarea>`))
     assert.match(
       longBody,
-      /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--danger vdm-btn--sm"[^>]*>Zamítnout a\u00a0poslat e-mail</,
+      /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Zamítnout a\u00a0poslat e-mail</,
     )
 
     let declined = await browser.post(routes.admin.requests.decline.href({ id: id }), {
@@ -790,7 +792,10 @@ describe('the requests', () => {
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
-    assert.match(page, /Žádost zamítnuta<span class="vdm-history__who"> · Marie Horáková/)
+    assert.match(
+      page,
+      /Žádost zamítnuta<span data-history-who="" class="rmxc-[^"]+"> · Marie Horáková/,
+    )
     assert.match(page, /E-mail o\u00a0zamítnutí žádosti odeslán/)
   })
 
@@ -823,10 +828,15 @@ describe('the requests', () => {
       )
       assert.match(failed, /aria-label="Zavřít hlášku"/)
       assert.match(failed, /E-mail o\u00a0založení účtu se nepodařilo odeslat/)
-      assert.match(failed, new RegExp(`action="${routes.admin.requests.resendMail.href({ id })}"`))
       assert.match(
         failed,
-        /<button[^>]*data-own-wait[^>]*class="vdm-btn vdm-btn--outline vdm-btn--sm"[^>]*>Poslat znovu</,
+        new RegExp(
+          `<form action="${routes.admin.requests.resendMail.href({ id })}" data-callout-actions="" method="post"[^>]*><input name="_csrf" type="hidden"`,
+        ),
+      )
+      assert.match(
+        failed,
+        /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="neutral" data-variant="outline"[^>]*>Poslat znovu</,
       )
       assert.match(failed, /Nepodařilo se odeslat e-mail o\u00a0založení účtu/)
       assert.equal(

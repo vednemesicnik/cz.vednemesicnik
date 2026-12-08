@@ -1,0 +1,224 @@
+import { type MixValue, css } from 'remix/component'
+
+/** How a button is drawn: a filled shape, a 2px line, or neither. */
+export type ButtonVariant = 'ghost' | 'outline' | 'solid'
+
+/**
+ * A button's colour, which every variant takes. `danger` is for an action that removes
+ * or refuses what exists outside the form being filled: access, a request, a record.
+ */
+export type ButtonTone = 'danger' | 'neutral' | 'primary' | 'secondary'
+
+export type ButtonSize = 'lg' | 'md' | 'sm'
+
+export type ButtonLook = {
+  /** The one action that ends a single-column form or page spans the column (fvdpd3ps). */
+  isFullWidth?: boolean
+  size?: ButtonSize
+  /** `primary` for a solid, `neutral` for an outline or a ghost, unless given. */
+  tone?: ButtonTone
+  /** `solid` unless given. */
+  variant?: ButtonVariant
+}
+
+/**
+ * The data attributes `buttonStyle` reads, with the defaults resolved, for every element the
+ * package draws as a button: a button, a link, a label's face, a menu's trigger.
+ */
+export function buttonAttributes(look: ButtonLook) {
+  let { isFullWidth = false, size = 'md', variant = 'solid' } = look
+  let tone = look.tone ?? (variant === 'solid' ? 'primary' : 'neutral')
+  return {
+    'data-full-width': isFullWidth ? '' : undefined,
+    'data-size': size,
+    'data-tone': tone,
+    'data-variant': variant,
+  }
+}
+
+/**
+ * `buttonStyle` beside the caller's own `mix`: an island's `on()` and `ref()`, or a `css()` that
+ * sets only what `buttonStyle` leaves alone (a margin, a placement). Two `css()` on one element
+ * rank by which the page inserted first, so a text size or a padding goes through `size`.
+ */
+export function withButtonStyle<node extends Element>(
+  mix: MixValue<node> | undefined,
+): MixValue<node> {
+  if (mix === undefined) return [buttonStyle]
+  return [buttonStyle, ...(Array.isArray(mix) ? mix : [mix])]
+}
+
+/* The tone sets the colours and the variant reads them. */
+const tones = {
+  danger: {
+    '--vdm-btn-fill': 'var(--danger)',
+    '--vdm-btn-fill-active': 'var(--danger-active)',
+    '--vdm-btn-fill-hover': 'var(--danger-hover)',
+    '--vdm-btn-focus': 'var(--focus-shadow-danger)',
+    '--vdm-btn-ink': 'var(--error-text)',
+    '--vdm-btn-ink-quiet': 'var(--error-text)',
+    '--vdm-btn-line': 'var(--danger)',
+    '--vdm-btn-line-hover': 'var(--danger-hover)',
+    '--vdm-btn-on-fill': 'var(--danger-text)',
+    '--vdm-btn-tint': 'var(--error-bg)',
+  },
+  neutral: {
+    '--vdm-btn-fill': 'var(--neutral)',
+    '--vdm-btn-fill-active': 'var(--neutral-active)',
+    '--vdm-btn-fill-hover': 'var(--neutral-hover)',
+    '--vdm-btn-ink': 'var(--text-primary)',
+    '--vdm-btn-ink-quiet': 'var(--text-secondary)',
+    '--vdm-btn-line': 'var(--border)',
+    '--vdm-btn-line-hover': 'var(--border-accent)',
+    '--vdm-btn-on-fill': 'var(--text-primary)',
+    '--vdm-btn-tint': 'var(--bg-accent)',
+  },
+  primary: {
+    '--vdm-btn-fill': 'var(--primary)',
+    '--vdm-btn-fill-active': 'var(--primary-active)',
+    '--vdm-btn-fill-hover': 'var(--primary-hover)',
+    '--vdm-btn-ink': 'var(--link-strong)',
+    '--vdm-btn-ink-quiet': 'var(--link-strong)',
+    '--vdm-btn-line': 'var(--primary)',
+    '--vdm-btn-line-hover': 'var(--primary-hover)',
+    '--vdm-btn-on-fill': 'var(--text-on-accent)',
+    '--vdm-btn-tint': 'var(--bg-accent)',
+  },
+  secondary: {
+    '--vdm-btn-fill': 'var(--secondary)',
+    '--vdm-btn-fill-active': 'var(--secondary-active)',
+    '--vdm-btn-fill-hover': 'var(--secondary-hover)',
+    '--vdm-btn-ink': 'var(--state-pending-text)',
+    '--vdm-btn-ink-quiet': 'var(--state-pending-text)',
+    '--vdm-btn-line': 'var(--secondary-hover)',
+    '--vdm-btn-line-hover': 'var(--secondary-active)',
+    '--vdm-btn-on-fill': 'var(--text-on-accent)',
+    '--vdm-btn-tint': 'var(--secondary-light)',
+  },
+}
+
+/* A pointer over it, or its menu open, by `aria-expanded` or as the `<summary>` of an open
+   `<details>`: separate selectors, so each keeps its own weight. */
+const OUTLINE_ACTIVE =
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"]'
+const GHOST_ACTIVE =
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
+
+/**
+ * The design system's `Button` (`.vdm-btn` in `ds/components.css`), read from the attributes
+ * `buttonAttributes` writes. Every variant carries the 2px border, taken out of the padding, so
+ * each size has one height in every variant (zf1nry4o); a label never wraps (w3nb7rq2).
+ */
+export const buttonStyle = css({
+  alignItems: 'center',
+  border: '2px solid transparent',
+  borderRadius: 'var(--radius-lg)',
+  cursor: 'pointer',
+  display: 'inline-flex',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-md)',
+  fontWeight: 'var(--font-weight-semibold)',
+  gap: '8px',
+  justifyContent: 'center',
+  lineHeight: 1,
+  paddingBlock: '10px',
+  paddingInline: '22px',
+  textDecoration: 'none',
+  transition:
+    'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast)',
+  userSelect: 'none',
+  whiteSpace: 'nowrap',
+
+  '&[data-tone="danger"]': tones.danger,
+  '&[data-tone="neutral"]': tones.neutral,
+  '&[data-tone="primary"]': tones.primary,
+  '&[data-tone="secondary"]': tones.secondary,
+
+  '&[data-variant="solid"]': {
+    backgroundColor: 'var(--vdm-btn-fill)',
+    color: 'var(--vdm-btn-on-fill)',
+    '&:hover:not(:disabled):not(:focus-visible)': { backgroundColor: 'var(--vdm-btn-fill-hover)' },
+    '&:active:not(:disabled)': { backgroundColor: 'var(--vdm-btn-fill-active)' },
+  },
+  '&[data-variant="outline"]': {
+    backgroundColor: 'transparent',
+    borderColor: 'var(--vdm-btn-line)',
+    color: 'var(--vdm-btn-ink)',
+  },
+  /* On a Callout's tint an outline stands on the page's colour; a neutral one takes the line
+     drawn for a tint. Hover wins both, an open menu the background only. */
+  '[data-callout] &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
+  '[data-callout] &[data-variant="outline"][data-tone="neutral"]': {
+    borderColor: 'var(--border-on-tint)',
+  },
+  [OUTLINE_ACTIVE]: {
+    backgroundColor: 'var(--vdm-btn-tint)',
+    borderColor: 'var(--vdm-btn-line-hover)',
+  },
+  '&[data-variant="ghost"]': {
+    backgroundColor: 'transparent',
+    color: 'var(--vdm-btn-ink-quiet)',
+  },
+  [GHOST_ACTIVE]: {
+    backgroundColor: 'var(--bg-tertiary)',
+    color: 'var(--vdm-btn-ink)',
+  },
+
+  '&:active:not(:disabled)': { transform: 'scale(0.98)' },
+  '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
+  '&:focus-visible': { boxShadow: 'var(--vdm-btn-focus, var(--focus-shadow))', outline: 'none' },
+
+  '&[data-size="sm"]': {
+    fontSize: 'var(--font-size-sm)',
+    paddingBlock: '6px',
+    paddingInline: '14px',
+  },
+  '&[data-size="lg"]': {
+    fontSize: 'var(--font-size-lg)',
+    paddingBlock: '14px',
+    paddingInline: '30px',
+  },
+  /* The actions of a `SoloCard` span it, but those inside a Callout (wrwd8vx1). */
+  '&[data-full-width], [data-solo-card] &:not([data-callout] *)': {
+    boxSizing: 'border-box',
+    width: '100%',
+  },
+  /* Where a `SoloCard` has no frame, a link standing on its own is a 44 px target (np5evn40),
+     a link drawn as a button too. */
+  '@media (max-width: 767.98px)': {
+    '[data-solo-card] &:is(a):not(:is(p, span) *)': { minHeight: '44px' },
+  },
+  /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
+  '[data-top-bar] > &': { marginLeft: 'auto' },
+  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
+     the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, a
+     block, so the `<details>` around it is no taller than it is, and its border inside the 30 px,
+     as a `<button>`'s is. */
+  '[data-action-menu] > &': {
+    boxSizing: 'border-box',
+    display: 'flex',
+    flexShrink: 0,
+    fontWeight: 'var(--font-weight-bold)',
+    letterSpacing: '0.05em',
+    listStyle: 'none',
+    paddingInline: 0,
+    width: '30px',
+    '&::-webkit-details-marker': { display: 'none' },
+  },
+  /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
+     the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
+     anything, the 8 px gap keeping it off the value (17b). */
+  '[data-copy-button] > &': {
+    flex: 'none',
+    fontVariantNumeric: 'normal',
+    letterSpacing: 'normal',
+    position: 'relative',
+    wordBreak: 'normal',
+    '&::after': {
+      content: '""',
+      insetBlock: 'min(0px, calc((100% - 44px) / 2))',
+      insetInline: 0,
+      position: 'absolute',
+    },
+  },
+})

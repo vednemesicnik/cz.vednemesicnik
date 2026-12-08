@@ -15,8 +15,8 @@ export type DocRevisionCheckProps = {
   load: string
 }
 
-/** A trigger of `⋯` whose menu is open, as `ActionMenu` marks it. */
-const OPEN_MENU = '[aria-expanded="true"]'
+/** A `⋯` whose menu is open: `ActionMenu`'s `<details>`, open. */
+const OPEN_MENU = 'details[data-action-menu][open]'
 
 /** The articles whose rows the answer changes, by the IDs it lists. */
 function changedOf(body: unknown): string[] {
@@ -27,8 +27,9 @@ function changedOf(body: unknown): string[] {
 
 /**
  * Resolves once no changed row has its `⋯` open, so a menu never changes under the hand
- * (`12q`). The rows' triggers say it in `aria-expanded`, which this watches until it clears, or
- * until the island goes, when it resolves too and the island, no longer current, reloads nothing.
+ * (`12q`). The rows' menus say it in their `<details>`' `open`, which this watches until it
+ * clears, or until the island goes, when it resolves too and the island, no longer current,
+ * reloads nothing.
  */
 function untilMenusClose(ids: readonly string[], signal: AbortSignal): Promise<void> {
   let rows = ids.map((id) => document.getElementById(`article-${id}`)).filter((row) => row !== null)
@@ -41,7 +42,7 @@ function untilMenusClose(ids: readonly string[], signal: AbortSignal): Promise<v
       resolve()
     })
     for (let row of rows) {
-      observer.observe(row, { attributeFilter: ['aria-expanded'], attributes: true, subtree: true })
+      observer.observe(row, { attributeFilter: ['open'], attributes: true, subtree: true })
     }
     signal.addEventListener(
       'abort',
@@ -73,7 +74,7 @@ async function ask(props: DocRevisionCheckProps, signal: AbortSignal): Promise<s
  * screen reader reads on its own. A Drive that does not answer, or an answer with nothing new,
  * changes nothing. It draws nothing itself.
  *
- * A full reload rather than a frame per row: `.vdm-table` takes its rows and bands as direct
+ * A full reload rather than a frame per row: `Table` takes its rows and bands as direct
  * children, which a frame's wrapper would break, and the reload already keeps what a frame was
  * there to keep.
  *

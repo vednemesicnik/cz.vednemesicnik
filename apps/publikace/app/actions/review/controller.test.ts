@@ -114,7 +114,7 @@ describe('Ke kontrole', () => {
       assert.match(html, /Nic ke kontrole/)
       assert.match(
         html,
-        /<a href="\/settings\/jobs" class="vdm-link">Žádná z\u00a0úloh pro čtení odpovědí se zatím neohlásila\.<\/a>/,
+        /<a href="\/settings\/jobs" class="rmxc-[^"]+">Žádná z\u00a0úloh pro čtení odpovědí se zatím neohlásila\.<\/a>/,
       )
       assert.match(html, /href="\/review"[^>]*>\s*Ke kontrole\s*</)
     } finally {
@@ -143,7 +143,7 @@ describe('Ke kontrole', () => {
       )
       assert.match(
         html,
-        /<li><span>Obrazová díla: <a href="\/settings\/jobs\/artwork-replies" class="vdm-link">čtení ze?\s[^<]* skončilo chybou<\/a><\/span>/,
+        /<li><span>Obrazová díla: <a href="\/settings\/jobs\/artwork-replies" class="rmxc-[^"]+">čtení ze?\s[^<]* skončilo chybou<\/a><\/span>/,
       )
       let only = await (await browser.get('/review?kind=artworks')).text()
       assert.match(only, /Obrazová díla: <a/)
@@ -167,14 +167,14 @@ describe('Ke kontrole', () => {
       )
       assert.match(
         html,
-        /<blockquote class="vdm-queue-item__quote">Můžu se zeptat, kde přesně fotka vyjde\?<\/blockquote>/,
+        /<blockquote data-queue-item-quote="" class="rmxc-[^"]+">Můžu se zeptat, kde přesně fotka vyjde\?<\/blockquote>/,
       )
       assert.match(html, /Další akce pro odpověď \(Klára Šimková\)/)
       assert.match(html, />Ke kontrole<span[^>]*>1<\/span>/)
       /* The artworks' job reported its run; the articles' never did, so the line names it. */
       assert.match(
         html,
-        /Úloha <a href="\/settings\/jobs" class="vdm-link">Žádosti a\u00a0odpovědi u\u00a0článků<\/a> se zatím neohlásila\./,
+        /Úloha <a href="\/settings\/jobs" class="rmxc-[^"]+">Žádosti a\u00a0odpovědi u\u00a0článků<\/a> se zatím neohlásila\./,
       )
 
       let detail = await (await browser.get('/issues/VDM_2026_5')).text()
@@ -202,7 +202,7 @@ describe('Ke kontrole', () => {
       assert.equal(stored?.consentVerifiedByName, 'Marie Horáková')
 
       let settled = await (await browser.get('/review')).text()
-      assert.match(settled, /vdm-queue-item--settled/)
+      assert.match(settled, /data-queue-item="" data-settled=""/)
       assert.match(settled, /Klára Šimková · odpověď „ok, souhlas“/)
       assert.match(
         settled,
@@ -211,17 +211,17 @@ describe('Ke kontrole', () => {
       assert.match(
         settled,
         new RegExp(
-          `<form action="/review/batches/${batch.id}/consent/undo" method="post"[^>]*><input name="_csrf" type="hidden" value="[^"]+" /><button type="submit" class="vdm-toast__action"`,
+          `<form action="/review/batches/${batch.id}/consent/undo" method="post"[^>]*><input name="_csrf" type="hidden" value="[^"]+" /><button type="submit" data-toast-action=""`,
         ),
       )
       assert.match(
         settled,
-        /class="vdm-toast__action">Vrátit<\/button><\/form><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" class="vdm-toast__close">/,
+        /data-toast-action="" class="[^"]+">Vrátit<\/button><\/form><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" data-toast-close=""/,
         'the close follows the action (11g)',
       )
       assert.match(
         settled,
-        /<button[^>]*data-own-wait[^>]*vdm-btn--ghost vdm-btn--sm"[^>]*>Vrátit</,
+        /<button[^>]*data-own-wait[^>]*data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Vrátit</,
       )
       assert.doesNotMatch(settled, />Ke kontrole<span/)
 
@@ -273,7 +273,10 @@ describe('Ke kontrole', () => {
       await reportAgain(app, batch, replyMessageId ?? '', { error: 'Drive' })
       let html = await (await browser.get('/review')).text()
       assert.match(html, /konverzace se neuložila/)
-      assert.doesNotMatch(html, /vdm-btn--ghost vdm-btn--sm">Vrátit</)
+      assert.doesNotMatch(
+        html,
+        /data-size="sm" data-tone="neutral" data-variant="ghost"[^>]*>Vrátit</,
+      )
 
       await browser.post(`/review/batches/${batch.id}/consent/undo`, {}, '/review')
       let stored = await store.findBatch(batch.id)
@@ -446,7 +449,7 @@ describe('Ke kontrole for articles', () => {
       assert.equal(response.headers.get('Location'), `/review#reply-clause-${id}`)
       assert.equal(await articles.reviewCount(), 0)
       let html = await (await browser.get('/review')).text()
-      assert.match(html, /vdm-queue-item--settled/)
+      assert.match(html, /data-queue-item="" data-settled=""/)
       assert.match(html, new RegExp(`action="/review/clauses/${id}/consent/undo"`))
       assert.match(await (await browser.get('/issues/VDM_2026_5')).text(), /souhlas zaznamenán/)
 
@@ -465,7 +468,7 @@ describe('Ke kontrole narrowed to one kind', () => {
       await replyTo(app, batch, 'ok, souhlas')
       await articleReply(app, article.articleId, 'Souhlasím, jen prosím jiný podpis.')
       let all = await (await browser.get('/review')).text()
-      assert.match(all, /<nav aria-label="Druh položky" class="vdm-statefilter">/)
+      assert.match(all, /<nav aria-label="Druh položky" class="[^"]+">/)
       assert.match(all, /aria-current="true"[^>]*href="\/review"[^>]*>Vše<span[^>]*>2<\/span>/)
       assert.match(all, /href="\/review\?kind=articles"[^>]*>Články<span[^>]*>1<\/span>/)
       assert.match(all, /href="\/review\?kind=artworks"[^>]*>Obrazová díla<span[^>]*>1<\/span>/)
@@ -505,7 +508,7 @@ describe('Ke kontrole narrowed to one kind', () => {
       )
       assert.equal(response.headers.get('Location'), `/review?kind=artworks#reply-${batch.id}`)
       let html = await (await browser.get('/review?kind=artworks')).text()
-      assert.match(html, /vdm-queue-item--settled/)
+      assert.match(html, /data-queue-item="" data-settled=""/)
       assert.match(html, /href="\/review"[^>]*>Vše<span[^>]*>1<\/span>/)
       assert.match(html, /href="\/review\?kind=artworks"[^>]*>Obrazová díla<span[^>]*>0<\/span>/)
       assert.match(
@@ -552,13 +555,13 @@ describe('Ke kontrole narrowed to one kind', () => {
     try {
       let empty = await (await browser.get('/review?kind=articles')).text()
       assert.match(empty, /Nic ke kontrole/)
-      assert.doesNotMatch(empty, /vdm-statefilter/)
+      assert.doesNotMatch(empty, /aria-label="Druh položky"/)
 
       await replyTo(app, batch, 'ok, souhlas')
       let html = await (await browser.get('/review?kind=articles')).text()
       assert.match(html, /U\u00a0článků tu nic není/)
       assert.match(html, /Filtr Vše ukáže 1 položku\./)
-      assert.match(html, /href="\/review" class="vdm-btn[^"]*">Zobrazit vše</)
+      assert.match(html, /href="\/review" data-size="[^>]*>Zobrazit vše</)
       assert.doesNotMatch(html, /Obrazová díla · 2 díla/)
     } finally {
       await app.close()

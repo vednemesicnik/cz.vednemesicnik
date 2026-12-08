@@ -234,11 +234,13 @@ describe('a new artwork group (12e)', () => {
       let groupsHtml =
         /<section aria-labelledby="groups-title"[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? ''
       let changed =
-        /<div class="vdm-changed">(.*?)<\/div>\s*<\/div>\s*<\/div>/s.exec(groupsHtml)?.[1] ?? ''
+        /<div data-changed="" class="[^"]+">(.*?)<\/div>\s*<\/div>\s*<\/div>/s.exec(
+          groupsHtml,
+        )?.[1] ?? ''
       assert.ok(changed.includes('Ilustrace k textům o volbách'))
       assert.match(changed, /autofocus/)
       let again = await (await context.editor.get(DETAIL)).text()
-      assert.ok(!/<section aria-labelledby="groups-title".*vdm-changed/s.test(again))
+      assert.ok(!/<section aria-labelledby="groups-title".*data-changed=""/s.test(again))
     }))
 
   it('says to try again when Drive fails midway, binning what the attempt made and freeing the name', () =>
@@ -379,8 +381,8 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.ok(overview.includes('Další akce VDM_2003_2'))
       assert.ok(overview.includes('Další akce VDM_2003_3'))
       /* The active issue's row alone. */
-      assert.equal(overview.split('Kopírovat odkaz na nový článek').length, 2)
-      assert.equal(overview.split('Nová skupina obrazových děl').length, 2)
+      assert.equal(overview.split('"label":"Kopírovat odkaz na nový článek"').length, 2)
+      assert.equal(overview.split('"label":"Nová skupina obrazových děl"').length, 2)
     }))
 
   it('opens the dialog of 12e over the overview, which Zrušit goes back to', () =>
@@ -430,7 +432,7 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.equal(created.headers.get('Location'), DETAIL)
       let detail = await (await context.editor.get(DETAIL)).text()
       assert.ok(textOf(detail).includes('Skupina je vytvořená. Odkaz pošlete tomu, kdo díla dodá.'))
-      assert.match(detail, /<section aria-labelledby="groups-title".*vdm-changed/s)
+      assert.match(detail, /<section aria-labelledby="groups-title".*data-changed=""/s)
     }))
 })
 

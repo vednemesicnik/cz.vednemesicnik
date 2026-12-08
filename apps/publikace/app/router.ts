@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -8,7 +7,6 @@ import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
-import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 
 import createAuthController from './actions/auth/controller.tsx'
@@ -96,6 +94,7 @@ import {
 import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
+import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
 import { loadAuth, signInRedirect } from './middleware/auth.server.ts'
 import { loadDriveAccount } from './middleware/drive-account.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
@@ -110,9 +109,6 @@ import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { routes } from './routes.ts'
-
-/* `favicon.svg` and the like, from the repository whichever directory the process started in. */
-const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
 
 /**
  * The context every controller sees. Exported for the type alone: building a router opens
@@ -406,10 +402,10 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a static file and a refusal included; a shared link's key and a Google callback's
      *     code stay out of the line,
-     *   - `compression()` above the static files, because the stylesheet and the fonts are the
+     *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - the fast exits next — `staticFiles()` and `serveAssets()` — so no file request ever
+     *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so no file request ever
      *     reaches the session store; `serveAssets()` also leaves the assets in the context,
      *   - `asyncContext()` above `render()`, so every page drawn, an error page included, reaches
      *     its stylesheet and script entry, and before `csrf()`, so `<CsrfField />` can reach the
@@ -437,7 +433,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       logRequests(),
       publicLinkHeaders(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
-      staticFiles(PUBLIC_DIR, { index: false }),
+      serveFavicons(),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),

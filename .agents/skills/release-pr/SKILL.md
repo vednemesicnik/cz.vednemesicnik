@@ -69,6 +69,10 @@ Merge with a **merge commit**, never squash. Squashing `dev → main` rewrites t
 commits and permanently diverges the two branches. (feature/fix → `dev` and
 hotfix → `main` use squash; release and back-merge use merge commit.)
 
+Both merges run `gh pr merge <n> --merge --admin`, and only once the checks are green.
+The ruleset wants one approval, and `--admin` is the admin's bypass, which skips the checks
+too ([docs/\_branching-model.md](../../../docs/_branching-model.md) § Merge methods).
+
 ## After the merge
 
 The merge to `main` is production, so it needs the user's explicit words ("merge it"); a

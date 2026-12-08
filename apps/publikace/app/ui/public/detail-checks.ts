@@ -8,7 +8,10 @@
  * showed: the rows just found, their sentence and the toast the detail opened with.
  */
 
-import { TOAST_CLOSED_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-closed.ts'
+import {
+  TOAST_ATTRIBUTE,
+  TOAST_CLOSED_ATTRIBUTE,
+} from '@vednemesicnik/ui/public/toast-attributes.ts'
 
 /**
  * The cookie naming the load whose reload the next request is, set just before it and read by the
@@ -66,7 +69,8 @@ async function reloadAfter(load: string, turn: Turn): Promise<void> {
   await Promise.all(turn.islands.map((island) => island.beforeReload?.()))
   let island = turn.islands.find((each) => each.isCurrent())
   if (island === undefined) return
-  let isToastClosed = document.querySelector(`.vdm-toast[${TOAST_CLOSED_ATTRIBUTE}]`) !== null
+  let isToastClosed =
+    document.querySelector(`[${TOAST_ATTRIBUTE}][${TOAST_CLOSED_ATTRIBUTE}]`) !== null
   document.cookie = `${CHECK_RELOAD_COOKIE}=${load}; max-age=30; ${COOKIE_ATTRIBUTES}`
   if (isToastClosed) {
     document.cookie = `${TOAST_CLOSED_COOKIE}=${load}; max-age=30; ${COOKIE_ATTRIBUTES}`

@@ -106,4 +106,8 @@ describe('the licence preview', () => {
   it('says so when there is no preview', () => {
     assert.match(licenceHtml(details(null)), /\[Náhled není k dispozici\]/)
   })
+
+  it('names the association by its official name, as every e-mail does', () => {
+    assert.match(licenceHtml(details(null)), /Vedneměsíčník, z\. s\. {2}\| {2}IČO /)
+  })
 })

@@ -73,6 +73,20 @@ You are the **planning stage** of the issue pipeline:
    sub-issue leaves out. Prefer reusing existing functions and components over proposing new
    code.
 
+   **Then read every open issue that names this one** — not only the parent epic: an issue
+   in a sibling epic, or in none, can put a requirement on this issue that this issue's own
+   text never mentions:
+
+   ```bash
+   gh issue list --state open --search "<number> in:body" --limit 100
+   ```
+
+   Open each hit's body and read the sentences that name `#<number>` — "Waits on #<number>",
+   "Follows #<number>", "the issues before this one write their forms with the shared
+   validator from the start". Each thing such a sentence asks of this issue is an acceptance
+   criterion of the plan and a bullet of **In short**, unless the plan says there why it
+   belongs to the other issue instead. A hit that only mentions the number asks nothing.
+
    **Subagents are the exception, not the method.** Most issues name the function and the
    file, and a `grep` plus a `sed -n` answers them for a fraction of what an agent costs — the
    agent pays twice, once to read and once for what it hands back. Before spawning one, say
@@ -112,8 +126,9 @@ You are the **planning stage** of the issue pipeline:
      a work-log entry). Each bullet names the section that carries the detail. **Added, never
      traded for**: nothing is thinned out of what follows to make room for it.
    - **Context** — issue URL and a short summary of the problem and intended outcome.
-   - **Acceptance criteria** — the issue's checkboxes, or an explicit list when it is prose.
-     Quote a design decision rather than paraphrase it.
+   - **Acceptance criteria** — the issue's checkboxes, or an explicit list when it is prose,
+     plus what the open issues that name this one ask of it (step 4), each with the issue it
+     comes from. Quote a design decision rather than paraphrase it.
    - **Scope** — what changes, what stays out.
    - **The written design** — which sentences of the app's **Written design** the change makes
      untrue and their new wording, and which review finding it resolves. These edits are

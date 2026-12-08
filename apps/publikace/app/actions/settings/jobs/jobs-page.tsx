@@ -6,12 +6,17 @@ import type { JobState } from '../../../domain/job-run.ts'
 import type { DriveStatus } from '../../issues/overview-page.tsx'
 import { routes } from '../../../routes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../../ui/panel/component.tsx'
-import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
-import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
+import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { Document } from '../../document.tsx'
 
@@ -74,24 +79,17 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
         >
           <div mix={pageStyle}>
             <ParentLink href={routes.settings.index.href()}>Nastavení</ParentLink>
-            <h1 class="vdm-page-title" style={{ margin: 0 }}>
-              {JOBS_TITLE}
-            </h1>
-            <div aria-label={JOBS_TITLE} class="vdm-table" role="table">
+            <PageTitle>{JOBS_TITLE}</PageTitle>
+            <Table label={JOBS_TITLE}>
               <TableRow columns={COLUMNS} isHead>
                 <span role="columnheader">Úloha</span>
                 <span role="columnheader">Kdy</span>
                 <span role="columnheader">Poslední běh</span>
-                <span role="columnheader">
-                  <span class="vdm-sr-only">Akce</span>
-                </span>
+                <TableActionsHeader />
               </TableRow>
               {rows.map((row, index) => (
                 <TableRow columns={COLUMNS} isLast={index === rows.length - 1}>
-                  <div class="vdm-row__title" role="cell">
-                    <span style={{ fontWeight: 500 }}>{row.name}</span>
-                    <span class="vdm-row__sub">{row.summary}</span>
-                  </div>
+                  <TableRowTitle sub={row.summary} title={row.name} />
                   <span role="cell">{row.schedule ?? ''}</span>
                   <span role="cell">
                     <StatusTag detail={row.tag.detail} tone={JOB_TONES[row.state]}>
@@ -100,7 +98,7 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                   </span>
                   <div role="cell">
                     {row.showHref === null ? null : (
-                      <ButtonLink emphasis="outline" href={row.showHref} size="sm">
+                      <ButtonLink href={row.showHref} size="sm" variant="outline">
                         {SHOW_JOB_LABEL}
                         <span class="vdm-sr-only"> {row.name}</span>
                       </ButtonLink>
@@ -108,16 +106,16 @@ export function JobsPage(handle: Handle<JobsPageProps>) {
                     {row.startAction === null ? null : (
                       <form action={row.startAction} method="post">
                         <CsrfField />
-                        <button class="vdm-btn vdm-btn--outline vdm-btn--sm" type="submit">
+                        <Button size="sm" type="submit" variant="outline">
                           {START_LABEL}
                           <span class="vdm-sr-only"> {row.name}</span>
-                        </button>
+                        </Button>
                       </form>
                     )}
                   </div>
                 </TableRow>
               ))}
-            </div>
+            </Table>
           </div>
         </Layout>
       </Document>

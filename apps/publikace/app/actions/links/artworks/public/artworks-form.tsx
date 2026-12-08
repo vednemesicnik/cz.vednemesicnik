@@ -56,12 +56,26 @@ import {
   waitingForUploadNote,
 } from '../../../../domain/public/artwork-form.ts'
 import { summaryTitle } from '../../../../domain/public/article-form.ts'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { DropZone } from '@vednemesicnik/ui/public/drop-zone/component.tsx'
+import { ImageTileFailText } from '@vednemesicnik/ui/public/image-tile-fail-text/component.tsx'
+import { LabelButton } from '@vednemesicnik/ui/public/label-button/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { OWN_WAIT_MARK, watchOwnWaitEnd } from '@vednemesicnik/ui/public/own-wait.ts'
 import { NO_ANSWER_ATTRIBUTE } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { watchSendsWithoutAnswer } from '@vednemesicnik/ui/public/page-change-failures.ts'
+import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
+import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { UploadStatusCancel } from '@vednemesicnik/ui/public/upload-status-cancel/component.tsx'
+import { UploadStatus } from '@vednemesicnik/ui/public/upload-status/component.tsx'
 
 /** An uploaded artwork the server already holds for this page, with what its card said. */
 export type ArtworkCard = { author: string; id: string; name: string; size: number; source: string }
@@ -172,8 +186,6 @@ const failedStyle = css({
 
 const actionsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
-/* The drawn area: its text grows over two lines on a phone, so its height follows it. */
-const dropzoneStyle = css({ flexWrap: 'wrap', height: 'auto', minHeight: '96px' })
 const dropTextStyle = css({ flex: '1 1 160px' })
 
 /* The hint for a pointer that can drag, the phone's otherwise (`21a`). */
@@ -202,17 +214,6 @@ const lateWarningStyle = css({
 
 /* The form's default button for Enter in a field, which would otherwise be _Odebrat_. */
 const defaultSubmitStyle = css({ display: 'none' })
-
-function Required() {
-  return () => (
-    <>
-      {' '}
-      <span aria-hidden="true" class="vdm-field__required">
-        *
-      </span>
-    </>
-  )
-}
 
 function isUploading(card: Card): boolean {
   return card.state === 'queued' || card.state === 'uploading'
@@ -568,58 +569,24 @@ export const ArtworksForm = clientEntry(
       type: 'email' | 'text' | 'url'
       value: string
     }) {
-      let hintId = `${props.id}-hint`
-      let errorId = `${props.id}-error`
-      let describedBy = [
-        props.hint === undefined ? null : hintId,
-        props.error === undefined ? null : errorId,
-      ]
-        .filter((id) => id !== null)
-        .join(' ')
-      let inputProps = {
-        'aria-describedby': describedBy === '' ? undefined : describedBy,
-        'aria-invalid': props.error === undefined ? undefined : ('true' as const),
-        autocomplete: props.autocomplete ?? 'off',
-        class:
-          props.error === undefined
-            ? 'vdm-field__input'
-            : 'vdm-field__input vdm-field__input--error',
-        defaultValue: props.value,
-        id: props.id,
-        mix:
-          props.onBlur === undefined
-            ? undefined
-            : on<HTMLInputElement, 'blur'>('blur', (event) =>
-                props.onBlur?.((event.currentTarget as HTMLInputElement).value),
-              ),
-        name: props.name,
-        readOnly: isPending,
-        required: props.isRequired,
-      }
       return (
-        <div class="vdm-field">
-          <label class="vdm-field__label" for={props.id}>
-            {props.label}
-            {props.isRequired ? <Required /> : null}
-          </label>
-          {props.type === 'email' ? (
-            <input {...inputProps} type="email" />
-          ) : props.type === 'url' ? (
-            <input {...inputProps} type="url" />
-          ) : (
-            <input {...inputProps} type="text" />
-          )}
-          {props.hint === undefined ? null : (
-            <span class="vdm-field__hint" id={hintId}>
-              {props.hint}
-            </span>
-          )}
-          {props.error === undefined ? null : (
-            <span class="vdm-field__hint vdm-field__hint--error" id={errorId}>
-              {props.error}
-            </span>
-          )}
-        </div>
+        <Field error={props.error} hint={props.hint} id={props.id} isRequired={props.isRequired}>
+          <FieldLabel>{props.label}</FieldLabel>
+          <FieldInput
+            autocomplete={props.autocomplete ?? 'off'}
+            defaultValue={props.value}
+            mix={
+              props.onBlur === undefined
+                ? undefined
+                : on<HTMLInputElement, 'blur'>('blur', (event) =>
+                    props.onBlur?.((event.currentTarget as HTMLInputElement).value),
+                  )
+            }
+            name={props.name}
+            readOnly={isPending}
+            type={props.type}
+          />
+        </Field>
       )
     }
 
@@ -627,15 +594,15 @@ export const ArtworksForm = clientEntry(
       let titleId = `artwork-${card.key}-title`
       let isUploaded = card.state === 'uploaded'
       let removeButton = (
-        <button
+        <Button
           aria-label={removeArtworkName(number)}
-          class="vdm-btn vdm-btn--ghost vdm-btn--sm"
           disabled={isPending}
           mix={on('click', () => removeCard(card))}
-          type="button"
+          size="sm"
+          variant="ghost"
         >
           {REMOVE_ARTWORK_LABEL}
-        </button>
+        </Button>
       )
 
       if (card.state === 'unreadable') {
@@ -648,18 +615,18 @@ export const ArtworksForm = clientEntry(
               {statusOf(card)}
             </span>
             <div mix={failedStyle}>
-              <p class="vdm-imagetile__failtext">{unreadableTitle(card.name)}</p>
+              <ImageTileFailText>{unreadableTitle(card.name)}</ImageTileFailText>
               <p mix={noteStyle}>{UNREADABLE_TEXT}</p>
             </div>
             <div mix={actionsStyle}>
-              <button
-                class="vdm-btn vdm-btn--outline vdm-btn--sm"
+              <Button
                 disabled={isPending || isClosed()}
                 mix={on('click', () => chooseAnother(card))}
-                type="button"
+                size="sm"
+                variant="outline"
               >
                 {CHOOSE_ANOTHER_LABEL}
-              </button>
+              </Button>
               {removeButton}
             </div>
           </div>
@@ -690,38 +657,24 @@ export const ArtworksForm = clientEntry(
             </small>
           </div>
           {isUploading(card) ? (
-            <div class="vdm-upload">
-              <div class="vdm-upload__row">
-                <span aria-hidden="true" class="vdm-upload__text">
-                  {UPLOADING_LABEL}
-                </span>
-                <button
-                  aria-label={cancelUploadName(card.name)}
-                  class="vdm-upload__cancel"
-                  data-cancel={String(card.key)}
-                  mix={on('click', () => removeCard(card))}
-                  type="button"
-                >
-                  {CANCEL_UPLOAD_LABEL}
-                </button>
-              </div>
-              <div aria-label={UPLOADING_LABEL} class="vdm-upload__track" role="progressbar">
-                <div class="vdm-upload__bar"></div>
-              </div>
-            </div>
+            <UploadStatus label={UPLOADING_LABEL}>
+              <UploadStatusCancel
+                aria-label={cancelUploadName(card.name)}
+                data-cancel={String(card.key)}
+                mix={on('click', () => removeCard(card))}
+              >
+                {CANCEL_UPLOAD_LABEL}
+              </UploadStatusCancel>
+            </UploadStatus>
           ) : null}
           {card.state === 'interrupted' || card.state === 'failed' ? (
             <div mix={failedStyle}>
-              <p class="vdm-imagetile__failtext">{card.message ?? INTERRUPTED_TEXT}</p>
+              <ImageTileFailText>{card.message ?? INTERRUPTED_TEXT}</ImageTileFailText>
               {card.file === null || isClosed() ? null : (
                 <div>
-                  <button
-                    class="vdm-btn vdm-btn--outline vdm-btn--sm"
-                    mix={on('click', () => retry(card))}
-                    type="button"
-                  >
+                  <Button mix={on('click', () => retry(card))} size="sm" variant="outline">
                     {RETRY_LABEL}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -835,36 +788,27 @@ export const ArtworksForm = clientEntry(
           {linkGone ? (
             <div id={LINK_GONE_ID} role="alert" tabIndex={-1}>
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {LINK_GONE_AFTER_UPLOAD.title}
-                </p>
+                <CalloutTitle>{LINK_GONE_AFTER_UPLOAD.title}</CalloutTitle>
                 <p style={{ margin: 0 }}>{LINK_GONE_AFTER_UPLOAD.text}</p>
               </Callout>
             </div>
           ) : null}
           <NoAnswerCallout attempt={noAnswer}>
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {NO_ANSWER_MESSAGE.title}
-            </p>
+            <CalloutTitle>{NO_ANSWER_MESSAGE.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{NO_ANSWER_MESSAGE.text}</p>
             {closed ? null : (
-              <div class="vdm-callout__actions">
-                <button
-                  class="vdm-btn vdm-btn--outline"
+              <CalloutActions>
+                <Button
                   disabled={isPending || !canSend}
+                  isPending={isPending && isSentFromNoAnswer}
+                  pendingLabel={SUBMITTING_ARTWORKS_LABEL}
                   type="submit"
+                  variant="outline"
                   {...OWN_WAIT_MARK}
                 >
-                  {isPending && isSentFromNoAnswer ? (
-                    <>
-                      <span aria-hidden="true" class="vdm-spinner"></span>
-                      {SUBMITTING_ARTWORKS_LABEL}
-                    </>
-                  ) : (
-                    SUBMIT_ARTWORKS_LABEL
-                  )}
-                </button>
-              </div>
+                  {SUBMIT_ARTWORKS_LABEL}
+                </Button>
+              </CalloutActions>
             )}
           </NoAnswerCallout>
           {errors.length === 0 ? null : (
@@ -875,25 +819,20 @@ export const ArtworksForm = clientEntry(
               tabIndex={-1}
             >
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {summaryTitle(errors.length)}
-                </p>
-                <ul class="vdm-callout__list">
+                <CalloutTitle>{summaryTitle(errors.length)}</CalloutTitle>
+                <CalloutList>
                   {errors.map((error) => (
                     <li key={error.key}>
                       <a href={`#${anchorOf(error.key, cards)}`}>{labelOf(error.key, cards)}</a>
                     </li>
                   ))}
-                </ul>
+                </CalloutList>
               </Callout>
             </div>
           )}
           <RequiredLegend />
-          <fieldset aria-describedby="provider-hint" class="vdm-fieldgroup">
-            <legend class="vdm-field__label vdm-fieldgroup__legend">{PROVIDER_LEGEND}</legend>
-            <span class="vdm-field__hint" id="provider-hint">
-              {PROVIDER_HINT}
-            </span>
+          <FieldGroup hint={PROVIDER_HINT}>
+            <FieldGroupLegend>{PROVIDER_LEGEND}</FieldGroupLegend>
             <div mix={stackStyle}>
               {field({
                 autocomplete: 'name',
@@ -917,37 +856,25 @@ export const ArtworksForm = clientEntry(
                 value: provider.email,
               })}
             </div>
-          </fieldset>
-          <fieldset
-            aria-describedby={
-              errorFor('artworks') === undefined ? 'artworks-hint' : 'artworks-hint artworks-error'
-            }
-            class="vdm-fieldgroup"
+          </FieldGroup>
+          <FieldGroup
+            error={errorFor('artworks')}
+            hint={ARTWORKS_HINT}
             id="artworks"
+            isRequired
             tabIndex={-1}
           >
-            <legend class="vdm-field__label vdm-fieldgroup__legend">
-              {ARTWORKS_LEGEND}
-              <Required />
-            </legend>
-            <span class="vdm-field__hint" id="artworks-hint">
-              {ARTWORKS_HINT}
-            </span>
-            {errorFor('artworks') === undefined ? null : (
-              <span class="vdm-field__hint vdm-field__hint--error" id="artworks-error">
-                {errorFor('artworks')}
-              </span>
-            )}
+            <FieldGroupLegend>{ARTWORKS_LEGEND}</FieldGroupLegend>
             <div mix={stackStyle}>
               {cards.map((card, index) => {
                 let number = card.state === 'uploaded' ? ++uploadedNumber : null
                 return cardView(card, index + 1, number)
               })}
               {cards.length >= MAX_ARTWORKS || closed ? null : (
-                <label
-                  class={isOver ? 'vdm-dropzone vdm-dropzone--over' : 'vdm-dropzone'}
+                <DropZone
+                  isOver={isOver}
+                  isWrapping
                   mix={[
-                    dropzoneStyle,
                     on<HTMLLabelElement, 'dragenter'>('dragenter', (event) => onDrag(event, true)),
                     on<HTMLLabelElement, 'dragover'>('dragover', (event) => onDrag(event, true)),
                     on<HTMLLabelElement, 'dragleave'>('dragleave', (event) => onDrag(event, false)),
@@ -978,10 +905,12 @@ export const ArtworksForm = clientEntry(
                         <span mix={touchOnlyStyle}>{CHOOSE_HINT}</span>
                         <span mix={pointerOnlyStyle}>{DROP_LEAD}</span>
                       </span>
-                      <span class="vdm-btn vdm-btn--outline vdm-btn--sm">{CHOOSE_LABEL}</span>
+                      <LabelButton size="sm" variant="outline">
+                        {CHOOSE_LABEL}
+                      </LabelButton>
                     </>
                   )}
-                </label>
+                </DropZone>
               )}
               {cards.length >= MAX_ARTWORKS || isTooMany ? (
                 <p mix={noteStyle}>{TOO_MANY_NOTE}</p>
@@ -997,26 +926,22 @@ export const ArtworksForm = clientEntry(
                 </p>
               )}
             </div>
-          </fieldset>
+          </FieldGroup>
           {closed ? (
             <p mix={noteStyle}>{SENDING_CLOSED_LINE}</p>
           ) : (
             <>
-              <button
-                class="vdm-btn vdm-btn--primary vdm-btn--lg vdm-btn--full-width"
+              <Button
                 disabled={isPending || !canSend}
+                isFullWidth
+                isPending={isPending && !isSentFromNoAnswer}
+                pendingLabel={SUBMITTING_ARTWORKS_LABEL}
+                size="lg"
                 type="submit"
                 {...OWN_WAIT_MARK}
               >
-                {isPending && !isSentFromNoAnswer ? (
-                  <>
-                    <span aria-hidden="true" class="vdm-spinner"></span>
-                    {SUBMITTING_ARTWORKS_LABEL}
-                  </>
-                ) : (
-                  SUBMIT_ARTWORKS_LABEL
-                )}
-              </button>
+                {SUBMIT_ARTWORKS_LABEL}
+              </Button>
               {waiting === -1 ? null : <p mix={noteStyle}>{waitingForUploadNote(waiting + 1)}</p>}
             </>
           )}

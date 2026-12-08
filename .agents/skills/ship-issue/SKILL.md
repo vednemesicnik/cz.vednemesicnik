@@ -63,6 +63,10 @@ document disagree, the document wins. **Two human gates** exist — respect them
 1. **Resolve the issue**: the argument, else the branch name (`feat/247-…` → `247`), else
    `Closes #<n>` in the existing PR body, else show the "Open issues" list and ask. Do not
    guess. Fetch it with `gh issue view <number> --comments`.
+   Then list the open issues that name it,
+   `gh issue list --state open --search "<number> in:body" --limit 100`, and from each hit's
+   sentences that name `#<number>` take what it asks of this issue: those requirements are
+   acceptance criteria too, unless the plan moved one elsewhere with a reason.
 2. **Decide the app** by the files in "Diff vs dev" (`apps/web/**`, `apps/publikace/**`, or
    the repository's own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
    skills; a diff across several reads each.
@@ -76,7 +80,9 @@ Run the review exactly as [review-implementation](../review-implementation/SKILL
 describes: the design extracted here in the main session, then the diff read by the
 `implementation-reviewer` agent in a fresh context, given the issue number, the base (`dev`,
 or the parent branch when stacked), the app, the design file and whether the change is gated,
-on the model and the effort that skill picks for the diff.
+on the model and the effort that skill picks for the diff. The brief also lists the
+requirements Phase 0 took from the issues that name this one, each with its issue, for the
+agent to check as acceptance criteria.
 Not the
 `code-review:code-review` plugin (it needs a PR and adds an attribution footer); the built-in
 `/code-review` is user-triggered. Check each finding against the code before acting on it.
@@ -166,9 +172,10 @@ when the change warrants a second opinion, never launch them.
 
 ### Phase D — Ready to merge
 
-1. **CI green** — `gh pr checks`. The `branch-protection` ruleset requires the checks, so red
-   blocks: say what failed. A failed `image` job is first rerun (its cache export is flaky)
-   before investigating. **"No checks reported"** is normal for a stacked PR, whose base is a
+1. **CI green** — `gh pr checks`. Red stops here: say what failed. The `branch-protection`
+   ruleset requires the checks, but the `--admin` merge in Phase E bypasses them, so this
+   step is what holds a red PR back. A failed `image` job is first rerun (its cache export is
+   flaky) before investigating. **"No checks reported"** is normal for a stacked PR, whose base is a
    feature branch — the workflows run only on PRs into `dev` and `main`, so there the gates
    run locally and the PR says so; on a PR into `dev` or `main` the same silence is an alarm:
    look before going further.
@@ -208,13 +215,16 @@ session can act on without re-reading this one.
    wrong replays commits that are already on `dev`.
 3. **Merge by direction** (`docs/_branching-model.md` § Merge methods):
 
-   | direction                  | command                                                  |
-   | -------------------------- | -------------------------------------------------------- |
-   | feature / fix → `dev`      | `gh pr merge <n> --squash --delete-branch`               |
-   | hotfix → `main`            | `gh pr merge <n> --squash --delete-branch`               |
-   | release `dev → main`       | `gh pr merge <n> --merge` — never delete (`/release-pr`) |
-   | back-merge `main → dev`    | `gh pr merge <n> --merge` — never delete (`/release-pr`) |
-   | an import with its history | `gh pr merge <n> --merge --delete-branch`                |
+   | direction                  | command                                                          |
+   | -------------------------- | ---------------------------------------------------------------- |
+   | feature / fix → `dev`      | `gh pr merge <n> --squash --delete-branch --admin`               |
+   | hotfix → `main`            | `gh pr merge <n> --squash --delete-branch --admin`               |
+   | release `dev → main`       | `gh pr merge <n> --merge --admin` — never delete (`/release-pr`) |
+   | back-merge `main → dev`    | `gh pr merge <n> --merge --admin` — never delete (`/release-pr`) |
+   | an import with its history | `gh pr merge <n> --merge --delete-branch --admin`                |
+
+   `--admin` is required, because the ruleset wants one approval and an author cannot approve
+   their own PR. It also skips the checks, so merge only a PR Phase D found green.
 
    The back-merge's head **is `main`** — deleting it would delete production. **One exception,
    a judgement call rather than a loophole:** a long-lived branch whose individual commits are

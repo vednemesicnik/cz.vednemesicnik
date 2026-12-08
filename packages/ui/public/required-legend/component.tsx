@@ -1,6 +1,21 @@
 import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
 
 import { tied } from '../typography.ts'
+
+const legendStyle = css({
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-sm)',
+  lineHeight: 'var(--line-height-sm)',
+  margin: 0,
+})
+
+/* The asterisk in the label's colour and weight, as a field's label draws it. */
+const starStyle = css({
+  color: 'var(--text-primary)',
+  fontWeight: 'var(--font-weight-medium)',
+})
 
 /**
  * The design system's `.vdm-form__legend`: the sentence before the first field of a form that
@@ -10,9 +25,9 @@ import { tied } from '../typography.ts'
  */
 export function RequiredLegend(_handle: Handle) {
   return () => (
-    <p class="vdm-form__legend">
+    <p mix={legendStyle}>
       {tied`Pole označená `}
-      <span aria-hidden="true" class="vdm-field__required">
+      <span aria-hidden="true" mix={starStyle}>
         *
       </span>
       <span class="vdm-sr-only">{tied`hvězdičkou`}</span>

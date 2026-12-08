@@ -70,16 +70,28 @@ import {
   SHARE_LABEL,
 } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
-import { ParentLink } from '@vednemesicnik/ui/parent-link/component.tsx'
+import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { ChangeTint } from '@vednemesicnik/ui/public/change-tint/component.tsx'
+import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
@@ -98,11 +110,14 @@ import {
 } from './group-fix-dialogs.tsx'
 import { EDIT_GROUP_LABEL, REMOVE_GROUP_LABEL } from '../../domain/group-fixes.ts'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
-import { ShareButton } from '../../ui/public/share-button/component.tsx'
-import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
-import { StatusTag, type StatusTone } from '@vednemesicnik/ui/status-tag/component.tsx'
-import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
-import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
+import { ShareButton } from '@vednemesicnik/ui/public/share-button/component.tsx'
+import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
+import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
+import { TableBand } from '@vednemesicnik/ui/public/table-band/component.tsx'
+import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { IssueContents } from '../../domain/issue-fixes.ts'
@@ -128,6 +143,8 @@ import {
 import { DocRevisionCheck } from '../../ui/public/doc-revision-check/component.tsx'
 import { FolderCheck } from '../../ui/public/folder-check/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { QueueItemSent } from '@vednemesicnik/ui/public/queue-item-sent/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { CANCEL_FINAL_LABEL, OPEN_PDF_LABEL } from '../../domain/proofreading-queue.ts'
 import { REPLACE_FINAL_LABEL } from '../../domain/final-version-replacement.ts'
 import {
@@ -144,7 +161,7 @@ import {
   NEW_GROUP_LABEL,
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */
 export type LinkBlockView = {
@@ -478,30 +495,17 @@ const titleStyle = css({
   flexWrap: 'wrap',
   gap: '12px',
   minWidth: 0,
-  '& h1': { overflowWrap: 'anywhere' },
 })
+
+/* A long name with no space breaks anywhere rather than run past the tag beside it. */
+const issueNameStyle = css({ overflowWrap: 'anywhere' })
 
 const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
-const sectionStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
-})
-
-const countStyle = css({ color: 'var(--text-tertiary)', fontWeight: 400, marginLeft: '6px' })
-
 const placeholderStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
-const linkHeadStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
-})
+const linkHeadStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
-/* On a wrapper: `css()` sits in a cascade layer and loses to `.vdm-changed` on the same element. */
 const linkBoxStyle = css({
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-xl)',
@@ -523,11 +527,6 @@ const linkBodyStyle = css({
   minWidth: 0,
   /* _Sdílet_ draws nothing on a computer, and its empty wrapper would still take a gap. */
   '& > :empty': { display: 'none' },
-  '& .vdm-copybutton__value': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: '13px',
-    overflowWrap: 'anywhere',
-  },
 })
 
 const linkLabelStyle = css({ fontSize: '15px', fontWeight: 600 })
@@ -546,14 +545,9 @@ const actionsCellStyle = css({
   justifyContent: 'flex-end',
 })
 
-/* Holds `PendingSubmit`'s hidden status line, for the reason `actionHeaderStyle` gives. */
-const handOverFormStyle = css({ display: 'flex', position: 'relative' })
+const handOverFormStyle = css({ display: 'flex' })
 
 const quietStyle = css({ color: 'var(--text-tertiary)' })
-
-/* Holds the hidden name of the actions column: an absolute `.vdm-sr-only` with no positioned
-   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
-const actionHeaderStyle = css({ position: 'relative' })
 
 const artworksCellStyle = css({
   display: 'flex',
@@ -698,9 +692,6 @@ const bandStyle = css({ padding: '0 20px 16px' })
 /* A folder's name and its icon never part at a line break. */
 const folderLinkStyle = css({ whiteSpace: 'nowrap' })
 
-/* What waits on the editors, in the ink of _Čeká na vás_ (`12a`, `11a`). */
-const waitingLineStyle = css({ color: 'var(--state-attention-text)', fontWeight: 600 })
-
 /* The file and its article take most of the row; the tag and `⋯` keep their width (`12a`). Their
    minimums, four gaps of 12 px and the row's 2 × 8 px come to 718 px, within the 719 px from
    which the table no longer scrolls (`11a`). */
@@ -718,15 +709,6 @@ const providerStyle = css({
   '& small': { color: 'var(--text-secondary)', fontSize: '13px', overflowWrap: 'anywhere' },
 })
 
-const sectionBarStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  justifyContent: 'space-between',
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
-})
-
 const STATE_TONES: Readonly<Record<ArtworkState, StatusTone>> = {
   approved: 'done-outline',
   error: 'problem',
@@ -741,27 +723,16 @@ const STATE_TONES: Readonly<Record<ArtworkState, StatusTone>> = {
 function Section(
   handle: Handle<{ children?: RemixNode; count?: number; isFocused?: boolean; title: string }>,
 ) {
-  let headingId = `section-${handle.id}`
-
   return () => {
     let { children, count, isFocused = false, title } = handle.props
-    let content = (
-      <>
-        {title}
-        {count === undefined ? null : <span mix={countStyle}>{count}</span>}
-      </>
-    )
     return (
-      <section aria-labelledby={headingId} mix={sectionStyle}>
-        {isFocused ? (
-          <h2 autofocus id={headingId} tabIndex={-1}>
-            {content}
-          </h2>
-        ) : (
-          <h2 id={headingId}>{content}</h2>
-        )}
+      <DetailSection>
+        <DetailSectionTitle isFocused={isFocused}>
+          {title}
+          {count === undefined ? null : <HeadingCount>{count}</HeadingCount>}
+        </DetailSectionTitle>
         {children}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -771,10 +742,8 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     let { link } = handle.props
     if (link.isClosed) {
       return (
-        <section aria-labelledby="link-title" mix={sectionStyle}>
-          <div mix={linkHeadStyle}>
-            <h2 id="link-title">{LINK_SECTION_TITLE}</h2>
-          </div>
+        <DetailSection>
+          <DetailSectionTitle>{LINK_SECTION_TITLE}</DetailSectionTitle>
           <div mix={linkBoxStyle}>
             <div mix={linkBodyStyle}>
               <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
@@ -784,7 +753,7 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
               <span mix={metaStyle}>{CLOSED_LINK_META}</span>
             </div>
           </div>
-        </section>
+        </DetailSection>
       )
     }
     let items: ActionMenuItem[] = [
@@ -793,27 +762,25 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     ]
 
     return (
-      <section aria-labelledby="link-title" mix={sectionStyle}>
+      <DetailSection>
         <div mix={linkHeadStyle}>
-          <h2 id="link-title">{LINK_SECTION_TITLE}</h2>
+          <DetailSectionTitle>{LINK_SECTION_TITLE}</DetailSectionTitle>
           <p mix={metaStyle}>{LINK_SECTION_TEXT}</p>
         </div>
-        <div mix={linkBoxStyle}>
-          <div class={link.isChanged ? 'vdm-changed' : undefined}>
-            <div mix={linkRowStyle}>
-              <div mix={linkBodyStyle}>
-                <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
-                <CopyButton isFocused={link.isChanged} shown={link.shown} value={link.url} />
-                <span mix={metaStyle}>{link.usage}</span>
-                <span>
-                  <ShareButton label={SHARE_LABEL} text={link.shareText} />
-                </span>
-              </div>
-              <ActionMenu items={items} label="Další akce odkazu na nový článek" />
+        <ChangeTint isChanged={link.isChanged} mix={linkBoxStyle}>
+          <div mix={linkRowStyle}>
+            <div mix={linkBodyStyle}>
+              <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
+              <CopyButton isCode isFocused={link.isChanged} shown={link.shown} value={link.url} />
+              <span mix={metaStyle}>{link.usage}</span>
+              <span>
+                <ShareButton label={SHARE_LABEL} text={link.shareText} />
+              </span>
             </div>
+            <ActionMenu items={items} label="Další akce odkazu na nový článek" />
           </div>
-        </div>
-      </section>
+        </ChangeTint>
+      </DetailSection>
     )
   }
 }
@@ -825,7 +792,7 @@ function FolderHeading(
   return () => {
     let { heading, urls } = handle.props
     return (
-      <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
+      <CalloutTitle>
         {heading.map((part) => {
           if (typeof part === 'string') return part
           let url = urls[part.folder]
@@ -837,7 +804,7 @@ function FolderHeading(
             </Link>
           )
         })}
-      </p>
+      </CalloutTitle>
     )
   }
 }
@@ -859,19 +826,16 @@ function MissingFoldersCallout(handle: Handle<{ missing: MissingFoldersView }>) 
 }
 
 /**
- * A band under a row, as the open row's is: the design system's `.vdm-table__band`, so that on a
- * table scrolled sideways its rule reaches the last column while the Callout stays in the visible
- * width (hl2qgic4). It works only as a direct child of `.vdm-table`.
+ * A band under a row, as the open row's is: a `TableBand`, so that on a table scrolled sideways
+ * its rule reaches the last column while the Callout stays in the visible width (hl2qgic4).
  */
 function MissingFoldersBand(handle: Handle<{ isLast: boolean; missing: MissingFoldersView }>) {
   return () => {
     let { isLast, missing } = handle.props
     return (
-      <div class={isLast ? 'vdm-table__band vdm-table__band--last' : 'vdm-table__band'} role="row">
-        <div role="cell">
-          <MissingFoldersCallout missing={missing} />
-        </div>
-      </div>
+      <TableBand isLast={isLast}>
+        <MissingFoldersCallout missing={missing} />
+      </TableBand>
     )
   }
 }
@@ -909,9 +873,7 @@ function IssueMissingCallout(handle: Handle<{ missing: IssueMissingView }>) {
     return (
       <div mix={checkedCalloutStyle}>
         <Callout tone="error">
-          <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-            {missing.heading}
-          </p>
+          <CalloutTitle>{missing.heading}</CalloutTitle>
           <p style={{ margin: missing.checkAction === null ? 0 : '0 0 8px' }}>{missing.text}</p>
           <FolderCheckActions missing={missing} />
         </Callout>
@@ -1008,8 +970,13 @@ function ArticleRow(
             <span mix={artworksCellStyle} role="cell">
               <span>{article.artworks.count}</span>
               {article.artworks.line === null ? null : (
-                <small mix={article.artworks.line.isWaiting ? waitingLineStyle : undefined}>
-                  {article.artworks.line.text}
+                <small>
+                  {/* What waits on the editors, in the ink of _Čeká na vás_ (`12a`, `11a`). */}
+                  {article.artworks.line.isWaiting ? (
+                    <WaitingCount>{article.artworks.line.text}</WaitingCount>
+                  ) : (
+                    article.artworks.line.text
+                  )}
                 </small>
               )}
             </span>
@@ -1018,9 +985,9 @@ function ArticleRow(
             {article.markRevised === null ? null : (
               <ButtonLink
                 aria-label={article.markRevised.accessibleLabel}
-                emphasis="outline"
                 href={article.markRevised.href}
                 size="sm"
+                variant="outline"
               >
                 {article.markRevised.label}
               </ButtonLink>
@@ -1030,9 +997,9 @@ function ArticleRow(
                 <CsrfField />
                 <PendingSubmit
                   accessibleLabel={handOverButtonLabel(article.name)}
-                  emphasis="outline"
                   label={HAND_OVER_LABEL}
                   pendingLabel={HANDING_OVER_LABEL}
+                  variant="outline"
                 />
               </form>
             )}
@@ -1057,13 +1024,11 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
   return () => {
     let { clauses } = handle.props
     return (
-      <div class="vdm-table__band vdm-table__band--selected" role="row">
-        <div mix={clauseBodyStyle} role="cell">
+      <TableBand isSelected>
+        <div mix={clauseBodyStyle}>
           {clauses.revised === null ? null : (
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {clauses.revised.title}
-              </p>
+              <CalloutTitle>{clauses.revised.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{clauses.revised.text}</p>
             </Callout>
           )}
@@ -1113,21 +1078,21 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
           </div>
           <div mix={clauseActionsStyle}>
             <ButtonLink
-              emphasis="outline"
               href={clauses.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
             </ButtonLink>
             <ButtonLink
-              emphasis="outline"
               href={clauses.documentUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               Otevřít dokument
               <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1135,9 +1100,9 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             {clauses.resend === null ? null : (
               <form action={clauses.resend.action} method="post">
                 <CsrfField />
-                <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" type="submit">
+                <Button size="sm" type="submit" variant="ghost">
                   {clauses.resend.label}
-                </button>
+                </Button>
               </form>
             )}
           </div>
@@ -1145,7 +1110,7 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
             <ReplacedVersion version={version} />
           ))}
         </div>
-      </div>
+      </TableBand>
     )
   }
 }
@@ -1159,8 +1124,7 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
   return () => {
     let { version } = handle.props
     return (
-      <details class="vdm-queue-item__sent">
-        <summary>{version.summary}</summary>
+      <QueueItemSent summary={version.summary}>
         <div mix={replacedBodyStyle}>
           <span mix={clauseMetaStyle}>{version.markedLine}</span>
           <p mix={namesLabelStyle}>{version.clausesLabel}</p>
@@ -1185,18 +1149,18 @@ function ReplacedVersion(handle: Handle<{ version: ReplacedVersionView }>) {
           </div>
           <div mix={clauseActionsStyle}>
             <ButtonLink
-              emphasis="outline"
               href={version.pdfUrl}
               rel="noopener"
               size="sm"
               target="_blank"
+              variant="outline"
             >
               {OPEN_PDF_LABEL}
               <span class="vdm-sr-only">{version.pdfHint}</span>
             </ButtonLink>
           </div>
         </div>
-      </details>
+      </QueueItemSent>
     )
   }
 }
@@ -1216,18 +1180,16 @@ function Articles(
       <Section count={articles.length} isFocused={isHeadingFocused} title="Články">
         {missingAddress === undefined ? null : (
           <Callout tone="warning">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {missingAddress.title}
-            </p>
+            <CalloutTitle>{missingAddress.title}</CalloutTitle>
             <p style={{ margin: missingAddress.action === undefined ? 0 : '0 0 8px' }}>
               {missingAddress.text}
             </p>
             {missingAddress.action === undefined ? null : (
-              <div class="vdm-callout__actions">
-                <ButtonLink emphasis="outline" href={missingAddress.action.href} size="sm">
+              <CalloutActions>
+                <ButtonLink href={missingAddress.action.href} size="sm" variant="outline">
                   {missingAddress.action.label}
                 </ButtonLink>
-              </div>
+              </CalloutActions>
             )}
           </Callout>
         )}
@@ -1236,14 +1198,12 @@ function Articles(
             <EmptyStateText>{ARTICLES_EMPTY_TEXT}</EmptyStateText>
           </EmptyState>
         ) : (
-          <div aria-label="Články" class="vdm-table" role="table">
+          <Table label="Články">
             <TableRow columns={ARTICLE_COLUMNS} isHead>
               <span role="columnheader">Článek</span>
               <span role="columnheader">Stav</span>
               <span role="columnheader">Obrazová díla</span>
-              <span mix={actionHeaderStyle} role="columnheader">
-                <span class="vdm-sr-only">Akce</span>
-              </span>
+              <TableActionsHeader />
             </TableRow>
             {articles.map((article, index) => (
               <ArticleRow
@@ -1253,7 +1213,7 @@ function Articles(
                 key={article.id}
               />
             ))}
-          </div>
+          </Table>
         )}
         {/* Stands empty from the first render, so a sentence the check's reload adds is
             announced; outside the island, which the check's reload takes away (`12q`). */}
@@ -1352,7 +1312,6 @@ const printTextStyle = css({
   flexDirection: 'column',
   gap: '4px',
   minWidth: 0,
-  '& h2': { fontSize: '16px', fontWeight: 600, margin: 0 },
 })
 
 const printLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px', margin: 0 })
@@ -1371,7 +1330,7 @@ function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
     return (
       <section aria-labelledby="print-title" mix={printBoxStyle}>
         <div mix={printTextStyle}>
-          <h2 id="print-title">{PRINT_SECTION_TITLE}</h2>
+          <DetailSectionTitle id="print-title">{PRINT_SECTION_TITLE}</DetailSectionTitle>
           <p mix={printLineStyle}>
             {lead}
             {line.job === null ? null : (
@@ -1384,12 +1343,12 @@ function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
         </div>
         <div mix={printButtonStyle}>
           <ButtonLink
-            emphasis="outline"
             href={folderHref}
             rel="noopener"
             size="sm"
             style={{ boxSizing: 'border-box', minHeight: 'inherit' }}
             target="_blank"
+            variant="outline"
           >
             {OPEN_PRINT_FOLDER_LABEL}
             <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1406,39 +1365,39 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
     let { artworks, csrfToken } = handle.props
     let total = artworks.counts.all
     return (
-      <section aria-labelledby="artworks-title" mix={sectionStyle}>
-        <div mix={sectionBarStyle}>
-          <h2 id="artworks-title">
+      <DetailSection titleId="artworks-title">
+        <DetailSectionHead>
+          <DetailSectionTitle>
             {ARTWORKS_SECTION_TITLE}
-            <span mix={countStyle}>{total}</span>
-          </h2>
+            <HeadingCount>{total}</HeadingCount>
+          </DetailSectionTitle>
           {total === 0 ? null : (
-            <StateFilter
-              label="Stav"
-              items={ARTWORK_FILTERS.map((filter) => ({
-                count: artworks.counts[filter.value],
-                href: artworks.hrefOf(filter.value),
-                isActive: filter.value === artworks.filter,
-                isWaiting: filter.value !== 'all' && isWaiting(filter.value),
-                label: filter.label,
-              }))}
-            />
+            <DetailSectionActions>
+              <StateFilter
+                label="Stav"
+                items={ARTWORK_FILTERS.map((filter) => ({
+                  count: artworks.counts[filter.value],
+                  href: artworks.hrefOf(filter.value),
+                  isActive: filter.value === artworks.filter,
+                  isWaiting: filter.value !== 'all' && isWaiting(filter.value),
+                  label: filter.label,
+                }))}
+              />
+            </DetailSectionActions>
           )}
-        </div>
+        </DetailSectionHead>
         {total === 0 ? (
           <EmptyState>
             <EmptyStateText>{ARTWORKS_EMPTY_TEXT}</EmptyStateText>
           </EmptyState>
         ) : artworks.rows.length === 0 ? null : (
-          <div aria-label={ARTWORKS_SECTION_TITLE} class="vdm-table" role="table">
+          <Table label={ARTWORKS_SECTION_TITLE}>
             <TableRow columns={ARTWORK_COLUMNS} isHead>
               <span role="columnheader">{ARTWORK_COLUMN}</span>
               <span role="columnheader">{PROVIDER_COLUMN}</span>
               <span role="columnheader">{AUTHOR_SOURCE_COLUMN}</span>
               <span role="columnheader">{STATE_COLUMN}</span>
-              <span mix={actionHeaderStyle} role="columnheader">
-                <span class="vdm-sr-only">Akce</span>
-              </span>
+              <TableActionsHeader />
             </TableRow>
             {artworks.rows.map((artwork, index) => (
               <ArtworkRow
@@ -1448,9 +1407,9 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
                 key={artwork.id}
               />
             ))}
-          </div>
+          </Table>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -1482,7 +1441,7 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
       items.push(...(items.length > 0 ? [{ isSeparator: true as const }] : []), ...block)
     }
     return (
-      <div class={group.isChanged ? 'vdm-changed' : undefined}>
+      <ChangeTint isChanged={group.isChanged}>
         <div mix={linkRowStyle}>
           <div mix={linkBodyStyle}>
             <span mix={linkLabelStyle}>
@@ -1496,7 +1455,12 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
                 <del mix={closedLinkStyle}>{group.shown}</del>
               </span>
             ) : (
-              <CopyButton isFocused={group.isCopyFocused} shown={group.shown} value={group.url} />
+              <CopyButton
+                isCode
+                isFocused={group.isCopyFocused}
+                shown={group.shown}
+                value={group.url}
+              />
             )}
           </div>
           {/* Opening the folder writes nothing, so it stays on a closed issue too (`12h`); the
@@ -1511,7 +1475,7 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
             <MissingFoldersCallout missing={group.missing} />
           </div>
         )}
-      </div>
+      </ChangeTint>
     )
   }
 }
@@ -1527,22 +1491,20 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
   return () => {
     let { groups } = handle.props
     return (
-      <section aria-labelledby="groups-title" mix={sectionStyle}>
-        <div mix={sectionBarStyle}>
-          <h2
-            autofocus={groups.isHeadingFocused ? true : undefined}
-            id="groups-title"
-            tabIndex={groups.isHeadingFocused ? -1 : undefined}
-          >
+      <DetailSection titleId="groups-title">
+        <DetailSectionHead>
+          <DetailSectionTitle isFocused={groups.isHeadingFocused}>
             {GROUPS_SECTION_TITLE}
-            <span mix={countStyle}>{groups.rows.length}</span>
-          </h2>
+            <HeadingCount>{groups.rows.length}</HeadingCount>
+          </DetailSectionTitle>
           {groups.newHref === null ? null : (
-            <ButtonLink emphasis="outline" href={groups.newHref} size="sm">
-              {NEW_GROUP_LABEL}
-            </ButtonLink>
+            <DetailSectionActions>
+              <ButtonLink href={groups.newHref} size="sm" variant="outline">
+                {NEW_GROUP_LABEL}
+              </ButtonLink>
+            </DetailSectionActions>
           )}
-        </div>
+        </DetailSectionHead>
         {groups.rows.length === 0 ? (
           <EmptyState>
             <EmptyStateText>{GROUPS_EMPTY_TEXT}</EmptyStateText>
@@ -1556,7 +1518,7 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
             </div>
           </div>
         )}
-      </section>
+      </DetailSection>
     )
   }
 }
@@ -1568,7 +1530,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{discardDialogTitle(discarding.count)}</DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {discarding.folderGone === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -1583,35 +1545,27 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
           {discarding.refusal === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
-                <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                  {DISCARD_REFUSALS[discarding.refusal].title}
-                </p>
+                <CalloutTitle>{DISCARD_REFUSALS[discarding.refusal].title}</CalloutTitle>
                 <p style={{ margin: 0 }}>{DISCARD_REFUSALS[discarding.refusal].text}</p>
               </Callout>
             </div>
           )}
           {discardDialogText(discarding.holder, discarding.email, discarding.isRequestSent).map(
             (paragraph) => (
-              <p class="vdm-dialog__text">{paragraph}</p>
+              <DialogText>{paragraph}</DialogText>
             ),
           )}
-        </DialogBody>
-        <form
-          action={discarding.action}
-          class="vdm-dialog__actions"
-          method="post"
-          {...returnMark(discarding.cancelHref)}
-        >
-          <CsrfField />
+        </PageChangeDialogBody>
+        <DialogActionsForm action={discarding.action} {...returnMark(discarding.cancelHref)}>
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
-          <ButtonLink autofocus emphasis="ghost" href={discarding.cancelHref} size="sm">
+          <ButtonLink autofocus href={discarding.cancelHref} size="sm" variant="ghost">
             {DISCARD_CANCEL_LABEL}
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {DISCARD_CONFIRM_LABEL}
-          </button>
-        </form>
+          </Button>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -1660,32 +1614,29 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{RENEW_DIALOG_TITLE}</DialogTitle>
-        <DialogBody>
-          <p class="vdm-dialog__text">{RENEW_DIALOG_TEXT}</p>
-          <p class="vdm-dialog__text">{RENEW_DIALOG_NOTE}</p>
-        </DialogBody>
-        <form
+        <PageChangeDialogBody>
+          <DialogText>{RENEW_DIALOG_TEXT}</DialogText>
+          <DialogText>{RENEW_DIALOG_NOTE}</DialogText>
+        </PageChangeDialogBody>
+        <DialogActionsForm
           action={routes.issues.renewLink.href({ name: issue.name })}
-          class="vdm-dialog__actions"
-          method="post"
           {...returnMark(routes.issues.show.href({ name: issue.name }))}
         >
-          <CsrfField />
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
           <ButtonLink
             autofocus
-            emphasis="ghost"
             href={routes.issues.show.href({ name: issue.name })}
             size="sm"
+            variant="ghost"
           >
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
-          </button>
-        </form>
+          </Button>
+        </DialogActionsForm>
       </Dialog>
     )
   }
@@ -1755,24 +1706,20 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
               <ParentLink href={routes.home.href()}>Vydání</ParentLink>
               <div mix={titleBarStyle}>
                 <div mix={titleStyle}>
-                  {isTitleFocused ? (
-                    <h1 autofocus class="vdm-page-title" tabIndex={-1}>
-                      {issue.name}
-                    </h1>
-                  ) : (
-                    <h1 class="vdm-page-title">{issue.name}</h1>
-                  )}
+                  <PageTitle isFocused={isTitleFocused} mix={issueNameStyle}>
+                    {issue.name}
+                  </PageTitle>
                   <IssueStateTag state={state} />
                 </div>
                 <div mix={headActionsStyle}>
                   {/* A closed issue has the folder in „⋯“, as `12h` draws it. */}
                   {folderId === null || state === 'closed' ? null : (
                     <ButtonLink
-                      emphasis="outline"
                       href={folderUrl(folderId)}
                       rel="noopener"
                       size="sm"
                       target="_blank"
+                      variant="outline"
                     >
                       Složka na Disku
                       <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
@@ -1789,15 +1736,15 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
             {state === 'closed' && issue.closedAt !== null ? (
               <Callout tone="info">
                 <p style={{ margin: '0 0 8px' }}>{closedCalloutText(issue.closedAt)}</p>
-                <div class="vdm-callout__actions">
+                <CalloutActions>
                   <ButtonLink
-                    emphasis="outline"
                     href={stepDialogHref('reopen', issue, 'detail')}
                     size="sm"
+                    variant="outline"
                   >
                     {REOPEN_CONFIRM_LABEL}
                   </ButtonLink>
-                </div>
+                </CalloutActions>
               </Callout>
             ) : null}
 
@@ -1808,9 +1755,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
                     <p style={{ margin: '0 0 8px' }}>{folderGoneMessage(issue.name)}</p>
                   ) : (
                     <>
-                      <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                        {unfinishedTitle(issue.name)}
-                      </p>
+                      <CalloutTitle>{unfinishedTitle(issue.name)}</CalloutTitle>
                       <p style={{ margin: '0 0 8px' }}>{unfinishedText(missingFolders(issue))}</p>
                     </>
                   )}

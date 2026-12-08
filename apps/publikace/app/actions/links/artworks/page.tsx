@@ -23,8 +23,13 @@ import {
   ARTWORKS_PAGE_LEAD,
   ARTWORKS_PAGE_TITLE,
 } from '../../../domain/public/artwork-form.ts'
+import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { LinkPage, type LinkPreview } from '../../../ui/link-page/component.tsx'
 import type { PageWarning } from '../article-page.tsx'
 import { DoneHeader } from '../done-header.tsx'
@@ -72,14 +77,8 @@ export type ArtworksSentPageProps = {
   provider: { email: string; name: string }
 }
 
-const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '10px' })
-
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '16px',
-  lineHeight: 1.5,
-  margin: 0,
-})
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const titleStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const listStyle = css({
   display: 'flex',
@@ -110,17 +109,15 @@ function Heading(handle: Handle<{ holder: PageHolder }>) {
     return (
       <div mix={titleStyle}>
         <span>
-          <span class="vdm-badge vdm-badge--emerald">
+          <Badge tone="emerald">
             {holder.kind === 'group' ? groupBadge(holder.name) : articleBadge(holder.name)}
-          </span>
+          </Badge>
         </span>
-        <h1 class="vdm-page-title" style={{ margin: 0 }}>
-          {ARTWORKS_PAGE_TITLE}
-        </h1>
+        <PageTitle>{ARTWORKS_PAGE_TITLE}</PageTitle>
         {holder.kind === 'group' && holder.note !== '' ? (
           <p mix={noteStyle}>{groupNoteLine(holder.note)}</p>
         ) : null}
-        <p mix={leadStyle}>{ARTWORKS_PAGE_LEAD}</p>
+        <PageLead>{ARTWORKS_PAGE_LEAD}</PageLead>
       </div>
     )
   }
@@ -147,9 +144,7 @@ export function ArtworksFormPage(handle: Handle<ArtworksFormPageProps>) {
         {props.message === undefined ? null : (
           <div id={MESSAGE_ID} mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {props.message.title}
-              </p>
+              <CalloutTitle>{props.message.title}</CalloutTitle>
               <p style={{ margin: 0 }}>{props.message.text}</p>
             </Callout>
           </div>
@@ -181,20 +176,16 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
     return (
       <LinkPage preview={preview} title={SENT_TITLE}>
         <DoneHeader title={SENT_TITLE}>
-          <p mix={leadStyle}>{sentLead(artworks.length, holder)}</p>
+          <PageLead>{sentLead(artworks.length, holder)}</PageLead>
         </DoneHeader>
         {isRefused ? (
           <Callout tone="warning">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {refused.title}
-            </p>
+            <CalloutTitle>{refused.title}</CalloutTitle>
             <p style={{ margin: 0 }}>{refused.text}</p>
           </Callout>
         ) : (
           <Callout tone="info">
-            <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-              {CONSENT_CALLOUT_TITLE}
-            </p>
+            <CalloutTitle>{CONSENT_CALLOUT_TITLE}</CalloutTitle>
             <p style={{ margin: '0 0 8px' }}>{consentCalloutText(provider.email)}</p>
             <p style={{ margin: 0 }}>{CONSENT_CALLOUT_NOTE}</p>
           </Callout>
@@ -211,9 +202,9 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
           <input name="intent" type="hidden" value="another" />
           <input name={PROVIDER_NAME_FIELD} type="hidden" value={provider.name} />
           <input name={PROVIDER_EMAIL_FIELD} type="hidden" value={provider.email} />
-          <button class="vdm-btn vdm-btn--outline vdm-btn--lg vdm-btn--full-width" type="submit">
+          <Button isFullWidth size="lg" type="submit" variant="outline">
             {ANOTHER_BATCH_LABEL}
-          </button>
+          </Button>
         </form>
       </LinkPage>
     )

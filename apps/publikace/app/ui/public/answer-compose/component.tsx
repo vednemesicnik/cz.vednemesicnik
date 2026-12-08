@@ -1,8 +1,15 @@
 import type { Handle } from 'remix/component'
-import { clientEntry, on, ref } from 'remix/component'
+import { clientEntry, css, on, ref } from 'remix/component'
 
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
+import { QueueItemCompose } from '@vednemesicnik/ui/public/queue-item-compose/component.tsx'
 import {
   PENDING_WAIT_EVENT,
   PendingSubmit,
@@ -50,12 +57,8 @@ export type AnswerComposeProps = {
   text: string
 }
 
-/** The field's look: locked where the text can only be sent again or copied. */
-function fieldClass(isLocked: boolean): string {
-  return isLocked
-    ? 'vdm-field__input vdm-field__textarea vdm-field__input--locked'
-    : 'vdm-field__input vdm-field__textarea'
-}
+/* The hint and the signature as lines of their own, 6 px apart as a field's lines are. */
+const hintLineStyle = css({ display: 'block', '& + &': { marginTop: '6px' } })
 
 /**
  * The answer on a card of _Ke kontrole_ (`13d`, r1oqllvb): a form under the quote that stands in
@@ -118,18 +121,14 @@ export const AnswerCompose = clientEntry(
         isOpen = props.isOpen
       }
       handle.queueTask(syncActions)
-      let fieldId = `reply-${props.anchor}-text`
-      let hintId = `${fieldId}-hint`
-      let errorId = `${fieldId}-error`
       let isLocked = props.mode !== 'write'
 
-      /* `hidden` on a wrapper of its own: the design system's `display: flex` on the form would
-         win over the attribute. */
+      /* `hidden` on a wrapper of its own: the form's own `display: flex` would win over the
+         attribute. */
       return (
         <div hidden={isOpen ? undefined : true}>
-          <form
+          <QueueItemCompose
             action={props.action}
-            class="vdm-queue-item__compose"
             method="post"
             mix={[
               ref((node, signal) => {
@@ -151,7 +150,7 @@ export const AnswerCompose = clientEntry(
                        that left nothing more to write locks it again here (`13e`). */
                     if (!isWaiting && field !== null && handle.props.mode !== 'write') {
                       field.readOnly = true
-                      field.className = fieldClass(true)
+                      field.setAttribute('data-locked', '')
                     }
                     handle.update()
                   },
@@ -165,87 +164,70 @@ export const AnswerCompose = clientEntry(
             {props.answerId === null ? null : (
               <input name="answer" type="hidden" value={String(props.answerId)} />
             )}
-            <div class="vdm-field">
-              <label class="vdm-field__label" for={fieldId}>
-                {props.label}
-              </label>
-              <textarea
-                aria-describedby={
-                  [props.error === null ? null : errorId, props.hint === '' ? null : hintId]
-                    .filter((id) => id !== null)
-                    .join(' ') || undefined
-                }
-                aria-invalid={props.error === null ? undefined : 'true'}
-                class={fieldClass(isLocked)}
+            <Field
+              error={props.error ?? undefined}
+              hint={
+                props.hint === '' && isLocked ? undefined : (
+                  <>
+                    {props.hint === '' ? null : <span mix={hintLineStyle}>{props.hint}</span>}
+                    {isLocked ? null : (
+                      <span mix={hintLineStyle}>
+                        {props.signatureName === null ? null : (
+                          <>
+                            {props.signatureName}
+                            <br />
+                          </>
+                        )}
+                        {props.newsroom}
+                      </span>
+                    )}
+                  </>
+                )
+              }
+            >
+              <FieldLabel>{props.label}</FieldLabel>
+              <FieldTextarea
                 defaultValue={props.text}
-                id={fieldId}
+                isLocked={isLocked}
                 maxLength={props.maxLength}
                 mix={ref((node) => {
                   field = node as HTMLTextAreaElement
                 })}
                 name="text"
-                readOnly={isLocked}
                 rows={6}
-              ></textarea>
-              {props.error === null ? null : (
-                <span class="vdm-field__hint vdm-field__hint--error" id={errorId}>
-                  {props.error}
-                </span>
-              )}
-              {props.hint === '' ? null : (
-                <span class="vdm-field__hint" id={hintId}>
-                  {props.hint}
-                </span>
-              )}
-              {isLocked ? null : (
-                <span class="vdm-field__hint">
-                  {props.signatureName === null ? null : (
-                    <>
-                      {props.signatureName}
-                      <br />
-                    </>
-                  )}
-                  {props.newsroom}
-                </span>
-              )}
-            </div>
+              />
+            </Field>
             {props.callout === null ? null : (
               <div role={props.callout.tone === 'success' ? 'status' : 'alert'}>
                 <Callout tone={props.callout.tone}>
-                  <p class="vdm-callout__title">{props.callout.title}</p>
-                  {/* Inline, as the other Callouts write it: `css()` would lose to the design
-                    system's own rules for a paragraph in the body. */}
+                  <CalloutTitle>{props.callout.title}</CalloutTitle>
                   <p style={{ margin: 0 }}>{props.callout.text}</p>
                 </Callout>
               </div>
             )}
-            <div class="vdm-queue-item__actions">
+            <QueueItemActions>
               {props.mode === 'closed' ? null : (
-                <PendingSubmit
-                  emphasis="primary"
-                  label={props.submitLabel}
-                  pendingLabel={props.pendingLabel}
-                />
+                <PendingSubmit label={props.submitLabel} pendingLabel={props.pendingLabel} />
               )}
               {isWaiting ? (
-                <button class="vdm-btn vdm-btn--ghost vdm-btn--sm" disabled type="button">
+                <Button disabled size="sm" variant="ghost">
                   {props.closeLabel}
-                </button>
+                </Button>
               ) : (
                 <ButtonLink
-                  emphasis="ghost"
                   href={props.closeHref}
                   mix={on('click', (event) => {
                     event.preventDefault()
                     close()
                   })}
                   size="sm"
+                  variant="ghost"
                 >
                   {props.closeLabel}
                 </ButtonLink>
               )}
-            </div>
-          </form>
+            </QueueItemActions>
+          </QueueItemCompose>
         </div>
       )
     }

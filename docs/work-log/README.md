@@ -131,7 +131,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
 | [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
 | [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 |  |
-| [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 |  |
+| [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md), [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) |
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
@@ -141,6 +141,13 @@ Code comments cite an entry by its number (`log 0022`).
 | [0108](0108-ucty-neither-asks-for-nor-sends-the-created-address.md) | Účty neither asks for nor sends the created address | 2026-12-03 |  |
 | [0109](0109-the-host-starts-every-remix-app-through-one-start-environment-and-reporter.md) | The host starts every Remix app through one start, environment and reporter | 2026-12-03 |  |
 | [0110](0110-uctys-applicant-pages-survive-a-lost-answer.md) | Účty's applicant's pages survive a lost answer: a form key, an hour-long outcome, one shared wait | 2026-12-04 |  |
-| [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 |  |
+| [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) |
 | [0112](0112-uctys-administration-sits-under-admin.md) | Účty's administration sits under `/admin`, and its session cookie goes nowhere else | 2026-12-04 |  |
 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) | The Remix apps run every write one at a time, one queue per database | 2026-12-05 |  |
+| [0114](0114-schuzky-starts-on-the-server-kit-with-an-empty-hand-written-list.md) | Schůzky starts on the server kit with an empty hand-written list, and the favicons are shared | 2026-12-06 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) |
+| [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md) | The Remix apps' components own their styles, and `ds/` is a reference copy | 2026-12-06 |  |
+| [0116](0116-a-fields-notes-are-the-roots-data-and-its-id-a-key-the-page-owns.md) | A field's notes are its root's data, and its id is a key the page owns | 2026-12-07 | [0117](0117-a-fields-hint-stays-beside-its-error.md) |
+| [0117](0117-a-fields-hint-stays-beside-its-error.md) | A field's hint stays beside its error, and the error comes first | 2026-12-07 |  |
+| [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) | Everything in `packages/ui` a browser can load sits under `public/` | 2026-12-08 |  |
+| [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) | A hand-written design-system class is a lint error, `packages/ui` included | 2026-12-08 |  |
+| [0120](0120-the-remix-apps-link-the-tokens-and-not-components-css.md) | The Remix apps link the tokens, not `components.css` | 2026-12-08 |  |

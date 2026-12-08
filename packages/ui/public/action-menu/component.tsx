@@ -1,6 +1,10 @@
 import type { Handle } from 'remix/component'
-import { clientEntry, on, ref } from 'remix/component'
+import { clientEntry, css, on, ref } from 'remix/component'
+import { buttonAttributes, buttonStyle } from '../button-style.ts'
 import { tied } from '../typography.ts'
+
+/** An item that removes or takes something away, drawn in the design system's danger colour. */
+export type ActionMenuItemTone = 'danger'
 
 /**
  * One item of the menu: a link, which opens a new tab unless it stays in the app; a copy of a
@@ -10,12 +14,25 @@ import { tied } from '../typography.ts'
 export type ActionMenuItem =
   | {
       href: string
+      /**
+       * Loads the next page whole rather than within this one (`data-rmx-document`), in the same
+       * tab, as _Odebrat…_ in Nastavení, whose question focuses its button only on a load.
+       */
+      isDocument?: boolean
       /** An item that stays in the app, like _Vydat nový odkaz…_; the rest open a new tab. */
       isSameTab?: boolean
       label: string
+      tone?: ActionMenuItemTone
     }
   | { copyText: string; label: string }
-  | { action: string; csrfToken: string; label: string }
+  | {
+      action: string
+      csrfToken: string
+      /** Sent beside the token as hidden fields, as `isAdmin` beside _Nastavit jako správce_. */
+      fields?: Readonly<Record<string, string>>
+      label: string
+      tone?: ActionMenuItemTone
+    }
   | { isSeparator: true }
 
 /** What a screen reader hears after a copy, the design system's word for it. */
@@ -27,22 +44,65 @@ export type ActionMenuProps = {
   items: readonly ActionMenuItem[]
 }
 
-/**
- * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
- * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
- * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape or following an item
- * that stays in the app closes it, Escape returning focus to `⋯`.
- *
- * Drawn by the design system's own `.vdm-actionmenu` and `.vdm-menu`, but placed `fixed` from
- * where its trigger is, so a card that rounds its corners with `overflow: hidden` or a table that
- * scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
- * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, and closes when the page scrolls or resizes,
- * which would leave it behind its row.
- */
-
 /** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
 const GAP = 6
+
+/* The design system's `.vdm-actionmenu`, but for its `position`, which the `<details>` inside
+   takes; `⋯` takes its look from `buttonStyle`, which reads the `<details>`' `data-action-menu`. */
+const rootStyle = css({ display: 'inline-flex', verticalAlign: 'middle' })
+
+/* The box the menu stands below until the island places it. The status beside it stays outside,
+   since a closed `<details>` hides what it holds and a copy closes it. */
+const detailsStyle = css({ position: 'relative' })
+
+/* The design system's `.vdm-menu` and `.vdm-menu--end`: below `⋯`, its right edge on `⋯`'s,
+   until the island places it `fixed` with an inline style. */
+const menuStyle = css({
+  position: 'absolute',
+  right: 0,
+  top: `calc(100% + ${GAP}px)`,
+  backgroundColor: 'var(--card-bg)',
+  border: '1px solid var(--border)',
+  borderRadius: '10px',
+  boxShadow: 'var(--shadow-lg)',
+  boxSizing: 'border-box',
+  display: 'flex',
+  flexDirection: 'column',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-sm)',
+  maxWidth: '300px',
+  minWidth: '200px',
+  padding: '6px',
+  textAlign: 'left',
+  width: 'max-content',
+  zIndex: 'var(--z-nav-dropdown)',
+})
+
+/* The design system's `.vdm-menu__item`, a link or a button alike. */
+const itemStyle = css({
+  backgroundColor: 'transparent',
+  border: 0,
+  borderRadius: 'var(--radius-md)',
+  boxSizing: 'border-box',
+  color: 'var(--text-primary)',
+  cursor: 'pointer',
+  display: 'block',
+  font: 'inherit',
+  padding: '9px 12px',
+  textAlign: 'left',
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  width: '100%',
+  '&:hover, &:focus-visible': { backgroundColor: 'var(--bg-tertiary)', outline: 'none' },
+  '&[data-tone="danger"]': { color: 'var(--error-text)' },
+})
+
+/* The design system's `.vdm-menu__sep`. */
+const separatorStyle = css({
+  backgroundColor: 'var(--border)',
+  height: '1px',
+  margin: '4px 6px',
+})
 
 /**
  * Where the open menu stands, in the trigger's own coordinates: the trigger's right edge, which
@@ -50,6 +110,22 @@ const GAP = 6
  * width and height a page wider than a phone's screen would make wrong.
  */
 type Place = { right: number; top: number }
+
+/**
+ * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
+ * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
+ * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape or following an item
+ * that stays in the app closes it, Escape returning focus to `⋯`.
+ *
+ * `⋯` is the `<summary>` of a `<details>`, which the browser opens by itself before and without
+ * the runtime, the menu standing below `⋯` as the design system's `.vdm-menu` does; a copy needs
+ * the runtime. Once the island runs, it opens and closes the `<details>` itself and places the
+ * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
+ * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
+ * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
+ * above it where the window has no room below, and closes when the page scrolls or resizes,
+ * which would leave it behind its row.
+ */
 export const ActionMenu = clientEntry(
   import.meta.url,
   function ActionMenu(handle: Handle<ActionMenuProps>) {
@@ -57,12 +133,16 @@ export const ActionMenu = clientEntry(
     let isLeaving = false
     let announced = ''
     let root: HTMLElement | null = null
-    let trigger: HTMLButtonElement | null = null
+    let trigger: HTMLElement | null = null
     let menu: HTMLElement | null = null
+    let details: HTMLDetailsElement | null = null
     let place: Place | null = null
     let outside: AbortController | null = null
-    let menuId = `action-menu-${handle.id}`
     handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
+    /* Opened by the browser before the island ran: it takes the open menu over, placed. */
+    handle.queueTask(() => {
+      if (details?.open === true && !isOpen) open()
+    })
     /* The next page is drawn into the same document, so a menu left open would stand over the
        dialog its item led to. It closes once that navigation starts, not in the click: the
        re-render would take the link out before the browser follows it. */
@@ -135,16 +215,11 @@ export const ActionMenu = clientEntry(
     }
 
     function itemView(item: ActionMenuItem, index: number) {
-      if ('isSeparator' in item) return <div class="vdm-menu__sep" key={index} role="separator" />
+      if ('isSeparator' in item) return <div key={index} mix={separatorStyle} role="separator" />
       if ('copyText' in item) {
         let text = item.copyText
         return (
-          <button
-            class="vdm-menu__item"
-            key={index}
-            mix={on('click', () => void copy(text))}
-            type="button"
-          >
+          <button key={index} mix={[itemStyle, on('click', () => void copy(text))]} type="button">
             {item.label}
           </button>
         )
@@ -153,26 +228,40 @@ export const ActionMenu = clientEntry(
         return (
           <form action={item.action} key={index} method="post">
             <input name="_csrf" type="hidden" value={item.csrfToken} />
-            <button class="vdm-menu__item" type="submit">
+            {Object.entries(item.fields ?? {}).map(([name, value]) => (
+              <input key={name} name={name} type="hidden" value={value} />
+            ))}
+            <button data-tone={item.tone} mix={itemStyle} type="submit">
               {item.label}
             </button>
           </form>
         )
       }
-      return item.isSameTab === true ? (
+      return item.isSameTab === true || item.isDocument === true ? (
         <a
-          class="vdm-menu__item"
+          data-rmx-document={item.isDocument === true ? '' : undefined}
+          data-tone={item.tone}
           href={item.href}
           key={index}
-          mix={on('click', (event) => {
-            /* A modified click opens a new tab or window, and this page stays. */
-            isLeaving = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-          })}
+          mix={[
+            itemStyle,
+            on('click', (event) => {
+              /* A modified click opens a new tab or window, and this page stays. */
+              isLeaving = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            }),
+          ]}
         >
           {item.label}
         </a>
       ) : (
-        <a class="vdm-menu__item" href={item.href} key={index} rel="noopener" target="_blank">
+        <a
+          data-tone={item.tone}
+          href={item.href}
+          key={index}
+          mix={itemStyle}
+          rel="noopener"
+          target="_blank"
+        >
           {item.label}
           <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
         </a>
@@ -185,8 +274,8 @@ export const ActionMenu = clientEntry(
 
       return (
         <span
-          class="vdm-actionmenu"
           mix={[
+            rootStyle,
             on('keydown', (event) => {
               if (event.key === 'Escape' && isOpen) close(true)
             }),
@@ -199,39 +288,62 @@ export const ActionMenu = clientEntry(
             }),
           ]}
         >
-          <button
-            aria-controls={menuId}
-            aria-expanded={isOpen ? 'true' : 'false'}
-            aria-label={label}
-            class="vdm-btn vdm-btn--outline vdm-btn--sm vdm-actionmenu__trigger"
+          <details
+            data-action-menu=""
             mix={[
-              on('click', () => (isOpen ? close(false) : open())),
+              detailsStyle,
+              /* Opened by the browser while the island had it closed, by a search of the page
+                 that found an item: the island takes it over, placed. */
+              on('toggle', (event) => {
+                if ((event.currentTarget as HTMLDetailsElement).open && !isOpen) open()
+              }),
               ref((node) => {
-                trigger = node as HTMLButtonElement
+                details = node as HTMLDetailsElement
               }),
             ]}
-            type="button"
+            /* Never `false`: hydrating would shut a `<details>` the browser opened before. */
+            open={isOpen || undefined}
           >
-            ⋯
-          </button>
-          {isOpen && place !== null ? (
+            <summary
+              aria-label={label}
+              {...buttonAttributes({ size: 'sm', variant: 'outline' })}
+              mix={[
+                buttonStyle,
+                on('click', (event) => {
+                  /* The island opens and closes it, so the browser's own toggle is not wanted. */
+                  event.preventDefault()
+                  if (isOpen) close(false)
+                  else open()
+                }),
+                ref((node) => {
+                  trigger = node as HTMLElement
+                }),
+              ]}
+            >
+              ⋯
+            </summary>
             <div
-              class="vdm-menu vdm-menu--end"
-              id={menuId}
-              mix={ref((node) => {
-                menu = node as HTMLElement
-              })}
-              style={{
-                left: `${place.right}px`,
-                position: 'fixed',
-                right: 'auto',
-                top: `${place.top}px`,
-                transform: 'translateX(-100%)',
-              }}
+              mix={[
+                menuStyle,
+                ref((node) => {
+                  menu = node as HTMLElement
+                }),
+              ]}
+              style={
+                place === null
+                  ? undefined
+                  : {
+                      left: `${place.right}px`,
+                      position: 'fixed',
+                      right: 'auto',
+                      top: `${place.top}px`,
+                      transform: 'translateX(-100%)',
+                    }
+              }
             >
               {items.map(itemView)}
             </div>
-          ) : null}
+          </details>
           <span class="vdm-sr-only" role="status">
             {announced}
           </span>

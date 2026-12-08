@@ -16,14 +16,18 @@ import { ARTICLE_NAME_LABEL } from '../../domain/article.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
+import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { FixCalloutView } from './issue-parts.tsx'
 import { AuthorsForm, type AuthorsFormProps } from './public/authors-form.tsx'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 /**
  * _Přejmenovat článek_ (`12x`) over the detail: where it is sent and where _Zrušit_ leads, the
@@ -87,20 +91,19 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
         <form action={action} method="post" mix={dialogFormStyle} noValidate>
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
-          <DialogBody>
+          <PageChangeDialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
-            <p class="vdm-dialog__text">{first}</p>
-            <p class="vdm-dialog__text">{second}</p>
+            <DialogText>{first}</DialogText>
+            <DialogText>{second}</DialogText>
             <SelectedField error={fieldError} label={ARTICLE_NAME_LABEL} name="name" value={name} />
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: cancelHref, label: 'Zrušit' }}
-              emphasis="primary"
               label={RENAME_ARTICLE_CONFIRM_LABEL}
               pendingLabel={RENAME_ARTICLE_PENDING_LABEL}
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -118,21 +121,20 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{REMOVE_ARTICLE_TITLE}</DialogTitle>
-        <DialogBody>
+        <PageChangeDialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
-            <p class="vdm-dialog__text">{paragraph}</p>
+            <DialogText>{paragraph}</DialogText>
           ))}
-        </DialogBody>
-        <form action={action} class="vdm-dialog__actions" method="post" {...returnMark(cancelHref)}>
-          <CsrfField />
-          <ButtonLink autofocus emphasis="ghost" href={cancelHref} size="sm">
+        </PageChangeDialogBody>
+        <DialogActionsForm action={action} {...returnMark(cancelHref)}>
+          <ButtonLink autofocus href={cancelHref} size="sm" variant="ghost">
             Zrušit
           </ButtonLink>
-          <button class="vdm-btn vdm-btn--danger vdm-btn--sm" type="submit">
+          <Button size="sm" tone="danger" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}
-          </button>
-        </form>
+          </Button>
+        </DialogActionsForm>
       </Dialog>
     )
   }

@@ -76,6 +76,57 @@ describe('TextField', () => {
     expect(screen.getByRole('alert').textContent).toBe('Zadejte rok.')
   })
 
+  test('the errors stand right under the input, the hint after them', () => {
+    render(
+      <TextField errors={['Zadejte rok.']} id={'year'}>
+        <TextFieldLabel>Rok</TextFieldLabel>
+        <TextFieldControl />
+        <TextFieldHint>Čtyři číslice.</TextFieldHint>
+      </TextField>,
+    )
+
+    const input = screen.getByRole('textbox', { name: 'Rok' })
+    const error = screen.getByRole('alert')
+    const hint = screen.getByText('Čtyři číslice.')
+
+    expect(input.nextElementSibling?.contains(error)).toBe(true)
+    expect(
+      error.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(input.getAttribute('aria-describedby')).toBe('year-error year-hint')
+    expect(
+      screen.getByRole('textbox', {
+        description: 'Zadejte rok. Čtyři číslice.',
+      }),
+    ).toBe(input)
+  })
+
+  test("Conform's error id is named once, ids of the caller's own after it", () => {
+    render(
+      <TextField errors={['Zadejte rok.']} id={'year'}>
+        <TextFieldLabel>Rok</TextFieldLabel>
+        <TextFieldControl aria-describedby={'year-error year-note'} />
+      </TextField>,
+    )
+
+    expect(screen.getByRole('textbox').getAttribute('aria-describedby')).toBe(
+      'year-error year-note year-hint',
+    )
+  })
+
+  test('without errors the input is not described by them', () => {
+    render(
+      <TextField id={'year'}>
+        <TextFieldLabel>Rok</TextFieldLabel>
+        <TextFieldControl />
+      </TextField>,
+    )
+
+    expect(screen.getByRole('textbox').getAttribute('aria-describedby')).toBe(
+      'year-hint',
+    )
+  })
+
   test('the hint describes the input', () => {
     render(
       <TextField id={'name'}>

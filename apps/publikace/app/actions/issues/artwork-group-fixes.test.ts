@@ -43,21 +43,23 @@ function textOf(html: string): string {
 }
 
 function statusText(html: string): string {
-  let toasts = html.matchAll(/<div class="vdm-toast(?: [^"]*)?"[^>]*>(.*?)<\/div>/gs)
+  let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
   return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The dialog's text, from its title to the end of its form. */
 function dialogOf(html: string): string {
-  let start = html.indexOf('class="vdm-dialog"')
+  let start = html.indexOf('data-dialog=""')
   if (start === -1) return ''
   let body = html.slice(html.indexOf('>', start) + 1, html.lastIndexOf('</form>'))
   return textOf(body).trim()
 }
 
 function calloutOf(html: string): string | null {
-  let dialog = html.slice(html.indexOf('class="vdm-dialog"'))
-  let found = /class="vdm-callout__body">(.*?)<\/div>/s.exec(dialog)
+  let dialog = html.slice(html.indexOf('data-dialog=""'))
+  let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
+    dialog,
+  )
   return found === null ? null : textOf(found[1] ?? '').trim()
 }
 
@@ -207,7 +209,9 @@ function claimReplies(context: Context): Promise<Response> {
 describe('the group’s „⋯“ (12u, iuepzv2t)', () => {
   it('holds the folder, the new link and the fixes, each behind its own line, the removal last', () =>
     withGroup(async (context) => {
+      /* The menus' items in the order the islands get them. */
       let detail = await (await context.editor.get(DETAIL)).text()
+      detail = detail.slice(detail.indexOf('id="rmx-data"'))
       let folder = detail.indexOf('Otevřít složku skupiny')
       let renewItem = detail.indexOf(renewPath(context))
       let editItem = detail.indexOf('Upravit název a poznámku…')
@@ -263,8 +267,8 @@ describe('editing a group (12f)', () => {
 
       let detail = await (await context.editor.get(DETAIL)).text()
       assert.equal(statusText(detail), 'Poznámka pro grafika je uložená.')
-      assert.ok(detail.includes('class="vdm-changed"'))
-      assert.ok(/<h2\s[^>]*autofocus[^>]*id="groups-title"/.test(detail))
+      assert.ok(detail.includes('<div data-changed="" class='))
+      assert.ok(/<h2 (?=[^>]*autofocus)(?=[^>]*id="groups-title")[^>]*>/.test(detail))
     }))
 
   it('saves a note alone while Drive does not answer', () =>
@@ -417,8 +421,9 @@ describe('removing a group (12f)', () => {
         dialogOf(html),
         'Odebrat skupinu „Mapa obce k rozhovoru i reportáži“? Složka skupiny se přesune do koše sdíleného disku Publikace i s nahranými soubory, které nikdo neodeslal. Skupina zmizí z vydání. Odkaz na nahrání děl přestane platit. Obnovením složky z koše se skupina do aplikace nevrátí. Nikomu se nic nepošle. Zrušit Odebrat skupinu',
       )
-      assert.ok(
-        html.includes('class="vdm-btn vdm-btn--danger vdm-btn--sm">Odebrat skupinu</button>'),
+      assert.match(
+        html,
+        /data-size="sm" data-tone="danger" data-variant="solid"[^>]*>Odebrat skupinu<\/button>/,
       )
     }))
 
@@ -625,8 +630,8 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
       assert.ok(detail.includes(`/l/${renewed}/artworks`) && !detail.includes(`/l/${old}/artworks`))
       let groups =
         /<section aria-labelledby="groups-title"[^>]*>(.*?)<\/section>/s.exec(detail)?.[1] ?? ''
-      let changed = groups.slice(groups.indexOf('class="vdm-changed"'))
-      assert.ok(groups.includes('class="vdm-changed"') && changed.includes(renewed))
+      let changed = groups.slice(groups.indexOf('data-changed=""'))
+      assert.ok(groups.includes('data-changed=""') && changed.includes(renewed))
       assert.match(changed, /autofocus/)
       assert.equal(context.app.mail.length, mail)
       assert.equal(
@@ -638,7 +643,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
       assert.equal((await visitor.get(`/l/${old}/artworks`)).status, 410)
       assert.equal((await visitor.get(`/l/${renewed}/artworks`)).status, 200)
       let next = await (await context.editor.get(DETAIL)).text()
-      assert.ok(!next.includes('vdm-changed'))
+      assert.ok(!next.includes('<div data-changed="" class='))
     }))
 
   it('keeps a sent batch and its request, whose reply is still claimed', () =>
@@ -663,7 +668,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
         statusText(detail),
         `Odkaz ke skupině „${NAME}“ se mezitím změnil. Aktuální odkaz můžete zkopírovat.`,
       )
-      assert.ok(detail.includes('vdm-changed'))
+      assert.ok(detail.includes('<div data-changed="" class='))
       assert.equal(await linkKeyOf(context), renewed)
 
       await createIssueStore(context.app.database).close(context.issueId, now())

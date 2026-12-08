@@ -90,6 +90,15 @@ parts by context.
 - `RadioTileGroup` / `RadioTile`, for Účty's `10a` tiles.
 - `SelectedField` and `PendingSubmit`'s lock then read the same parts.
 
+_Resolution:_ #1241. Both apps and `SelectedField` draw `Field`, `FieldLabel`, `FieldInput`,
+`FieldTextarea`, `FieldGroup` with `FieldGroupLegend`, and `RadioTileGroup` with `RadioTile` from
+`packages/ui/public/`, each styled with its own `css()`. Two departures from the proposal: the
+hint and the error are props of `Field` (and of `FieldGroup`), not parts, since the control names
+them in `aria-describedby` before a part after it could render; and the id is the component's own
+unless the caller gives one, the key a link page focuses on its error, because a field's `name`
+repeats on one page. A hint shared by two fields without a legend is `SharedHint`, not a
+fieldset. `PendingSubmit` locks a field by `data-locked`.
+
 ## C-02 RequiredLegend
 
 The sentence above a form that explains the star. It has seven sites with three wordings, and one
@@ -162,7 +171,14 @@ and their sites, `answer-compose` and `authors-form` draw `PendingSubmit`, which
 `accessibleLabel`, the return mark of its `cancel`, and `changedLabel` for a label that follows a
 field. No `delay` prop: every wait starts after `WAIT_DELAY_MS`. An island around the submit follows
 the wait through `PENDING_WAIT_EVENT`. The spinners inside hand-written submits (the last row) and
-`Button` stay with #1242.
+`Button` stay with #1242. #1242 adds `Button` (`isPending` and `pendingLabel` draw the spinner) and
+`LabelButton` for the drop zone's face, and every button of both apps draws through them, but the
+settings' `<summary>`, which goes with its hand-written action menu to #1248 (C-09). Its look is
+two props, not the one `emphasis` sketched above: `variant` (solid, outline, ghost) and `tone`
+(neutral, primary, secondary, danger), which the design system draws in every combination
+(its card _Button — provedení × tón_). It styles itself with `css()` from the start, as #1278
+asks, so `Button`, `ButtonLink`, `LabelButton` and the package's triggers write neither `vdm-btn`
+nor `vdm-spinner`.
 
 ## C-04 Callout parts
 
@@ -199,6 +215,13 @@ That is a question for `/ask-design`.
 plus `CalloutActionsForm` (`action`, with `CsrfField` inside, like `ToastActionForm`). Each is a
 part with its own folder in `packages/ui/public/`. `Callout`'s docblock then names the parts.
 
+_Resolution:_ #1243. Both apps draw `CalloutTitle`, `CalloutList`, `CalloutGroup` and
+`CalloutActions` from `packages/ui`, and `CalloutActionsForm` for an action row that is a form of
+its own; it lives outside `public/` because it draws `CsrfField`, so Publikace's folder-check
+island, which posts with a token of its own, puts `CalloutActions` inside its own form. The
+design system settled the title at 4 px above its sentence and 0 px as a callout's last line;
+no title carries an inline style.
+
 ## C-05 Dialog parts
 
 `Dialog` and `DialogTitle` are shared, but the body, the paragraphs and the action row are not.
@@ -224,6 +247,12 @@ part with its own folder in `packages/ui/public/`. `Callout`'s docblock then nam
 `<DialogBody><PageChangeFailureCallout />…</DialogBody>` until Účty takes the page-change
 mechanism too (`/discover-idea` of 4 Dec 2026, candidate 1).
 
+_Resolution:_ #1244. Both apps draw `DialogBody`, `DialogText` and `DialogActions` from
+`packages/ui`, and Publikace draws `DialogActionsForm` for an action row that is a form of its
+own; it always posts, so it takes no `method`. Publikace's `PageChangeDialogBody` draws the
+package's body with `PageChangeFailureCallout` first, and the Callout's region hides the older
+Callout after it.
+
 ## C-06 Toast stack and the toast's room
 
 Both apps write the same shell: one `div.vdm-toast-stack` around two
@@ -242,6 +271,13 @@ page-change failure (`HAS_PAGE_CHANGE_FAILURE`, `TALLEST_TOAST_PAIR`).
 and `ToastStatuses` as its parts. A `ToastSlot` writes the sticky slot and its empty variant.
 `TOAST_ROOM` exports the main column's mix, with `tallest` (px) as the app's setting.
 `AppShell` stays as it is.
+
+_Resolution:_ #1277 for the stack. Both apps draw `ToastStack`, `ToastAlerts` and
+`ToastStatuses` from `packages/ui`, and Účty's stack now carries `TOAST_STACK_ATTRIBUTE` too.
+#1245 for the room: both apps draw `ToastSlot` with their tallest toast and spread `TOAST_ROOM`
+into their page column, from `packages/ui/toast-slot/` and `packages/ui/toast-room.ts`. The
+room is keyed on a toast in the slot rather than on a prop, so Publikace's failure toast takes
+it with no rule of its own; Publikace adds only the scroll padding of the pair (`32e`).
 
 ## C-07 Page frames
 
@@ -262,6 +298,13 @@ and `ToastStatuses` as its parts. A `ToastSlot` writes the sticky slot and its e
   `apps/ucty/app/actions/request/code-page.tsx:148` and `apps/ucty/app/actions/request/sent-page.tsx:35, 42`.
   Proposed: `SignInText` and `SignInNote` (`isQuiet?`). The web already has `AdminSignInText`.
 
+_Resolution:_ #1246. Publikace, Účty and Schůzky draw `Document` and `CardPage` from
+`packages/ui`, each app's `actions/document.tsx` only passing its name and assets. Both brand
+heads draw `BrandHead`, with the mark's size and padding settled with the designer and the name
+as the mirrored wordmark. The card a page stands alone in is `SoloCard`, not a sign-in card,
+since the state after signing out draws it too; its sentences are `SoloCardText` and
+`SoloCardNote` (`isQuiet`), and no app writes a `vdm-signin__*` class.
+
 ## C-08 Table root, actions header and History
 
 - **Table root** `div.vdm-table[role=table][aria-label]`, written by hand at
@@ -280,6 +323,13 @@ and `ToastStatuses` as its parts. A `ToastSlot` writes the sticky slot and its e
   written by hand in both apps: `apps/publikace/app/actions/settings/jobs/job-page.tsx:185-191` and
   `apps/ucty/app/actions/admin/requests/request-page.tsx:599-619`. Proposed: `History` and
   `HistoryItem` (`time`, `who?`, the event as children).
+
+_Resolution:_ #1247. Every table in Publikace and Účty is a `Table` (`label`) of `TableRow`s, with
+`TableBand` (`isLast`, `isSelected`) for a band and `TableActionsHeader` for the hidden _Akce_.
+The table holds what is hidden in its cells while it scrolls sideways, so no cell needs the
+positioning trick. `TableRowTitle` takes no `href` for a row that opens nothing, and both apps'
+histories are `History` and `HistoryItem`. No app writes a `vdm-table`, `vdm-row__*` or
+`vdm-history*` class.
 
 ## C-09 Components an island cannot load
 
@@ -301,6 +351,14 @@ The package guide (`packages/ui/AGENTS.md`) says an app's asset server serves on
 **Proposed:** move every component that imports nothing server-only under `packages/ui/public/`.
 That means `StatusTag` at least, and with C-01–C-05 everything new is created there. Then add
 `Badge` (`tone`), the `ActionMenu` items above, and move `ShareButton`.
+
+_Resolution:_ #1248. Everything in `packages/ui` that a browser can load sits under `public/`,
+and only `Document`, `CsrfField` and the four components that draw it stay at the top, which
+`public-boundary.test.ts` holds. `author-cards` draws `StatusTag`, the link pages and Nastavení
+draw `Badge` (`tone`), and Nastavení's account menu is an `ActionMenu`, whose action takes hidden
+`fields`, whose items take `tone: 'danger'` and whose link takes `isDocument`; it is a
+`<details>`, so it opens without the runtime too. `ShareButton` is in `packages/ui/public/`. No
+app writes a `vdm-badge`, `vdm-actionmenu`, `vdm-menu`, `vdm-status` or `vdm-btn` class.
 
 ## C-10 Restyled by `css()`
 
@@ -340,6 +398,13 @@ review and proofreading queues draw the same card twice. By the package guide a 
 a design-system component and knows no domain belongs in `packages/ui`. Proposed: `Queue`,
 `QueueItem`, `QueueItemHead`, `QueueItemQuote`, `QueueItemActions`. This is lower priority,
 because only one app draws it.
+
+_Resolution:_ #1250. Both queues draw `Queue` and `QueueItem` (`isSettled`) from
+`packages/ui/public/`, with `QueueItemHead` (the kind, the title with or without a link, who sent
+it, and the `StatusTag` as its child), `QueueItemQuote` (`isClamped`), `QueueItemMore`,
+`QueueItemSent` of `QueueItemReply`s and `QueueItemActions`. The answer form is a
+`QueueItemCompose`, and the issue detail's replaced versions are a `QueueItemSent`. Each styles
+itself with `css()`, and no app writes a `vdm-queue*` class.
 
 ## Links the link change should check
 

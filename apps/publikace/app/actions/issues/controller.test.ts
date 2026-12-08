@@ -37,7 +37,7 @@ async function newsroom(
 function alertText(html: string): string {
   let region = /<div [^>]*role="alert"[^>]*>(.*?)<\/div>\s*<div [^>]*role="status"/s.exec(html)
   let inside = region?.[1] ?? ''
-  assert.ok(inside === '' || inside.includes('vdm-toast vdm-toast--error'))
+  assert.ok(inside === '' || inside.includes('data-tone="error" data-toast=""'))
   return textOf(inside).trim()
 }
 
@@ -53,7 +53,7 @@ function hrefsOf(html: string, label: string): string[] {
 
 /** The words of the filter item the page marks current. */
 function activeFilter(html: string): string {
-  let item = /<a [^>]*aria-current="true"[^>]*class="vdm-statefilter__item[^>]*>([^<]*)</.exec(html)
+  let item = /<a [^>]*aria-current="true"[^>]*>([^<]*)</.exec(html)
   return item?.[1]?.trim() ?? ''
 }
 
@@ -86,7 +86,7 @@ describe('home, the shell', () => {
       assert.match(response.headers.get('Content-Type') ?? '', /text\/html/)
       assert.match(html, /<html lang="cs">/)
       assert.match(html, /<title>Vydání · Publikace<\/title>/)
-      assert.match(html, /<h1 class="vdm-page-title">Vydání<\/h1>/)
+      assert.match(html, /<h1 class="[^"]+">Vydání<\/h1>/)
       assert.ok(html.includes(`<link rel="stylesheet" href="${app.assets.stylesheetHref}" />`))
       assert.ok(html.includes('<meta name="color-scheme" content="light dark" />'))
     } finally {
@@ -102,7 +102,7 @@ describe('home, the shell', () => {
       await browser.signInAs('marie@vednemesicnik.test', 'Marie Horáková')
       let html = await (await browser.get('/')).text()
 
-      assert.match(html, /<aside aria-label="Panel aplikace" class="vdm-sidebar">/)
+      assert.match(html, /<aside aria-label="Panel aplikace" data-panel=""/)
       // Attribute order is the renderer's business, so the link is found first and read after.
       let issues = /<a [^>]*>Vydání<\/a>/.exec(html)?.[0] ?? ''
       assert.match(issues, /aria-current="page"/)
@@ -111,18 +111,17 @@ describe('home, the shell', () => {
       assert.match(settings, /href="\/settings"/)
       assert.doesNotMatch(settings, /aria-current/)
 
-      assert.match(html, /<span class="vdm-sidebar__username">Marie Horáková<\/span>/)
-      assert.match(html, /<span class="vdm-sidebar__role">marie@vednemesicnik.test<\/span>/)
+      assert.match(html, />Marie Horáková<\/span><span [^>]*>marie@vednemesicnik.test<\/span>/)
       assert.match(html, />MH<\/span>/)
       // Leaving is a form sent with POST, never a link.
-      let form = /<form [^>]*class="vdm-sidebar__form"[^>]*>.*?<\/form>/s.exec(html)?.[0] ?? ''
+      let form = /<form action="\/sign-out"[^>]*>.*?<\/form>/s.exec(html)?.[0] ?? ''
       assert.ok(form.includes('action="/sign-out"'), 'the form posts to /sign-out')
       assert.ok(form.includes('method="post"'), 'the form is sent with POST')
       assert.ok(form.includes('name="_csrf"'), 'the form carries the CSRF token')
       assert.ok(/<button [^>]*type="submit"[^>]*>Odhlásit se<\/button>/.test(form))
       assert.ok(!/<a [^>]*>Odhlásit se<\/a>/.test(html), 'no link signs out')
       // Outside production the foot's last line says so, and links nothing (`31a`).
-      assert.match(html, /<span class="vdm-sidebar__version">Vývojové prostředí<\/span>/)
+      assert.match(html, /<span [^>]*>Vývojové prostředí<\/span>/)
     } finally {
       await app.close()
     }
@@ -138,7 +137,7 @@ describe('home, the banner of the Drive account', () => {
       await browser.signInAs('marie@vednemesicnik.test')
       let html = await (await browser.get('/')).text()
 
-      assert.ok(html.includes('vdm-callout--warning'))
+      assert.ok(html.includes('data-callout="" data-tone="warning"'))
       assert.ok(
         html.includes(
           'Připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
@@ -160,11 +159,11 @@ describe('home, the banner of the Drive account', () => {
       await browser.signInAs('marie@vednemesicnik.test')
 
       let connected = await (await browser.get('/')).text()
-      assert.ok(!connected.includes('vdm-callout--'))
+      assert.ok(!connected.includes('data-callout=""'))
 
       await app.driveAccount.markDisconnected(Temporal.Now.instant())
       let disconnected = await (await browser.get('/')).text()
-      assert.ok(disconnected.includes('vdm-callout--error'))
+      assert.ok(disconnected.includes('data-callout="" data-tone="error"'))
       assert.ok(disconnected.includes('Účet publikace.app@ je odpojený.'))
     } finally {
       await app.close()
@@ -186,7 +185,7 @@ describe('the overview of issues (11a, 11b)', () => {
         ),
       )
       assert.ok(html.includes('href="/issues/new"'))
-      assert.ok(!html.includes('vdm-statefilter'))
+      assert.ok(!html.includes('aria-label="Stav"'))
     } finally {
       await app.close()
     }
@@ -222,7 +221,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
     try {
       let empty = await (await browser.get('/issues/new')).text()
       assert.ok(/<div inert[^>]*>/.test(empty))
-      assert.ok(/<h2 [^>]*class="vdm-dialog__title"[^>]*>Nové vydání<\/h2>/.test(empty))
+      assert.ok(/<h2 id="dialog-title-[^"]+"[^>]*>Nové vydání<\/h2>/.test(empty))
       assert.ok(textOf(empty).includes('Na sdíleném disku Publikace vznikne složka vydání'))
       assert.ok(textOf(empty).includes('Ve tvaru VDM_RRRR_N.'))
       assert.match(empty, /name="name"[^>]*value=""/)
@@ -510,7 +509,7 @@ describe('finishing an issue (12i)', () => {
       assert.equal(alertText(html), 'Zkuste dokončit vydání za chvíli znovu.')
       assert.match(
         html,
-        /<span class="vdm-toast__text">Zkuste dokončit vydání za chvíli znovu\.<\/span><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" class="vdm-toast__close">/,
+        /<span class="[^"]+">Zkuste dokončit vydání za chvíli znovu\.<\/span><!-- rmx:h:\w+ --><button aria-label="Zavřít hlášku" type="button" data-toast-close=""/,
         'an error toast ends with its close (11g)',
       )
       assert.ok(textOf(html).includes(`Vydání VDM_${YEAR}_6 není dokončené`))
@@ -588,7 +587,7 @@ describe('the detail of an issue (12a, 12c, 12i)', () => {
       let text = textOf(html)
       let folderId = app.drive.folders()[0]?.id ?? ''
 
-      assert.ok(html.includes(`<h1 class="vdm-page-title">VDM_${YEAR}_6</h1>`))
+      assert.match(html, new RegExp(`<h1 class="[^"]+">VDM_${YEAR}_6</h1>`))
       assert.ok(html.includes(`href="https://drive.google.com/drive/folders/${folderId}"`))
       assert.ok(text.includes('Složka na Disku'))
       assert.match(text, /Založeno \d+\. \d+\. \d{4} · Marie Horáková/)

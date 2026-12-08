@@ -36,23 +36,30 @@ import { COPY_ARTICLE_LINK_LABEL } from '../../domain/link.ts'
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { Dialog } from '@vednemesicnik/ui/dialog/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/dialog-title/component.tsx'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
+import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
+import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/list-header/component.tsx'
-import { ListHeaderAction } from '@vednemesicnik/ui/list-header-action/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
+import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
+import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { SelectedField } from '@vednemesicnik/ui/public/selected-field/component.tsx'
-import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
-import { TableRow } from '@vednemesicnik/ui/table-row/component.tsx'
-import { TableRowTitle } from '@vednemesicnik/ui/table-row-title/component.tsx'
+import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
+import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
+import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
+import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
+import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
+import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { IssueContents } from '../../domain/issue-fixes.ts'
@@ -67,7 +74,7 @@ import {
   stepDialogHref,
   withSeparators,
 } from './issue-parts.tsx'
-import { DialogBody } from '../../ui/public/dialog-body/component.tsx'
+import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
 
 export type DriveStatus = 'connected' | 'disconnected' | 'not-connected'
 
@@ -123,8 +130,8 @@ const COLUMNS = 'minmax(160px, 3fr) 112px minmax(110px, 1fr) minmax(112px, 1fr) 
 
 const PHONE = '@media (max-width: 767.98px)'
 
-/* Both on wrappers: `css()` sits in a cascade layer and loses to a design-system class on the
-   same element, `.vdm-table { display: flex }` among them. */
+/* Both on wrappers: two `css()` classes on one element rank by which the page inserted first,
+   so on the table itself `Table`'s own `display` could win. */
 const desktopOnlyStyle = css({ [PHONE]: { display: 'none' } })
 const phoneOnlyStyle = css({ display: 'none', [PHONE]: { display: 'block' } })
 
@@ -139,10 +146,6 @@ const countCellStyle = css({
   gap: '2px',
   '& small': { color: 'var(--text-secondary)', fontSize: '12px' },
 })
-
-/* Holds the hidden name of the actions column: an absolute `.vdm-sr-only` with no positioned
-   ancestor escapes the table that scrolls sideways on a phone and widens the whole page. */
-const actionHeaderStyle = css({ position: 'relative' })
 
 /*
  * `11e`: a row is two lines, and the whole row leads to the detail. The name's link is
@@ -178,9 +181,7 @@ const phoneLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
 const phoneActionStyle = css({ position: 'relative', zIndex: 1 })
 
-/* Positioned to hold `PendingSubmit`'s hidden status line inside the table, which scrolls
-   sideways below 1024 px. */
-const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start', position: 'relative' })
+const spanCountsStyle = css({ gridColumn: 'span 3', justifySelf: 'start' })
 
 /* The form holds the body and the actions so that the field and the button are sent together,
    while the dialog's own gaps still fall between them. */
@@ -245,9 +246,6 @@ function rowItems(
   return withSeparators([opens, [step], fixes])
 }
 
-/* What waits on the editors, in the ink of _Čeká na vás_ (`01d`). */
-const waitingCountStyle = css({ color: 'var(--state-attention-text)', fontWeight: 600 })
-
 /** One row of `11a`; the unfinished one carries _Dokončit vydání_ where the counts would be. */
 function IssueRow(
   handle: Handle<{
@@ -301,9 +299,8 @@ function IssueRow(
                 —
               </span>
             ) : (
-              <span class="vdm-num" mix={waitingCountStyle} role="cell">
-                {waiting}
-              </span>
+              /* What waits on the editors, in the ink of _Čeká na vás_ (`01d`). */
+              <WaitingCount role="cell">{waiting}</WaitingCount>
             )}
           </>
         )}
@@ -322,15 +319,11 @@ function CountCell(handle: Handle<{ count: number; line: string | null }>) {
   return () => {
     let { count, line } = handle.props
     if (line === null) {
-      return (
-        <span class="vdm-num" role="cell">
-          {count}
-        </span>
-      )
+      return <TabularFigure role="cell">{count}</TabularFigure>
     }
     return (
       <span mix={countCellStyle} role="cell">
-        <span class="vdm-num">{count}</span>
+        <TabularFigure>{count}</TabularFigure>
         <small>{line}</small>
       </span>
     )
@@ -364,9 +357,11 @@ function PhoneRow(
           {line.tail === null ? null : (
             <>
               {' · '}
-              <span mix={line.tail.isWaiting ? waitingCountStyle : undefined}>
-                {line.tail.text}
-              </span>
+              {line.tail.isWaiting ? (
+                <WaitingCount>{line.tail.text}</WaitingCount>
+              ) : (
+                <span>{line.tail.text}</span>
+              )}
             </>
           )}
         </span>
@@ -427,23 +422,21 @@ function IssueList(
           <EmptyState>
             <EmptyStateTitle>{emptyFilterTitle(filter)}</EmptyStateTitle>
             <EmptyStateText>{otherFilterText(counts.all)}</EmptyStateText>
-            <ButtonLink emphasis="outline" href={filterHref('all')} size="sm">
+            <ButtonLink href={filterHref('all')} size="sm" variant="outline">
               Zobrazit vše
             </ButtonLink>
           </EmptyState>
         ) : (
           <>
             <div mix={desktopOnlyStyle}>
-              <div aria-label="Vydání" class="vdm-table" role="table">
+              <Table label="Vydání">
                 <TableRow columns={COLUMNS} isHead>
                   <span role="columnheader">Vydání</span>
                   <span role="columnheader">Stav</span>
                   <span role="columnheader">Články</span>
                   <span role="columnheader">Obrazová díla</span>
                   <span role="columnheader">Čeká na vás</span>
-                  <span mix={actionHeaderStyle} role="columnheader">
-                    <span class="vdm-sr-only">Akce</span>
-                  </span>
+                  <TableActionsHeader />
                 </TableRow>
                 {shown.map((issue, index) => (
                   <IssueRow
@@ -458,7 +451,7 @@ function IssueList(
                     waiting={waitingCounts.get(issue.id) ?? 0}
                   />
                 ))}
-              </div>
+              </Table>
             </div>
             <div mix={phoneOnlyStyle}>
               {shown.map((issue) => (
@@ -506,9 +499,7 @@ function DialogCallout(
     if (isDriveUnavailable) {
       return (
         <Callout tone="error">
-          <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-            {CREATE_UNAVAILABLE_TITLE}
-          </p>
+          <CalloutTitle>{CREATE_UNAVAILABLE_TITLE}</CalloutTitle>
           <p style={{ margin: 0 }}>{CREATE_UNAVAILABLE_TEXT}</p>
         </Callout>
       )
@@ -534,14 +525,12 @@ function NewIssueDialogView(
       return (
         <Dialog maxWidth="460px">
           <DialogTitle>Nové vydání</DialogTitle>
-          <DialogBody>
+          <PageChangeDialogBody>
             <Callout tone="error">
-              <p class="vdm-callout__title" style={{ margin: '0 0 4px' }}>
-                {unfinishedTitle(dialog.issue.name)}
-              </p>
+              <CalloutTitle>{unfinishedTitle(dialog.issue.name)}</CalloutTitle>
               <p style={{ margin: 0 }}>{unfinishedText(missingFolders(dialog.issue))}</p>
             </Callout>
-          </DialogBody>
+          </PageChangeDialogBody>
           <FinishIssueForm
             filter={filter}
             issue={dialog.issue}
@@ -563,14 +552,12 @@ function NewIssueDialogView(
           noValidate
         >
           <CsrfField />
-          <DialogBody>
+          <PageChangeDialogBody>
             <DialogCallout
               driveAccount={driveAccount}
               isDriveUnavailable={dialog.isDriveUnavailable === true}
             />
-            <p class="vdm-dialog__text" style={{ margin: 0 }}>
-              {newIssueText(hasRegistry)}
-            </p>
+            <DialogText>{newIssueText(hasRegistry)}</DialogText>
             <SelectedField
               error={error}
               hint={NAME_HINT}
@@ -578,15 +565,14 @@ function NewIssueDialogView(
               name="name"
               value={dialog.name}
             />
-          </DialogBody>
-          <div class="vdm-dialog__actions">
+          </PageChangeDialogBody>
+          <DialogActions>
             <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
-              emphasis="primary"
               label="Vytvořit vydání"
               pendingLabel="Vydání se vytváří…"
             />
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     )
@@ -629,18 +615,16 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           toasts={toasts}
         >
           <ListHeader>
-            <ListHeaderTitle isFocused={isHeadingFocused}>Vydání</ListHeaderTitle>
+            <PageTitle isFocused={isHeadingFocused}>Vydání</PageTitle>
             <ListHeaderAction>
-              <ButtonLink emphasis="primary" href={newIssueHref}>
-                Nové vydání
-              </ButtonLink>
+              <ButtonLink href={newIssueHref}>Nové vydání</ButtonLink>
             </ListHeaderAction>
           </ListHeader>
           {issues.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={newIssueHref} size="sm">
+              <ButtonLink href={newIssueHref} size="sm" variant="outline">
                 Nové vydání
               </ButtonLink>
             </EmptyState>

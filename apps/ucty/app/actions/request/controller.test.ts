@@ -87,12 +87,13 @@ type Browser = ReturnType<typeof browserOf>
 
 /**
  * A page as two applicants would compare it: their own address aside, and the ids drawn anew for
- * every page (the logo's gradient, an island's hydration).
+ * every page (the logo's gradient, a field's control, an island's hydration).
  */
 function comparable(body: string, email: string): string {
   return body
     .replaceAll(email, '…')
-    .replace(/vdm-logo-gradient-[\w-]+/g, 'vdm-logo-gradient')
+    .replace(/logo-gradient-[\w-]+/g, 'logo-gradient')
+    .replace(/\bfield-s\w+-\d+\b/g, 'field')
     .replace(/\bh[0-9a-f]{8}\b/g, 'h')
 }
 
@@ -179,17 +180,17 @@ describe('the applicant’s request', () => {
     assert.match(body, /autocomplete="given-name"/)
     assert.match(body, /maxlength="60"/i)
     assert.match(body, /Pokračovat/)
-    assert.doesNotMatch(body, /class="vdm-parentlink"/)
+    assert.doesNotMatch(body, /<span aria-hidden="true">‹<\/span>/)
   })
 
   it('leads back only to an app ENTRY_SOURCES lists', async () => {
     let known = await (await browserOf(ucty).get('/?from=schuzky')).text()
     assert.match(known, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
-    assert.match(known, /Zpět do Schůzek/)
+    assert.match(known, /<span aria-hidden="true">‹<\/span><span>Zpět do Schůzek<\/span>/)
     assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
 
     let unknown = await (await browserOf(ucty).get('/?from=https://evil.external.test')).text()
-    assert.doesNotMatch(unknown, /class="vdm-parentlink"/)
+    assert.doesNotMatch(unknown, /<span aria-hidden="true">‹<\/span>/)
     assert.doesNotMatch(unknown, /evil/)
   })
 
@@ -204,6 +205,20 @@ describe('the applicant’s request', () => {
     assert.match(body, /Napište\splatnou\se-mailovou\sadresu\./)
     assert.match(body, /value="Malý"/)
     assert.equal(ucty.mailer.sent.length, sent)
+  })
+
+  it('comes back with focus on the first field in error, in the page’s order', async () => {
+    for (let [fields, focused] of [
+      [{ email: 'petr', firstName: '', lastName: '' }, 'firstName'],
+      [{ email: 'petr', firstName: '' }, 'firstName'],
+      [{ email: 'petr', lastName: '' }, 'lastName'],
+      [{ email: 'petr' }, 'email'],
+    ] as const) {
+      let body = await (await browserOf(ucty).post('/', { ...PETR, ...fields })).text()
+
+      assert.equal(body.match(/<input[^>]*\sautofocus[\s=>]/g)?.length, 1)
+      assert.match(body, new RegExp(`<input[^>]*\\sautofocus[^>]*name="${focused}"`))
+    }
   })
 
   it('sends no code to an address on the association’s domain', async () => {

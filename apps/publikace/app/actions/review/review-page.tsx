@@ -19,19 +19,21 @@ import {
 import { routes } from '../../routes.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { EmptyState } from '@vednemesicnik/ui/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/empty-state-text/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/empty-state-title/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/list-header/component.tsx'
-import { ListHeaderTitle } from '@vednemesicnik/ui/list-header-title/component.tsx'
+import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
-import { StateFilter } from '@vednemesicnik/ui/state-filter/component.tsx'
+import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { DriveStatus } from '../issues/overview-page.tsx'
+import { Queue } from '@vednemesicnik/ui/public/queue/component.tsx'
 import { QueueCard, type QueueCardView } from './queue-card.tsx'
 
 export type ReviewPageProps = {
@@ -65,16 +67,8 @@ export type UnsentAnswer = {
   text: string
   title: string
 }
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
-
-/* The page's sentence is text, so it takes the design system's text measure; the queue under it
-   fills the page (`13a`, `33b`). */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '15px',
-  margin: 0,
-  maxInlineSize: 'var(--detail-main-width)',
-})
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /*
  * One line a job (`13i`). A part stays whole and the line breaks between parts, at „·“, unless a
@@ -141,10 +135,8 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
           toasts={toasts}
         >
           <div mix={headStyle}>
-            <ListHeader>
-              <ListHeaderTitle>{REVIEW_TITLE}</ListHeaderTitle>
-            </ListHeader>
-            <p mix={leadStyle}>{REVIEW_LEAD}</p>
+            <PageTitle>{REVIEW_TITLE}</PageTitle>
+            <PageLead>{REVIEW_LEAD}</PageLead>
             {hasCards ? null : read}
           </div>
           {hasCards ? (
@@ -163,7 +155,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
           ) : null}
           {unsent === undefined || unsent === null ? null : (
             <Callout tone="info">
-              <p class="vdm-callout__title">{unsent.title}</p>
+              <CalloutTitle>{unsent.title}</CalloutTitle>
               {unsent.line === '' ? null : <p style={{ margin: '0 0 8px' }}>{unsent.line}</p>}
               <div style={{ margin: '0 0 8px' }}>
                 <CopyButton shown={unsent.text} value={unsent.text} />
@@ -175,7 +167,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{emptyKindTitle(kind)}</EmptyStateTitle>
               <EmptyStateText>{otherKindText(counts.all)}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={hrefOf('all')} size="sm">
+              <ButtonLink href={hrefOf('all')} size="sm" variant="outline">
                 {SHOW_ALL_LABEL}
               </ButtonLink>
             </EmptyState>
@@ -183,18 +175,18 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{EMPTY_TITLE}</EmptyStateTitle>
               <EmptyStateText>{EMPTY_TEXT}</EmptyStateText>
-              <ButtonLink emphasis="outline" href={routes.home.href()} size="sm">
+              <ButtonLink href={routes.home.href()} size="sm" variant="outline">
                 {EMPTY_ACTION}
               </ButtonLink>
             </EmptyState>
           ) : (
-            <ol class="vdm-queue">
+            <Queue>
               {cards.map((card) => (
                 /* Keyed, so a card that leaves the list does not hand its open form and its
                    typed text to the card after it. */
                 <QueueCard card={card} key={card.id} />
               ))}
-            </ol>
+            </Queue>
           )}
         </Layout>
       </Document>
