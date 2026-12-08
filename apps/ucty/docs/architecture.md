@@ -361,8 +361,8 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   change of Účty for its version once Účty depends on it.
 - **The page shell is shared.** The HTML `Document`, given the app's name and assets, `AppShell`
   (the panel beside the page, the phone's top bar and its menu), the panel's parts (`Panel`,
-  `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`, `PanelUser`, `PanelSignOut`,
-  `PanelVersion`), the page column, and the frames of a page without the panel (`CardPage`,
+  `PanelBrand`, `PanelNav`, `PanelItem`, `PanelSeparator`, `PanelFoot`, `PanelUser`,
+  `PanelSignOut`, `PanelVersion`), the page column, and the frames of a page without the panel (`CardPage`,
   `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections and what
   stands over and under its page.
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send

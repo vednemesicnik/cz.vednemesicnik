@@ -7,6 +7,7 @@ import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
 import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
+import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
@@ -27,7 +28,7 @@ export type PanelProps = {
 
 /**
  * Účty's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Účty_, the
- * sections, and in the foot the signed-in administrator with _Odhlásit se_ and, last, the version
+ * sections with a line before _Nastavení_, and in the foot the signed-in administrator with _Odhlásit se_ and, last, the version
  * that runs, as the design system's sidebar gives every app's panel (2h61bu5l).
  */
 export function Panel(handle: Handle<PanelProps>) {
@@ -45,6 +46,7 @@ export function Panel(handle: Handle<PanelProps>) {
           >
             Žádosti
           </PanelItem>
+          <PanelSeparator />
           <PanelItem href={routes.admin.settings.href()} isActive={active === 'settings'}>
             Nastavení
           </PanelItem>
