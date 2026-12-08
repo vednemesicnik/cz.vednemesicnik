@@ -1,7 +1,8 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { HONEYPOT_FIELD, isPersonsSend, signFormStamp, STAMP_FIELD } from './form-stamp.server.ts'
+import { HONEYPOT_FIELD, STAMP_FIELD } from '../../domain/request-form.ts'
+import { isPersonsSend, signFormStamp } from './form-stamp.server.ts'
 
 const SECRETS = ['the-newest-secret-of-the-test-0000000']
 const DRAWN = Temporal.Instant.from('2026-12-08T09:00:00Z')

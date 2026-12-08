@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
+import { HONEYPOT_FIELD, STAMP_FIELD } from '../../domain/request-form.ts'
+
 /**
  * The honeypot of the form at `/` (security § Abuse of the public page): a field no person fills,
  * and the instant the form was drawn, signed so that a bot cannot backdate it.
@@ -7,10 +9,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 /** Sooner than this after the form was drawn, nobody filled it in, not even with autofill. */
 export const FORM_MINIMUM_TIME = Temporal.Duration.from({ seconds: 1 })
-
-/* Browsers and password managers do not fill a fax number; a bot filling every field does. */
-export const HONEYPOT_FIELD = 'fax'
-export const STAMP_FIELD = 'drawnAt'
 
 /* The purpose is signed with the instant, so no other value signed with the same secrets passes. */
 const PURPOSE = 'ucty-form-drawn:'

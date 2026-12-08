@@ -27,7 +27,9 @@ import {
   MESSAGE_MAX_LENGTH,
   NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  HONEYPOT_FIELD,
   type RequestFormValues,
+  STAMP_FIELD,
 } from '../../domain/request-form.ts'
 import { routes } from '../../routes.ts'
 import { Document } from '../document.tsx'
@@ -173,13 +175,14 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
-            <input name="drawnAt" type="hidden" value={drawnAt} />
-            {/* The honeypot's field. Not drawn, so no person, screen reader or autofill reaches
-                it; a bot that fills every field fills it too. */}
+            <input name={STAMP_FIELD} type="hidden" value={drawnAt} />
+            {/* The honeypot's field. `hidden` keeps it out of the layout, the accessibility tree,
+                the tab order and autofill, so no person fills it; a bot that fills every field
+                fills it too. */}
             <div hidden>
               <label>
                 Fax
-                <input autocomplete="off" name="fax" tabIndex={-1} type="text" />
+                <input autocomplete="off" name={HONEYPOT_FIELD} tabIndex={-1} type="text" />
               </label>
             </div>
             <RequiredLegend />

@@ -252,8 +252,9 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     async create(context: AppContext) {
       let form = context.get(FormData) as FormData
       /* The honeypot goes before anything else, the field checks and the form key included: what a
-         bot sends is neither counted nor stored, and is answered as a sent form, so the bot cannot
-         tell it was caught. The token matches no request, so `/code` leads back to `/`. */
+         bot sends is neither counted nor stored. It is answered as a sent form is, a cookie of the
+         same shape included; the token matches no request, so `/code` leads back to `/` as for a
+         request that is gone. */
       if (!isPersonsSend(form, formSecrets, now())) {
         return seeOther(routes.request.code.href(), await cookie.write({ token: newFormToken() }))
       }

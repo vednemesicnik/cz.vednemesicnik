@@ -1,7 +1,8 @@
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
-import { signFormStamp, STAMP_FIELD } from './actions/request/form-stamp.server.ts'
+import { signFormStamp } from './actions/request/form-stamp.server.ts'
+import { STAMP_FIELD } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
 

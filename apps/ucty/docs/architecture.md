@@ -223,7 +223,7 @@ sequenceDiagram
   P->>A: GET /?from=schuzky
   A-->>P: the form (10a)
   P->>A: POST name, contact e-mail, kind, message, the form's one-time key, the honeypot
-  alt the hidden field filled, or under 1 s since the form was drawn
+  alt the hidden field filled, no valid stamp, or under 1 s since the form was drawn
     A-->>P: enter the code (nothing stored, counted or sent)
   end
   alt the key's first send made a request still Neověřená

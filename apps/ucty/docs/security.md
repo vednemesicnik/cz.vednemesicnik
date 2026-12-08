@@ -104,9 +104,12 @@ The dotted line is the one step the app leaves to a person: creating the account
   so only the browser that holds the form has it.
 - The form carries a honeypot: a text field that is not drawn, so no person, screen reader or
   autofill fills it, and the instant the form was drawn, signed with `SESSION_SECRET`. A send with
-  the field filled, with no valid stamp, or sooner than 1 s after the form was drawn gets the
-  answer a sent form gets, so the bot cannot tell it was caught; it is checked before anything
-  else, so nothing is counted or stored and no e-mail goes. It stops a bot that fills every field
+  the field filled, with no valid stamp, or sooner than 1 s after the form was drawn is checked
+  before anything else, so nothing is counted or stored and no e-mail goes. Its answer is a sent
+  form's (`303` to `/code` and an `ucty_request` cookie of the same shape), and the code step it
+  leads to sends it back to the form, as for a request that is gone: a bot that follows it, or
+  times the answer, can still tell. A person whose form was drawn before the secret it was signed
+  with left `SESSION_SECRET` is dropped the same way. It stops a bot that fills every field
   or posts at once. A bot written for this form, which leaves the field empty and waits, gets
   past it: the limits and the daily cap remain the defence.
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only

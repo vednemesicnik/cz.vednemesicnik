@@ -24,7 +24,9 @@ fails. Účty, on Remix 3, had nothing of the kind.
   newest value under the purpose `ucty-form-drawn:`, and verified with any of them;
 - a send with the field filled, with no valid stamp, or under 1 s after the form was drawn gets a
   sent form's answer, `303 → /code` with a fresh `ucty_request` cookie whose token matches no
-  request. Nothing is counted or stored and no e-mail goes, and `/code` leads back to `/`.
+  request. Nothing is counted or stored and no e-mail goes, and `/code` leads back to `/`, as for
+  a request that is gone. The first answer is a person's; a bot that follows it, or times it, can
+  still tell, and making the code step a decoy too would mean storing something per bot.
 
 [apps/ucty/docs/security.md](../../apps/ucty/docs/security.md) § Abuse of the public page says
 what it guards and what it does not.
@@ -36,14 +38,16 @@ what it guards and what it does not.
 - A person who trips it is dropped silently, and the decoy cookie replaces their place in the
   flow. 1 s keeps that out of reach of a person, autofill included. A form drawn before a deploy
   that introduced the stamp has none and is dropped the same way; nothing more is done about it.
-- Revisit when a person is seen caught (lower the time), or when the cap is spent
+- A caught send leaves no trace, so a person caught is known only from a report of a form that
+  led back to itself. Revisit then (lower the time), or when the cap is spent
   despite it (the next step is a challenge the person answers, not a longer wait).
 - The mechanism stays in Účty. When Publikace's link pages or Schůzky need it, it moves into
   `packages/server-kit` in the change that needs it.
 
 ## Turned down
 
-- **The web's `400`.** It tells a bot it was caught; the issue asks that it learn nothing.
+- **The web's `400`.** It tells every bot at once that it was caught; the issue asks that it learn
+  nothing, and a sent form's answer tells only a bot that follows it.
 - **A field moved off screen instead of `hidden`.** It catches a bot that reads CSS, but a screen
   reader, the tab order and a password manager may reach it, and a person who fills it is lost.
 - **A secret of its own.** The session's secrets already sign `ucty_request` and rotate; the
