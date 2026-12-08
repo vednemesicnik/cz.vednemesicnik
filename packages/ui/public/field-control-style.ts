@@ -53,7 +53,7 @@ export const inputStyle = css({
 
 /**
  * The look of `FieldTextarea`: the input's, with `.vdm-field__textarea`, and the answer box of a
- * queue card three lines taller (`.vdm-queue-item__compose`, a container not ported yet).
+ * queue card three lines taller (`QueueItemCompose`).
  */
 export const textareaStyle = css({
   ...CONTROL,
@@ -61,5 +61,5 @@ export const textareaStyle = css({
   minHeight: '90px',
   resize: 'vertical',
 
-  '.vdm-queue-item__compose &': { minHeight: '144px' },
+  '[data-queue-item-compose] &': { minHeight: '144px' },
 })

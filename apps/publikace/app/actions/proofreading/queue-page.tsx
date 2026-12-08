@@ -44,6 +44,10 @@ import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
+import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
+import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
+import { Queue } from '@vednemesicnik/ui/public/queue/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { DriveStatus } from '../issues/overview-page.tsx'
@@ -125,7 +129,7 @@ const countStyle = css({ color: 'var(--text-tertiary)', fontWeight: 400, marginL
 const noteStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
 /**
- * The design system's `.vdm-queue-item` without its quote (`15a`): the issue, the name, the
+ * The design system's queue item without its quote (`15a`): the issue, the name, the
  * authors by name, the tag of `01a` and the actions. Each action is a form, so it works with no
  * script. The name is text, not a link: _Otevřít dokument_ has its place among the actions.
  */
@@ -149,21 +153,13 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
     }
 
     return (
-      <li
-        class={card.isSettled ? 'vdm-queue-item vdm-queue-item--settled' : 'vdm-queue-item'}
-        id={`article-${card.id}`}
-      >
-        <div class="vdm-queue-item__head">
-          <div class="vdm-queue-item__about" id={aboutId}>
-            <span class="vdm-queue-item__kind">{card.kind}</span>
-            <span class="vdm-queue-item__title">{card.title}</span>
-            <span class="vdm-queue-item__meta">{card.meta}</span>
-          </div>
+      <QueueItem id={`article-${card.id}`} isSettled={card.isSettled}>
+        <QueueItemHead aboutId={aboutId} kind={card.kind} meta={card.meta} title={card.title}>
           <StatusTag detail={card.tag.detail} isOnTint={card.isSettled} tone={card.tag.tone}>
             {card.tag.label}
           </StatusTag>
-        </div>
-        <div class="vdm-queue-item__actions">
+        </QueueItemHead>
+        <QueueItemActions>
           {card.markFinal === null ? null : (
             <ButtonLink
               aria-label={markFinalButtonLabel(card.title)}
@@ -222,8 +218,8 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
           {menuItems.length === 0 ? null : (
             <ActionMenu items={menuItems} label={tied`Další akce článku ${card.title}`} />
           )}
-        </div>
-      </li>
+        </QueueItemActions>
+      </QueueItem>
     )
   }
 }
@@ -249,11 +245,11 @@ function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>)
           <p mix={noteStyle}>{part.note}</p>
         )}
         {part.cards.length === 0 ? null : (
-          <ol class="vdm-queue">
+          <Queue>
             {part.cards.map((card) => (
               <ProofreadingCard card={card} csrfToken={csrfToken} />
             ))}
-          </ol>
+          </Queue>
         )}
       </section>
     )

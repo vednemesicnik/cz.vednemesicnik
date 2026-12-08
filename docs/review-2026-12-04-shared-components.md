@@ -399,6 +399,13 @@ a design-system component and knows no domain belongs in `packages/ui`. Proposed
 `QueueItem`, `QueueItemHead`, `QueueItemQuote`, `QueueItemActions`. This is lower priority,
 because only one app draws it.
 
+_Resolution:_ #1250. Both queues draw `Queue` and `QueueItem` (`isSettled`) from
+`packages/ui/public/`, with `QueueItemHead` (the kind, the title with or without a link, who sent
+it, and the `StatusTag` as its child), `QueueItemQuote` (`isClamped`), `QueueItemMore`,
+`QueueItemSent` of `QueueItemReply`s and `QueueItemActions`. The answer form is a
+`QueueItemCompose`, and the issue detail's replaced versions are a `QueueItemSent`. Each styles
+itself with `css()`, and no app writes a `vdm-queue*` class.
+
 ## Links the link change should check
 
 These sites came up in this review. They are link kinds that `Link`, `ButtonLink` and

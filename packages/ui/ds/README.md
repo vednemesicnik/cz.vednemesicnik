@@ -66,7 +66,14 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`; `.vdm-badge` and its five
-  colour tones into `public/badge/`. Hand-written markup still draws from some of these blocks: the
+  colour tones into `public/badge/`; `.vdm-queue` into `public/queue/`, `.vdm-queue-item` and
+  `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
+  and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`
+  into `public/status-tag/`, `__quote` with its settled fill and `--clamp` into `public/queue-item-quote/`, `__more`
+  into `public/queue-item-more/`, `__actions` into `public/queue-item-actions/`, `__sent` and its
+  summary into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
+  `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
+  into `public/field-control-style.ts`. Hand-written markup still draws from some of these blocks: the
   hand-written `h1.vdm-page-title` until #1249 and `.vdm-changed` on Publikace's own wrappers of a
   link and a group. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`

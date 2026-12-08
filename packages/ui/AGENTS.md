@@ -99,7 +99,13 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
-`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`). The field's hint
+`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`); and the queue
+of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
+`data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
+selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`),
+`QueueItemMore`, `QueueItemSent` (`data-queue-item-sent`) of `QueueItemReply`s
+(`data-queue-item-reply`), `QueueItemActions` (`data-queue-item-actions`) and the reply form in
+their place, `QueueItemCompose` (`data-queue-item-compose`). The field's hint
 and error are props of `Field`, since its control names them before they render, and its id is
 the component's own unless the page reaches the control by a key of its own. **The error never
 replaces the hint**, as the design system decided on 7 Dec 2026: a field draws its label, the

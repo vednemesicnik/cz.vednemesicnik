@@ -8,6 +8,8 @@ import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.t
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
+import { QueueItemCompose } from '@vednemesicnik/ui/public/queue-item-compose/component.tsx'
 import {
   PENDING_WAIT_EVENT,
   PendingSubmit,
@@ -121,13 +123,12 @@ export const AnswerCompose = clientEntry(
       handle.queueTask(syncActions)
       let isLocked = props.mode !== 'write'
 
-      /* `hidden` on a wrapper of its own: the design system's `display: flex` on the form would
-         win over the attribute. */
+      /* `hidden` on a wrapper of its own: the form's own `display: flex` would win over the
+         attribute. */
       return (
         <div hidden={isOpen ? undefined : true}>
-          <form
+          <QueueItemCompose
             action={props.action}
-            class="vdm-queue-item__compose"
             method="post"
             mix={[
               ref((node, signal) => {
@@ -204,7 +205,7 @@ export const AnswerCompose = clientEntry(
                 </Callout>
               </div>
             )}
-            <div class="vdm-queue-item__actions">
+            <QueueItemActions>
               {props.mode === 'closed' ? null : (
                 <PendingSubmit label={props.submitLabel} pendingLabel={props.pendingLabel} />
               )}
@@ -225,8 +226,8 @@ export const AnswerCompose = clientEntry(
                   {props.closeLabel}
                 </ButtonLink>
               )}
-            </div>
-          </form>
+            </QueueItemActions>
+          </QueueItemCompose>
         </div>
       )
     }

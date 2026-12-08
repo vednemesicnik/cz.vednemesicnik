@@ -167,7 +167,7 @@ describe('Ke kontrole', () => {
       )
       assert.match(
         html,
-        /<blockquote class="vdm-queue-item__quote">Můžu se zeptat, kde přesně fotka vyjde\?<\/blockquote>/,
+        /<blockquote data-queue-item-quote="" class="rmxc-[^"]+">Můžu se zeptat, kde přesně fotka vyjde\?<\/blockquote>/,
       )
       assert.match(html, /Další akce pro odpověď \(Klára Šimková\)/)
       assert.match(html, />Ke kontrole<span[^>]*>1<\/span>/)
@@ -202,7 +202,7 @@ describe('Ke kontrole', () => {
       assert.equal(stored?.consentVerifiedByName, 'Marie Horáková')
 
       let settled = await (await browser.get('/review')).text()
-      assert.match(settled, /vdm-queue-item--settled/)
+      assert.match(settled, /data-queue-item="" data-settled=""/)
       assert.match(settled, /Klára Šimková · odpověď „ok, souhlas“/)
       assert.match(
         settled,
@@ -449,7 +449,7 @@ describe('Ke kontrole for articles', () => {
       assert.equal(response.headers.get('Location'), `/review#reply-clause-${id}`)
       assert.equal(await articles.reviewCount(), 0)
       let html = await (await browser.get('/review')).text()
-      assert.match(html, /vdm-queue-item--settled/)
+      assert.match(html, /data-queue-item="" data-settled=""/)
       assert.match(html, new RegExp(`action="/review/clauses/${id}/consent/undo"`))
       assert.match(await (await browser.get('/issues/VDM_2026_5')).text(), /souhlas zaznamenán/)
 
@@ -508,7 +508,7 @@ describe('Ke kontrole narrowed to one kind', () => {
       )
       assert.equal(response.headers.get('Location'), `/review?kind=artworks#reply-${batch.id}`)
       let html = await (await browser.get('/review?kind=artworks')).text()
-      assert.match(html, /vdm-queue-item--settled/)
+      assert.match(html, /data-queue-item="" data-settled=""/)
       assert.match(html, /href="\/review"[^>]*>Vše<span[^>]*>1<\/span>/)
       assert.match(html, /href="\/review\?kind=artworks"[^>]*>Obrazová díla<span[^>]*>0<\/span>/)
       assert.match(
