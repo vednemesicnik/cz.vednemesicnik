@@ -379,8 +379,8 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.ok(overview.includes('Další akce VDM_2003_2'))
       assert.ok(overview.includes('Další akce VDM_2003_3'))
       /* The active issue's row alone. */
-      assert.equal(overview.split('Kopírovat odkaz na nový článek').length, 2)
-      assert.equal(overview.split('Nová skupina obrazových děl').length, 2)
+      assert.equal(overview.split('"label":"Kopírovat odkaz na nový článek"').length, 2)
+      assert.equal(overview.split('"label":"Nová skupina obrazových děl"').length, 2)
     }))
 
   it('opens the dialog of 12e over the overview, which Zrušit goes back to', () =>

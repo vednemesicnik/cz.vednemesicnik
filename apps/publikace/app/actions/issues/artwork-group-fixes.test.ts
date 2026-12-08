@@ -209,7 +209,9 @@ function claimReplies(context: Context): Promise<Response> {
 describe('the group’s „⋯“ (12u, iuepzv2t)', () => {
   it('holds the folder, the new link and the fixes, each behind its own line, the removal last', () =>
     withGroup(async (context) => {
+      /* The menus' items in the order the islands get them. */
       let detail = await (await context.editor.get(DETAIL)).text()
+      detail = detail.slice(detail.indexOf('id="rmx-data"'))
       let folder = detail.indexOf('Otevřít složku skupiny')
       let renewItem = detail.indexOf(renewPath(context))
       let editItem = detail.indexOf('Upravit název a poznámku…')

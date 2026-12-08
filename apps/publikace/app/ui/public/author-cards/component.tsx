@@ -5,6 +5,7 @@ import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { fieldHintStyle } from '@vednemesicnik/ui/public/field-note-style.ts'
+import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import {
   ADD_AUTHOR_LABEL,
@@ -180,14 +181,9 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                     <span mix={agreedNameStyle}>{card.name}</span>
                     <span mix={agreedEmailStyle}>{card.email}</span>
                   </span>
-                  {/* `StatusTag` in tone `done`, written out: an island loads nothing outside
-                      `public/`. */}
-                  <span class="vdm-status vdm-status--published">
-                    <span class="vdm-status__tag">{card.agreed.label}</span>
-                    {card.agreed.detail === null ? null : (
-                      <span class="vdm-status__detail">{card.agreed.detail}</span>
-                    )}
-                  </span>
+                  <StatusTag detail={card.agreed.detail ?? undefined} tone="done">
+                    {card.agreed.label}
+                  </StatusTag>
                 </div>
               </div>
             )
