@@ -1,7 +1,6 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-/* `title` is the card's visible title, never the `<div>`'s tooltip. */
 export type QueueItemHeadProps = Omit<Props<'div'>, 'children' | 'class' | 'title'> & {
   /**
    * The id of what the message is about, which the card's buttons name in `aria-describedby`.
@@ -15,6 +14,7 @@ export type QueueItemHeadProps = Omit<Props<'div'>, 'children' | 'class' | 'titl
   kind: string
   /** Who sent it and when. */
   meta: string
+  /** The card's visible title, never the `<div>`'s tooltip, which the props leave out. */
   title: string
   /** Where the title leads; without it the title is text. */
   titleHref?: string

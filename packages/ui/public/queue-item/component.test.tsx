@@ -31,7 +31,9 @@ function card(isSettled: boolean) {
         >
           <StatusTag tone="waiting">Ke kontrole</StatusTag>
         </QueueItemHead>
-        <QueueItemQuote isClamped>Můžu se zeptat, kde přesně fotka vyjde?</QueueItemQuote>
+        <QueueItemQuote id="reply-7-quote" isClamped>
+          Můžu se zeptat, kde přesně fotka vyjde?
+        </QueueItemQuote>
         <QueueItemMore href="?more=7">Zobrazit celou odpověď</QueueItemMore>
         <QueueItemSent isOpen summary="Dřívější odpovědi z Publikace (1)">
           <QueueItemReply meta="19. 11. v 9:41 · Marie Horáková">Dobrý den,</QueueItemReply>
@@ -50,7 +52,7 @@ describe('QueueItem', () => {
     assert.match(html, /<ol data-queue="" class="rmxc-[^"]+"><li id="reply-7" data-queue-item=""/)
     assert.match(html, /<div data-queue-item-head="" class="rmxc-[^"]+"><div id="reply-7-about"/)
     assert.match(html, /<a href="\/issues\/VDM_2026_4" class="rmxc-[^"]+">Fotky z dne/)
-    assert.match(html, /<blockquote data-clamped="" data-queue-item-quote=""/)
+    assert.match(html, /<blockquote id="reply-7-quote" data-clamped="" data-queue-item-quote=""/)
     assert.match(html, /<a href="\?more=7" class="rmxc-[^"]+">Zobrazit celou odpověď<\/a>/)
     assert.match(
       html,
