@@ -1,9 +1,9 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { PHONE } from '../page-column.ts'
 
-export type QueueItemSentProps = {
+export type QueueItemSentProps = Omit<Props<'details'>, 'children' | 'class' | 'open'> & {
   /** What it holds, one `QueueItemReply` each, newest first. */
   children?: RemixNode
   isOpen?: boolean
@@ -36,13 +36,19 @@ const summaryStyle = css({
 
 /**
  * What the app already sent about a `QueueItem`'s message, closed under a line of its own. The
- * line is a prop, since it has to be the `<details>`' first child.
+ * line is a prop, since it has to be the `<details>`' first child. Its other attributes reach the
+ * `<details>` as they are.
  */
 export function QueueItemSent(handle: Handle<QueueItemSentProps>) {
   return () => {
-    let { children, isOpen, summary } = handle.props
+    let { children, isOpen, mix, summary, ...attributes } = handle.props
     return (
-      <details data-queue-item-sent="" mix={sentStyle} open={isOpen === true ? true : undefined}>
+      <details
+        {...attributes}
+        data-queue-item-sent=""
+        mix={[sentStyle, mix]}
+        open={isOpen === true ? true : undefined}
+      >
         <summary mix={summaryStyle}>{summary}</summary>
         {children}
       </details>

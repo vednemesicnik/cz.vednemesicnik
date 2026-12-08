@@ -1,7 +1,8 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-export type QueueItemHeadProps = Omit<Props<'div'>, 'children' | 'class'> & {
+/* `title` is the card's visible title, never the `<div>`'s tooltip. */
+export type QueueItemHeadProps = Omit<Props<'div'>, 'children' | 'class' | 'title'> & {
   /**
    * The id of what the message is about, which the card's buttons name in `aria-describedby`.
    * The page's key for it, `reply-{id}-about`, since an island on the card reaches it by that

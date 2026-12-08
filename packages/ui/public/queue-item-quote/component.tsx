@@ -1,7 +1,7 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-export type QueueItemQuoteProps = {
+export type QueueItemQuoteProps = Omit<Props<'blockquote'>, 'children' | 'class'> & {
   /** The message as the sender wrote it. */
   children?: RemixNode
   /** Cut at 12 lines, with `QueueItemMore` under it to open the rest. */
@@ -32,15 +32,16 @@ const quoteStyle = css({
   },
 })
 
-/** The message a `QueueItem` waits on, quoted. */
+/** The message a `QueueItem` waits on, quoted. Its other attributes reach the `<blockquote>` as they are. */
 export function QueueItemQuote(handle: Handle<QueueItemQuoteProps>) {
   return () => {
-    let { children, isClamped } = handle.props
+    let { children, isClamped, mix, ...attributes } = handle.props
     return (
       <blockquote
+        {...attributes}
         data-clamped={isClamped === true ? '' : undefined}
         data-queue-item-quote=""
-        mix={quoteStyle}
+        mix={[quoteStyle, mix]}
       >
         {children}
       </blockquote>

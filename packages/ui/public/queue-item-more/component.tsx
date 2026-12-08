@@ -1,7 +1,7 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-export type QueueItemMoreProps = {
+export type QueueItemMoreProps = Omit<Props<'a'>, 'children' | 'class' | 'href' | 'role'> & {
   children?: RemixNode
   /** The card with its whole message. */
   href: string
@@ -24,11 +24,17 @@ const moreStyle = css({
   },
 })
 
-/** The way to the rest of a clamped `QueueItemQuote`, right under it. */
+/**
+ * The way to the rest of a clamped `QueueItemQuote`, right under it. Its other attributes reach
+ * the `<a>` as they are.
+ */
 export function QueueItemMore(handle: Handle<QueueItemMoreProps>) {
-  return () => (
-    <a href={handle.props.href} mix={moreStyle}>
-      {handle.props.children}
-    </a>
-  )
+  return () => {
+    let { children, mix, ...attributes } = handle.props
+    return (
+      <a {...attributes} mix={[moreStyle, mix]}>
+        {children}
+      </a>
+    )
+  }
 }

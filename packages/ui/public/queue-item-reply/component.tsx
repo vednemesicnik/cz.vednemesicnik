@@ -1,7 +1,7 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-export type QueueItemReplyProps = {
+export type QueueItemReplyProps = Omit<Props<'div'>, 'children' | 'class'> & {
   /** The reply's text, with its line breaks. */
   children?: RemixNode
   /** When it went and who wrote it: _19. 11. v 9:41 · Marie Horáková_. */
@@ -31,12 +31,15 @@ const textStyle = css({
   whiteSpace: 'pre-line',
 })
 
-/** One reply the app sent, in a `QueueItemSent`. */
+/** One reply the app sent, in a `QueueItemSent`. Its other attributes reach the `<div>` as they are. */
 export function QueueItemReply(handle: Handle<QueueItemReplyProps>) {
-  return () => (
-    <div data-queue-item-reply="" mix={replyStyle}>
-      <span mix={metaStyle}>{handle.props.meta}</span>
-      <p mix={textStyle}>{handle.props.children}</p>
-    </div>
-  )
+  return () => {
+    let { children, meta, mix, ...attributes } = handle.props
+    return (
+      <div {...attributes} data-queue-item-reply="" mix={[replyStyle, mix]}>
+        <span mix={metaStyle}>{meta}</span>
+        <p mix={textStyle}>{children}</p>
+      </div>
+    )
+  }
 }
