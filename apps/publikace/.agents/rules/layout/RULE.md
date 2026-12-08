@@ -11,8 +11,8 @@ description: |
 
   DO NOT trigger for:
   - Which token a length comes from, which the design system's copy in `packages/ui/ds/` owns
-  - Markup the design system already lays out: its `vdm-*` classes, which `components.css`
-    styles, or a component's own `css()` ported from them
+  - Markup the design system already lays out: a `packages/ui` component's own `css()`, ported
+    from the design system's `components.css`
 ---
 
 # Layout
@@ -116,11 +116,11 @@ guard. A menu that has to hang under its trigger stays out of the top layer
 and positions itself, or puts anchor positioning behind the `@supports` guard, which is then
 load-bearing, not decoration.
 
-## `css()` goes on a wrapper of a `vdm-*` element
+## `css()` goes on a wrapper of a `vdm-sr-only` element
 
-The mixes sit in the cascade layer `rmx` and the design system's classes are unlayered, so on one
-element the class wins whatever the order. A layout the design system's class already sets
-(`display`, a gap) is changed on a wrapper around it, or inline.
+The mixes sit in the cascade layer `rmx` and the page's stylesheet keeps `vdm-sr-only` unlayered,
+so on one element the class wins whatever the order. A layout around hidden text is set on a
+wrapper, or inline.
 
 ## Existing layout
 

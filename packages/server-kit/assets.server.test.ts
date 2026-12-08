@@ -26,13 +26,20 @@ describe('createAppAssets', () => {
     await assets.close()
   })
 
-  it('serves the design system stylesheet from the UI package', async () => {
-    assert.match(assets.stylesheetHref, /^\/assets\/ui\/ds\//)
+  it('serves the UI package’s stylesheet, with the tokens and without components.css', async () => {
+    assert.match(assets.stylesheetHref, /^\/assets\/ui\/public\/styles\b/)
 
     let response = await fetchAsset(assets.stylesheetHref)
+    let stylesheet = (await response?.text()) ?? ''
 
     assert.equal(response?.status, 200)
     assert.match(response?.headers.get('Content-Type') ?? '', /text\/css/)
+    for (let token of ['fonts', 'colors', 'typography', 'spacing', 'semantic', 'document']) {
+      assert.match(stylesheet, new RegExp(`@import "/assets/ui/ds/tokens/${token}\\b`), token)
+    }
+    assert.doesNotMatch(stylesheet, /components/)
+    assert.match(stylesheet, /\.vdm-sr-only\s*\{/)
+    assert.match(stylesheet, /@media \(forced-colors:\s*active\)/)
   })
 
   it('keeps the light-dark() roles and the light dark scheme for the browser floor', async () => {

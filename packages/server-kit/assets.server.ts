@@ -30,9 +30,9 @@ export type Assets = {
   /** The design system's share image, which a messenger shows under a shared link. */
   shareImageHref: string
   /**
-   * The magazine's design system, tokens and components, from the pinned copy in
-   * `packages/ui`. `@import` and `url()` inside it are rewritten to asset URLs, so one link
-   * carries the fonts too.
+   * The UI package's `public/styles.css`: the design system's tokens and fonts from its pinned
+   * copy, and the rules no component owns. `@import` and `url()` inside it are rewritten to asset
+   * URLs, so one link carries the fonts too.
    */
   stylesheetHref: string
 }
@@ -126,7 +126,7 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
       scriptEntry: await server.getScriptEntry(options.scriptEntry),
       server,
       shareImageHref: await server.getHref(`${uiDir}/ds/assets/og-share.jpg`),
-      stylesheetHref: await server.getHref(`${uiDir}/ds/styles.css`),
+      stylesheetHref: await server.getHref(`${uiDir}/public/styles.css`),
     }
   } catch (error) {
     await server.close()

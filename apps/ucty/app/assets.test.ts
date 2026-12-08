@@ -22,7 +22,7 @@ describe('asset server', () => {
   })
 
   it('serves the design system stylesheet and the runtime entry', async () => {
-    assert.match(assets.stylesheetHref, /^\/assets\/ui\/ds\//)
+    assert.match(assets.stylesheetHref, /^\/assets\/ui\/public\//)
 
     let stylesheet = await fetchAsset(assets.stylesheetHref)
     let entry = await fetchAsset(assets.scriptEntry.href)

@@ -27,7 +27,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   room; each app's `Layout` and `Panel` fill them. The islands (`public/copy-button/component.tsx`,
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
-  threshold, the mark and the end of a write's own wait, which every app's islands share. An
+  threshold, the mark and the end of a write's own wait, which every app's islands share.
+  `public/styles.css` is the one stylesheet every page links: the tokens and fonts of `ds/`, and
+  `vdm-sr-only` and the keyboard ring in forced colours, the two rules no component owns. An
   app's asset server allows `ds/**` and `public/**` of the package and denies its tests.
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which

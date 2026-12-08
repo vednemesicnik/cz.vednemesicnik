@@ -76,7 +76,7 @@ describe('createUcty', () => {
       let body = await response.text()
 
       assert.equal(response.status, 200)
-      assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/ds\/[^"]+"/)
+      assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/public\/[^"]+"/)
       assert.match(body, /<title>Žádost o účet · Účty<\/title>/)
     })
   })
@@ -85,7 +85,7 @@ describe('createUcty', () => {
     await withApp(PRODUCTION, async (fetch) => {
       let form = await fetch('/')
       assert.equal(form.status, 200)
-      let stylesheet = /<link rel="stylesheet" href="(\/assets\/ui\/ds\/[^"]+)"/.exec(
+      let stylesheet = /<link rel="stylesheet" href="(\/assets\/ui\/public\/[^"]+)"/.exec(
         await form.text(),
       )?.[1]
       assert.ok(stylesheet)

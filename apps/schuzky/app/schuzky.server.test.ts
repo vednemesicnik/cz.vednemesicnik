@@ -68,7 +68,7 @@ describe('createSchuzky', () => {
       let body = await response.text()
 
       assert.equal(response.status, 200)
-      assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/ds\/[^"]+"/)
+      assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/public\/[^"]+"/)
       assert.match(body, /<title>Schůzky<\/title>/)
       assert.equal((await fetch('/favicon.svg')).status, 200)
     })

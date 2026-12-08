@@ -240,7 +240,7 @@ that knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one 
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
 a change in `docs/` or the push fails on `format:check`.
 
-**`css()` loses to a `vdm-*` class on the same element**, and **a hydrated island's
+**`css()` loses to `vdm-sr-only` on the same element**, and **a hydrated island's
 `<input value>` is controlled**: Publikace's § Things that will bite you has both.
 
 ## Data rules
