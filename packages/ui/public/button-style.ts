@@ -97,11 +97,12 @@ const tones = {
   },
 }
 
-/* A pointer over it, or its menu open: two selectors, so each keeps its own weight. */
+/* A pointer over it, or its menu open, by `aria-expanded` or as the `<summary>` of an open
+   `<details>`: separate selectors, so each keeps its own weight. */
 const OUTLINE_ACTIVE =
-  '&:hover:not(:disabled):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"]'
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"]'
 const GHOST_ACTIVE =
-  '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"]'
+  '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
 
 /**
  * The design system's `Button` (`.vdm-btn` in `ds/components.css`), read from the attributes
@@ -190,13 +191,17 @@ export const buttonStyle = css({
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },
   /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
-     the sizes so it outranks their padding. */
+     the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, and
+     a block, so the `<details>` around it is no taller than it is. */
   '[data-action-menu] > &': {
+    display: 'flex',
     flexShrink: 0,
     fontWeight: 'var(--font-weight-bold)',
     letterSpacing: '0.05em',
+    listStyle: 'none',
     paddingInline: 0,
     width: '30px',
+    '&::-webkit-details-marker': { display: 'none' },
   },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
      the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
