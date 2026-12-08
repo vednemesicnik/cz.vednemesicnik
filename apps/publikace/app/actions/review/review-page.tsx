@@ -25,7 +25,6 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
@@ -136,9 +135,7 @@ export function ReviewPage(handle: Handle<ReviewPageProps>) {
           toasts={toasts}
         >
           <div mix={headStyle}>
-            <ListHeader>
-              <PageTitle>{REVIEW_TITLE}</PageTitle>
-            </ListHeader>
+            <PageTitle>{REVIEW_TITLE}</PageTitle>
             <PageLead>{REVIEW_LEAD}</PageLead>
             {hasCards ? null : read}
           </div>

@@ -746,8 +746,8 @@ function ProofreadersPart(
   return () => {
     let { address, check, domain, isAdmin } = handle.props
     return (
-      <DetailSection aria-labelledby="proofreading-title" id="proofreading" mix={partStyle}>
-        <DetailSectionTitle id="proofreading-title">{PROOFREADERS_TITLE}</DetailSectionTitle>
+      <DetailSection id="proofreading" mix={partStyle}>
+        <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{proofreadersSectionText(domain)}</p>
         <div mix={addressRowStyle}>
           <span mix={addressTextStyle}>
@@ -879,8 +879,8 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
   return () => {
     let { intro, rows } = handle.props
     return (
-      <DetailSection aria-labelledby="drive-files-title" mix={partStyle}>
-        <DetailSectionTitle id="drive-files-title">{DRIVE_FILES_TITLE}</DetailSectionTitle>
+      <DetailSection titleId="drive-files-title" mix={partStyle}>
+        <DetailSectionTitle>{DRIVE_FILES_TITLE}</DetailSectionTitle>
         <p mix={metaStyle}>{intro}</p>
         <div class="vdm-detail">
           {rows.map((row) => (
@@ -945,8 +945,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <PageLead>{SETTINGS_LEAD}</PageLead>
             </div>
 
-            <DetailSection aria-labelledby="access-title" mix={partStyle}>
-              <DetailSectionTitle id="access-title">Přístup</DetailSectionTitle>
+            <DetailSection titleId="access-title" mix={partStyle}>
+              <DetailSectionTitle>Přístup</DetailSectionTitle>
               {editor.isAdmin ? (
                 <>
                   <p mix={metaStyle}>{accessIntro(domain)}</p>
@@ -986,8 +986,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
-            <DetailSection aria-labelledby="accounts-title" id="accounts" mix={partStyle}>
-              <DetailSectionTitle id="accounts-title">Účty Publikace</DetailSectionTitle>
+            <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
+              <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <div mix={cardsStyle}>
                 <DriveAccountCard view={driveAccount} />
                 <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
@@ -1001,9 +1001,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               isAdmin={editor.isAdmin}
             />
 
-            <DetailSection aria-labelledby="jobs-title" mix={partStyle}>
+            <DetailSection mix={partStyle}>
               <DetailSectionHead>
-                <DetailSectionTitle id="jobs-title">{JOBS_TITLE}</DetailSectionTitle>
+                <DetailSectionTitle>{JOBS_TITLE}</DetailSectionTitle>
                 <DetailSectionActions>
                   <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
                     {SHOW_JOBS_LABEL}

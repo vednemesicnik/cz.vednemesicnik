@@ -494,8 +494,10 @@ const titleStyle = css({
   flexWrap: 'wrap',
   gap: '12px',
   minWidth: 0,
-  '& h1': { overflowWrap: 'anywhere' },
 })
+
+/* A long name with no space breaks anywhere rather than run past the tag beside it. */
+const issueNameStyle = css({ overflowWrap: 'anywhere' })
 
 const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
@@ -721,13 +723,11 @@ const STATE_TONES: Readonly<Record<ArtworkState, StatusTone>> = {
 function Section(
   handle: Handle<{ children?: RemixNode; count?: number; isFocused?: boolean; title: string }>,
 ) {
-  let headingId = `section-${handle.id}`
-
   return () => {
     let { children, count, isFocused = false, title } = handle.props
     return (
-      <DetailSection aria-labelledby={headingId}>
-        <DetailSectionTitle id={headingId} isFocused={isFocused}>
+      <DetailSection>
+        <DetailSectionTitle isFocused={isFocused}>
           {title}
           {count === undefined ? null : <HeadingCount>{count}</HeadingCount>}
         </DetailSectionTitle>
@@ -742,8 +742,8 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     let { link } = handle.props
     if (link.isClosed) {
       return (
-        <DetailSection aria-labelledby="link-title">
-          <DetailSectionTitle id="link-title">{LINK_SECTION_TITLE}</DetailSectionTitle>
+        <DetailSection>
+          <DetailSectionTitle>{LINK_SECTION_TITLE}</DetailSectionTitle>
           <div mix={linkBoxStyle}>
             <div mix={linkBodyStyle}>
               <span mix={linkLabelStyle}>{ARTICLE_LINK_LABEL}</span>
@@ -762,9 +762,9 @@ function LinkBlock(handle: Handle<{ link: LinkBlockView }>) {
     ]
 
     return (
-      <DetailSection aria-labelledby="link-title">
+      <DetailSection>
         <div mix={linkHeadStyle}>
-          <DetailSectionTitle id="link-title">{LINK_SECTION_TITLE}</DetailSectionTitle>
+          <DetailSectionTitle>{LINK_SECTION_TITLE}</DetailSectionTitle>
           <p mix={metaStyle}>{LINK_SECTION_TEXT}</p>
         </div>
         <div mix={linkBoxStyle}>
@@ -1367,9 +1367,9 @@ function Artworks(handle: Handle<{ artworks: ArtworksView; csrfToken: string }>)
     let { artworks, csrfToken } = handle.props
     let total = artworks.counts.all
     return (
-      <DetailSection aria-labelledby="artworks-title">
+      <DetailSection titleId="artworks-title">
         <DetailSectionHead>
-          <DetailSectionTitle id="artworks-title">
+          <DetailSectionTitle>
             {ARTWORKS_SECTION_TITLE}
             <HeadingCount>{total}</HeadingCount>
           </DetailSectionTitle>
@@ -1493,9 +1493,9 @@ function Groups(handle: Handle<{ groups: GroupsView }>) {
   return () => {
     let { groups } = handle.props
     return (
-      <DetailSection aria-labelledby="groups-title">
+      <DetailSection titleId="groups-title">
         <DetailSectionHead>
-          <DetailSectionTitle id="groups-title" isFocused={groups.isHeadingFocused}>
+          <DetailSectionTitle isFocused={groups.isHeadingFocused}>
             {GROUPS_SECTION_TITLE}
             <HeadingCount>{groups.rows.length}</HeadingCount>
           </DetailSectionTitle>
@@ -1708,7 +1708,9 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
               <ParentLink href={routes.home.href()}>Vydání</ParentLink>
               <div mix={titleBarStyle}>
                 <div mix={titleStyle}>
-                  <PageTitle isFocused={isTitleFocused}>{issue.name}</PageTitle>
+                  <PageTitle isFocused={isTitleFocused} mix={issueNameStyle}>
+                    {issue.name}
+                  </PageTitle>
                   <IssueStateTag state={state} />
                 </div>
                 <div mix={headActionsStyle}>

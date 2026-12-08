@@ -43,8 +43,8 @@ function toastAction(html: string): string | null {
 
 /** The headings of the parts, in their order, with their counts. */
 function partsOf(html: string): string[] {
-  return [...html.matchAll(/<h2[^>]*id="part-[^"]*"[^>]*>(.*?)<\/h2>/gs)].map((part) =>
-    textOf(part[1] ?? '').trim(),
+  return [...html.matchAll(/<h2[^>]*id="detail-section-title-[^"]*"[^>]*>(.*?)<\/h2>/gs)].map(
+    (part) => textOf(part[1] ?? '').trim(),
   )
 }
 

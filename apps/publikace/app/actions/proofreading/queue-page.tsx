@@ -37,7 +37,6 @@ import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/compon
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { FinalVersionDialog } from '../../ui/final-version-dialog/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
@@ -217,14 +216,12 @@ function ProofreadingCard(handle: Handle<{ card: ProofreadingCardView; csrfToken
 }
 
 function Part(handle: Handle<{ csrfToken: string; part: ProofreadingPartView }>) {
-  let headingId = `part-${handle.id}`
-
   return () => {
     let { csrfToken, part } = handle.props
     return (
-      <DetailSection aria-labelledby={headingId}>
+      <DetailSection>
         {/* The count stands even at 0 (`gpu40miz`). */}
-        <DetailSectionTitle id={headingId}>
+        <DetailSectionTitle>
           {part.title}
           <HeadingCount>{part.cards.length}</HeadingCount>
         </DetailSectionTitle>
@@ -290,9 +287,7 @@ export function ProofreadingPage(handle: Handle<ProofreadingPageProps>) {
           toasts={toasts}
         >
           <div mix={headStyle}>
-            <ListHeader>
-              <PageTitle>{PROOFREADING_TITLE}</PageTitle>
-            </ListHeader>
+            <PageTitle>{PROOFREADING_TITLE}</PageTitle>
             {empty === null ? <PageLead>{lead}</PageLead> : null}
           </div>
           {callout === null ? null : (
