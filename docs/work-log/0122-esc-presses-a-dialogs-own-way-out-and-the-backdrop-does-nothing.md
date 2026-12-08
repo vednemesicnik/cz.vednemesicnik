@@ -35,7 +35,8 @@ backdrop only a read-only dialog, when both the press and the release land on it
 ## What follows
 
 - A new dialog draws its way out with `DialogCancel`, or with a `PendingSubmit` `cancel`; a way
-  out without the mark leaves Esc doing nothing there. `packages/ui/AGENTS.md` lists the parts.
+  out without the mark leaves Esc doing nothing there.
+  [packages/ui/AGENTS.md](../../packages/ui/AGENTS.md) lists the parts.
 - A part inside a dialog that takes Esc for itself calls `preventDefault`, as `ActionMenu` does.
 - The backdrop question opens again with the first read-only dialog of the Remix apps, which the
   design system closes on the backdrop.
