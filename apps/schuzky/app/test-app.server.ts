@@ -6,14 +6,21 @@ import {
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
+import {
+  createFakeDirectory,
+  FAKE_DIRECTORY,
+  FAKE_INVITABLE_GROUPS,
+} from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakeMembership, type FakeGroup } from './fake-membership.server.ts'
+import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
 /*
- * The app as the suite drives it: on a database file of its own, a fake Google and a fake
- * membership service, with a browser that keeps cookies and follows no redirect.
+ * The app as the suite drives it: on a database file of its own, a fake Google, a fake membership
+ * service, a fake directory and a fake mail line, with a browser that keeps cookies and follows no
+ * redirect.
  */
 
 export const ORIGIN = 'http://127.0.0.1:44310'
@@ -62,9 +69,19 @@ export async function startTestApp(prefix: string) {
   let databaseFile = join(directory, 'schuzky.sqlite')
   let google = createFakeGoogle(MARIE)
   let membership = createFakeMembership(GROUPS)
+  let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
+  let notices = createFakeNotices()
+  let errors: { area: string; error: unknown }[] = []
   let app: Schuzky = await createSchuzky(
     { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
-    { checkMembership: membership.check, fakeGoogle: google },
+    {
+      checkMembership: membership.check,
+      directory: fakeDirectory.directory,
+      fakeGoogle: google,
+      invitableGroups: FAKE_INVITABLE_GROUPS,
+      reportError: (error, area) => errors.push({ area, error }),
+      sendNotice: notices.send,
+    },
   )
 
   return {
@@ -75,8 +92,12 @@ export async function startTestApp(prefix: string) {
       await rm(directory, { force: true, recursive: true })
     },
     databaseFile,
+    directory: fakeDirectory,
+    /** What the app handed its error tracking. */
+    errors,
     google,
     membership,
+    notices,
   }
 }
 
@@ -116,14 +137,19 @@ export function browserOf(app: Schuzky, google: ReturnType<typeof createFakeGoog
     /** Puts a cookie into the jar as a response would, `name=value` with its attributes. */
     keepCookie: (line: string) => keep(new Response(null, { headers: { 'Set-Cookie': line } })),
     get,
+    /** Sends `fields` as a form; a list is a field the form repeats. */
     async post(
       path: string,
-      fields: Record<string, string>,
+      fields: Record<string, string | readonly string[]>,
       origin = ORIGIN,
       extra: Record<string, string> = {},
     ): Promise<Response> {
+      let body = new URLSearchParams()
+      for (let [name, value] of Object.entries(fields)) {
+        for (let one of typeof value === 'string' ? [value] : value) body.append(name, one)
+      }
       let request = new Request(new URL(path, ORIGIN), {
-        body: new URLSearchParams(fields),
+        body,
         headers: headers({ ...extra, Origin: origin }),
         method: 'POST',
       })

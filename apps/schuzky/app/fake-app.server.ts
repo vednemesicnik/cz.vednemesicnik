@@ -5,6 +5,13 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { html } from 'remix/html-template'
 
+import {
+  createFakeDirectory,
+  FAKE_DIRECTORY,
+  FAKE_INVITABLE_GROUPS,
+  type FakeDirectory,
+  type FakeDirectoryMode,
+} from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
 import {
   createFakeMembership,
@@ -12,6 +19,11 @@ import {
   type FakeMembership,
   type FakeMembershipMode,
 } from './fake-membership.server.ts'
+import {
+  createFakeNotices,
+  type FakeNotices,
+  type FakeNoticesMode,
+} from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
@@ -19,8 +31,8 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
- * its switches on this page: so far the Google sign-in and the membership service. Calendar,
- * People, Groups and the mail service join it with the issues that make the app call them.
+ * its switches on this page: the Google sign-in, the membership service, the directory and the
+ * mail line. Calendar and free/busy join it with the issues that make the app call them.
  */
 
 export const CONTROLS_PATH = '/_fake'
@@ -83,6 +95,16 @@ const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'unknown-group', label: 'Knows no group (unknown-group)' },
 ]
 
+const DIRECTORY_MODES: readonly { key: FakeDirectoryMode; label: string }[] = [
+  { key: 'answers', label: 'Answers as the people and groups below say' },
+  { key: 'unavailable', label: 'Does not answer (unavailable)' },
+]
+
+const MAIL_MODES: readonly { key: FakeNoticesMode; label: string }[] = [
+  { key: 'answers', label: 'Takes every e-mail into the outbox' },
+  { key: 'fails', label: 'Fails every e-mail' },
+]
+
 export type FakeApp = {
   /** The controls and the app's first page, as absolute addresses. */
   addresses(): { app: string; controls: string }
@@ -109,7 +131,88 @@ function choiceList<Key extends string>(
   )
 }
 
-function controlsPage(current: AnswerKey, membership: FakeMembership): Response {
+function directorySection(directory: FakeDirectory) {
+  let allowed = new Set(FAKE_INVITABLE_GROUPS)
+  let groups = Object.entries(FAKE_DIRECTORY.groups).map(
+    ([email, group]) =>
+      html`<li>
+        <code>${email}</code>${group.name === null ? '' : html` — ${group.name}`}
+        ${allowed.has(email) ? html`<strong>(may be invited)</strong>` : '(not on the allow-list)'}:
+        ${group.members.join(', ')}
+      </li>`,
+  )
+  let people = FAKE_DIRECTORY.people.map(
+    (person) => html`<li><code>${person.email}</code> — ${person.name ?? '(no name)'}</li>`,
+  )
+  return html`<section>
+    <h2>Directory</h2>
+    <p>
+      What the invitee search of <em>Nová schůzka</em> finds and how a group expands when a meeting
+      is saved. Only the groups on the allow-list are offered; the allow-list is seeded here until
+      Settings picks it (#1300).
+    </p>
+    <ul>
+      ${choiceList(`${CONTROLS_PATH}/directory`, 'mode', DIRECTORY_MODES, directory.mode)}
+    </ul>
+    <h3>Groups</h3>
+    <ul>
+      ${groups}
+    </ul>
+    <h3>People</h3>
+    <ul>
+      ${people}
+    </ul>
+  </section>`
+}
+
+function mailSection(notices: FakeNotices) {
+  let sent = [...notices.outbox].reverse().map(
+    (notice) =>
+      html`<tr>
+        <td>${notice.kind}</td>
+        <td><code>${notice.to}</code>${notice.isGuest ? ' (guest)' : ''}</td>
+        <td><code>${notice.organiser.email}</code></td>
+        <td>${notice.meeting.title}</td>
+        <td><code>${notice.link}</code></td>
+      </tr>`,
+  )
+  return html`<section>
+    <h2>Mail</h2>
+    <p>
+      The e-mails the app hands its mail line, newest first: what it sends as data, which the
+      meeting notice script will render (#1302).
+    </p>
+    <ul>
+      ${choiceList(`${CONTROLS_PATH}/mail`, 'mode', MAIL_MODES, notices.mode)}
+    </ul>
+    <h3>Outbox</h3>
+    ${
+      sent.length === 0
+        ? html`<p>Nothing sent yet.</p>`
+        : html`<table>
+            <thead>
+              <tr>
+                <th>Kind</th>
+                <th>To</th>
+                <th>Reply-To</th>
+                <th>Meeting</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sent}
+            </tbody>
+          </table>`
+    }
+  </section>`
+}
+
+function controlsPage(
+  current: AnswerKey,
+  membership: FakeMembership,
+  directory: FakeDirectory,
+  notices: FakeNotices,
+): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
       html`<li>
@@ -144,7 +247,8 @@ function controlsPage(current: AnswerKey, membership: FakeMembership): Response 
           ${groups}
         </ul>
         <p>Any other address is a group it does not know (<code>unknown-group</code>).</p>
-      </section>`,
+      </section>
+      ${directorySection(directory)} ${mailSection(notices)}`,
   )
 }
 
@@ -167,6 +271,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(FAKE_ACCOUNTS.administrator)
   let membership = createFakeMembership(FAKE_GROUPS)
+  let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
+  let notices = createFakeNotices()
   let app: Schuzky = await createSchuzky(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -174,7 +280,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ...environment,
       DATABASE_PATH: ':memory:',
     },
-    { checkMembership: membership.check, fakeGoogle: google },
+    {
+      checkMembership: membership.check,
+      directory: directory.directory,
+      fakeGoogle: google,
+      invitableGroups: FAKE_INVITABLE_GROUPS,
+      sendNotice: notices.send,
+    },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
 
@@ -186,7 +298,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, membership)
+      if (pathname === CONTROLS_PATH) {
+        return controlsPage(current, membership, directory, notices)
+      }
 
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let key = await formField(request, 'as')
@@ -206,6 +320,20 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let key = await formField(request, 'mode')
         let mode = MODES.find((candidate) => candidate.key === key)
         if (mode !== undefined) membership.setMode(mode.key)
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/directory` && request.method === 'POST') {
+        let key = await formField(request, 'mode')
+        let mode = DIRECTORY_MODES.find((candidate) => candidate.key === key)
+        if (mode !== undefined) directory.setMode(mode.key)
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {
+        let key = await formField(request, 'mode')
+        let mode = MAIL_MODES.find((candidate) => candidate.key === key)
+        if (mode !== undefined) notices.setMode(mode.key)
         return backToControls()
       }
 

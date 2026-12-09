@@ -32,6 +32,56 @@ export function calendarDate(instant: Temporal.Instant): string {
   return `${date.day}. ${date.month}. ${date.year}`
 }
 
+/** The Prague calendar day `instant` falls on. */
+export function pragueDate(instant: Temporal.Instant): Temporal.PlainDate {
+  return inPrague(instant).toPlainDate()
+}
+
+/**
+ * The instant a Prague day began: the daily caps of `security.md` § The app as a mailer count
+ * from it.
+ */
+export function startOfPragueDay(instant: Temporal.Instant): Temporal.Instant {
+  return inPrague(instant).startOfDay().toInstant()
+}
+
+/** The instant a proposed start on the Prague wall clock happens. */
+export function pragueInstant(start: Temporal.PlainDateTime): Temporal.Instant {
+  return start.toZonedDateTime(TIME_ZONE, { disambiguation: 'compatible' }).toInstant()
+}
+
+/**
+ * A wall-clock time as it can happen in Prague. A time the spring change skips (02:30 on the last
+ * Sunday of March) moves forward by the gap, as Temporal's `compatible` resolves it, so no slot
+ * is ever stored at a time that does not exist; any other time is itself.
+ */
+export function happeningWallClock(start: Temporal.PlainDateTime): Temporal.PlainDateTime {
+  return start.toZonedDateTime(TIME_ZONE, { disambiguation: 'compatible' }).toPlainDateTime()
+}
+
+function wallTime(time: Temporal.PlainDateTime | Temporal.PlainTime): string {
+  return `${time.hour}:${String(time.minute).padStart(2, '0')}`
+}
+
+/** `út 1. prosince, 18:00–19:30`: a proposed date with its length, without a zone (`13a`). */
+export function slotLabel(start: Temporal.PlainDateTime, minutes: number): string {
+  let end = start.add({ minutes })
+  return `${start.toPlainDate().toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'short' })}, ${wallTime(start)}–${wallTime(end)}`
+}
+
+/** `úterý 1. prosince`, as the deadline's error names the first date (`12a`). */
+export function longDay(date: Temporal.PlainDate): string {
+  return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'long' })
+}
+
+/* The day of the week after _do_, in the genitive, which `Intl` does not give. */
+const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty', 'neděle']
+
+/** `pátku 27. listopadu`, the last day of voting after _do_ (`13a`). */
+export function untilDay(date: Temporal.PlainDate): string {
+  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+}
+
 /** _dnes_, _včera_, or the date, as the access list says when somebody last signed in (`16a`). */
 export function dayOf(instant: Temporal.Instant, today: Temporal.Instant): string {
   let day = inPrague(instant).toPlainDate()
