@@ -5,8 +5,8 @@ import type { GroupMembershipEndpoint } from './environment.ts'
  * What `SCRIPT__Auth__Group_Membership` said about one address and one group.
  *
  * `unknown-group` is the service refusing a group missing from its `allowedGroups`; it is told
- * apart from `unavailable` because adding a group in Settings has its own message for it
- * (`14b`). At sign-in both are a "don't know" and neither is ever remembered.
+ * apart from `unavailable` because adding a group in Settings has its own message for it. Whether
+ * either is remembered, and for how long, is the app's policy.
  *
  * `groupName` is the group's name in Google Workspace, on a yes and on a no alike, because adding
  * a group asks with the administrator's own address, which is usually not in it. It is `null`
@@ -27,8 +27,8 @@ type ServiceResponse =
 /**
  * Asks the membership service, one address and one group per request.
  *
- * The secret travels in the body over HTTPS, which is the service's contract (`03`, rozhodnuto
- * 17. 11. 2026). The answer is a yes or a no that writes nothing, so a replayed request gains
+ * The secret travels in the body over HTTPS, which is the service's contract (decided
+ * 17 Nov 2026 on Publikace's canvas, `03`). The answer is a yes or a no that writes nothing, so a replayed request gains
  * nothing, and the service's `allowedGroups` bounds what a leaked secret could ask about.
  *
  * Never throws: a timeout, a redirect loop or a body that is not JSON is `unavailable`, a
@@ -93,9 +93,8 @@ export const membershipUnavailable: MembershipCheck = async () => ({ status: 'un
 /**
  * Hands every group name the service sends to `record`, then returns the answer untouched.
  *
- * Wrapping the check keeps a listed group's name current wherever the service is asked — at
- * sign-in, at the ten-minute re-check and when a group is added — without any
- * of them knowing about names. A name decides nothing, so a name that could not be recorded is
+ * Wrapping the check keeps a listed group's name current wherever the app asks the service,
+ * without any of the callers knowing about names. A name decides nothing, so a name that could not be recorded is
  * logged and reported, and the answer stands.
  */
 export function rememberGroupNames(
