@@ -2,7 +2,7 @@ import type { GoogleProfile } from '@vednemesicnik/server-kit/sign-in/google.ser
 
 import type { AccessDirectory } from '../data/access.server.ts'
 import { isOnDomain, normalizeEmail } from '../domain/access.ts'
-import type { MembershipCheck } from './group-membership.server.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 /**
  * Who may sign in.

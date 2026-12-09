@@ -4,7 +4,10 @@ import { describe, it } from 'remix/test'
 import { now } from '../domain/time.ts'
 import { createTestApp, TEST_DOMAIN } from '../test-app.server.ts'
 import { decideAccess, type VerifiedProfile } from './access.server.ts'
-import type { MembershipAnswer, MembershipCheck } from './group-membership.server.ts'
+import type {
+  MembershipAnswer,
+  MembershipCheck,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 function profile(email: string, overrides: Partial<VerifiedProfile> = {}): VerifiedProfile {
   return { email, emailVerified: true, hostedDomain: TEST_DOMAIN, name: 'Eva Malá', ...overrides }

@@ -20,6 +20,8 @@ export {
   authorizedDomain,
   type GoogleCredentials,
   googleCredentials,
+  type GroupMembershipEndpoint,
+  groupMembershipEndpoint,
   initialAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
@@ -39,22 +41,6 @@ export { type Environment, isProduction }
 /** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */
 export function appOrigin(environment: Environment): string {
   return signInOrigin(environment, 'http://localhost:44100')
-}
-
-export type GroupMembershipEndpoint = { secret: string; url: string }
-
-/** `SCRIPT__Auth__Group_Membership`, or `null` outside production when it is not configured. */
-export function groupMembershipEndpoint(environment: Environment): GroupMembershipEndpoint | null {
-  if (isProduction(environment)) {
-    return {
-      secret: required(environment, 'GAS_GROUP_MEMBERSHIP_SECRET'),
-      url: required(environment, 'GAS_GROUP_MEMBERSHIP_URL'),
-    }
-  }
-
-  let url = optional(environment, 'GAS_GROUP_MEMBERSHIP_URL')
-  let secret = optional(environment, 'GAS_GROUP_MEMBERSHIP_SECRET')
-  return url === '' || secret === '' ? null : { secret, url }
 }
 
 /*

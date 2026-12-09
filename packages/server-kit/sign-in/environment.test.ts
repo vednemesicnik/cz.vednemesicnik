@@ -1,7 +1,13 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { appOrigin, authorizedDomain, googleCredentials, sessionSecrets } from './environment.ts'
+import {
+  appOrigin,
+  authorizedDomain,
+  googleCredentials,
+  groupMembershipEndpoint,
+  sessionSecrets,
+} from './environment.ts'
 
 describe('sign-in variables', () => {
   it('refuse the development fallbacks when NODE_ENV is missing', () => {
@@ -14,6 +20,9 @@ describe('sign-in variables', () => {
     assert.throws(() => googleCredentials({}), {
       message: 'Chybí povinná proměnná prostředí GOOGLE_CLIENT_ID.',
     })
+    assert.throws(() => groupMembershipEndpoint({}), {
+      message: 'Chybí povinná proměnná prostředí GAS_GROUP_MEMBERSHIP_SECRET.',
+    })
   })
 
   it('keep the development fallbacks when NODE_ENV asks for them', () => {
@@ -22,6 +31,22 @@ describe('sign-in variables', () => {
     assert.equal(appOrigin(development, 'http://localhost:44100'), 'http://localhost:44100')
     assert.equal(googleCredentials(development), null)
     assert.equal(authorizedDomain(development), '')
+    assert.equal(groupMembershipEndpoint(development), null)
+    assert.equal(
+      groupMembershipEndpoint({
+        ...development,
+        GAS_GROUP_MEMBERSHIP_URL: 'https://script.test/exec',
+      }),
+      null,
+    )
+    assert.deepEqual(
+      groupMembershipEndpoint({
+        ...development,
+        GAS_GROUP_MEMBERSHIP_SECRET: 'secret',
+        GAS_GROUP_MEMBERSHIP_URL: 'https://script.test/exec',
+      }),
+      { secret: 'secret', url: 'https://script.test/exec' },
+    )
   })
 
   it('split the secrets of a rotation and lower the domain', () => {

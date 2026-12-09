@@ -1,5 +1,5 @@
-import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
-import type { GroupMembershipEndpoint } from './environment.server.ts'
+import { ignoreErrors, type ReportError } from '../report.ts'
+import type { GroupMembershipEndpoint } from './environment.ts'
 
 /**
  * What `SCRIPT__Auth__Group_Membership` said about one address and one group.
