@@ -1,13 +1,13 @@
+import type { AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+export type { AccessKind }
 
 /**
  * The address typed into a Settings' access list, and the words every app's list gives it
  * (Publikace `14b`, Schůzky `16a`). Pure, so the messages are tested here rather than through a
  * page.
  */
-
-/** What an access list adds: a named account or a Google group. Both are an e-mail address. */
-export type AccessKind = 'account' | 'group'
 
 /** Addresses are compared lower-cased and trimmed; Google treats them that way too. */
 export function normalizeEmail(value: string): string {

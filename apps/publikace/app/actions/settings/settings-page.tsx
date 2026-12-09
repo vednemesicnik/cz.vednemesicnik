@@ -164,7 +164,7 @@ const partStyle = css({
 })
 
 /* Each access list stands 8 px further from what is above it than the section's gap. */
-const accessHeadingStyle = css({ marginTop: '8px' })
+const listHeadStyle = css({ marginTop: '8px' })
 
 const partLinkStyle = css({ fontSize: '14px' })
 
@@ -769,8 +769,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   <p mix={metaStyle}>{accessIntro(domain)}</p>
                   {groups.length === 0 ? null : (
                     <>
-                      <div>
-                        <AccessHeading mix={accessHeadingStyle}>Skupiny Google</AccessHeading>
+                      <div mix={listHeadStyle}>
+                        <AccessHeading>Skupiny Google</AccessHeading>
                         <AccessLead>
                           Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se
                           každých 10 minut.
@@ -783,7 +783,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       </AccessList>
                     </>
                   )}
-                  <AccessHeading mix={accessHeadingStyle}>Jednotlivé účty</AccessHeading>
+                  <div mix={listHeadStyle}>
+                    <AccessHeading>Jednotlivé účty</AccessHeading>
+                  </div>
                   <AccessList>
                     {accounts.map((account) => (
                       <AccountRow
