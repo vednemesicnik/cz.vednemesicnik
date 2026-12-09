@@ -51,7 +51,8 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   Publikace and Účty.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
-  environment rule and the release gate. Schůzky keeps only its defaults.
+  environment rule, the release gate, the Google sign-in and its sessions, and the client of the
+  membership script. Schůzky keeps only its defaults and its policy.
 - **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
   record queue. No job needs Apps Script triggers.
 
@@ -80,9 +81,18 @@ erDiagram
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
   INVITEE }o--|| PERSON : "is"
   USER {
-    text email PK
+    int id PK
+    text email UK
+    text display_name
+    instant admin_since
+    instant added_at
+    instant last_signed_in_at
+  }
+  ORGANISER_GROUP {
+    int id PK
+    text email UK
     text name
-    bool admin
+    instant added_at
   }
   SESSION {
     text id PK
@@ -145,8 +155,12 @@ erDiagram
   }
 ```
 
-The app account's token, the association's calendar ID, the organiser groups and the groups
-offered for invitation live in a `settings` table, as in Publikace. Free/busy is never stored.
+A user is every domain account that signed in and every administrator named in Settings; removing
+an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
+keeps the user. The organiser groups have their own table, a
+list with names as Publikace's groups are. The app account's token, the association's calendar ID
+and the groups offered for invitation live in a `settings` table, as in Publikace. Free/busy is
+never stored.
 
 ## Flows
 
@@ -236,7 +250,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
 | Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does                                                                              |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
@@ -280,14 +294,14 @@ meetings that are still running.
 
 ## Configuration
 
-| Variable                                          | Meaning                                                                     |
-| ------------------------------------------------- | --------------------------------------------------------------------------- |
-| `AUTHORIZED_DOMAIN`                               | the domain whose accounts may sign in                                       |
-| `INITIAL_ADMIN_EMAIL`                             | the first administrator, read while there is none                           |
-| `APP_ACCOUNT_EMAIL`                               | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`        | the Internal OAuth client                                                   |
-| `TOKEN_KEY`, `SESSION_SECRET`                     | encryption of refresh tokens, sessions                                      |
-| `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script                                              |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`           | the meeting notice script, which renders and hands over to the mail service |
-| `DATABASE_PATH`                                   | SQLite file, `./db/schuzky.sqlite` by default                               |
-| `APP_ORIGIN`                                      | where the app is reached, `http://localhost:44300` outside production       |
+| Variable                                                  | Meaning                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                       |
+| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                           |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                   |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of refresh tokens, sessions                                                      |
+| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                              |
+| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                 |
+| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                               |
+| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                       |

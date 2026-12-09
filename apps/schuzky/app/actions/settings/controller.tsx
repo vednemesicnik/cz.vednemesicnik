@@ -1,0 +1,210 @@
+import { redirect } from 'remix/response/redirect'
+import { createController } from 'remix/router'
+import {
+  type AccessKind,
+  addedGroupMessage,
+  checkAddress,
+  duplicateMessage,
+  MEMBERSHIP_UNAVAILABLE_MESSAGE,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+
+import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
+import type { ChangeResult, UserStore } from '../../data/users.server.ts'
+import { now } from '../../domain/time.ts'
+import {
+  requireAdministrator,
+  ROLE_LOST_MESSAGE,
+  type SignedInUser,
+} from '../../middleware/auth.server.ts'
+import type { AppContext } from '../../router.ts'
+import { routes } from '../../routes.ts'
+import { flashToast, takeToast } from '../../ui/toast.server.ts'
+import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
+
+export type SettingsDependencies = {
+  /** The membership service, its group names recorded as it answers. */
+  checkMembership: MembershipCheck
+  /** Without the `@`. */
+  domain: string
+  groups: OrganiserGroupStore
+  users: UserStore
+}
+
+type PageState = { addForm?: AddForm; question?: RemovalQuestion }
+
+/*
+ * What the page's helpers read of an action's context. Loose on purpose: the actions' contexts
+ * differ in their params, and the session and the form are read back by their keys.
+ */
+type PageContext = {
+  get(key: unknown): unknown
+  render: AppContext['render']
+}
+
+function formText(context: PageContext, name: string): string {
+  let value = (context.get(FormData) as FormData).get(name)
+  return typeof value === 'string' ? value : ''
+}
+
+/** A row's id from the address, or `null` for anything that cannot be one. */
+function idParam(value: string | undefined): number | null {
+  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
+}
+
+function backToSettings(): Response {
+  return redirect(routes.settings.index.href(), 303)
+}
+
+/**
+ * A change refused because its sender is no longer an administrator: Settings is not theirs to
+ * see, so they go to `/` with the error toast (`16a`).
+ */
+function roleLost(context: PageContext): Response {
+  flashToast(context, { message: ROLE_LOST_MESSAGE, tone: 'error' })
+  return redirect(routes.home.href(), 303)
+}
+
+/** The answer to a removal the store refused: the role lost, or the page as it now stands. */
+function afterRemoval(context: PageContext, result: ChangeResult): Response {
+  if (!result.ok && result.reason === 'not-admin') return roleLost(context)
+  // Only one's own row and the last administrator lack _Odebrat_; their refusal says nothing.
+  return backToSettings()
+}
+
+/**
+ * Nastavení › _Přístup_ (`16a`, `16b`): the administrators and the organiser groups, with their
+ * add form and their removals. Every action is an administrator's; the stores check it again
+ * inside the change, so a role lost meanwhile is seen.
+ */
+export default function createSettingsController({
+  checkMembership,
+  domain,
+  groups,
+  users,
+}: SettingsDependencies) {
+  async function renderSettings(
+    context: PageContext,
+    user: SignedInUser,
+    state: PageState = {},
+    init?: ResponseInit,
+  ): Promise<Response> {
+    let [administrators, organiserGroups] = await Promise.all([
+      users.listAdministrators(),
+      groups.list(),
+    ])
+    return context.render(
+      <SettingsPage
+        addForm={state.addForm}
+        administrators={administrators}
+        domain={domain}
+        groups={organiserGroups}
+        question={state.question}
+        toast={takeToast(context)}
+        today={now()}
+        user={user}
+      />,
+      init,
+    )
+  }
+
+  return createController(routes.settings, {
+    middleware: [requireAdministrator()],
+    actions: {
+      index(context) {
+        return renderSettings(context, context.auth.identity)
+      },
+
+      async addAccess(context) {
+        let user = context.auth.identity
+        let kind: AccessKind = formText(context, 'kind') === 'group' ? 'group' : 'account'
+        let value = formText(context, 'email')
+
+        let refuse = (error: string) =>
+          renderSettings(context, user, { addForm: { error, kind, value } }, { status: 400 })
+
+        let address = checkAddress(value, domain)
+        if (!address.ok) return refuse(address.message)
+
+        let groupName: string | null = null
+        if (kind === 'group') {
+          /* The service is asked before the group is stored, so a group missing from its
+             `allowedGroups` shows here and not at somebody's sign-in. Whether the one asking is a
+             member does not matter; only that the service knows the group, and its answer names
+             the group either way. */
+          let answer = await checkMembership(user.email, address.email)
+          if (answer.status === 'unknown-group') return refuse(unknownGroupMessage(address.email))
+          if (answer.status === 'unavailable') return refuse(MEMBERSHIP_UNAVAILABLE_MESSAGE)
+          groupName = answer.groupName
+        }
+
+        let result =
+          kind === 'account'
+            ? await users.addAdministrator(user.email, address.email, now())
+            : await groups.add(user.email, address.email, groupName, now())
+
+        if (!result.ok) {
+          if (result.reason === 'not-admin') return roleLost(context)
+          return refuse(duplicateMessage(kind, address.email))
+        }
+
+        flashToast(context, {
+          message:
+            kind === 'account'
+              ? `${address.email} je správcem.`
+              : addedGroupMessage(address.email, groupName),
+          tone: 'neutral',
+        })
+        return backToSettings()
+      },
+
+      async askRemoveAdmin(context) {
+        let user = context.auth.identity
+        let id = idParam(context.params.id)
+        if (id === null) return backToSettings()
+
+        let administrators = await users.listAdministrators()
+        let administrator = administrators.find((candidate) => candidate.id === id)
+        if (
+          administrator === undefined ||
+          administrator.email === user.email ||
+          administrators.length <= 1
+        ) {
+          return backToSettings()
+        }
+
+        return renderSettings(context, user, {
+          question: { administrator, kind: 'administrator' },
+        })
+      },
+
+      async removeAdmin(context) {
+        let id = idParam(context.params.id)
+        if (id === null) return backToSettings()
+        return afterRemoval(
+          context,
+          await users.removeAdministrator(context.auth.identity.email, id),
+        )
+      },
+
+      async askRemoveGroup(context) {
+        let id = idParam(context.params.id)
+        if (id === null) return backToSettings()
+
+        let group = (await groups.list()).find((candidate) => candidate.id === id)
+        if (group === undefined) return backToSettings()
+
+        return renderSettings(context, context.auth.identity, {
+          question: { group, kind: 'group' },
+        })
+      },
+
+      async removeGroup(context) {
+        let id = idParam(context.params.id)
+        if (id === null) return backToSettings()
+        return afterRemoval(context, await groups.remove(context.auth.identity.email, id))
+      },
+    },
+  })
+}

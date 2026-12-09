@@ -1,4 +1,4 @@
-import { get, route } from 'remix/routes'
+import { get, post, route } from 'remix/routes'
 
 /**
  * The URL contract, shared by the router, links, redirects and tests. Paths are English; the
@@ -8,6 +8,27 @@ import { get, route } from 'remix/routes'
  * nothing here names `/assets`.
  */
 export const routes = route({
-  /* A placeholder until the meetings' list takes its place. */
+  /* A placeholder in the page shell until the meetings' overview (`11a`) takes its place. */
   home: get('/'),
+
+  signIn: get('/sign-in'),
+  /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
+     ahead. */
+  signOut: post('/sign-out'),
+  google: {
+    start: get('/sign-in/google'),
+    callback: get('/sign-in/google/callback'),
+  },
+
+  settings: {
+    index: get('/settings'),
+    /* The add form of _Přístup_ (`16a`): an administrator or an organiser group. */
+    addAccess: post('/settings/access'),
+    /* _Odebrat správce?_ and _Odebrat skupinu?_ (`16b`), dialogs at their own addresses. A row
+       is named by its id, so no address reaches a URL or the request log. */
+    askRemoveAdmin: get('/settings/admins/:id/remove'),
+    removeAdmin: post('/settings/admins/:id/remove'),
+    askRemoveGroup: get('/settings/organiser-groups/:id/remove'),
+    removeGroup: post('/settings/organiser-groups/:id/remove'),
+  },
 })

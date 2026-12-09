@@ -35,8 +35,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
-  token) and what draws it, `callout-actions-form/`, `dialog-actions-form/`, `panel-sign-out/`
-  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`,
+  `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -126,7 +126,12 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
-(`data-segmented-choice-option`); the wait for the server, `WaitLine` (`data-wait-line`, its
+(`data-segmented-choice-option`); the access list of a Settings: `AccessHeading`
+(`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
+`AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
+`AccessMeta`, `AccessAddress` (an address that breaks before its `@`) and `AccessEnd`, and at the
+top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
+`data-kind`); the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the

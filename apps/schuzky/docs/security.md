@@ -65,13 +65,15 @@ flowchart TB
   request parameter is only a hint.
 - **Session** 7 days from sign-in, fixed, as in Publikace and Účty (`10a`, decided 5 Dec 2026).
   Activity does not extend it; signing in again is one choice in Google's account chooser. A
-  nightly job deletes expired sessions, as in Účty.
+  nightly job deletes expired sessions, as in Účty, and the users left with no session, meeting
+  or administrator role.
 - **A suspended or deleted account keeps its session until it ends**, at most 7 days: it still
   sees its meetings, votes and sees the other invitees' _volno_ and _obsazeno_, which Google would
   no longer show it. Accepted: no directory lookup of every account is worth that week, and
   organising is asked again every 10 minutes (review finding S-03).
-- **Who may organise** is a list of groups in Settings (`16a`), checked through the directory script
-  with the 10-minute cache and fail-closed rule of `SCRIPT__Auth__Group_Membership`.
+- **Who may organise** is a list of groups in Settings (`16a`), checked through
+  `SCRIPT__Auth__Group_Membership` at sign-in and then when a page asks, the answer kept in the
+  session for 10 minutes, and for 1 minute after a "don't know", which counts as no.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
 - **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same,
@@ -111,13 +113,13 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ## Personal data
 
-| Data                                    | Purpose                                     | Kept                                                                        |
-| --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
-| Domain user: e-mail, name (from Google) | sign-in, invitee list                       | while they have a session or a meeting                                      |
-| Guest: e-mail, name                     | invitation, vote, display to other invitees | 12 months after the meeting ended                                           |
-| Votes                                   | finding a date                              | 12 months after the meeting ended                                           |
-| Free/busy                               | the calendar estimate                       | not stored                                                                  |
-| Logs                                    | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail` |
+| Data                                                  | Purpose                                     | Kept                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings             | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301) |
+| Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
+| Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
+| Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
+| Logs                                                  | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail`                                        |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page.

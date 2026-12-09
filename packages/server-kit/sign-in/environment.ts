@@ -62,3 +62,22 @@ export function authorizedDomain(environment: Environment): string {
 export function initialAdminEmail(environment: Environment): string {
   return optional(environment, 'INITIAL_ADMIN_EMAIL')
 }
+
+export type GroupMembershipEndpoint = { secret: string; url: string }
+
+/**
+ * `SCRIPT__Auth__Group_Membership` (`GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`),
+ * or `null` outside production when it is not configured.
+ */
+export function groupMembershipEndpoint(environment: Environment): GroupMembershipEndpoint | null {
+  if (isProduction(environment)) {
+    return {
+      secret: required(environment, 'GAS_GROUP_MEMBERSHIP_SECRET'),
+      url: required(environment, 'GAS_GROUP_MEMBERSHIP_URL'),
+    }
+  }
+
+  let url = optional(environment, 'GAS_GROUP_MEMBERSHIP_URL')
+  let secret = optional(environment, 'GAS_GROUP_MEMBERSHIP_SECRET')
+  return url === '' || secret === '' ? null : { secret, url }
+}

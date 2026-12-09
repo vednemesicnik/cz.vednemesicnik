@@ -97,7 +97,13 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
   `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` outside a row into
-  `public/change-tint/`. A block
+  `public/change-tint/`; `.vdm-access` into `public/access-list/`, `__heading` into
+  `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
+  `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
+  `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
+  `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`
+  and its address into `public/access-address/`, `__end` into `public/access-end/`, and the add
+  form under the list into `access-add-form/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and

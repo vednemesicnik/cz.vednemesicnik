@@ -47,12 +47,24 @@ import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { IconUsers } from '@vednemesicnik/ui/public/icon-users/component.tsx'
+import { AccessAddress } from '@vednemesicnik/ui/public/access-address/component.tsx'
+import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
+import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
+import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
+import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
+import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
+import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
+import { AccessName } from '@vednemesicnik/ui/public/access-name/component.tsx'
+import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
+import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
+import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
+import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
@@ -72,8 +84,6 @@ import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/compon
 import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
 import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
 import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
-import { SegmentedChoiceOption } from '@vednemesicnik/ui/public/segmented-choice-option/component.tsx'
-import { SegmentedChoice } from '@vednemesicnik/ui/public/segmented-choice/component.tsx'
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
@@ -151,8 +161,10 @@ const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 const partStyle = css({
   borderTop: '1px solid var(--border)',
   paddingTop: '24px',
-  '& h3': { fontSize: '14px', fontWeight: 600, margin: '8px 0 0' },
 })
+
+/* Each access list stands 8 px further from what is above it than the section's gap. */
+const listHeadStyle = css({ marginTop: '8px' })
 
 const partLinkStyle = css({ fontSize: '14px' })
 
@@ -161,40 +173,6 @@ const metaStyle = css({
   fontSize: '13px',
   lineHeight: 1.5,
   margin: 0,
-})
-
-const rowStyle = css({
-  alignItems: 'center',
-  borderBottom: '1px solid var(--border)',
-  display: 'flex',
-  gap: '12px',
-  justifyContent: 'space-between',
-  padding: '10px 0',
-})
-
-const whoStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  gap: '10px',
-  minWidth: 0,
-})
-
-const whoTextStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-  textWrap: 'pretty',
-})
-
-const nameStyle = css({ fontSize: '14px', fontWeight: 500 })
-
-/* `14a`: _Skupiny Google_ with the one sentence on how membership is checked right under it. */
-const groupsHeadStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  marginTop: '8px',
 })
 
 /* The cards of Účty Publikace: `.acct` and `.hintline` in `14-Nastaveni-ucet.dc.html`. */
@@ -236,57 +214,6 @@ const hintStyle = css({
   overflowWrap: 'anywhere',
 })
 
-const endStyle = css({ alignItems: 'center', display: 'flex', flex: 'none', gap: '6px' })
-
-const groupIconStyle = css({
-  alignItems: 'center',
-  background: 'var(--bg-tertiary)',
-  borderRadius: '999px',
-  color: 'var(--text-secondary)',
-  display: 'inline-flex',
-  flex: 'none',
-  height: '32px',
-  justifyContent: 'center',
-  width: '32px',
-})
-
-/*
- * One field for both kinds: the label and the hint follow the switch above it, by the switch's
- * own state, so it works before and without a script.
- */
-const addFormStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '10px',
-  paddingTop: '4px',
-  '&:has(input[name="kind"][value="group"]:checked) [data-kind="account"]': { display: 'none' },
-  '&:has(input[name="kind"][value="account"]:checked) [data-kind="group"]': { display: 'none' },
-})
-
-const kindChoiceStyle = css({ alignSelf: 'flex-start' })
-
-/*
- * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
- * when there is one and the hint, so _Přidat_ stays level with the input whatever stands under it.
- * The row's gap is the field's own 6 px: a subgrid with another gap pads its tracks, and the button
- * would sit lower than the input.
- */
-const addRowStyle = css({
-  columnGap: '8px',
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 380px) auto',
-  rowGap: '6px',
-})
-
-const fieldStyle = css({
-  display: 'grid',
-  gridRow: 'span 3',
-  gridTemplateRows: 'subgrid',
-  '&:has([data-field-error])': { gridRow: 'span 4' },
-})
-
-const addButtonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
-
 const readOnlyListStyle = css({
   display: 'flex',
   flexDirection: 'column',
@@ -294,36 +221,6 @@ const readOnlyListStyle = css({
   gap: '6px',
   overflowWrap: 'anywhere',
 })
-
-/*
- * The add form and the way to a removal question load a whole page (`data-rmx-document`). Within
- * the page, the client runtime keeps what was typed into the field after an address was added,
- * where `14b` empties it, and `autofocus` — the refused field, _Zrušit_ in the question — only
- * takes effect when a document loads.
- */
-
-/** Breaks a long address before the `@` first, as `14a` asks. */
-function Address(handle: Handle<{ email: string }>) {
-  return () => {
-    let [local, domain] = handle.props.email.split('@')
-    return domain === undefined ? (
-      <>{local}</>
-    ) : (
-      <>
-        {local}
-        <wbr />@{domain}
-      </>
-    )
-  }
-}
-
-function GroupIcon(_handle: Handle) {
-  return () => (
-    <span mix={groupIconStyle}>
-      <IconUsers />
-    </span>
-  )
-}
 
 function accountName(account: AccessAccount): string {
   return account.displayName ?? account.email
@@ -355,23 +252,18 @@ function AccountRow(handle: Handle<AccountRowProps>) {
     let hasMenu = !isSelf && !(account.isAdmin && administratorCount <= 1)
 
     return (
-      <div mix={rowStyle}>
-        <span mix={whoStyle}>
+      <AccessRow>
+        <AccessWho>
           <Avatar name={name} size={32} />
-          <span mix={whoTextStyle}>
-            <span mix={nameStyle}>
-              {account.displayName === null ? <Address email={account.email} /> : name}
-              {isSelf ? (
-                <>
-                  {' '}
-                  <span mix={metaStyle}>(vy)</span>
-                </>
-              ) : null}
-            </span>
-            <span mix={metaStyle}>{meta}</span>
-          </span>
-        </span>
-        <span mix={endStyle}>
+          <AccessText>
+            <AccessName>
+              {account.displayName === null ? <AccessAddress email={account.email} /> : name}
+              {isSelf ? <AccessYou /> : null}
+            </AccessName>
+            <AccessMeta>{meta}</AccessMeta>
+          </AccessText>
+        </AccessWho>
+        <AccessEnd>
           {account.isAdmin ? <Badge tone="violet">Správce</Badge> : null}
           {hasMenu ? (
             <ActionMenu
@@ -393,8 +285,8 @@ function AccountRow(handle: Handle<AccountRowProps>) {
               label={`Další akce ${name}`}
             />
           ) : null}
-        </span>
-      </div>
+        </AccessEnd>
+      </AccessRow>
     )
   }
 }
@@ -408,98 +300,34 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
     let { group } = handle.props
 
     return (
-      <div mix={rowStyle}>
-        <span mix={whoStyle}>
-          <GroupIcon />
-          <span mix={whoTextStyle}>
-            <span mix={nameStyle}>
-              {group.name === null ? <Address email={group.email} /> : group.name}
-            </span>
+      <AccessRow>
+        <AccessWho>
+          <AccessGroupIcon />
+          <AccessText>
+            <AccessName>
+              {group.name === null ? <AccessAddress email={group.email} /> : group.name}
+            </AccessName>
             {group.name === null ? null : (
-              <span mix={metaStyle}>
-                <Address email={group.email} />
-              </span>
+              <AccessMeta>
+                <AccessAddress email={group.email} />
+              </AccessMeta>
             )}
-          </span>
-        </span>
-        <ButtonLink
-          data-rmx-document
-          href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
-          size="sm"
-          tone="danger"
-          variant="ghost"
-        >
-          Odebrat
-        </ButtonLink>
-      </div>
-    )
-  }
-}
-
-type AddAccessFormProps = {
-  addForm: AddForm | undefined
-  domain: string
-}
-
-/** `14a`: the switch, the address and _Přidat_. No dialog: adding takes nothing away. */
-function AddAccessForm(handle: Handle<AddAccessFormProps>) {
-  return () => {
-    let { addForm, domain } = handle.props
-    let kind = addForm?.kind ?? 'account'
-    let error = addForm?.error
-
-    return (
-      <form
-        action={routes.settings.addAccess.href()}
-        data-rmx-document
-        method="post"
-        mix={addFormStyle}
-        noValidate
-      >
-        <CsrfField />
-        <SegmentedChoice aria-label="Co přidat" mix={kindChoiceStyle}>
-          <SegmentedChoiceOption checked={kind === 'account'} name="kind" value="account">
-            Účet
-          </SegmentedChoiceOption>
-          <SegmentedChoiceOption checked={kind === 'group'} name="kind" value="group">
-            Skupinu
-          </SegmentedChoiceOption>
-        </SegmentedChoice>
-        <div mix={addRowStyle}>
-          <Field
-            error={error}
-            hint={
-              <>
-                <span data-kind="account">Jen adresa @{domain}. Pozvánka se neposílá.</span>
-                <span data-kind="group">Skupina Google na doméně {domain}.</span>
-              </>
-            }
-            mix={fieldStyle}
+          </AccessText>
+        </AccessWho>
+        <AccessEnd>
+          {/* A whole page, since `autofocus` on _Zrušit_ in the question only takes effect when
+              a document loads. */}
+          <ButtonLink
+            data-rmx-document
+            href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
+            size="sm"
+            tone="danger"
+            variant="ghost"
           >
-            <FieldLabel>
-              <span data-kind="account">Adresa účtu</span>
-              <span data-kind="group">Adresa skupiny</span>
-            </FieldLabel>
-            <FieldInput
-              autocapitalize="none"
-              autocomplete="off"
-              autocorrect="off"
-              // A refused address gets the focus back, so it is the next thing typed into.
-              autofocus={error === undefined ? undefined : true}
-              name="email"
-              placeholder={`jmeno@${domain}`}
-              spellcheck={false}
-              type="email"
-              value={addForm?.value ?? ''}
-            />
-          </Field>
-          <div mix={addButtonStyle}>
-            <Button type="submit" variant="outline">
-              Přidat
-            </Button>
-          </div>
-        </div>
-      </form>
+            Odebrat
+          </ButtonLink>
+        </AccessEnd>
+      </AccessRow>
     )
   }
 }
@@ -941,22 +769,24 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   <p mix={metaStyle}>{accessIntro(domain)}</p>
                   {groups.length === 0 ? null : (
                     <>
-                      <div mix={groupsHeadStyle}>
-                        <h3 style={{ margin: 0 }}>Skupiny Google</h3>
-                        <p mix={metaStyle}>
+                      <div mix={listHeadStyle}>
+                        <AccessHeading>Skupiny Google</AccessHeading>
+                        <AccessLead>
                           Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se
                           každých 10 minut.
-                        </p>
+                        </AccessLead>
                       </div>
-                      <div>
+                      <AccessList>
                         {groups.map((group) => (
                           <GroupRow group={group} />
                         ))}
-                      </div>
+                      </AccessList>
                     </>
                   )}
-                  <h3>Jednotlivé účty</h3>
-                  <div>
+                  <div mix={listHeadStyle}>
+                    <AccessHeading>Jednotlivé účty</AccessHeading>
+                  </div>
+                  <AccessList>
                     {accounts.map((account) => (
                       <AccountRow
                         account={account}
@@ -965,8 +795,15 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                         today={today}
                       />
                     ))}
-                  </div>
-                  <AddAccessForm addForm={addForm} domain={domain} />
+                  </AccessList>
+                  <AccessAddForm
+                    accountHint={<>Jen adresa @{domain}. Pozvánka se neposílá.</>}
+                    action={routes.settings.addAccess.href()}
+                    domain={domain}
+                    error={addForm?.error}
+                    kind={addForm?.kind}
+                    value={addForm?.value}
+                  />
                 </>
               ) : (
                 <ReadOnlyAccess accounts={accounts} groups={groups} isRoleLost={isRoleLost} />

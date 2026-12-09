@@ -1,68 +1,36 @@
 /**
- * The rules about addresses in the access list, and the words `14b` gives them.
+ * The words `14b` gives the access list beyond the ones every app's list shares
+ * (`@vednemesicnik/server-kit/sign-in/access-address.ts`), and the proofreaders' address.
  *
  * Pure, so the field messages are tested here rather than through a page.
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/** What the add form adds: a named account or a Google group. Both are an e-mail address. */
-export type AccessKind = 'account' | 'group'
+import {
+  addedGroupMessage,
+  type AccessKind,
+  type AddressCheck,
+  INVALID_ADDRESS_MESSAGE,
+  isEmailShaped,
+  isOnDomain,
+  normalizeEmail,
+  OFF_DOMAIN_MESSAGE,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
-/** Addresses are compared lower-cased and trimmed; Google treats them that way too. */
-export function normalizeEmail(value: string): string {
-  return value.trim().toLowerCase()
-}
-
-/**
- * Whether the text has the shape of an address: one `@`, something before it, a dot after it
- * and no whitespace. Deliberately loose, because Google decides what exists; this only stops a
- * typo that could never be one.
- */
-export function isEmailShaped(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-}
-
-/** Whether a normalised address is on the domain, `domain` given without the `@`. */
-export function isOnDomain(email: string, domain: string): boolean {
-  return domain !== '' && email.endsWith(`@${domain}`)
-}
-
-export type AddressCheck = { email: string; ok: true } | { message: string; ok: false }
-
-/**
- * `14b`, `14f`: an address off the domain, for an account, a group and the proofreaders alike.
- * The hint under it names the domain and the field's label the kind, so it repeats neither
- * (`xlzjoy97`, worded by the copywriter).
- */
-export const OFF_DOMAIN_MESSAGE = tied`Použijte adresu na doméně spolku.`
-
-/** Checks what was typed into the add form, before anything is asked of the database. */
-export function checkAddress(value: string, domain: string): AddressCheck {
-  let email = normalizeEmail(value)
-
-  if (!isEmailShaped(email)) {
-    return { message: 'Zadejte platnou e-mailovou adresu.', ok: false }
-  }
-
-  if (!isOnDomain(email, domain)) return { message: OFF_DOMAIN_MESSAGE, ok: false }
-
-  return { email, ok: true }
-}
-
-/** `14b`, _už je v seznamu_. Only the list is checked, so it says _přidaný_, not _má přístup_. */
-export function duplicateMessage(kind: AccessKind, email: string): string {
-  return kind === 'account' ? `Účet ${email} už je přidaný.` : `Skupina ${email} už je přidaná.`
-}
-
-/** `14b`, the membership service does not know the group (`unknown_group`). */
-export function unknownGroupMessage(email: string): string {
-  return tied`Požádejte člověka, který spravuje Google Workspace, o povolení skupiny ${email} pro ověřování členství.`
-}
-
-/** `14b`, the membership service did not answer while a group was being added. */
-export const MEMBERSHIP_UNAVAILABLE_MESSAGE =
-  'Zkuste skupinu přidat za chvíli znovu. Členství teď nelze ověřit.'
+export {
+  type AccessKind,
+  type AddressCheck,
+  checkAddress,
+  duplicateMessage,
+  isEmailShaped,
+  isOnDomain,
+  MEMBERSHIP_UNAVAILABLE_MESSAGE,
+  normalizeEmail,
+  OFF_DOMAIN_MESSAGE,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
 /**
  * `14b`, the toast after adding, with the group's name when the service gave one.
@@ -73,7 +41,7 @@ export const MEMBERSHIP_UNAVAILABLE_MESSAGE =
  */
 export function addedMessage(kind: AccessKind, email: string, groupName: string | null): string {
   if (kind === 'account') return `${email} má přístup.`
-  return groupName === null ? `Přidána skupina ${email}.` : `Přidána skupina „${groupName}“.`
+  return addedGroupMessage(email, groupName)
 }
 
 /**
@@ -103,7 +71,7 @@ export function roleLostMessage(administratorCount: number): string {
 export function checkProofreadersAddress(value: string, domain: string): AddressCheck {
   let email = normalizeEmail(value)
   if (email === '') return { message: 'Zadejte adresu korektorů.', ok: false }
-  if (!isEmailShaped(email)) return { message: 'Zadejte platnou e-mailovou adresu.', ok: false }
+  if (!isEmailShaped(email)) return { message: INVALID_ADDRESS_MESSAGE, ok: false }
   if (!isOnDomain(email, domain)) return { message: OFF_DOMAIN_MESSAGE, ok: false }
   return { email, ok: true }
 }

@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import type { MembershipAnswer } from '../../auth/group-membership.server.ts'
+import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { now } from '../../domain/time.ts'
 import {
   connectDriveAccount,

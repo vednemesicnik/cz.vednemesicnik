@@ -52,7 +52,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
-    `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`;
+    `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
+    `groupMembershipEndpoint()` (`GAS_GROUP_MEMBERSHIP_URL`/`_SECRET`, required in production);
   - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
     as long as its lifetime and sent under its `path` (`/` unless the app narrows it), and
     `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session that ended early
@@ -64,10 +65,19 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the app hands in the lifetime and the reader of the `email` column;
   - `google.server.ts` — the OAuth provider for a Workspace domain, the profile read off the
     verified token, and the one-line log of a return that did not finish;
-  - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows.
+  - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows;
+  - `group-membership.server.ts` — the client of `SCRIPT__Auth__Group_Membership`: whether an
+    address is in a Google group, asked with a signed envelope, an unreachable service an
+    answer of its own (`unavailable`), never a yes;
+  - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
+    `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
+    the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
+    `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`);
+  - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
+    (`createFakeGoogle()`), its accounts switched on `/_fake`.
 
-  Who may sign in, how long a session lasts, the session's keys, the controllers and the pages
-  stay in each app.
+  Who may sign in, how long a session lasts, the session's keys, which groups are asked, the
+  controllers and the pages stay in each app.
 
 - **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
   cookies keep it.

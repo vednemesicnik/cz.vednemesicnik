@@ -154,3 +154,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0121](0121-uctys-public-form-answers-a-bot-as-it-answers-a-person.md) | Účty's public form answers a bot as it answers a person, and does nothing | 2026-12-08 |  |
 | [0122](0122-esc-presses-a-dialogs-own-way-out-and-the-backdrop-does-nothing.md) | Esc presses a dialog's own way out, and the backdrop does nothing | 2026-12-08 |  |
 | [0123](0123-each-icon-the-remix-apps-draw-is-a-component-of-its-own.md) | Each icon the Remix apps draw is a component of its own | 2026-12-08 |  |
+| [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 |  |
+| [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |

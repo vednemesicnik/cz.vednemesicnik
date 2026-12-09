@@ -1,7 +1,4 @@
-/** An address as the app stores and compares it: trimmed and lower-cased. */
-export function normalizeEmail(value: string): string {
-  return value.trim().toLowerCase()
-}
+export { normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
 /** The part after the last `@`, lower-cased, or `''` for a value without one. */
 export function emailDomain(email: string): string {

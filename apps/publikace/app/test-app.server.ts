@@ -3,7 +3,10 @@ import { createSession } from 'remix/session'
 import { type Assets, createAssets } from './assets.ts'
 import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
 import { appOrigin, type Environment } from './auth/environment.server.ts'
-import type { MembershipAnswer, MembershipCheck } from './auth/group-membership.server.ts'
+import type {
+  MembershipAnswer,
+  MembershipCheck,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import {
   createSessionCookie,
   EDITOR_SESSION_KEY,

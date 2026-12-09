@@ -50,7 +50,7 @@ import {
   type MembershipCheck,
   membershipUnavailable,
   rememberGroupNames,
-} from './auth/group-membership.server.ts'
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import {
   createIdentityTokenVerifier,
   type IdentityTokenVerifier,

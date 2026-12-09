@@ -18,7 +18,7 @@ import {
 } from '../../../auth/session.server.ts'
 import { decideSignIn, type SignInRefusal } from '../../../auth/sign-in.ts'
 import type { AdministratorStore } from '../../../data/administrators.server.ts'
-import type { FakeGoogle } from '../../../auth/fake-google.server.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { now, stamp } from '../../../domain/time.ts'
 import type { GoogleCredentials } from '../../../environment.server.ts'
 import type { AppContext } from '../../../router.ts'

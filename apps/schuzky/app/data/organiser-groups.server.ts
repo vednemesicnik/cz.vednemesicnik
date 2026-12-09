@@ -1,0 +1,90 @@
+import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+
+import { parseStamp, stamp } from '../domain/time.ts'
+import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
+
+/**
+ * The Google groups whose members may create meetings (`16a`). The code holds none; only an
+ * administrator changes the list, checked inside the same transaction as the change.
+ */
+
+export type OrganiserGroup = {
+  addedAt: Temporal.Instant
+  email: string
+  id: number
+  /** The group's name in Google Workspace, as the membership service last gave it. */
+  name: string | null
+}
+
+export type OrganiserGroupStore = {
+  add(
+    actor: string,
+    email: string,
+    name: string | null,
+    when: Temporal.Instant,
+  ): Promise<ChangeResult>
+  list(): Promise<OrganiserGroup[]>
+  /**
+   * Keeps a listed group's name up to date with the membership service. Only a name replaces a
+   * name, and a group not in the list is left alone.
+   */
+  recordName(email: string, name: string): Promise<void>
+  remove(actor: string, id: number): Promise<ChangeResult>
+}
+
+function toGroup(row: Record<string, unknown>): OrganiserGroup {
+  return {
+    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
+    email: String(row['email']),
+    id: Number(row['id']),
+    name: typeof row['name'] === 'string' ? row['name'] : null,
+  }
+}
+
+export function createOrganiserGroupStore(database: Database): OrganiserGroupStore {
+  return {
+    add(actor, email, name, when) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
+
+          let existing = await db.exec(sql`SELECT 1 FROM organiser_groups WHERE email = ${email}`)
+          if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
+
+          await db.exec(
+            sql`INSERT INTO organiser_groups (email, name, added_at)
+              VALUES (${email}, ${name}, ${stamp(when)})`,
+          )
+          return DONE
+        }),
+      )
+    },
+
+    async list() {
+      let result = await database.exec(sql`SELECT * FROM organiser_groups ORDER BY added_at, id`)
+      return (result.rows ?? []).map(toGroup)
+    },
+
+    async recordName(email, name) {
+      // `IS NOT` writes nothing when the name is unchanged, which is nearly every answer.
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE organiser_groups SET name = ${name} WHERE email = ${email} AND name IS NOT ${name}`,
+        ),
+      )
+    },
+
+    remove(actor, id) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
+
+          let result = await db.exec(sql`DELETE FROM organiser_groups WHERE id = ${id}`)
+          return (result.affectedRows ?? 0) > 0 ? DONE : REFUSED('not-found')
+        }),
+      )
+    },
+  }
+}

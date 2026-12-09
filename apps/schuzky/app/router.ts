@@ -1,20 +1,59 @@
 import { constants } from 'node:zlib'
+import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
+import { Auth } from 'remix/middleware/auth'
 import { compression } from 'remix/middleware/compression'
-import { logger } from 'remix/middleware/logger'
-import { createRouter, type MiddlewareContext } from 'remix/router'
+import { cop } from 'remix/middleware/cop'
+import { csrf } from 'remix/middleware/csrf'
+import { formData } from 'remix/middleware/form-data'
+import type { logger } from 'remix/middleware/logger'
+import { session } from 'remix/middleware/session'
+import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
+import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import {
+  type MembershipCheck,
+  rememberGroupNames,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import createHomeController from './actions/controller.tsx'
+import createGoogleController from './actions/google/controller.tsx'
+import createSettingsController from './actions/settings/controller.tsx'
 import type { Assets } from './assets.ts'
-import type { Environment } from './environment.server.ts'
+import { provideOrganising } from './auth/organiser.server.ts'
+import {
+  createSessionCookie,
+  createSessionStorage,
+  createSignedInUntilCookie,
+} from './auth/session.server.ts'
+import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
+import { createUserStore } from './data/users.server.ts'
+import {
+  appOrigin,
+  authorizedDomain,
+  type Environment,
+  googleCredentials,
+} from './environment.server.ts'
+import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
+import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 
 /** The context every controller sees. */
-export type AppContext = MiddlewareContext<[ReturnType<typeof logger>, ReturnType<typeof render>]>
+export type AppContext = MiddlewareContext<
+  [
+    ReturnType<typeof logger>,
+    ReturnType<typeof render>,
+    ReturnType<typeof formData>,
+    ReturnType<typeof session>,
+    ReturnType<typeof loadUser>,
+  ]
+>
 
 declare module 'remix' {
   // Only an interface merges with Remix's own `RouterTypes`; a type alias would clash with it.
@@ -25,40 +64,98 @@ declare module 'remix' {
 
 export type AppDependencies = {
   assets: Assets
+  /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
+  checkMembership: MembershipCheck
+  database: Database
   environment: Environment
+  /** The suite's and the fake app's Google, in place of Google itself. */
+  fakeGoogle?: FakeGoogle
+  reportError?: ReportError
 }
 
-/** The app's router, on the assets and the configuration `createSchuzky` hands it. */
+/** The app's router, on what `createSchuzky` hands it. */
 export function createAppRouter(dependencies: AppDependencies) {
+  let { database, environment } = dependencies
+  let origin = appOrigin(environment)
+  let domain = authorizedDomain(environment)
+  let signedInUntil = createSignedInUntilCookie(environment)
+  let users = createUserStore(database)
+  let groups = createOrganiserGroupStore(database)
+  /* Wherever the service is asked, a listed group's name is kept current with its answer. */
+  let checkMembership = rememberGroupNames(
+    dependencies.checkMembership,
+    (group, name) => groups.recordName(group, name),
+    dependencies.reportError,
+  )
+  let organising = { check: checkMembership, groups }
+
   let router = createRouter({
     /*
      * Ordering matters:
-     *   - `logger()` outermost, so what it reports is the status and duration the browser saw, a
-     *     refusal and a static file included; it logs the query as it is, so the first route
-     *     with a secret in its URL (Google's callback, a guest's personal link) takes the kit's
-     *     redacting `logRequests()` instead,
+     *   - `logRequests()` outermost, so what it reports is the status and duration the browser
+     *     saw, a refusal and a static file included; Google's callback loses its query there,
      *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
      *     a file,
+     *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
+     *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
      *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so a file request reaches
-     *     nothing below; `serveAssets()` also leaves the assets in the context,
+     *     no session; `serveAssets()` also leaves the assets in the context,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
-     *     script entry.
+     *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
+     *     is drawn,
+     *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
+     *     `csrf()`, whose token lives in it,
+     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *
+     * Every page runs with the session. The guest's personal link (#1352) decides how its paths
+     * stand to it.
      */
     middleware: [
-      logger(),
-      releaseGate(dependencies.environment),
+      logRequests(),
+      releaseGate(environment),
+      cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
+      provideRunningVersion(runningVersion(environment, 'schuzky')),
+      formData(),
+      session(createSessionCookie(environment), createSessionStorage(database)),
+      loadUser(users, { origin, signedInUntil }),
+      provideOrganising(organising),
+      csrf({
+        // Behind a TLS-terminating proxy the request's own URL says `http:`.
+        origin,
+        /* A form sent after the sign-in ended has lost its token with it: somebody no longer
+           signed in is sent to sign in again rather than shown a bare 403. */
+        onError: (_reason, context) =>
+          context.get(Auth)?.ok === true
+            ? new Response('Forbidden', { status: 403 })
+            : signInRedirect(context as RequestContext),
+      }),
     ],
   })
 
-  router.map(routes, createHomeController())
+  router.map(routes, createHomeController({ domain, signedInUntil }))
+  router.map(
+    routes.google,
+    createGoogleController({
+      credentials: googleCredentials(environment),
+      domain,
+      fake: dependencies.fakeGoogle,
+      organising,
+      origin,
+      signedInUntil,
+      users,
+    }),
+  )
+  router.map(routes.settings, createSettingsController({ checkMembership, domain, groups, users }))
 
   return router
 }
