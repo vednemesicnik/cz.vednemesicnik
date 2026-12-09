@@ -1,0 +1,222 @@
+import * as assert from 'remix/assert'
+import { afterEach, beforeEach, describe, it } from 'remix/test'
+
+import { routes } from '../../routes.ts'
+import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
+
+let testApp: TestApp
+
+type Browser = ReturnType<TestApp['browser']>
+
+async function signedIn(account = MARIE): Promise<Browser> {
+  let browser = testApp.browser()
+  await browser.signIn(account)
+  return browser
+}
+
+/** Sends the add form as the page draws it. */
+async function add(browser: Browser, kind: 'account' | 'group', email: string): Promise<Response> {
+  let token = await browser.csrfToken(routes.settings.index.href())
+  return browser.post(routes.settings.addAccess.href(), { _csrf: token, email, kind })
+}
+
+/** The page's text with `tied`'s non-breaking spaces as plain ones, for matching sentences. */
+async function textOf(response: Response | Promise<Response>): Promise<string> {
+  return (await (await response).text()).replaceAll('\u00a0', ' ')
+}
+
+async function settingsHtml(browser: Browser): Promise<string> {
+  return textOf(browser.get(routes.settings.index.href()))
+}
+
+/** A row's way to its removal, found by a name or an address in the row; `''` without one. */
+function removalPath(html: string, kind: 'admins' | 'organiser-groups', who: string): string {
+  let rows = html.replaceAll('<wbr />', '').split('<li')
+  let row = rows.find((candidate) => candidate.includes(who)) ?? ''
+  let pattern = new RegExp(`/settings/${kind}/(\\d+)/remove`)
+  return pattern.exec(row)?.[0] ?? ''
+}
+
+describe('Settings › Přístup (16a, 16b)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('settings')
+  })
+
+  afterEach(async () => {})
+
+  it('shows the first administrator as their own row, without Odebrat', async () => {
+    let html = await settingsHtml(await signedIn())
+
+    assert.match(html, /Marie Horáková/)
+    assert.match(html, /\(vy\)/)
+    assert.equal(removalPath(html, 'admins', MARIE.email), '')
+    assert.match(html, /Jen adresa @vednemesicnik\.test\. Přidaný účet bude správcem\./)
+  })
+
+  it('sends a signed-in user who does not administer to /, without a word', async () => {
+    let browser = await signedIn(EVA)
+
+    let response = await browser.get(routes.settings.index.href())
+
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), routes.home.href())
+    assert.doesNotMatch(await textOf(browser.get(routes.home.href())), /oprávnění správce/)
+  })
+
+  it('adds an administrator, who is listed by address until their first sign-in', async () => {
+    let browser = await signedIn()
+
+    let response = await add(browser, 'account', ' Eva.Mala@vednemesicnik.test ')
+
+    assert.equal(response.status, 303)
+    let html = await settingsHtml(browser)
+    assert.match(html, /eva\.mala@vednemesicnik\.test je správcem\./)
+    assert.match(html, /účet přidán \d+\. \d+\. \d{4} · zatím bez přihlášení/)
+    assert.notEqual(removalPath(html, 'admins', 'eva.mala'), '')
+
+    // Her own sign-in names her and makes her an administrator who sees Settings.
+    let eva = await signedIn(EVA)
+    assert.equal((await eva.get(routes.settings.index.href())).status, 200)
+  })
+
+  it('refuses an address off the domain, a duplicate and a non-address at the field', async () => {
+    let browser = await signedIn()
+
+    let offDomain = await add(browser, 'account', 'eva@external.test')
+    assert.equal(offDomain.status, 400)
+    assert.match(await textOf(offDomain), /Použijte adresu na doméně spolku\./)
+
+    let duplicate = await add(browser, 'account', MARIE.email)
+    assert.equal(duplicate.status, 400)
+    assert.match(
+      await textOf(duplicate),
+      /Účet marie\.horakova@vednemesicnik\.test už je přidaný\./,
+    )
+
+    let invalid = await add(browser, 'group', 'vybor')
+    assert.equal(invalid.status, 400)
+    let html = await textOf(invalid)
+    assert.match(html, /Zadejte platnou e-mailovou adresu\./)
+    assert.match(html, /checked name="kind" value="group"/)
+  })
+
+  it('adds a group by its name, or by its address while the service has none', async () => {
+    let browser = await signedIn()
+
+    await add(browser, 'group', 'vybor@vednemesicnik.test')
+    let html = await settingsHtml(browser)
+    assert.match(html, /Přidána skupina „Výbor spolku“\./)
+    assert.match(html, /Skupiny Google/)
+
+    await add(browser, 'group', 'redakcni-rada@vednemesicnik.test')
+    assert.match(await settingsHtml(browser), /Přidána skupina redakcni-rada@vednemesicnik\.test\./)
+
+    let duplicate = await add(browser, 'group', 'vybor@vednemesicnik.test')
+    assert.match(await textOf(duplicate), /Skupina vybor@vednemesicnik\.test už je přidaná\./)
+  })
+
+  it('refuses a group the service does not know, or cannot answer for', async () => {
+    let browser = await signedIn()
+
+    let unknown = await add(browser, 'group', 'neznama@vednemesicnik.test')
+    assert.equal(unknown.status, 400)
+    assert.match(await textOf(unknown), /o povolení skupiny neznama@vednemesicnik\.test/)
+
+    testApp.membership.setMode('unavailable')
+    let unavailable = await add(browser, 'group', 'vybor@vednemesicnik.test')
+    assert.equal(unavailable.status, 400)
+    assert.match(await textOf(unavailable), /Členství teď nelze ověřit\./)
+    assert.doesNotMatch(await settingsHtml(browser), /Výbor spolku/)
+  })
+
+  it('removes an administrator through the dialog, and they stay a user', async () => {
+    let browser = await signedIn()
+    await add(browser, 'account', EVA.email)
+    let path = removalPath(await settingsHtml(browser), 'admins', EVA.email)
+
+    let question = await textOf(browser.get(path))
+    assert.match(question, /Odebrat správce\?/)
+    assert.match(question, /Přihlásit se a hlasovat může dál\./)
+    assert.match(question, /autofocus/)
+
+    let token = await browser.csrfToken(path)
+    let response = await browser.post(path, { _csrf: token })
+    assert.equal(response.headers.get('Location'), routes.settings.index.href())
+    assert.doesNotMatch(await settingsHtml(browser), /eva\.mala/)
+
+    let eva = await signedIn(EVA)
+    assert.equal((await eva.get(routes.home.href())).status, 200)
+    assert.equal((await eva.get(routes.settings.index.href())).status, 303)
+  })
+
+  it('keeps the last administrator and one’s own row, whatever is posted', async () => {
+    let browser = await signedIn()
+    await add(browser, 'account', EVA.email)
+    let html = await settingsHtml(browser)
+    let evaPath = removalPath(html, 'admins', EVA.email)
+    let marieId = Number(/\/settings\/admins\/(\d+)\//.exec(evaPath)?.[1]) - 1
+    let ownPath = routes.settings.removeAdmin.href({ id: String(marieId) })
+
+    // No question for one's own row, and the post changes nothing.
+    assert.equal((await browser.get(ownPath)).status, 303)
+    let token = await browser.csrfToken(routes.settings.index.href())
+    await browser.post(ownPath, { _csrf: token })
+    assert.match(await settingsHtml(browser), /\(vy\)/)
+
+    // Eva removes Marie, and then cannot remove herself, the last one.
+    let eva = await signedIn(EVA)
+    let evaToken = await eva.csrfToken(routes.settings.index.href())
+    await eva.post(ownPath, { _csrf: evaToken })
+    let evaHtml = await settingsHtml(eva)
+    assert.doesNotMatch(evaHtml, /marie\.horakova/)
+    assert.match(evaHtml, /Eva Malá/)
+    assert.equal(removalPath(evaHtml, 'admins', 'Eva Malá'), '')
+    await eva.post(evaPath, { _csrf: evaToken })
+    assert.equal((await eva.get(routes.settings.index.href())).status, 200)
+  })
+
+  it('refuses a change from someone who lost the role meanwhile, on / with the toast', async () => {
+    let marie = await signedIn()
+    await add(marie, 'account', EVA.email)
+    let eva = await signedIn(EVA)
+    let evaToken = await eva.csrfToken(routes.settings.index.href())
+
+    let path = removalPath(await settingsHtml(marie), 'admins', EVA.email)
+    await marie.post(path, { _csrf: await marie.csrfToken(path) })
+
+    let response = await eva.post(routes.settings.addAccess.href(), {
+      _csrf: evaToken,
+      email: JAKUB.email,
+      kind: 'account',
+    })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), routes.home.href())
+    assert.match(
+      await textOf(eva.get(routes.home.href())),
+      /Už nemáte oprávnění správce\. Změna se neuložila\./,
+    )
+    assert.doesNotMatch(await settingsHtml(marie), /jakub\.novak/)
+  })
+
+  it('removes an organiser group through its dialog', async () => {
+    let browser = await signedIn()
+    await add(browser, 'group', 'vybor@vednemesicnik.test')
+    let path = removalPath(await settingsHtml(browser), 'organiser-groups', 'Výbor spolku')
+
+    let question = await textOf(browser.get(path))
+    assert.match(question, /Odebrat skupinu\?/)
+    assert.match(question, /nejpozději do 10 minut/)
+
+    await browser.post(path, { _csrf: await browser.csrfToken(path) })
+    assert.doesNotMatch(await settingsHtml(browser), /Výbor spolku/)
+  })
+
+  it('shows Nastavení in the panel to an administrator alone', async () => {
+    let marie = await signedIn()
+    let eva = await signedIn(EVA)
+    let settingsLink = /href="\/settings"/
+
+    assert.match(await textOf(marie.get(routes.home.href())), settingsLink)
+    assert.doesNotMatch(await textOf(eva.get(routes.home.href())), settingsLink)
+  })
+})
