@@ -19,9 +19,11 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299), with a placeholder at `/`. The core is built on fakes first and the real
-Google adapters last (re-ordered 9 Dec 2026); no meeting exists yet, and the host does not serve
-it yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
+organiser groups, #1299), a placeholder at `/` and _Nová schůzka_ (#1350): an organiser creates a
+meeting, its invitations go to the mail interface, and `/m/{key}` shows it. The core is built on
+fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory and the mail
+answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
+(#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -84,10 +86,12 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
   in memory, and the page of controls where each fake the app calls has its switches: the Google
-  sign-in (who comes back, or a failed return) and the membership script (its groups, `unavailable`,
-  `unknown-group`) so far; Calendar, People, Groups and the mail service join as the issues that
-  call them arrive. Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
-  administrator. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
+  `unknown-group`), the directory (its people and groups, which of them may be invited,
+  `unavailable`) and the mail line (its outbox, or every e-mail failing); Calendar joins with the
+  issues that call it. Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
+  as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and

@@ -56,7 +56,9 @@ flowchart TB
   invited one, at most once per 5 minutes per address and 20 per hour per IP, and revokes the old
   link.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
-  date.
+  date. It is not stored: the link's row holds only its hash, creation and revocation, and the
+  expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
+  moved dates change it with nothing to keep in step.
 
 ### Domain users
 
@@ -87,6 +89,11 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - Title one line, max 120 characters; description plain text, max 1 000 characters, no links
   turned into anchors; both escaped in HTML.
 - At most 60 invitees per meeting, 10 meetings created and 300 app e-mails per organiser per day.
+  The app counts them on the server: characters as a person counts them (code points, a line break
+  sent as CRLF counted once); invitees after every group is expanded and every address
+  deduplicated, the organiser included; the day as the calendar day in Prague. Every e-mail the app
+  asks for is a row in `notices`, written in the same transaction as the meeting, so two saves
+  sent at once cannot both slip under the cap; a refused save stores nothing and sends nothing.
 - The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
   recipient knows who wrote it.
 - The meeting notice script accepts only Schůzky's five templates (invitation, reminder, link
@@ -108,7 +115,10 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 - The invitee search offers people on the domain (minus the app accounts) and only the groups on
   the allow-list in Settings (`16a`), so private or technical groups never show. The Groups API
-  call is made by the app, so the allow-list is enforced by the app before anything is returned.
+  call is made by the app, so the allow-list is enforced by the app before anything is returned,
+  and a save refuses a group not on it, whatever the form sent. The list is a table of its own
+  (`invitable_groups`); until Settings picks it (#1300) only the fake app and the suite fill it.
+- The search's text is a name somebody typed: the request log leaves its query out.
 - Search needs a session of a user who may organise; a guest never reaches it.
 
 ## Personal data
@@ -118,8 +128,9 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings             | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301) |
 | Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
 | Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
+| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation        | with their meeting                                                                                                 |
 | Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
-| Logs                                                  | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail`                                        |
+| Logs                                                  | operations                                  | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`), e-mails masked as in `Toolkit.maskEmail`            |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page.
