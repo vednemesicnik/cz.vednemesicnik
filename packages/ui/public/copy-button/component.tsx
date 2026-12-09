@@ -1,6 +1,8 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
+import { IconCheck } from '../icon-check/component.tsx'
+import { IconCopy } from '../icon-copy/component.tsx'
 import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
@@ -66,8 +68,6 @@ const stateStyle = css({
 
 const iconStyle = css({
   gridArea: '1 / 1',
-  height: '16px',
-  width: '16px',
   '&[data-off]': { opacity: 0 },
 })
 
@@ -86,43 +86,6 @@ const failedStyle = css({
   textAlign: 'start',
   wordBreak: 'normal',
 })
-
-function CopyIcon(handle: Handle<{ isOff: boolean }>) {
-  return () => (
-    <svg
-      aria-hidden="true"
-      data-off={handle.props.isOff ? '' : undefined}
-      fill="none"
-      mix={iconStyle}
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      viewBox="0 0 24 24"
-    >
-      <rect height="14" rx="2" ry="2" width="14" x="8" y="8" />
-      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-    </svg>
-  )
-}
-
-function CheckIcon(handle: Handle<{ isOff: boolean }>) {
-  return () => (
-    <svg
-      aria-hidden="true"
-      data-off={handle.props.isOff ? '' : undefined}
-      fill="none"
-      mix={iconStyle}
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  )
-}
 
 /**
  * The design system's `CopyButton` with its value (4c4ynjih): the value as plain text and an
@@ -210,8 +173,8 @@ export const CopyButton = clientEntry(
               <span class="vdm-sr-only">{`${LABEL} ${value}`}</span>
               <span aria-hidden="true" mix={contentStyle}>
                 <span mix={cellStyle}>
-                  <CopyIcon isOff={isCopied} />
-                  <CheckIcon isOff={!isCopied} />
+                  <IconCopy data-off={isCopied ? '' : undefined} mix={iconStyle} />
+                  <IconCheck data-off={isCopied ? undefined : ''} mix={iconStyle} />
                 </span>
                 <span mix={cellStyle}>
                   <span data-off={isCopied ? '' : undefined} mix={stateStyle}>

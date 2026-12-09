@@ -69,14 +69,39 @@ const noDesignSystemClass = {
   },
 } satisfies Rule
 
+const noInlineSvg = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'An icon is drawn through its packages/ui icon component, never as an <svg> in place.',
+    },
+    messages: {
+      inPlace:
+        'An `<svg>` drawn in place: draw the icon through its component in `packages/ui/public/icon-*/`, adding one there if it is new.',
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type === 'JSXIdentifier' && node.name.name === 'svg') {
+          context.report({ node, messageId: 'inPlace' })
+        }
+      },
+    }
+  },
+} satisfies Rule
+
 /**
  * The repository's oxlint plugin, loaded through `jsPlugins` by every Remix app's
  * `.oxlintrc.json` and by the package's own. `vdm/no-design-system-class` reports a `vdm-*` class,
  * or the bare prefix a class is built from, in a string, a template or a `css()` selector, except
  * `vdm-sr-only`; comments, regular expressions, import paths and the keyframe names a string of
- * the file declares pass.
+ * the file declares pass. `vdm/no-inline-svg` reports an `<svg>` in JSX: an icon is drawn through
+ * its `icon-*` component, and the package's own config lets only those and the magazine's mark
+ * draw one.
  */
 export default {
   meta: { name: 'vdm' },
-  rules: { 'no-design-system-class': noDesignSystemClass },
+  rules: { 'no-design-system-class': noDesignSystemClass, 'no-inline-svg': noInlineSvg },
 }

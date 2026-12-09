@@ -1,6 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
+import { IconCircleAlert } from '../icon-circle-alert/component.tsx'
 import { NO_ANSWER_ATTRIBUTE } from '../page-change-failures.ts'
 
 export type FieldErrorProps = Omit<Props<'span'>, 'class'> & {
@@ -39,23 +40,7 @@ export function FieldError(handle: Handle<FieldErrorProps>) {
         {...attributes}
         mix={[errorStyle, mix]}
       >
-        <svg
-          aria-hidden="true"
-          fill="none"
-          focusable="false"
-          height="14"
-          mix={iconStyle}
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="14"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
-        </svg>
+        <IconCircleAlert mix={iconStyle} size={14} />
         <span>{children}</span>
       </span>
     )
