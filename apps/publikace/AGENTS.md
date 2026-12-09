@@ -371,12 +371,13 @@ checked by the package's gates and by Publikace's typecheck and suite alike.
 **Server code another Remix app needs lives in `@vednemesicnik/server-kit`.** The asset server's
 factory, the database's opening and migrating, the environment rule, the release gate,
 `ReportError`, the mechanism of the Google sign-in (`sign-in/`: its variables, the cookies,
-the session storage, the OAuth provider, `localPath`), the signed envelope and the Mailer client
+the session storage, the OAuth provider, `localPath`, the membership client, the access list's
+address check and field errors), the signed envelope and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
 the logo and `houseEnding`, every e-mail's ending) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
-`app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`
-and `app/auth/environment.server.ts` keep only Publikace's defaults and policy and re-export the
+`app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`,
+`app/auth/environment.server.ts` and `app/domain/access.ts` keep only Publikace's defaults and policy and re-export the
 rest. A mechanism here that another Remix app comes to need moves into the package in the issue
 that needs it, never copied; its policy stays here.
 

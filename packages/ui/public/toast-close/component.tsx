@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on } from 'remix/component'
 
+import { IconX } from '../icon-x/component.tsx'
 import { tied } from '../typography.ts'
 import {
   TOAST_ACTION_ATTRIBUTE,
@@ -46,7 +47,7 @@ const closeStyle = css({
   },
 })
 
-const iconStyle = css({ display: 'block', height: '16px', width: '16px' })
+const iconStyle = css({ display: 'block' })
 
 /**
  * The close button at the end of a toast that stays until the next load (`11g`): the toast hides
@@ -83,22 +84,7 @@ export const ToastClose = clientEntry(import.meta.url, function ToastClose(_hand
       type="button"
       {...{ [TOAST_CLOSE_ATTRIBUTE]: '' }}
     >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        focusable="false"
-        height="16"
-        mix={iconStyle}
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-      >
-        <path d="M18 6 6 18" />
-        <path d="m6 6 12 12" />
-      </svg>
+      <IconX mix={iconStyle} />
     </button>
   )
 })

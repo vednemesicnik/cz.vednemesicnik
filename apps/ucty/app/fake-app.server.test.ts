@@ -1,7 +1,16 @@
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
+import { signFormStamp } from './actions/request/form-stamp.server.ts'
+import { STAMP_FIELD } from './domain/request-form.ts'
+import { type Environment, sessionSecrets } from './environment.server.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+
+const ENVIRONMENT: Environment = {
+  APP_ORIGIN: 'http://127.0.0.1:44210',
+  DATABASE_PATH: './db/never-opened.sqlite',
+  NODE_ENV: 'test',
+}
 
 let fakeApp: FakeApp
 
@@ -11,11 +20,7 @@ function fetchPath(path: string) {
 
 describe('the fake app', () => {
   before(async () => {
-    fakeApp = await createFakeApp({
-      APP_ORIGIN: 'http://127.0.0.1:44210',
-      DATABASE_PATH: './db/never-opened.sqlite',
-      NODE_ENV: 'test',
-    })
+    fakeApp = await createFakeApp(ENVIRONMENT)
   })
 
   after(async () => {
@@ -42,6 +47,11 @@ describe('the fake app', () => {
       firstName: 'Petr',
       kind: 'member',
       lastName: 'Malý',
+      /* Drawn an hour ago, so the honeypot takes it for a person's. */
+      [STAMP_FIELD]: signFormStamp(
+        sessionSecrets(ENVIRONMENT),
+        Temporal.Now.instant().subtract({ hours: 1 }),
+      ),
     })
     let sent = await fakeApp.fetch(
       new Request('http://127.0.0.1:44210/', {
@@ -105,6 +115,31 @@ describe('the fake app', () => {
     let controls = await (await fetchPath(CONTROLS_PATH)).text()
     assert.match(controls, /<code>nikdo@external\.test<\/code> → 200/)
     assert.match(controls, /\{&quot;ok&quot;:true,&quot;pending&quot;:false\}/)
+  })
+
+  it('seeds a waiting request through the form and its code', async () => {
+    await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/mail`, {
+        body: new URLSearchParams({ fail: 'no' }),
+        method: 'POST',
+      }),
+    )
+    let seeded = await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/request`, { method: 'POST' }),
+    )
+    assert.equal(seeded.status, 303)
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /Tereza Vlková \(tereza\.vlkova@external\.test\) waits\./,
+    )
+
+    await fakeApp.fetch(
+      new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/status`, {
+        body: new URLSearchParams({ email: 'tereza.vlkova@external.test' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /&quot;pending&quot;:true/)
   })
 
   it('leads back to the fake Schůzky', async () => {

@@ -18,12 +18,17 @@
     ],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
-    "vdm/no-design-system-class": "error"
+    "vdm/no-design-system-class": "error",
+    "vdm/no-inline-svg": "error"
   },
   "overrides": [
     {
       "files": ["lint/**"],
       "rules": { "vdm/no-design-system-class": "off" }
+    },
+    {
+      "files": ["public/icon-*/component.tsx", "public/vdm-logo/component.tsx"],
+      "rules": { "vdm/no-inline-svg": "off" }
     }
   ]
 }

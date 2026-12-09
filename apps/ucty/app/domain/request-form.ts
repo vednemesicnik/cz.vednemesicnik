@@ -10,6 +10,10 @@ export const MESSAGE_MAX_LENGTH = 1000
 /* The longest address a mail server accepts in a path (RFC 5321). */
 export const EMAIL_MAX_LENGTH = 254
 
+/* The honeypot's fields (`form-stamp.server.ts`): the page draws them, the server reads them. */
+export const HONEYPOT_FIELD = 'fax'
+export const STAMP_FIELD = 'drawnAt'
+
 export const REQUEST_KINDS = ['member', 'editor_in_chief'] as const
 
 export type RequestKind = (typeof REQUEST_KINDS)[number]

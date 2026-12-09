@@ -5,7 +5,10 @@ import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
-import { createFakeGoogle, type FakeAccount } from '../../auth/fake-google.server.ts'
+import {
+  createFakeGoogle,
+  type FakeAccount,
+} from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
@@ -501,6 +504,10 @@ describe('the requests', () => {
     assert.doesNotMatch(body, /Svobodová/)
     assert.match(body, /30\. 11\. 2026/)
     assert.match(body, /aria-current="page"[^>]*>Žádosti<span[^>]*>2<\/span>/)
+    // A line divides Nastavení from Žádosti in the column and in the phone's menu alike.
+    let separated =
+      /Žádosti<span[^>]*>2<\/span><\/a><span role="separator"[^>]*><\/span><a[^>]*>Nastavení/g
+    assert.equal(body.match(separated)?.length, 2)
 
     let done = await (await browser.get(`${routes.admin.requests.index.href()}?state=done`)).text()
     assert.match(done, /Žádná žádost ve stavu Založeno/)

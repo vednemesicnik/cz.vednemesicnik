@@ -8,7 +8,7 @@ import {
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
-import type { FakeGoogle } from './auth/fake-google.server.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
 import { now } from './domain/time.ts'
 import {

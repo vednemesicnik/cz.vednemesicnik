@@ -5,16 +5,26 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
+import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
+import { directoryUnavailable } from './directory/directory.server.ts'
+import { noticesUnavailable } from './mail/send-notice.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
   APP_ORIGIN: 'https://schuzky.vednemesicnik.test',
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
+  GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
+  GAS_GROUP_MEMBERSHIP_URL: 'https://script.google.test/macros/s/membership/exec',
+  GOOGLE_CLIENT_ID: 'fake-client-id',
+  GOOGLE_CLIENT_SECRET: 'fake-client-secret',
+  INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
+  SESSION_SECRET: 'fake-session-secret',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -62,14 +72,16 @@ describe('createSchuzky', () => {
     })
   })
 
-  it('draws the placeholder with the design system stylesheet outside production', async () => {
+  it('draws the sign-in with the design system stylesheet outside production', async () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
-      let response = await fetch('/')
+      assert.equal((await fetch('/')).status, 303)
+
+      let response = await fetch('/sign-in')
       let body = await response.text()
 
       assert.equal(response.status, 200)
       assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/public\/[^"]+"/)
-      assert.match(body, /<title>Schůzky<\/title>/)
+      assert.match(body, /<title>Přihlášení · Schůzky<\/title>/)
       assert.equal((await fetch('/favicon.svg')).status, 200)
     })
   })
@@ -103,6 +115,66 @@ describe('createSchuzky', () => {
       )
       assert.equal(existsSync(path), false)
     })
+  })
+
+  it('refuses production with no administrator and no INITIAL_ADMIN_EMAIL', async () => {
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined }),
+      /Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL\./,
+    )
+  })
+
+  it('refuses an INITIAL_ADMIN_EMAIL off the domain before it opens the database', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'schuzky.sqlite')
+      await assert.rejects(
+        createSchuzky({
+          ...PRODUCTION,
+          DATABASE_PATH: path,
+          INITIAL_ADMIN_EMAIL: 'eva@external.test',
+        }),
+        /INITIAL_ADMIN_EMAIL/,
+      )
+      assert.equal(existsSync(path), false)
+    })
+  })
+
+  it('refuses production without the membership service', async () => {
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, GAS_GROUP_MEMBERSHIP_URL: undefined }),
+      /GAS_GROUP_MEMBERSHIP_URL/,
+    )
+  })
+
+  it('never runs the fake Google or the fake membership service as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { checkMembership: async () => ({ status: 'unavailable' }) }),
+      /Falešná služba členství/,
+    )
+    let marie = {
+      email: 'marie.horakova@vednemesicnik.test',
+      hostedDomain: 'vednemesicnik.test',
+      name: 'Marie Horáková',
+    }
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { fakeGoogle: createFakeGoogle(marie) }),
+      /Falešné přihlášení Googlem/,
+    )
+  })
+
+  it('never runs the fake directory, the fake mail or a seeded allow-list as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { directory: directoryUnavailable }),
+      /Falešný adresář/,
+    )
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { sendNotice: noticesUnavailable }),
+      /Falešná pošta/,
+    )
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { invitableGroups: ['web@vednemesicnik.test'] }),
+      /Skupiny k pozvání/,
+    )
   })
 
   it('closes once, however often it is asked', async () => {

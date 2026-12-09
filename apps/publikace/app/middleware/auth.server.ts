@@ -3,7 +3,7 @@ import { redirect } from 'remix/response/redirect'
 import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 import { Session } from 'remix/session'
 import { forgetSignInEnd, readSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
-import { formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
+import { appPages, formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 
 import { type AccessRefusal, decideAccess } from '../auth/access.server.ts'
 import type { AccessRechecks } from '../auth/access-rechecks.server.ts'
@@ -33,6 +33,9 @@ export type Person = {
   /** The proofreaders' address or a member of it: the page Korektura (`10d`). Re-checked as above. */
   isProofreader: boolean
 }
+
+/** Publikace's pages, which a form refused for lack of a sign-in may come back to. */
+const PAGES = appPages(routes)
 
 /** Why this request lost its sign-in, when the ten-minute check just said no or "don't know". */
 const AccessLoss = createContextKey<AccessRefusal | null>(null)
@@ -133,14 +136,15 @@ export function loadAuth({ origin, rechecks }: { origin: string; rechecks: Acces
  *
  * A page asked for with `GET` is itself. A form sent with `POST` cannot be repeated by a
  * redirect, so it is the page the form was on (`10a`, `expired`: the action is dropped, the page
- * is not), when the kit's `formPagePath` vouches for it.
+ * is not), or the page above an action a refused form was drawn at, when the kit's
+ * `formPagePath` vouches for it.
  */
 function returnPath(context: RequestContext): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
   let origin = context.get(SignInOrigin)
-  let page = origin === undefined ? null : formPagePath(context.request, origin)
+  let page = origin === undefined ? null : formPagePath(context.request, origin, PAGES)
   return page ?? routes.home.href()
 }
 

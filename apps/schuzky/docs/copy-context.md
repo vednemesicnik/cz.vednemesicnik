@@ -1,8 +1,8 @@
 # Kontext pro copywriting
 
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
-čtení** — je to popis toho, co aplikace bude dělat (podle návrhu; kód zatím neexistuje), a přepsat
-ho znamená přepsat aplikaci, ne text.
+čtení** — je to popis toho, co aplikace bude dělat (podle návrhu; kód se staví a zatím ho nikdo
+nepoužívá), a přepsat ho znamená přepsat aplikaci, ne text.
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí

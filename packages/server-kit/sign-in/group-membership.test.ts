@@ -7,7 +7,7 @@ import {
   rememberGroupNames,
 } from './group-membership.server.ts'
 
-const ENDPOINT = { secret: 'test-secret', url: 'https://script.example/exec' }
+const ENDPOINT = { secret: 'test-secret', url: 'https://script.test/exec' }
 
 /** A service that answers with `body`, recording what it was sent. */
 function serviceAnswering(body: unknown, status = 200) {

@@ -1,4 +1,10 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import {
+  createMembershipCheck,
+  type MembershipCheck,
+  membershipUnavailable,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import { type Assets, createAssets } from './assets.ts'
 import {
@@ -7,7 +13,18 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { checkConfiguration, type Environment } from './environment.server.ts'
+import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
+import { createUserStore } from './data/users.server.ts'
+import { type Directory, directoryUnavailable } from './directory/directory.server.ts'
+import { now } from './domain/time.ts'
+import {
+  checkConfiguration,
+  type Environment,
+  groupMembershipEndpoint,
+  initialAdminEmail,
+  isProduction,
+} from './environment.server.ts'
+import { noticesUnavailable, type SendNotice } from './mail/send-notice.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
@@ -26,16 +43,48 @@ export type Schuzky = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Schůzky alone.
  *
+ * @param host.checkMembership The membership service for the suite and the fake app; a host never
+ *   passes it, and the app calls `SCRIPT__Auth__Group_Membership` (`GAS_GROUP_MEMBERSHIP_URL`) or,
+ *   outside production without it, a service that never knows.
+ * @param host.directory The directory for the suite and the fake app; a host never passes it, and
+ *   until the app reads the real one (#1300) the invitee search answers that it is unavailable.
+ * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
+ * @param host.invitableGroups The groups a meeting may invite, put on the allow-list at start for the
+ *   suite and the fake app until Settings lists them (#1300); a host never passes them.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
+ * @param host.sendNotice The mail line for the suite and the fake app; a host never passes it, and
+ *   until the app has the real one (#1302) every e-mail fails and is recorded as failed.
  */
 export async function createSchuzky(
   environment: Environment,
-  host: { reportError?: ReportError } = {},
+  host: {
+    checkMembership?: MembershipCheck
+    directory?: Directory
+    fakeGoogle?: FakeGoogle
+    invitableGroups?: readonly string[]
+    reportError?: ReportError
+    sendNotice?: SendNotice
+  } = {},
 ): Promise<Schuzky> {
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  if (host.fakeGoogle !== undefined && isProduction(environment)) {
+    throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.checkMembership !== undefined && isProduction(environment)) {
+    throw new Error('Falešná služba členství nikdy neběží jako produkce.')
+  }
+  if (host.directory !== undefined && isProduction(environment)) {
+    throw new Error('Falešný adresář nikdy neběží jako produkce.')
+  }
+  if (host.invitableGroups !== undefined && isProduction(environment)) {
+    throw new Error('Skupiny k pozvání vybírají správci v Nastavení, ne hostitel.')
+  }
+  if (host.sendNotice !== undefined && isProduction(environment)) {
+    throw new Error('Falešná pošta nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
@@ -46,9 +95,26 @@ export async function createSchuzky(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
+    await seedAdministrator(database, environment)
+    let invitable = createInvitableGroupStore(database.database)
+    for (let group of host.invitableGroups ?? []) await invitable.add(group, null, now())
+
+    let endpoint = groupMembershipEndpoint(environment)
+    let checkMembership =
+      host.checkMembership ??
+      (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
     assets = await createAssets(environment)
-    let router = createAppRouter({ assets, environment })
+    let router = createAppRouter({
+      assets,
+      checkMembership,
+      database: database.database,
+      directory: host.directory ?? directoryUnavailable,
+      environment,
+      fakeGoogle: host.fakeGoogle,
+      reportError,
+      sendNotice: host.sendNotice ?? noticesUnavailable,
+    })
 
     let openAssets = assets
     let closing: Promise<void> | null = null
@@ -74,5 +140,21 @@ export async function createSchuzky(
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
+  }
+}
+
+/**
+ * The first administrator, from `INITIAL_ADMIN_EMAIL` while the app has none. In production an app
+ * with neither refuses to start: nobody could ever open Settings to name one.
+ */
+async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
+  let users = createUserStore(database.database)
+  let email = initialAdminEmail(environment)
+  if (email !== '') {
+    await users.seedInitialAdmin(email, now())
+    return
+  }
+  if (isProduction(environment) && (await users.listAdministrators()).length === 0) {
+    throw new Error('Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL.')
   }
 }

@@ -36,10 +36,39 @@ describe('the fake app', () => {
   })
 
   it('passes every other path to the app', async () => {
-    let response = await fetchPath('/')
+    let response = await fetchPath('/sign-in')
 
     assert.equal(response.status, 200)
-    assert.match(await response.text(), /<title>Schůzky<\/title>/)
+    assert.match(await response.text(), /<title>Přihlášení · Schůzky<\/title>/)
+  })
+
+  it('signs in as the account switched on, the first administrator until then', async () => {
+    let start = await fetchPath('/sign-in/google')
+    let callback = await fetchPath(start.headers.get('Location') ?? '')
+    assert.equal(callback.headers.get('Location'), '/settings')
+
+    let switched = await fakeApp.fetch(
+      new Request(new URL(`${CONTROLS_PATH}/google`, 'http://127.0.0.1:44310'), {
+        body: new URLSearchParams({ as: 'personal' }),
+        method: 'POST',
+      }),
+    )
+    assert.equal(switched.status, 303)
+    let refused = await fetchPath('/sign-in/google/callback')
+    assert.equal(refused.headers.get('Location'), '/sign-in?error=domain')
+  })
+
+  it('switches the membership service', async () => {
+    await fakeApp.fetch(
+      new Request(new URL(`${CONTROLS_PATH}/membership`, 'http://127.0.0.1:44310'), {
+        body: new URLSearchParams({ mode: 'unavailable' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /Does not answer \(unavailable\)<\/button>\s*<strong>/,
+    )
   })
 
   it('prints its addresses on the origin it was given', () => {

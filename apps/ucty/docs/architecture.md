@@ -222,7 +222,10 @@ sequenceDiagram
   actor S as Administrator
   P->>A: GET /?from=schuzky
   A-->>P: the form (10a)
-  P->>A: POST name, contact e-mail, kind, message, the form's one-time key
+  P->>A: POST name, contact e-mail, kind, message, the form's one-time key, the honeypot
+  alt the hidden field filled, no valid stamp, or under 1 s since the form was drawn
+    A-->>P: enter the code (nothing stored, counted or sent)
+  end
   alt the key's first send made a request still Neověřená
     A->>A: the request takes the new cookie's token
     A-->>P: enter the code (no second code, no place under the limits)
@@ -361,10 +364,10 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   change of Účty for its version once Účty depends on it.
 - **The page shell is shared.** The HTML `Document`, given the app's name and assets, `AppShell`
   (the panel beside the page, the phone's top bar and its menu), the panel's parts (`Panel`,
-  `PanelBrand`, `PanelNav`, `PanelItem`, `PanelFoot`, `PanelUser`, `PanelSignOut`,
-  `PanelVersion`), the page column, and the frames of a page without the panel (`CardPage`,
-  `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections and what
-  stands over and under its page.
+  `PanelBrand`, `PanelNav`, `PanelItem`, `PanelSeparator`, `PanelFoot`, `PanelUser`,
+  `PanelSignOut`, `PanelVersion`), the page column, and the frames of a page without the panel
+  (`CardPage`, `BrandHead`) are in the package; each app's `Layout` and `Panel` name its sections
+  and what stands over and under its page.
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
   whose answer never came from one that came, `public/no-answer-callout/` and
   `public/no-answer-message/` draw its message; Publikace's link pages and Účty's applicant's

@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -299,13 +300,9 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
             {field('lastName', 'Příjmení')}
           </DialogBody>
           <DialogActions>
-            <ButtonLink
-              href={routes.admin.requests.show.href({ id: requestId })}
-              size="sm"
-              variant="ghost"
-            >
+            <DialogCancel href={routes.admin.requests.show.href({ id: requestId })}>
               Zrušit
-            </ButtonLink>
+            </DialogCancel>
             <Button size="sm" type="submit">
               Uložit jméno
             </Button>

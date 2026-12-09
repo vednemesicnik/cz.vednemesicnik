@@ -51,7 +51,8 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   Publikace and Účty.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
-  environment rule and the release gate. Schůzky keeps only its defaults.
+  environment rule, the release gate, the Google sign-in and its sessions, and the client of the
+  membership script. Schůzky keeps only its defaults and its policy.
 - **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
   record queue. No job needs Apps Script triggers.
 
@@ -79,10 +80,21 @@ erDiagram
   INVITEE |o--o| GUEST_LINK : "guest only"
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
   INVITEE }o--|| PERSON : "is"
+  MEETING ||--o{ NOTICE : "e-mails"
+  INVITEE ||--o{ NOTICE : receives
   USER {
-    text email PK
+    int id PK
+    text email UK
+    text display_name
+    instant admin_since
+    instant added_at
+    instant last_signed_in_at
+  }
+  ORGANISER_GROUP {
+    int id PK
+    text email UK
     text name
-    bool admin
+    instant added_at
   }
   SESSION {
     text id PK
@@ -98,8 +110,10 @@ erDiagram
     int duration_min
     bool meet
     bool votes_visible
-    date deadline
+    plain_date deadline "Europe/Prague"
     text state "voting, pick, confirmed, cancelled, past"
+    instant created_at
+    text submission_key "unique per organiser"
   }
   SLOT {
     int id PK
@@ -108,7 +122,7 @@ erDiagram
   }
   PERSON {
     text email PK
-    text name
+    text name "null for a guest until they give it"
     text kind "domain, guest"
   }
   INVITEE {
@@ -126,9 +140,24 @@ erDiagram
   }
   GUEST_LINK {
     int invitee_id FK
-    text token_hash
-    instant expires_at
+    text token_hash UK
+    instant created_at
     instant revoked_at
+  }
+  INVITABLE_GROUP {
+    int id PK
+    text email UK
+    text name
+    instant added_at
+  }
+  NOTICE {
+    int id PK
+    text meeting_key FK
+    int invitee_id FK
+    text organiser_email
+    text kind "invitation, reminder, link-again, cancellation, dates-changed"
+    text status "pending, sent, failed"
+    instant created_at
   }
   CALENDAR_EVENT {
     text meeting_key FK
@@ -145,8 +174,16 @@ erDiagram
   }
 ```
 
-The app account's token, the association's calendar ID, the organiser groups and the groups
-offered for invitation live in a `settings` table, as in Publikace. Free/busy is never stored.
+A user is every domain account that signed in and every administrator named in Settings; removing
+an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
+keeps the user. The organiser groups and the groups offered for invitation have a table each, a
+list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
+no group that is not on it. The app account's token and the association's calendar ID live in a
+`settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
+when the link is opened (`security.md` § Guests and their links). A notice is one e-mail the app
+asked for, written with the meeting before it leaves and marked sent or failed after; it is what
+the daily limit counts and the record of an invitation that failed. The votes table comes with
+voting (#1351). Free/busy is never stored.
 
 ## Flows
 
@@ -171,10 +208,21 @@ sequenceDiagram
   C-->>A: busy intervals / notFound
   O->>A: POST /new
   A->>P: expand groups to members (now, once)
-  A->>A: store meeting, slots, invitees, guest links (hashed)
+  A->>A: store meeting, slots, invitees, guest links (hashed), pending notices
   A->>M: one invitation per invitee: data, not HTML (signed)
+  A->>A: mark each notice sent or failed
   A-->>O: /m/{key}, toast "Pozvánky odešly"
 ```
+
+The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
+with a fake in the suite and on `/_fake`; until the real ones come (#1300, #1302) production gets
+adapters that answer _unavailable_. Only a group on the allow-list is offered or expanded, a
+group's address typed as a person is expanded as a group, and a group the directory cannot expand
+at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
+people and a pending notice for each invitation are written in one transaction, which counts the
+day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
+never undoes the meeting: its notice is marked failed and the toast says how many did not leave.
+A form sent twice carries the same submission key and lands on the meeting the first saved.
 
 ### A guest votes
 
@@ -236,7 +284,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
 | Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does                                                                              |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
@@ -245,8 +293,11 @@ administrator's screens, as in Publikace.
 
 ## E-mail
 
-The app never sends HTML. It posts the data of one e-mail (kind, recipient, meeting title,
-organiser, dates, link) to a new **meeting notice script** under `web.app@`, shaped like
+The app never sends HTML. It posts the data of one e-mail to a new **meeting notice script**. An
+invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
+address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
+as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
+meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. The script lives under `web.app@`, shaped like
 `SCRIPT__Users__Notice_Send`: it validates, renders one of five templates (invitation,
 reminder, link again, cancellation, change of dates) and delegates the send to `SCRIPT__Mail__Send` under the
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
@@ -280,14 +331,14 @@ meetings that are still running.
 
 ## Configuration
 
-| Variable                                          | Meaning                                                                     |
-| ------------------------------------------------- | --------------------------------------------------------------------------- |
-| `AUTHORIZED_DOMAIN`                               | the domain whose accounts may sign in                                       |
-| `INITIAL_ADMIN_EMAIL`                             | the first administrator, read while there is none                           |
-| `APP_ACCOUNT_EMAIL`                               | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`        | the Internal OAuth client                                                   |
-| `TOKEN_KEY`, `SESSION_SECRET`                     | encryption of refresh tokens, sessions                                      |
-| `GROUP_MEMBERSHIP_URL`, `GROUP_MEMBERSHIP_SECRET` | the existing membership script                                              |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`           | the meeting notice script, which renders and hands over to the mail service |
-| `DATABASE_PATH`                                   | SQLite file, `./db/schuzky.sqlite` by default                               |
-| `APP_ORIGIN`                                      | where the app is reached, `http://localhost:44300` outside production       |
+| Variable                                                  | Meaning                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                       |
+| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                           |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                   |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of refresh tokens, sessions                                                      |
+| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                              |
+| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                 |
+| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                               |
+| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                       |

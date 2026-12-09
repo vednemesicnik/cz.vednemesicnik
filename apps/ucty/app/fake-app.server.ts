@@ -2,8 +2,13 @@ import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { html } from 'remix/html-template'
 
-import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
-import type { Environment } from './environment.server.ts'
+import { signFormStamp } from './actions/request/form-stamp.server.ts'
+import {
+  createFakeGoogle,
+  type FakeAccount,
+} from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { STAMP_FIELD } from './domain/request-form.ts'
+import { type Environment, sessionSecrets } from './environment.server.ts'
 import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'
 import { routes } from './routes.ts'
 import { createUcty, type Ucty } from './ucty.server.ts'
@@ -48,6 +53,13 @@ export const FAKE_ACCOUNTS = {
   personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
 } satisfies Record<string, FakeAccount>
 
+/** Who the seeded requests come from, in turn; past the last, the addresses take a number. */
+const APPLICANTS: readonly { email: string; firstName: string; lastName: string }[] = [
+  { email: 'tereza.vlkova', firstName: 'Tereza', lastName: 'Vlková' },
+  { email: 'ondrej.benes', firstName: 'Ondřej', lastName: 'Beneš' },
+  { email: 'klara.dvorakova', firstName: 'Klára', lastName: 'Dvořáková' },
+]
+
 type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
 
 const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
@@ -69,6 +81,7 @@ function controlsPage(
   current: AnswerKey,
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
+  lastSeed: string | null,
 ): Response {
   let answers = ANSWERS.map(
     ({ key, label }) =>
@@ -105,6 +118,18 @@ function controlsPage(
         <ul>
           ${answers}
         </ul>
+      </section>
+      <section>
+        <h2>Requests</h2>
+        <p>
+          A waiting request, made as an applicant makes one: the form at
+          <code>${routes.home.href()}</code>, then the code from the e-mail. Each comes from another
+          applicant and another IP address, so no limit stops the next one.
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/request">
+          <button type="submit">Seed a waiting request</button>
+        </form>
+        ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
       </section>
       <section>
         <h2>Mail service</h2>
@@ -202,6 +227,57 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     { fakeGoogle: google, mailer: mailer.send },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
+  let seeds = 0
+  let lastSeed: string | null = null
+
+  /** Sends the form and the code it mailed, as an applicant's browser does; says how it ended. */
+  async function seedRequest(): Promise<string> {
+    let applicant = APPLICANTS[seeds % APPLICANTS.length] ?? APPLICANTS[0]!
+    let email = `${applicant.email}${seeds < APPLICANTS.length ? '' : seeds}@external.test`
+    /* TEST-NET-1, one bucket a seed; outside production the app counts `X-Forwarded-For`. */
+    let headers = new Headers({ Origin: origin, 'X-Forwarded-For': `192.0.2.${(seeds % 250) + 1}` })
+    seeds += 1
+
+    let sent = await app.fetch(
+      new Request(new URL(routes.home.href(), origin), {
+        body: new URLSearchParams({
+          email,
+          firstName: applicant.firstName,
+          kind: 'member',
+          lastName: applicant.lastName,
+          /* Drawn an hour ago, so the honeypot takes it for a person's. */
+          [STAMP_FIELD]: signFormStamp(
+            sessionSecrets(environment),
+            Temporal.Now.instant().subtract({ hours: 1 }),
+          ),
+        }),
+        headers,
+        method: 'POST',
+      }),
+    )
+    let cookie = sent.headers
+      .getSetCookie()
+      .map((line) => line.split(';')[0] ?? '')
+      .join('; ')
+    let mailed = mailer.sent.findLast(
+      (message) => message.to === email && message.subject.startsWith('Kód '),
+    )
+    if (sent.status !== 303 || cookie === '' || mailed === undefined) {
+      return `The form from ${email} sent no code (${sent.status}); is the mail service failing?`
+    }
+
+    headers.set('Cookie', cookie)
+    let verified = await app.fetch(
+      new Request(new URL(routes.request.verify.href(), origin), {
+        body: new URLSearchParams({ code: mailed.subject.slice('Kód '.length) }),
+        headers,
+        method: 'POST',
+      }),
+    )
+    return verified.status === 303
+      ? `${applicant.firstName} ${applicant.lastName} (${email}) waits.`
+      : `The code from ${email} was refused (${verified.status}).`
+  }
 
   return {
     addresses: () => ({
@@ -212,7 +288,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer, lastStatus)
+      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer, lastStatus, lastSeed)
+      if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {
+        lastSeed = await seedRequest()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {
         let email = String((await request.formData()).get('email') ?? '')
         let timestamp = Math.floor(Date.now() / 1000)

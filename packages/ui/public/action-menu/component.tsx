@@ -277,7 +277,10 @@ export const ActionMenu = clientEntry(
           mix={[
             rootStyle,
             on('keydown', (event) => {
-              if (event.key === 'Escape' && isOpen) close(true)
+              if (event.key !== 'Escape' || !isOpen) return
+              /* Taken, so a dialog around the menu stays open. */
+              event.preventDefault()
+              close(true)
             }),
             on('focusout', (event) => {
               let next = (event as FocusEvent).relatedTarget as Node | null

@@ -151,3 +151,9 @@ Code comments cite an entry by its number (`log 0022`).
 | [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) | Everything in `packages/ui` a browser can load sits under `public/` | 2026-12-08 |  |
 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) | A hand-written design-system class is a lint error, `packages/ui` included | 2026-12-08 |  |
 | [0120](0120-the-remix-apps-link-the-tokens-and-not-components-css.md) | The Remix apps link the tokens, not `components.css` | 2026-12-08 |  |
+| [0121](0121-uctys-public-form-answers-a-bot-as-it-answers-a-person.md) | Účty's public form answers a bot as it answers a person, and does nothing | 2026-12-08 |  |
+| [0122](0122-esc-presses-a-dialogs-own-way-out-and-the-backdrop-does-nothing.md) | Esc presses a dialog's own way out, and the backdrop does nothing | 2026-12-08 |  |
+| [0123](0123-each-icon-the-remix-apps-draw-is-a-component-of-its-own.md) | Each icon the Remix apps draw is a component of its own | 2026-12-08 |  |
+| [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 |  |
+| [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |
+| [0126](0126-schuzky-counts-its-mailer-limits-from-notices-written-with-the-meeting.md) | Schůzky counts its mailer limits from notices written with the meeting | 2026-12-09 |  |

@@ -35,8 +35,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
-  token) and what draws it, `callout-actions-form/`, `dialog-actions-form/`, `panel-sign-out/`
-  and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`,
+  `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -46,7 +46,17 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
   written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
   the package's component). Its own file and test are exempt, since they name classes to test
-  the rule. It is never served.
+  the rule. It is never served. Its `vdm/no-inline-svg` fails on an `<svg>` in JSX: only
+  `public/icon-*/` and `public/vdm-logo/` draw one.
+
+**Every icon the apps draw is a component of its own**, `public/icon-<lucide name>/`
+(`IconCircleAlert` in `public/icon-circle-alert/`), so the `icon-*` folders are the list of icons
+in use. Each writes its whole `<svg>`: the `viewBox`, the 2 px round stroke in `currentColor`,
+`aria-hidden` and `focusable="false"`, which `IconProps` (`public/icon-props.ts`) keeps out of a
+caller's reach, and `size` (16 unless given, or `1em`). **A new icon is a new folder**, with
+Lucide's shapes, in the change that first draws it, and never an `<svg>` in place; a caller's
+`mix` carries only what belongs to its place, such as a tone's ink or a box one line high (log
+0123).
 
 **A module belongs here** when it writes a design-system component's markup and imports nothing
 from an app's domain, routes, middleware or auth. A component that knows one app stays in that
@@ -102,7 +112,9 @@ rows and bands select as their container), `TableRow` (`data-head`, `data-muted`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
-(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), `ActionMenu` (a
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), and its way out,
+`DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
+presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
 `data-tone`), `Badge` (`data-tone`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
@@ -114,7 +126,18 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
-(`data-segmented-choice-option`); the wait for the server, `WaitLine` (`data-wait-line`, its
+(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
+with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
+(`data-chip-note`) and `ChipRemove` (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a
+combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
+`ChipInputOption` (`data-create` on the last row that invites a typed address) and
+`ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
+types too; the access list of a Settings: `AccessHeading`
+(`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
+`AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
+`AccessMeta`, `AccessAddress` (an address that breaks before its `@`) and `AccessEnd`, and at the
+top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
+`data-kind`); the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
