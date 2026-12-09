@@ -83,7 +83,7 @@ export type MeetingDraft = {
   /** People and guests by their lower-cased address, each once, the organiser left out. */
   people: string[]
   place: string
-  /** The proposed starts on the Prague wall clock, in the order given. */
+  /** The proposed starts on the Prague wall clock, in time order. */
   slots: Temporal.PlainDateTime[]
   submissionKey: string
   title: string

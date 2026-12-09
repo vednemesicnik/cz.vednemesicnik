@@ -113,7 +113,7 @@ erDiagram
     plain_date deadline "Europe/Prague"
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
-    text submission_key UK
+    text submission_key "unique per organiser"
   }
   SLOT {
     int id PK

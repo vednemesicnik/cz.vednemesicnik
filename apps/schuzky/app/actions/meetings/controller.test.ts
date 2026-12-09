@@ -265,6 +265,17 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.match(await textOf(response), /Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu\./)
   })
 
+  it('draws a group typed as a person back as a counted group when the save is refused', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMembers(WEB, members(59))
+    let response = await create(jakub, { group: [], invitee: [WEB, GUEST] })
+    assert.equal(response.status, 400)
+    let html = await textOf(response)
+    assert.match(html, /Snižte počet pozvaných na 60 nebo méně\./)
+    assert.match(html, /59 lidí/)
+    assert.match(html, /name="group" type="hidden" value="web@vednemesicnik\.test"/)
+  })
+
   it('counts the 60 after a group expands', async () => {
     let jakub = await organiser()
     testApp.directory.setMembers(WEB, members(59))

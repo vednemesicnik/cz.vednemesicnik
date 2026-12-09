@@ -343,6 +343,11 @@ export default function createMeetingsController({
               if (answer.status !== 'ok') continue
               people = people.filter((person) => person !== email)
               if (!groups.includes(email)) groups = [...groups, email]
+              /* A refused form draws it back as the group it is, counted. */
+              values.invitees = values.invitees.filter((value) => normalizeAddress(value) !== email)
+              if (!values.groups.some((value) => normalizeAddress(value) === email)) {
+                values.groups = [...values.groups, email]
+              }
             }
           }
 
