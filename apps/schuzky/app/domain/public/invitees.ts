@@ -7,6 +7,13 @@
 /** At most this many invitees a meeting, the organiser included (`security.md` § The app as a mailer). */
 export const MAX_INVITEES = 60
 
+/** The form's fields for who is invited, which the picker writes and the server reads. */
+export const INVITEE_FIELDS = {
+  group: 'group',
+  invitee: 'invitee',
+  typed: 'invitees_typed',
+} as const
+
 /** Somebody invited by name or address, or one member of a group. */
 export type InvitedPerson = { email: string; name: string | null }
 

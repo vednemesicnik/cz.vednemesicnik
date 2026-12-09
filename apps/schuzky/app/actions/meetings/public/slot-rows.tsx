@@ -52,13 +52,16 @@ const addStyle = css({ alignSelf: 'flex-start', marginTop: '8px' })
 
 type Row = SlotRow & { error?: SlotRowError; key: number }
 
-/** The day a week after `day`, or `''` for a day that is not one. */
+/**
+ * The day a week after `day`, or `''` for a day that is not one. Counted on UTC midnights, which
+ * no clock change moves, and without `Temporal`, which the browsers of `.browserslistrc` lack.
+ */
 function weekLater(day: string): string {
-  try {
-    return Temporal.PlainDate.from(day).add({ days: 7 }).toString()
-  } catch {
-    return ''
-  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return ''
+  let date = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return ''
+  date.setUTCDate(date.getUTCDate() + 7)
+  return date.toISOString().slice(0, 10)
 }
 
 /**

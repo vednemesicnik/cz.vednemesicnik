@@ -238,6 +238,19 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.equal(testApp.notices.outbox.length, 0)
   })
 
+  it('comes back from a refusal with its groups counted and focus on the first error', async () => {
+    let jakub = await organiser()
+    let response = await create(jakub, { title: '' })
+    assert.equal(response.status, 400)
+    let html = await textOf(response)
+    assert.match(html, /7 lidí/)
+    assert.match(
+      html,
+      /<input[^>]*autofocus[^>]*name="title"|<input[^>]*name="title"[^>]*autofocus/,
+    )
+    assert.equal(html.match(/autofocus/g)?.length, 1)
+  })
+
   it('saves nothing while the directory cannot expand a group, and says so once, over the form', async () => {
     let jakub = await organiser()
     testApp.directory.setMode('unavailable')

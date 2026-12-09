@@ -155,16 +155,38 @@ export default function createMeetingsController({
     let names =
       (await directory.lookup(people.filter((email) => isOnDomainOf(email, domain)))) ?? new Map()
     let groups = [...new Set(values.groups.map(normalizeAddress))].filter(isAddressShaped)
+    /* A refused form keeps its groups' counts: those on the allow-list are listed again, as the
+       directory endpoint lists them, and the rest stay without one. */
+    let allowed = await invitableGroups.emails()
+    let groupChoices: InviteeChoice[] = []
+    for (let email of groups) {
+      let known = members.get(email)
+      if (known === undefined && allowed.has(email)) {
+        let answer = await directory.members(email)
+        if (answer.status === 'ok') {
+          known = {
+            members: answer.members.map((member) => ({
+              email: normalizeAddress(member.email),
+              name: member.name,
+            })),
+            name: answer.name,
+          }
+        }
+      }
+      groupChoices.push({
+        email,
+        kind: 'group',
+        members: known?.members ?? null,
+        name: known?.name ?? null,
+      })
+    }
     return [
       ...people.map((email): InviteeChoice => ({
         email,
         kind: 'person',
         name: names.get(email) ?? null,
       })),
-      ...groups.map((email): InviteeChoice => {
-        let known = members.get(email)
-        return { email, kind: 'group', members: known?.members ?? null, name: known?.name ?? null }
-      }),
+      ...groupChoices,
     ]
   }
 

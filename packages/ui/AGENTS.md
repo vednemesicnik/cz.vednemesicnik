@@ -126,7 +126,13 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
-(`data-segmented-choice-option`); the access list of a Settings: `AccessHeading`
+(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
+with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
+(`data-chip-note`) and `ChipRemove` (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a
+combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
+`ChipInputOption` (`data-create` on the last row that invites a typed address) and
+`ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
+types too; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
 `AccessMeta`, `AccessAddress` (an address that breaks before its `@`) and `AccessEnd`, and at the

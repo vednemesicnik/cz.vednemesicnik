@@ -1,6 +1,11 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { isAddressShaped, MAX_INVITEES, normalizeAddress } from './public/invitees.ts'
+import {
+  INVITEE_FIELDS,
+  isAddressShaped,
+  MAX_INVITEES,
+  normalizeAddress,
+} from './public/invitees.ts'
 import { happeningWallClock, longDay, pragueDate, pragueInstant } from './time.ts'
 
 /*
@@ -25,10 +30,10 @@ export const FIELDS = {
   description: 'description',
   duration: 'duration',
   durationOther: 'duration_other',
-  group: 'group',
+  group: INVITEE_FIELDS.group,
   hasMeet: 'meet',
-  invitee: 'invitee',
-  invitedTyped: 'invitees_typed',
+  invitee: INVITEE_FIELDS.invitee,
+  invitedTyped: INVITEE_FIELDS.typed,
   place: 'place',
   slotDay: 'slot_day',
   slotTime: 'slot_time',

@@ -102,6 +102,17 @@ const durationStyle = css({
   '&:has(input[value="other"]:checked) [data-other-duration]': { display: 'flex' },
 })
 
+/** The fields a refused form can focus, in the page's order. */
+const FOCUS_ORDER = [
+  'title',
+  'description',
+  'place',
+  'invitees',
+  'duration',
+  'slots',
+  'deadline',
+] as const
+
 /* The switch as wide as its options, not the column, as Settings' _Účet_ / _Skupinu_. */
 const choiceStyle = css({ alignSelf: 'flex-start' })
 
@@ -139,6 +150,15 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
   return () => {
     let { choices, domain, errors, formCallout, minDay, organiser, toast, user, values } =
       handle.props
+    /* A refused form comes back with focus on its first error in the page's order; a date row's
+       error focuses the dates as a group. */
+    let firstInError = FOCUS_ORDER.find((key) =>
+      key === 'slots'
+        ? errors.slots !== undefined || errors.slotRows !== undefined
+        : errors[key] !== undefined,
+    )
+    let focusOn = (key: (typeof FOCUS_ORDER)[number]): true | undefined =>
+      key === firstInError ? true : undefined
 
     return (
       <Document title="Nová schůzka">
@@ -161,6 +181,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
               data-rmx-document
               method="post"
               mix={formStyle}
+              noValidate
             >
               <CsrfField />
               <input name={FIELDS.submission} type="hidden" value={values.submission} />
@@ -169,7 +190,11 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 <DetailSectionTitle>O schůzce</DetailSectionTitle>
                 <Field error={errors.title} id="title" isRequired>
                   <FieldLabel>Název</FieldLabel>
-                  <FieldInput defaultValue={values.title} name={FIELDS.title} />
+                  <FieldInput
+                    autofocus={focusOn('title')}
+                    defaultValue={values.title}
+                    name={FIELDS.title}
+                  />
                 </Field>
                 <Field
                   error={errors.description}
@@ -179,6 +204,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 >
                   <FieldLabel>Popis</FieldLabel>
                   <FieldTextarea
+                    autofocus={focusOn('description')}
                     defaultValue={values.description}
                     name={FIELDS.description}
                     rows={4}
@@ -186,7 +212,11 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 </Field>
                 <Field error={errors.place} id="place" isOptional>
                   <FieldLabel>Místo</FieldLabel>
-                  <FieldInput defaultValue={values.place} name={FIELDS.place} />
+                  <FieldInput
+                    autofocus={focusOn('place')}
+                    defaultValue={values.place}
+                    name={FIELDS.place}
+                  />
                 </Field>
                 <Check
                   defaultChecked={values.hasMeet}
@@ -204,6 +234,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   directoryHref={routes.meetings.directory.href()}
                   domain={domain}
                   error={errors.invitees}
+                  hasFocus={firstInError === 'invitees'}
                   organiser={organiser}
                   typed={values.invitedTyped}
                 />
@@ -212,7 +243,12 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
               <DetailSection mix={partStyle}>
                 <DetailSectionTitle>Termíny</DetailSectionTitle>
                 <div mix={durationStyle}>
-                  <FieldGroup error={errors.duration} id="duration" tabIndex={-1}>
+                  <FieldGroup
+                    autofocus={focusOn('duration')}
+                    error={errors.duration}
+                    id="duration"
+                    tabIndex={-1}
+                  >
                     <FieldGroupLegend>Délka schůzky</FieldGroupLegend>
                     <SegmentedChoice mix={choiceStyle}>
                       {DURATION_LABELS.map(({ label, value }) => (
@@ -243,7 +279,13 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                     />
                   </Field>
                 </div>
-                <FieldGroup error={errors.slots} id="slots" isRequired tabIndex={-1}>
+                <FieldGroup
+                  autofocus={focusOn('slots')}
+                  error={errors.slots}
+                  id="slots"
+                  isRequired
+                  tabIndex={-1}
+                >
                   <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
                   <SlotRows minDay={minDay} rowErrors={errors.slotRows ?? {}} rows={values.slots} />
                 </FieldGroup>
@@ -255,6 +297,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 >
                   <FieldLabel>Hlasovat do</FieldLabel>
                   <FieldInput
+                    autofocus={focusOn('deadline')}
                     defaultValue={values.deadline}
                     min={minDay}
                     mix={shortInputStyle}

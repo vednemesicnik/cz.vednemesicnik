@@ -27,6 +27,7 @@ import {
   invitedCountText,
   isAddressShaped,
   isOnDomainOf,
+  INVITEE_FIELDS,
   type MembersAnswer,
   MIN_QUERY,
   normalizeAddress,
@@ -43,16 +44,16 @@ export type InviteePickerProps = {
   /** Without the `@`. */
   domain: string
   error?: string
-  /** The directory did not answer the server, which says so over the field (`12a`). */
-  isDirectoryDown?: boolean
+  /** A refused form's first error is this field's: the text box takes focus when the page loads. */
+  hasFocus?: boolean
   /** The one creating the meeting, invited anyway and counted. */
   organiser: InvitedPerson
   /** What was typed and not yet a chip. */
   typed: string
 }
 
-/** The field's id, which a refused form's error names. */
-export const INVITEES_FIELD_ID = 'invitees'
+/** The text box's id, which a refused form focuses when its error is the first. */
+const INVITEES_FIELD_ID = 'invitees'
 
 const HINT = tied`Pozvánka je pro členy skupiny v okamžiku pozvání. Kdo se přidá později, pozvánku nedostane.`
 
@@ -67,6 +68,14 @@ type Option =
 const pickerStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const optionNameStyle = css({ display: 'block' })
+
+/* `12b`: a person's suggestion has their avatar beside the name and address; a group's has none. */
+const personOptionStyle = css({
+  alignItems: 'center',
+  display: 'grid',
+  gap: '8px',
+  gridTemplateColumns: 'auto minmax(0, 1fr)',
+})
 
 const optionMetaStyle = css({
   color: 'var(--text-secondary)',
@@ -139,7 +148,10 @@ export const InviteePicker = clientEntry(
     let found: SuggestionsAnswer | null = null
     let isOpen = false
     let activeIndex: number | null = null
-    let isDirectoryDown = handle.props.isDirectoryDown === true
+    let isDirectoryDown = false
+    /* The groups whose members are being asked for; meanwhile the count stays as it last was. */
+    let loading = new Set<string>()
+    let lastKnown: InvitedPerson[] = everyoneInvited(handle.props.organiser, choices)
     let isExpanded = false
     let searchTimer: ReturnType<typeof setTimeout> | undefined
     let searchAbort: AbortController | null = null
@@ -184,6 +196,7 @@ export const InviteePicker = clientEntry(
     }
 
     async function loadMembers(group: string): Promise<void> {
+      loading.add(group)
       let url = new URL(handle.props.directoryHref, window.location.href)
       url.searchParams.set('group', group)
       try {
@@ -199,6 +212,9 @@ export const InviteePicker = clientEntry(
         handle.update()
       } catch {
         /* The count waits for the server, which expands the group at saving anyway. */
+      } finally {
+        loading.delete(group)
+        handle.update()
       }
     }
 
@@ -223,6 +239,8 @@ export const InviteePicker = clientEntry(
     function remove(email: string): void {
       choices = choices.filter((choice) => choice.email !== email)
       handle.update()
+      /* The cross that had focus is gone: typing goes on where the next chip would be added. */
+      handle.queueTask(() => document.getElementById(INVITEES_FIELD_ID)?.focus())
     }
 
     function search(query: string): void {
@@ -251,7 +269,8 @@ export const InviteePicker = clientEntry(
           found = { status: 'unavailable' }
           isDirectoryDown = true
         }
-        isOpen = true
+        /* Without an answer the list says nothing about the directory: only a typed address shows. */
+        isOpen = found.status === 'ok' || options().length > 0
         activeIndex = null
         handle.update()
       }, SEARCH_DELAY_MS)
@@ -324,10 +343,15 @@ export const InviteePicker = clientEntry(
       let { domain, error, organiser } = handle.props
       let list = options()
       let invited = everyoneInvited(organiser, choices)
-      let guests = invited.filter((person) => !isOnDomainOf(person.email, domain)).length
       let isCountKnown = choices.every(
         (choice) => choice.kind === 'person' || choice.members !== null,
       )
+      if (isCountKnown) lastKnown = invited
+      /* While a group is being listed the line keeps its last count rather than leaving and
+         coming back; a group that could not be listed hides it, as a count without it is untrue. */
+      let isCountShown = isCountKnown || loading.size > 0
+      let shown = isCountKnown ? invited : lastKnown
+      let shownGuests = shown.filter((person) => !isOnDomainOf(person.email, domain)).length
 
       return (
         <div mix={pickerStyle}>
@@ -347,7 +371,9 @@ export const InviteePicker = clientEntry(
                         <ChipNote>{peopleText(choice.members.length)}</ChipNote>
                       ) : null}
                       <input
-                        name={choice.kind === 'group' ? 'group' : 'invitee'}
+                        name={
+                          choice.kind === 'group' ? INVITEE_FIELDS.group : INVITEE_FIELDS.invitee
+                        }
                         type="hidden"
                         value={choice.email}
                       />
@@ -376,7 +402,8 @@ export const InviteePicker = clientEntry(
                       handle.update()
                     }),
                   ]}
-                  name="invitees_typed"
+                  autofocus={handle.props.hasFocus === true ? true : undefined}
+                  name={INVITEE_FIELDS.typed}
                   placeholder={choices.length === 0 ? 'Jméno, skupina nebo e-mail' : undefined}
                   value={text}
                 />
@@ -407,12 +434,15 @@ export const InviteePicker = clientEntry(
                           </span>
                         </>
                       ) : (
-                        <>
-                          <span mix={optionNameStyle}>
-                            {option.person.name ?? option.person.email}
+                        <span mix={personOptionStyle}>
+                          <Avatar name={option.person.name ?? option.person.email} size={24} />
+                          <span>
+                            <span mix={optionNameStyle}>
+                              {option.person.name ?? option.person.email}
+                            </span>
+                            <span mix={optionMetaStyle}>{option.person.email}</span>
                           </span>
-                          <span mix={optionMetaStyle}>{option.person.email}</span>
-                        </>
+                        </span>
                       )}
                     </ChipInputOption>
                   ))
@@ -420,10 +450,10 @@ export const InviteePicker = clientEntry(
               </ChipInputListbox>
             </ChipInput>
           </Field>
-          {isCountKnown ? (
+          {isCountShown ? (
             <>
               <p mix={countStyle}>
-                <span>{invitedCountText(invited.length)}</span>
+                <span>{invitedCountText(shown.length)}</span>
                 <Button
                   aria-expanded={isExpanded ? 'true' : 'false'}
                   mix={on('click', () => {
@@ -439,7 +469,7 @@ export const InviteePicker = clientEntry(
               </p>
               {isExpanded ? (
                 <ul mix={listStyle}>
-                  {invited.map((person) => {
+                  {shown.map((person) => {
                     let isGuest = !isOnDomainOf(person.email, domain)
                     return (
                       <li key={person.email} mix={rowStyle}>
@@ -456,8 +486,10 @@ export const InviteePicker = clientEntry(
                   })}
                 </ul>
               ) : null}
-              {invited.length > 1 ? (
-                <p mix={accountsStyle}>{tied`${accountsText(invited.length - guests, guests)}`}</p>
+              {shown.length > 1 ? (
+                <p mix={accountsStyle}>
+                  {tied`${accountsText(shown.length - shownGuests, shownGuests)}`}
+                </p>
               ) : null}
             </>
           ) : null}
