@@ -1,0 +1,315 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+import {
+  INVITEE_FIELDS,
+  isAddressShaped,
+  MAX_INVITEES,
+  normalizeAddress,
+} from './public/invitees.ts'
+import { happeningWallClock, longDay, pragueDate, pragueInstant } from './time.ts'
+
+/*
+ * The new meeting's form (`12a`) read from what was sent and checked by the limits of `security.md`
+ * § The app as a mailer, before anything is asked of the directory or the database. Pure: the
+ * controller hands in the instant it checks against.
+ */
+
+export const MAX_TITLE = 120
+export const MAX_DESCRIPTION = 1000
+export const MAX_PLACE = 120
+
+/** The lengths the form offers, in minutes; _Jiná_ takes any whole number between the two below. */
+export const DURATIONS = [30, 60, 90, 120] as const
+export const MIN_OTHER_DURATION = 15
+export const MAX_OTHER_DURATION = 480
+
+/** The form's field names, which the page and the controller share. */
+export const FIELDS = {
+  areVotesVisible: 'votes_visible',
+  deadline: 'deadline',
+  description: 'description',
+  duration: 'duration',
+  durationOther: 'duration_other',
+  group: INVITEE_FIELDS.group,
+  hasMeet: 'meet',
+  invitee: INVITEE_FIELDS.invitee,
+  invitedTyped: INVITEE_FIELDS.typed,
+  place: 'place',
+  slotDay: 'slot_day',
+  slotTime: 'slot_time',
+  submission: 'submission',
+  title: 'title',
+} as const
+
+/** What was sent, as it was typed, so a refused form comes back as it was. */
+export type MeetingFormValues = {
+  areVotesVisible: boolean
+  deadline: string
+  description: string
+  duration: string
+  durationOther: string
+  groups: string[]
+  hasMeet: boolean
+  invitees: string[]
+  invitedTyped: string
+  place: string
+  slots: { day: string; time: string }[]
+  submission: string
+  title: string
+}
+
+/** A field's error, by the field; a date row's by its place in the list. */
+export type MeetingFormErrors = {
+  deadline?: string
+  description?: string
+  duration?: string
+  invitees?: string
+  place?: string
+  /** A row's error by its place, under its day, or under its time when only that is missing. */
+  slotRows?: Record<number, { field: 'day' | 'time'; message: string }>
+  slots?: string
+  title?: string
+}
+
+/** The meeting as the form asks for it, its people and groups not yet expanded. */
+export type MeetingDraft = {
+  areVotesVisible: boolean
+  deadline: Temporal.PlainDate
+  description: string
+  durationMinutes: number
+  /** Groups by their lower-cased address, each once. */
+  groups: string[]
+  hasMeet: boolean
+  /** People and guests by their lower-cased address, each once, the organiser left out. */
+  people: string[]
+  place: string
+  /** The proposed starts on the Prague wall clock, in time order. */
+  slots: Temporal.PlainDateTime[]
+  submissionKey: string
+  title: string
+}
+
+export type MeetingFormCheck =
+  | { draft: MeetingDraft; ok: true; values: MeetingFormValues }
+  | { errors: MeetingFormErrors; ok: false; values: MeetingFormValues }
+
+export const MESSAGES = {
+  deadlineAfterFirst: (first: Temporal.PlainDate) =>
+    tied`Zvolte konec hlasování před prvním termínem (${longDay(first)}).`,
+  deadlineMissing: tied`Zvolte poslední den hlasování.`,
+  deadlinePast: tied`Zvolte dnešní nebo pozdější datum.`,
+  descriptionLong: tied`Zkraťte popis na nejvýš 1 000 znaků.`,
+  duplicateSlot: tied`Zvolte jiný termín. Tento už v seznamu je.`,
+  durationOther: tied`Zadejte celé číslo od ${MIN_OTHER_DURATION} do ${MAX_OTHER_DURATION}.`,
+  invalidAddress: (value: string) => tied`Opravte e-mailovou adresu „${value}“.`,
+  noInvitee: tied`Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu.`,
+  noSlot: tied`Přidejte aspoň jeden termín.`,
+  pastSlot: tied`Zvolte budoucí termín.`,
+  placeLong: tied`Zkraťte údaj o místě na nejvýš ${MAX_PLACE} znaků.`,
+  slotDayMissing: tied`Zvolte den.`,
+  slotTimeMissing: tied`Zvolte čas začátku.`,
+  titleLong: tied`Zkraťte název na nejvýš ${MAX_TITLE} znaků.`,
+  titleMissing: tied`Napište název schůzky.`,
+  tooManyInvitees: tied`Snižte počet pozvaných na ${MAX_INVITEES} nebo méně.`,
+} as const
+
+/** A length as the limits count it: code points, so an emoji is one character, as a person counts. */
+export function characterCount(text: string): number {
+  return [...text].length
+}
+
+/** A line of a one-line field: its line breaks are spaces and its ends trimmed. */
+function oneLine(text: string): string {
+  return text.replace(/[\r\n]+/g, ' ').trim()
+}
+
+/** A plain-text description: every line break one `\n`, as a textarea sends `\r\n`. */
+function plainText(text: string): string {
+  return text.replace(/\r\n?/g, '\n').trim()
+}
+
+function text(data: FormData, name: string): string {
+  let value = data.get(name)
+  return typeof value === 'string' ? value : ''
+}
+
+function texts(data: FormData, name: string): string[] {
+  return data.getAll(name).filter((value): value is string => typeof value === 'string')
+}
+
+/** The addresses typed into the picker's box without becoming a chip, split at any separator. */
+export function typedAddresses(typed: string): string[] {
+  return typed
+    .split(/[\s,;]+/)
+    .map(normalizeAddress)
+    .filter((value) => value !== '')
+}
+
+/** Reads what was sent, nothing checked yet. */
+export function readMeetingForm(data: FormData): MeetingFormValues {
+  let days = texts(data, FIELDS.slotDay)
+  let times = texts(data, FIELDS.slotTime)
+  let rows = Math.max(days.length, times.length)
+  let slots = Array.from({ length: rows }, (_, index) => ({
+    day: (days[index] ?? '').trim(),
+    time: (times[index] ?? '').trim(),
+  })).filter((slot) => slot.day !== '' || slot.time !== '')
+
+  return {
+    areVotesVisible: data.has(FIELDS.areVotesVisible),
+    deadline: text(data, FIELDS.deadline).trim(),
+    description: text(data, FIELDS.description),
+    duration: text(data, FIELDS.duration),
+    durationOther: text(data, FIELDS.durationOther).trim(),
+    groups: texts(data, FIELDS.group),
+    hasMeet: data.has(FIELDS.hasMeet),
+    invitees: texts(data, FIELDS.invitee),
+    invitedTyped: text(data, FIELDS.invitedTyped),
+    place: text(data, FIELDS.place),
+    slots,
+    submission: text(data, FIELDS.submission),
+    title: text(data, FIELDS.title),
+  }
+}
+
+function plainDate(value: string): Temporal.PlainDate | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  try {
+    return Temporal.PlainDate.from(value, { overflow: 'reject' })
+  } catch {
+    return null
+  }
+}
+
+function plainTime(value: string): Temporal.PlainTime | null {
+  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(value)) return null
+  try {
+    return Temporal.PlainTime.from(value, { overflow: 'reject' })
+  } catch {
+    return null
+  }
+}
+
+function durationOf(values: MeetingFormValues): number | null {
+  let preset = DURATIONS.find((minutes) => String(minutes) === values.duration)
+  if (preset !== undefined) return preset
+  if (values.duration !== 'other') return null
+  if (!/^\d{1,4}$/.test(values.durationOther)) return null
+  let minutes = Number(values.durationOther)
+  return minutes >= MIN_OTHER_DURATION && minutes <= MAX_OTHER_DURATION ? minutes : null
+}
+
+/**
+ * Checks the form by `12a`'s table. The invitees are counted here only as far as they are known
+ * without the directory: the people and guests chosen, the organiser among them. The count after
+ * the groups expand is the controller's, with `MESSAGES.tooManyInvitees`.
+ *
+ * @param organiser The lower-cased address of the one creating the meeting, never an invitee of
+ *   their own choosing: they are invited anyway.
+ * @param at The instant the form is checked at: a slot must start after it, the deadline may not
+ *   be before its Prague day.
+ */
+export function checkMeetingForm(
+  data: FormData,
+  organiser: string,
+  at: Temporal.Instant,
+): MeetingFormCheck {
+  let values = readMeetingForm(data)
+  let errors: MeetingFormErrors = {}
+
+  let title = oneLine(values.title)
+  if (title === '') errors.title = MESSAGES.titleMissing
+  else if (characterCount(title) > MAX_TITLE) errors.title = MESSAGES.titleLong
+
+  let description = plainText(values.description)
+  if (characterCount(description) > MAX_DESCRIPTION) errors.description = MESSAGES.descriptionLong
+
+  let place = oneLine(values.place)
+  if (characterCount(place) > MAX_PLACE) errors.place = MESSAGES.placeLong
+
+  let durationMinutes = durationOf(values)
+  if (durationMinutes === null) errors.duration = MESSAGES.durationOther
+
+  /* People and guests, each once, the organiser left out; a malformed one refuses the field. */
+  let people: string[] = []
+  for (let value of [
+    ...values.invitees.map(normalizeAddress),
+    ...typedAddresses(values.invitedTyped),
+  ]) {
+    if (value === '' || value === organiser || people.includes(value)) continue
+    if (!isAddressShaped(value)) {
+      errors.invitees ??= MESSAGES.invalidAddress(value)
+      continue
+    }
+    people.push(value)
+  }
+  let groups = [...new Set(values.groups.map(normalizeAddress).filter((value) => value !== ''))]
+  if (errors.invitees === undefined) {
+    if (people.length === 0 && groups.length === 0) errors.invitees = MESSAGES.noInvitee
+    else if (people.length + 1 > MAX_INVITEES) errors.invitees = MESSAGES.tooManyInvitees
+  }
+
+  /* The dates: each row its own error, so the one to fix is the one it stands at. */
+  let slots: Temporal.PlainDateTime[] = []
+  let slotRows: NonNullable<MeetingFormErrors['slotRows']> = {}
+  let today = pragueDate(at)
+  values.slots.forEach((row, index) => {
+    let day = plainDate(row.day)
+    let time = plainTime(row.time)
+    if (day === null) {
+      slotRows[index] = { field: 'day', message: MESSAGES.slotDayMissing }
+      return
+    }
+    if (time === null) {
+      slotRows[index] = { field: 'time', message: MESSAGES.slotTimeMissing }
+      return
+    }
+    let start = happeningWallClock(day.toPlainDateTime(time))
+    if (Temporal.Instant.compare(pragueInstant(start), at) <= 0) {
+      slotRows[index] = { field: 'day', message: MESSAGES.pastSlot }
+      return
+    }
+    if (slots.some((slot) => slot.equals(start))) {
+      slotRows[index] = { field: 'day', message: MESSAGES.duplicateSlot }
+      return
+    }
+    slots.push(start)
+  })
+  if (values.slots.length === 0) errors.slots = MESSAGES.noSlot
+  if (Object.keys(slotRows).length > 0) errors.slotRows = slotRows
+
+  let deadline = plainDate(values.deadline)
+  if (deadline === null) {
+    errors.deadline = MESSAGES.deadlineMissing
+  } else if (Temporal.PlainDate.compare(deadline, today) < 0) {
+    errors.deadline = MESSAGES.deadlinePast
+  } else {
+    let first = [...slots].sort(Temporal.PlainDateTime.compare)[0]?.toPlainDate()
+    if (first !== undefined && Temporal.PlainDate.compare(deadline, first) >= 0) {
+      errors.deadline = MESSAGES.deadlineAfterFirst(first)
+    }
+  }
+
+  if (Object.keys(errors).length > 0 || durationMinutes === null || deadline === null) {
+    return { errors, ok: false, values }
+  }
+
+  return {
+    draft: {
+      areVotesVisible: values.areVotesVisible,
+      deadline,
+      description,
+      durationMinutes,
+      groups,
+      hasMeet: values.hasMeet,
+      people,
+      place,
+      /* In time order, as the page lists them and the invitation sends them. */
+      slots: [...slots].sort(Temporal.PlainDateTime.compare),
+      submissionKey: values.submission,
+      title,
+    },
+    ok: true,
+    values,
+  }
+}

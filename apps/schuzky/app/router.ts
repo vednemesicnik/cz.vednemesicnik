@@ -19,10 +19,11 @@ import {
   type MembershipCheck,
   rememberGroupNames,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
+import createMeetingsController from './actions/meetings/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
 import type { Assets } from './assets.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
@@ -31,14 +32,19 @@ import {
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
+import { createMeetingStore } from './data/meetings.server.ts'
+import { createNoticeStore } from './data/notices.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createUserStore } from './data/users.server.ts'
+import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
   authorizedDomain,
   type Environment,
   googleCredentials,
 } from './environment.server.ts'
+import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
@@ -67,10 +73,14 @@ export type AppDependencies = {
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
   checkMembership: MembershipCheck
   database: Database
+  /** The association's directory as `schuzky.app@` reads it, or its fake. */
+  directory: Directory
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
   reportError?: ReportError
+  /** The line the app's e-mails leave by, or its fake. */
+  sendNotice: SendNotice
 }
 
 /** The app's router, on what `createSchuzky` hands it. */
@@ -93,7 +103,8 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
-     *     saw, a refusal and a static file included; Google's callback loses its query there,
+     *     saw, a refusal and a static file included; Google's callback and the invitee search
+     *     lose their query there, and a guest's link its token,
      *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
      *     a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
@@ -152,6 +163,20 @@ export function createAppRouter(dependencies: AppDependencies) {
       organising,
       origin,
       signedInUntil,
+      users,
+    }),
+  )
+  router.map(
+    routes.meetings,
+    createMeetingsController({
+      directory: dependencies.directory,
+      domain,
+      invitableGroups: createInvitableGroupStore(database),
+      meetings: createMeetingStore(database),
+      notices: createNoticeStore(database),
+      origin,
+      reportError: dependencies.reportError ?? ignoreErrors,
+      sendNotice: dependencies.sendNotice,
       users,
     }),
   )

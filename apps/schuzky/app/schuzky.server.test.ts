@@ -9,6 +9,8 @@ import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.
 
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
+import { directoryUnavailable } from './directory/directory.server.ts'
+import { noticesUnavailable } from './mail/send-notice.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
 
 /** Every variable production requires, fictional. */
@@ -157,6 +159,21 @@ describe('createSchuzky', () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { fakeGoogle: createFakeGoogle(marie) }),
       /Falešné přihlášení Googlem/,
+    )
+  })
+
+  it('never runs the fake directory, the fake mail or a seeded allow-list as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { directory: directoryUnavailable }),
+      /Falešný adresář/,
+    )
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { sendNotice: noticesUnavailable }),
+      /Falešná pošta/,
+    )
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { invitableGroups: ['web@vednemesicnik.test'] }),
+      /Skupiny k pozvání/,
     )
   })
 

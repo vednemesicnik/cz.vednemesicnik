@@ -14,8 +14,11 @@ export type FieldInputProps = Omit<
    * hint. `PendingSubmit` locks a field the same way, by `data-locked`.
    */
   isLocked?: boolean
-  /** A text input's kind: `text` unless given. */
-  type?: 'email' | 'search' | 'tel' | 'text' | 'url'
+  /**
+   * The input's kind: `text` unless given. A date or a time opens the system's own picker on a
+   * phone (`12c`).
+   */
+  type?: 'date' | 'email' | 'number' | 'search' | 'tel' | 'text' | 'time' | 'url'
 }
 
 /**

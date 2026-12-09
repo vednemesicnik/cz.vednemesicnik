@@ -20,6 +20,17 @@ export const routes = route({
     callback: get('/sign-in/google/callback'),
   },
 
+  meetings: {
+    /* _Nová schůzka_ (`12a`–`12c`) and its save; an organiser's only. */
+    new: get('/new'),
+    create: post('/new'),
+    /* The invitee picker's suggestions (`12b`): `?q=` searches, `?group=` lists a group's
+       members. JSON, never cached, and its query never reaches the request log. */
+    directory: get('/new/directory'),
+    /* A meeting's page, for its organiser and invitees; anybody else on the domain gets `10c`. */
+    show: get('/m/:key'),
+  },
+
   settings: {
     index: get('/settings'),
     /* The add form of _Přístup_ (`16a`): an administrator or an organiser group. */

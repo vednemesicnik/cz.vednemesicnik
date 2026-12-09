@@ -4,7 +4,7 @@ import { Session } from 'remix/session'
 import { forgetSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 
-import { ORGANISER_SESSION_KEY } from '../auth/organiser.server.ts'
+import { canOrganise, ORGANISER_SESSION_KEY } from '../auth/organiser.server.ts'
 import {
   SIGNED_OUT_AT_SESSION_KEY,
   type SignedInUntilCookie,
@@ -37,9 +37,13 @@ export default function createHomeController({
     actions: {
       home: {
         middleware: [requireUser()],
-        handler(context) {
+        async handler(context) {
           return context.render(
-            <PlaceholderPage toast={takeToast(context)} user={context.auth.identity} />,
+            <PlaceholderPage
+              canOrganise={await canOrganise(context)}
+              toast={takeToast(context)}
+              user={context.auth.identity}
+            />,
           )
         },
       },
