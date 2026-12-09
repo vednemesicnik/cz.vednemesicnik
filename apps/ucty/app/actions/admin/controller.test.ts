@@ -5,7 +5,10 @@ import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
-import { createFakeGoogle, type FakeAccount } from '../../auth/fake-google.server.ts'
+import {
+  createFakeGoogle,
+  type FakeAccount,
+} from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import type { Environment } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'

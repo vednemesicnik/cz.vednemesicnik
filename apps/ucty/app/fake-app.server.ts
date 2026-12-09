@@ -3,7 +3,10 @@ import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.t
 import { html } from 'remix/html-template'
 
 import { signFormStamp } from './actions/request/form-stamp.server.ts'
-import { createFakeGoogle, type FakeAccount } from './auth/fake-google.server.ts'
+import {
+  createFakeGoogle,
+  type FakeAccount,
+} from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { STAMP_FIELD } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'

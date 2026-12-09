@@ -28,7 +28,7 @@ import createStatusController from './actions/api/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
-import type { FakeGoogle } from './auth/fake-google.server.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createRequestCookie } from './auth/request-cookie.server.ts'
 import {
   createSessionCookie,
