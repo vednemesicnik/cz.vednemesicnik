@@ -352,7 +352,11 @@ export const InviteePicker = clientEntry(
                         value={choice.email}
                       />
                       <ChipRemove
-                        label={`Odebrat ${name}`}
+                        label={
+                          choice.name === null
+                            ? `Odebrat ${choice.email}`
+                            : `Odebrat položku ${choice.name}`
+                        }
                         mix={on('click', () => remove(choice.email))}
                       />
                     </Chip>
@@ -379,7 +383,7 @@ export const InviteePicker = clientEntry(
               </ChipInputBox>
               <ChipInputListbox aria-label="Návrhy">
                 {list.length === 0 ? (
-                  <ChipInputEmpty>{tied`Nikoho takového adresář nezná.`}</ChipInputEmpty>
+                  <ChipInputEmpty>{tied`Žádná shoda v adresáři.`}</ChipInputEmpty>
                 ) : (
                   list.map((option, index) => (
                     <ChipInputOption

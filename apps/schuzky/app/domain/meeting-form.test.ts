@@ -61,14 +61,14 @@ describe('checkMeetingForm (12a)', () => {
     assert.equal(errorsOf({ title: '  ' }).title, MESSAGES.titleMissing)
     assert.equal(errorsOf({ invitee: [] }).invitees, MESSAGES.noInvitee)
     assert.equal(errorsOf({ slot_day: [], slot_time: [] }).slots, MESSAGES.noSlot)
-    assert.equal(
-      errorsOf({ slot_day: ['2026-11-30', '2026-12-08'] }).slotRows?.[0],
-      MESSAGES.pastSlot,
-    )
-    assert.equal(
-      errorsOf({ slot_day: ['2026-12-08', '2026-12-08'] }).slotRows?.[1],
-      MESSAGES.duplicateSlot,
-    )
+    assert.deepEqual(errorsOf({ slot_day: ['2026-11-30', '2026-12-08'] }).slotRows?.[0], {
+      field: 'day',
+      message: MESSAGES.pastSlot,
+    })
+    assert.deepEqual(errorsOf({ slot_day: ['2026-12-08', '2026-12-08'] }).slotRows?.[1], {
+      field: 'day',
+      message: MESSAGES.duplicateSlot,
+    })
     assert.equal(
       errorsOf({ deadline: '2026-12-08' }).deadline?.replaceAll(' ', ' '),
       'Zvolte konec hlasování před prvním termínem (úterý 8. prosince).',
@@ -140,7 +140,14 @@ describe('checkMeetingForm (12a)', () => {
     assert.deepEqual(check.draft.groups, ['web@vednemesicnik.test'])
   })
 
-  it('takes Jiná from 15 to 480 minutes', () => {
+  it('takes 0,5 h, and Jiná from 15 to 480 whole minutes', () => {
+    let check = checkMeetingForm(form({ ...VALID, duration: '30' }), ORGANISER, AT)
+    assert.ok(check.ok)
+    assert.equal(check.draft.durationMinutes, 30)
+    assert.equal(
+      errorsOf({ duration: 'other', duration_other: '20,5' }).duration,
+      MESSAGES.durationOther,
+    )
     assert.equal(errorsOf({ duration: 'other', duration_other: '15' }).duration, undefined)
     assert.equal(errorsOf({ duration: 'other', duration_other: '480' }).duration, undefined)
     assert.equal(
@@ -170,10 +177,14 @@ describe('checkMeetingForm (12a)', () => {
     assert.equal(check.draft.slots[0]?.toString({ smallestUnit: 'minute' }), '2027-03-28T03:30')
   })
 
-  it('wants a day and a time in every row it was given', () => {
-    assert.equal(
-      errorsOf({ slot_day: ['2026-12-08'], slot_time: [''] }).slotRows?.[0],
-      MESSAGES.slotIncomplete,
-    )
+  it('wants a day and a time in every row it was given, each missing one at its own field', () => {
+    assert.deepEqual(errorsOf({ slot_day: ['2026-12-08'], slot_time: [''] }).slotRows?.[0], {
+      field: 'time',
+      message: MESSAGES.slotTimeMissing,
+    })
+    assert.deepEqual(errorsOf({ slot_day: [''], slot_time: ['18:00'] }).slotRows?.[0], {
+      field: 'day',
+      message: MESSAGES.slotDayMissing,
+    })
   })
 })

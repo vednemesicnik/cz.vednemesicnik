@@ -59,32 +59,36 @@ export type MeetingsDependencies = {
    (`docs/copy-context.md`). */
 export const MEETING_CAP_MESSAGE = tied`Další schůzku můžete založit zítra. Dnes jste už založili 10 schůzek.`
 
-export function noticeCapMessage(remaining: number): string {
-  return remaining === 0
-    ? tied`Další pozvánky můžete poslat zítra. Dnes jich už za vás Schůzky poslaly 300.`
-    : tied`Dnes můžete poslat už jen ${remaining} pozvánek. Pozvěte méně lidí, nebo schůzku založte zítra.`
+/** `1 pozvánku`, `3 pozvánky`, `14 pozvánek`, `22 pozvánek`: a count of invitations as an object. */
+function invitationsCount(count: number): string {
+  if (count === 1) return '1 pozvánku'
+  return `${count} ${count >= 2 && count <= 4 ? 'pozvánky' : 'pozvánek'}`
 }
 
-export const GROUPS_UNAVAILABLE_MESSAGE = tied`Zkuste to za chvíli, nebo pozvěte lidi jednotlivě. Adresář spolku teď není dostupný, a tak skupinu nejde rozbalit.`
+export function noticeCapMessage(remaining: number): string {
+  return remaining === 0
+    ? tied`Schůzku založte zítra. Dnes už za vás aplikace odeslala 300 e-mailů.`
+    : tied`Pozvěte méně lidí nebo schůzku založte zítra. Dnes můžete poslat ještě ${invitationsCount(remaining)}.`
+}
+
+export const GROUPS_UNAVAILABLE_MESSAGE = tied`Zkuste schůzku založit později nebo místo skupiny zadejte e-mailové adresy jednotlivých lidí. Adresář spolku teď není dostupný.`
 
 export function groupRefusedMessage(email: string): string {
-  return tied`Odeberte skupinu ${email} z pozvaných. Pozvat ji teď nejde.`
+  return tied`Odeberte z pozvaných skupinu „${email}“. Tuto skupinu nelze pozvat.`
 }
 
 /** `Pozvánky odešly 8 lidem.`: the invitations that left, the organiser's own never among them. */
 export function sentMessage(sent: number): string {
-  return sent === 1 ? 'Pozvánka odešla 1 člověku.' : `Pozvánky odešly ${sent} lidem.`
+  return sent === 1 ? 'Pozvánka odešla jednomu člověku.' : `Pozvánky odešly ${sent} lidem.`
 }
 
-/** Some invitations did not leave: the meeting stands, and the toast says how many. */
+/**
+ * Some invitations did not leave: the meeting stands, and the toast says first what failed, so a
+ * reader who stops after one sentence knows why it is red.
+ */
 export function partlySentMessage(sent: number, failed: number): string {
-  let failedPart =
-    failed === 1
-      ? '1 pozvánku se odeslat nepodařilo.'
-      : `${failed} ${failed <= 4 ? 'pozvánky' : 'pozvánek'} se odeslat nepodařilo.`
-  return sent === 0
-    ? `Schůzka je založená, ale ${failedPart}`
-    : `${sentMessage(sent)} ${failedPart}`
+  if (sent === 0) return 'Schůzka je založená. Žádnou pozvánku se nepodařilo odeslat.'
+  return `${invitationsCount(failed)} se nepodařilo odeslat. ${sentMessage(sent)}`
 }
 
 /** The form's own key, which a second send of the same form is told by. */
@@ -170,7 +174,6 @@ export default function createMeetingsController({
     state: {
       errors?: MeetingFormErrors
       formCallout?: FormCallout
-      isDirectoryDown?: boolean
       members?: Map<string, { members: InvitedPerson[]; name: string | null }>
       values: MeetingFormValues
     },
@@ -184,7 +187,6 @@ export default function createMeetingsController({
         domain={domain}
         errors={state.errors ?? {}}
         formCallout={state.formCallout}
-        isDirectoryDown={state.isDirectoryDown}
         minDay={pragueDate(now()).toString()}
         organiser={organiserOf(user)}
         toast={takeToast(context)}
@@ -319,7 +321,6 @@ export default function createMeetingsController({
             if (answer.status === 'unavailable') {
               return refuse({
                 formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE },
-                isDirectoryDown: true,
                 members,
               })
             }

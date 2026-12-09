@@ -8,6 +8,9 @@ import { now, pragueDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
 
+import { noticeCapMessage, partlySentMessage, sentMessage } from './controller.tsx'
+import { durationText } from './meeting-page.tsx'
+
 let testApp: TestApp
 
 type Browser = ReturnType<TestApp['browser']>
@@ -230,19 +233,22 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.equal(response.status, 400)
     assert.match(
       await textOf(response),
-      /Odeberte skupinu sefredakce@vednemesicnik\.test z pozvaných\. Pozvat ji teď nejde\./,
+      /Odeberte z pozvaných skupinu „sefredakce@vednemesicnik\.test“\. Tuto skupinu nelze pozvat\./,
     )
     assert.equal(testApp.notices.outbox.length, 0)
   })
 
-  it('saves nothing while the directory cannot expand a group, and says so over the field', async () => {
+  it('saves nothing while the directory cannot expand a group, and says so once, over the form', async () => {
     let jakub = await organiser()
     testApp.directory.setMode('unavailable')
     let response = await create(jakub)
     assert.equal(response.status, 400)
     let html = await textOf(response)
-    assert.match(html, /Adresář spolku teď není dostupný, a tak skupinu nejde rozbalit\./)
-    assert.match(html, /Zadejte e-mailovou adresu ručně\. Adresář spolku teď není dostupný\./)
+    assert.match(
+      html,
+      /Zkuste schůzku založit později nebo místo skupiny zadejte e-mailové adresy jednotlivých lidí\. Adresář spolku teď není dostupný\./,
+    )
+    assert.doesNotMatch(html, /Zadejte e-mailovou adresu ručně\./)
     // Without a group, typed addresses still save.
     let typed = await create(jakub, { group: [], invitee: [GUEST] })
     assert.equal(typed.status, 303)
@@ -286,7 +292,7 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.equal(response.status, 303)
     let key = keyOf(response)
     let page = await textOf(jakub.get(`/m/${key}`))
-    assert.match(page, /Schůzka je založená, ale 2 pozvánky se odeslat nepodařilo\./)
+    assert.match(page, /Schůzka je založená\. Žádnou pozvánku se nepodařilo odeslat\./)
 
     let opened = openDatabase(testApp.databaseFile)
     try {
@@ -321,7 +327,7 @@ describe('A meeting’s page (/m/{key})', () => {
     let marie = await signedIn(MARIE)
     let shown = await marie.get(`/m/${key}`)
     assert.equal(shown.status, 200)
-    assert.match(await textOf(shown), /Hlasovat můžete do /)
+    assert.match(await textOf(shown), /Konec hlasování: /)
 
     let eva = await signedIn(EVA)
     let refused = await eva.get(`/m/${key}`)
@@ -334,5 +340,49 @@ describe('A meeting’s page (/m/{key})', () => {
     assert.doesNotMatch(html, /18:00/)
 
     assert.equal((await eva.get('/m/does-not-exist')).status, 404)
+  })
+})
+
+describe('the words of saving (pstomi96)', () => {
+  let plain = (text: string) => text.replaceAll('\u00a0', ' ')
+
+  it('counts invitations in the right form, 21 and 22 included', () => {
+    assert.equal(
+      plain(noticeCapMessage(1)),
+      'Pozvěte méně lidí nebo schůzku založte zítra. Dnes můžete poslat ještě 1 pozvánku.',
+    )
+    assert.match(plain(noticeCapMessage(3)), /ještě 3 pozvánky\.$/)
+    assert.match(plain(noticeCapMessage(22)), /ještě 22 pozvánek\.$/)
+    assert.equal(
+      plain(noticeCapMessage(0)),
+      'Schůzku založte zítra. Dnes už za vás aplikace odeslala 300 e-mailů.',
+    )
+  })
+
+  it('says first what failed, then what left', () => {
+    assert.equal(sentMessage(1), 'Pozvánka odešla jednomu člověku.')
+    assert.equal(sentMessage(8), 'Pozvánky odešly 8 lidem.')
+    assert.equal(
+      partlySentMessage(6, 2),
+      '2 pozvánky se nepodařilo odeslat. Pozvánky odešly 6 lidem.',
+    )
+    assert.equal(
+      partlySentMessage(1, 1),
+      '1 pozvánku se nepodařilo odeslat. Pozvánka odešla jednomu člověku.',
+    )
+    assert.equal(
+      partlySentMessage(0, 3),
+      'Schůzka je založená. Žádnou pozvánku se nepodařilo odeslat.',
+    )
+  })
+
+  it('gives a length in hours by the half hour and in minutes under an hour', () => {
+    assert.equal(durationText(30), '30 minut')
+    assert.equal(durationText(45), '45 minut')
+    assert.equal(durationText(60), '1 hodina')
+    assert.equal(durationText(90), '1,5 hodiny')
+    assert.equal(durationText(150), '2,5 hodiny')
+    assert.equal(durationText(300), '5 hodin')
+    assert.equal(durationText(75), '75 minut')
   })
 })

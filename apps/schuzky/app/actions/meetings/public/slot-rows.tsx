@@ -7,11 +7,14 @@ import { IconX } from '@vednemesicnik/ui/public/icon-x/component.tsx'
 
 export type SlotRow = { day: string; time: string }
 
+/** A row's error and the field it stands under: the day, or the time when only that is missing. */
+export type SlotRowError = { field: 'day' | 'time'; message: string }
+
 export type SlotRowsProps = {
   /** The first day the date picker offers, today in Prague (`2026-12-09`). */
   minDay: string
   /** A row's error, by its place in `rows`. */
-  rowErrors: Record<number, string>
+  rowErrors: Record<number, SlotRowError>
   /** The rows the form is drawn with; one empty row when there are none. */
   rows: SlotRow[]
 }
@@ -47,7 +50,7 @@ const removeStyle = css({ marginTop: '4px' })
 
 const addStyle = css({ alignSelf: 'flex-start', marginTop: '8px' })
 
-type Row = SlotRow & { key: number }
+type Row = SlotRow & { error?: SlotRowError; key: number }
 
 /** The day a week after `day`, or `''` for a day that is not one. */
 function weekLater(day: string): string {
@@ -61,15 +64,19 @@ function weekLater(day: string): string {
 /**
  * The proposed dates (`12a`, `12c`): a native date and time per row, a cross that removes a row
  * and _Přidat termín_, whose new row takes the time of the one before and the day a week later,
- * the most common proposal. Each row's error stands under its day. Before the runtime the rows the
- * page was drawn with are an ordinary form.
+ * the most common proposal. Each row's error stands under the field it is about. Before the
+ * runtime the rows the page was drawn with are an ordinary form.
  */
 export const SlotRows = clientEntry(
   import.meta.url,
   function SlotRows(handle: Handle<SlotRowsProps>) {
     let initial = handle.props.rows.length === 0 ? [{ day: '', time: '' }] : handle.props.rows
-    let rows: Row[] = initial.map((row, index) => ({ ...row, key: index }))
-    let errors: Record<number, string> = { ...handle.props.rowErrors }
+    /* An error belongs to its row and moves with it when a row above is removed. */
+    let rows: Row[] = initial.map((row, index) => ({
+      ...row,
+      error: handle.props.rowErrors[index],
+      key: index,
+    }))
     let nextKey = rows.length
 
     function add(): void {
@@ -90,14 +97,6 @@ export const SlotRows = clientEntry(
     function remove(key: number): void {
       let index = rows.findIndex((row) => row.key === key)
       rows = rows.filter((row) => row.key !== key)
-      /* An error belongs to its row: the rows after it move up with theirs. */
-      let next: Record<number, string> = {}
-      for (let [at, message] of Object.entries(errors)) {
-        let place = Number(at)
-        if (place < index) next[place] = message
-        else if (place > index) next[place - 1] = message
-      }
-      errors = next
       handle.update()
       let focus = rows[Math.min(index, rows.length - 1)]?.key
       handle.queueTask(() => document.getElementById(`slot-day-${focus}`)?.focus())
@@ -122,7 +121,10 @@ export const SlotRows = clientEntry(
             <span />
             {rows.map((row, index) => (
               <div key={row.key} mix={rowStyle}>
-                <Field error={errors[index]} id={`slot-day-${row.key}`}>
+                <Field
+                  error={row.error?.field === 'day' ? row.error.message : undefined}
+                  id={`slot-day-${row.key}`}
+                >
                   <FieldInput
                     aria-label={`Den ${index + 1}. termínu`}
                     defaultValue={row.day}
@@ -132,7 +134,10 @@ export const SlotRows = clientEntry(
                     type="date"
                   />
                 </Field>
-                <Field id={`slot-time-${row.key}`}>
+                <Field
+                  error={row.error?.field === 'time' ? row.error.message : undefined}
+                  id={`slot-time-${row.key}`}
+                >
                   <FieldInput
                     aria-label={`Začátek ${index + 1}. termínu`}
                     defaultValue={row.time}

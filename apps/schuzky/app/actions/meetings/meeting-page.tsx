@@ -5,7 +5,7 @@ import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
-import { slotLabel, untilDay } from '../../domain/time.ts'
+import { longDay, slotLabel } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -22,8 +22,8 @@ export type MeetingPageProps = {
 
 /** `1,5 hodiny`, `2 hodiny`, `45 minut`: a meeting's length in words (`13a`). */
 export function durationText(minutes: number): string {
-  /* A length is at least 15 minutes, so the plural is always _minut_. */
-  if (minutes % 30 !== 0) return `${minutes} minut`
+  /* Under an hour, or off the half hour, in minutes: at least 15, so the plural is always _minut_. */
+  if (minutes < 60 || minutes % 30 !== 0) return `${minutes} minut`
   let hours = minutes / 60
   let shown = String(hours).replace('.', ',')
   if (hours === 1) return '1 hodina'
@@ -119,7 +119,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 <li>{slotLabel(slot.startsAt, meeting.durationMinutes)}</li>
               ))}
             </ul>
-            <p mix={factsStyle}>{tied`Hlasovat můžete do ${untilDay(meeting.deadline)}.`}</p>
+            <p mix={factsStyle}>{tied`Konec hlasování: ${longDay(meeting.deadline)}.`}</p>
           </div>
         </Layout>
       </Document>

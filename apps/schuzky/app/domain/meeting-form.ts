@@ -14,7 +14,7 @@ export const MAX_DESCRIPTION = 1000
 export const MAX_PLACE = 120
 
 /** The lengths the form offers, in minutes; _Jiná_ takes any whole number between the two below. */
-export const DURATIONS = [60, 90, 120] as const
+export const DURATIONS = [30, 60, 90, 120] as const
 export const MIN_OTHER_DURATION = 15
 export const MAX_OTHER_DURATION = 480
 
@@ -60,7 +60,8 @@ export type MeetingFormErrors = {
   duration?: string
   invitees?: string
   place?: string
-  slotRows?: Record<number, string>
+  /** A row's error by its place, under its day, or under its time when only that is missing. */
+  slotRows?: Record<number, { field: 'day' | 'time'; message: string }>
   slots?: string
   title?: string
 }
@@ -90,18 +91,18 @@ export type MeetingFormCheck =
 export const MESSAGES = {
   deadlineAfterFirst: (first: Temporal.PlainDate) =>
     tied`Zvolte konec hlasování před prvním termínem (${longDay(first)}).`,
-  deadlineMissing: tied`Zvolte den, do kdy se hlasuje.`,
-  deadlinePast: tied`Zvolte konec hlasování dnes nebo později.`,
+  deadlineMissing: tied`Zvolte poslední den hlasování.`,
+  deadlinePast: tied`Zvolte dnešní nebo pozdější datum.`,
   descriptionLong: tied`Zkraťte popis na nejvýš 1 000 znaků.`,
   duplicateSlot: tied`Zvolte jiný termín. Tento už v seznamu je.`,
-  durationOther: tied`Zadejte délku od ${MIN_OTHER_DURATION} do ${MAX_OTHER_DURATION} minut.`,
-  invalidAddress: (value: string) =>
-    tied`Opravte adresu ${value}. Není to platná e-mailová adresa.`,
+  durationOther: tied`Zadejte celé číslo od ${MIN_OTHER_DURATION} do ${MAX_OTHER_DURATION}.`,
+  invalidAddress: (value: string) => tied`Opravte e-mailovou adresu „${value}“.`,
   noInvitee: tied`Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu.`,
   noSlot: tied`Přidejte aspoň jeden termín.`,
   pastSlot: tied`Zvolte budoucí termín.`,
-  placeLong: tied`Zkraťte místo na nejvýš ${MAX_PLACE} znaků.`,
-  slotIncomplete: tied`Zvolte den i začátek.`,
+  placeLong: tied`Zkraťte údaj o místě na nejvýš ${MAX_PLACE} znaků.`,
+  slotDayMissing: tied`Zvolte den.`,
+  slotTimeMissing: tied`Zvolte čas začátku.`,
   titleLong: tied`Zkraťte název na nejvýš ${MAX_TITLE} znaků.`,
   titleMissing: tied`Napište název schůzky.`,
   tooManyInvitees: tied`Snižte počet pozvaných na ${MAX_INVITEES} nebo méně.`,
@@ -245,22 +246,26 @@ export function checkMeetingForm(
 
   /* The dates: each row its own error, so the one to fix is the one it stands at. */
   let slots: Temporal.PlainDateTime[] = []
-  let slotRows: Record<number, string> = {}
+  let slotRows: NonNullable<MeetingFormErrors['slotRows']> = {}
   let today = pragueDate(at)
   values.slots.forEach((row, index) => {
     let day = plainDate(row.day)
     let time = plainTime(row.time)
-    if (day === null || time === null) {
-      slotRows[index] = MESSAGES.slotIncomplete
+    if (day === null) {
+      slotRows[index] = { field: 'day', message: MESSAGES.slotDayMissing }
+      return
+    }
+    if (time === null) {
+      slotRows[index] = { field: 'time', message: MESSAGES.slotTimeMissing }
       return
     }
     let start = happeningWallClock(day.toPlainDateTime(time))
     if (Temporal.Instant.compare(pragueInstant(start), at) <= 0) {
-      slotRows[index] = MESSAGES.pastSlot
+      slotRows[index] = { field: 'day', message: MESSAGES.pastSlot }
       return
     }
     if (slots.some((slot) => slot.equals(start))) {
-      slotRows[index] = MESSAGES.duplicateSlot
+      slotRows[index] = { field: 'day', message: MESSAGES.duplicateSlot }
       return
     }
     slots.push(start)

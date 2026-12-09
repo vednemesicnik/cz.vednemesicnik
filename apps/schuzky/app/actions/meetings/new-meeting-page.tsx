@@ -47,8 +47,6 @@ export type NewMeetingPageProps = {
   errors: MeetingFormErrors
   /** Over the form: the meetings or the e-mails of the day used up. */
   formCallout?: FormCallout
-  /** The directory did not answer the server (`12a`). */
-  isDirectoryDown?: boolean
   /** Today in Prague, the first day a date may be. */
   minDay: string
   organiser: InvitedPerson
@@ -104,6 +102,9 @@ const durationStyle = css({
   '&:has(input[value="other"]:checked) [data-other-duration]': { display: 'flex' },
 })
 
+/* The switch as wide as its options, not the column, as Settings' _Účet_ / _Skupinu_. */
+const choiceStyle = css({ alignSelf: 'flex-start' })
+
 /* A short value in a short box; its label and hint keep the column's width. */
 const shortInputStyle = css({ maxWidth: '12rem' })
 
@@ -122,6 +123,7 @@ const noteStyle = css({
 })
 
 const DURATION_LABELS: readonly { label: string; value: string }[] = [
+  { label: '0,5 h', value: '30' },
   { label: '1 h', value: '60' },
   { label: '1,5 h', value: '90' },
   { label: '2 h', value: '120' },
@@ -135,18 +137,8 @@ const DURATION_LABELS: readonly { label: string; value: string }[] = [
  */
 export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
   return () => {
-    let {
-      choices,
-      domain,
-      errors,
-      formCallout,
-      isDirectoryDown,
-      minDay,
-      organiser,
-      toast,
-      user,
-      values,
-    } = handle.props
+    let { choices, domain, errors, formCallout, minDay, organiser, toast, user, values } =
+      handle.props
 
     return (
       <Document title="Nová schůzka">
@@ -162,7 +154,14 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
               <Callout tone="warning">{formCallout.message}</Callout>
             )}
 
-            <form action={routes.meetings.create.href()} method="post" mix={formStyle}>
+            {/* A whole page loads (`data-rmx-document`): within the page, the runtime would keep the
+                islands' first rows and chips, and a refused row would not show its error. */}
+            <form
+              action={routes.meetings.create.href()}
+              data-rmx-document
+              method="post"
+              mix={formStyle}
+            >
               <CsrfField />
               <input name={FIELDS.submission} type="hidden" value={values.submission} />
 
@@ -205,7 +204,6 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   directoryHref={routes.meetings.directory.href()}
                   domain={domain}
                   error={errors.invitees}
-                  isDirectoryDown={isDirectoryDown}
                   organiser={organiser}
                   typed={values.invitedTyped}
                 />
@@ -216,7 +214,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 <div mix={durationStyle}>
                   <FieldGroup error={errors.duration} id="duration" tabIndex={-1}>
                     <FieldGroupLegend>Délka schůzky</FieldGroupLegend>
-                    <SegmentedChoice>
+                    <SegmentedChoice mix={choiceStyle}>
                       {DURATION_LABELS.map(({ label, value }) => (
                         <SegmentedChoiceOption
                           defaultChecked={values.duration === value}
@@ -230,7 +228,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   </FieldGroup>
                   <Field
                     data-other-duration=""
-                    hint={tied`Od ${MIN_OTHER_DURATION} do ${MAX_OTHER_DURATION} minut.`}
+                    hint={tied`${MIN_OTHER_DURATION} až ${MAX_OTHER_DURATION} celých minut.`}
                     id="duration-other"
                   >
                     <FieldLabel>Délka v minutách</FieldLabel>
