@@ -81,7 +81,7 @@ function returnPath(context: RequestContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
-  return formPagePath(context.request, origin, routes.home.href()) ?? routes.home.href()
+  return formPagePath(context.request, origin) ?? routes.home.href()
 }
 
 /**

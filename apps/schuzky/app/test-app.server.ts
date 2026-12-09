@@ -116,10 +116,15 @@ export function browserOf(app: Schuzky, google: ReturnType<typeof createFakeGoog
     /** Puts a cookie into the jar as a response would, `name=value` with its attributes. */
     keepCookie: (line: string) => keep(new Response(null, { headers: { 'Set-Cookie': line } })),
     get,
-    async post(path: string, fields: Record<string, string>, origin = ORIGIN): Promise<Response> {
+    async post(
+      path: string,
+      fields: Record<string, string>,
+      origin = ORIGIN,
+      extra: Record<string, string> = {},
+    ): Promise<Response> {
       let request = new Request(new URL(path, ORIGIN), {
         body: new URLSearchParams(fields),
-        headers: headers({ Origin: origin }),
+        headers: headers({ ...extra, Origin: origin }),
         method: 'POST',
       })
       return keep(await app.fetch(request))

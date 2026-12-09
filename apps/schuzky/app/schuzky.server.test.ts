@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
+import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
@@ -147,6 +148,15 @@ describe('createSchuzky', () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { checkMembership: async () => ({ status: 'unavailable' }) }),
       /Falešná služba členství/,
+    )
+    let marie = {
+      email: 'marie.horakova@vednemesicnik.test',
+      hostedDomain: 'vednemesicnik.test',
+      name: 'Marie Horáková',
+    }
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { fakeGoogle: createFakeGoogle(marie) }),
+      /Falešné přihlášení Googlem/,
     )
   })
 

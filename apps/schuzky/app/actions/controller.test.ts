@@ -9,6 +9,7 @@ import {
   EVA,
   JAKUB,
   MARIE,
+  ORIGIN,
   PETR,
   startTestApp,
   type TestApp,
@@ -113,6 +114,27 @@ describe('the sign-in (10a)', () => {
 
     assert.equal(response.headers.get('Location'), signInAddress({ redirectTo: '/' }))
     assert.equal(browser.cookie('schuzky_signed_in_until'), undefined)
+  })
+
+  it('sends a form refused for an expired sign-in back to the page it was on', async () => {
+    let browser = testApp.browser()
+    await browser.signIn(MARIE)
+    let token = await browser.csrfToken(routes.settings.index.href())
+    browser.forgetCookie('schuzky_session')
+    let past = Temporal.Now.instant().subtract({ hours: 1 })
+    browser.keepCookie(await createSignedInUntilCookie(ENVIRONMENT).serialize(stamp(past)))
+
+    let response = await browser.post(
+      routes.settings.addAccess.href(),
+      { _csrf: token, email: EVA.email, kind: 'account' },
+      undefined,
+      { Referer: `${ORIGIN}${routes.settings.index.href()}` },
+    )
+
+    assert.equal(
+      response.headers.get('Location'),
+      signInAddress({ redirectTo: '/settings', error: 'expired' }),
+    )
   })
 
   it('tells an expired sign-in in an info Callout and keeps where it was headed', async () => {
