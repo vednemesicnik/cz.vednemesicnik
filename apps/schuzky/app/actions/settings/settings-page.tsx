@@ -29,7 +29,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
-import type { User } from '../../data/users.server.ts'
+import type { Administrator } from '../../data/users.server.ts'
 import { calendarDate, dayOf } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -42,12 +42,12 @@ export type AddForm = { error: string; kind: AccessKind; value: string }
 
 /** The removal asked about, drawn as a dialog over the page (`16b`). */
 export type RemovalQuestion =
-  | { administrator: User; kind: 'administrator' }
+  | { administrator: Administrator; kind: 'administrator' }
   | { group: OrganiserGroup; kind: 'group' }
 
 export type SettingsPageProps = {
   addForm?: AddForm
-  administrators: readonly User[]
+  administrators: readonly Administrator[]
   /** Without the `@`. */
   domain: string
   groups: readonly OrganiserGroup[]
@@ -85,7 +85,7 @@ const partStyle = css({
 })
 
 /* Each access list stands 8 px further from what is above it than the section's gap. */
-const accessHeadingStyle = css({ marginTop: '8px' })
+const listHeadStyle = css({ marginTop: '8px' })
 
 const introStyle = css({
   color: 'var(--text-secondary)',
@@ -105,7 +105,7 @@ const removalNameStyle = css({
 const removalAddressStyle = css({ display: 'block' })
 
 type AdministratorRowProps = {
-  administrator: User
+  administrator: Administrator
   /** Only one administrator: their row has no _Odebrat_ either. */
   isLast: boolean
   isSelf: boolean
@@ -125,7 +125,7 @@ function AdministratorRow(handle: Handle<AdministratorRowProps>) {
 
     let meta: string
     if (lastSignedInAt === null) {
-      meta = `účet přidán ${calendarDate(administrator.addedAt)} · zatím bez přihlášení`
+      meta = `účet přidán ${calendarDate(administrator.adminSince)} · zatím bez přihlášení`
     } else if (isSelf) {
       meta = email
     } else {
@@ -270,23 +270,23 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             <DetailSection mix={partStyle} titleId="access-title">
               <DetailSectionTitle>Přístup</DetailSectionTitle>
               <p mix={introStyle}>{accessIntro(domain)}</p>
+              {/* Shown with no group too: the code holds none, and the intro and Správci's lead
+                  point at this list, the only way anybody may create a meeting. */}
+              <div mix={listHeadStyle}>
+                <AccessHeading>Skupiny Google</AccessHeading>
+                <AccessLead>
+                  {tied`Členové těchto skupin mohou zakládat schůzky. Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se každých 10 minut.`}
+                </AccessLead>
+              </div>
               {groups.length === 0 ? null : (
-                <>
-                  <div>
-                    <AccessHeading mix={accessHeadingStyle}>Skupiny Google</AccessHeading>
-                    <AccessLead>
-                      {tied`Členové těchto skupin mohou zakládat schůzky. Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se každých 10 minut.`}
-                    </AccessLead>
-                  </div>
-                  <AccessList>
-                    {groups.map((group) => (
-                      <GroupRow group={group} />
-                    ))}
-                  </AccessList>
-                </>
+                <AccessList>
+                  {groups.map((group) => (
+                    <GroupRow group={group} />
+                  ))}
+                </AccessList>
               )}
-              <div>
-                <AccessHeading mix={accessHeadingStyle}>Správci</AccessHeading>
+              <div mix={listHeadStyle}>
+                <AccessHeading>Správci</AccessHeading>
                 <AccessLead>
                   {tied`Správci mění Nastavení. Schůzky mohou zakládat, pokud jsou členy některé z výše uvedených skupin.`}
                 </AccessLead>

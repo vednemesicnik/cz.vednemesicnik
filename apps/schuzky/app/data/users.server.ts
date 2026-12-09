@@ -15,7 +15,8 @@ import { parseStamp, stamp } from '../domain/time.ts'
  */
 
 export type User = {
-  addedAt: Temporal.Instant
+  /** When the account last became an administrator; `null` for one who is not. */
+  adminSince: Temporal.Instant | null
   /** The name Google gave at the last sign-in; `null` for an administrator who has not signed in. */
   displayName: string | null
   email: string
@@ -23,6 +24,9 @@ export type User = {
   isAdmin: boolean
   lastSignedInAt: Temporal.Instant | null
 }
+
+/** A user who administers, so `adminSince` is known. */
+export type Administrator = User & { adminSince: Temporal.Instant }
 
 /** Why a change was not made. `not-admin` is the one the screen explains (`16a`). */
 export type RefusedChange = 'duplicate' | 'last-admin' | 'not-admin' | 'not-found' | 'self'
@@ -33,7 +37,8 @@ export type UserStore = {
   /** Makes an account on the domain an administrator, adding its row if it never signed in. */
   addAdministrator(actor: string, email: string, when: Temporal.Instant): Promise<ChangeResult>
   find(email: string): Promise<User | null>
-  listAdministrators(): Promise<User[]>
+  /** In the order they became administrators, a new one last (`16a`). */
+  listAdministrators(): Promise<Administrator[]>
   /** Writes a sign-in: the row if there is none, the name Google gave and when. */
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /** Takes the role away and keeps the user, who can still sign in and vote (`16b`). */
@@ -45,14 +50,19 @@ export type UserStore = {
 type Row = Record<string, unknown>
 
 function toUser(row: Row): User {
+  let adminSince = parseStamp(row['admin_since'])
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
+    adminSince,
     displayName: typeof row['display_name'] === 'string' ? row['display_name'] : null,
     email: String(row['email']),
     id: Number(row['id']),
-    isAdmin: Number(row['is_admin']) === 1,
+    isAdmin: adminSince !== null,
     lastSignedInAt: parseStamp(row['last_signed_in_at']),
   }
+}
+
+function isAdministratorRow(user: User): user is Administrator {
+  return user.adminSince !== null
 }
 
 export const REFUSED = (reason: RefusedChange): ChangeResult => ({ ok: false, reason })
@@ -60,12 +70,16 @@ export const DONE: ChangeResult = { ok: true }
 
 /** Whether `email` is an administrator, read inside the caller's transaction. */
 export async function isAdministrator(database: Database, email: string): Promise<boolean> {
-  let result = await database.exec(sql`SELECT is_admin FROM users WHERE email = ${email}`)
-  return Number(result.rows?.[0]?.['is_admin']) === 1
+  let result = await database.exec(
+    sql`SELECT 1 FROM users WHERE email = ${email} AND admin_since IS NOT NULL`,
+  )
+  return (result.rows?.length ?? 0) > 0
 }
 
 async function administratorCount(database: Database): Promise<number> {
-  let result = await database.exec(sql`SELECT COUNT(*) AS n FROM users WHERE is_admin = 1`)
+  let result = await database.exec(
+    sql`SELECT COUNT(*) AS n FROM users WHERE admin_since IS NOT NULL`,
+  )
   return Number(result.rows?.[0]?.['n'] ?? 0)
 }
 
@@ -76,14 +90,15 @@ export function createUserStore(database: Database): UserStore {
         database.transaction(async (db) => {
           if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
 
-          let existing = await db.exec(sql`SELECT is_admin FROM users WHERE email = ${email}`)
+          let existing = await db.exec(sql`SELECT admin_since FROM users WHERE email = ${email}`)
           let row = existing.rows?.[0]
-          if (row !== undefined && Number(row['is_admin']) === 1) return REFUSED('duplicate')
+          if (row !== undefined && row['admin_since'] !== null) return REFUSED('duplicate')
 
           await db.exec(
             row === undefined
-              ? sql`INSERT INTO users (email, is_admin, added_at) VALUES (${email}, 1, ${stamp(when)})`
-              : sql`UPDATE users SET is_admin = 1 WHERE email = ${email}`,
+              ? sql`INSERT INTO users (email, admin_since, added_at)
+                  VALUES (${email}, ${stamp(when)}, ${stamp(when)})`
+              : sql`UPDATE users SET admin_since = ${stamp(when)} WHERE email = ${email}`,
           )
           return DONE
         }),
@@ -98,9 +113,9 @@ export function createUserStore(database: Database): UserStore {
 
     async listAdministrators() {
       let result = await database.exec(
-        sql`SELECT * FROM users WHERE is_admin = 1 ORDER BY added_at, id`,
+        sql`SELECT * FROM users WHERE admin_since IS NOT NULL ORDER BY admin_since, id`,
       )
-      return (result.rows ?? []).map(toUser)
+      return (result.rows ?? []).map(toUser).filter(isAdministratorRow)
     },
 
     async recordSignIn(email, displayName, when) {
@@ -120,13 +135,15 @@ export function createUserStore(database: Database): UserStore {
         database.transaction(async (db) => {
           if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
 
-          let found = await db.exec(sql`SELECT * FROM users WHERE id = ${id} AND is_admin = 1`)
+          let found = await db.exec(
+            sql`SELECT * FROM users WHERE id = ${id} AND admin_since IS NOT NULL`,
+          )
           let row = found.rows?.[0]
           if (row === undefined) return REFUSED('not-found')
           if (toUser(row).email === actor) return REFUSED('self')
           if ((await administratorCount(db)) <= 1) return REFUSED('last-admin')
 
-          await db.exec(sql`UPDATE users SET is_admin = 0 WHERE id = ${id}`)
+          await db.exec(sql`UPDATE users SET admin_since = NULL WHERE id = ${id}`)
           return DONE
         }),
       )
@@ -138,8 +155,9 @@ export function createUserStore(database: Database): UserStore {
           if ((await administratorCount(db)) > 0) return false
 
           await db.exec(
-            sql`INSERT INTO users (email, is_admin, added_at) VALUES (${email}, 1, ${stamp(when)})
-              ON CONFLICT (email) DO UPDATE SET is_admin = 1`,
+            sql`INSERT INTO users (email, admin_since, added_at)
+              VALUES (${email}, ${stamp(when)}, ${stamp(when)})
+              ON CONFLICT (email) DO UPDATE SET admin_since = excluded.admin_since`,
           )
           return true
         }),

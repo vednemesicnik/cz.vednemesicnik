@@ -59,6 +59,19 @@ describe('the users and the organiser groups', () => {
     assert.equal((await users.find(JAKUB))?.displayName, 'Jakub Novák')
   })
 
+  it('lists a new administrator last, one who signed in long before included', async () => {
+    await users.recordSignIn(JAKUB, 'Jakub Novák', AT.subtract({ hours: 48 }))
+    await users.addAdministrator(MARIE, EVA, AT)
+    await users.addAdministrator(MARIE, JAKUB, AT.add({ hours: 1 }))
+
+    let listed = await users.listAdministrators()
+    assert.deepEqual(
+      listed.map((user) => user.email),
+      [MARIE, EVA, JAKUB],
+    )
+    assert.equal(listed[2]?.adminSince.toString(), AT.add({ hours: 1 }).toString())
+  })
+
   it('lets only an administrator change anything', async () => {
     let refused = { ok: false, reason: 'not-admin' }
     assert.deepEqual(await users.addAdministrator(JAKUB, EVA, AT), refused)

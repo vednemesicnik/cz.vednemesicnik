@@ -112,13 +112,13 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ## Personal data
 
-| Data                                    | Purpose                                     | Kept                                                                        |
-| --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
-| Domain user: e-mail, name (from Google) | sign-in, invitee list                       | while they have a session or a meeting                                      |
-| Guest: e-mail, name                     | invitation, vote, display to other invitees | 12 months after the meeting ended                                           |
-| Votes                                   | finding a date                              | 12 months after the meeting ended                                           |
-| Free/busy                               | the calendar estimate                       | not stored                                                                  |
-| Logs                                    | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail` |
+| Data                                                  | Purpose                                     | Kept                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings             | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301) |
+| Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
+| Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
+| Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
+| Logs                                                  | operations                                  | 30 days, no tokens, no link paths, e-mails masked as in `Toolkit.maskEmail`                                        |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page.

@@ -5,14 +5,15 @@
 
 -- Every account on AUTHORIZED_DOMAIN that signed in, and every administrator, who may not have
 -- signed in yet. The address is stored lower-cased. The name comes from Google at each sign-in, so
--- an administrator added by hand has none until then. Removing an administrator clears
--- `is_admin` and keeps the row: they can still sign in and vote (`16b`), and the meetings they
--- organise name them.
+-- an administrator added by hand has none until then. `admin_since` is when the account last
+-- became an administrator, `NULL` for one who is not: Správci are listed in that order, a new one
+-- at the end (`16a`). Removing an administrator clears it and keeps the row: they can still sign
+-- in and vote (`16b`), and the meetings they organise name them.
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   display_name TEXT,
-  is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+  admin_since TEXT,
   added_at TEXT NOT NULL,
   last_signed_in_at TEXT
 ) STRICT;

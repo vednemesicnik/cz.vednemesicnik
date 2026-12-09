@@ -42,7 +42,9 @@ describe('Settings › Přístup (16a, 16b)', () => {
     testApp = await startTestApp('settings')
   })
 
-  afterEach(async () => {})
+  afterEach(async () => {
+    await testApp.close()
+  })
 
   it('shows the first administrator as their own row, without Odebrat', async () => {
     let html = await settingsHtml(await signedIn())

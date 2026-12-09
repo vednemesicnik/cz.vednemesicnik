@@ -83,8 +83,8 @@ erDiagram
   USER {
     int id PK
     text email UK
-    text name
-    bool admin
+    text display_name
+    instant admin_since
     instant added_at
     instant last_signed_in_at
   }
@@ -156,7 +156,8 @@ erDiagram
 ```
 
 A user is every domain account that signed in and every administrator named in Settings; removing
-an administrator clears `admin` and keeps the user. The organiser groups have their own table, a
+an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
+keeps the user. The organiser groups have their own table, a
 list with names as Publikace's groups are. The app account's token, the association's calendar ID
 and the groups offered for invitation live in a `settings` table, as in Publikace. Free/busy is
 never stored.
