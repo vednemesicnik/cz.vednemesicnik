@@ -66,6 +66,7 @@ describe('formPagePath', () => {
   it('gives nothing the browser did not say or that is not the app’s', () => {
     assert.equal(formPagePath(sentFrom(null), ORIGIN, PAGES), null)
     assert.equal(formPagePath(sentFrom('not a url'), ORIGIN, PAGES), null)
+    assert.equal(formPagePath(sentFrom(`${ORIGIN}//external.test/settings`), ORIGIN, PAGES), null)
     assert.equal(
       formPagePath(sentFrom('https://external.test/admin/settings'), ORIGIN, PAGES),
       null,

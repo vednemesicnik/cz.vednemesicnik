@@ -63,7 +63,10 @@ export function formPagePath(
     return null
   }
   let isUnder = (path: string) => under === '' || path.startsWith(`${under}/`)
-  if (from.origin !== origin || !isUnder(from.pathname)) return null
+  /* A path that opens with `//` reads as another host wherever it is resolved. */
+  if (from.origin !== origin || from.pathname.startsWith('//') || !isUnder(from.pathname)) {
+    return null
+  }
   if (isPage(from.pathname)) return from.pathname + from.search
 
   let path = from.pathname
