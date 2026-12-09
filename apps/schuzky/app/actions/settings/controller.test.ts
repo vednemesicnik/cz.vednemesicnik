@@ -53,6 +53,9 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.match(html, /\(vy\)/)
     assert.equal(removalPath(html, 'admins', MARIE.email), '')
     assert.match(html, /Jen adresa @vednemesicnik\.test\. Přidaný účet bude správcem\./)
+    // No group is listed yet, and the list they would stand in is there all the same.
+    assert.match(html, /Skupiny Google/)
+    assert.match(html, /Členové těchto skupin mohou zakládat schůzky\./)
   })
 
   it('sends a signed-in user who does not administer to /, without a word', async () => {
@@ -108,7 +111,7 @@ describe('Settings › Přístup (16a, 16b)', () => {
     await add(browser, 'group', 'vybor@vednemesicnik.test')
     let html = await settingsHtml(browser)
     assert.match(html, /Přidána skupina „Výbor spolku“\./)
-    assert.match(html, /Skupiny Google/)
+    assert.notEqual(removalPath(html, 'organiser-groups', 'Výbor spolku'), '')
 
     await add(browser, 'group', 'redakcni-rada@vednemesicnik.test')
     assert.match(await settingsHtml(browser), /Přidána skupina redakcni-rada@vednemesicnik\.test\./)

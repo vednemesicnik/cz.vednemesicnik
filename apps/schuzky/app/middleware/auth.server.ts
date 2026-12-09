@@ -75,13 +75,16 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
 /**
  * Where a refused request should come back to after signing in. A page asked for with `GET` is
  * itself; a form sent with `POST` cannot be repeated by a redirect, so it is the page the form was
- * on when the kit's `formPagePath` vouches for it, otherwise `/`.
+ * on when the kit's `formPagePath` vouches for it, otherwise `/`. A refused add form is drawn at
+ * its action, which answers no `GET`, so that page is Settings.
  */
 function returnPath(context: RequestContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
-  return formPagePath(context.request, origin) ?? routes.home.href()
+  let page = formPagePath(context.request, origin)
+  if (page === routes.settings.addAccess.href()) return routes.settings.index.href()
+  return page ?? routes.home.href()
 }
 
 /**

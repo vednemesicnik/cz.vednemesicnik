@@ -65,7 +65,8 @@ flowchart TB
   request parameter is only a hint.
 - **Session** 7 days from sign-in, fixed, as in Publikace and Účty (`10a`, decided 5 Dec 2026).
   Activity does not extend it; signing in again is one choice in Google's account chooser. A
-  nightly job deletes expired sessions, as in Účty.
+  nightly job deletes expired sessions, as in Účty, and the users left with no session, meeting
+  or administrator role.
 - **A suspended or deleted account keeps its session until it ends**, at most 7 days: it still
   sees its meetings, votes and sees the other invitees' _volno_ and _obsazeno_, which Google would
   no longer show it. Accepted: no directory lookup of every account is worth that week, and

@@ -250,7 +250,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
 | Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does                                                                              |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;

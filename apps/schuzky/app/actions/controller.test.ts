@@ -135,6 +135,16 @@ describe('the sign-in (10a)', () => {
       response.headers.get('Location'),
       signInAddress({ redirectTo: '/settings', error: 'expired' }),
     )
+
+    /* From a refused add form, drawn at its action, it is Settings again: the action has no page.
+       The expiry was told once already, so this time nothing is said. */
+    let again = await browser.post(
+      routes.settings.addAccess.href(),
+      { _csrf: token, email: EVA.email, kind: 'account' },
+      undefined,
+      { Referer: `${ORIGIN}${routes.settings.addAccess.href()}` },
+    )
+    assert.equal(again.headers.get('Location'), signInAddress({ redirectTo: '/settings' }))
   })
 
   it('tells an expired sign-in in an info Callout and keeps where it was headed', async () => {
