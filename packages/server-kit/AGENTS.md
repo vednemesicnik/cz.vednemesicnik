@@ -59,7 +59,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session that ended early
     and forget the marker once it has been told;
   - `form-page.ts` — `formPagePath()`, the page a form refused for lack of a sign-in comes back
-    to, only when `Referer` says it is the app's own;
+    to, only when `Referer` says it is the app's own: that page, or the nearest page above an
+    address that answers no `GET`, among the app's pages that `appPages(routes)` reads off its
+    route map;
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;

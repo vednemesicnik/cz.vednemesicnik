@@ -174,6 +174,16 @@ describe('expiry', () => {
       assert.equal(locationOf(response).pathname, '/sign-in')
       assert.equal(locationOf(response).searchParams.get('error'), 'expired')
       assert.equal(locationOf(response).searchParams.get('redirectTo'), '/settings?x=1')
+
+      /* From a refused add form, drawn at its action, it is Nastavení again: the action has no
+         page. The expiry was told once already, so this time nothing is said. */
+      let again = await browser.post(
+        '/settings/access',
+        { _csrf: token, email: 'eva@vednemesicnik.test', kind: 'account' },
+        '/settings/access',
+      )
+      assert.equal(locationOf(again).pathname, '/sign-in')
+      assert.equal(locationOf(again).searchParams.get('redirectTo'), '/settings')
     } finally {
       await app.close()
     }
