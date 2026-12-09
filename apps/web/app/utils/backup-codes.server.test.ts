@@ -1,9 +1,28 @@
 import bcrypt from 'bcryptjs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-// These tests hash full code sets with real bcrypt at production cost (12),
-// which is deliberately slow; give them more headroom than the 5s default.
-vi.setConfig({ testTimeout: 30_000 })
+// The cost is a parameter of the hash, not what these tests check: at the
+// production cost of 12 a set of ten codes takes seconds, and the parallel
+// pre-push hook starves it into a timeout. Hashes are made at the lowest cost
+// and compared for real; the cost the code asks for is kept for its own test.
+const { requestedRounds } = vi.hoisted(() => ({
+  requestedRounds: [] as number[],
+}))
+const TEST_ROUNDS = 4
+
+vi.mock('bcryptjs', async () => {
+  const actual = await vi.importActual<{ default: typeof bcrypt }>('bcryptjs')
+
+  return {
+    default: {
+      ...actual.default,
+      hashSync: (data: string, rounds: number) => {
+        requestedRounds.push(rounds)
+        return actual.default.hashSync(data, TEST_ROUNDS)
+      },
+    },
+  }
+})
 
 type Row = { id: string; codeHash: string; usedAt: Date | null; userId: string }
 
@@ -85,11 +104,18 @@ const USER = 'user-1'
 beforeEach(() => {
   rows.length = 0
   seq.n = 0
+  requestedRounds.length = 0
 })
 
 describe('createBackupCodeSet', () => {
   test('generates the expected number of codes', () => {
     expect(createBackupCodeSet()).toHaveLength(BACKUP_CODE_COUNT)
+  })
+
+  test('hashes every code at the production cost of 12', () => {
+    createBackupCodeSet()
+
+    expect(requestedRounds).toEqual(Array(BACKUP_CODE_COUNT).fill(12))
   })
 
   test('formats every code as xxxx-xxxx from the unambiguous alphabet', () => {
