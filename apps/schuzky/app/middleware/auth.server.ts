@@ -2,7 +2,7 @@ import { Auth, auth, createSessionAuthScheme, requireAuth } from 'remix/middlewa
 import { redirect } from 'remix/response/redirect'
 import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 import { forgetSignInEnd, readSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
-import { formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
+import { appPages, formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 
 import {
   type SignedInUntilCookie,
@@ -22,6 +22,9 @@ export type SignInSetup = {
 }
 
 const SignIn = createContextKey<SignInSetup>()
+
+/** Schůzky's pages, which a form refused for lack of a sign-in may come back to. */
+const PAGES = appPages(routes)
 
 /** The signed-in user, as every controller behind `requireUser()` sees them. */
 export type SignedInUser = {
@@ -75,16 +78,14 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
 /**
  * Where a refused request should come back to after signing in. A page asked for with `GET` is
  * itself; a form sent with `POST` cannot be repeated by a redirect, so it is the page the form was
- * on when the kit's `formPagePath` vouches for it, otherwise `/`. A refused add form is drawn at
- * its action, which answers no `GET`, so that page is Settings.
+ * on, or the page above an action a refused form was drawn at, when the kit's `formPagePath`
+ * vouches for it; otherwise `/`.
  */
 function returnPath(context: RequestContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
-  let page = formPagePath(context.request, origin)
-  if (page === routes.settings.addAccess.href()) return routes.settings.index.href()
-  return page ?? routes.home.href()
+  return formPagePath(context.request, origin, PAGES) ?? routes.home.href()
 }
 
 /**

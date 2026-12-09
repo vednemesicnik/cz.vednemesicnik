@@ -2,7 +2,7 @@ import { auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/aut
 import { redirect } from 'remix/response/redirect'
 import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 import { forgetSignInEnd, readSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
-import { formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
+import { appPages, formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 
 import {
   ADMINISTRATOR_SESSION_KEY,
@@ -21,6 +21,9 @@ export type SignInSetup = {
 }
 
 const SignIn = createContextKey<SignInSetup>()
+
+/** Účty's pages, which a form refused for lack of a sign-in may come back to. */
+const PAGES = appPages(routes)
 
 /** The signed-in administrator, as every controller behind `requireAdministrator()` sees them. */
 export type SignedInAdministrator = {
@@ -71,16 +74,16 @@ export function loadAdministrator(administrators: AdministratorStore, setup: Sig
  * Where a refused request should come back to after signing in, as in Publikace.
  *
  * A page asked for with `GET` is itself. A form sent with `POST` cannot be repeated by a
- * redirect, so it is the page the form was on, when the kit's `formPagePath` vouches for it and
- * it is one of the administrators' (`20t`: the action is dropped, the dialog opens again);
- * otherwise the requests.
+ * redirect, so it is the page the form was on, or the page above an action a refused form was
+ * drawn at, when the kit's `formPagePath` vouches for it and it is one of the administrators'
+ * (`20t`: the action is dropped, the dialog opens again); otherwise the requests.
  */
 function returnPath(context: RequestContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
   return (
-    formPagePath(context.request, origin, routes.admin.index.href()) ??
+    formPagePath(context.request, origin, PAGES, routes.admin.index.href()) ??
     routes.admin.requests.index.href()
   )
 }
