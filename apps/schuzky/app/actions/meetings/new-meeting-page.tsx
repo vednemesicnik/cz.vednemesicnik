@@ -281,7 +281,9 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   Zrušit
                 </ButtonLink>
               </div>
-              <p mix={noteStyle}>{tied`Pozvánky odejdou e-mailem hned po založení.`}</p>
+              <p
+                mix={noteStyle}
+              >{tied`Po založení začne aplikace rozesílat e-mailové pozvánky.`}</p>
             </form>
           </div>
         </Layout>

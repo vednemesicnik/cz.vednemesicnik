@@ -107,7 +107,7 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.match(html, /Lidé a skupiny/)
     assert.match(html, /Pozvaní vidí, jak hlasovali ostatní/)
     assert.match(html, /<input name="votes_visible"[^>]* checked \/>/)
-    assert.match(html, /Pozvánky odejdou e-mailem hned po založení\./)
+    assert.match(html, /Po založení začne aplikace rozesílat e-mailové pozvánky\./)
   })
 
   it('answers 403 to anybody on the domain outside an organiser group, and sends the signed-out to sign in', async () => {

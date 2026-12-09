@@ -35,10 +35,10 @@ directory (#1300) do not exist yet; the app calls both through interfaces of its
   directory down at save with a group chosen (one callout over the form, not a second over the
   field), the toasts for a failed invitation (what failed first) and for one recipient, and the
   not-invited card's heading and button. The guest sentences stay as drawn: they are true once the
-  app is released, with the guest link (#1352). The note under _Založit a pozvat_ goes to
-  `/ask-design`, as drawn wording.
-- **The length offers 0,5 h** beside 1 h, 1,5 h and 2 h, asked for in review on 9 Dec 2026;
-  the canvas draws three, so `12a` follows through `/ask-design`.
+  app is released, with the guest link (#1352). The note under _Založit a pozvat_ is drawn
+  wording, so `12a` took the copywriter's sentence first (`2zq45fyb`).
+- **The length offers 0,5 h** beside 1 h, 1,5 h and 2 h, asked for in review on 9 Dec 2026 and
+  drawn in `12a` (`2zq45fyb`); the form still preselects 1 h.
 
 ## What follows
 
