@@ -70,8 +70,9 @@ flowchart TB
   sees its meetings, votes and sees the other invitees' _volno_ and _obsazeno_, which Google would
   no longer show it. Accepted: no directory lookup of every account is worth that week, and
   organising is asked again every 10 minutes (review finding S-03).
-- **Who may organise** is a list of groups in Settings (`16a`), checked through the directory script
-  with the 10-minute cache and fail-closed rule of `SCRIPT__Auth__Group_Membership`.
+- **Who may organise** is a list of groups in Settings (`16a`), checked through
+  `SCRIPT__Auth__Group_Membership` at sign-in and then when a page asks, the answer kept in the
+  session for 10 minutes, and for 1 minute after a "don't know", which counts as no.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
 - **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same,

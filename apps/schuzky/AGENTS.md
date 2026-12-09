@@ -17,8 +17,10 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 [#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303), on the board
 [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6) and in the milestone
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
-`schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app
-and one placeholder page at `/`. Nothing of the domain is built yet, and the host does not serve
+`schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
+the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
+organiser groups, #1299), with a placeholder at `/`. The core is built on fakes first and the real
+Google adapters last (re-ordered 9 Dec 2026); no meeting exists yet, and the host does not serve
 it yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
@@ -60,8 +62,8 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
   and `ds/assets/**` only.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
-  environment rule, the release gate, the favicons' middleware, and later the Google sign-in and
-  the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  environment rule, the release gate, the favicons' middleware, the Google sign-in and its
+  sessions, the membership script's client, and later the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it
@@ -81,9 +83,11 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Schůzky's typecheck and
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
-  in memory, and the page of controls where each fake the app calls adds its switches as the
-  issue that makes the app call it arrives (Google sign-in, Calendar, People, Groups, the mail
-  service). It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  in memory, and the page of controls where each fake the app calls has its switches: the Google
+  sign-in (who comes back, or a failed return) and the membership script (its groups, `unavailable`,
+  `unknown-group`) so far; Calendar, People, Groups and the mail service join as the issues that
+  call them arrive. Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  administrator. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and
