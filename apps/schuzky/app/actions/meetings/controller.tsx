@@ -55,8 +55,7 @@ export type MeetingsDependencies = {
   users: UserStore
 }
 
-/* The words of `12a` and of the places the canvas does not draw yet, in working copy
-   (`docs/copy-context.md`). */
+/* The words of `12a`, and where the canvas draws none, the copywriter's (thread `pstomi96`). */
 export const MEETING_CAP_MESSAGE = tied`Další schůzku můžete založit zítra. Dnes jste už založili 10 schůzek.`
 
 /** `1 pozvánku`, `3 pozvánky`, `14 pozvánek`, `22 pozvánek`: a count of invitations as an object. */
@@ -329,10 +328,28 @@ export default function createMeetingsController({
           if (!check.ok) return refuse({ errors: check.errors })
           let draft = check.draft
 
+          /* A group's address typed or pasted as a person is still a group: an address on the
+             domain the directory names as nobody is asked for as a group, and one it lists goes
+             with the groups, to the allow-list and the expansion. While the directory does not
+             answer, typed addresses are saved as they are. */
+          let people = draft.people
+          let groups = draft.groups
+          let domainPeople = people.filter((email) => isOnDomainOf(email, domain))
+          let known = domainPeople.length === 0 ? null : await directory.lookup(domainPeople)
+          if (known !== null) {
+            for (let email of domainPeople) {
+              if (known.has(email) || email === user.email) continue
+              let answer = await directory.members(email)
+              if (answer.status !== 'ok') continue
+              people = people.filter((person) => person !== email)
+              if (!groups.includes(email)) groups = [...groups, email]
+            }
+          }
+
           /* The groups: only the allow-list's, each expanded once, now. */
           let allowed = await invitableGroups.emails()
           let members = new Map<string, { members: InvitedPerson[]; name: string | null }>()
-          for (let group of draft.groups) {
+          for (let group of groups) {
             if (!allowed.has(group)) {
               return refuse({ errors: { invitees: groupRefusedMessage(group) }, members })
             }
@@ -351,8 +368,8 @@ export default function createMeetingsController({
 
           let organiser = organiserOf(user)
           let choices: InviteeChoice[] = [
-            ...draft.people.map((email): InviteeChoice => ({ email, kind: 'person', name: null })),
-            ...draft.groups.map((email): InviteeChoice => ({
+            ...people.map((email): InviteeChoice => ({ email, kind: 'person', name: null })),
+            ...groups.map((email): InviteeChoice => ({
               email,
               kind: 'group',
               members: members.get(email)?.members ?? [],
@@ -360,6 +377,10 @@ export default function createMeetingsController({
             })),
           ]
           let everyone = everyoneInvited(organiser, choices)
+          /* A group of nobody but the organiser invites nobody (`12a`, _Nikdo pozvaný_). */
+          if (everyone.length === 1) {
+            return refuse({ errors: { invitees: MESSAGES.noInvitee }, members })
+          }
           if (everyone.length > MAX_INVITEES) {
             return refuse({ errors: { invitees: MESSAGES.tooManyInvitees }, members })
           }

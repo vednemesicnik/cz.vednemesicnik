@@ -304,7 +304,8 @@ export function checkMeetingForm(
       hasMeet: values.hasMeet,
       people,
       place,
-      slots,
+      /* In time order, as the page lists them and the invitation sends them. */
+      slots: [...slots].sort(Temporal.PlainDateTime.compare),
       submissionKey: values.submission,
       title,
     },

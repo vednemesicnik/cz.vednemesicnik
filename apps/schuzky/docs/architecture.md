@@ -155,7 +155,7 @@ erDiagram
     text meeting_key FK
     int invitee_id FK
     text organiser_email
-    text kind "invitation"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed"
     text status "pending, sent, failed"
     instant created_at
   }
@@ -216,8 +216,9 @@ sequenceDiagram
 
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
 with a fake in the suite and on `/_fake`; until the real ones come (#1300, #1302) production gets
-adapters that answer _unavailable_. Only a group on the allow-list is offered or expanded, and a
-group the directory cannot expand at save stops the save with nothing stored. The meeting, its
+adapters that answer _unavailable_. Only a group on the allow-list is offered or expanded, a
+group's address typed as a person is expanded as a group, and a group the directory cannot expand
+at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
 people and a pending notice for each invitation are written in one transaction, which counts the
 day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
 never undoes the meeting: its notice is marked failed and the toast says how many did not leave.

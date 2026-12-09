@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
+import { normalizeAddress } from '../domain/public/invitees.ts'
 import { stamp } from '../domain/time.ts'
 
 /**
@@ -22,7 +23,7 @@ export function createInvitableGroupStore(database: Database): InvitableGroupSto
       await oneAtATime(database, () =>
         database.exec(
           sql`INSERT INTO invitable_groups (email, name, added_at)
-            VALUES (${email}, ${name}, ${stamp(when)})
+            VALUES (${normalizeAddress(email)}, ${name}, ${stamp(when)})
             ON CONFLICT (email) DO NOTHING`,
         ),
       )

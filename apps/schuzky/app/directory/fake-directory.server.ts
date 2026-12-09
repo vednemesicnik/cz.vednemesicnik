@@ -130,6 +130,11 @@ export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
     get mode() {
       return mode
     },
+    /** Gives a group these members, as if Google Workspace had them now. */
+    setMembers(group: string, members: readonly string[]) {
+      let known = groups.get(group)
+      if (known !== undefined) groups.set(group, { ...known, members })
+    },
     setMode(next: FakeDirectoryMode) {
       mode = next
     },

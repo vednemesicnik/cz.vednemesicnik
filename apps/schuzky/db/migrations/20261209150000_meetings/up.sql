@@ -8,7 +8,8 @@
 -- One meeting. `key` is the random part of its address, `/m/{key}`. `deadline` is the last day of
 -- voting, a Prague date (`2026-11-27`). `submission_key` is the form's own, sent with it, so a
 -- second press of _Založit a pozvat_ while the first one's invitations go out finds the meeting the
--- first one saved instead of creating another.
+-- first one saved instead of creating another; the key is the organiser's own, so one another
+-- organiser happens to send creates a meeting rather than failing.
 CREATE TABLE meetings (
   key TEXT PRIMARY KEY,
   organiser_email TEXT NOT NULL,
@@ -21,7 +22,8 @@ CREATE TABLE meetings (
   deadline TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('voting', 'pick', 'confirmed', 'cancelled', 'past')),
   created_at TEXT NOT NULL,
-  submission_key TEXT NOT NULL UNIQUE
+  submission_key TEXT NOT NULL,
+  UNIQUE (organiser_email, submission_key)
 ) STRICT;
 
 -- Counts the meetings an organiser created since the start of a Prague day (`security.md` § The
@@ -84,13 +86,16 @@ CREATE TABLE invitable_groups (
 -- what it is about, so the daily cap counts an e-mail before it leaves and two quick saves cannot
 -- both slip under it. `status` is `pending` until the mail line answers, then `sent` or `failed`:
 -- a failed invitation is recorded here and never undoes its meeting. The rows go with their
--- meeting.
+-- meeting. `kind` names the five e-mails of `architecture.md` § E-mail, so those that come later
+-- count against the same cap without rebuilding the table.
 CREATE TABLE notices (
   id INTEGER PRIMARY KEY,
   meeting_key TEXT NOT NULL REFERENCES meetings (key) ON DELETE CASCADE,
   invitee_id INTEGER NOT NULL REFERENCES invitees (id) ON DELETE CASCADE,
   organiser_email TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('invitation')),
+  kind TEXT NOT NULL CHECK (
+    kind IN ('invitation', 'reminder', 'link-again', 'cancellation', 'dates-changed')
+  ),
   status TEXT NOT NULL CHECK (status IN ('pending', 'sent', 'failed')),
   created_at TEXT NOT NULL
 ) STRICT;

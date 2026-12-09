@@ -18,6 +18,12 @@ type Browser = ReturnType<TestApp['browser']>
 const RADA = 'redakcni-rada@vednemesicnik.test'
 const GUEST = 'ondra.cerny@external.test'
 const KAREL = 'karel.cerny@vednemesicnik.test'
+const WEB = 'web@vednemesicnik.test'
+
+/** `count` members on the domain, none of them the organiser. */
+function members(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `clen-${index + 1}@vednemesicnik.test`)
+}
 
 /** Days from today in Prague, as a date field sends them. */
 function inDays(days: number): string {
@@ -236,6 +242,51 @@ describe('Nová schůzka (12a–12c)', () => {
       /Odeberte z pozvaných skupinu „sefredakce@vednemesicnik\.test“\. Tuto skupinu nelze pozvat\./,
     )
     assert.equal(testApp.notices.outbox.length, 0)
+  })
+
+  it('treats a group typed as a person as a group: expanded when allowed, refused when not', async () => {
+    let jakub = await organiser()
+    let refused = await create(jakub, { group: [], invitee: ['sefredakce@vednemesicnik.test'] })
+    assert.equal(refused.status, 400)
+    assert.match(await textOf(refused), /Tuto skupinu nelze pozvat\./)
+
+    let saved = await create(jakub, { group: [], invitee: [WEB] })
+    assert.equal(saved.status, 303)
+    let sentTo = testApp.notices.outbox.map((notice) => notice.to)
+    assert.ok(!sentTo.includes(WEB))
+    assert.ok(sentTo.includes('karel.cerny@vednemesicnik.test'))
+  })
+
+  it('refuses a group that brings nobody but the organiser', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMembers(WEB, [JAKUB.email])
+    let response = await create(jakub, { group: WEB, invitee: [] })
+    assert.equal(response.status, 400)
+    assert.match(await textOf(response), /Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu\./)
+  })
+
+  it('counts the 60 after a group expands', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMembers(WEB, members(59))
+    let response = await create(jakub, { group: WEB, invitee: [GUEST] })
+    assert.equal(response.status, 400)
+    assert.match(await textOf(response), /Snižte počet pozvaných na 60 nebo méně\./)
+    assert.equal(testApp.notices.outbox.length, 0)
+  })
+
+  it('refuses a save that would pass 300 e-mails a day, with what is left', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMembers(WEB, members(59))
+    for (let index = 0; index < 5; index++) {
+      assert.equal((await create(jakub, { group: WEB, invitee: [] })).status, 303)
+    }
+    let response = await create(jakub, { group: WEB, invitee: [] })
+    assert.equal(response.status, 429)
+    assert.match(
+      (await textOf(response)).replaceAll('\u00a0', ' '),
+      new RegExp(noticeCapMessage(5).replaceAll('\u00a0', ' ').replace(/[.]/g, '\\.')),
+    )
+    assert.equal(testApp.notices.outbox.length, 295)
   })
 
   it('comes back from a refusal with its groups counted and focus on the first error', async () => {
