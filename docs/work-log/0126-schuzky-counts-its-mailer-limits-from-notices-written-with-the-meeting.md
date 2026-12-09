@@ -28,11 +28,17 @@ directory (#1300) do not exist yet; the app calls both through interfaces of its
 - **A guest link stores no expiry.** It is derived from the meeting when the link is opened
   (#1352), so a confirmation, a cancellation or moved dates change it with nothing to keep in
   step. The request log writes the link as `/m/{key}/i/…` from now on, before the route exists.
-- **The places the canvas does not word are working copy** until `/ask-copy`: a missing or past
-  deadline, _Jiná_ out of 15–480 minutes, a place over 120 characters, an incomplete date row, an
-  invalid address, the 300-e-mail callout, a group refused or unknown at save, the directory down at
-  save with a group chosen, the toast for a failed invitation and for one recipient, and the heading
-  of the not-invited card (_Nejste mezi pozvanými_).
+- **The places the canvas does not word went through the copywriter** (thread `pstomi96`): a
+  missing or past deadline, _Jiná_ out of 15–480 minutes, a place over 120 characters, an
+  incomplete date row (its error under the field that is empty), an invalid address, the 300-e-mail
+  callout (it counts every e-mail, not only invitations), a group refused or unknown at save, the
+  directory down at save with a group chosen (one callout over the form, not a second over the
+  field), the toasts for a failed invitation (what failed first) and for one recipient, and the
+  not-invited card's heading and button. The guest sentences stay as drawn: they are true once the
+  app is released, with the guest link (#1352). The note under _Založit a pozvat_ goes to
+  `/ask-design`, as drawn wording.
+- **The length offers 0,5 h** beside 1 h, 1,5 h and 2 h, asked for in review on 9 Dec 2026;
+  the canvas draws three, so `12a` follows through `/ask-design`.
 
 ## What follows
 
