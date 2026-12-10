@@ -75,6 +75,10 @@ stateDiagram-v2
 | Confirmed                     | `done`                                    | _Potvrzeno_                             | nobody                       |
 | Past, Cancelled               | `neutral`                                 | _Proběhlo_, _Zrušeno_                   | nobody, archive only (`11d`) |
 
+An invitee has not voted until they send a vote, and again while a date added since has none of
+theirs (`13f`: _Čeká na váš hlas u nového termínu_). The organiser sees _Hlasuje se_ while voting,
+whether or not they have voted (`13a`, `14a`).
+
 ## Votes and what stands in for one
 
 A vote is per invitee and per date: **Můžu**, **Když to bude nutné**, **Nemůžu**. It is sent as a

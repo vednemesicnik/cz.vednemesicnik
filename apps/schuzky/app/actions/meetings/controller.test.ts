@@ -8,7 +8,8 @@ import { now, pragueDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
 
-import { noticeCapMessage, partlySentMessage, sentMessage } from './controller.tsx'
+import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
+import { noticeCapMessage, partlySentMessage, sentMessage, votedMessage } from './controller.tsx'
 import { durationText } from './meeting-page.tsx'
 
 let testApp: TestApp
@@ -402,7 +403,9 @@ describe('A meeting’s page (/m/{key})', () => {
     let marie = await signedIn(MARIE)
     let shown = await marie.get(`/m/${key}`)
     assert.equal(shown.status, 200)
-    assert.match(await textOf(shown), /Konec hlasování: /)
+    let shownText = await textOf(shown)
+    assert.match(shownText, /Čeká na váš hlas/)
+    assert.match(shownText, />Odeslat hlas</)
 
     let eva = await signedIn(EVA)
     let refused = await eva.get(`/m/${key}`)
@@ -415,6 +418,159 @@ describe('A meeting’s page (/m/{key})', () => {
     assert.doesNotMatch(html, /18:00/)
 
     assert.equal((await eva.get('/m/does-not-exist')).status, 404)
+  })
+})
+
+/** Eva Králová, who comes in through Redakční rada. */
+const EVA_KRALOVA = {
+  email: 'eva.kralova@vednemesicnik.test',
+  hostedDomain: 'vednemesicnik.test',
+  name: 'Eva Králová',
+}
+
+/** The meeting's dates as the vote names them, in the page's order. */
+async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
+  let html = await (await browser.get(routes.meetings.show.href({ key }))).text()
+  return [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1])))]
+}
+
+/** Sends a vote as the page draws it: a choice per date in `values`, by the dates' order. */
+async function vote(browser: Browser, key: string, values: (string | null)[]): Promise<Response> {
+  let ids = await slotIdsOf(browser, key)
+  let token = await browser.csrfToken(routes.meetings.show.href({ key }))
+  let fields: Record<string, string> = { _csrf: token }
+  ids.forEach((id, index) => {
+    let value = values[index]
+    if (value !== null && value !== undefined) fields[`slot-${id}`] = value
+  })
+  return browser.post(routes.meetings.vote.href({ key }), fields)
+}
+
+async function votesOf(key: string): Promise<Record<string, unknown>[]> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    let result = await opened.database.exec(
+      sql`SELECT invitees.email, slots.starts_at, votes.value
+        FROM votes JOIN invitees ON invitees.id = votes.invitee_id
+        JOIN slots ON slots.id = votes.slot_id
+        WHERE invitees.meeting_key = ${key} ORDER BY invitees.email, slots.starts_at`,
+    )
+    return result.rows ?? []
+  } finally {
+    await opened.close()
+  }
+}
+
+describe('Voting (13a, 13d, 13e, 13f)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('voting')
+  })
+
+  afterEach(async () => {
+    await testApp.close()
+  })
+
+  it('takes an invitee’s vote whole, and the next one in its place', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+
+    let sent = await vote(marie, key, ['yes', 'no'])
+    assert.equal(sent.status, 303)
+    assert.equal(sent.headers.get('Location'), `/m/${key}`)
+    let page = await textOf(marie.get(`/m/${key}`))
+    assert.match(
+      page,
+      new RegExp(votedMessage(Temporal.PlainDate.from(inDays(5))).replaceAll('\u00a0', ' ')),
+    )
+    assert.match(page, />Uložit změnu</)
+    assert.match(page, /Odesláno \d+\. \d+\. \d{4} v[e]? \d+:\d{2}\./)
+    assert.match(page, /Hlasuje se/)
+    assert.deepEqual(
+      (await votesOf(key)).map((row) => row['value']),
+      ['yes', 'no'],
+    )
+
+    assert.equal((await vote(marie, key, ['maybe', 'yes'])).status, 303)
+    assert.deepEqual(
+      (await votesOf(key)).map((row) => row['value']),
+      ['maybe', 'yes'],
+    )
+  })
+
+  it('refuses a vote that leaves a date without a choice, keeping the choices made', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+
+    let refused = await vote(marie, key, ['maybe', null])
+    assert.equal(refused.status, 400)
+    let html = await textOf(refused)
+    assert.equal(html.split(MISSING_CHOICE_MESSAGE).length - 1, 1)
+    assert.match(html, /<input checked name="slot-\d+" value="maybe"/)
+    assert.deepEqual(await votesOf(key), [])
+  })
+
+  it('takes no vote from somebody who is not invited', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let eva = await signedIn(EVA)
+    let token = await eva.csrfToken(routes.home.href())
+    let refused = await eva.post(routes.meetings.vote.href({ key }), { _csrf: token })
+    assert.equal(refused.status, 403)
+  })
+
+  it('shows the others’ votes with the leading dates, ties all marked', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+    await vote(marie, key, ['yes', 'yes'])
+
+    let html = await textOf((await signedIn(EVA_KRALOVA)).get(`/m/${key}`))
+    assert.match(html, /hlasovalo 1 z \d+/)
+    assert.equal(html.split(', Nejvíc Můžu').length - 1, 2)
+    assert.match(html, /<span data-tone="yes" data-vote-cell=""[^>]*>Můžu<\/span>/)
+    assert.match(html, /vy · hlas zatím neodeslán/)
+  })
+
+  it('shows hidden votes to the organiser alone', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { votes_visible: [] }))
+    let marie = await signedIn(MARIE)
+    await vote(marie, key, ['yes', 'no'])
+
+    let other = await textOf((await signedIn(EVA_KRALOVA)).get(`/m/${key}`))
+    assert.doesNotMatch(other, /data-vote-cell/)
+    assert.doesNotMatch(other, /hlasovalo/)
+    assert.match(
+      other,
+      /Schůzku organizuje Jakub Novák\. Jen organizátor vidí, jak hlasovali ostatní, včetně vás\./,
+    )
+
+    let organisers = await textOf(jakub.get(`/m/${key}`))
+    assert.match(organisers, /hlasovalo 1 z \d+ · hlasy ostatních vidíte jen vy/)
+    assert.match(organisers, /data-tone="no" data-vote-cell=""/)
+  })
+
+  it('waits again for a date added after the vote (13f)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+    await vote(marie, key, ['yes', 'no'])
+
+    let opened = openDatabase(testApp.databaseFile)
+    try {
+      await opened.database.exec(
+        sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, ${`${inDays(20)}T18:00`})`,
+      )
+    } finally {
+      await opened.close()
+    }
+
+    let html = await textOf(marie.get(`/m/${key}`))
+    assert.match(html, /zatím bez vašeho hlasu/)
+    assert.match(html, /u nového termínu, do /)
+    assert.match(html, />Uložit změnu</)
   })
 })
 

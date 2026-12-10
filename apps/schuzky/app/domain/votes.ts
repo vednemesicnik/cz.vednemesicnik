@@ -1,0 +1,225 @@
+import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
+
+import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
+import { untilDay } from './time.ts'
+
+/**
+ * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
+ * in for one, § Meeting states; `13a`, `13e`, `13f`).
+ */
+
+/** The three choices in the order every screen lists them. */
+export const VOTE_VALUES: readonly VoteValue[] = ['yes', 'maybe', 'no']
+
+export const VOTE_LABELS: Readonly<Record<VoteValue, string>> = {
+  maybe: 'Když to bude nutné',
+  no: 'Nemůžu',
+  yes: 'Můžu',
+}
+
+/** A date left without a choice in a sent vote (working copy, not yet through the copywriter). */
+export const MISSING_CHOICE_MESSAGE = 'Vyberte u tohoto termínu jednu z možností.'
+
+/** A vote's field for one date. */
+export function choiceName(slotId: number): string {
+  return `slot-${slotId}`
+}
+
+function isVoteValue(value: unknown): value is VoteValue {
+  return value === 'yes' || value === 'maybe' || value === 'no'
+}
+
+export type Ballot =
+  | { choices: Map<number, VoteValue>; ok: true }
+  /** Some dates have no choice; the ones made are kept for the form drawn again. */
+  | { choices: Map<number, VoteValue>; missing: Set<number>; ok: false }
+
+/** Reads a sent vote: one choice for every date of the meeting, or the dates without one. */
+export function readBallot(form: FormData, slotIds: readonly number[]): Ballot {
+  let choices = new Map<number, VoteValue>()
+  let missing = new Set<number>()
+  for (let slotId of slotIds) {
+    let value = form.get(choiceName(slotId))
+    if (isVoteValue(value)) choices.set(slotId, value)
+    else missing.add(slotId)
+  }
+  return missing.size === 0 ? { choices, ok: true } : { choices, missing, ok: false }
+}
+
+export type SlotTotals = { maybe: number; no: number; slotId: number; yes: number }
+
+/** How many chose each answer for each date, in the meeting's order of dates. */
+export function slotTotals(meeting: Pick<Meeting, 'slots' | 'votes'>): SlotTotals[] {
+  return meeting.slots.map((slot) => {
+    let totals: SlotTotals = { maybe: 0, no: 0, slotId: slot.id, yes: 0 }
+    for (let vote of meeting.votes) {
+      if (vote.slotId === slot.id) totals[vote.value] += 1
+    }
+    return totals
+  })
+}
+
+/**
+ * The dates _Nejvíc Můžu_ marks: the most _Můžu_, then the fewest _Nemůžu_, then the most _Když to
+ * bude nutné_; dates still equal are all marked (`product.md`). Nothing is marked while no date has
+ * a single _Můžu_.
+ */
+export function leadingSlots(totals: readonly SlotTotals[]): Set<number> {
+  let best: SlotTotals | undefined
+  for (let current of totals) {
+    if (best === undefined || compare(current, best) < 0) best = current
+  }
+  if (best === undefined || best.yes === 0) return new Set()
+  let top = best
+  return new Set(
+    totals.filter((current) => compare(current, top) === 0).map((current) => current.slotId),
+  )
+}
+
+/** Negative when `a` leads `b`. */
+function compare(a: SlotTotals, b: SlotTotals): number {
+  return b.yes - a.yes || a.no - b.no || b.maybe - a.maybe
+}
+
+export type MeetingStatus = { detail?: string; label: string; tone: StatusTone }
+
+/** The invitee whose page it is, if they are one. */
+function inviteeOf(meeting: Meeting, email: string): MeetingInvitee | undefined {
+  return meeting.invitees.find((invitee) => invitee.email === email)
+}
+
+/** The dates the invitee has not voted on since their vote: a date added after it (`13f`). */
+export function slotsWithoutVote(meeting: Meeting, invitee: MeetingInvitee): number[] {
+  if (invitee.votedAt === null) return []
+  let voted = new Set(
+    meeting.votes.filter((vote) => vote.inviteeId === invitee.id).map((vote) => vote.slotId),
+  )
+  return meeting.slots.filter((slot) => !voted.has(slot.id)).map((slot) => slot.id)
+}
+
+/**
+ * What the meeting is for the one who looks (`product.md` § Meeting states): _Čeká na váš hlas_
+ * for an invitee before their vote or with a new date, _Hlasuje se_ after it and for the organiser
+ * (`13a`), and the tags of the later states.
+ */
+export function meetingStatusFor(meeting: Meeting, viewerEmail: string): MeetingStatus {
+  let isOrganiser = meeting.organiser === viewerEmail
+  let until = `do ${untilDay(meeting.deadline)}`
+  switch (meeting.state) {
+    case 'voting': {
+      let invitee = inviteeOf(meeting, viewerEmail)
+      if (isOrganiser || invitee === undefined) {
+        return { detail: until, label: 'Hlasuje se', tone: 'running' }
+      }
+      if (invitee.votedAt === null) {
+        return { detail: until, label: 'Čeká na váš hlas', tone: 'waiting' }
+      }
+      let missing = slotsWithoutVote(meeting, invitee).length
+      if (missing === 0) return { detail: until, label: 'Hlasuje se', tone: 'running' }
+      let which = missing === 1 ? 'u nového termínu' : 'u nových termínů'
+      return { detail: `${which}, ${until}`, label: 'Čeká na váš hlas', tone: 'waiting' }
+    }
+    case 'pick':
+      return isOrganiser
+        ? { label: 'Vyberte termín', tone: 'waiting' }
+        : { label: 'Hlasování skončilo', tone: 'running' }
+    case 'confirmed':
+      return { label: 'Potvrzeno', tone: 'done' }
+    case 'past':
+      return { label: 'Proběhlo', tone: 'neutral' }
+    case 'cancelled':
+      return { label: 'Zrušeno', tone: 'neutral' }
+  }
+}
+
+export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
+
+export type OverviewRow = {
+  cells: OverviewCell[]
+  email: string
+  isViewer: boolean
+  name: string
+  /** `vy · hlas zatím neodeslán`, `organizátor`, `bez účtu · bez hlasu`; empty when nothing. */
+  note: string
+}
+
+export type OverviewColumn = SlotTotals & {
+  isLeading: boolean
+  startsAt: Temporal.PlainDateTime
+}
+
+export type Overview =
+  /** The organiser hid the votes and the viewer is not the organiser (`13e`). */
+  | { kind: 'hidden' }
+  | {
+      columns: OverviewColumn[]
+      invited: number
+      /** The votes are hidden from the others and the viewer is the organiser (`14a`). */
+      isOnlyOrganiserSees: boolean
+      kind: 'table'
+      rows: OverviewRow[]
+      voted: number
+    }
+
+/**
+ * One cell of the overview: the invitee's choice, or _bez hlasu_. The calendar's estimate for a
+ * domain user who has not voted takes its place with free/busy (#1358).
+ */
+export function overviewCell(
+  meeting: Meeting,
+  invitee: MeetingInvitee,
+  slotId: number,
+): OverviewCell {
+  let vote = meeting.votes.find((each) => each.inviteeId === invitee.id && each.slotId === slotId)
+  if (vote === undefined) return { label: 'bez hlasu', slotId, tone: 'unknown' }
+  return { label: VOTE_LABELS[vote.value], slotId, tone: vote.value }
+}
+
+function rowNote(meeting: Meeting, invitee: MeetingInvitee, isViewer: boolean): string {
+  let parts: string[] = []
+  if (isViewer) parts.push('vy')
+  if (invitee.email === meeting.organiser) parts.push('organizátor')
+  if (invitee.kind === 'guest') parts.push('bez účtu')
+  if (invitee.votedAt === null) parts.push(isViewer ? 'hlas zatím neodeslán' : 'bez hlasu')
+  return parts.join(' · ')
+}
+
+/**
+ * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
+ * the organiser gets a single vote from here: the page draws only what this returns.
+ */
+export function overviewFor(
+  meeting: Meeting,
+  viewerEmail: string,
+  organiserName: string,
+): Overview {
+  let isOrganiser = meeting.organiser === viewerEmail
+  if (!meeting.areVotesVisible && !isOrganiser) return { kind: 'hidden' }
+
+  let totals = slotTotals(meeting)
+  let leading = leadingSlots(totals)
+  let columns = meeting.slots.map((slot, index) => ({
+    ...totals[index]!,
+    isLeading: leading.has(slot.id),
+    startsAt: slot.startsAt,
+  }))
+  let rows = meeting.invitees.map((invitee): OverviewRow => {
+    let isViewer = invitee.email === viewerEmail
+    return {
+      cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
+      email: invitee.email,
+      isViewer,
+      name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? invitee.email),
+      note: rowNote(meeting, invitee, isViewer),
+    }
+  })
+  return {
+    columns,
+    invited: meeting.invitees.length,
+    isOnlyOrganiserSees: !meeting.areVotesVisible,
+    kind: 'table',
+    rows,
+    voted: meeting.invitees.filter((invitee) => invitee.votedAt !== null).length,
+  }
+}

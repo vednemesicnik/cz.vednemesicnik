@@ -1,0 +1,196 @@
+import * as assert from 'remix/assert'
+import { describe, it } from 'remix/test'
+
+import type { Meeting, MeetingInvitee, Vote } from '../data/meetings.server.ts'
+import {
+  leadingSlots,
+  meetingStatusFor,
+  overviewFor,
+  readBallot,
+  type SlotTotals,
+} from './votes.ts'
+
+const JAKUB = 'jakub.novak@vednemesicnik.test'
+const EVA = 'eva.kralova@vednemesicnik.test'
+const GUEST = 'ondra.cerny@external.test'
+const AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
+
+function invitee(
+  id: number,
+  email: string,
+  overrides: Partial<MeetingInvitee> = {},
+): MeetingInvitee {
+  return {
+    email,
+    id,
+    kind: email.endsWith('@external.test') ? 'guest' : 'domain',
+    name: null,
+    viaGroup: null,
+    votedAt: null,
+    ...overrides,
+  }
+}
+
+function meeting(overrides: Partial<Meeting> = {}): Meeting {
+  return {
+    areVotesVisible: true,
+    createdAt: AT,
+    deadline: Temporal.PlainDate.from('2026-11-27'),
+    description: '',
+    durationMinutes: 90,
+    hasMeet: false,
+    invitees: [
+      invitee(1, JAKUB, { name: 'Jakub Novák' }),
+      invitee(2, EVA, { name: 'Eva Králová' }),
+      invitee(3, GUEST),
+    ],
+    key: 'abc',
+    organiser: JAKUB,
+    place: '',
+    slots: [
+      { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+      { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+    ],
+    state: 'voting',
+    title: 'Redakční rada · prosinec',
+    votes: [],
+    ...overrides,
+  }
+}
+
+function totals(slotId: number, yes: number, no: number, maybe: number): SlotTotals {
+  return { maybe, no, slotId, yes }
+}
+
+describe('readBallot', () => {
+  it('takes one choice for every date, or names the dates without one', () => {
+    let form = new FormData()
+    form.set('slot-10', 'yes')
+    form.set('slot-11', 'perhaps')
+    let ballot = readBallot(form, [10, 11])
+    assert.equal(ballot.ok, false)
+    if (ballot.ok) return
+    assert.deepEqual([...ballot.missing], [11])
+    assert.deepEqual([...ballot.choices], [[10, 'yes']])
+
+    form.set('slot-11', 'maybe')
+    assert.deepEqual(readBallot(form, [10, 11]), {
+      choices: new Map([
+        [10, 'yes'],
+        [11, 'maybe'],
+      ]),
+      ok: true,
+    })
+  })
+})
+
+describe('leadingSlots', () => {
+  it('marks the most Můžu', () => {
+    assert.deepEqual([...leadingSlots([totals(1, 3, 0, 0), totals(2, 4, 5, 0)])], [2])
+  })
+
+  it('breaks a tie by fewer Nemůžu, then by more Když to bude nutné', () => {
+    assert.deepEqual([...leadingSlots([totals(1, 3, 2, 0), totals(2, 3, 1, 0)])], [2])
+    assert.deepEqual([...leadingSlots([totals(1, 3, 1, 2), totals(2, 3, 1, 1)])], [1])
+  })
+
+  it('marks every date still equal', () => {
+    assert.deepEqual(
+      [...leadingSlots([totals(1, 2, 1, 1), totals(2, 1, 0, 0), totals(3, 2, 1, 1)])],
+      [1, 3],
+    )
+  })
+
+  it('marks nothing while no date has a single Můžu', () => {
+    assert.deepEqual([...leadingSlots([totals(1, 0, 2, 1), totals(2, 0, 0, 0)])], [])
+    assert.deepEqual([...leadingSlots([])], [])
+  })
+})
+
+describe('meetingStatusFor', () => {
+  it('waits for an invitee’s vote and runs once it is sent', () => {
+    assert.deepEqual(meetingStatusFor(meeting(), EVA), {
+      detail: 'do pátku 27. listopadu',
+      label: 'Čeká na váš hlas',
+      tone: 'waiting',
+    })
+    let voted = meeting({
+      invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
+      votes: [
+        { inviteeId: 2, slotId: 10, value: 'yes' },
+        { inviteeId: 2, slotId: 11, value: 'no' },
+      ],
+    })
+    assert.equal(meetingStatusFor(voted, EVA).label, 'Hlasuje se')
+  })
+
+  it('shows the organiser Hlasuje se before their own vote', () => {
+    assert.deepEqual(meetingStatusFor(meeting(), JAKUB), {
+      detail: 'do pátku 27. listopadu',
+      label: 'Hlasuje se',
+      tone: 'running',
+    })
+  })
+
+  it('waits again for a date added after the vote (`13f`)', () => {
+    let votes: Vote[] = [{ inviteeId: 2, slotId: 10, value: 'yes' }]
+    let one = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })], votes })
+    assert.equal(meetingStatusFor(one, EVA).detail, 'u nového termínu, do pátku 27. listopadu')
+
+    let two = meeting({
+      invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
+      slots: [...one.slots, { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }],
+      votes,
+    })
+    assert.equal(meetingStatusFor(two, EVA).detail, 'u nových termínů, do pátku 27. listopadu')
+  })
+
+  it('names the later states as `product.md` does', () => {
+    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), JAKUB).label, 'Vyberte termín')
+    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).label, 'Hlasování skončilo')
+    assert.equal(meetingStatusFor(meeting({ state: 'confirmed' }), EVA).tone, 'done')
+    assert.equal(meetingStatusFor(meeting({ state: 'cancelled' }), EVA).label, 'Zrušeno')
+  })
+})
+
+describe('overviewFor', () => {
+  let voted = meeting({
+    invitees: [
+      invitee(1, JAKUB, { votedAt: AT }),
+      invitee(2, EVA, { name: 'Eva Králová' }),
+      invitee(3, GUEST),
+    ],
+    votes: [
+      { inviteeId: 1, slotId: 10, value: 'yes' },
+      { inviteeId: 1, slotId: 11, value: 'maybe' },
+    ],
+  })
+
+  it('gives every row its cells and its note, and counts who voted', () => {
+    let overview = overviewFor(voted, EVA, 'Jakub Novák')
+    assert.equal(overview.kind, 'table')
+    if (overview.kind !== 'table') return
+    assert.equal(overview.voted, 1)
+    assert.equal(overview.invited, 3)
+    assert.deepEqual(
+      overview.rows.map((row) => [row.name, row.note, row.cells.map((cell) => cell.label)]),
+      [
+        ['Jakub Novák', 'organizátor', ['Můžu', 'Když to bude nutné']],
+        ['Eva Králová', 'vy · hlas zatím neodeslán', ['bez hlasu', 'bez hlasu']],
+        [GUEST, 'bez účtu · bez hlasu', ['bez hlasu', 'bez hlasu']],
+      ],
+    )
+    assert.deepEqual(
+      overview.columns.map((column) => column.isLeading),
+      [true, false],
+    )
+  })
+
+  it('gives nobody but the organiser a vote when the votes are hidden', () => {
+    let hidden = { ...voted, areVotesVisible: false }
+    assert.deepEqual(overviewFor(hidden, EVA, 'Jakub Novák'), { kind: 'hidden' })
+    let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák')
+    assert.equal(organisers.kind, 'table')
+    assert.equal(organisers.kind === 'table' && organisers.isOnlyOrganiserSees, true)
+  })
+})

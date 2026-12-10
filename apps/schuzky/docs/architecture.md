@@ -182,8 +182,10 @@ no group that is not on it. The app account's token and the association's calend
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). A notice is one e-mail the app
 asked for, written with the meeting before it leaves and marked sent or failed after; it is what
-the daily limit counts and the record of an invitation that failed. The votes table comes with
-voting (#1351). Free/busy is never stored.
+the daily limit counts and the record of an invitation that failed. A vote is one row per invitee
+and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
+a removed date takes votes with it, so votes hidden at the first vote stay hidden. Free/busy is
+never stored.
 
 ## Flows
 
