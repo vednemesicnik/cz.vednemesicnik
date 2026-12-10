@@ -208,3 +208,136 @@ describe('the meetings', () => {
     assert.equal(await meetings.find('nothing-here'), null)
   })
 })
+
+describe('the votes', () => {
+  let key: string
+  let slotIds: number[]
+  let inviteeOf: (email: string) => number
+  let own: OpenDatabase | undefined
+
+  /* A database of its own: the meetings' suite closes theirs after it. */
+  beforeEach(async () => {
+    await own?.close()
+    own = openDatabase(':memory:')
+    opened = own
+    await migrateDatabase(opened.database)
+    meetings = createMeetingStore(opened.database)
+    let result = await meetings.create(
+      meeting({
+        areVotesVisible: false,
+        slots: [
+          Temporal.PlainDateTime.from('2026-12-08T18:00'),
+          Temporal.PlainDateTime.from('2026-12-09T18:00'),
+        ],
+      }),
+    )
+    assert.equal(result.status, 'created')
+    if (result.status !== 'created') return
+    key = result.key
+    let found = await meetings.find(key)
+    assert.ok(found)
+    slotIds = found.slots.map((slot) => slot.id)
+    let ids = new Map(found.invitees.map((invitee) => [invitee.email, invitee.id]))
+    inviteeOf = (email) => ids.get(email) ?? -1
+  })
+
+  after(async () => {
+    await own?.close()
+  })
+
+  it('saves a vote whole and replaces it with the next one', async () => {
+    let first = new Map([
+      [slotIds[0]!, 'yes' as const],
+      [slotIds[1]!, 'no' as const],
+    ])
+    assert.equal(
+      await meetings.vote({ at: AT, choices: first, inviteeId: inviteeOf(EVA), key }),
+      'saved',
+    )
+    let later = AT.add({ hours: 1 })
+    let second = new Map([
+      [slotIds[0]!, 'maybe' as const],
+      [slotIds[1]!, 'yes' as const],
+    ])
+    assert.equal(
+      await meetings.vote({ at: later, choices: second, inviteeId: inviteeOf(EVA), key }),
+      'saved',
+    )
+
+    let found = await meetings.find(key)
+    assert.ok(found)
+    assert.deepEqual(
+      found.votes.map((vote) => [vote.slotId, vote.value]).sort(),
+      [
+        [slotIds[0], 'maybe'],
+        [slotIds[1], 'yes'],
+      ].sort(),
+    )
+    let eva = found.invitees.find((invitee) => invitee.email === EVA)
+    assert.equal(eva?.votedAt?.toString(), later.toString())
+    assert.equal(found.invitees.find((invitee) => invitee.email === JAKUB)?.votedAt, null)
+  })
+
+  it('refuses a date of another meeting and a meeting out of Voting', async () => {
+    let other = await meetings.create(meeting())
+    assert.equal(other.status, 'created')
+    if (other.status !== 'created') return
+    let otherSlot = (await meetings.find(other.key))?.slots[0]?.id ?? -1
+    assert.equal(
+      await meetings.vote({
+        at: AT,
+        choices: new Map([[otherSlot, 'yes' as const]]),
+        inviteeId: inviteeOf(EVA),
+        key,
+      }),
+      'unknown-slot',
+    )
+
+    await opened!.database.exec(sql`UPDATE meetings SET state = 'pick' WHERE key = ${key}`)
+    assert.equal(
+      await meetings.vote({
+        at: AT,
+        choices: new Map([[slotIds[0]!, 'yes' as const]]),
+        inviteeId: inviteeOf(EVA),
+        key,
+      }),
+      'not-voting',
+    )
+    assert.equal((await rows(sql`SELECT * FROM votes`)).length, 0)
+  })
+
+  it('lets a removed date take its votes and keeps who voted', async () => {
+    await meetings.vote({
+      at: AT,
+      choices: new Map([
+        [slotIds[0]!, 'yes' as const],
+        [slotIds[1]!, 'no' as const],
+      ]),
+      inviteeId: inviteeOf(EVA),
+      key,
+    })
+    await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${slotIds[1]!}`)
+
+    let found = await meetings.find(key)
+    assert.deepEqual(
+      found?.votes.map((vote) => vote.slotId),
+      [slotIds[0]],
+    )
+    assert.ok(found?.invitees.find((invitee) => invitee.email === EVA)?.votedAt)
+  })
+
+  it('turns hidden votes on again only before the first vote', async () => {
+    assert.equal(await meetings.setVotesVisible(key, true), 'saved')
+    assert.equal(await meetings.setVotesVisible(key, false), 'saved')
+
+    await meetings.vote({
+      at: AT,
+      choices: new Map([[slotIds[0]!, 'yes' as const]]),
+      inviteeId: inviteeOf(EVA),
+      key,
+    })
+    assert.equal(await meetings.setVotesVisible(key, true), 'locked')
+    assert.equal((await meetings.find(key))?.areVotesVisible, false)
+    assert.equal(await meetings.setVotesVisible(key, false), 'saved')
+  })
+})
