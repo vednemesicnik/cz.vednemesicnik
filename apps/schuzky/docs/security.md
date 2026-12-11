@@ -197,7 +197,11 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ### Calendar data
 
-- **Free/busy only.** The app asks `freeBusy` and never reads events. Nothing from it is stored.
+- **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
+  events. Nothing from it is stored.
+- **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
+  their time, `etag` and links. It reads them when an invitee or the organiser opens the meeting,
+  never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
   and to invitees on the domain; a guest never sees it (review finding P-04).
 - **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.

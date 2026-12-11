@@ -91,6 +91,11 @@ export type CalendarEventStore = {
     durationMinutes: number
     hasMeet: boolean
     key: string
+    /**
+     * The pending attempt to take over, whose id Google has never held: it is asked for again
+     * under the same id, so an insert of it still on its way cannot make a second event.
+     */
+    retaking?: string
     slotId: number
   }): Promise<BeginResult>
   /** Removes an attempt that Google refused or that turned out never to exist. */
@@ -185,7 +190,7 @@ export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
 
 export function createCalendarEventStore(database: Database): CalendarEventStore {
   return {
-    begin({ at, durationMinutes, hasMeet, key, slotId }) {
+    begin({ at, durationMinutes, hasMeet, key, retaking, slotId }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<BeginResult> => {
           let state = await stateIn(db, key, at)
@@ -195,7 +200,9 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} AND deleted_at IS NULL`,
           )
           let row = live.rows?.[0]
-          if (row !== undefined) {
+          let isRetaken =
+            row !== undefined && row['status'] === 'pending' && row['event_id'] === retaking
+          if (row !== undefined && !isRetaken) {
             if (row['status'] !== 'pending') return { status: 'not-open' }
             let attemptedAt = parseStamp(row['attempted_at'])
             if (
@@ -219,11 +226,20 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
 
           let attempt: Attempt = {
             endsAt: startsAt.add({ minutes: durationMinutes }),
-            eventId: newEventId(),
+            eventId: isRetaken ? String(row?.['event_id']) : newEventId(),
             hasMeet,
-            requestId: randomUUID(),
+            requestId: isRetaken ? String(row?.['request_id']) : randomUUID(),
             slotId,
             startsAt,
+          }
+          if (isRetaken) {
+            await db.exec(
+              sql`UPDATE calendar_events SET slot_id = ${slotId},
+                  starts_at = ${wallClock(attempt.startsAt)}, ends_at = ${wallClock(attempt.endsAt)},
+                  has_meet = ${hasMeet ? 1 : 0}, attempted_at = ${stamp(at)}
+                WHERE meeting_key = ${key} AND event_id = ${attempt.eventId} AND status = 'pending'`,
+            )
+            return { attempt, status: 'started' }
           }
           await db.exec(
             sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, event_id, request_id,

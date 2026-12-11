@@ -61,7 +61,13 @@ export function createDateConfirmation(dependencies: {
     at: Temporal.Instant,
   ): Promise<ConfirmResult> {
     let isConfirmed = await events.finish({ at, event, key })
-    if (!isConfirmed) return { status: 'not-open' }
+    if (!isConfirmed) {
+      /* Another request may have finished this very event first, as a visit to the meeting does. */
+      let meeting = await meetings.find(key, at)
+      let isSame =
+        meeting?.state === 'confirmed' && meeting.confirmedEvent?.eventId === event.eventId
+      if (!isSame) return { status: 'not-open' }
+    }
     return { endsAt: event.end, startsAt: event.start, status: 'confirmed' }
   }
 
@@ -76,10 +82,16 @@ export function createDateConfirmation(dependencies: {
         /* An earlier attempt lost its answer: the event it asked for may exist. */
         let read = await calendar.read({ eventId: begun.attempt.eventId }, null)
         if (read.status === 'found') return finished(key, read.event, at)
-        /* Until the earlier attempt is known, whatever fails speaks as its lost answer did. */
-        if (read.status !== 'deleted') return { status: 'lost' }
-        await events.drop(key, begun.attempt.eventId)
-        begun = await events.begin(request)
+        if (read.status === 'missing') {
+          /* Google never made it, or its insert is still on the way: ask again under its id. */
+          begun = await events.begin({ ...request, retaking: begun.attempt.eventId })
+        } else if (read.status === 'deleted') {
+          await events.drop(key, begun.attempt.eventId)
+          begun = await events.begin(request)
+        } else {
+          /* Until the earlier attempt is known, whatever fails speaks as its lost answer did. */
+          return { status: 'lost' }
+        }
       }
       if (begun.status !== 'started') {
         return begun.status === 'pending' ? { status: 'in-flight' } : { status: begun.status }
@@ -113,15 +125,17 @@ export function createDateConfirmation(dependencies: {
     async keepHonest(meeting, at) {
       let event = meeting.confirmedEvent
       if (meeting.state !== 'confirmed' || event === null) return false
-      /* A meeting that has taken place keeps the date it took place on. */
-      if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return false
+      /* Read even after the stored end: the event may have been moved before it, unnoticed. */
       let read = await calendar.read({ eventId: event.eventId }, event.etag)
       switch (read.status) {
         case 'found':
           await events.takeFound({ event: read.event, key: meeting.key, previousEtag: event.etag })
           return true
         case 'deleted':
+          /* A meeting that has taken place keeps the date it took place on. */
+          if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return false
           return events.tombstone({ at, eventId: event.eventId, key: meeting.key })
+        case 'missing':
         case 'unavailable':
         case 'unchanged':
           return false

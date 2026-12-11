@@ -52,7 +52,8 @@ export function createFakeCalendar() {
     async read(reference, etag) {
       if (mode === 'unavailable') return { status: 'unavailable' }
       let entry = entries.get(reference.eventId)
-      if (entry === undefined || entry.isDeleted) return { status: 'deleted' }
+      if (entry === undefined) return { status: 'missing' }
+      if (entry.isDeleted) return { status: 'deleted' }
       if (etag !== null && etag === entry.stored.etag) return { status: 'unchanged' }
       return { event: entry.stored, status: 'found' }
     },
@@ -77,6 +78,10 @@ export function createFakeCalendar() {
         etag: nextEtag(),
         start: entry.stored.start.add(by),
       }
+    },
+    /** Forgets event `id` whole, as if its insert never reached Google: the suite's lost request. */
+    forget(id: string) {
+      entries.delete(id)
     },
     /** Deletes event `id` in the calendar; its id stays taken, as Google keeps it. */
     remove(id: string) {

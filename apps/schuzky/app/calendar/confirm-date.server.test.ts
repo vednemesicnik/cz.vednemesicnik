@@ -183,7 +183,56 @@ describe('confirming a date', () => {
     assert.equal(fake.events.length, 1)
   })
 
-  it('inserts under a new id when the lost attempt never reached the calendar', async () => {
+  it('asks again under the same id when Google never held it, so a late insert makes no second event', async () => {
+    let { key, slots } = await created()
+    fake.setMode('loses')
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let first = fake.events[0]!.asked.id
+    fake.forget(first)
+
+    fake.setMode('answers')
+    let result = await confirmation.confirm({
+      at: AT.add(IN_FLIGHT),
+      hasMeet: false,
+      key,
+      slotId: slots[1]!,
+    })
+    assert.equal(result.status, 'confirmed')
+    assert.equal(fake.events.length, 1)
+    assert.equal(fake.events[0]!.asked.id, first)
+    assert.equal(fake.events[0]!.asked.hasMeet, false)
+    assert.equal(await rows(key), 1)
+  })
+
+  it('answers confirmed when a visit finished the same event while Google answered', async () => {
+    let { key, slots } = await created()
+    let visited = createDateConfirmation({
+      calendar: fake.calendar,
+      events,
+      meetings,
+      origin: ORIGIN,
+    })
+    /* An invitee opens the meeting between Google making the event and its answer arriving. */
+    let slow = createDateConfirmation({
+      calendar: {
+        async insert(event) {
+          let inserted = await fake.calendar.insert(event)
+          await visited.resolve(key, AT)
+          return inserted
+        },
+        read: fake.calendar.read,
+      },
+      events,
+      meetings,
+      origin: ORIGIN,
+    })
+    let result = await slow.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    assert.equal(result.status, 'confirmed')
+    assert.equal((await stored(key)).state, 'confirmed')
+    assert.equal(fake.events.length, 1)
+  })
+
+  it('inserts under a new id when the earlier attempt’s event was deleted', async () => {
     let { key, slots } = await created()
     fake.setMode('loses')
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
@@ -312,13 +361,23 @@ describe('confirming a date', () => {
     assert.equal((await meetings.find(key, AT))!.deletedEvent, null)
   })
 
-  it('reads nothing once the confirmed date is over', async () => {
+  it('takes a move noticed after the stored end, and keeps a date that took place when deleted', async () => {
     let { key, slots } = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
     let meeting = (await meetings.find(key, AT))!
-    fake.remove(meeting.confirmedEvent!.eventId)
+    let id = meeting.confirmedEvent!.eventId
     let over = Temporal.Instant.from('2026-12-10T18:30:00Z')
-    assert.equal(await confirmation.keepHonest(meeting, over), false)
+
+    /* Postponed by a week before it began, and nobody opened the meeting until after. */
+    fake.move(id, { days: 7 })
+    assert.equal(await confirmation.keepHonest(meeting, over), true)
+    let moved = (await meetings.find(key, over))!
+    assert.equal(moved.confirmedEvent?.startsAt.toString(), '2026-12-17T18:00:00')
+
+    let afterward = Temporal.Instant.from('2026-12-17T18:30:00Z')
+    fake.remove(id)
+    assert.equal(await confirmation.keepHonest(moved, afterward), false)
+    assert.equal((await stored(key)).state, 'confirmed')
   })
 
   it('lists the confirmed date in the overview and sorts the archive by it', async () => {

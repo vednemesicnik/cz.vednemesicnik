@@ -797,17 +797,17 @@ export default function createMeetingsController({
   }
 
   /**
-   * What the calendar says of meeting `key` before its page is drawn: a pending confirmation whose
-   * event exists is finished, and a confirmed meeting's event read for a move or a deletion
-   * (`14e`). Whether a pending confirmation was finished.
+   * What the calendar says of meeting `key` before its page is drawn for an invitee or its
+   * organiser: a pending confirmation whose event exists is finished, and a confirmed meeting's
+   * event read for a move or a deletion (`14e`). Whether a pending confirmation was finished, and
+   * whether anything was written.
    */
-  async function readCalendar(key: string): Promise<boolean> {
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(key)) return false
+  async function readCalendar(key: string): Promise<{ isChanged: boolean; isResolved: boolean }> {
     let at = now()
     let isResolved = await confirmation.resolve(key, at)
     let meeting = await meetings.find(key, at)
-    if (meeting !== null) await confirmation.keepHonest(meeting, at)
-    return isResolved
+    let isTaken = meeting !== null && (await confirmation.keepHonest(meeting, at))
+    return { isChanged: isResolved || isTaken, isResolved }
   }
 
   /**
@@ -1371,16 +1371,21 @@ export default function createMeetingsController({
 
       show: {
         async handler(context) {
-          let isResolved = await readCalendar(context.params.key)
           let found = await viewerFor(context, context.params.key)
           if (found instanceof Response) return found
-          if (
-            isResolved &&
-            found.viewer?.kind === 'domain' &&
-            found.viewer.user.email === found.meeting.organiser
-          ) {
-            flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
-            return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+          /* Google is asked only for somebody the meeting invites, never for a passer-by. */
+          if (found.viewer !== null) {
+            let read = await readCalendar(found.meeting.key)
+            let isOrganiser =
+              found.viewer.kind === 'domain' && found.viewer.user.email === found.meeting.organiser
+            if (read.isResolved && isOrganiser) {
+              flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+              return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+            }
+            if (read.isChanged) {
+              found = await viewerFor(context, context.params.key)
+              if (found instanceof Response) return found
+            }
           }
           if (found.viewer === null) {
             let sentTo = takeLinkSent(context, found.meeting.key)

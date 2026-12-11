@@ -2101,6 +2101,9 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.equal(moved?.['is_moved'], 1)
 
     testApp.calendar.remove(id)
+    /* Somebody who only holds the key asks Google nothing and changes nothing. */
+    await testApp.browser().get(routes.meetings.show.href({ key }))
+    assert.equal(await stateOf(key), 'confirmed')
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.equal(await stateOf(key), 'pick')
     assert.match(page, /Vyberte termín/)

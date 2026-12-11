@@ -59,15 +59,15 @@ export type InsertResult =
 export type EventReference = { eventId: string }
 
 /**
- * What a read found. `deleted` is an id Google does not know or an event cancelled in the calendar
- * (`events.get` answers 404, 410 or `status: cancelled`); `unchanged` answers a read with the
- * current `etag` (304).
+ * What a read found. `missing` is an id Google has never held (the event's 404): an insert may
+ * still make it. `deleted` is an event cancelled in the calendar (410 or `status: cancelled`),
+ * whose id stays taken. `unchanged` answers a read with the current `etag` (304). Any other
+ * failure is `unavailable`, a 404 for the calendar itself included (a lost share, a wrong id), so
+ * a calendar the app cannot reach never reads as every event deleted.
  */
 export type ReadResult =
   | { event: StoredEvent; status: 'found' }
-  | { status: 'deleted' }
-  | { status: 'unavailable' }
-  | { status: 'unchanged' }
+  | { status: 'deleted' | 'missing' | 'unavailable' | 'unchanged' }
 
 export type Calendar = {
   /** `events.insert` with `sendUpdates=all` and, for Meet, `conferenceDataVersion=1`. */
