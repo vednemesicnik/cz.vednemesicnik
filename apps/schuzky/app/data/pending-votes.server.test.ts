@@ -287,7 +287,7 @@ describe('confirming a pending vote (17f)', () => {
 
   it('makes a new guest an invitee with the vote, and the token their personal link', async () => {
     let { linkKey, meeting } = await created()
-    let { token } = await sent(
+    let { pendingId, token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, KLARA), linkKey, meeting }),
     )
     let later = AT.add({ hours: 1 })
@@ -316,6 +316,11 @@ describe('confirming a pending vote (17f)', () => {
       status: 'none',
     })
     assert.deepEqual(await votesOf(meeting.key, KLARA), ['maybe', 'maybe'])
+    /* _Poslat znovu_ on a card left open elsewhere mails nothing. */
+    assert.equal(
+      await pending.resend({ at: later.add({ hours: 1 }), id: pendingId, meeting }),
+      null,
+    )
   })
 
   it('replaces an invited guest’s vote, keeps their name and their earlier link', async () => {
@@ -335,6 +340,16 @@ describe('confirming a pending vote (17f)', () => {
     assert.deepEqual(await votesOf(meeting.key, GUEST), ['no', 'no'])
     assert.equal((await links.resolve(found, guestToken, AT)).status, 'open')
     assert.equal((await links.resolve(found, token, AT)).status, 'open')
+  })
+
+  it('gives an invited guest without a name the typed one', async () => {
+    let { linkKey, meeting } = await created()
+    let { token } = await sent(
+      pending.submit({ at: AT, ballot: ballotOf(meeting, GUEST), linkKey, meeting }),
+    )
+    await links.confirm({ at: AT, domain: DOMAIN, meeting, token })
+    let found = (await meetings.find(meeting.key))!
+    assert.equal(found.invitees.find((each) => each.email === GUEST)?.name, 'Klára Benešová')
   })
 
   it('makes a domain address a member invitee, and answers a second click without writing', async () => {

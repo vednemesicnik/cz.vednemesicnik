@@ -33,10 +33,15 @@ const columnStyle = css({
   width: '100%',
 })
 
+/** `10a`'s sentence for an account off the domain, which the open link's form shows too (`17g`). */
+export function domainRefusal(domain: string): string {
+  return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
+}
+
 function errorMessage(error: SignInError, domain: string): string {
   switch (error) {
     case 'domain':
-      return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
+      return domainRefusal(domain)
     case 'expired':
       return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
     case 'oauth':

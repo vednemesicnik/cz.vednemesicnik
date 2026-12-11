@@ -144,7 +144,6 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
             if (Number(counted.rows?.[0]?.['n'] ?? 0) >= MAX_INVITEES) {
               return { ended: { reason: 'full' }, status: 'refused' }
             }
-            /* The e-mail never showed the typed name, so a name kept stays. */
             await db.exec(
               sql`INSERT INTO people (email, name, kind) VALUES (${email}, ${String(pending['name'])},
                   ${kind})
@@ -157,6 +156,12 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
             )
             inviteeId = inserted.rows?.[0]?.['id']
           }
+          /* The e-mail never showed the typed name, so a name kept stays; a guest without one, such
+             as an invited guest who never voted, takes the typed one. */
+          await db.exec(
+            sql`UPDATE people SET name = ${String(pending['name'])}
+              WHERE email = ${email} AND kind = 'guest' AND name IS NULL`,
+          )
 
           /* The dates removed since the send are skipped; one added since stays without a vote,
              as for anybody. */

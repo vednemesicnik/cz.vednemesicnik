@@ -54,13 +54,11 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
 
 /* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
 const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
-
-/* The open link's form (`17c`), which a visitor sends from the link's own address. */
-const SHARED_FORM_PATH = /^\/m\/[A-Za-z0-9_-]{1,64}\/o\/[A-Za-z0-9_-]{43}$/
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for

@@ -14,6 +14,7 @@ import {
   EVA,
   JAKUB,
   MARIE,
+  PETR,
   startTestApp,
   type TestApp,
 } from '../../test-app.server.ts'
@@ -1283,6 +1284,17 @@ async function visitorSend(
   let html = await (await browser.get(path)).text()
   /* The card after a send is drawn once; the next reading is the form. */
   if (!/name="slot-/.test(html)) html = await (await browser.get(path)).text()
+  return sendDrawn(browser, path, html, fields, values)
+}
+
+/** The visitor's form as drawn in `html`, sent with its own token and slots. */
+function sendDrawn(
+  browser: Browser,
+  path: string,
+  html: string,
+  fields: Record<string, string> = {},
+  values: string[] = ['yes', 'no'],
+): Promise<Response> {
   let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
   let ids = [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1]))]
   let body: Record<string, string> = {
@@ -1514,8 +1526,9 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.match(form, /<input checked name="slot-\d+" value="maybe"/)
     assert.match(form, /autofocus[^>]*name="email"|name="email"[^>]*autofocus/)
 
-    /* Another address replaces the row before it: its link opens nothing. */
-    await visitorSend(visitor, path, { email: 'klara@external.test' })
+    /* Another address, sent from that form, replaces the row before it: its link opens
+       nothing. */
+    await sendDrawn(visitor, path, form, { email: 'klara@external.test' })
     let replaced = await testApp.browser().get(first)
     assert.equal(replaced.status, 410)
     assert.match(await textOf(replaced), /Tento už neplatí\./)
@@ -1598,6 +1611,42 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.equal(posted.status, 303)
     assert.equal(posted.headers.get('Location'), path)
     assert.equal(await pendingCount(), 0)
+  })
+  it('shows a visitor a guest without a name as _Host_, never the address', async () => {
+    let { path } = await meetingWithLink({ votes_visible: 'on' })
+    let html = await textOf(testApp.browser().get(path))
+    assert.match(html, /Hlasy ostatních/)
+    assert.match(html, />Host</)
+    assert.doesNotMatch(html, /ondra\.cerny/)
+  })
+
+  it('takes an account off the domain from the form’s sign-in back to the form, saying why', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    await visitor.get(path)
+    let back = await visitor.signIn(PETR, path)
+    assert.equal(back.headers.get('Location'), `${path}?error=domain`)
+    let html = await textOf(visitor.get(`${path}?error=domain`))
+    assert.match(html, /Vyberte účet Google, který spolek založil na doméně @vednemesicnik\.test\./)
+    assert.match(html, /Poslat odkaz k potvrzení/)
+  })
+
+  it('sends a visitor’s form that lost its token back to the link', async () => {
+    let { path } = await meetingWithLink()
+    let refused = await testApp.browser().post(path, { _csrf: 'stale', intent: 'send' })
+    assert.equal(refused.status, 303)
+    assert.equal(refused.headers.get('Location'), path)
+  })
+
+  it('keeps the first link when the empty form, opened again, is sent for another address', async () => {
+    let { key, path } = await meetingWithLink()
+    let device = testApp.browser()
+    await visitorSend(device, path)
+    let first = confirmationPath()
+    await visitorSend(device, path, { email: 'jana@external.test', name: 'Jana' })
+    let opened = await testApp.browser().get(first)
+    assert.equal(opened.status, 303)
+    assert.equal(opened.headers.get('Location'), `/m/${key}`)
   })
 })
 

@@ -193,28 +193,36 @@ function rowNote(
   invitee: MeetingInvitee,
   isViewer: boolean,
   isOrganiserViewing: boolean,
+  isUnnamedForVisitor = false,
 ): string {
   let parts: string[] = []
   if (isViewer) parts.push('vy')
   if (invitee.email === meeting.organiser) parts.push('organizátor')
-  if (invitee.kind === 'guest') parts.push('bez účtu')
+  /* A guest a visitor sees as _Host_ has that said already (copy 8jauaxha). */
+  if (invitee.kind === 'guest' && !isUnnamedForVisitor) parts.push('bez účtu')
   /* Who came through the open link, for the organiser, who did not invite them (`17h`). */
   if (isOrganiserViewing && invitee.arrivedVia === 'open-link') parts.push('přes odkaz')
   if (invitee.votedAt === null) parts.push(isViewer ? 'hlas zatím neodeslán' : 'bez hlasu')
   return parts.join(' · ')
 }
 
+/** What a visitor of the open link sees in place of a guest's address (copy 8jauaxha). */
+export const UNNAMED_GUEST = 'Host'
+
 /**
  * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
+ *
+ * @param viewerEmail - The invitee looking, or `null` for a visitor of the open link, who holds a
+ *   link made to be posted and never sees an address: a guest without a name is _Host_.
  */
 export function overviewFor(
   meeting: Meeting,
-  viewerEmail: string,
+  viewerEmail: string | null,
   organiserName: string,
 ): Overview {
-  let isOrganiser = meeting.organiser === viewerEmail
+  let isOrganiser = viewerEmail !== null && meeting.organiser === viewerEmail
   if (!meeting.areVotesVisible && !isOrganiser) return { kind: 'hidden' }
 
   let totals = slotTotals(meeting)
@@ -228,12 +236,14 @@ export function overviewFor(
   let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
   let rows = [...invited, ...joined].map((invitee): OverviewRow => {
     let isViewer = invitee.email === viewerEmail
+    let isUnnamedForVisitor = viewerEmail === null && invitee.name === null
+    let fallback = isUnnamedForVisitor ? UNNAMED_GUEST : invitee.email
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
-      email: invitee.email,
+      email: isUnnamedForVisitor ? '' : invitee.email,
       isViewer,
-      name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? invitee.email),
-      note: rowNote(meeting, invitee, isViewer, isOrganiser),
+      name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback),
+      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedForVisitor),
     }
   })
   return {

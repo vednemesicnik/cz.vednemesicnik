@@ -70,7 +70,7 @@ export type PendingVoteStore = {
   find(id: number, meetingKey: string): Promise<PendingVote | null>
   /**
    * _Poslat znovu_ (`17e`): the row sent again as a new one, which replaces it, with a new link
-   * and the same limits. `null` for no such row.
+   * and the same limits. `null` for no such row, or a confirmed one.
    */
   resend(change: {
     at: Temporal.Instant
@@ -230,7 +230,8 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
       return oneAtATime(database, () =>
         database.transaction(async (db) => {
           let pending = await findIn(db, id, meeting.key)
-          if (pending === null) return null
+          /* A confirmed vote may have changed since: its old choices are never mailed again. */
+          if (pending === null || pending.status === 'confirmed') return null
           return submitIn(db, {
             at,
             ballot: pending,
