@@ -845,6 +845,28 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.equal((await testApp.browser().get(guestLinkPath(key))).status, 303)
   })
 
+  it('marks a new link that could not be sent as failed and reports it, after the answer', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    testApp.notices.setMode('fails')
+    let response = await requestLink(testApp.browser(), key, GUEST)
+    assert.equal(response.status, 303)
+    await new Promise((resolve) => setImmediate(resolve))
+
+    let opened = openDatabase(testApp.databaseFile)
+    try {
+      let result = await opened.database.exec(
+        sql`SELECT status FROM notices WHERE kind = 'link-again' AND meeting_key = ${key}`,
+      )
+      assert.deepEqual(result.rows, [{ status: 'failed' }])
+    } finally {
+      await opened.close()
+    }
+    let reported = testApp.errors.filter((each) => each.area === 'mail')
+    assert.equal(reported.length, 1)
+    assert.doesNotMatch(String(reported[0]?.error), /@|\/i\//)
+  })
+
   it('refuses a request within 5 minutes for the address and past 20 an hour from one client', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub))

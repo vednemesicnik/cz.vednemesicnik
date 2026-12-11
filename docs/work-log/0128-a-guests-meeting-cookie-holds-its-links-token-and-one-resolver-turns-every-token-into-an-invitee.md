@@ -27,10 +27,10 @@ IP from `Fly-Client-IP`. A later issue (#1371) will send confirmation links into
   store what they need, a confirmed meeting's links end with its last proposed date and a
   cancelled meeting's at once.
 - **The limits are Účty's mechanism, moved into the server kit.** `limits.server.ts` (generic over
-  each app's kinds) and `client-address.ts` live in `packages/server-kit`. Schůzky's keys are
-  HMAC-SHA-256 under the session secret of the meeting and address and of the IP, so no address
-  or IP is stored, and rows older than an hour are swept on each request until Schůzky has jobs
-  (#1301).
+  each app's kinds) and `client-address.ts` live in `packages/server-kit`. Schůzky's keys are an
+  HMAC-SHA-256, under a key derived from the session secret, of the meeting and address and of
+  the IP, so no address or IP is stored, and rows older than an hour are swept on each request
+  until Schůzky has jobs (#1301).
 - **One guest's link is sent again at most 3 times in 24 hours**, counted from `notices`; past
   that, and past the organiser's 300 a day, the card is the same and nothing is sent, so whoever
   knows a meeting and an address can neither fill the guest's inbox nor spend the organiser's day.

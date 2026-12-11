@@ -5,7 +5,6 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
-import { sessionSecrets } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
@@ -45,7 +44,7 @@ import {
 } from '../../domain/public/invitees.ts'
 import { now, pragueDate, untilDay } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, readBallot, slotsWithoutVote } from '../../domain/votes.ts'
-import type { Environment } from '../../environment.server.ts'
+import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type {
   Invitation,
   LinkAgain,
@@ -202,9 +201,10 @@ function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
 
 /**
  * What a limit key is made of never reaches the database: an address or an IP, as an HMAC under
- * the session secret, so that a copy of the database cannot be tried against every IP.
+ * a key of its own derived from the session secret, so that a copy of the database cannot be
+ * tried against every IP.
  */
-function limitKey(secret: string, value: string): string {
+function limitKey(secret: Buffer, value: string): string {
   return createHmac('sha256', secret).update(value).digest('hex')
 }
 
@@ -264,7 +264,9 @@ export default function createMeetingsController({
   sendNotice,
   users,
 }: MeetingsDependencies) {
-  let limitSecret = sessionSecrets(environment)[0] ?? ''
+  let limitSecret = createHmac('sha256', sessionSecrets(environment)[0] ?? '')
+    .update('schuzky:limit-keys')
+    .digest()
 
   function organiserOf(user: SignedInUser): InvitedPerson {
     return { email: user.email, name: user.displayName }
@@ -736,7 +738,7 @@ export default function createMeetingsController({
             if (sentTo !== null) {
               return context.render(<LinkSentPage email={sentTo} meetingKey={found.meeting.key} />)
             }
-            /* A domain invitee whose sign-in ran out is told so once, on the sign-in page. */
+            /* A browser whose sign-in ran out is told so once, on the sign-in page. */
             if (await hasSignInExpired(context)) return signInRedirect(context)
             return renderChoice(context, found.meeting.key)
           }
@@ -898,7 +900,8 @@ export default function createMeetingsController({
               organiser: { email: meeting.organiser, name: organiserName },
               to: email,
             }
-            /* Not awaited: an invited address must not answer slower than a stranger's. */
+            /* Not awaited: an invited address must not answer slower than a stranger's. A deploy
+               that closes the database mid-send may leave the notice pending, reported as failed. */
             void sendNotice(notice)
               .then(async (sent) => {
                 await notices.mark(result.noticeId, sent.ok ? 'sent' : 'failed')

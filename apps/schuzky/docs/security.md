@@ -58,13 +58,13 @@ flowchart TB
   (`13b`) and the invitation says not to forward it. Accepted risk for a low-stakes vote.
 - **Lost link.** _Poslat odkaz znovu_ (`10c`) answers the same for any address, sends only to an
   invited one, at most once per 5 minutes per address and meeting and 20 per hour per IP, and
-  revokes the old link. Both limits count every well-formed address, invited or not, so neither
-  the answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as
-  keys made by HMAC-SHA-256 under the session secret, so no address or IP is stored and a copy of
-  the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Účty: true
-  only while Schůzky's DNS record is not proxied by Cloudflare (#1297). The new link's e-mail
-  counts against the organiser's 300 a day, and one guest's link is sent again at most 3 times in
-  24 hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
+  revokes the old link. Both limits count every well-formed address, invited or not, so neither the
+  answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as keys made
+  by HMAC-SHA-256 under a key derived from the session secret, so no address or IP is stored and a
+  copy of the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Účty:
+  true only while Schůzky's DNS record is not proxied by Cloudflare (#1297). The new link's e-mail
+  counts against the organiser's 300 a day, and one guest's link is sent again at most 3 times in 24
+  hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
   address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after
   the answer, so an invited address does not answer slower than a stranger's.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
