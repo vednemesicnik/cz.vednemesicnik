@@ -538,7 +538,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
 
     let html = await textOf((await signedIn(EVA_KRALOVA)).get(`/m/${key}`))
     assert.match(html, /hlasovalo 1 z \d+/)
-    assert.equal(html.split(', Nejvíc Můžu').length - 1, 2)
+    assert.equal(html.split('>Nejvíc Můžu</span>').length - 1, 2)
     assert.match(html, /<span data-tone="yes" data-vote-cell=""[^>]*>Můžu<\/span>/)
     assert.match(html, /vy · hlas zatím neodeslán/)
   })

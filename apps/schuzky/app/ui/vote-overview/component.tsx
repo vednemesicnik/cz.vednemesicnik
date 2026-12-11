@@ -24,8 +24,6 @@ const regionStyle = css({
   borderRadius: 'var(--radius-lg)',
   maxInlineSize: '100%',
   overflowX: 'auto',
-  /* Holds the sr-only _Nejvíc Můžu_ inside the scroller, so it never widens the page. */
-  position: 'relative',
   '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
 })
 
@@ -67,6 +65,14 @@ const columnHeadStyle = css({
   verticalAlign: 'middle',
   width: '132px',
   '&[data-leading]': { backgroundColor: 'var(--bg-accent)' },
+})
+
+/* The leading date's label, as the organiser's overview draws it (`13a`, `14a`). */
+const leadingTagStyle = css({
+  color: 'var(--link-strong)',
+  display: 'block',
+  fontSize: '11px',
+  fontWeight: 'var(--font-weight-semibold)',
 })
 
 const columnDayStyle = css({
@@ -142,7 +148,7 @@ const totalFigureStyle = css({
 
 /**
  * The others' votes (`13a`): a row per invitee, a column per date, the vote cells and the totals.
- * The leading dates are tinted, and their heads say _Nejvíc Můžu_ to a screen reader.
+ * The leading dates are tinted, and their heads say _Nejvíc Můžu_ above the date, not by colour alone.
  */
 export function VoteOverview(handle: Handle<VoteOverviewProps>) {
   let captionId = `vote-overview-${handle.id}`
@@ -163,9 +169,9 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
               </th>
               {columns.map((column) => (
                 <th data-leading={leading(column)} mix={columnHeadStyle} scope="col">
+                  {column.isLeading ? <span mix={leadingTagStyle}>Nejvíc Můžu</span> : null}
                   <span mix={columnDayStyle}>{shortDay(column.startsAt.toPlainDate())}</span>
                   {timeRange(column.startsAt, durationMinutes)}
-                  {column.isLeading ? <span class="vdm-sr-only">, Nejvíc Můžu</span> : null}
                 </th>
               ))}
             </tr>
