@@ -2,19 +2,23 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 
-import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { type OpenDatabase, openDatabase } from './database.server.ts'
 import { createLimitStore, type Limit, type LimitStore } from './limits.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 const THREE_AN_HOUR: Limit = { cap: 3, window: Temporal.Duration.from({ hours: 1 }) }
 
 let opened: OpenDatabase
-let limits: LimitStore
+let limits: LimitStore<'code' | 'form' | 'public_mail'>
 
 describe('the limits', () => {
   before(async () => {
     opened = openDatabase(':memory:')
-    await migrateDatabase(opened.database)
+    /* The table as an app's migration creates it (the module's own comment). */
+    await opened.database.exec(
+      sql`CREATE TABLE limit_events (id INTEGER PRIMARY KEY, kind TEXT NOT NULL,
+        key TEXT NOT NULL, at TEXT NOT NULL) STRICT`,
+    )
     limits = createLimitStore(opened.database)
   })
 

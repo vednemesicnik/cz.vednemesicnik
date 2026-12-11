@@ -6,14 +6,14 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 
 ## What is worth protecting
 
-| Asset                           | Why it matters                                                          | Where it lives                                                  |
-| ------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)              |
-| Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_ |
-| Guest links                     | each one is a vote in someone's name                                    | only a hash in the database; the link itself only in the e-mail |
-| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory       |
-| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months)                  |
-| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                            |
+| Asset                           | Why it matters                                                          | Where it lives                                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                               |
+| Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_                                  |
+| Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
+| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
+| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months)                                                   |
+| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                             |
 
 ## Trust boundaries
 
@@ -49,16 +49,30 @@ flowchart TB
   a URL only on the way in (`/m/{key}/i/{token}`), which sets an `HttpOnly; Secure;
   SameSite=Lax` cookie for the path `/m/{key}` and redirects away, so it does not stay in
   history or reach the page's `Referer`.
+- **The cookie holds the token, signed**, and every request checks it again against the hash,
+  the revocation and the link's end, so a revoked or ended link closes its cookie too: the
+  page answers 410 with its reason (the newer link when it was replaced) and forgets the cookie. A link that matches nothing
+  leads to the meeting's choice card (`10c`), which names neither the meeting nor the invitees.
 - **A link opens one meeting as one address.** No overview, no other meeting, no directory search.
 - **Forwarded link.** Whoever has it votes as the invitee; the header says whose vote it is
   (`13b`) and the invitation says not to forward it. Accepted risk for a low-stakes vote.
 - **Lost link.** _Poslat odkaz znovu_ (`10c`) answers the same for any address, sends only to an
-  invited one, at most once per 5 minutes per address and 20 per hour per IP, and revokes the old
-  link.
+  invited one, at most once per 5 minutes per address and meeting and 20 per hour per IP, and
+  revokes the old link. Both limits count every well-formed address, invited or not, so neither the
+  answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as keys made
+  by HMAC-SHA-256 under a key derived from the session secret, so no address or IP is stored and a
+  copy of the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Účty:
+  true only while Schůzky's DNS record is not proxied by Cloudflare (#1297). The new link's e-mail
+  counts against the organiser's 300 a day, and one guest's link is sent again at most 3 times in 24
+  hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
+  address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after
+  the answer, so an invited address does not answer slower than a stranger's.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
-  moved dates change it with nothing to keep in step.
+  moved dates change it with nothing to keep in step. Until the confirmed date (#1355) and the
+  time of a cancellation (#1356) are stored, a confirmed meeting's links end with its last
+  proposed date and a cancelled meeting's at once.
 
 ### Domain users
 
@@ -78,8 +92,10 @@ flowchart TB
   session for 10 minutes, and for 1 minute after a "don't know", which counts as no.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
-- **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same,
-  bound to the meeting cookie.
+- **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same
+  token, in the anonymous session the browser holds beside the meeting cookie; the action acts
+  only for the invitee the meeting cookie names, and a form whose token was lost goes back to the
+  meeting's page.
 
 ### The app as a mailer
 
@@ -132,6 +148,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
 | Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation        | with their meeting                                                                                                 |
+| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_          | an hour; swept at the next request until #1301                                                                     |
 | Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
 | Logs                                                  | operations                                  | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`), e-mails masked as in `Toolkit.maskEmail`            |
 

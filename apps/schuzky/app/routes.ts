@@ -27,10 +27,18 @@ export const routes = route({
     /* The invitee picker's suggestions (`12b`): `?q=` searches, `?group=` lists a group's
        members. JSON, never cached, and its query never reaches the request log. */
     directory: get('/new/directory'),
-    /* A meeting's page, for its organiser and invitees; anybody else on the domain gets `10c`. */
+    /* A meeting's page, for its organiser and invitees, a guest by the meeting cookie included;
+       anybody else gets `10c`: the not-invited card on the domain, the choice card without a
+       sign-in. */
     show: get('/m/:key'),
     /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
     vote: post('/m/:key/vote'),
+    /* A guest's personal link (`10b`): it leaves the meeting cookie and redirects to the meeting,
+       so the token is in the address for one redirect only. The request log writes it as
+       `/m/{key}/i/…`. */
+    openLink: get('/m/:key/i/:token'),
+    /* _Poslat odkaz znovu_ (`10c`): the same answer for any address. */
+    requestLink: post('/m/:key/link'),
   },
 
   settings: {

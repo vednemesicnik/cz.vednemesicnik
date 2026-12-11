@@ -81,12 +81,15 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
  * on, or the page above an action a refused form was drawn at, when the kit's `formPagePath`
  * vouches for it; otherwise `/`.
  */
-function returnPath(context: RequestContext, origin: string): string {
+function returnPath(context: SignInContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
   return formPagePath(context.request, origin, PAGES) ?? routes.home.href()
 }
+
+/** What the sign-in's answers read of a request's context, whatever its params and entries. */
+type SignInContext = Pick<RequestContext, 'get' | 'method' | 'request' | 'url'>
 
 /**
  * The answer to a request that needs a signed-in user and has none: the sign-in page, with where
@@ -96,7 +99,7 @@ function returnPath(context: RequestContext, origin: string): string {
  * A marker still ahead means the session ended early: nothing is said, and the marker goes too,
  * so its time passing later is not taken for an expiry. Either way it is said or kept quiet once.
  */
-export async function signInRedirect(context: RequestContext): Promise<Response> {
+export async function signInRedirect(context: SignInContext): Promise<Response> {
   let setup = context.get(SignIn)
   if (setup === undefined) throw new Error('signInRedirect() runs behind loadUser()')
   let { origin, signedInUntil } = setup
@@ -108,6 +111,13 @@ export async function signInRedirect(context: RequestContext): Promise<Response>
   let response = redirect(`${routes.signIn.href()}?${params}`, 303)
   if (end !== 'none') response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
   return response
+}
+
+/** Whether this browser's sign-in ran out on its own, which `signInRedirect` then says once. */
+export async function hasSignInExpired(context: SignInContext): Promise<boolean> {
+  let setup = context.get(SignIn)
+  if (setup === undefined) return false
+  return (await readSignInEnd(setup.signedInUntil, context.request, now())) === 'expired'
 }
 
 /** Protects a page of the signed-in: anybody else goes to the sign-in page. */

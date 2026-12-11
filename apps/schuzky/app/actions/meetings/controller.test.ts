@@ -2,15 +2,25 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
 import { hashToken } from '../../data/meetings.server.ts'
-import { now, pragueDate } from '../../domain/time.ts'
+import { now, pragueDate, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
-import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
+import {
+  ENVIRONMENT,
+  EVA,
+  JAKUB,
+  MARIE,
+  startTestApp,
+  type TestApp,
+} from '../../test-app.server.ts'
 
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import {
   changedMessage,
+  linkClientLimitMessage,
+  linkLimitMessage,
   noticeCapMessage,
   partlySentMessage,
   sentMessage,
@@ -625,5 +635,315 @@ describe('the words of saving (pstomi96)', () => {
     assert.equal(durationText(150), '2,5 hodiny')
     assert.equal(durationText(300), '5 hodin')
     assert.equal(durationText(75), '75 minut')
+  })
+})
+
+/** The path of the guest's newest link to the meeting `key`. */
+function guestLinkPath(key: string): string {
+  let notice = [...testApp.notices.outbox]
+    .reverse()
+    .find((each) => each.to === GUEST && each.meeting.key === key)
+  return notice === undefined ? '' : new URL(notice.link).pathname
+}
+
+/** A browser that opened the guest's link and keeps the meeting cookie. */
+async function guestBrowser(key: string): Promise<Browser> {
+  let guest = testApp.browser()
+  let opened = await guest.get(guestLinkPath(key))
+  assert.equal(opened.status, 303)
+  assert.equal(opened.headers.get('Location'), `/m/${key}`)
+  return guest
+}
+
+/** A guest's vote as the page draws it, with the name field. */
+async function guestVote(
+  browser: Browser,
+  key: string,
+  values: string[],
+  name: string,
+): Promise<Response> {
+  let ids = await slotIdsOf(browser, key)
+  let token = await browser.csrfToken(routes.meetings.show.href({ key }))
+  let fields: Record<string, string> = { _csrf: token, name }
+  ids.forEach((id, index) => {
+    fields[`slot-${id}`] = values[index] ?? 'yes'
+  })
+  return browser.post(routes.meetings.vote.href({ key }), fields)
+}
+
+/** _Poslat odkaz znovu_ for `email` from the choice card. */
+async function requestLink(browser: Browser, key: string, email: string): Promise<Response> {
+  let show = routes.meetings.show.href({ key })
+  // The card after a request carries no form; the next visit shows the choice again.
+  let token = (await browser.csrfToken(show)) || (await browser.csrfToken(show))
+  return browser.post(routes.meetings.requestLink.href({ key }), { _csrf: token, email })
+}
+
+async function setState(key: string, state: string): Promise<void> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    await opened.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
+  } finally {
+    await opened.close()
+  }
+}
+
+describe('A guest’s personal link (10b, 10c, 13b)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('guest')
+  })
+
+  afterEach(async () => {
+    await testApp.close()
+  })
+
+  it('opens the meeting through the link, which leaves a cookie for that meeting alone', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let guest = testApp.browser()
+
+    let opened = await guest.get(guestLinkPath(key))
+    assert.equal(opened.status, 303)
+    assert.equal(opened.headers.get('Location'), `/m/${key}`)
+    assert.equal(opened.headers.get('Cache-Control'), 'no-store')
+    let cookie = opened.headers.getSetCookie().find((line) => line.startsWith('schuzky_guest='))
+    assert.ok(cookie)
+    assert.match(cookie, new RegExp(`; Path=/m/${key}(;|$)`))
+    assert.match(cookie, /; HttpOnly(;|$)/)
+    assert.match(cookie, /; SameSite=Lax(;|$)/)
+
+    let page = await guest.get(`/m/${key}`)
+    assert.equal(page.status, 200)
+    let html = await textOf(page)
+    assert.match(html, /Hlasujete jako <strong>ondra\.cerny@external\.test<\/strong>/)
+    assert.match(html, /<title>Redakční rada · prosinec · Schůzky<\/title>/)
+    assert.match(html, /Vaše jméno/)
+    assert.match(html, /Pod tímto jménem vás uvidí ostatní pozvaní\./)
+    assert.match(html, /Hlas můžete až do konce hlasování změnit přes platný osobní odkaz\./)
+    assert.match(html, /Čeká na váš hlas/)
+    assert.doesNotMatch(html, /data-panel/)
+    assert.doesNotMatch(html, /href="\/"/)
+    assert.doesNotMatch(html, /Odhlásit se/)
+  })
+
+  it('takes the guest’s vote with their name, keeps the name and takes a changed vote', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let guest = await guestBrowser(key)
+
+    let refused = await guestVote(guest, key, ['maybe', 'no'], '   ')
+    assert.equal(refused.status, 400)
+    let refusedHtml = await textOf(refused)
+    assert.match(refusedHtml, /Napište jméno\./)
+    assert.match(refusedHtml, /<input checked name="slot-\d+" value="maybe"/)
+    let long = await textOf(guestVote(guest, key, ['yes', 'yes'], 'O'.repeat(101)))
+    assert.match(long, /Zkraťte jméno na nejvýš 100 znaků\./)
+    assert.deepEqual(await votesOf(key), [])
+
+    let sent = await guestVote(guest, key, ['yes', 'no'], '  Ondra Černý ')
+    assert.equal(sent.status, 303)
+    let page = await textOf(guest.get(`/m/${key}`))
+    assert.match(page, /name="name"[^>]* value="Ondra Černý"/)
+    assert.match(page, />Uložit změnu</)
+
+    assert.equal((await guestVote(guest, key, ['no', 'maybe'], 'Ondra Černý')).status, 303)
+    assert.match(
+      await textOf(guest.get(`/m/${key}`)),
+      new RegExp(changedMessage(Temporal.PlainDate.from(inDays(5))).replaceAll(' ', ' ')),
+    )
+    assert.deepEqual(
+      (await votesOf(key)).filter((row) => row['email'] === GUEST).map((row) => row['value']),
+      ['no', 'maybe'],
+    )
+
+    // The others see the name, and the guest sees a domain invitee who has not voted as such.
+    let marie = await signedIn(MARIE)
+    assert.match(await textOf(marie.get(`/m/${key}`)), /Ondra Černý/)
+    let guestsView = await textOf(guest.get(`/m/${key}`))
+    assert.match(guestsView, /Marie Horáková[\s\S]*?bez hlasu/)
+    assert.doesNotMatch(guestsView, /volno|obsazeno|nevíme/)
+  })
+
+  it('reaches nothing but its meeting', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let otherKey = keyOf(await create(jakub, { title: 'Výbor · leden' }))
+    let guest = await guestBrowser(key)
+
+    for (let path of ['/', '/new', '/new/directory?q=red', '/settings']) {
+      let response = await guest.get(path)
+      assert.equal(response.status, 303, path)
+      assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/, path)
+    }
+    let other = await textOf(guest.get(`/m/${otherKey}`))
+    assert.match(other, /Schůzka je jen pro pozvané/)
+    assert.doesNotMatch(other, /Výbor · leden/)
+    let token = await guest.csrfToken(`/m/${key}`)
+    let vote = await guest.post(routes.meetings.vote.href({ key: otherKey }), { _csrf: token })
+    assert.equal(vote.status, 403)
+  })
+
+  it('sends a wrong link to the choice card, and an ended or revoked one to its card', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let path = guestLinkPath(key)
+
+    let nobody = testApp.browser()
+    let wrong = await nobody.get(`/m/${key}/i/${'A'.repeat(43)}`)
+    assert.equal(wrong.status, 303)
+    assert.equal(wrong.headers.get('Location'), `/m/${key}`)
+    assert.equal(nobody.cookie('schuzky_guest'), undefined)
+    let choice = await textOf(nobody.get(`/m/${key}`))
+    assert.match(choice, /Schůzka je jen pro pozvané/)
+    assert.match(choice, /href="\/sign-in\/google\?redirectTo=%2Fm%2F[^"]+"/)
+    assert.match(choice, /E-mail, na který přišla pozvánka/)
+    assert.doesNotMatch(choice, /Redakční rada/)
+    assert.equal((await nobody.get('/m/nothing-here/i/x')).status, 404)
+
+    await setState(key, 'cancelled')
+    let ended = await testApp.browser().get(path)
+    assert.equal(ended.status, 410)
+    assert.equal(ended.headers.get('Referrer-Policy'), 'no-referrer')
+    assert.ok(!ended.headers.getSetCookie().some((line) => line.startsWith('schuzky_guest=')))
+    assert.match(
+      await textOf(ended),
+      /Tento osobní odkaz už neplatí\. Schůzka Redakční rada · prosinec je zrušená\./,
+    )
+  })
+
+  it('sends a new link to an invited guest alone, answering alike for any address, and closes the old one', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let oldPath = guestLinkPath(key)
+    let guest = await guestBrowser(key)
+    let before = testApp.notices.outbox.length
+
+    for (let email of [GUEST, MARIE.email, 'nikdo@external.test']) {
+      let asker = testApp.browser()
+      let response = await requestLink(asker, key, email.toUpperCase())
+      assert.equal(response.status, 303, email)
+      assert.equal(response.headers.get('Location'), `/m/${key}`)
+      let card = await textOf(asker.get(`/m/${key}`))
+      assert.match(
+        card,
+        new RegExp(`Pokud vám na adresu ${email.replaceAll('.', '\\.')} přijde nový osobní odkaz`),
+      )
+      assert.match(card, /Zadat jinou adresu/)
+      // The card is read once; the meeting's address shows the choice again.
+      assert.match(await textOf(asker.get(`/m/${key}`)), /Schůzka je jen pro pozvané/)
+    }
+
+    let sent = testApp.notices.outbox.slice(before)
+    assert.equal(sent.length, 1)
+    assert.equal(sent[0]?.kind, 'link-again')
+    assert.equal(sent[0]?.to, GUEST)
+    assert.equal(sent[0]?.organiser.name, 'Jakub Novák')
+
+    // The old link and its cookie no longer open the meeting.
+    let stale = await guest.get(`/m/${key}`)
+    assert.equal(stale.status, 410)
+    assert.match(await textOf(stale), /Otevřete novější osobní odkaz z e-mailu k této schůzce\./)
+    assert.equal(guest.cookie('schuzky_guest'), undefined)
+    assert.equal((await testApp.browser().get(oldPath)).status, 410)
+    assert.equal((await testApp.browser().get(guestLinkPath(key))).status, 303)
+  })
+
+  it('marks a new link that could not be sent as failed and reports it, after the answer', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    testApp.notices.setMode('fails')
+    let response = await requestLink(testApp.browser(), key, GUEST)
+    assert.equal(response.status, 303)
+    await new Promise((resolve) => setImmediate(resolve))
+
+    let opened = openDatabase(testApp.databaseFile)
+    try {
+      let result = await opened.database.exec(
+        sql`SELECT status FROM notices WHERE kind = 'link-again' AND meeting_key = ${key}`,
+      )
+      assert.deepEqual(result.rows, [{ status: 'failed' }])
+    } finally {
+      await opened.close()
+    }
+    let reported = testApp.errors.filter((each) => each.area === 'mail')
+    assert.equal(reported.length, 1)
+    assert.doesNotMatch(String(reported[0]?.error), /@|\/i\//)
+  })
+
+  it('refuses a request within 5 minutes for the address and past 20 an hour from one client', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let asker = testApp.browser()
+
+    assert.equal((await requestLink(asker, key, 'nikdo@external.test')).status, 303)
+    let again = await requestLink(asker, key, 'nikdo@external.test')
+    assert.equal(again.status, 429)
+    let html = await textOf(again)
+    assert.match(html, /Zkuste si odkaz poslat za 5 minut — limit odesílání byl vyčerpán\./)
+    assert.match(html, /value="nikdo@external\.test"/)
+
+    for (let index = 2; index <= 20; index += 1) {
+      assert.equal((await requestLink(asker, key, `host-${index}@external.test`)).status, 303)
+    }
+    let past = await requestLink(asker, key, 'host-21@external.test')
+    assert.equal(past.status, 429)
+    assert.match(
+      await textOf(past),
+      /Zkuste si odkaz poslat za 60 minut\. Z tohoto připojení už přišlo příliš mnoho žádostí\./,
+    )
+  })
+
+  it('refuses an empty address or one of the wrong shape, keeping what was typed', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let asker = testApp.browser()
+    let empty = await requestLink(asker, key, '  ')
+    assert.equal(empty.status, 400)
+    assert.match(await textOf(empty), /Napište e-mailovou adresu\./)
+    let wrong = await requestLink(asker, key, 'ondra.cerny')
+    assert.equal(wrong.status, 400)
+    let html = await textOf(wrong)
+    assert.match(html, /Opravte tvar e-mailové adresy\./)
+    assert.match(html, /value="ondra\.cerny"/)
+  })
+
+  it('sends a domain invitee whose sign-in ran out to the sign-in page, not the choice card', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+    marie.forgetCookie('schuzky_session')
+    let past = Temporal.Now.instant().subtract({ hours: 1 })
+    marie.keepCookie(await createSignedInUntilCookie(ENVIRONMENT).serialize(stamp(past)))
+
+    let response = await marie.get(`/m/${key}`)
+    assert.equal(response.status, 303)
+    assert.equal(
+      response.headers.get('Location'),
+      `/sign-in?${new URLSearchParams({ redirectTo: `/m/${key}`, error: 'expired' })}`,
+    )
+    // Said once: the next visit is the choice card.
+    assert.match(await textOf(marie.get(`/m/${key}`)), /Schůzka je jen pro pozvané/)
+  })
+
+  it('sends a guest’s form that lost its token back to the meeting', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let guest = await guestBrowser(key)
+    let refused = await guest.post(routes.meetings.vote.href({ key }), { _csrf: 'stale' })
+    assert.equal(refused.status, 303)
+    assert.equal(refused.headers.get('Location'), `/m/${key}`)
+  })
+})
+
+describe('the words of the guest’s link (rkfghral)', () => {
+  it('counts the minutes of a limit in the right form', () => {
+    let plain = (text: string) => text.replaceAll(' ', ' ')
+    assert.equal(
+      plain(linkLimitMessage(1)),
+      'Zkuste si odkaz poslat za 1 minutu — limit odesílání byl vyčerpán.',
+    )
+    assert.match(plain(linkLimitMessage(4)), /za 4 minuty —/)
+    assert.match(plain(linkClientLimitMessage(22)), /^Zkuste si odkaz poslat za 22 minut\. /)
+    assert.match(plain(linkClientLimitMessage(21)), /za 21 minut\./)
   })
 })
