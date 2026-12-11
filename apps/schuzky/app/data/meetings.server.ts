@@ -114,13 +114,15 @@ export type MeetingStore = {
   setVotesVisible(key: string, isVisible: boolean): Promise<'locked' | 'saved'>
   /**
    * Saves an invitee's vote whole, in place of the one before: while the meeting is in Voting,
-   * and only for its own dates.
+   * and only for its own dates. A guest's `name` is kept with their address for every meeting
+   * (`13b`); a domain account's comes from the directory and is never changed here.
    */
   vote(ballot: {
     at: Temporal.Instant
     choices: ReadonlyMap<number, VoteValue>
     inviteeId: number
     key: string
+    name?: string
   }): Promise<VoteResult>
 }
 
@@ -130,7 +132,7 @@ function newKey(): string {
 }
 
 /** A guest's personal link token: 32 random bytes. */
-function newToken(): string {
+export function newToken(): string {
   return randomBytes(32).toString('base64url')
 }
 
@@ -268,7 +270,7 @@ export function createMeetingStore(database: Database): MeetingStore {
       })
     },
 
-    vote({ at, choices, inviteeId, key }) {
+    vote({ at, choices, inviteeId, key, name }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<VoteResult> => {
           let found = await db.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
@@ -296,6 +298,13 @@ export function createMeetingStore(database: Database): MeetingStore {
             sql`UPDATE invitees SET voted_at = ${stamp(at)}
               WHERE id = ${inviteeId} AND meeting_key = ${key}`,
           )
+          if (name !== undefined) {
+            await db.exec(
+              sql`UPDATE people SET name = ${name}
+                WHERE kind = 'guest'
+                  AND email = (SELECT email FROM invitees WHERE id = ${inviteeId})`,
+            )
+          }
           return 'saved'
         }),
       )
