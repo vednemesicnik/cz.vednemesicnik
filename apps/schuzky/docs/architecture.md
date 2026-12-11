@@ -209,7 +209,9 @@ no group that is not on it. The app account's token and the association's calend
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
-(`security.md` § The open link); `arrived_via` tells who came through one. A pending vote is what a
+(`security.md` § The open link); `arrived_via` tells who came through one, and only such an
+invitee is deleted (`17h`): the row takes its votes, guest links and notices with it, and the
+address's unconfirmed pending votes for the meeting are marked replaced in the same transaction. A pending vote is what a
 visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only

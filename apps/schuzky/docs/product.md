@@ -38,7 +38,10 @@ an address and the vote, with a line to sign in with Google for members. Sending
 anybody sees and sends one confirmation e-mail to the address typed (`17e`, `17f`); the vote counts
 when its link is first opened, and the address becomes an invitee, a guest who came through the
 link or a domain user after the sign-in. The answer is the same for an invited address and a
-stranger's. The organiser sees who came through it, marked _přes odkaz_ (`17h`).
+stranger's. The organiser sees who came through it, marked _přes odkaz_, and while voting runs can
+remove such a person from ⋯ in the overview (`17h`); nobody the organiser invited can be removed.
+Their vote and their links go with them, and a confirmation e-mail still in their inbox no longer
+adds them back.
 
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may

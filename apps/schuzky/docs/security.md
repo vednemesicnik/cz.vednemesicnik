@@ -103,6 +103,11 @@ flowchart TB
   POST needs both.
 - **Nothing tells who is invited**: the same card, the same e-mail and the same limits for every
   address. Only the mailbox's owner, who knows already, learns more by clicking.
+- **Removal (`17h`)** is the organiser's alone, of an invitee who came through the open link, and
+  only while voting runs; the store checks all three in the transaction that deletes the row. The
+  removed person's guest links go with the row, so their meeting cookie stops opening the meeting,
+  and their unconfirmed pending votes are marked replaced, so a confirmation e-mail they still hold
+  cannot add them back.
 - **The confirmation token** is a personal link's: 32 random bytes, stored as SHA-256, out of the
   address bar on its first use. **`confirm` stands beside the read-only `resolve`**, and only the
   personal link's handler calls it; the meeting cookie never does, or an invitee removed in `17h`
@@ -176,7 +181,10 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   sent at once cannot both slip under the cap; a refused save stores nothing and sends nothing.
 - _Připomenout_ goes at most once in 24 hours per meeting and counts in the organiser's 300; when
   the reminder would not fit, nothing is sent. A guest's reminder carries a new personal link and
-  revokes none, so the invitation's link keeps working (`14j`).
+  revokes none, so the invitation's link keeps working (`14j`). A removal (`17h`) deletes the
+  removed person's notices with them: the day's count gives those e-mails back, and a reminder that
+  went only to removed people no longer holds the 24 hours. Both stay under the 60 invitees of a
+  meeting.
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
