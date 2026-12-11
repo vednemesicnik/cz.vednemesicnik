@@ -2,7 +2,7 @@
  * Semantic Design Tokens
  *
  * The roles components consume — one map for the public web and the
- * administration, mirroring tokens/semantic.css of the design system role
+ * administration, mirroring the colour roles of the design system's tokens.json role
  * for role. Each role carries exactly the design system's light and dark
  * value as light-dark(<light>, <dark>) built from primitives (transparent and
  * the pre-redesign aliases aside); the active value follows color-scheme

@@ -46,7 +46,7 @@ First drawn on 1 Dec 2026.
 | Součástky               | `Panel.dc.html`           | —       | the panel every screen imports                                                  |
 
 The board, the task card and the row of avatars went into the design system as `.vdm-board`,
-`.vdm-taskcard` and `.vdm-avatars` (`components.css`, card `components/admin/board.card.html`);
+`.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`);
 their Remix components come with `packages/ui` when the app is built.
 
 URL paths in the drawings are English (`/boards/spolek`), the text of the app is Czech and is

@@ -9,7 +9,7 @@ export type BadgeProps = Omit<Props<'span'>, 'children' | 'class'> & {
   tone: BadgeTone
 }
 
-/* The design system's `.vdm-badge` and its tones (`ds/components.css`). */
+/* The design system's `.vdm-badge` and its tones (`ds/components/bundle.css`). */
 const badgeStyle = css({
   alignItems: 'center',
   boxSizing: 'border-box',

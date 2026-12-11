@@ -105,7 +105,7 @@ const GHOST_ACTIVE =
   '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
 
 /**
- * The design system's `Button` (`.vdm-btn` in `ds/components.css`), read from the attributes
+ * The design system's `Button` (`.vdm-btn` in `ds/components/bundle.css`), read from the attributes
  * `buttonAttributes` writes. Every variant carries the 2px border, taken out of the padding, so
  * each size has one height in every variant (zf1nry4o); a label never wraps (w3nb7rq2).
  */

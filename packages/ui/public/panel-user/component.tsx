@@ -9,7 +9,7 @@ export type PanelUserProps = {
 }
 
 /* The design system's `.vdm-sidebar__user`, `__usertext`, `__username` and `__role`
-   (`ds/components.css`, 6oq3nr06). A name or an address of any length stays inside the panel:
+   (`ds/components/bundle.css`, 6oq3nr06). A name or an address of any length stays inside the panel:
    the name wraps, a word without a space anywhere, in at most two lines; the address keeps one
    line and ends in an ellipsis. Both stay whole in the text for a screen reader and copying. */
 const userStyle = css({ alignItems: 'center', display: 'flex', gap: '10px' })

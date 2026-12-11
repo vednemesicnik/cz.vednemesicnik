@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-/* The design system's `.vdm-sidebar__sep` (`ds/components.css`). */
+/* The design system's `.vdm-sidebar__sep` (`ds/components/bundle.css`). */
 const separatorStyle = css({
   backgroundColor: 'var(--border)',
   height: '1px',

@@ -62,7 +62,7 @@ place, so a change to how it looks is one change.
 ## A package component styles itself
 
 A component in `packages/ui` carries its look in Remix's `css()`, ported from the design
-system's block in `packages/ui/ds/components.css`, which stays as the reference copy (epic
+system's block in `packages/ui/ds/components/bundle.css`, which stays as the reference copy (epic
 #1274). Every `css()` class sits in a cascade layer of its own, and two of them on one element
 rank by which the page inserted first, never by their order in `mix` (Remix's component README,
 § Combining Styles). So:
@@ -93,7 +93,7 @@ const ribbonStyle = css({
   style reads it, `'[data-shelf] > &': { flex: 'none' }`, nested under the container's
   `@container` query where the design system has one. A container's `css()` that set the same
   property on the child would rank against it by insertion order.
-- **A component writes no `vdm-*` class.** `components.css` is not linked
+- **A component writes no `vdm-*` class.** `ds/components/bundle.css` is not linked
   (`packages/ui/public/styles.css` carries only the tokens, `vdm-sr-only` and the forced-colours
   focus ring), so the class would style nothing, and `vdm/no-design-system-class` fails on it.
 

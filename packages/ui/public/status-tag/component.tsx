@@ -28,7 +28,7 @@ function stateColours(state: string) {
   }
 }
 
-/* The design system's `.vdm-status` (`ds/components.css`), read from the attributes the
+/* The design system's `.vdm-status` (`ds/components/bundle.css`), read from the attributes the
    component writes. The tone sets the colours and the tag reads them. */
 const statusTagStyle = css({
   alignItems: 'flex-start',
