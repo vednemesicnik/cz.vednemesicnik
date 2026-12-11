@@ -193,20 +193,20 @@ function rowNote(
   invitee: MeetingInvitee,
   isViewer: boolean,
   isOrganiserViewing: boolean,
-  isUnnamedForVisitor = false,
+  isUnnamedGuest = false,
 ): string {
   let parts: string[] = []
   if (isViewer) parts.push('vy')
   if (invitee.email === meeting.organiser) parts.push('organizátor')
-  /* A guest a visitor sees as _Host_ has that said already (copy 8jauaxha). */
-  if (invitee.kind === 'guest' && !isUnnamedForVisitor) parts.push('bez účtu')
+  /* A guest shown as _Host_ has that said already (copy 8jauaxha). */
+  if (invitee.kind === 'guest' && !isUnnamedGuest) parts.push('bez účtu')
   /* Who came through the open link, for the organiser, who did not invite them (`17h`). */
   if (isOrganiserViewing && invitee.arrivedVia === 'open-link') parts.push('přes odkaz')
   if (invitee.votedAt === null) parts.push(isViewer ? 'hlas zatím neodeslán' : 'bez hlasu')
   return parts.join(' · ')
 }
 
-/** What a visitor of the open link sees in place of a guest's address (copy 8jauaxha). */
+/** What stands in place of a guest's address for anybody but the organiser (copy 8jauaxha). */
 export const UNNAMED_GUEST = 'Host'
 
 /**
@@ -214,8 +214,11 @@ export const UNNAMED_GUEST = 'Host'
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
  *
- * @param viewerEmail - The invitee looking, or `null` for a visitor of the open link, who holds a
- *   link made to be posted and never sees an address: a guest without a name is _Host_.
+ * A guest's address is the organiser's alone (`17c`): to anybody else a guest without a name is
+ * _Host_, and to a visitor of the open link a member without a name stands as their address on
+ * the domain, the association's own.
+ *
+ * @param viewerEmail - The invitee looking, or `null` for a visitor of the open link.
  */
 export function overviewFor(
   meeting: Meeting,
@@ -236,16 +239,15 @@ export function overviewFor(
   let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
   let rows = [...invited, ...joined].map((invitee): OverviewRow => {
     let isViewer = invitee.email === viewerEmail
-    /* A visitor never sees a guest's own address; a member's is the association's. */
-    let isUnnamedForVisitor =
-      viewerEmail === null && invitee.kind === 'guest' && invitee.name === null
-    let fallback = isUnnamedForVisitor ? UNNAMED_GUEST : invitee.email
+    let isUnnamedGuest =
+      !isOrganiser && !isViewer && invitee.kind === 'guest' && invitee.name === null
+    let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
-      email: isUnnamedForVisitor ? '' : invitee.email,
+      email: isUnnamedGuest ? '' : invitee.email,
       isViewer,
       name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback),
-      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedForVisitor),
+      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest),
     }
   })
   return {

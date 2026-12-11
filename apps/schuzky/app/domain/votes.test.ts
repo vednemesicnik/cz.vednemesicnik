@@ -181,9 +181,10 @@ describe('overviewFor', () => {
       [
         ['Jakub Novák', 'organizátor', ['Můžu', 'Když to bude nutné']],
         ['Eva Králová', 'vy · hlas zatím neodeslán', ['bez hlasu', 'bez hlasu']],
-        [GUEST, 'bez účtu · bez hlasu', ['bez hlasu', 'bez hlasu']],
+        [UNNAMED_GUEST, 'bez hlasu', ['bez hlasu', 'bez hlasu']],
       ],
     )
+    assert.equal(overview.rows[2]?.email, '')
     assert.deepEqual(
       overview.columns.map((column) => column.isLeading),
       [true, false],
@@ -216,6 +217,16 @@ describe('overviewFor', () => {
       evas.kind === 'table' && evas.rows.some((row) => /přes odkaz/.test(row.note)),
       false,
     )
+  })
+
+  it('shows a guest’s address to the organiser and to the guest alone', () => {
+    let rowsFor = (viewer: string) => {
+      let overview = overviewFor(voted, viewer, 'Jakub Novák')
+      return overview.kind === 'table' ? overview.rows.map((row) => [row.name, row.note]) : []
+    }
+    assert.deepEqual(rowsFor(JAKUB)[2], [GUEST, 'bez účtu · bez hlasu'])
+    assert.deepEqual(rowsFor(GUEST)[2], [GUEST, 'vy · bez účtu · hlas zatím neodeslán'])
+    assert.deepEqual(rowsFor(KAREL)[2], [UNNAMED_GUEST, 'bez hlasu'])
   })
 
   it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {

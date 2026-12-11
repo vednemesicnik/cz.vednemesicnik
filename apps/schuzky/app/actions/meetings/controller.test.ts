@@ -1612,6 +1612,15 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.equal(posted.headers.get('Location'), path)
     assert.equal(await pendingCount(), 0)
   })
+  it('shows a guest’s address to the organiser alone, and _Host_ to an invitee', async () => {
+    let { jakub, key } = await meetingWithLink({ invitee: [GUEST, EVA.email], votes_visible: 'on' })
+    let evas = await textOf((await signedIn(EVA)).get(`/m/${key}`))
+    assert.match(evas, /Hlasy ostatních/)
+    assert.match(evas, />Host</)
+    assert.doesNotMatch(evas, /ondra\.cerny/)
+    assert.match(await textOf(jakub.get(`/m/${key}`)), /ondra\.cerny@external\.test/)
+  })
+
   it('shows a visitor a guest without a name as _Host_, never the address', async () => {
     let { path } = await meetingWithLink({ votes_visible: 'on' })
     let html = await textOf(testApp.browser().get(path))

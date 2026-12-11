@@ -13,7 +13,7 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 | Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
 | Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                 |
 | Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
-| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months)                                                   |
+| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months); the address shown to the organiser alone         |
 | Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                             |
 
 ## Trust boundaries
@@ -126,9 +126,9 @@ flowchart TB
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
   query, whose `redirectTo` carries the link through the sign-in.
 - **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in
-  for one). When the organiser shows them, a visitor never sees a guest's address: a guest whose
-  name the app does not know yet stands as _Host_. A member without a name stands as their
-  address on the domain, the association's own.
+  for one). When the organiser shows them, a visitor sees no guest's address, as no invitee but
+  the organiser does (§ Personal data): a guest whose name the app does not know yet stands as
+  _Host_. A member without a name stands as their address on the domain, the association's own.
 - **One browser, one row to replace.** _Poslat znovu_ and a send from _Zadat jinou adresu_ replace
   the row this browser sent last, whose id stays in its session; a send from the form opened
   empty again replaces only a row for the same address, so a second person on the same device
@@ -209,17 +209,17 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ## Personal data
 
-| Data                                                  | Purpose                                                        | Kept                                                                                                                                                                        |
-| ----------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
-| Guest: e-mail, name                                   | invitation, vote, display to other invitees                    | 12 months after the meeting ended                                                                                                                                           |
-| Votes                                                 | finding a date                                                 | 12 months after the meeting ended                                                                                                                                           |
-| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                           | with their meeting                                                                                                                                                          |
-| Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                    | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
-| The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                | with the session, at most its 7 days                                                                                                                                        |
-| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form | an hour; swept at the next request until #1301                                                                                                                              |
-| Free/busy                                             | the calendar estimate                                          | not stored                                                                                                                                                                  |
-| Logs                                                  | operations                                                     | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
+| Data                                                  | Purpose                                                                                | Kept                                                                                                                                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
+| Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                           |
+| Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
+| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                                                   | with their meeting                                                                                                                                                          |
+| Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
+| The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                        |
+| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | an hour; swept at the next request until #1301                                                                                                                              |
+| Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                  |
+| Logs                                                  | operations                                                                             | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page; a visitor is told above the open
