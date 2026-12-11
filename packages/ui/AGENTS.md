@@ -106,7 +106,8 @@ context, `DetailSectionHead` and `DetailSectionActions`, the counts
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
-`StateFilter` (an item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
+`StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
+(`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
 rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
 `data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
