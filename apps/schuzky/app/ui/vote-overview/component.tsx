@@ -24,6 +24,8 @@ const regionStyle = css({
   borderRadius: 'var(--radius-lg)',
   maxInlineSize: '100%',
   overflowX: 'auto',
+  /* Holds the sr-only _Nejvíc Můžu_ inside the scroller, so it never widens the page. */
+  position: 'relative',
   '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
 })
 

@@ -31,7 +31,7 @@ export type VoteValue = 'maybe' | 'no' | 'yes'
 /** One invitee's choice for one proposed date. */
 export type Vote = { inviteeId: number; slotId: number; value: VoteValue }
 
-export type VoteResult = 'not-voting' | 'saved' | 'unknown-slot'
+export type VoteResult = 'not-voting' | 'saved' | 'unknown-invitee' | 'unknown-slot'
 
 /** An invitee as a new meeting is created with them. */
 export type NewInvitee = {
@@ -273,6 +273,11 @@ export function createMeetingStore(database: Database): MeetingStore {
         database.transaction(async (db): Promise<VoteResult> => {
           let found = await db.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
           if (found.rows?.[0]?.['state'] !== 'voting') return 'not-voting'
+
+          let invitee = await db.exec(
+            sql`SELECT 1 FROM invitees WHERE id = ${inviteeId} AND meeting_key = ${key}`,
+          )
+          if ((invitee.rows ?? []).length === 0) return 'unknown-invitee'
 
           let slots = await db.exec(sql`SELECT id FROM slots WHERE meeting_key = ${key}`)
           let own = new Set((slots.rows ?? []).map((slot) => Number(slot['id'])))

@@ -1,4 +1,5 @@
 import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
@@ -19,7 +20,7 @@ export const VOTE_LABELS: Readonly<Record<VoteValue, string>> = {
 }
 
 /** A date left without a choice in a sent vote (working copy, not yet through the copywriter). */
-export const MISSING_CHOICE_MESSAGE = 'Vyberte u tohoto termínu jednu z možností.'
+export const MISSING_CHOICE_MESSAGE = tied`Vyberte u tohoto termínu jednu z možností.`
 
 /** A vote's field for one date. */
 export function choiceName(slotId: number): string {
@@ -117,7 +118,7 @@ export function meetingStatusFor(meeting: Meeting, viewerEmail: string): Meeting
       }
       let missing = slotsWithoutVote(meeting, invitee).length
       if (missing === 0) return { detail: until, label: 'Hlasuje se', tone: 'running' }
-      let which = missing === 1 ? 'u nového termínu' : 'u nových termínů'
+      let which = missing === 1 ? tied`u nového termínu` : tied`u nových termínů`
       return { detail: `${which}, ${until}`, label: 'Čeká na váš hlas', tone: 'waiting' }
     }
     case 'pick':

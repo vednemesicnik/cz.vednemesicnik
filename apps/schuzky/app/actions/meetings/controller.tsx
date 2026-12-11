@@ -569,8 +569,9 @@ export default function createMeetingsController({
           })
           if (result === 'not-voting')
             return renderMeeting(context, user, found, undefined, { status: 409 })
-          if (result === 'unknown-slot') {
-            /* The dates changed while the page stood: drawn again as they are now. */
+          if (result === 'unknown-invitee' || result === 'unknown-slot') {
+            /* The dates or the invitees changed while the page stood: drawn again as they are
+               now, or refused if the voter is no longer invited. */
             let current = await meetingFor(context, user, meeting.key)
             if (current instanceof Response) return current
             return renderMeeting(context, user, current, undefined, { status: 409 })

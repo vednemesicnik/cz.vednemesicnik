@@ -278,11 +278,22 @@ describe('the votes', () => {
     assert.equal(found.invitees.find((invitee) => invitee.email === JAKUB)?.votedAt, null)
   })
 
-  it('refuses a date of another meeting and a meeting out of Voting', async () => {
+  it('refuses a date or an invitee of another meeting, and a meeting out of Voting', async () => {
     let other = await meetings.create(meeting())
     assert.equal(other.status, 'created')
     if (other.status !== 'created') return
     let otherSlot = (await meetings.find(other.key))?.slots[0]?.id ?? -1
+    let otherInvitee =
+      (await meetings.find(other.key))?.invitees.find((invitee) => invitee.email === EVA)?.id ?? -1
+    assert.equal(
+      await meetings.vote({
+        at: AT,
+        choices: new Map([[slotIds[0]!, 'yes' as const]]),
+        inviteeId: otherInvitee,
+        key,
+      }),
+      'unknown-invitee',
+    )
     assert.equal(
       await meetings.vote({
         at: AT,

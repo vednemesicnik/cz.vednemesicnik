@@ -67,7 +67,9 @@ const withoutVoteStyle = css({ ...WAITING_INK, fontSize: 'var(--font-size-sm)' }
 
 const tilesStyle = css({ '--vdm-cols': '3' })
 
-const errorStyle = css({ gridColumn: '1 / -1' })
+/* The date and, when the vote was refused, why: before the tiles, where a reader starts, as the
+   design system puts a group's error before its choices. */
+const dateColumnStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 })
 
 /**
  * One proposed date of the vote (`13a`, `13c`, `13f`): the date, and _Můžu_, _Když to bude nutné_,
@@ -82,11 +84,14 @@ export function VoteRow(handle: Handle<VoteRowProps>) {
     return (
       <div mix={rowStyle}>
         <div mix={layoutStyle}>
-          <span id={dateId} mix={whenStyle}>
-            <span mix={dayStyle}>{day}</span>
-            <span mix={timeStyle}>{time}</span>
-            {isWithoutVote ? <span mix={withoutVoteStyle}>zatím bez vašeho hlasu</span> : null}
-          </span>
+          <div mix={dateColumnStyle}>
+            <span id={dateId} mix={whenStyle}>
+              <span mix={dayStyle}>{day}</span>
+              <span mix={timeStyle}>{time}</span>
+              {isWithoutVote ? <span mix={withoutVoteStyle}>zatím bez vašeho hlasu</span> : null}
+            </span>
+            {error === undefined ? null : <FieldError id={errorId}>{error}</FieldError>}
+          </div>
           <RadioTileGroup
             aria-describedby={error === undefined ? undefined : errorId}
             aria-labelledby={dateId}
@@ -105,11 +110,6 @@ export function VoteRow(handle: Handle<VoteRowProps>) {
               </RadioTile>
             ))}
           </RadioTileGroup>
-          {error === undefined ? null : (
-            <FieldError id={errorId} mix={errorStyle}>
-              {error}
-            </FieldError>
-          )}
         </div>
       </div>
     )

@@ -8,6 +8,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
@@ -112,7 +113,14 @@ const boxStyle = css({
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
-const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '12px' })
+/* The submit beside its line, and on a phone the width of the page above it (`13c`). */
+const actionsStyle = css({
+  alignItems: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '12px',
+  [PHONE]: { alignItems: 'stretch', flexDirection: 'column' },
+})
 
 const metaStyle = css({
   color: 'var(--text-secondary)',
@@ -133,7 +141,7 @@ const hiddenStyle = css({
 
 /** `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them alone (`14a`). */
 function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
-  let count = `hlasovalo ${overview.voted} z ${overview.invited}`
+  let count = tied`hlasovalo ${overview.voted} z ${overview.invited}`
   return overview.isOnlyOrganiserSees ? `${count} · hlasy ostatních vidíte jen vy` : count
 }
 

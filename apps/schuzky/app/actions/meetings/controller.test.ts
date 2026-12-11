@@ -506,7 +506,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     let refused = await vote(marie, key, ['maybe', null])
     assert.equal(refused.status, 400)
     let html = await textOf(refused)
-    assert.equal(html.split(MISSING_CHOICE_MESSAGE).length - 1, 1)
+    assert.equal(html.split(MISSING_CHOICE_MESSAGE.replaceAll('\u00a0', ' ')).length - 1, 1)
     assert.match(html, /<input checked name="slot-\d+" value="maybe"/)
     assert.deepEqual(await votesOf(key), [])
   })

@@ -68,11 +68,6 @@ export function timeRange(start: Temporal.PlainDateTime, minutes: number): strin
   return `${wallTime(start)}–${wallTime(start.add({ minutes }))}`
 }
 
-/** `út 1. prosince, 18:00–19:30`: a proposed date with its length, without a zone (`13a`). */
-export function slotLabel(start: Temporal.PlainDateTime, minutes: number): string {
-  return `${start.toPlainDate().toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'short' })}, ${timeRange(start, minutes)}`
-}
-
 /** `út 1. 12.`, a date in a column's narrow head (`13a`). */
 export function shortDay(date: Temporal.PlainDate): string {
   return `${date.toLocaleString('cs', { weekday: 'short' })} ${date.day}. ${date.month}.`
