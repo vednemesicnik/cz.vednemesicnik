@@ -30,7 +30,7 @@ export type ToastProps = {
 /*
  * The design system's `.vdm-toast` (mndtjoni): the icon on the message's first line, the action
  * and the close button centred at the end. The stack lets taps through; a toast with an action or
- * a close button takes every tap on its surface (zulb5phd, vl3galcr). `hidden` is restated, since
+ * a close button takes every tap on its surface (vl3galcr). `hidden` is restated, since
  * the toast's own `display` beats the browser's rule for it. A toast that left or was closed is
  * hidden and keeps its room (`11f`); hidden, it takes no tap and is not read.
  */

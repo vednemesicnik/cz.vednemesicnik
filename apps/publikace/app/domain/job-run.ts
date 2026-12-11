@@ -1,7 +1,7 @@
 /**
  * The runs of a background job as the app knows them: only from what the job reports (`14d`,
  * `dkssdpyc`). Google starts a trigger in its interval but picks the minute itself, so the next run
- * is an estimate after _kolem_ and is never shown once it has passed (`1jv85zum`).
+ * is an estimate after _kolem_ and is never shown once it has passed.
  */
 
 export type JobRun = {
@@ -137,7 +137,7 @@ function roundToFiveMinutes(instant: Temporal.Instant): Temporal.Instant {
 /**
  * A job with a daily window is _Neběží_ once the window after its last run has passed without a
  * run, one morning and not two: each missed digest is a day the proofreaders heard nothing
- * (`14i`, `ojfczb2m`). Its next run is the window's start, shown until the window ends.
+ * (`14i`). Its next run is the window's start, shown until the window ends.
  */
 function windowHealth(latest: JobRun, now: Temporal.Instant, window: DailyWindow): JobHealth {
   let next = nextWindow(window, latest.startedAt)

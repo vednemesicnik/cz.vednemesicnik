@@ -15,8 +15,8 @@ export type DialogProps = {
 export type DialogContext = { titleId: string }
 
 /* The design system's `.vdm-dialog-backdrop`: a dialog taller than the window scrolls on the
-   backdrop, a shorter one stays centred, and the page under it does not move (ta8xzaqr); 16 px
-   from the window's side edges and 24 px above and below, at every width (heanoud2). */
+   backdrop, a shorter one stays centred, and the page under it does not move; 16 px
+   from the window's side edges and 24 px above and below, at every width. */
 const backdropStyle = css({
   backgroundColor: 'var(--overlay)',
   display: 'grid',

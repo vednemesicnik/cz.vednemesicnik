@@ -5,7 +5,7 @@
 
 ## Context
 
-Design 11 (2u868pc9, 28 Sep 2026) had a list page past the last (`/articles?page=99`, a category,
+Design 11 (28 Sep 2026) had a list page past the last (`/articles?page=99`, a category,
 a tag) return a 404, built in #512 and #514. Design 30i (n3wa2ld4) then had `‹ Články` lead back
 to the list page the reader left, and a page that no longer exists open the last page with rows.
 The server can't tell that return from a typed address or a bookmark: the record and list

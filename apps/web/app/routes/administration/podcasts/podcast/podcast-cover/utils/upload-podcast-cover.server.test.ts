@@ -169,7 +169,7 @@ describe('uploadPodcastCover — the input', () => {
     expect(mocks.podcastFindUnique).not.toHaveBeenCalled()
   })
 
-  test('refuses an image over the pixel budget before storing it (4al3quzt)', async () => {
+  test('refuses an image over the pixel budget before storing it', async () => {
     mocks.isImageOverPixelBudget.mockResolvedValue(true)
 
     expect(

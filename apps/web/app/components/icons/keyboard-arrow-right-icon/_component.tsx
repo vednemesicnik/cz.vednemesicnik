@@ -6,7 +6,7 @@ import styles from './_styles.module.css'
 type Props = Pick<ComponentProps<'svg'>, 'className'>
 
 /**
- * Lucide's chevron-right (n0kx6u98). Always decorative: the control around it
+ * Lucide's chevron-right. Always decorative: the control around it
  * carries the name.
  */
 export const KeyboardArrowRightIcon = ({ className }: Props) => {

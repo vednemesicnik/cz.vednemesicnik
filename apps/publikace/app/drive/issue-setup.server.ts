@@ -21,7 +21,7 @@ import { createLock } from './one-at-a-time.server.ts'
 import { binOwnFolder, type ForeignChild } from './own-folder-bin.server.ts'
 
 /**
- * Creating an issue and finishing one that Drive stopped halfway (`11d`, `12i`, `1jv85zum`).
+ * Creating an issue and finishing one that Drive stopped halfway (`11d`, `12i`).
  *
  * The row comes first and each folder's ID is stored the moment Drive returns it. When Drive
  * fails at the issue folder itself, the row goes in the same request, so _Nic se nevytvořilo_ is

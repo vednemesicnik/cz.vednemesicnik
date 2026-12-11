@@ -65,7 +65,7 @@ const PRIMARY =
 const OUTLINE =
   'display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid #cad5e2;color:inherit'
 
-/* `20d`, the ending as the copywriter settled it (`zoy6ixjt`). */
+/* `20d`, the ending as the copywriter settled it. */
 export const WELCOME_QUESTION_LINE =
   'Dotazy k textu pište přímo do komentářů v dokumentu. S ostatními dotazy se obraťte na šéfredakci.'
 export const WELCOME_REASON_LINE =

@@ -206,7 +206,7 @@ function claimReplies(context: Context): Promise<Response> {
   )
 }
 
-describe('the group’s „⋯“ (12u, iuepzv2t)', () => {
+describe('the group’s „⋯“ (12u)', () => {
   it('holds the folder, the new link and the fixes, each behind its own line, the removal last', () =>
     withGroup(async (context) => {
       /* The menus' items in the order the islands get them. */

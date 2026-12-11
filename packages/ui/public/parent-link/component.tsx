@@ -34,7 +34,7 @@ const parentLinkStyle = css({
 
 /**
  * The design system's `ParentLink`: the way one level up, above a page's title. The `‹` stays
- * outside the underline, which runs under the name only (jnd2p832).
+ * outside the underline, which runs under the name only.
  */
 export function ParentLink(handle: Handle<ParentLinkProps>) {
   return () => (

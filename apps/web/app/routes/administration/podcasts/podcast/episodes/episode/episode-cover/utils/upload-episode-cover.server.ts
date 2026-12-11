@@ -37,7 +37,7 @@ type Options = {
  * @param request - The action's request.
  * @param options - The podcast, the episode, the tab and the file.
  * @returns As `saveEpisodeCoverChange`; `failed` with `over-pixel-budget` for
- *   an image over `MAX_IMAGE_PIXELS`, refused before it is stored (4al3quzt).
+ *   an image over `MAX_IMAGE_PIXELS`, refused before it is stored.
  * @throws A 400 response for a file that is not an image or is too big.
  */
 export async function uploadEpisodeCover(

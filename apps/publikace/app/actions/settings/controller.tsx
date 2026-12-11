@@ -292,7 +292,7 @@ export default function createSettingsController(
       },
 
       /* `14f`: the dialog over Nastavení. Only an administrator changes the address, since it
-         decides who works as a proofreader (`sh0zp1if`); anybody else goes back to the page. */
+         decides who works as a proofreader; anybody else goes back to the page. */
       async askProofreaders(context) {
         let editor = context.auth.identity
         if (!editor.isAdmin) return backToSettings()

@@ -57,7 +57,7 @@ export function issueLine(issueName: string): string {
   return `Vydání ${issueName}`
 }
 
-/* The warnings under the lead, checked when the page opens (`20a`; `dkssdpyc`, `1jv85zum`). */
+/* The warnings under the lead, checked when the page opens (`20a`; `dkssdpyc`). */
 export const ACCOUNT_DISCONNECTED_WARNING =
   'Zkuste článek vytvořit později, nebo dejte vědět šéfredakci.'
 export const ARTICLES_FOLDER_GONE_WARNING = tied`Z tohoto odkazu teď nejde založit článek. Šéfredakce vidí problém v aplikaci.`

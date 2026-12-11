@@ -8,7 +8,7 @@
 
 A signed-in author already saw the drafts they may view on the public web
 (`getWebContentVisibility`), but nothing told them apart from published content. Design 10d
-(28 Sep 2026, 2u868pc9) draws the marks: a bar under the header, a dashed outline, a grey state
+(28 Sep 2026) draws the marks: a bar under the header, a dashed outline, a grey state
 tag, drafts on top of date-ordered lists, and *Zobrazit jako čtenář*.
 
 #763 was first filed for 31c (22 Oct 2026, 8kd9crag): the same web page framed beside the

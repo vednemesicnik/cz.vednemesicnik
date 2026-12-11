@@ -3,7 +3,7 @@ import { resolveOgImageUrl } from '~/utils/resolve-og-image-url'
 
 import type { Route } from './+types/route'
 
-// Hidden: nothing on the site links to it and no step is indexed (1rs08xnl).
+// Hidden: nothing on the site links to it and no step is indexed.
 export const meta: Route.MetaFunction = ({ location, params }) =>
   createPageSEO({
     ogImage: resolveOgImageUrl(null, ENV.BASE_URL),

@@ -46,7 +46,7 @@ export type PreparedImageChange<Answer extends object> = {
 
 /**
  * The file could not be processed; nothing was stored (24b). An image over
- * the pixel budget says so, for the tile's sentence (4al3quzt).
+ * the pixel budget says so, for the tile's sentence.
  */
 export type ImageChangeFailure = {
   status: 'failed'

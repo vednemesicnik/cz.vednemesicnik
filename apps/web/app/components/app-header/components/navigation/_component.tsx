@@ -4,7 +4,7 @@ import { useFullScreenMenu } from '~/hooks/use-full-screen-menu'
 
 import styles from './_styles.module.css'
 
-// Below this width the items move behind Menu (design 10b, qgr43icu).
+// Below this width the items move behind Menu (design 10b).
 const INLINE_NAVIGATION_QUERY = '(width >= 768px)'
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 }
 
 export const Navigation = ({ children }: Props) => {
-  // Zavřít stands where Menu was, so focus starts there (design 10b, qgr43icu).
+  // Zavřít stands where Menu was, so focus starts there (design 10b).
   const { close, closeButtonRef, isMenuOpen, menuRef, open } =
     useFullScreenMenu(INLINE_NAVIGATION_QUERY)
 

@@ -48,7 +48,7 @@ export function addedMessage(kind: AccessKind, email: string, groupName: string 
  * `14b`, the sentence over the read-only lists and the Callout that points at it.
  *
  * Both take their form from the same count, so they never disagree: _správce_ and _uvedeného_
- * for one administrator, _správci_ and _uvedené_ for more (`6brqgka2`). _Správce_ is the name of
+ * for one administrator, _správci_ and _uvedené_ for more. _Správce_ is the name of
  * the role, so it does not follow the person's gender, which the app does not know.
  */
 export function administratorsSentence(names: readonly string[]): string {

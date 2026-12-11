@@ -13,7 +13,7 @@ row. Design 26c (0y5fzyag, r1lh527v, qjv38ti4) has the editors write four fields
 year, the order in the year, an optional name without the year („podzim“), and an optional
 supplement — what was printed separately, with its own name. A supplement is named after
 its main issue („Maturitní ples · doplněk k číslu červen 2026“), by the order while that issue
-has no name or the viewer can't see it (wo02u3xq).
+has no name or the viewer can't see it.
 
 Production stores `releasedAt` both as epoch milliseconds and as ISO text; every existing
 label agreed with the release year, and no year and order repeated (checked before the

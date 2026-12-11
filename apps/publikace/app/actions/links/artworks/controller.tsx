@@ -126,7 +126,7 @@ async function targetOf(context: LinkContext): Promise<ArtworksTarget | null> {
 /**
  * What the page says under the lead when it opens (`21a`): the account first, because without it
  * nothing can be checked on Drive; then whether the article's three folders are still there
- * (`1jv85zum`, `2kig3d8m`), which also records what is missing for the issue detail. A folder
+ * (`2kig3d8m`), which also records what is missing for the issue detail. A folder
  * found standing a few minutes ago is taken on the trust's word; one found missing is asked again.
  */
 async function warningOnOpen(

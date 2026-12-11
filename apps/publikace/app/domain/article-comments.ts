@@ -4,7 +4,7 @@
  * e-mail (`20e`) with all of their articles that have something new. The app hands it the articles
  * and keeps how far each was told of; the text of a comment and who wrote it never reach it. What
  * a person reads of the job (`14d`, `14e`, `14i`) went through the copywriter (`0a92jylv`,
- * `xtucsmfj`) and stands in the drawing (`ezhxaz35`).
+ * `xtucsmfj`) and stands in the drawing.
  */
 
 import { type HourlyWindows, RUN_LIMIT_MINUTES } from './job-run.ts'
@@ -124,7 +124,7 @@ export function commentDigestFailureNote(run: CommentDigestRun): string | null {
 }
 
 /**
- * One line a recipient over the articles their e-mail was about (`14e`, `ezhxaz35`): the addresses
+ * One line a recipient over the articles their e-mail was about (`14e`): the addresses
  * in alphabetical order, the articles under each by name, all of them, as plain text.
  */
 export type RecipientGroup = { articles: readonly string[]; lead: string }
