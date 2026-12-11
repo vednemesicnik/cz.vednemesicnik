@@ -211,7 +211,8 @@ when the link is opened (`security.md` § Guests and their links). An open link 
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
 (`security.md` § The open link); `arrived_via` tells who came through one. A pending vote is what a
 visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
-form or _Poslat znovu_ for the same meeting and address marks the previous one replaced, and only
+form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
+previous one replaced, and only
 its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
 the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
 the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
@@ -326,8 +327,10 @@ sequenceDiagram
       A-->>U: 303 → /sign-in?redirectTo=/m/{key}
       U->>G: Google sign-in
       G-->>U: back to the meeting, toast
-    else off, replaced, voting over, full
+    else off, replaced, voting over (or 409, full)
       A-->>U: 410, its card (17g) with the vote that did not count
+    else a newer send replaced this row
+      A-->>U: 410, Odkaz už neplatí (10c)
     end
   else signed in, not invited
     A->>A: one transaction: the link still holds, under 60 invitees, insert (arrived_via open-link)

@@ -112,8 +112,10 @@ flowchart TB
   one) and the invitee when new, marks the row confirmed and, for a guest, keeps the hash as their
   personal link. A confirmed row never writes again; a replaced row's link gets `10c` with the
   newer-link reason; a link turned off or replaced, voting over or a new address past 60 invitees
-  gets the `17g` card, which adds that the vote did not count. A domain address goes through the
-  Google sign-in, with the meeting, never the token, in `redirectTo`.
+  gets the `17g` card, which adds that the vote did not count. For a domain address the vote is
+  recorded when the link is opened, before the Google sign-in: opening it proves the address, since
+  only that mailbox received it, and the sign-in that follows, with the meeting, never the token, in
+  `redirectTo`, is how a domain user sees the meeting, never a second proof of the vote.
 - **A link scanner** that follows _Potvrdit hlas_ confirms the vote. It is the mailbox owner's
   scanner, so no stranger gains from it.
 - **Answers.** A key that matches nothing leads to the choice card (`10c`), as a guest link does;
@@ -124,7 +126,14 @@ flowchart TB
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
   query, whose `redirectTo` carries the link through the sign-in.
 - **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in
-  for one).
+  for one). When the organiser shows them, a visitor sees names and votes, never an address: a
+  guest whose name the app does not know yet stands as _Host_.
+- **One browser, one row to replace.** _Poslat znovu_ and a send from _Zadat jinou adresu_ replace
+  the row this browser sent last, whose id stays in its session; a send from the form opened
+  empty again replaces only a row for the same address, so a second person on the same device
+  never voids the first one's link.
+- **An account off the domain**, from the form's sign-in line, comes back to the form with `10a`'s
+  sentence, and the form's way to vote stays open.
 - **The calendar event** of a meeting that had an open link will set
   `guestsCanSeeOtherGuests = false`, since its invitees may not know each other (#1355).
 
@@ -164,6 +173,9 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   deduplicated, the organiser included; the day as the calendar day in Prague. Every e-mail the app
   asks for is a row in `notices`, written in the same transaction as the meeting, so two saves
   sent at once cannot both slip under the cap; a refused save stores nothing and sends nothing.
+- The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
+  100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
+  (§ The open link).
 - The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
   recipient knows who wrote it.
 - The meeting notice script accepts only Schůzky's six templates (invitation, reminder, link
@@ -203,6 +215,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Votes                                                 | finding a date                                                 | 12 months after the meeting ended                                                                                                                                           |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                           | with their meeting                                                                                                                                                          |
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                    | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
+| The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                | with the session, at most its 7 days                                                                                                                                        |
 | Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form | an hour; swept at the next request until #1301                                                                                                                              |
 | Free/busy                                             | the calendar estimate                                          | not stored                                                                                                                                                                  |
 | Logs                                                  | operations                                                     | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
