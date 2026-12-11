@@ -157,3 +157,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 |  |
 | [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |
 | [0126](0126-schuzky-counts-its-mailer-limits-from-notices-written-with-the-meeting.md) | Schůzky counts its mailer limits from notices written with the meeting | 2026-12-09 |  |
+| [0127](0127-schuzkys-vote-answers-every-date-and-hidden-votes-never-leave-the-domain-function.md) | Schůzky's vote answers every date, and hidden votes never leave the domain function | 2026-12-10 |  |

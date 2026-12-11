@@ -39,6 +39,13 @@ describe('PendingSubmit', () => {
     )
   })
 
+  it('draws a submit locked until change usable, for a page without the runtime', async () => {
+    let html = await renderToString(
+      <PendingSubmit isLockedUntilChange label="Uložit změnu" pendingLabel="Odesílá se hlas…" />,
+    )
+    assert.doesNotMatch(submitOf(html), /disabled/)
+  })
+
   it('leaves the return mark out without a way back', async () => {
     let html = await renderToString(<PendingSubmit label="Odeslat" pendingLabel="Odesílá se…" />)
     assert.doesNotMatch(submitOf(html), /data-return/)

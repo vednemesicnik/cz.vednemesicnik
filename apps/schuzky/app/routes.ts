@@ -29,6 +29,8 @@ export const routes = route({
     directory: get('/new/directory'),
     /* A meeting's page, for its organiser and invitees; anybody else on the domain gets `10c`. */
     show: get('/m/:key'),
+    /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
+    vote: post('/m/:key/vote'),
   },
 
   settings: {

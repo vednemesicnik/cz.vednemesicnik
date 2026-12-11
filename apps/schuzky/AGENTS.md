@@ -20,7 +20,8 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
 organiser groups, #1299), a placeholder at `/` and _Nová schůzka_ (#1350): an organiser creates a
-meeting, its invitations go to the mail interface, and `/m/{key}` shows it. The core is built on
+meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
+the domain votes and sees the others' votes, unless the organiser hid them (#1351). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory and the mail
 answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.

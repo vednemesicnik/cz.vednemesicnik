@@ -25,6 +25,14 @@ export type MeetingState = 'cancelled' | 'confirmed' | 'past' | 'pick' | 'voting
 
 export type PersonKind = 'domain' | 'guest'
 
+/** _Můžu_, _Když to bude nutné_, _Nemůžu_. */
+export type VoteValue = 'maybe' | 'no' | 'yes'
+
+/** One invitee's choice for one proposed date. */
+export type Vote = { inviteeId: number; slotId: number; value: VoteValue }
+
+export type VoteResult = 'not-voting' | 'saved' | 'unknown-invitee' | 'unknown-slot'
+
 /** An invitee as a new meeting is created with them. */
 export type NewInvitee = {
   email: string
@@ -74,6 +82,8 @@ export type MeetingInvitee = {
   kind: PersonKind
   name: string | null
   viaGroup: string | null
+  /** When they last sent their vote; `null` before the first. */
+  votedAt: Temporal.Instant | null
 }
 
 export type Meeting = {
@@ -91,11 +101,27 @@ export type Meeting = {
   slots: { id: number; startsAt: Temporal.PlainDateTime }[]
   state: MeetingState
   title: string
+  votes: Vote[]
 }
 
 export type MeetingStore = {
   create(meeting: NewMeeting): Promise<CreateResult>
   find(key: string): Promise<Meeting | null>
+  /**
+   * Turns the others' votes on or off (`12a`, `14f`). On again only before the first vote, so a
+   * vote sent while they were hidden is never shown (`product.md` § Votes).
+   */
+  setVotesVisible(key: string, isVisible: boolean): Promise<'locked' | 'saved'>
+  /**
+   * Saves an invitee's vote whole, in place of the one before: while the meeting is in Voting,
+   * and only for its own dates.
+   */
+  vote(ballot: {
+    at: Temporal.Instant
+    choices: ReadonlyMap<number, VoteValue>
+    inviteeId: number
+    key: string
+  }): Promise<VoteResult>
 }
 
 /** The random part of a meeting's address, `/m/{key}`. */
@@ -222,19 +248,78 @@ export function createMeetingStore(database: Database): MeetingStore {
       )
     },
 
+    setVotesVisible(key, isVisible) {
+      return oneAtATime(database, async () => {
+        if (isVisible) {
+          let voted = await database.exec(
+            sql`SELECT 1 FROM invitees WHERE meeting_key = ${key} AND voted_at IS NOT NULL LIMIT 1`,
+          )
+          if ((voted.rows ?? []).length > 0) {
+            let current = await database.exec(
+              sql`SELECT are_votes_visible FROM meetings WHERE key = ${key}`,
+            )
+            if (current.rows?.[0]?.['are_votes_visible'] !== 1) return 'locked'
+          }
+        }
+        await database.exec(
+          sql`UPDATE meetings SET are_votes_visible = ${isVisible ? 1 : 0} WHERE key = ${key}`,
+        )
+        return 'saved'
+      })
+    },
+
+    vote({ at, choices, inviteeId, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<VoteResult> => {
+          let found = await db.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
+          if (found.rows?.[0]?.['state'] !== 'voting') return 'not-voting'
+
+          let invitee = await db.exec(
+            sql`SELECT 1 FROM invitees WHERE id = ${inviteeId} AND meeting_key = ${key}`,
+          )
+          if ((invitee.rows ?? []).length === 0) return 'unknown-invitee'
+
+          let slots = await db.exec(sql`SELECT id FROM slots WHERE meeting_key = ${key}`)
+          let own = new Set((slots.rows ?? []).map((slot) => Number(slot['id'])))
+          for (let slotId of choices.keys()) {
+            if (!own.has(slotId)) return 'unknown-slot'
+          }
+
+          await db.exec(sql`DELETE FROM votes WHERE invitee_id = ${inviteeId}`)
+          for (let [slotId, value] of choices) {
+            await db.exec(
+              sql`INSERT INTO votes (invitee_id, slot_id, value)
+                VALUES (${inviteeId}, ${slotId}, ${value})`,
+            )
+          }
+          await db.exec(
+            sql`UPDATE invitees SET voted_at = ${stamp(at)}
+              WHERE id = ${inviteeId} AND meeting_key = ${key}`,
+          )
+          return 'saved'
+        }),
+      )
+    },
+
     async find(key) {
       let found = await database.exec(sql`SELECT * FROM meetings WHERE key = ${key}`)
       let row = found.rows?.[0]
       if (row === undefined) return null
 
-      let [slots, invitees] = await Promise.all([
+      let [slots, invitees, votes] = await Promise.all([
         database.exec(
           sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, id`,
         ),
         database.exec(
-          sql`SELECT invitees.id, invitees.email, invitees.via_group, people.name, people.kind
+          sql`SELECT invitees.id, invitees.email, invitees.via_group, invitees.voted_at,
+              people.name, people.kind
             FROM invitees JOIN people ON people.email = invitees.email
             WHERE invitees.meeting_key = ${key} ORDER BY invitees.id`,
+        ),
+        database.exec(
+          sql`SELECT votes.invitee_id, votes.slot_id, votes.value
+            FROM votes JOIN invitees ON invitees.id = votes.invitee_id
+            WHERE invitees.meeting_key = ${key}`,
         ),
       ])
 
@@ -251,6 +336,7 @@ export function createMeetingStore(database: Database): MeetingStore {
           kind: invitee['kind'] === 'guest' ? 'guest' : 'domain',
           name: typeof invitee['name'] === 'string' ? invitee['name'] : null,
           viaGroup: typeof invitee['via_group'] === 'string' ? invitee['via_group'] : null,
+          votedAt: parseStamp(invitee['voted_at']),
         })),
         key,
         organiser: String(row['organiser_email']),
@@ -261,6 +347,11 @@ export function createMeetingStore(database: Database): MeetingStore {
         })),
         state: String(row['state']) as MeetingState,
         title: String(row['title']),
+        votes: (votes.rows ?? []).map((vote) => ({
+          inviteeId: Number(vote['invitee_id']),
+          slotId: Number(vote['slot_id']),
+          value: String(vote['value']) as VoteValue,
+        })),
       }
     },
   }

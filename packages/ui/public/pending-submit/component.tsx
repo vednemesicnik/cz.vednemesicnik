@@ -27,11 +27,20 @@ export type PendingSubmitProps = {
    * so the first render picks the same label.
    */
   changedLabel?: { drawn: string; field: string; label: string; stored: string }
+  /**
+   * Locked while every field and choice of its form holds what the server drew, as _Uložit
+   * změnu_ after a sent vote (Schůzky's `13d`); the first change unlocks it. Without the browser
+   * runtime it stays usable.
+   */
+  isLockedUntilChange?: boolean
   label: string
   /** What the submit says while its form is on its way, `Odesílá se e-mail…`. */
   pendingLabel: string
-  /** `sm` in a dialog's row and beside a link, `full-width` under a page's form. */
-  size?: 'full-width' | 'sm'
+  /**
+   * `sm` in a dialog's row and beside a link, `full-width` under a page's form, `md` beside a line
+   * under a page's form (Schůzky's _Odeslat hlas_, `13a`).
+   */
+  size?: 'full-width' | 'md' | 'sm'
   /** As `Button`'s: `danger` for a dialog that removes or refuses. */
   tone?: ButtonTone
   /** As `Button`'s: `solid` in a dialog, `outline` in a `Callout`, `ghost` beside a link. */
@@ -96,6 +105,26 @@ function choiceFields(scope: Element): HTMLInputElement[] {
   ].filter((field) => !field.disabled && field.getAttribute('aria-disabled') !== 'true')
 }
 
+/** Whether every field and choice of the form still holds what the server drew. */
+function holdsWhatWasDrawn(form: HTMLFormElement): boolean {
+  for (let element of form.elements) {
+    if (element instanceof HTMLInputElement) {
+      if (element.type === 'radio' || element.type === 'checkbox') {
+        if (element.checked !== element.defaultChecked) return false
+      } else if (element.value !== element.defaultValue) {
+        return false
+      }
+    } else if (element instanceof HTMLTextAreaElement) {
+      if (element.value !== element.defaultValue) return false
+    } else if (element instanceof HTMLSelectElement) {
+      for (let option of element.options) {
+        if (option.selected !== option.defaultSelected) return false
+      }
+    }
+  }
+  return true
+}
+
 /* The keys that move a radio group's choice without a click. */
 const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
 
@@ -126,6 +155,8 @@ export const PendingSubmit = clientEntry(
     let isLockedByOther = false
     /* `changedLabel`'s field differs from what is stored; `null` until the first keystroke. */
     let isChanged: boolean | null = null
+    /* `isLockedUntilChange`'s form holds what the server drew; known only in the browser. */
+    let isUnchanged = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let form: HTMLFormElement | null = null
     let scope: Element | null = null
@@ -214,11 +245,21 @@ export const PendingSubmit = clientEntry(
 
     watchOwnWaitEnd(handle, { end, form: () => form })
 
+    /* Read again after every change and every redraw, which may draw new defaults. */
+    function checkUnchanged(): void {
+      let next =
+        handle.props.isLockedUntilChange === true && form !== null && holdsWhatWasDrawn(form)
+      if (next === isUnchanged) return
+      isUnchanged = next
+      handle.update()
+    }
+
     return () => {
       let {
         accessibleLabel,
         cancel,
         changedLabel,
+        isLockedUntilChange,
         label,
         pendingLabel,
         size = 'sm',
@@ -230,6 +271,9 @@ export const PendingSubmit = clientEntry(
         (isChanged ?? differs(changedLabel.stored, changedLabel.drawn))
           ? changedLabel.label
           : label
+      if (form !== null && (isLockedUntilChange === true || isUnchanged)) {
+        queueMicrotask(checkUnchanged)
+      }
 
       return (
         <>
@@ -250,7 +294,7 @@ export const PendingSubmit = clientEntry(
           )}
           <Button
             aria-label={isWaiting ? undefined : accessibleLabel}
-            disabled={isLockedByOther}
+            disabled={isLockedByOther || (isUnchanged && !isWaiting)}
             isFullWidth={size === 'full-width'}
             isPending={isWaiting}
             mix={ref((node, signal) => {
@@ -280,6 +324,9 @@ export const PendingSubmit = clientEntry(
                 },
                 { signal },
               )
+              queueMicrotask(checkUnchanged)
+              form?.addEventListener('change', checkUnchanged, { signal })
+              form?.addEventListener('input', checkUnchanged, { signal })
               form?.addEventListener(
                 'input',
                 (event) => {

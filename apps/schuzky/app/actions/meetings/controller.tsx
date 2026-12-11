@@ -6,7 +6,13 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
-import type { MeetingStore, NewInvitee } from '../../data/meetings.server.ts'
+import type {
+  Meeting,
+  MeetingInvitee,
+  MeetingStore,
+  NewInvitee,
+  VoteValue,
+} from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
@@ -30,14 +36,15 @@ import {
   normalizeAddress,
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
-import { now, pragueDate } from '../../domain/time.ts'
+import { now, pragueDate, untilDay } from '../../domain/time.ts'
+import { meetingStatusFor, overviewFor, readBallot, slotsWithoutVote } from '../../domain/votes.ts'
 import type { Invitation, NoticeMeeting, SendNotice } from '../../mail/send-notice.server.ts'
 import { guestLink, meetingLink } from '../../meetings/links.ts'
 import { requireUser, type SignedInUser } from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import { MeetingPage } from './meeting-page.tsx'
+import { MeetingPage, type OwnBallot } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
 
@@ -88,6 +95,16 @@ export function sentMessage(sent: number): string {
 export function partlySentMessage(sent: number, failed: number): string {
   if (sent === 0) return 'Schůzka je založená. Žádnou pozvánku se nepodařilo odeslat.'
   return `${invitationsCount(failed)} se nepodařilo odeslat. ${sentMessage(sent)}`
+}
+
+/** The toast after the first vote is sent (`13d`). */
+export function votedMessage(deadline: Temporal.PlainDate): string {
+  return tied`Hlas je odeslaný. Změnit ho můžete do ${untilDay(deadline)}.`
+}
+
+/** The toast after a sent vote is changed, as _Uložit změnu_ said (copy `jsp4qdwn`). */
+export function changedMessage(deadline: Temporal.PlainDate): string {
+  return tied`Změna je uložená. Hlas můžete změnit do ${untilDay(deadline)}.`
 }
 
 /** The form's own key, which a second send of the same form is told by. */
@@ -257,6 +274,66 @@ export default function createMeetingsController({
       }
     }
     return { failed, sent }
+  }
+
+  /**
+   * The meeting at the address and the viewer's place in it: 404 for none, `10c` with 403 for a
+   * domain user who is not invited.
+   */
+  async function meetingFor(
+    context: PageContext,
+    user: SignedInUser,
+    key: string,
+  ): Promise<{ invitee: MeetingInvitee; meeting: Meeting; organiserName: string } | Response> {
+    let meeting = /^[A-Za-z0-9_-]{1,64}$/.test(key) ? await meetings.find(key) : null
+    if (meeting === null) return new Response('Not Found', { status: 404 })
+
+    let organiserRow = meeting.invitees.find((invitee) => invitee.email === meeting.organiser)
+    let organiserName =
+      (await users.find(meeting.organiser))?.displayName ?? organiserRow?.name ?? meeting.organiser
+
+    let invitee = meeting.invitees.find((each) => each.email === user.email)
+    if (invitee === undefined) {
+      return context.render(
+        <NotInvitedPage account={user.email} organiserName={organiserName} title={meeting.title} />,
+        { status: 403 },
+      )
+    }
+    return { invitee, meeting, organiserName }
+  }
+
+  /** The meeting's page, with the viewer's vote as sent or as a refused form brought it back. */
+  function renderMeeting(
+    context: PageContext,
+    user: SignedInUser,
+    found: { invitee: MeetingInvitee; meeting: Meeting; organiserName: string },
+    refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
+    init?: ResponseInit,
+  ): Response {
+    let { invitee, meeting, organiserName } = found
+    let sent = new Map(
+      meeting.votes
+        .filter((vote) => vote.inviteeId === invitee.id)
+        .map((vote) => [vote.slotId, vote.value]),
+    )
+    let ballot: OwnBallot = {
+      choices: refused?.choices ?? sent,
+      missing: refused?.missing ?? new Set(),
+      votedAt: invitee.votedAt,
+      withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
+    }
+    return context.render(
+      <MeetingPage
+        ballot={ballot}
+        meeting={meeting}
+        organiserName={organiserName}
+        overview={overviewFor(meeting, user.email, organiserName)}
+        status={meetingStatusFor(meeting, user.email)}
+        toast={takeToast(context)}
+        user={user}
+      />,
+      init,
+    )
   }
 
   return createController(routes.meetings, {
@@ -467,36 +544,50 @@ export default function createMeetingsController({
         middleware: [requireUser()],
         async handler(context) {
           let user = context.auth.identity
-          let key = context.params.key
-          let meeting = /^[A-Za-z0-9_-]{1,64}$/.test(key) ? await meetings.find(key) : null
-          if (meeting === null) return new Response('Not Found', { status: 404 })
+          let found = await meetingFor(context, user, context.params.key)
+          if (found instanceof Response) return found
+          return renderMeeting(context, user, found)
+        },
+      },
 
-          let organiserRow = meeting.invitees.find((invitee) => invitee.email === meeting.organiser)
-          let organiserName =
-            (await users.find(meeting.organiser))?.displayName ??
-            organiserRow?.name ??
-            meeting.organiser
+      vote: {
+        middleware: [requireUser()],
+        async handler(context) {
+          let user = context.auth.identity
+          let found = await meetingFor(context, user, context.params.key)
+          if (found instanceof Response) return found
+          let { invitee, meeting } = found
 
-          let isInvited = meeting.invitees.some((invitee) => invitee.email === user.email)
-          if (!isInvited) {
-            return context.render(
-              <NotInvitedPage
-                account={user.email}
-                organiserName={organiserName}
-                title={meeting.title}
-              />,
-              { status: 403 },
-            )
+          let ballot = readBallot(
+            context.get(FormData),
+            meeting.slots.map((slot) => slot.id),
+          )
+          if (!ballot.ok) {
+            return renderMeeting(context, user, found, ballot, { status: 400 })
           }
 
-          return context.render(
-            <MeetingPage
-              meeting={meeting}
-              organiserName={organiserName}
-              toast={takeToast(context)}
-              user={user}
-            />,
-          )
+          let result = await meetings.vote({
+            at: now(),
+            choices: ballot.choices,
+            inviteeId: invitee.id,
+            key: meeting.key,
+          })
+          if (result === 'not-voting')
+            return renderMeeting(context, user, found, undefined, { status: 409 })
+          if (result === 'unknown-invitee' || result === 'unknown-slot') {
+            /* The dates or the invitees changed while the page stood: drawn again as they are
+               now, or refused if the voter is no longer invited. */
+            let current = await meetingFor(context, user, meeting.key)
+            if (current instanceof Response) return current
+            return renderMeeting(context, user, current, undefined, { status: 409 })
+          }
+
+          let message =
+            invitee.votedAt === null
+              ? votedMessage(meeting.deadline)
+              : changedMessage(meeting.deadline)
+          flashToast(context, { message, tone: 'neutral' })
+          return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         },
       },
     },
