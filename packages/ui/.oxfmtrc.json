@@ -1,5 +1,5 @@
 {
-  "ignorePatterns": ["ds/**"],
+  "ignorePatterns": ["ds/**", "public/tokens.css"],
   "printWidth": 100,
   "semi": false,
   "singleQuote": true,

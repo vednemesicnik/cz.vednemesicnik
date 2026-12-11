@@ -63,7 +63,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy, the
   generic components and the favicons ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)).
   Schůzky declares it as `workspace:*` and `remix` at the same version the packages, Publikace and
-  Účty do; its asset server mounts the package as `ui` and allows its `public/**`, `ds/tokens/**`
+  Účty do; its asset server mounts the package as `ui` and allows its `public/**`, `ds/fonts/**`
   and `ds/assets/**` only.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
@@ -200,7 +200,7 @@ that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
 design system first and is copied there whole, for every Remix app at once, and each block of
-`components.css` the refresh changed is ported by hand into the `packages/ui` component that
+`components/bundle.css` the refresh changed is ported by hand into the `packages/ui` component that
 owns it, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)). A component
 that knows Schůzky's domain or routes stays in Schůzky's `app/ui/`; a generic one goes into the
 package.

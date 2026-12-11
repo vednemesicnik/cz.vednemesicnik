@@ -81,8 +81,9 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
      * The boundary between server code and the browser. Inside `app/`, a `public/` directory is
      * the whole of what a browser may fetch, so everything else there — controllers, the
      * database, auth — is server-only by being where it is. The shared package keeps the same
-     * boundary: its `public/` and the tokens, fonts and share image of the design system's copy
-     * in `ds/`, never its server components, its manifest or the copy's reference stylesheets.
+     * boundary: its `public/`, which holds the tokens' stylesheet, and the fonts and share image
+     * of the design system's copy in `ds/`, never its server components, its manifest or the
+     * copy's reference files (`tokens.json`, `components/bundle.css`).
      * `denyFiles` takes back what `public/**` would otherwise hand over, in the app and the
      * package alike, since every pattern resolves from `rootDir`: a `.server.` module an island
      * imported by mistake, and a test sitting beside the code it tests. This package is mounted
@@ -92,7 +93,7 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
       'app/routes.ts',
       'app/**/public/**',
       `${uiDir}/public/**`,
-      `${uiDir}/ds/tokens/**`,
+      `${uiDir}/ds/fonts/**`,
       `${uiDir}/ds/assets/**`,
     ],
     allowPackages: ['remix'],

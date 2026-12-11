@@ -44,7 +44,7 @@ into one that points at nothing.
 
 List the files of the app's canvas, then read the documents the question touches — in this
 session — and `<screen cutter> "<saved file>" <anchor>` for one screen of them. For a component
-or a token, read the design system as well: `README.md`, `components/`, `tokens/`, `guidelines/`.
+or a token, read the design system as well: `README.md`, `components/`, `tokens.json`, `guidelines/`.
 What the system already defines is half the answer, and quoting it keeps the question from being
 re-litigated later.
 

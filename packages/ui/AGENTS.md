@@ -29,10 +29,14 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
   threshold, the mark and the end of a write's own wait, which every app's islands share.
-  `public/styles.css` is the one stylesheet every page links: the tokens and fonts of `ds/`, and
-  `vdm-sr-only` and the keyboard ring in forced colours, the two rules no component owns. An
-  app's asset server allows `public/**`, `ds/tokens/**` and `ds/assets/**` of the package and
-  denies its tests.
+  `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
+  fonts of `ds/`, and `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
+  component owns. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
+  the package and denies its tests.
+- **`tokens/`** — `generate.ts`, which writes `public/tokens.css` from `ds/tokens.json` and the
+  composites of `ds/components/bundle.css`, each value that differs by theme as one
+  `light-dark()` (`pnpm ui:tokens`), and its test, which fails while the file is behind the copy.
+  It is never served.
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
@@ -165,6 +169,7 @@ Here in `packages/ui`, or from the root as `pnpm ui:<name>`:
 ```sh
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
+pnpm tokens           # public/tokens.css from ds/tokens.json (tokens/generate.ts)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check

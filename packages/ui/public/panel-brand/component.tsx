@@ -12,7 +12,7 @@ export type PanelBrandProps = {
 }
 
 /* The design system's `.vdm-sidebar__head`, `__brand`, `__brandtext`, `__product` and `__close`
-   (`ds/components.css`). In the menu the brand is a row of its own over the whole width. */
+   (`ds/components/bundle.css`). In the menu the brand is a row of its own over the whole width. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 const brandStyle = css({

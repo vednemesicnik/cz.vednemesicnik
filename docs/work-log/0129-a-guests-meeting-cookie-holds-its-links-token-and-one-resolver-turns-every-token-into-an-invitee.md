@@ -1,4 +1,4 @@
-# 0128. A guest's meeting cookie holds its link's token, and one resolver turns every token into an invitee
+# 0129. A guest's meeting cookie holds its link's token, and one resolver turns every token into an invitee
 
 - Date: 2026-12-11
 - Issues: #1352

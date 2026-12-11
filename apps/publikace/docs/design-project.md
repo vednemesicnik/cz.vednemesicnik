@@ -16,9 +16,12 @@ relative to that folder unless they say otherwise; the tool wants the whole path
 **The design system is the magazine's, not this app's.** The administration of `cz.vednemesicnik`
 and Fakturace draw from it too, so a token or a component changed there changes all three. The
 canvas carries a copy of it under `project/ds/vednemsnkdesignsystem-4b4840/` and loads the
-components from its `_ds_bundle.js`. The app's copy is `packages/ui/ds/`, shared with the other
-Remix apps, where a refresh of the system lands as a diff of that reference copy; each block it
-changed is ported by hand into the `packages/ui` component that owns it, in the same PR
+components from its `_ds_bundle.js`. The system itself follows its type's format: the values in
+`tokens.json`, the components in `components/` (`bundle.js`, `bundle.css`, a folder each with its
+`README.md` and `preview.html`, their sources in `components/src/`). The app's copy is
+`packages/ui/ds/`, shared with the other Remix apps, where a refresh of the system lands as a diff
+of that reference copy; each block it changed is ported by hand into the `packages/ui` component
+that owns it, and `pnpm ui:tokens` writes the pages' tokens from `tokens.json`, in the same PR
 ([packages/ui/ds/README.md](../../../packages/ui/ds/README.md)). **The connection runs both ways:** whatever
 Publikace needs and the system lacks is added to the system rather than kept as a second one
 here.
@@ -40,8 +43,8 @@ What the designer reads for this canvas, since the agent holds nothing app-speci
   in English paths, `.anno`, `.slot`, a `.tbl` of messages (`Kdy · Hláška · Proč tak`), `.dec`.
 - **Measure against** a 390 px phone in a messenger's in-app browser, a 200-character article
   title, ten authors and twenty artworks.
-- **A change to the shared design system** replaces only that component's block in each
-  `_ds_bundle.js` and its hash in the `@ds-bundle` header (the first 12 hex characters of the
+- **A change to the shared design system** replaces only that component's block in the
+  system's `components/bundle.js` and each canvas's `_ds_bundle.js`, and its hash in the `@ds-bundle` header (the first 12 hex characters of the
   source file's SHA-256), as the web's [design project document](../../web/docs/_design-project.md)
   § The designer records; a whole bundle is never rebuilt by improvisation.
 

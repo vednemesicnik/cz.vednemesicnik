@@ -10,8 +10,8 @@ type TokenGroup = {
 
 /**
  * Semantic color roles from app/styles/semantic-tokens.css — one map for the
- * public web and the administration, grouped as in the design system's
- * tokens/semantic.css. Swatches are rendered live via var(--token), so they
+ * public web and the administration, grouped in the order of the design system's
+ * tokens.json. Swatches are rendered live via var(--token), so they
  * never drift from the stylesheet.
  */
 const TOKEN_GROUPS: TokenGroup[] = [

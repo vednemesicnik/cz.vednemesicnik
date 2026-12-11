@@ -1,3 +1,86 @@
+/* cz.vednemesicnik design system — component stylesheet.
+   Loaded after tokens.css, which declares every value of tokens.json (colours,
+   shadows, layout, radii, weights, line heights, tracking, timing, z-index, the
+   printed document). This file holds only what tokens.json cannot: the theme's
+   color-scheme, the composites built from tokens, the responsive type scale and
+   the two paddings that change at 768 px, then the components' own classes. */
+
+/* Each theme sets its color-scheme, so native controls and the light-dark()
+   that VdmLogo writes follow it. A frame drawn in one mode sets data-theme on
+   itself (data-theme="dark"), with its own background-color and color. */
+:root, [data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+/* Composites, declared on every themed element so a frame of the other theme
+   resolves them in its own colours. */
+:root, [data-theme] {
+  --font-family: var(--font-sans);
+  --doc-font-family: var(--font-doc);
+  /* The one brand gradient: violet → emerald (135°), clipped behind headlines
+     and on dividers, featured banners and content-thumbnail veils. */
+  --gradient-signature: linear-gradient(135deg, var(--gradient-signature-1) 0%, var(--gradient-signature-2) 25%, var(--gradient-signature-3) 75%, var(--gradient-signature-4) 100%);
+  /* Mirrored, for the mirrored letters of Wordmark. */
+  --gradient-signature-flip: linear-gradient(225deg, var(--gradient-signature-1) 0%, var(--gradient-signature-2) 25%, var(--gradient-signature-3) 75%, var(--gradient-signature-4) 100%);
+}
+
+:root {
+  --font-size: 16px;
+
+  /* Modular scale ratios */
+  --scale-ratio-major-second: 1.125;
+  --scale-ratio-major-third: 1.25;
+  --type-scale-ratio: var(--scale-ratio-major-second);
+
+  --font-size-xs:  0.75rem;   /* 12px */
+  --font-size-sm:  0.875rem;  /* 14px */
+  --font-size-md:  1rem;      /* 16px */
+  --font-size-lg:  calc(1rem * pow(var(--type-scale-ratio), 1));
+  --font-size-xl:  calc(1rem * pow(var(--type-scale-ratio), 2));
+  --font-size-2xl: calc(1rem * pow(var(--type-scale-ratio), 3));
+  --font-size-3xl: calc(1rem * pow(var(--type-scale-ratio), 4));
+  --font-size-4xl: calc(1rem * pow(var(--type-scale-ratio), 5));
+  --font-size-5xl: calc(1rem * pow(var(--type-scale-ratio), 6));
+
+  /* Page headline (Headline) — one set everywhere, both widths.
+     No negative tracking: Inter switches to its display cut at large sizes
+     (font-optical-sizing: auto), which is already tighter. */
+  --headline-font-size:      var(--font-size-5xl);   /* 61px ≥768px, 32.4px below */
+  --headline-line-height:    var(--line-height-5xl); /* 1.2 */
+  --headline-letter-spacing: var(--letter-spacing-normal);
+  /* Masthead — the magazine name on the home page only: one scale step
+     (×1.25) above the headline; line height and tracking stay the headline's. */
+  --masthead-font-size: calc(var(--font-size-5xl) * var(--scale-ratio-major-third)); /* 76.3px / 40.5px */
+  /* Subheadline under the headline or masthead (HeadlineGroup), one set on
+     every page; --text-secondary, regular. Rozhodnuto 3. 11. 2026. */
+  --subheadline-font-size:   var(--font-size-lg);   /* 20px ≥768px, 18px below */
+  --subheadline-line-height: var(--line-height-lg); /* 1.5 */
+  /* Page title (PageTitle) — the h1 of every administration working screen
+     (lists, details, forms, Nastavení, Přehled, admin error page). Not the
+     public Headline: no gradient. A scale step, so phones follow the scale;
+     no negative tracking, same rule as the headline. */
+  --page-title-font-size:      var(--font-size-2xl);      /* 31.25px ≥768px, 22.8px below */
+  --page-title-line-height:    var(--line-height-2xl);    /* 1.35 */
+  --page-title-font-weight:    var(--font-weight-semibold); /* 600 */
+  --page-title-letter-spacing: var(--letter-spacing-normal);
+
+  /* A photo that moves from place to place: the gallery viewer and list → page.
+     Spring, response 0.4 s, bounce 0.15, cut at --spring-duration.
+     Position, size and corners only; opacity stays ease-in-out. */
+  --spring-easing: linear(0, 0.0011 0.5%, 0.0057 1.2%, 0.0135 1.8%, 0.0243 2.5%, 0.0376 3.2%, 0.0532 3.8%, 0.0707 4.5%, 0.095 5.3%, 0.1326 6.5%, 0.1854 8%, 0.4131 14%, 0.4682 15.5%, 0.5209 17%, 0.5708 18.5%, 0.6177 20%, 0.6613 21.5%, 0.7017 23%, 0.7387 24.5%, 0.7724 26%, 0.803 27.5%, 0.8305 29%, 0.8551 30.5%, 0.8794 32.2%, 0.9006 33.8%, 0.9206 35.7%, 0.9376 37.5%, 0.9519 39.3%, 0.9647 41.3%, 0.9751 43.3%, 0.984 45.5%, 0.9913 47.8%, 1.0012 53%, 1.0052 57.8%, 1.0063 63.8%, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --type-scale-ratio: var(--scale-ratio-major-third);
+    --page-side-padding: 24px;
+    --page-top-padding: 40px;
+  }
+}
+
+/* ============================================================
+   Components
+   ============================================================ */
+
 /* ============================================================
    Vedneměsíčník — Component styles
    Global classes consumed by the React component library.

@@ -10,7 +10,7 @@ export type PanelVersionProps = {
   version: PanelVersionValue | null
 }
 
-/* The design system's `.vdm-sidebar__version` (`ds/components.css`, 2h61bu5l): quieter than the
+/* The design system's `.vdm-sidebar__version` (`ds/components/bundle.css`, 2h61bu5l): quieter than the
    rows above it, the hover only on the link, the whole width at 44 px in the menu. The line's
    own gap spaces the icon, so the mark's margin goes. */
 const versionStyle = css({

@@ -12,7 +12,7 @@ export type PanelProps = {
 
 export type PanelContext = { isMenu: boolean }
 
-/* The design system's `.vdm-sidebar` and `.vdm-sidebar--menu` (`ds/components.css`). The parts
+/* The design system's `.vdm-sidebar` and `.vdm-sidebar--menu` (`ds/components/bundle.css`). The parts
    read the menu from `[data-panel][data-menu]` in their own styles. */
 const panelStyle = css({
   backgroundColor: 'var(--bg-secondary)',

@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 
 export type PanelNavProps = { children?: RemixNode }
 
-/* The design system's `.vdm-sidebar__nav` (`ds/components.css`). */
+/* The design system's `.vdm-sidebar__nav` (`ds/components/bundle.css`). */
 const navStyle = css({
   display: 'flex',
   flexDirection: 'column',
