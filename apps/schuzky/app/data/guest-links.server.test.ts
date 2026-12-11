@@ -33,6 +33,7 @@ async function created(): Promise<{ meeting: Meeting; token: string }> {
     description: '',
     durationMinutes: 90,
     hasMeet: false,
+    hasOpenLink: false,
     invitees: [
       { email: JAKUB, kind: 'domain', name: 'Jakub Novák', viaGroup: null },
       { email: EVA, kind: 'domain', name: 'Eva Králová', viaGroup: null },

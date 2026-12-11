@@ -5,6 +5,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
 import { noticesSince } from './notices.server.ts'
+import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
 
 /**
  * The meetings, their proposed dates and their invitees (`architecture.md` § Data model).
@@ -49,6 +50,8 @@ export type NewMeeting = {
   description: string
   durationMinutes: number
   hasMeet: boolean
+  /** The open link turned on with the meeting (`12a`, `17a`). */
+  hasOpenLink: boolean
   /** The organiser first, then everybody else, each once. */
   invitees: readonly NewInvitee[]
   organiser: string
@@ -76,7 +79,11 @@ export type CreateResult =
   /** Saving would send more e-mails today than the cap allows; `remaining` still may go. */
   | { remaining: number; status: 'notice-cap' }
 
+/** How an invitee came: invited by the organiser, or through the open link (`17h`). */
+export type ArrivedVia = 'invitation' | 'open-link'
+
 export type MeetingInvitee = {
+  arrivedVia: ArrivedVia
   email: string
   id: number
   kind: PersonKind
@@ -96,6 +103,8 @@ export type Meeting = {
   /** The organiser first, then in the order they were invited. */
   invitees: MeetingInvitee[]
   key: string
+  /** The open link that holds, `null` while it is off. */
+  openLink: OpenLink | null
   organiser: string
   place: string
   slots: { id: number; startsAt: Temporal.PlainDateTime }[]
@@ -194,6 +203,7 @@ export function createMeetingStore(database: Database): MeetingStore {
                 ${meeting.areVotesVisible ? 1 : 0}, ${meeting.deadline.toString()}, 'voting',
                 ${at}, ${meeting.submissionKey})`,
           )
+          if (meeting.hasOpenLink) await insertLink(db, key, meeting.at)
           for (let start of meeting.slots) {
             await db.exec(
               sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, ${wallClock(start)})`,
@@ -315,13 +325,13 @@ export function createMeetingStore(database: Database): MeetingStore {
       let row = found.rows?.[0]
       if (row === undefined) return null
 
-      let [slots, invitees, votes] = await Promise.all([
+      let [slots, invitees, votes, openLink] = await Promise.all([
         database.exec(
           sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, id`,
         ),
         database.exec(
           sql`SELECT invitees.id, invitees.email, invitees.via_group, invitees.voted_at,
-              people.name, people.kind
+              invitees.arrived_via, people.name, people.kind
             FROM invitees JOIN people ON people.email = invitees.email
             WHERE invitees.meeting_key = ${key} ORDER BY invitees.id`,
         ),
@@ -330,6 +340,7 @@ export function createMeetingStore(database: Database): MeetingStore {
             FROM votes JOIN invitees ON invitees.id = votes.invitee_id
             WHERE invitees.meeting_key = ${key}`,
         ),
+        holdingLink(database, key),
       ])
 
       return {
@@ -340,6 +351,7 @@ export function createMeetingStore(database: Database): MeetingStore {
         durationMinutes: Number(row['duration_minutes']),
         hasMeet: row['has_meet'] === 1,
         invitees: (invitees.rows ?? []).map((invitee) => ({
+          arrivedVia: invitee['arrived_via'] === 'open-link' ? 'open-link' : 'invitation',
           email: String(invitee['email']),
           id: Number(invitee['id']),
           kind: invitee['kind'] === 'guest' ? 'guest' : 'domain',
@@ -348,6 +360,7 @@ export function createMeetingStore(database: Database): MeetingStore {
           votedAt: parseStamp(invitee['voted_at']),
         })),
         key,
+        openLink,
         organiser: String(row['organiser_email']),
         place: String(row['place']),
         slots: (slots.rows ?? []).map((slot) => ({
