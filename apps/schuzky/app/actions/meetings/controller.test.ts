@@ -824,7 +824,10 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
       assert.equal(response.status, 303, email)
       assert.equal(response.headers.get('Location'), `/m/${key}`)
       let card = await textOf(asker.get(`/m/${key}`))
-      assert.match(card, new RegExp(`Pokud je adresa ${email.replaceAll('.', '\\.')} na schůzku`))
+      assert.match(
+        card,
+        new RegExp(`Pokud vám na adresu ${email.replaceAll('.', '\\.')} přijde nový osobní odkaz`),
+      )
       assert.match(card, /Zadat jinou adresu/)
       // The card is read once; the meeting's address shows the choice again.
       assert.match(await textOf(asker.get(`/m/${key}`)), /Schůzka je jen pro pozvané/)

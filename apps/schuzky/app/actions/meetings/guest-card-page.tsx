@@ -75,7 +75,7 @@ export function GuestChoicePage(handle: Handle<GuestChoicePageProps>) {
               </Field>
               <PendingSubmit
                 label="Poslat odkaz znovu"
-                pendingLabel={tied`Odesílá se odkaz…`}
+                pendingLabel={tied`Odesílá se…`}
                 size="full-width"
                 variant="outline"
               />
@@ -105,7 +105,7 @@ export function LinkSentPage(handle: Handle<LinkSentPageProps>) {
         <CardPage>
           <SoloCard title="Podívejte se do e-mailu">
             <SoloCardText>
-              {tied`Pokud je adresa ${email} na schůzku pozvaná, odkaz byl odeslán. Nový odkaz nahradí předchozí.`}
+              {tied`Pokud vám na adresu ${email} přijde nový osobní odkaz, otevřete ho. Nahradí předchozí.`}
             </SoloCardText>
             <ButtonLink href={routes.meetings.show.href({ key: meetingKey })} variant="ghost">
               Zadat jinou adresu
