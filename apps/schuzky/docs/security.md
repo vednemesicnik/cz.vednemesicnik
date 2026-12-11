@@ -108,8 +108,8 @@ flowchart TB
   personal link's handler calls it; the meeting cookie never does, or an invitee removed in `17h`
   would come back through their cookie. In one transaction it looks the hash up in `guest_links`
   first (a double click or a scanner racing the person gets the meeting), then records the vote,
-  adds the person only when new (a name is never overwritten: the e-mail never showed the typed
-  one) and the invitee when new, marks the row confirmed and, for a guest, keeps the hash as their
+  adds the person only when new and gives a guest without a name the typed one (a name is never
+  overwritten: the e-mail never showed the typed one) and the invitee when new, marks the row confirmed and, for a guest, keeps the hash as their
   personal link. A confirmed row never writes again; a replaced row's link gets `10c` with the
   newer-link reason; a link turned off or replaced, voting over or a new address past 60 invitees
   gets the `17g` card, which adds that the vote did not count. For a domain address the vote is
@@ -126,8 +126,9 @@ flowchart TB
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
   query, whose `redirectTo` carries the link through the sign-in.
 - **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in
-  for one). When the organiser shows them, a visitor sees names and votes, never an address: a
-  guest whose name the app does not know yet stands as _Host_.
+  for one). When the organiser shows them, a visitor never sees a guest's address: a guest whose
+  name the app does not know yet stands as _Host_. A member without a name stands as their
+  address on the domain, the association's own.
 - **One browser, one row to replace.** _Poslat znovu_ and a send from _Zadat jinou adresu_ replace
   the row this browser sent last, whose id stays in its session; a send from the form opened
   empty again replaces only a row for the same address, so a second person on the same device

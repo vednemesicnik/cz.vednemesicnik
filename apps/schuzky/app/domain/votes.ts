@@ -236,7 +236,9 @@ export function overviewFor(
   let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
   let rows = [...invited, ...joined].map((invitee): OverviewRow => {
     let isViewer = invitee.email === viewerEmail
-    let isUnnamedForVisitor = viewerEmail === null && invitee.name === null
+    /* A visitor never sees a guest's own address; a member's is the association's. */
+    let isUnnamedForVisitor =
+      viewerEmail === null && invitee.kind === 'guest' && invitee.name === null
     let fallback = isUnnamedForVisitor ? UNNAMED_GUEST : invitee.email
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),

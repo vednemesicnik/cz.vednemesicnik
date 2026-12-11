@@ -1631,6 +1631,27 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.match(html, /Poslat odkaz k potvrzení/)
   })
 
+  it('keeps replacing the row it went back from after the edit form is refused', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    await visitorSend(visitor, path)
+    let first = confirmationPath()
+    await cardAction(visitor, path, 'edit')
+    let form = await textOf(visitor.get(path))
+    let refused = await sendDrawn(visitor, path, form, { email: 'klara' })
+    assert.equal(refused.status, 400)
+    await sendDrawn(visitor, path, await textOf(refused), {
+      email: 'klara@external.test',
+    })
+    assert.equal((await testApp.browser().get(first)).status, 410)
+  })
+
+  it('sends an account off the domain from anywhere else to the sign-in page', async () => {
+    let { key } = await meetingWithLink()
+    let back = await testApp.browser().signIn(PETR, `/m/${key}`)
+    assert.match(back.headers.get('Location') ?? '', /^\/sign-in\?error=domain&redirectTo=/)
+  })
+
   it('sends a visitor’s form that lost its token back to the link', async () => {
     let { path } = await meetingWithLink()
     let refused = await testApp.browser().post(path, { _csrf: 'stale', intent: 'send' })
