@@ -82,12 +82,12 @@ whether or not they have voted (`13a`, `14a`).
 ## Votes and what stands in for one
 
 A vote is per invitee and per date: **Můžu**, **Když to bude nutné**, **Nemůžu**. It is sent as a
-whole (`13a`), with a choice for every date, and can be changed until the meeting leaves Voting;
-a vote that leaves a date without a choice is refused, and a date added after it waits for the
-invitee's choice (`13f`). Invitees see how the others
-voted, below their own vote; the organiser can turn that off for a meeting (`12a`), and then only
-the organiser sees the votes (`13e`). Turning it back on is possible only before the first vote,
-so a vote sent while votes were hidden is never shown to the others later.
+whole (`13a`), with a choice for every date, and can be changed until the meeting leaves Voting; a
+vote that leaves a date without a choice is refused, and a date added after it waits for the
+invitee's choice (`13f`). Invitees see how the others voted, below their own vote; the organiser can
+turn that off for a meeting (`12a`), and then only the organiser sees the votes (`13e`). Turning it
+back on is possible only before the first vote, so a vote sent while votes were hidden is never
+shown to the others later.
 
 **Editing after the first vote** (`14f`–`14h`, while voting only): the length and the time of
 every proposed date are locked, since votes hold for a time; a date is added, or removed with
@@ -105,9 +105,9 @@ domain account, who could read the same free/busy in Google Calendar anyway. A g
 domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
 the domain and the app must not widen that.
 
-_Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když
-to bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks. Nothing is
-marked while no date has a single _Můžu_.
+_Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když to
+bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
+Nothing is marked while no date has a single _Můžu_.
 
 ## Notifications
 
