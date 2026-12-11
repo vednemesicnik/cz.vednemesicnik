@@ -90,6 +90,7 @@ import {
 } from './guest-card-page.tsx'
 import {
   MeetingPage,
+  type MeetingQuestion,
   type OrganiserParts,
   type OwnBallot,
   type Viewer,
@@ -97,7 +98,7 @@ import {
 } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
-import { type OpenLinkQuestion, REPLACING_FIELD } from './open-link-dialog.tsx'
+import { REPLACING_FIELD } from './open-link-dialog.tsx'
 
 export type MeetingsDependencies = {
   directory: Directory
@@ -257,6 +258,11 @@ export const OPEN_LINK_MESSAGES = {
   off: 'Otevřený odkaz je vypnutý.',
   on: 'Otevřený odkaz je zapnutý.',
   reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
+}
+
+/** `17h`'s toast after the removal (copy `uc6129by`). */
+export function removedMessage(who: string): string {
+  return tied`Odebráno z pozvaných: ${who}.`
 }
 
 /*
@@ -696,6 +702,13 @@ export default function createMeetingsController({
     return found
   }
 
+  /** Somebody who came through the open link, by the id in the address (`17h`). */
+  function joinedAt(meeting: Meeting, id: string): MeetingInvitee | undefined {
+    return meeting.invitees.find(
+      (invitee) => String(invitee.id) === id && invitee.arrivedVia === 'open-link',
+    )
+  }
+
   /** Back to the meeting, where the toast says what the open link's write did. */
   function backToMeeting(
     context: PageContext,
@@ -776,7 +789,7 @@ export default function createMeetingsController({
   function organiserPartsOf(
     context: PageContext,
     found: Found & { viewer: Viewer },
-    question?: OpenLinkQuestion,
+    question?: MeetingQuestion,
   ): OrganiserParts | undefined {
     let { meeting, viewer } = found
     if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
@@ -804,7 +817,7 @@ export default function createMeetingsController({
     found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
-    question?: OpenLinkQuestion,
+    question?: MeetingQuestion,
   ): Response {
     let { invitee, meeting, organiserName, viewer } = found
     let sent = new Map(
@@ -1779,6 +1792,49 @@ export default function createMeetingsController({
             replacing: replacingOf(context.get(FormData)),
           })
           return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.off, false)
+        },
+      },
+
+      askRemoveInvitee: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let removable = joinedAt(meeting, context.params.id)
+          if (meeting.state !== 'voting' || removable === undefined) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            email: removable.email,
+            inviteeId: removable.id,
+            kind: 'remove',
+            name: removable.name,
+          })
+        },
+      },
+
+      removeInvitee: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let removable = joinedAt(meeting, context.params.id)
+          if (removable === undefined) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          let result = await meetings.removeJoined({
+            at: now(),
+            inviteeId: removable.id,
+            key: meeting.key,
+          })
+          if (result !== 'removed') {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return backToMeeting(
+            context,
+            meeting.key,
+            removedMessage(removable.name ?? removable.email),
+          )
         },
       },
     },

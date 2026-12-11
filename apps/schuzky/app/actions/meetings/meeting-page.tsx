@@ -32,6 +32,7 @@ import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
+import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
 
 /** The viewer's own vote as the page draws it. */
@@ -92,9 +93,12 @@ export type OrganiserParts = {
     joined: number
     url: string
   } | null
-  /** A dialog of the open link over the page, at its own address. */
-  question?: OpenLinkQuestion
+  /** A dialog over the page, at its own address: the open link's (`17a`, `17b`), `17h`'s. */
+  question?: MeetingQuestion
 }
+
+/** The organiser's questions over the meeting's page. */
+export type MeetingQuestion = OpenLinkQuestion | RemoveInviteeQuestion
 
 export type MeetingPageProps = {
   ballot: OwnBallot
@@ -127,12 +131,15 @@ function placeText(place: string, hasMeet: boolean): string | null {
   return place === '' ? null : place
 }
 
+/* Every block at the editor's width at the page's left edge, but the overview of votes, which is
+   as wide as its dates (`31a`); its section's own heading and sentences keep the editor's width. */
 const columnStyle = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '20px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
+  '& > :not([data-overview-section]), & > [data-overview-section] > :not([role="region"])': {
+    maxInlineSize: 'var(--editor-main-width)',
+  },
 })
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
@@ -432,15 +439,17 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           </DetailSection>
         )}
 
-        <DetailSection>
+        <DetailSection data-overview-section="">
           <DetailSectionTitle>
             Hlasy ostatních
             {overview.kind === 'table' ? <HeadingCount>{votedCount(overview)}</HeadingCount> : null}
           </DetailSectionTitle>
           {overview.kind === 'table' ? (
             <VoteOverview
+              caption="Hlasy ostatních"
               columns={overview.columns}
               durationMinutes={meeting.durationMinutes}
+              meetingKey={meeting.key}
               rows={overview.rows}
             />
           ) : (
@@ -459,6 +468,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         {viewer.kind === 'domain' ? (
           <Layout
             active="meetings"
+            isGrowing
             isInert={organiserParts?.question !== undefined}
             title={meeting.title}
             toast={toast}
@@ -467,11 +477,18 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             {content}
           </Layout>
         ) : (
-          <GuestLayout email={viewer.kind === 'guest' ? viewer.email : undefined} toast={toast}>
+          <GuestLayout
+            email={viewer.kind === 'guest' ? viewer.email : undefined}
+            isGrowing
+            toast={toast}
+          >
             {content}
           </GuestLayout>
         )}
-        {organiserParts?.question === undefined ? null : (
+        {organiserParts?.question === undefined ? null : organiserParts.question.kind ===
+          'remove' ? (
+          <RemoveInviteeDialog meetingKey={meeting.key} question={organiserParts.question} />
+        ) : (
           <OpenLinkDialog meetingKey={meeting.key} question={organiserParts.question} />
         )}
       </Document>

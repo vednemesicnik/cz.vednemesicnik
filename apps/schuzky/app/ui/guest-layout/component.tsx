@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { BrandHead } from '@vednemesicnik/ui/public/brand-head/component.tsx'
 import { BrandHeadEnd } from '@vednemesicnik/ui/public/brand-head-end/component.tsx'
-import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
 import { PageToasts } from '../page-toasts/component.tsx'
@@ -15,11 +15,16 @@ export type GuestLayoutProps = {
    * the open link, who is nobody until the e-mail confirms them (`17c`).
    */
   email?: string
+  /** A page as wide as its widest block, up to the window (`31a`). */
+  isGrowing?: boolean
   /** The report the previous request left for this page. */
   toast?: PageToast
 }
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
+
+/* The meeting's page grows with its overview of votes (`31a`). */
+const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
 
 /**
  * A guest's page (`13b`): no panel and no _Odhlásit se_, since the link opens this one meeting
@@ -27,7 +32,7 @@ const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
  */
 export function GuestLayout(handle: Handle<GuestLayoutProps>) {
   return () => {
-    let { children, email, toast } = handle.props
+    let { children, email, isGrowing = false, toast } = handle.props
     return (
       <>
         <BrandHead appName="Schůzky">
@@ -37,7 +42,7 @@ export function GuestLayout(handle: Handle<GuestLayoutProps>) {
             </BrandHeadEnd>
           )}
         </BrandHead>
-        <main mix={mainStyle}>
+        <main mix={isGrowing ? growingMainStyle : mainStyle}>
           {children}
           <PageToasts toast={toast} />
         </main>

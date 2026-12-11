@@ -1152,6 +1152,51 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.match(organisers, /přes odkaz · bez hlasu/)
   })
 
+  it('removes who came through the link from ⋯ (17h), never an invitation’s row nor after voting', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [GUEST], open_link: 'on' }))
+    let eva = await signedIn(EVA)
+    await eva.get(await sharedPathOf(jakub, key))
+    let opened = openDatabase(testApp.databaseFile)
+    let ids: Record<string, string>
+    try {
+      let found = await opened.database.exec(
+        sql`SELECT id, email FROM invitees WHERE meeting_key = ${key}`,
+      )
+      ids = Object.fromEntries(
+        (found.rows ?? []).map((row) => [String(row['email']), String(row['id'])]),
+      )
+    } finally {
+      await opened.close()
+    }
+    let askEva = routes.meetings.askRemoveInvitee.href({ id: ids[EVA.email]!, key })
+    let removeEva = routes.meetings.removeInvitee.href({ id: ids[EVA.email]!, key })
+
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.ok(page.includes(askEva))
+    assert.ok(!page.includes(routes.meetings.askRemoveInvitee.href({ id: ids[GUEST]!, key })))
+    assert.equal((await eva.get(askEva)).status, 403)
+    let guestAsk = await jakub.get(routes.meetings.askRemoveInvitee.href({ id: ids[GUEST]!, key }))
+    assert.equal(guestAsk.headers.get('Location'), `/m/${key}`)
+
+    let dialog = await textOf(jakub.get(askEva))
+    assert.match(dialog, /Odebrat z pozvaných\?/)
+    assert.ok(dialog.includes(EVA.email))
+    let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(dialog)?.[1] ?? ''
+
+    await setState(key, 'pick')
+    await jakub.post(removeEva, { _csrf: csrf })
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST, EVA.email])
+
+    await setState(key, 'voting')
+    await jakub.post(removeEva, { _csrf: csrf })
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST])
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      new RegExp(`Odebráno z pozvaných: ${EVA.name}\\.`),
+    )
+  })
+
   it('lets a member join past a meeting cookie whose link no longer holds, and forgets it', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { invitee: [GUEST], open_link: 'on' }))

@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
-import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
 import type { SignedInUser } from '../../middleware/auth.server.ts'
@@ -19,6 +19,8 @@ export type LayoutProps = {
   isInert?: boolean
   /** The name in the top bar on a phone. */
   title: string
+  /** A page as wide as its widest block, up to the area beside the panel (`31a`). */
+  isGrowing?: boolean
   /** The report the previous request left for this page. */
   toast?: PageToast
   user: SignedInUser
@@ -26,10 +28,13 @@ export type LayoutProps = {
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 
+/* The meeting's page grows with its overview of votes (`31a`). */
+const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
+
 /** A page of the signed-in: Schůzky's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { active, children, isInert, title, toast, user } = handle.props
+    let { active, children, isGrowing = false, isInert, title, toast, user } = handle.props
 
     return (
       <AppShell
@@ -37,7 +42,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         panel={(isMenu) => <Panel active={active} isMenu={isMenu} user={user} />}
         title={title}
       >
-        <main mix={mainStyle}>
+        <main mix={isGrowing ? growingMainStyle : mainStyle}>
           {children}
           <PageToasts toast={toast} />
         </main>
