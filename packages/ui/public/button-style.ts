@@ -90,9 +90,9 @@ const tones = {
     '--vdm-btn-fill-hover': 'var(--secondary-hover)',
     '--vdm-btn-ink': 'var(--state-pending-text)',
     '--vdm-btn-ink-quiet': 'var(--state-pending-text)',
-    '--vdm-btn-line': 'var(--secondary-hover)',
-    '--vdm-btn-line-hover': 'var(--secondary-active)',
-    '--vdm-btn-on-fill': 'var(--text-on-accent)',
+    '--vdm-btn-line': 'var(--secondary-active)',
+    '--vdm-btn-line-hover': 'var(--state-pending-text)',
+    '--vdm-btn-on-fill': 'var(--text-on-secondary)',
     '--vdm-btn-tint': 'var(--secondary-light)',
   },
 }

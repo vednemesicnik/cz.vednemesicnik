@@ -46,6 +46,7 @@ const COLOR_FAMILIES: ColorFamily[] = [
     tokens: [
       { name: 'color-violet-50', value: '#f5f3ff' },
       { name: 'color-violet-100', value: '#ede9fe' },
+      { name: 'color-violet-200', value: '#ddd6fe' },
       { name: 'color-violet-300', value: '#c4b5fd' },
       { name: 'color-violet-400', value: '#a78bfa' },
       { name: 'color-violet-500', value: '#8b5cf6' },
