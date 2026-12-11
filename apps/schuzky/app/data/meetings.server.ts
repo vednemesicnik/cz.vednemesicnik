@@ -5,7 +5,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import type { MeetingState } from '../domain/meeting-state.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
-import { effectiveState, stateIn } from './meeting-moves.server.ts'
+import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
 
@@ -79,6 +79,29 @@ export type CreateResult =
   /** Saving would send more e-mails today than the cap allows; `remaining` still may go. */
   | { remaining: number; status: 'notice-cap' }
 
+/** One reminder to send after the transaction that wrote it (`14a`). */
+export type PendingReminder = {
+  email: string
+  inviteeId: number
+  isGuest: boolean
+  noticeId: number
+  /** A guest's new personal link token; the invitation's keeps holding. */
+  token: string | null
+}
+
+export type RemindResult =
+  | { reminders: PendingReminder[]; status: 'written' }
+  /** Everybody but the organiser has voted. */
+  | { status: 'nobody' }
+  | { status: 'not-voting' }
+  /** Reminded within 24 hours; the next may go at `nextAt`. */
+  | { nextAt: Temporal.Instant; status: 'too-soon' }
+  /** Reminding all of them would send more e-mails today than the cap allows. */
+  | { remaining: number; status: 'notice-cap' }
+
+/** A meeting is reminded at most once in this long (`14a`), however the reminder was sent. */
+export const REMINDER_INTERVAL = Temporal.Duration.from({ hours: 24 })
+
 /** How an invitee came: invited by the organiser, or through the open link (`17h`). */
 export type ArrivedVia = 'invitation' | 'open-link'
 
@@ -151,6 +174,15 @@ export type MeetingStore = {
   ): Promise<{ rows: MeetingSummary[]; total: number }>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
+   * Opens voting again until `deadline` (`14b`), only from PickDate; the votes stay and no
+   * e-mail goes. The caller has checked the new deadline (`checkExtension`).
+   */
+  extend(extension: {
+    at: Temporal.Instant
+    deadline: Temporal.PlainDate
+    key: string
+  }): Promise<'extended' | 'not-pick'>
+  /**
    * The meetings in Voting, PickDate or Confirmed that invite `email`, the organiser's own
    * included: those still voting before those whose voting ended (`11a`), each by the soonest
    * deadline, then the oldest. The state is the one it is in at `at` (`stateOn`).
@@ -158,6 +190,22 @@ export type MeetingStore = {
   current(email: string, at: Temporal.Instant): Promise<MeetingSummary[]>
   /** The meeting with the state it is in at `at` (`stateOn`). */
   find(key: string, at: Temporal.Instant): Promise<Meeting | null>
+  /**
+   * Writes a reminder for every invitee without a vote but the organiser (`14a`), while voting
+   * and at most once in `REMINDER_INTERVAL`, counted in the organiser's daily cap. A guest gets a
+   * new personal link beside the one from the invitation, which keeps holding.
+   */
+  remind(reminder: { at: Temporal.Instant; key: string }): Promise<RemindResult>
+  /**
+   * Removes somebody who came through the open link (`17h`), while voting: their votes, links and
+   * notices go with them, and their unconfirmed votes through the meeting's links are marked
+   * replaced, so an e-mail still in their inbox cannot add them back.
+   */
+  removeJoined(removal: {
+    at: Temporal.Instant
+    inviteeId: number
+    key: string
+  }): Promise<'not-joined' | 'not-voting' | 'removed'>
   /**
    * Turns the others' votes on or off (`12a`, `14f`). On again only before the first vote, so a
    * vote sent while they were hidden is never shown (`product.md` § Votes).
@@ -413,6 +461,106 @@ export function createMeetingStore(database: Database): MeetingStore {
           }
 
           return { invitations: pending, key, status: 'created' }
+        }),
+      )
+    },
+
+    extend({ at, deadline, key }) {
+      return oneAtATime(database, async () => {
+        let isMoved = await move(
+          database,
+          key,
+          'voting',
+          at,
+          sql`, deadline = ${deadline.toString()}`,
+        )
+        return isMoved ? 'extended' : 'not-pick'
+      })
+    },
+
+    remind({ at, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<RemindResult> => {
+          if ((await stateIn(db, key, at)) !== 'voting') return { status: 'not-voting' }
+
+          let last = await db.exec(
+            sql`SELECT MAX(created_at) AS at FROM notices
+              WHERE meeting_key = ${key} AND kind = 'reminder'`,
+          )
+          let lastAt = parseStamp(last.rows?.[0]?.['at'])
+          if (lastAt !== null) {
+            let nextAt = lastAt.add(REMINDER_INTERVAL)
+            if (Temporal.Instant.compare(at, nextAt) < 0) return { nextAt, status: 'too-soon' }
+          }
+
+          let organiserRow = await db.exec(
+            sql`SELECT organiser_email FROM meetings WHERE key = ${key}`,
+          )
+          let organiser = String(organiserRow.rows?.[0]?.['organiser_email'])
+          let found = await db.exec(
+            sql`SELECT invitees.id, invitees.email, people.kind
+              FROM invitees JOIN people ON people.email = invitees.email
+              WHERE invitees.meeting_key = ${key} AND invitees.voted_at IS NULL
+                AND invitees.email <> ${organiser}
+              ORDER BY invitees.id`,
+          )
+          let without = found.rows ?? []
+          if (without.length === 0) return { status: 'nobody' }
+          let sent = await noticesSince(db, organiser, startOfPragueDay(at))
+          if (sent + without.length > NOTICES_PER_DAY) {
+            return { remaining: Math.max(0, NOTICES_PER_DAY - sent), status: 'notice-cap' }
+          }
+
+          let written = stamp(at)
+          let reminders: PendingReminder[] = []
+          for (let row of without) {
+            let inviteeId = Number(row['id'])
+            let isGuest = row['kind'] === 'guest'
+            let token: string | null = null
+            if (isGuest) {
+              token = newToken()
+              await db.exec(
+                sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
+                  VALUES (${inviteeId}, ${hashToken(token)}, ${written})`,
+              )
+            }
+            let notice = await db.exec(
+              sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
+                  created_at)
+                VALUES (${key}, ${inviteeId}, ${organiser}, 'reminder', 'pending', ${written})
+                RETURNING id`,
+            )
+            reminders.push({
+              email: String(row['email']),
+              inviteeId,
+              isGuest,
+              noticeId: Number(notice.rows?.[0]?.['id']),
+              token,
+            })
+          }
+          return { reminders, status: 'written' }
+        }),
+      )
+    },
+
+    removeJoined({ at, inviteeId, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          if ((await stateIn(db, key, at)) !== 'voting') return 'not-voting'
+          let found = await db.exec(
+            sql`SELECT email FROM invitees
+              WHERE id = ${inviteeId} AND meeting_key = ${key} AND arrived_via = 'open-link'`,
+          )
+          let email = found.rows?.[0]?.['email']
+          if (typeof email !== 'string') return 'not-joined'
+
+          await db.exec(sql`DELETE FROM invitees WHERE id = ${inviteeId}`)
+          await db.exec(
+            sql`UPDATE pending_votes SET replaced_at = ${stamp(at)}
+              WHERE email = ${email} AND confirmed_at IS NULL AND replaced_at IS NULL
+                AND open_link_id IN (SELECT id FROM open_links WHERE meeting_key = ${key})`,
+          )
+          return 'removed'
         }),
       )
     },

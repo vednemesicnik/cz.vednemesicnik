@@ -4,7 +4,7 @@ import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.
 
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import type { MeetingState } from './meeting-state.ts'
-import { untilDay } from './time.ts'
+import { calendarDay, untilDay } from './time.ts'
 
 /**
  * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
@@ -135,7 +135,11 @@ export function statusFor(
     }
     case 'pick':
       return isOrganiser
-        ? { label: 'Vyberte termín', tone: 'waiting' }
+        ? {
+            detail: tied`hlasování skončilo ${calendarDay(meeting.deadline)}`,
+            label: 'Vyberte termín',
+            tone: 'waiting',
+          }
         : { label: 'Hlasování skončilo', tone: 'running' }
     case 'confirmed':
       return { label: 'Potvrzeno', tone: 'done' }

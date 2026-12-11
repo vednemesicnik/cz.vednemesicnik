@@ -151,7 +151,12 @@ describe('meetingStatusFor', () => {
 
   it('names the later states as `product.md` does', () => {
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), JAKUB).label, 'Vyberte termín')
+    assert.equal(
+      meetingStatusFor(meeting({ state: 'pick' }), JAKUB).detail,
+      'hlasování skončilo 27. 11. 2026',
+    )
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).label, 'Hlasování skončilo')
+    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).detail, undefined)
     assert.equal(meetingStatusFor(meeting({ state: 'confirmed' }), EVA).tone, 'done')
     assert.equal(meetingStatusFor(meeting({ state: 'cancelled' }), EVA).label, 'Zrušeno')
   })

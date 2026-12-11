@@ -73,8 +73,26 @@ export type VoteConfirmation = {
   to: string
 }
 
+/**
+ * A reminder to vote, after the organiser's _Připomenout_ (`14a`), to an invitee who has not
+ * voted. A guest's carries a new personal link beside the invitation's, which keeps holding. It
+ * counts against the organiser's e-mails of the day like an invitation.
+ */
+export type Reminder = {
+  /** `{key}:reminder:{notice}`: every reminder is an e-mail of its own. */
+  idempotencyKey: string
+  isGuest: boolean
+  kind: 'reminder'
+  /** The meeting's page, or a guest's new personal link to it. */
+  link: string
+  meeting: NoticeMeeting
+  /** Who reminds: the name the e-mail is signed with, and the address replies go to. */
+  organiser: { email: string; name: string }
+  to: string
+}
+
 /** Every e-mail the app hands the line. */
-export type Notice = Invitation | LinkAgain | VoteConfirmation
+export type Notice = Invitation | LinkAgain | Reminder | VoteConfirmation
 
 export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavailable' }
 

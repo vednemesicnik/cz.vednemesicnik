@@ -323,3 +323,43 @@ export function checkMeetingForm(
     values,
   }
 }
+
+/**
+ * The first proposed date after `today`, before which an extended voting has to end (`14b`), or
+ * `null` when no date is left to vote on and the meeting cannot be extended.
+ */
+export function extensionLimit(
+  slots: readonly { startsAt: Temporal.PlainDateTime }[],
+  today: Temporal.PlainDate,
+): Temporal.PlainDate | null {
+  let later = slots
+    .map((slot) => slot.startsAt.toPlainDate())
+    .filter((day) => Temporal.PlainDate.compare(day, today) > 0)
+    .sort(Temporal.PlainDate.compare)
+  return later[0] ?? null
+}
+
+export type ExtensionCheck =
+  | { deadline: Temporal.PlainDate; ok: true }
+  | { error: string; ok: false }
+
+/**
+ * Checks the new last day of voting (`14b`): today or later, and before the first proposed date
+ * after today, as a new meeting's deadline is checked against its first date.
+ */
+export function checkExtension(
+  value: string,
+  slots: readonly { startsAt: Temporal.PlainDateTime }[],
+  today: Temporal.PlainDate,
+): ExtensionCheck {
+  let deadline = plainDate(value.trim())
+  if (deadline === null) return { error: MESSAGES.deadlineMissing, ok: false }
+  if (Temporal.PlainDate.compare(deadline, today) < 0) {
+    return { error: MESSAGES.deadlinePast, ok: false }
+  }
+  let limit = extensionLimit(slots, today)
+  if (limit === null || Temporal.PlainDate.compare(deadline, limit) >= 0) {
+    return { error: MESSAGES.deadlineAfterFirst(limit ?? today), ok: false }
+  }
+  return { deadline, ok: true }
+}

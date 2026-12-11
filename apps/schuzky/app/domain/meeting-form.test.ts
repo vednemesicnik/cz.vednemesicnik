@@ -3,7 +3,9 @@ import { describe, it } from 'remix/test'
 
 import {
   characterCount,
+  checkExtension,
   checkMeetingForm,
+  extensionLimit,
   MESSAGES,
   type MeetingFormErrors,
 } from './meeting-form.ts'
@@ -187,6 +189,41 @@ describe('checkMeetingForm (12a)', () => {
     assert.deepEqual(errorsOf({ slot_day: [''], slot_time: ['18:00'] }).slotRows?.[0], {
       field: 'day',
       message: MESSAGES.slotDayMissing,
+    })
+  })
+})
+
+describe('checkExtension (14b)', () => {
+  let today = Temporal.PlainDate.from('2026-12-08')
+  let slots = ['2026-12-08T18:00', '2026-12-15T18:00', '2026-12-10T18:00'].map((start) => ({
+    startsAt: Temporal.PlainDateTime.from(start),
+  }))
+
+  it('ends before the first date after today, which today’s own date is not', () => {
+    assert.deepEqual(extensionLimit(slots, today), Temporal.PlainDate.from('2026-12-10'))
+    assert.equal(extensionLimit(slots.slice(0, 1), today), null)
+  })
+
+  it('takes today up to the day before that date', () => {
+    assert.deepEqual(checkExtension('2026-12-08', slots, today), { deadline: today, ok: true })
+    assert.deepEqual(checkExtension(' 2026-12-09 ', slots, today), {
+      deadline: Temporal.PlainDate.from('2026-12-09'),
+      ok: true,
+    })
+  })
+
+  it('refuses a missing, past or too late day', () => {
+    assert.deepEqual(checkExtension('', slots, today), {
+      error: MESSAGES.deadlineMissing,
+      ok: false,
+    })
+    assert.deepEqual(checkExtension('2026-12-07', slots, today), {
+      error: MESSAGES.deadlinePast,
+      ok: false,
+    })
+    assert.deepEqual(checkExtension('2026-12-10', slots, today), {
+      error: MESSAGES.deadlineAfterFirst(Temporal.PlainDate.from('2026-12-10')),
+      ok: false,
     })
   })
 })
