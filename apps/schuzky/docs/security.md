@@ -174,6 +174,9 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   deduplicated, the organiser included; the day as the calendar day in Prague. Every e-mail the app
   asks for is a row in `notices`, written in the same transaction as the meeting, so two saves
   sent at once cannot both slip under the cap; a refused save stores nothing and sends nothing.
+- _Připomenout_ goes at most once in 24 hours per meeting and counts in the organiser's 300; when
+  the reminder would not fit, nothing is sent. A guest's reminder carries a new personal link and
+  revokes none, so the invitation's link keeps working (`14j`).
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
