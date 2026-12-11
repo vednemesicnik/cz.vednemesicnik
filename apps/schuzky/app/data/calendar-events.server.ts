@@ -20,6 +20,23 @@ import { move, stateIn } from './meeting-moves.server.ts'
  */
 export const IN_FLIGHT = Temporal.Duration.from({ seconds: 60 })
 
+/** Thrown inside a transaction whose meeting did not move, so its other writes roll back. */
+const NOT_MOVED = new Error('The meeting did not move.')
+
+/** Runs `write` as one transaction that rolls back whole when it throws `NOT_MOVED`. */
+async function unlessNotMoved(
+  database: Database,
+  write: (db: Database) => Promise<void>,
+): Promise<boolean> {
+  try {
+    await oneAtATime(database, () => database.transaction(write))
+    return true
+  } catch (error) {
+    if (error === NOT_MOVED) return false
+    throw error
+  }
+}
+
 /** What an attempt asks Google for, as written before the call. */
 export type Attempt = {
   endsAt: Temporal.PlainDateTime
@@ -230,25 +247,30 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
     },
 
     finish({ at, event, key }) {
-      return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let updated = await db.exec(
-            sql`UPDATE calendar_events SET status = 'created', calendar_id = ${event.calendarId},
+      return unlessNotMoved(database, async (db) => {
+        let updated = await db.exec(
+          sql`UPDATE calendar_events SET status = 'created', calendar_id = ${event.calendarId},
                 etag = ${event.etag}, html_link = ${event.htmlLink}, meet_link = ${event.meetLink},
                 starts_at = ${wallClock(event.start)}, ends_at = ${wallClock(event.end)},
                 created_at = ${stamp(at)}
               WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'pending'
                 AND deleted_at IS NULL`,
-          )
-          if ((updated.affectedRows ?? 0) === 0) return false
-          await db.exec(
-            sql`DELETE FROM calendar_events
+        )
+        if ((updated.affectedRows ?? 0) === 0) throw NOT_MOVED
+        await db.exec(
+          sql`DELETE FROM calendar_events
               WHERE meeting_key = ${key} AND deleted_at IS NOT NULL`,
-          )
-          let today = pragueDate(at).toString()
-          return move(db, key, 'confirmed', at, sql`, deadline = MIN(deadline, ${today})`)
-        }),
-      )
+        )
+        let today = pragueDate(at).toString()
+        let isMoved = await move(
+          db,
+          key,
+          'confirmed',
+          at,
+          sql`, deadline = MIN(deadline, ${today})`,
+        )
+        if (!isMoved) throw NOT_MOVED
+      })
     },
 
     async hadOpenLink(key) {
@@ -288,18 +310,16 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
     },
 
     tombstone({ at, eventId, key }) {
-      return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let marked = await db.exec(
-            sql`UPDATE calendar_events SET deleted_at = ${stamp(at)}
+      return unlessNotMoved(database, async (db) => {
+        let marked = await db.exec(
+          sql`UPDATE calendar_events SET deleted_at = ${stamp(at)}
               WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'
                 AND deleted_at IS NULL`,
-          )
-          if ((marked.affectedRows ?? 0) === 0) return false
-          await move(db, key, 'pick', at)
-          return true
-        }),
-      )
+        )
+        if ((marked.affectedRows ?? 0) === 0) throw NOT_MOVED
+        let isMoved = await move(db, key, 'pick', at)
+        if (!isMoved) throw NOT_MOVED
+      })
     },
   }
 }

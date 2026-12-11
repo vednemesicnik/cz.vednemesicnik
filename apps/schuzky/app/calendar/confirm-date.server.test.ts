@@ -190,6 +190,17 @@ describe('confirming a date', () => {
     assert.equal(await rows(key), 1)
   })
 
+  it('writes nothing when the meeting stopped waiting for its date before Google answered', async () => {
+    let { key, slots } = await created()
+    fake.setMode('loses')
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    await opened!.database.exec(sql`UPDATE meetings SET state = 'cancelled' WHERE key = ${key}`)
+
+    assert.equal(await confirmation.resolve(key, AT), false)
+    assert.equal((await stored(key)).state, 'cancelled')
+    assert.notEqual(await events.pending(key), null)
+  })
+
   it('finishes a pending confirmation when the organiser opens the meeting', async () => {
     let { key, slots } = await created()
     fake.setMode('loses')
