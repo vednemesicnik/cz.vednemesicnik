@@ -45,7 +45,7 @@ First drawn on 2 Dec 2026 (question `kpz6a7si`).
 | Součástky               | `Panel.dc.html`               | —       | the panel every screen after sign-in imports                                     |
 
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,
-`.vdm-dashcard` and `.vdm-prose` (`components.css`, card `components/admin/dashcard.card.html`);
+`.vdm-dashcard` and `.vdm-prose` (`components/bundle.css`, preview `components/Dashcard/preview.html`);
 their Remix components come with `packages/ui` when the app is built.
 
 URL paths in the drawings are English, the text of the app is Czech and is working copy until the

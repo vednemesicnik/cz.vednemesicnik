@@ -19,7 +19,7 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-/* The design system's `.vdm-avatar` (`ds/components.css`). */
+/* The design system's `.vdm-avatar` (`ds/components/bundle.css`). */
 const avatarStyle = css({
   alignItems: 'center',
   background: 'var(--gradient-signature)',

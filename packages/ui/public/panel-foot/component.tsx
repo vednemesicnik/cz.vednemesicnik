@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 
 export type PanelFootProps = { children?: RemixNode }
 
-/* The design system's `.vdm-sidebar__foot` (`ds/components.css`): pushed to the panel's end. */
+/* The design system's `.vdm-sidebar__foot` (`ds/components/bundle.css`): pushed to the panel's end. */
 const footStyle = css({
   display: 'flex',
   flexDirection: 'column',

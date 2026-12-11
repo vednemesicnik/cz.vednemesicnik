@@ -8,7 +8,7 @@ export type PanelSignOutProps = {
   action: string
 }
 
-/* The design system's `.vdm-sidebar__form` (`ds/components.css`, jc95okgx): the form adds no
+/* The design system's `.vdm-sidebar__form` (`ds/components/bundle.css`, jc95okgx): the form adds no
    box, so the button lines up as a row of the foot. */
 const formStyle = css({ display: 'contents' })
 

@@ -1,10 +1,10 @@
 # The magazine's design system, copied
 
 These files are the design system of Vedneměsíčník, copied unchanged from the design system's
-artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.css`,
-`project/tokens/font-files/*.woff2` and `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
+artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
+`project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796722858-8738`** on 8 December 2026.
+**Copied from version `1796985678-10a8`** on 11 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -12,19 +12,26 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   copied again, all of them, and the version above is updated.
   `apps/publikace/docs/design-project.md` says why: the system is shared by the magazine,
   Fakturace and the Remix apps.
+- **`tokens.json` is the source of every value.** The design system's own `tokens.css` is
+  generated from it with a `[data-theme]` block per theme, which only a switch would set, so it
+  is not copied. `tokens/generate.ts` writes `public/tokens.css` from `tokens.json` and the
+  composites at the head of `components/bundle.css` instead, a value that differs by theme as
+  one `light-dark()`, so the pages follow the system's mode with no script (log 0100). After a
+  refresh run `pnpm ui:tokens`; `tokens/generate.test.ts` fails while the file is behind.
 - **Only the tokens and the fonts are served.** Each app's asset server mounts the package and
-  links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports `tokens/*.css`
-  in the order of this `styles.css` and carries the two rules of `components.css` that no
-  component owns; the server rewrites its `@import` and `url()` references to the app's
-  `/assets/ui/ds/…`, the two fonts included. `styles.css` and `components.css` are never linked,
-  nor served. A token file a refresh adds to `styles.css` is imported in `public/styles.css`.
+  links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports
+  `public/tokens.css` and carries the two rules of `components/bundle.css` that no component
+  owns; the server rewrites its `@import` and `url()` references to the app's `/assets/ui/…`, the
+  two fonts in `fonts/` included. `tokens.json` and `components/bundle.css` are never linked, nor
+  served.
 - **oxfmt leaves this folder alone** (`packages/ui/.oxfmtrc.json`), so a refresh stays a
   byte-for-byte copy and its diff shows only what the design system changed.
 - **The copy is the reference, and the components own their styles.** The design system's
-  components are React, which the Remix apps do not run. A component of this package carries its
-  block of `components.css` in a `css()` of its own and writes no `vdm-*` class (epic #1274;
-  Component API, § A package component styles itself).
-- **A refresh is ported, not only copied.** Its diff of `components.css` is the list of blocks
+  components are React, which the Remix apps do not run. `components/bundle.css` holds their
+  classes after the composites; a component of this package carries its block in a `css()` of
+  its own and writes no `vdm-*` class (epic #1274; Component API, § A package component styles
+  itself).
+- **A refresh is ported, not only copied.** Its diff of `components/bundle.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
   `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,

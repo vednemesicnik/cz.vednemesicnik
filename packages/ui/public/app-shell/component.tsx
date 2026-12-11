@@ -34,7 +34,7 @@ const shellStyle = css({
   [PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto 1fr' },
 })
 
-/* The design system's `.vdm-topbar` and `__title` (`ds/components.css`), shown on a phone only.
+/* The design system's `.vdm-topbar` and `__title` (`ds/components/bundle.css`), shown on a phone only.
    _Menu_ takes its place at the end in `button-style.ts`, as `[data-top-bar] > &`. */
 const topBarStyle = css({
   display: 'none',

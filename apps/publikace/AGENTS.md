@@ -350,16 +350,17 @@ apply here.
 
 ## Things that will bite you
 
-**`packages/ui/ds/` is a copy of the design system, not its source.** The tokens,
-`components.css` and the fonts come byte for byte from the design system's artifact
+**`packages/ui/ds/` is a copy of the design system, not its source.** `tokens.json`,
+`components/bundle.css` and the fonts come byte for byte from the design system's artifact
 ([docs/design-project.md](docs/design-project.md)), and its `README.md` says from which version.
 A change goes into the design system first and is copied there after, whole, for every Remix
 app at once; the package's oxfmt leaves the folder alone so that a refresh stays a plain copy.
 The copy is the reference: a component ported by the epic #1274 owns its block in a `css()` of
 its own, so a refresh also ports each block its diff changed into the component that owns it, by
-hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them).
-Only the tokens and fonts are served, through `packages/ui/public/styles.css`; `components.css`
-is never linked.
+hand, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md) names them),
+and runs `pnpm ui:tokens`, which writes `packages/ui/public/tokens.css` from `tokens.json` with
+`light-dark()`. Only that and the fonts are served, through `packages/ui/public/styles.css`;
+`components/bundle.css` is never linked.
 
 **A generic component lives in `@vednemesicnik/ui`, not in `app/ui/`.** One that writes a design
 system component's markup and imports nothing of Publikace's domain, routes, middleware or auth

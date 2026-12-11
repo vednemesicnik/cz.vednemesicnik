@@ -8,7 +8,7 @@ November 2026). `/ask-design` is the loop that puts questions to it and reads th
 | What              | Artifact                                             | Holds                                                                  |
 | ----------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
 | **App project**   | https://claude.ai/artifact/7KtBFBnBegdW3NePnmYCL2 | Screens (`22 Seznam článků.dc.html`, `07 Stavy a akce obsahu`, `30 Adresy a routování` and the rest), `questions/`, `uploads/podklady/` |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | Tokens and **components** (`components/`, `tokens/`, `guidelines/`)     |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | Tokens and **components** (`components/`, `tokens.json`, `guidelines/`) |
 
 Each artifact keeps its content under `project/`. Paths in this document and in the skills are
 relative to that folder unless they say otherwise; the tool wants the whole path

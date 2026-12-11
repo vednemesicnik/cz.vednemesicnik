@@ -1,4 +1,4 @@
-/* The design system's Stepper (`.vdm-stepper`, components.css). */
+/* The design system's Stepper (`.vdm-stepper`, components/bundle.css). */
 .stepper {
   @layer component {
     counter-reset: stepper-step;

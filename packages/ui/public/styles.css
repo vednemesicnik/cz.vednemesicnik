@@ -1,17 +1,11 @@
 /*
  * The one stylesheet every page of the Remix apps links (`Document`): the design system's tokens
- * and fonts from the copy in `../ds/`, in the order of its `styles.css`, and the two rules of its
- * `components.css` that no component owns. The components carry their own styles in `css()`, so
- * `ds/styles.css` and `ds/components.css` are a reference and are never linked. A refresh that adds
- * a token file to `ds/styles.css` adds its import here.
+ * and fonts, which `tokens.css` declares from the copy in `../ds/`, and the two rules of its
+ * `components/bundle.css` that no component owns. The components carry their own styles in
+ * `css()`, so `ds/components/bundle.css` is a reference and is never linked.
  */
 
-@import '../ds/tokens/fonts.css';
-@import '../ds/tokens/colors.css';
-@import '../ds/tokens/typography.css';
-@import '../ds/tokens/spacing.css';
-@import '../ds/tokens/semantic.css';
-@import '../ds/tokens/document.css';
+@import './tokens.css';
 
 /*
  * Both rules stay unlayered, as in the design system: they must win over every component's
