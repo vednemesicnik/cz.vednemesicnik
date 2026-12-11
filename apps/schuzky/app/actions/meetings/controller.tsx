@@ -575,7 +575,7 @@ export default function createMeetingsController({
 
   /** The meeting at the address, if the address can name one. */
   async function meetingAt(key: string): Promise<Meeting | null> {
-    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key) : null
+    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key, now()) : null
   }
 
   async function organiserNameOf(meeting: Meeting): Promise<string> {
@@ -1455,6 +1455,7 @@ export default function createMeetingsController({
 
           if (user !== null) {
             let result = await openLinks.join({
+              at: now(),
               email: user.email,
               key: context.params.token,
               meetingKey: meeting.key,

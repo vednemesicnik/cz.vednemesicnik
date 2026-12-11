@@ -3,7 +3,9 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
+import type { MeetingState } from '../domain/meeting-state.ts'
+import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
+import { effectiveState, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
 
@@ -21,8 +23,6 @@ export const MEETINGS_PER_DAY = 10
 
 /** E-mails the app may send on one organiser's behalf in one Prague day. */
 export const NOTICES_PER_DAY = 300
-
-export type MeetingState = 'cancelled' | 'confirmed' | 'past' | 'pick' | 'voting'
 
 export type PersonKind = 'domain' | 'guest'
 
@@ -147,15 +147,17 @@ export type MeetingStore = {
   archive(
     email: string,
     options: { page: number },
+    at: Temporal.Instant,
   ): Promise<{ rows: MeetingSummary[]; total: number }>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
    * The meetings in Voting, PickDate or Confirmed that invite `email`, the organiser's own
    * included: those still voting before those whose voting ended (`11a`), each by the soonest
-   * deadline, then the oldest.
+   * deadline, then the oldest. The state is the one it is in at `at` (`stateOn`).
    */
-  current(email: string): Promise<MeetingSummary[]>
-  find(key: string): Promise<Meeting | null>
+  current(email: string, at: Temporal.Instant): Promise<MeetingSummary[]>
+  /** The meeting with the state it is in at `at` (`stateOn`). */
+  find(key: string, at: Temporal.Instant): Promise<Meeting | null>
   /**
    * Turns the others' votes on or off (`12a`, `14f`). On again only before the first vote, so a
    * vote sent while they were hidden is never shown (`product.md` § Votes).
@@ -227,17 +229,19 @@ async function count(
 }
 
 /**
- * One person's meetings in `states`, with what a row of the overview says of each, ordered by
- * `order`. The organiser's name falls back as `organiserNameOf` on the meeting's page does.
+ * One person's meetings in `states` on the Prague day `today`, with what a row of the overview
+ * says of each, ordered by `order`. The organiser's name falls back as `organiserNameOf` on the
+ * meeting's page does.
  */
 function summaries(
   email: string,
   states: readonly MeetingState[],
+  today: Temporal.PlainDate,
   order: ReturnType<typeof sql>,
   page?: { limit: number; offset: number },
 ): ReturnType<typeof sql> {
   let limit = page === undefined ? sql`` : sql`LIMIT ${page.limit} OFFSET ${page.offset}`
-  return sql`SELECT meetings.key, meetings.title, meetings.state, meetings.deadline,
+  return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
       (SELECT COUNT(*) FROM slots WHERE slots.meeting_key = meetings.key) AS slot_count,
@@ -255,7 +259,7 @@ function summaries(
     JOIN meetings ON meetings.key = me.meeting_key
     LEFT JOIN users ON users.email = meetings.organiser_email
     LEFT JOIN people ON people.email = meetings.organiser_email
-    WHERE me.email = ${email} AND meetings.state IN ${[...states]}
+    WHERE me.email = ${email} AND ${effectiveState(today)} IN ${[...states]}
     ORDER BY ${order}
     ${limit}`
 }
@@ -282,12 +286,14 @@ function toSummary(row: Record<string, unknown>): MeetingSummary {
 
 export function createMeetingStore(database: Database): MeetingStore {
   return {
-    async current(email) {
+    async current(email, at) {
+      let today = pragueDate(at)
       let found = await database.exec(
         summaries(
           email,
           CURRENT_STATES,
-          sql`meetings.state = 'pick', meetings.deadline, meetings.created_at, meetings.key`,
+          today,
+          sql`${effectiveState(today)} = 'pick', meetings.deadline, meetings.created_at, meetings.key`,
         ),
       )
       return (found.rows ?? []).map(toSummary)
@@ -295,12 +301,14 @@ export function createMeetingStore(database: Database): MeetingStore {
 
     /* Newest by the latest proposed date, which stands in for the confirmed date and the time
        of the cancellation until they are stored (#1355, #1356). */
-    async archive(email, { page }) {
+    async archive(email, { page }, at) {
+      let today = pragueDate(at)
       let [found, counted] = await Promise.all([
         database.exec(
           summaries(
             email,
             ARCHIVED_STATES,
+            today,
             sql`last_slot DESC, meetings.created_at DESC, meetings.key`,
             { limit: ARCHIVE_PAGE_SIZE, offset: (page - 1) * ARCHIVE_PAGE_SIZE },
           ),
@@ -308,7 +316,8 @@ export function createMeetingStore(database: Database): MeetingStore {
         database.exec(
           sql`SELECT COUNT(*) AS n FROM invitees
             JOIN meetings ON meetings.key = invitees.meeting_key
-            WHERE invitees.email = ${email} AND meetings.state IN ${[...ARCHIVED_STATES]}`,
+            WHERE invitees.email = ${email}
+              AND ${effectiveState(today)} IN ${[...ARCHIVED_STATES]}`,
         ),
       ])
       return {
@@ -431,8 +440,7 @@ export function createMeetingStore(database: Database): MeetingStore {
     vote({ at, choices, inviteeId, key, name }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<VoteResult> => {
-          let found = await db.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
-          if (found.rows?.[0]?.['state'] !== 'voting') return 'not-voting'
+          if ((await stateIn(db, key, at)) !== 'voting') return 'not-voting'
 
           let invitee = await db.exec(
             sql`SELECT 1 FROM invitees WHERE id = ${inviteeId} AND meeting_key = ${key}`,
@@ -458,8 +466,11 @@ export function createMeetingStore(database: Database): MeetingStore {
       )
     },
 
-    async find(key) {
-      let found = await database.exec(sql`SELECT * FROM meetings WHERE key = ${key}`)
+    async find(key, at) {
+      let found = await database.exec(
+        sql`SELECT *, ${effectiveState(pragueDate(at))} AS effective_state
+          FROM meetings WHERE key = ${key}`,
+      )
       let row = found.rows?.[0]
       if (row === undefined) return null
 
@@ -505,7 +516,7 @@ export function createMeetingStore(database: Database): MeetingStore {
           id: Number(slot['id']),
           startsAt: Temporal.PlainDateTime.from(String(slot['starts_at'])),
         })),
-        state: String(row['state']) as MeetingState,
+        state: String(row['effective_state']) as MeetingState,
         title: String(row['title']),
         votes: (votes.rows ?? []).map((vote) => ({
           inviteeId: Number(vote['invitee_id']),

@@ -6,13 +6,8 @@ import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { type SharedLinkEnd, votingEndOf } from '../domain/shared-link-end.ts'
 import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
 import type { Limit } from './limits.server.ts'
-import {
-  hashToken,
-  type Meeting,
-  type MeetingState,
-  newToken,
-  type VoteValue,
-} from './meetings.server.ts'
+import { hashToken, type Meeting, newToken, type VoteValue } from './meetings.server.ts'
+import { stateIn } from './meeting-moves.server.ts'
 import { confirmationsSince } from './notices.server.ts'
 import { findLink } from './open-links.server.ts'
 
@@ -123,8 +118,8 @@ async function endOf(
   linkKey: string,
   at: Temporal.Instant,
 ): Promise<SharedLinkEnd | null> {
-  let state = await db.exec(sql`SELECT state FROM meetings WHERE key = ${meeting.key}`)
-  let votingEnd = votingEndOf(meeting, String(state.rows?.[0]?.['state']) as MeetingState, at)
+  let state = await stateIn(db, meeting.key, at)
+  let votingEnd = votingEndOf(meeting, state ?? meeting.state, at)
   if (votingEnd !== null) return votingEnd
   let link = await findLink(db, meeting.key, linkKey)
   if (link === null) return { reason: 'off' }

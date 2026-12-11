@@ -2,7 +2,8 @@ import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
-import type { Meeting, MeetingInvitee, MeetingState, VoteValue } from '../data/meetings.server.ts'
+import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
+import type { MeetingState } from './meeting-state.ts'
 import { untilDay } from './time.ts'
 
 /**

@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import type { MeetingState } from '../data/meetings.server.ts'
+import type { MeetingState } from './meeting-state.ts'
 import { guestLinkEnd } from './guest-link-end.ts'
 
 function meeting(state: MeetingState, starts: string[], durationMinutes = 90) {

@@ -1,4 +1,5 @@
-import type { Meeting, MeetingState } from '../data/meetings.server.ts'
+import type { Meeting } from '../data/meetings.server.ts'
+import type { MeetingState } from './meeting-state.ts'
 import { guestLinkEnd } from './guest-link-end.ts'
 
 /** Why the open link takes nobody in (`17g`). */
