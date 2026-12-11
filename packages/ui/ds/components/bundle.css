@@ -147,11 +147,13 @@
   --vdm-btn-ink: var(--link-strong); --vdm-btn-ink-quiet: var(--link-strong);
   --vdm-btn-line: var(--primary); --vdm-btn-line-hover: var(--primary-hover); --vdm-btn-tint: var(--bg-accent);
 }
-/* Amber: ink amber-800 (7.1 : 1), line amber-600 (3.2 : 1); amber-500 would be 2.2 : 1. */
+/* Amber: dark text on the fill (text-on-secondary, the fill amber-400 → 500 → 600); ink amber-800
+   (7.1 : 1); line amber-600 (3.2 : 1), the fill's active step, and the ink under the pointer;
+   amber-500 would be 2.2 : 1. */
 .vdm-btn--secondary {
-  --vdm-btn-fill: var(--secondary); --vdm-btn-fill-hover: var(--secondary-hover); --vdm-btn-fill-active: var(--secondary-active); --vdm-btn-on-fill: var(--text-on-accent);
+  --vdm-btn-fill: var(--secondary); --vdm-btn-fill-hover: var(--secondary-hover); --vdm-btn-fill-active: var(--secondary-active); --vdm-btn-on-fill: var(--text-on-secondary);
   --vdm-btn-ink: var(--state-pending-text); --vdm-btn-ink-quiet: var(--state-pending-text);
-  --vdm-btn-line: var(--secondary-hover); --vdm-btn-line-hover: var(--secondary-active); --vdm-btn-tint: var(--secondary-light);
+  --vdm-btn-line: var(--secondary-active); --vdm-btn-line-hover: var(--state-pending-text); --vdm-btn-tint: var(--secondary-light);
 }
 .vdm-btn--danger {
   --vdm-btn-fill: var(--danger); --vdm-btn-fill-hover: var(--danger-hover); --vdm-btn-fill-active: var(--danger-active); --vdm-btn-on-fill: var(--danger-text);

@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796985678-10a8`** on 11 December 2026.
+**Copied from version `1796990002-8544`** on 11 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.

@@ -58,7 +58,7 @@
 .secondary {
   @layer variant {
     background-color: var(--secondary);
-    color: var(--text-on-accent);
+    color: var(--text-on-secondary);
 
     &:hover:not(:disabled):not(:focus-visible) {
       background-color: var(--secondary-hover);

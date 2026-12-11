@@ -40,6 +40,7 @@ const TOKEN_GROUPS: TokenGroup[] = [
       'text-secondary',
       'text-tertiary',
       'text-on-accent',
+      'text-on-secondary',
     ],
   },
   {
