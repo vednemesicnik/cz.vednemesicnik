@@ -38,10 +38,30 @@ export type Invitation = {
   to: string
 }
 
+/**
+ * A guest's new personal link, after _Poslat odkaz znovu_ (`10c`): the old one no longer holds.
+ * It counts against the organiser's e-mails of the day like an invitation.
+ */
+export type LinkAgain = {
+  /** `{key}:link-again:{notice}`: every request is an e-mail of its own. */
+  idempotencyKey: string
+  isGuest: true
+  kind: 'link-again'
+  /** The guest's new personal link. */
+  link: string
+  meeting: NoticeMeeting
+  /** Who invited them, as the invitation named them. */
+  organiser: { email: string; name: string }
+  to: string
+}
+
+/** Every e-mail the app hands the line. */
+export type Notice = Invitation | LinkAgain
+
 export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavailable' }
 
 /** Sends one e-mail. Never throws: a failure is an answer of its own. */
-export type SendNotice = (notice: Invitation) => Promise<SendResult>
+export type SendNotice = (notice: Notice) => Promise<SendResult>
 
 /** The line while the app has none: nothing leaves. */
 export const noticesUnavailable: SendNotice = async () => ({ ok: false, reason: 'unavailable' })
