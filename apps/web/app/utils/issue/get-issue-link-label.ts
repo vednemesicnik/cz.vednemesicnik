@@ -7,7 +7,7 @@ const getSpokenIssue = (name: string | null, year: number, order: number) =>
 
 /**
  * The accessible name of an archive tile's link to its PDF (design 14a,
- * m18z9bn0, wo02u3xq).
+ * m18z9bn0).
  *
  * @param issue - A numbered issue: only those have a PDF to open.
  * @param mainIssueName - For a supplement, the name of its main issue, or

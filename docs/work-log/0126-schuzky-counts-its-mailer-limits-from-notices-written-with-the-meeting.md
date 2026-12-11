@@ -36,9 +36,9 @@ directory (#1300) do not exist yet; the app calls both through interfaces of its
   field), the toasts for a failed invitation (what failed first) and for one recipient, and the
   not-invited card's heading and button. The guest sentences stay as drawn: they are true once the
   app is released, with the guest link (#1352). The note under _Založit a pozvat_ is drawn
-  wording, so `12a` took the copywriter's sentence first (`2zq45fyb`).
+  wording, so `12a` took the copywriter's sentence first.
 - **The length offers 0,5 h** beside 1 h, 1,5 h and 2 h, asked for in review on 9 Dec 2026 and
-  drawn in `12a` (`2zq45fyb`); the form still preselects 1 h.
+  drawn in `12a`; the form still preselects 1 h.
 
 ## What follows
 

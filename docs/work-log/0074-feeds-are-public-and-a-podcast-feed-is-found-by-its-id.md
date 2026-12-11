@@ -7,7 +7,7 @@
 
 The site had no feeds; readers had to come back to see what was new. #223 planned RSS and JSON Feed
 for articles and the archive in July, with podcasts left out because episodes have no hosted audio.
-The scope grew to one feed per podcast, and design `vswhqi52` answered where a reader finds the
+The scope grew to one feed per podcast, and design answered where a reader finds the
 feeds: the `/feeds` page (17a, 17b), a footer link (10a) and a link on the podcast page
 (13b). Most readers don't know RSS, so the page explains it. A podcast's published address frees its
 old slug on a re-publish, and no redirect is kept (log 0039).

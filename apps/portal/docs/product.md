@@ -148,7 +148,7 @@ Decided on 1 Dec 2026 from the questions of the first draft.
    open question of who adds a task and whether it has a deadline are answered there: any member
    of the board, and an optional deadline.
 
-Decided on 2 Dec 2026 while the screens were drawn (canvas question `kpz6a7si`).
+Decided on 2 Dec 2026 while the screens were drawn.
 
 8. **A member of the association keeps the guides and the links of the sections whose groups
    they are in**, plus the links for everybody and the shared guides. Nobody edits what they

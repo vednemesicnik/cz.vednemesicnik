@@ -2,7 +2,7 @@
  * Handing an article over to proofreading in the issue detail (`12k`, `12l`), as the copywriter
  * worded it (`tlb36tk0`). Only the editors-in-chief hand over and cancel, at once and without a
  * dialog: nothing is sent at the click, and the morning digest tells the proofreaders (`12n`), so
- * the toast's _Vrátit_ stands where a confirmation would (`ojfczb2m`).
+ * the toast's _Vrátit_ stands where a confirmation would.
  */
 
 import { type ArticleStep, whoOf } from './article.ts'

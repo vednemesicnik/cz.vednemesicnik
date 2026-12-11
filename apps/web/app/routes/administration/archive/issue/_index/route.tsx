@@ -346,7 +346,7 @@ export default function RouteComponent({
                 <AdminDetailItem>
                   <AdminDetailItemLabel>Doplněk k</AdminDetailItemLabel>
                   <AdminDetailItemValue>
-                    {/* Without its issue, or one the viewer can't see, only the order (26b, wo02u3xq). */}
+                    {/* Without its issue, or one the viewer can't see, only the order (26b). */}
                     {supplementLinks.mainIssue === null ? (
                       (supplementLinks.orderLabel ?? '—')
                     ) : (

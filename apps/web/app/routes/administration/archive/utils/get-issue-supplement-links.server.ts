@@ -22,7 +22,7 @@ export type IssueSupplementLinks =
  * What an issue's details link to (design 26b, qjv38ti4): a main issue to its
  * supplements, a supplement to the issue with the same year and order, the
  * one holding it as published among drafts that share it (log 0039). Only
- * issues the viewer may see are named (wo02u3xq).
+ * issues the viewer may see are named.
  *
  * @param issue - The issue's year, order and supplement.
  * @param visibleWhere - The issues the viewer may see.

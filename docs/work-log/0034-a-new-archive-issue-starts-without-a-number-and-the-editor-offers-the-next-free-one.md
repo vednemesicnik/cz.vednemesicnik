@@ -52,7 +52,7 @@ This entry changes direction from 0032 and carries over what of it still holds.
   means the offer. 0033 applies more often: a PDF uploaded to a new issue has no name until the
   number is confirmed.
 - This year is the calendar year in Prague, read when the editor loads (0024).
-- Design redrew 26c for it (whv8lr2m): the offer stands on a line under the year and the order
+- Design redrew 26c for it: the offer stands on a line under the year and the order
   that is always there, with an intro and a *Použít …* button. 26d's *Použít N* for a taken
   number shares that line. The wording is the copywriter's (k5m0j1ag, drawn in exxdkjaq).
 - Revisit if issues are ever created in bulk or imported, where the offer cannot be clicked.

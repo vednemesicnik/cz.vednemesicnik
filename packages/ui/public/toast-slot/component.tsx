@@ -28,7 +28,7 @@ export type ToastSlotProps = {
  * `AppShell`), so the slot then stands at its bottom. The inline margins pull it from the page's
  * padding to the toast's own offset, at most the page's width less 18 px on each side (`33a`).
  * `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an action
- * or a close button takes them back (`zulb5phd`, `11g`).
+ * or a close button takes them back (`11g`).
  */
 const toastSlotStyle = css({
   marginBlockStart: `-${PAGE.gap}px`,

@@ -15,7 +15,7 @@ The right code clears the request's `form_token_hash`, and when a request from t
 waits it deletes the row altogether (`apps/ucty/app/data/requests.server.ts`). After a lost answer
 nothing on the server could lead the browser to its outcome: `/code` sent it to an empty form.
 
-Design answered in `ab5f4mdl` (Účty canvas `10g`), the wording went through the copywriter.
+Design answered in the Účty canvas (`10g`), the wording went through the copywriter.
 
 ## Outcome
 

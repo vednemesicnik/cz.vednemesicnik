@@ -103,7 +103,7 @@ export type ClauseStatus = {
  * - `unarchived` (_Chyba_): the consent stands, its archive failed, and the next run tries again.
  *
  * A reply beats an e-mail the Mailer did not confirm: a copy that arrived after all was read, so
- * the consent in it is not lost (`viipe3q8`, as for artworks).
+ * the consent in it is not lost (as for artworks).
  */
 export type ClauseState =
   | 'approved'

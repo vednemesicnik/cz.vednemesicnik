@@ -354,7 +354,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
     }
   })
 
-  it('leaves the issue unfinished when Drive fails after the issue folder (1jv85zum)', async () => {
+  it('leaves the issue unfinished when Drive fails after the issue folder', async () => {
     let { app, browser } = await newsroom()
     try {
       app.drive.failCreate('Články')

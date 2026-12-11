@@ -32,7 +32,7 @@ leave four things open:
   there, through `overviewCell`.
 - **_Nejvíc Můžu_ marks nothing while no date has a single _Můžu_.** Otherwise every date of an
   unvoted meeting would be marked. The mark is a tint and the words _Nejvíc Můžu_ above the date
-  in the column head, never the colour alone (design `doyv8hlr`).
+  in the column head, never the colour alone.
 - **Hidden votes can be turned on again only before the first vote.** The meeting store's
   `setVotesVisible` refuses it once any invitee has `voted_at`. `voted_at` stays when a removed
   date takes votes with it, so a vote sent while hidden is never shown later. #1356 wires the store

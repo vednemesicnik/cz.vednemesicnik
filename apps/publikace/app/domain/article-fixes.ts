@@ -1,7 +1,7 @@
 /**
  * Mending what was typed wrong when an article was created (cz.vednemesicnik.publikace#152): _Přejmenovat článek…_ (`12x`)
  * and _Upravit autory…_ (`12y`), where each stands (`12u`) and every word of both dialogs. The
- * wording is the copywriter's (`ggqtf0xy`), drawn in `786r4cpa`.
+ * wording is the copywriter's (`ggqtf0xy`), as the drawing has it.
  *
  * Pure, so the rules and the sentences are tested here rather than through Drive.
  */
@@ -122,8 +122,7 @@ export const RENAME_ARTICLE_DOC_MISSING: FixCallout = {
 
 /**
  * `_meta.json` in the bin while the folder and the Doc are there (`12x`, `12y`): every such file
- * is named alike, so the step links the one by its ID and the screen never names the file
- * (3g1bxiwh).
+ * is named alike, so the step links the one by its ID and the screen never names the file.
  */
 function metaBinnedStep(href: string): CalloutPart[] {
   return ['Otevřete ', { href, text: 'soubor pro tento článek' }, tied` a obnovte ho z koše.`]

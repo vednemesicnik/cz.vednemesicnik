@@ -1,6 +1,6 @@
 /**
  * The form _Nahrání obrazových děl_: its limits and rules (`21a`, `21b`), checked the same in the
- * browser and on the server, and its words, as the copywriter settled them (`zoy6ixjt`). Under
+ * browser and on the server, and its words, as the copywriter settled them. Under
  * `public/`, so the browser may load it, and free of anything it could not.
  *
  * The limits are the script's (`SCRIPT__Publication__Artwork_Upload`, `CONFIG`): the page keeps
@@ -314,7 +314,7 @@ export type UploadReply =
 export const FORM_KEY_HEADER = 'X-Form-Key'
 export const FILE_NAME_HEADER = 'X-File-Name'
 
-/* `21a`: the warnings under the lead, checked when the page opens (`dkssdpyc`, `1jv85zum`), and
+/* `21a`: the warnings under the lead, checked when the page opens (`dkssdpyc`), and
    said on a card whose upload met the same. */
 export const ARTWORKS_DISCONNECTED_WARNING =
   'Zkuste díla nahrát později, nebo dejte vědět šéfredakci.'

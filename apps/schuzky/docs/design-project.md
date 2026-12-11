@@ -14,7 +14,7 @@ Each artifact keeps its content under `project/`.
 `project/ds/vednemsnkdesignsystem-4b4840/` and loads the components from its `_ds_bundle.js`.
 Whatever Schůzky needs and the system lacks is added to the system rather than kept here. The
 first were the vote choice (the tile radio with the tones `.vdm-radio--yes`, `--maybe`, `--no`)
-and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026 (`hoojcda3`).
+and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 
 ## Pages
 

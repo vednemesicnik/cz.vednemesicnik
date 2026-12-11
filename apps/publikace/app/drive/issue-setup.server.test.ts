@@ -100,7 +100,7 @@ describe('creating an issue (11d)', () => {
       assert.equal(drive.calls.length, calls)
     }))
 
-  it('removes the row when Drive fails at the issue folder, so the name is free (1jv85zum)', () =>
+  it('removes the row when Drive fails at the issue folder, so the name is free', () =>
     withApp(async (app, drive) => {
       let setup = setupOn(app, drive)
       drive.failCreate('VDM_2026_6')

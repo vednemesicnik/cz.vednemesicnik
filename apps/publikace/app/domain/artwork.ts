@@ -1,7 +1,7 @@
 /**
  * Artworks (_obrazová díla_) and their batches: the limits of the link, the subject the reply
  * check pairs by, the state `01b` gives a batch, and the words `21c`, `21d`, `02f` and `12a`
- * give them, as the copywriter settled them (`zoy6ixjt`). The form's rules are in
+ * give them, as the copywriter settled them. The form's rules are in
  * `public/artwork-form.ts`, which the browser loads too.
  */
 
@@ -13,7 +13,7 @@ export { SUBMISSIONS_PER_HOUR as SUBMITS_PER_HOUR } from './article.ts'
 
 /**
  * Sixty uploads in the last sixty minutes through one link, every upload the server stored:
- * sent, unsent, removed and unreadable alike (`21b`, `mpz96z33`). A cap on unsent files alone is
+ * sent, unsent, removed and unreadable alike (`21b`). A cap on unsent files alone is
  * beaten by uploading and removing, and a removed file still takes room in the bin.
  */
 export const UPLOADS_PER_HOUR_PER_LINK = 60
@@ -141,8 +141,7 @@ export function mayArchive(
  * - _Schváleno_ once the conversation is in `Licence`; never before, since the job archives first
  *   and reports both at once.
  * - _Chyba_ when the archive failed, or while no reply came and the Mailer never confirmed the
- *   request. A reply beats the unconfirmed request: a copy that arrived after all was read
- *   (`viipe3q8`).
+ *   request. A reply beats the unconfirmed request: a copy that arrived after all was read.
  * - _U poskytovatele_ after _Je to souhlas_ (stored as _Souhlas k archivaci_), after an exact
  *   „Souhlasím“ the job is about to archive, after an answer from _Ke kontrole_ to the latest
  *   reply (`13e`), and while the request waits for an answer.
@@ -430,7 +429,7 @@ export function discardDialogTitle(count: number): string {
 
 /**
  * The dialog's paragraphs: what goes to the bin, then, once the request went (`isRequestSent`),
- * that it cannot be taken back and where a reply to it lands (`786r4cpa`), then what the provider
+ * that it cannot be taken back and where a reply to it lands, then what the provider
  * gets. A group's text is the copywriter's (`kef75qeh`): _z této dávky_, so that it does not read
  * as the whole group going to the bin, and the group named as staying even when it is left empty.
  * Its last sentence is the article's, which stays true once a group's link can be renewed.

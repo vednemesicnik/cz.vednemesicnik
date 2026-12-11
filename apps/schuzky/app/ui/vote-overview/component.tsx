@@ -119,7 +119,7 @@ const personTextStyle = css({
 const noteStyle = css({ color: 'var(--text-secondary)', fontSize: '12px' })
 
 /* `Celkem`: per date its three counts in the order of the choices, each with the choice's full
-   name, the figures in a narrow column of their own (`13a`, kxeqmj6f). */
+   name, the figures in a narrow column of their own (`13a`). */
 const totalCellStyle = css({
   backgroundColor: 'var(--bg-primary)',
   color: 'var(--text-secondary)',

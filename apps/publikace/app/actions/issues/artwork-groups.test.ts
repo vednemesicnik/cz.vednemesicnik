@@ -663,7 +663,7 @@ describe('a group’s missing folder in the detail (12j, cz.vednemesicnik.publik
       assert.ok(text.includes(GROUP_STEP))
       assert.match(text, new RegExp(`${GROUP_STOPPED} Zjištěno \\d+\\. \\d+\\. ve? \\d+:\\d{2}\\.`))
       assert.ok(section.includes(`action="${DETAIL}/artwork-groups/${group.id}/folders/check"`))
-      /* A missing folder has nothing to open, and the fixes stay in the „⋯“ (`12f`, iuepzv2t). */
+      /* A missing folder has nothing to open, and the fixes stay in the „⋯“ (`12f`). */
       assert.ok(!text.includes('Otevřít složku skupiny'))
       assert.ok(
         section.includes('aria-label="Další akce skupiny Mapa obce k rozhovoru i reportáži"'),
