@@ -406,12 +406,15 @@ If `events.insert` fails, nothing changes in the database and nothing is sent: t
 the error (`14k`). The event is created first and the state changed second, with an event `id` the
 app chooses saved as a pending row before the call: a retry first reads that id, finishes the
 confirmation when the event exists and inserts only when Google says it does not, and Meet's own
-`requestId` keeps the conference from being made twice. An id Google has never held (the event's 404) is asked for again under the same id, so an earlier insert still on its way cannot make a
-second event; only an event deleted in the calendar (410 or `cancelled`) frees the attempt for a
-new id. A 404 for the calendar itself is _unavailable_, never a deleted event. While that read
-fails, the retry answers as the lost answer did, since the earlier attempt is still unknown. An attempt younger than the
-adapter's timeout (60 s) is still in flight, and a second confirmation from another tab calls
-nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
+`requestId` keeps the conference from being made twice. An id Google has never held (the
+event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
+still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
+that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
+calendar (410 or `cancelled`) frees the attempt for a new id. A 404 for the calendar itself is
+_unavailable_, never a deleted event. While that read fails, the retry answers as the lost answer
+did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
+(60 s), a resent one included, is still in flight, and a second confirmation from another tab
+calls nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
 the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
 drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
@@ -421,7 +424,8 @@ was later.
 After confirmation Google Calendar is the source of the date. When an invitee or the organiser
 opens a confirmed meeting, and once a night for all of them, the app reads its event
 (`events.get` with the stored `etag`), also after the stored end, since a move made before it
-may have gone unnoticed:
+may have gone unnoticed. A guest whose personal link the stored end has already closed gets the
+_ended_ card without a read; the nightly check catches that move for them:
 
 - moved in the calendar → the app takes the new start and end, not the title, description or
   place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new

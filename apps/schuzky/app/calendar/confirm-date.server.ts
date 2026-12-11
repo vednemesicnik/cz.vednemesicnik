@@ -83,7 +83,10 @@ export function createDateConfirmation(dependencies: {
         let read = await calendar.read({ eventId: begun.attempt.eventId }, null)
         if (read.status === 'found') return finished(key, read.event, at)
         if (read.status === 'missing') {
-          /* Google never made it, or its insert is still on the way: ask again under its id. */
+          /*
+           * Google never made it, or its insert is still on the way: send it again as it was, so
+           * either way the calendar holds one event, on the earlier attempt's date.
+           */
           begun = await events.begin({ ...request, retaking: begun.attempt.eventId })
         } else if (read.status === 'deleted') {
           await events.drop(key, begun.attempt.eventId)

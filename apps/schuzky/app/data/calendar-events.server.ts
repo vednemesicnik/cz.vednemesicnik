@@ -92,8 +92,10 @@ export type CalendarEventStore = {
     hasMeet: boolean
     key: string
     /**
-     * The pending attempt to take over, whose id Google has never held: it is asked for again
-     * under the same id, so an insert of it still on its way cannot make a second event.
+     * The pending attempt to send again, whose id Google has never held: it is asked for again
+     * exactly as it was (its date, its Meet, its id), so an insert of it still on its way lands as
+     * the same event. Not while another request has just sent it again (`in-flight`), and not once
+     * its date has begun, when a new attempt takes the date asked for now.
      */
     retaking?: string
     slotId: number
@@ -200,9 +202,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} AND deleted_at IS NULL`,
           )
           let row = live.rows?.[0]
-          let isRetaken =
-            row !== undefined && row['status'] === 'pending' && row['event_id'] === retaking
-          if (row !== undefined && !isRetaken) {
+          if (row !== undefined) {
             if (row['status'] !== 'pending') return { status: 'not-open' }
             let attemptedAt = parseStamp(row['attempted_at'])
             if (
@@ -211,7 +211,20 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             ) {
               return { status: 'in-flight' }
             }
-            return { attempt: attemptOf(row), status: 'pending' }
+            let earlier = attemptOf(row)
+            if (row['event_id'] !== retaking) return { attempt: earlier, status: 'pending' }
+            if (Temporal.Instant.compare(pragueInstant(earlier.startsAt), at) > 0) {
+              await db.exec(
+                sql`UPDATE calendar_events SET attempted_at = ${stamp(at)}
+                  WHERE meeting_key = ${key} AND event_id = ${earlier.eventId}
+                    AND status = 'pending'`,
+              )
+              return { attempt: earlier, status: 'started' }
+            }
+            await db.exec(
+              sql`DELETE FROM calendar_events
+                WHERE meeting_key = ${key} AND event_id = ${earlier.eventId} AND status = 'pending'`,
+            )
           }
 
           let slot = await db.exec(
@@ -226,20 +239,11 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
 
           let attempt: Attempt = {
             endsAt: startsAt.add({ minutes: durationMinutes }),
-            eventId: isRetaken ? String(row?.['event_id']) : newEventId(),
+            eventId: newEventId(),
             hasMeet,
-            requestId: isRetaken ? String(row?.['request_id']) : randomUUID(),
+            requestId: randomUUID(),
             slotId,
             startsAt,
-          }
-          if (isRetaken) {
-            await db.exec(
-              sql`UPDATE calendar_events SET slot_id = ${slotId},
-                  starts_at = ${wallClock(attempt.startsAt)}, ends_at = ${wallClock(attempt.endsAt)},
-                  has_meet = ${hasMeet ? 1 : 0}, attempted_at = ${stamp(at)}
-                WHERE meeting_key = ${key} AND event_id = ${attempt.eventId} AND status = 'pending'`,
-            )
-            return { attempt, status: 'started' }
           }
           await db.exec(
             sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, event_id, request_id,

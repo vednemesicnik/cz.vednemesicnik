@@ -15,10 +15,10 @@ whose answer never came. Log 0133 made `move()` the only write of a meeting's st
 
 - **The app chooses the event's id** (32 characters of base32hex) and saves it as a pending row
   of `calendar_events` before `events.insert`. A retry reads that id first. A found event finishes
-  the confirmation. An id Google has never held (404) is asked for again under the same id, so an
-  insert still on its way cannot make a second event; only an event deleted in the calendar
-  frees the attempt for a new id. Meet's `requestId` only keeps the conference from being made
-  twice.
+  the confirmation. An id Google has never held (404) is sent again exactly as it was, date and
+  Meet included, so an insert still on its way lands as the same event; only an event deleted in
+  the calendar frees the attempt for a new id. Meet's `requestId` only keeps the conference from
+  being made twice.
 - **An attempt younger than 60 s is in flight**, and a second confirmation calls nothing. Once an
   attempt is older, a read that fails answers as the lost answer did, since the earlier attempt
   is still unknown.
