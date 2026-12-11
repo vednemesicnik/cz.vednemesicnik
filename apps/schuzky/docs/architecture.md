@@ -82,10 +82,11 @@ erDiagram
   MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
-  INVITEE ||--o{ NOTICE : receives
+  INVITEE |o--o{ NOTICE : receives
+  OPEN_LINK ||--o{ PENDING_VOTE : "sent through"
   LIMIT_EVENT {
     int id PK
-    text kind "link-address, link-client"
+    text kind "link-address, link-client, open-client"
     text key "HMAC-SHA-256 of the address or IP"
     instant at
   }
@@ -159,6 +160,17 @@ erDiagram
     instant created_at
     instant revoked_at
   }
+  PENDING_VOTE {
+    int id PK
+    int open_link_id FK
+    text email
+    text name
+    text choices "JSON, slot id to value"
+    text token_hash UK
+    instant created_at
+    instant replaced_at
+    instant confirmed_at
+  }
   INVITABLE_GROUP {
     int id PK
     text email UK
@@ -168,9 +180,9 @@ erDiagram
   NOTICE {
     int id PK
     text meeting_key FK
-    int invitee_id FK
+    int invitee_id FK "null for vote-confirmation alone"
     text organiser_email
-    text kind "invitation, reminder, link-again, cancellation, dates-changed"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation"
     text status "pending, sent, failed"
     instant created_at
   }
@@ -197,9 +209,13 @@ no group that is not on it. The app account's token and the association's calend
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
-(`security.md` § The open link); `arrived_via` tells who came through one. A notice is one e-mail the app
-asked for, written with the meeting before it leaves and marked sent or failed after; it is what
-the daily limit counts and the record of an invitation that failed. A vote is one row per invitee
+(`security.md` § The open link); `arrived_via` tells who came through one. A pending vote is what a
+visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
+form or _Poslat znovu_ for the same meeting and address marks the previous one replaced, and only
+its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
+the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
+the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
+no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. Free/busy is
 never stored.
@@ -282,7 +298,7 @@ sequenceDiagram
   end
 ```
 
-### A member joins through the open link
+### Someone votes through the open link
 
 ```mermaid
 sequenceDiagram
@@ -296,10 +312,23 @@ sequenceDiagram
     A-->>U: 303 → /m/{key}, the choice card (10c)
   else off, replaced, past voting, past or cancelled
     A-->>U: 410, its card (17g)
-  else signed out
-    A-->>U: 303 → /sign-in?redirectTo=/m/{key}/o/{token} (or 409, the full card)
-    U->>G: Google sign-in
-    G-->>U: back to the link
+  else signed out: the visitor's form (17c)
+    U->>A: POST /m/{key}/o/{token} (name, e-mail, vote, honeypot, CSRF)
+    A->>A: honeypot, fields, 20 an hour per client IP
+    A->>A: one transaction: the link holds, 1 per address per 5 min, 100 a day per meeting, replace the address's row, insert the pending vote and a notice
+    A->>A: the confirmation e-mail (17f), not awaited
+    A-->>U: 303 → the link, the card (17e)
+    U->>A: GET /m/{key}/i/{token} from the e-mail
+    A->>A: confirm: one transaction, record the vote, add the invitee (arrived_via open-link)
+    alt a guest
+      A-->>U: 303 → /m/{key}, the meeting cookie, toast
+    else a domain address
+      A-->>U: 303 → /sign-in?redirectTo=/m/{key}
+      U->>G: Google sign-in
+      G-->>U: back to the meeting, toast
+    else off, replaced, voting over, full
+      A-->>U: 410, its card (17g) with the vote that did not count
+    end
   else signed in, not invited
     A->>A: one transaction: the link still holds, under 60 invitees, insert (arrived_via open-link)
     A-->>U: 303 → /m/{key}, toast (or 409, the full card)
@@ -366,13 +395,15 @@ The app never sends HTML. It posts the data of one e-mail to a new **meeting not
 invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
 as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
-meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. The script lives under `web.app@`, shaped like
-`SCRIPT__Users__Notice_Send`: it validates, renders one of five templates (invitation,
-reminder, link again, cancellation, change of dates) and delegates the send to `SCRIPT__Mail__Send` under the
+meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. The open link's vote
+confirmation carries only the recipient, the organiser, the meeting and the link, under
+`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
+`SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,
+reminder, link again, cancellation, change of dates, vote confirmation) and delegates the send to `SCRIPT__Mail__Send` under the
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
 web app has one set of callers and recipients: this one is the only script whose recipients may
 be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser) rather than widening Users Notice.
+organiser, and the open link's own 100 a day per meeting) rather than widening Users Notice.
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
