@@ -30,8 +30,10 @@ import {
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
+  checkExtension,
   checkMeetingForm,
   FIELDS,
+  lastExtensionDay,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
@@ -51,21 +53,14 @@ import {
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
-import {
-  atTime,
-  calendarDate,
-  now,
-  parseStamp,
-  pragueDate,
-  stamp,
-  untilDay,
-} from '../../domain/time.ts'
+import { now, parseStamp, pragueDate, stamp, untilDay } from '../../domain/time.ts'
 import {
   meetingStatusFor,
   overviewFor,
   readBallot,
   slotsWithoutVote,
   visitorStatusFor,
+  withoutVote,
 } from '../../domain/votes.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type {
@@ -106,6 +101,14 @@ import {
   type VisitorForm,
 } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
+import {
+  partlyRemindedMessage,
+  REMIND_MESSAGES,
+  remindedAtSentence,
+  remindedMessage,
+  reminderBlock,
+  reminderCapSentence,
+} from './reminder-text.ts'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 
@@ -267,33 +270,6 @@ export const OPEN_LINK_MESSAGES = {
   off: 'Otevřený odkaz je vypnutý.',
   on: 'Otevřený odkaz je zapnutý.',
   reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
-}
-
-/** `Připomínka hlasování odešla 4 lidem.` (`14a`): the reminders that left. */
-export function remindedMessage(sent: number): string {
-  return sent === 1
-    ? 'Připomínka hlasování odešla jednomu člověku.'
-    : `Připomínka hlasování odešla ${sent} lidem.`
-}
-
-function remindersCount(count: number): string {
-  if (count === 1) return '1 připomínku'
-  return `${count} ${count >= 2 && count <= 4 ? 'připomínky' : 'připomínek'}`
-}
-
-/** What failed first, then what left, as after a meeting's invitations. */
-export function partlyRemindedMessage(sent: number, failed: number): string {
-  if (sent === 0) return 'Žádnou připomínku se nepodařilo odeslat.'
-  return `${remindersCount(failed)} se nepodařilo odeslat. ${remindedMessage(sent)}`
-}
-
-/** _Připomenout_ refused, by why (`14a`). */
-export const REMIND_MESSAGES = {
-  nobody: 'Všichni pozvaní už hlasovali.',
-  notVoting: tied`Hlasování skončilo. Připomínku už poslat nelze.`,
-  noticeCap: tied`Připomenout můžete zítra. Dnes už za vás aplikace odeslala 300 e-mailů.`,
-  tooSoon: (nextAt: Temporal.Instant) =>
-    tied`Další připomínku můžete poslat ${calendarDate(nextAt)} ${atTime(nextAt)}.`,
 }
 
 /** `17h`'s toast after the removal (copy `uc6129by`). */
@@ -738,6 +714,16 @@ export default function createMeetingsController({
     return found
   }
 
+  /** `14i`'s refusal when the meeting moved on meanwhile: the page shows how it stands now. */
+  function extendRefused(context: PageContext, meeting: Meeting): Response {
+    let message =
+      meeting.state === 'voting'
+        ? tied`Hlasování už běží do ${untilDay(meeting.deadline)}. Prodloužení se neuložilo.`
+        : tied`Schůzka už nečeká na výběr termínu. Prodloužení se neuložilo.`
+    flashToast(context, { message, tone: 'error' })
+    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+  }
+
   /** Somebody who came through the open link, by the id in the address (`17h`). */
   function joinedAt(meeting: Meeting, id: string): MeetingInvitee | undefined {
     return meeting.invitees.find(
@@ -821,19 +807,36 @@ export default function createMeetingsController({
     )
   }
 
-  /** What the organiser alone gets on the meeting's page (`14a`, `17b`). */
-  function organiserPartsOf(
+  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
+  async function organiserPartsOf(
     context: PageContext,
     found: Found & { viewer: Viewer },
     question?: MeetingQuestion,
-  ): OrganiserParts | undefined {
+    isVoteFormOpen = false,
+  ): Promise<OrganiserParts | undefined> {
     let { meeting, viewer } = found
     if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
+    let at = now()
     let isVoting = meeting.state === 'voting'
     let link = isVoting ? meeting.openLink : null
     let isFresh = takeOpenLinkFresh(context, meeting.key)
+    let waiting = withoutVote(meeting)
+    let recipients = waiting.domain.length + waiting.guests.length
+    let reminder =
+      isVoting && recipients > 0
+        ? reminderBlock(
+            await meetings.reminderState({ at, key: meeting.key }),
+            recipients,
+            meeting.deadline,
+            at,
+          )
+        : null
     return {
+      canExtend:
+        meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(at)) !== null,
       canTurnOnLink: isVoting && meeting.openLink === null,
+      isVoteFormOpen: isVoting && isVoteFormOpen,
+      reminderRefusal: reminder,
       openLink:
         link === null
           ? null
@@ -847,14 +850,18 @@ export default function createMeetingsController({
     }
   }
 
-  /** The meeting's page, with the viewer's vote as sent or as a refused form brought it back. */
-  function renderMeeting(
+  /**
+   * The meeting's page, with the viewer's vote as sent or as a refused form brought it back; the
+   * organiser's form open only at its own address or after a refused send (`14a`).
+   */
+  async function renderMeeting(
     context: PageContext,
     found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
     question?: MeetingQuestion,
-  ): Response {
+    isVoteFormOpen = false,
+  ): Promise<Response> {
     let { invitee, meeting, organiserName, viewer } = found
     let sent = new Map(
       meeting.votes
@@ -863,6 +870,7 @@ export default function createMeetingsController({
     )
     let ballot: OwnBallot = {
       choices: refused?.choices ?? sent,
+      inviteeId: invitee.id,
       missing: refused?.missing ?? new Set(),
       votedAt: invitee.votedAt,
       withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
@@ -872,7 +880,7 @@ export default function createMeetingsController({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        organiserParts={organiserPartsOf(context, found, question)}
+        organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
         overview={overviewFor(meeting, invitee.email, organiserName)}
         status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
@@ -908,6 +916,7 @@ export default function createMeetingsController({
     }
     let ballot: OwnBallot = {
       choices: state.choices ?? new Map(),
+      inviteeId: null,
       missing: state.missing ?? new Set(),
       votedAt: null,
       withoutVote: new Set(),
@@ -1291,6 +1300,8 @@ export default function createMeetingsController({
               { ...found, viewer: refusedViewer },
               { choices: ballot.choices, missing: ballot.ok ? new Set() : ballot.missing },
               { status: 400 },
+              undefined,
+              true,
             )
           }
 
@@ -1319,6 +1330,19 @@ export default function createMeetingsController({
               : changedMessage(meeting.deadline)
           flashToast(context, { message, tone: 'neutral' })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      editVote: {
+        async handler(context) {
+          let found = await viewerFor(context, context.params.key)
+          if (found instanceof Response) return found
+          let back = redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+          if (found.viewer === null) return back
+          let { meeting, viewer } = found
+          let isOrganiser = viewer.kind === 'domain' && viewer.user.email === meeting.organiser
+          if (!isOrganiser || meeting.state !== 'voting') return back
+          return renderMeeting(context, found, undefined, undefined, undefined, true)
         },
       },
 
@@ -1846,11 +1870,19 @@ export default function createMeetingsController({
               flashToast(context, { message: REMIND_MESSAGES.notVoting, tone: 'error' })
               return back
             case 'notice-cap':
-              flashToast(context, { message: REMIND_MESSAGES.noticeCap, tone: 'error' })
+              flashToast(context, {
+                message: reminderCapSentence(
+                  result.recipients,
+                  result.remaining,
+                  meeting.deadline,
+                  pragueDate(now()),
+                ),
+                tone: 'error',
+              })
               return back
             case 'too-soon':
               flashToast(context, {
-                message: REMIND_MESSAGES.tooSoon(result.nextAt),
+                message: remindedAtSentence(result.lastAt, meeting.deadline, true),
                 tone: 'error',
               })
               return back
@@ -1895,6 +1927,67 @@ export default function createMeetingsController({
               : { message: remindedMessage(sent), tone: 'neutral' },
           )
           return back
+        },
+      },
+
+      askExtend: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let today = pragueDate(now())
+          let lastDay = lastExtensionDay(meeting.slots, today)
+          if (meeting.state !== 'pick' || lastDay === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            kind: 'extend',
+            lastDay,
+            today,
+            value: '',
+          })
+        },
+      },
+
+      extend: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let at = now()
+          let today = pragueDate(at)
+          let lastDay = lastExtensionDay(meeting.slots, today)
+          if (meeting.state === 'pick' && lastDay === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          if (meeting.state !== 'pick' || lastDay === null) return extendRefused(context, meeting)
+          let value = context.get(FormData).get(FIELDS.deadline)
+          let checked = checkExtension(typeof value === 'string' ? value : '', meeting.slots, today)
+          if (!checked.ok) {
+            return renderMeeting(
+              context,
+              found,
+              undefined,
+              { status: 400 },
+              {
+                error: checked.error,
+                kind: 'extend',
+                lastDay,
+                today,
+                value: typeof value === 'string' ? value : '',
+              },
+            )
+          }
+          let result = await meetings.extend({ at, deadline: checked.deadline, key: meeting.key })
+          if (result !== 'extended') {
+            let current = await meetings.find(meeting.key, at)
+            return extendRefused(context, current ?? meeting)
+          }
+          flashToast(context, {
+            message: tied`Hlasování je prodloužené do ${untilDay(checked.deadline)}.`,
+            tone: 'neutral',
+          })
+          return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         },
       },
 

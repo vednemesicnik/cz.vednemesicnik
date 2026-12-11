@@ -63,7 +63,8 @@ export function happeningWallClock(start: Temporal.PlainDateTime): Temporal.Plai
   return start.toZonedDateTime(TIME_ZONE, { disambiguation: 'compatible' }).toPlainDateTime()
 }
 
-function wallTime(time: Temporal.PlainDateTime | Temporal.PlainTime): string {
+/** `18:00`: a time on the wall clock, as a proposed date gives it. */
+export function wallTime(time: Temporal.PlainDateTime | Temporal.PlainTime): string {
   return `${time.hour}:${String(time.minute).padStart(2, '0')}`
 }
 
@@ -88,6 +89,22 @@ const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku
 /** `pátku 27. listopadu`, the last day of voting after _do_ (`13a`). */
 export function untilDay(date: Temporal.PlainDate): string {
   return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+}
+
+/* The day of the week after _v_ or _ve_, in the accusative, with the preposition it takes. */
+const WEEKDAY_ON = [
+  'v pondělí',
+  'v úterý',
+  've středu',
+  've čtvrtek',
+  'v pátek',
+  'v sobotu',
+  'v neděli',
+]
+
+/** `ve středu 2. prosince`: when something can happen next, the day in words (`14i`, `14j`). */
+export function onDay(date: Temporal.PlainDate): string {
+  return `${WEEKDAY_ON[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
 }
 
 /** _dnes_, _včera_, or the date, as the access list says when somebody last signed in (`16a`). */

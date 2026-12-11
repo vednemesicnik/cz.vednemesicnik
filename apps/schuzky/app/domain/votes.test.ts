@@ -8,6 +8,7 @@ import {
   leadingSlots,
   meetingStatusFor,
   overviewFor,
+  ownVoteParts,
   UNNAMED_GUEST,
   readBallot,
   type OverviewColumn,
@@ -160,7 +161,7 @@ describe('meetingStatusFor', () => {
       'hlasování skončilo 27. 11. 2026',
     )
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).label, 'Hlasování skončilo')
-    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).detail, undefined)
+    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).detail, '27. 11. 2026')
     assert.equal(meetingStatusFor(meeting({ state: 'confirmed' }), EVA).tone, 'done')
     assert.equal(meetingStatusFor(meeting({ state: 'cancelled' }), EVA).label, 'Zrušeno')
   })
@@ -297,5 +298,27 @@ describe('the organiser’s lines under the overview (14a)', () => {
     assert.equal(czechList(['A']), 'A')
     assert.equal(czechList(['A', 'B']), 'A a B')
     assert.equal(czechList(['A', 'B', 'C']), 'A, B a C')
+  })
+})
+
+describe('ownVoteParts (14a, 13g)', () => {
+  it('reads each date by its short day, with the time where two dates share a day', () => {
+    let shared = meeting({
+      slots: [
+        { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+        { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-01T20:00') },
+        { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+      ],
+      votes: [
+        { inviteeId: 2, slotId: 10, value: 'yes' },
+        { inviteeId: 2, slotId: 11, value: 'maybe' },
+        { inviteeId: 1, slotId: 12, value: 'no' },
+      ],
+    })
+    assert.deepEqual(ownVoteParts(shared, 2), [
+      { choice: 'Můžu', day: 'út 1. 12. 18:00', isWithoutVote: false },
+      { choice: 'Když to bude nutné', day: 'út 1. 12. 20:00', isWithoutVote: false },
+      { choice: 'bez hlasu', day: 'st 2. 12.', isWithoutVote: true },
+    ])
   })
 })

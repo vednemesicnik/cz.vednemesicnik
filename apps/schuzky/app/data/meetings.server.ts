@@ -94,13 +94,33 @@ export type RemindResult =
   /** Everybody but the organiser has voted. */
   | { status: 'nobody' }
   | { status: 'not-voting' }
-  /** Reminded within 24 hours; the next may go at `nextAt`. */
-  | { nextAt: Temporal.Instant; status: 'too-soon' }
-  /** Reminding all of them would send more e-mails today than the cap allows. */
-  | { remaining: number; status: 'notice-cap' }
+  /** Reminded at `lastAt`, within `REMINDER_INTERVAL`. */
+  | { lastAt: Temporal.Instant; status: 'too-soon' }
+  /** Reminding all `recipients` would send more e-mails today than the cap's `remaining`. */
+  | { recipients: number; remaining: number; status: 'notice-cap' }
+
+/** What the organiser's _Bez hlasu_ needs to tell whether _Připomenout_ can go (`14j`). */
+export type ReminderState = {
+  /** The last reminder that was not lost whole; `null` before the first. */
+  lastAt: Temporal.Instant | null
+  /** E-mails the organiser may still send today. */
+  remaining: number
+}
 
 /** A meeting is reminded at most once in this long (`14a`), however the reminder was sent. */
 export const REMINDER_INTERVAL = Temporal.Duration.from({ hours: 24 })
+
+/**
+ * When `key` was last reminded (`14j`). A reminder whose every e-mail failed does not count: it
+ * reached nobody, so the window does not start.
+ */
+async function lastReminderAt(db: Database, key: string): Promise<Temporal.Instant | null> {
+  let found = await db.exec(
+    sql`SELECT MAX(created_at) AS at FROM notices
+      WHERE meeting_key = ${key} AND kind = 'reminder' AND status <> 'failed'`,
+  )
+  return parseStamp(found.rows?.[0]?.['at'])
+}
 
 /** How an invitee came: invited by the organiser, or through the open link (`17h`). */
 export type ArrivedVia = 'invitation' | 'open-link'
@@ -196,6 +216,8 @@ export type MeetingStore = {
    * new personal link beside the one from the invitation, which keeps holding.
    */
   remind(reminder: { at: Temporal.Instant; key: string }): Promise<RemindResult>
+  /** When the meeting was last reminded and how much of the organiser's day is left (`14j`). */
+  reminderState(query: { at: Temporal.Instant; key: string }): Promise<ReminderState>
   /**
    * Removes somebody who came through the open link (`17h`), while voting: their votes, links and
    * notices go with them, and their unconfirmed votes through the meeting's links are marked
@@ -483,14 +505,9 @@ export function createMeetingStore(database: Database): MeetingStore {
         database.transaction(async (db): Promise<RemindResult> => {
           if ((await stateIn(db, key, at)) !== 'voting') return { status: 'not-voting' }
 
-          let last = await db.exec(
-            sql`SELECT MAX(created_at) AS at FROM notices
-              WHERE meeting_key = ${key} AND kind = 'reminder'`,
-          )
-          let lastAt = parseStamp(last.rows?.[0]?.['at'])
-          if (lastAt !== null) {
-            let nextAt = lastAt.add(REMINDER_INTERVAL)
-            if (Temporal.Instant.compare(at, nextAt) < 0) return { nextAt, status: 'too-soon' }
+          let lastAt = await lastReminderAt(db, key)
+          if (lastAt !== null && Temporal.Instant.compare(at, lastAt.add(REMINDER_INTERVAL)) < 0) {
+            return { lastAt, status: 'too-soon' }
           }
 
           let organiserRow = await db.exec(
@@ -508,7 +525,11 @@ export function createMeetingStore(database: Database): MeetingStore {
           if (without.length === 0) return { status: 'nobody' }
           let sent = await noticesSince(db, organiser, startOfPragueDay(at))
           if (sent + without.length > NOTICES_PER_DAY) {
-            return { remaining: Math.max(0, NOTICES_PER_DAY - sent), status: 'notice-cap' }
+            return {
+              recipients: without.length,
+              remaining: Math.max(0, NOTICES_PER_DAY - sent),
+              status: 'notice-cap',
+            }
           }
 
           let written = stamp(at)
@@ -541,6 +562,17 @@ export function createMeetingStore(database: Database): MeetingStore {
           return { reminders, status: 'written' }
         }),
       )
+    },
+
+    async reminderState({ at, key }) {
+      let lastAt = await lastReminderAt(database, key)
+      let found = await database.exec(sql`SELECT organiser_email FROM meetings WHERE key = ${key}`)
+      let organiser = found.rows?.[0]?.['organiser_email']
+      let sent =
+        typeof organiser === 'string'
+          ? await noticesSince(database, organiser, startOfPragueDay(at))
+          : 0
+      return { lastAt, remaining: Math.max(0, NOTICES_PER_DAY - sent) }
     },
 
     removeJoined({ at, inviteeId, key }) {

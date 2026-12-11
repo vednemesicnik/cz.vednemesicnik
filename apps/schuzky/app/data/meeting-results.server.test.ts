@@ -159,12 +159,38 @@ describe('the organiser’s results', () => {
     it('refuses a second reminder within 24 hours, and says when the next may go', async () => {
       let key = await created()
       assert.equal((await meetings.remind({ at: AT, key })).status, 'written')
-      let nextAt = AT.add({ hours: 24 })
       assert.deepEqual(await meetings.remind({ at: AT.add({ hours: 23 }), key }), {
-        nextAt,
+        lastAt: AT,
         status: 'too-soon',
       })
-      assert.equal((await meetings.remind({ at: nextAt, key })).status, 'written')
+      assert.deepEqual(await meetings.reminderState({ at: AT.add({ minutes: 1 }), key }), {
+        lastAt: AT,
+        remaining: NOTICES_PER_DAY - 4,
+      })
+      assert.equal((await meetings.remind({ at: AT.add({ hours: 24 }), key })).status, 'written')
+    })
+
+    it('starts the 24 hours after a reminder that reached somebody, never after one lost whole', async () => {
+      let key = await created()
+      let first = await meetings.remind({ at: AT, key })
+      assert.equal(first.status, 'written')
+      if (first.status !== 'written') return
+      for (let reminder of first.reminders) {
+        await opened!.database.exec(
+          sql`UPDATE notices SET status = 'failed' WHERE id = ${reminder.noticeId}`,
+        )
+      }
+      assert.deepEqual(await meetings.reminderState({ at: AT, key }), {
+        lastAt: null,
+        remaining: NOTICES_PER_DAY - 4,
+      })
+      let second = await meetings.remind({ at: AT.add({ minutes: 5 }), key })
+      assert.equal(second.status, 'written')
+      if (second.status !== 'written') return
+      await opened!.database.exec(
+        sql`UPDATE notices SET status = 'failed' WHERE id = ${second.reminders[0]!.noticeId}`,
+      )
+      assert.equal((await meetings.remind({ at: AT.add({ hours: 1 }), key })).status, 'too-soon')
     })
 
     it('refuses after the deadline', async () => {
@@ -184,6 +210,7 @@ describe('the organiser’s results', () => {
       }
       /* Two invitations and 297 more leave one e-mail of 300 for two reminders. */
       assert.deepEqual(await meetings.remind({ at: AT.add({ minutes: 1 }), key }), {
+        recipients: 2,
         remaining: 1,
         status: 'notice-cap',
       })

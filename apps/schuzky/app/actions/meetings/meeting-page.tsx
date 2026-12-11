@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
@@ -21,7 +22,15 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { atTime, calendarDate, longDay, timeRange } from '../../domain/time.ts'
-import { MISSING_CHOICE_MESSAGE, type MeetingStatus, type Overview } from '../../domain/votes.ts'
+import {
+  czechList,
+  isTieBroken,
+  MISSING_CHOICE_MESSAGE,
+  type MeetingStatus,
+  type Overview,
+  ownVoteParts,
+  withoutVote,
+} from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { GuestLayout } from '../../ui/guest-layout/component.tsx'
@@ -30,6 +39,7 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
@@ -37,6 +47,8 @@ import { SelectOnLoad } from './public/select-on-load.tsx'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
+  /** The viewer's invitee row, for the folded line; `null` for a visitor of the open link. */
+  inviteeId: number | null
   /** The choices drawn as made: the vote sent, or what a refused form came back with. */
   choices: ReadonlyMap<number, VoteValue>
   /** The dates a refused vote left without a choice. */
@@ -83,8 +95,12 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
+  /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
+  canExtend: boolean
   /** ⋯ _Zapnout otevřený odkaz_: while voting and while the link is off (`14a`). */
   canTurnOnLink: boolean
+  /** The vote form in place of the folded line: at `/m/{key}/vote`, or after a refused send. */
+  isVoteFormOpen: boolean
   /** The link that holds, for `17b`'s block; `null` while it is off. */
   openLink: {
     createdAt: Temporal.Instant
@@ -95,10 +111,12 @@ export type OrganiserParts = {
   } | null
   /** A dialog over the page, at its own address: the open link's (`17a`, `17b`), `17h`'s. */
   question?: MeetingQuestion
+  /** What stands in place of _Připomenout_ while it cannot go (`14j`); `null` for the button. */
+  reminderRefusal: string | null
 }
 
 /** The organiser's questions over the meeting's page. */
-export type MeetingQuestion = OpenLinkQuestion | RemoveInviteeQuestion
+export type MeetingQuestion = ExtendQuestion | OpenLinkQuestion | RemoveInviteeQuestion
 
 export type MeetingPageProps = {
   ballot: OwnBallot
@@ -230,6 +248,69 @@ function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
   return overview.isOnlyOrganiserSees ? `${count} · hlasy ostatních vidíte jen vy` : count
 }
 
+/* The folded _Váš hlas_ line (`14a`, `13g`): it breaks only between dates, each date with its
+   choice; a date added since the vote in the attention ink while voting runs (`13f`). */
+const voteLineStyle = css({
+  color: 'var(--text-primary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-md)',
+  lineHeight: 1.55,
+  margin: 0,
+})
+
+const votePartStyle = css({ whiteSpace: 'nowrap' })
+
+const waitingPartStyle = css({ color: 'var(--state-attention-text)' })
+
+/* _Bez hlasu_ and its button or sentence under the organiser's overview (`14a`, `14j`). */
+const withoutRowStyle = css({
+  alignItems: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px 16px',
+})
+
+/** `Jakub Novák a Tomáš Dvořák (s účtem), Ondřej Černý (bez účtu)` (`14a`). */
+function withoutVoteText(waiting: { domain: string[]; guests: string[] }): string {
+  let parts: string[] = []
+  if (waiting.domain.length > 0) parts.push(`${czechList(waiting.domain)} (s účtem)`)
+  if (waiting.guests.length > 0) parts.push(`${czechList(waiting.guests)} (bez účtu)`)
+  return parts.join(', ')
+}
+
+/** The folded own vote (`14a`, `14b`, `13g`), with the organiser's link while voting runs. */
+function ownVoteLine(
+  meeting: Meeting,
+  inviteeId: number,
+  hasVoted: boolean,
+  link: RemixNode,
+): RemixNode {
+  let isVoting = meeting.state === 'voting'
+  if (!hasVoted) {
+    return (
+      <p mix={voteLineStyle}>
+        {isVoting ? 'Váš hlas: zatím neodeslán' : 'Váš hlas: neodeslán'}
+        {link === null ? null : <> {link}</>}
+      </p>
+    )
+  }
+  let parts = ownVoteParts(meeting, inviteeId)
+  return (
+    <p mix={voteLineStyle}>
+      {'Váš hlas: '}
+      {parts.map((part, index) => (
+        <>
+          {index === 0 ? null : ' · '}
+          <span mix={[votePartStyle, part.isWithoutVote && isVoting ? waitingPartStyle : null]}>
+            {`${part.day} ${part.choice}`}
+          </span>
+        </>
+      ))}
+      {link === null ? null : <> {link}</>}
+    </p>
+  )
+}
+
 /** The line beside the submit: when the vote can still change, or when it was sent. */
 function metaText(ballot: OwnBallot, viewer: Viewer): string {
   if (viewer.kind === 'visitor') return tied`Hlas se zaznamená, až otevřete odkaz z e-mailu.`
@@ -309,6 +390,19 @@ function visitorFields(meeting: Meeting, visitor: Extract<Viewer, { kind: 'visit
   )
 }
 
+/** The organiser's dialog over the page, at its own address. */
+function questionDialog(meetingKey: string, question: MeetingQuestion | undefined): RemixNode {
+  if (question === undefined) return null
+  switch (question.kind) {
+    case 'extend':
+      return <ExtendDialog meetingKey={meetingKey} question={question} />
+    case 'remove':
+      return <RemoveInviteeDialog meetingKey={meetingKey} question={question} />
+    default:
+      return <OpenLinkDialog meetingKey={meetingKey} question={question} />
+  }
+}
+
 /**
  * A meeting's page for its invitees (`13a`): its title and what it is for the viewer, who organises
  * it, where, how long, what it is about, the viewer's vote (`13d`, `13f`) and the others' votes
@@ -322,6 +416,38 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let where = placeText(meeting.place, meeting.hasMeet)
     let hasVoted = ballot.votedAt !== null
     let firstMissing = meeting.slots.find((slot) => ballot.missing.has(slot.id))?.id
+    let isOrganiser = organiserParts !== undefined
+    let isVoting = meeting.state === 'voting'
+    /* The organiser's form folds into a line, opened at its own address (`14a`); anybody else's
+       stands open while voting runs (`13a`). */
+    let isFormShown = isVoting && (!isOrganiser || organiserParts?.isVoteFormOpen === true)
+    let isLineShown =
+      !isFormShown && viewer.kind !== 'visitor' && (isVoting || meeting.state === 'pick')
+    let menuItems = [
+      ...(organiserParts?.canTurnOnLink === true
+        ? [
+            {
+              href: routes.meetings.askSharedOn.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: 'Zapnout otevřený odkaz',
+            },
+          ]
+        : []),
+      ...(organiserParts?.canExtend === true
+        ? [
+            {
+              href: routes.meetings.askExtend.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: 'Prodloužit hlasování',
+            },
+          ]
+        : []),
+    ]
+    let waiting = withoutVote(meeting)
+    let hasWaiting = waiting.domain.length + waiting.guests.length > 0
+    let ownId = ballot.inviteeId
 
     let content = (
       <div mix={columnStyle}>
@@ -334,19 +460,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             <StatusTag detail={status.detail} isInline tone={status.tone}>
               {status.label}
             </StatusTag>
-            {organiserParts?.canTurnOnLink === true ? (
-              <ActionMenu
-                items={[
-                  {
-                    href: routes.meetings.askSharedOn.href({ key: meeting.key }),
-                    isDocument: true,
-                    isSameTab: true,
-                    label: 'Zapnout otevřený odkaz',
-                  },
-                ]}
-                label={`Další akce schůzky ${meeting.title}`}
-              />
-            ) : null}
+            {menuItems.length === 0 ? null : (
+              <ActionMenu items={menuItems} label={`Další akce schůzky ${meeting.title}`} />
+            )}
           </div>
         </div>
         <p mix={factsStyle}>
@@ -366,7 +482,29 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           />
         )}
 
-        {meeting.state !== 'voting' ? null : (
+        {!isLineShown || ownId === null ? null : (
+          <div mix={headStyle}>
+            {ownVoteLine(
+              meeting,
+              ownId,
+              hasVoted,
+              isOrganiser && isVoting ? (
+                <Link href={routes.meetings.editVote.href({ key: meeting.key })}>
+                  {hasVoted ? 'Změnit' : 'Hlasovat'}
+                </Link>
+              ) : null,
+            )}
+            {isOrganiser || isVoting ? null : (
+              <p mix={metaStyle}>
+                {hasVoted
+                  ? tied`Hlas už nejde změnit. Termín vybírá organizátor.`
+                  : tied`Hlasovat už nejde. Termín vybírá organizátor.`}
+              </p>
+            )}
+          </div>
+        )}
+
+        {!isFormShown ? null : (
           <DetailSection>
             <DetailSectionTitle>Váš hlas</DetailSectionTitle>
             <form
@@ -433,6 +571,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                     size="md"
                   />
                 )}
+                {isOrganiser ? (
+                  <Link href={routes.meetings.show.href({ key: meeting.key })}>Zrušit</Link>
+                ) : null}
                 <p mix={metaStyle}>{metaText(ballot, viewer)}</p>
               </div>
             </form>
@@ -441,12 +582,12 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
 
         <DetailSection data-overview-section="">
           <DetailSectionTitle>
-            Hlasy ostatních
+            {isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
             {overview.kind === 'table' ? <HeadingCount>{votedCount(overview)}</HeadingCount> : null}
           </DetailSectionTitle>
           {overview.kind === 'table' ? (
             <VoteOverview
-              caption="Hlasy ostatních"
+              caption={isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
               columns={overview.columns}
               durationMinutes={meeting.durationMinutes}
               meetingKey={meeting.key}
@@ -459,6 +600,26 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 : tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
             </p>
           )}
+          {isOrganiser && overview.kind === 'table' && isTieBroken(overview.columns) ? (
+            <p mix={metaStyle}>
+              {tied`Při shodě rozhoduje méně Nemůžu, pak více Když to bude nutné.`}
+            </p>
+          ) : null}
+          {isOrganiser && hasWaiting ? (
+            <div mix={withoutRowStyle}>
+              <p mix={hiddenStyle}>{tied`Bez hlasu: ${withoutVoteText(waiting)}.`}</p>
+              {!isVoting ? null : organiserParts?.reminderRefusal == null ? (
+                <form action={routes.meetings.remind.href({ key: meeting.key })} method="post">
+                  <CsrfField />
+                  <Button size="sm" type="submit" variant="outline">
+                    Připomenout
+                  </Button>
+                </form>
+              ) : (
+                <p mix={metaStyle}>{organiserParts.reminderRefusal}</p>
+              )}
+            </div>
+          ) : null}
         </DetailSection>
       </div>
     )
@@ -485,12 +646,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             {content}
           </GuestLayout>
         )}
-        {organiserParts?.question === undefined ? null : organiserParts.question.kind ===
-          'remove' ? (
-          <RemoveInviteeDialog meetingKey={meeting.key} question={organiserParts.question} />
-        ) : (
-          <OpenLinkDialog meetingKey={meeting.key} question={organiserParts.question} />
-        )}
+        {questionDialog(meeting.key, organiserParts?.question)}
       </Document>
     )
   }

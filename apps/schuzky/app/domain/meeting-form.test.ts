@@ -6,6 +6,7 @@ import {
   checkExtension,
   checkMeetingForm,
   extensionLimit,
+  lastExtensionDay,
   MESSAGES,
   type MeetingFormErrors,
 } from './meeting-form.ts'
@@ -193,15 +194,27 @@ describe('checkMeetingForm (12a)', () => {
   })
 })
 
-describe('checkExtension (14b)', () => {
+describe('checkExtension (14i)', () => {
   let today = Temporal.PlainDate.from('2026-12-08')
-  let slots = ['2026-12-08T18:00', '2026-12-15T18:00', '2026-12-10T18:00'].map((start) => ({
+  let slots = ['2026-12-01T18:00', '2026-12-15T18:00', '2026-12-10T18:00'].map((start) => ({
     startsAt: Temporal.PlainDateTime.from(start),
   }))
 
-  it('ends before the first date after today, which today’s own date is not', () => {
+  it('ends before the nearest date still to come, a past one never counting', () => {
     assert.deepEqual(extensionLimit(slots, today), Temporal.PlainDate.from('2026-12-10'))
+    assert.deepEqual(lastExtensionDay(slots, today), Temporal.PlainDate.from('2026-12-09'))
     assert.equal(extensionLimit(slots.slice(0, 1), today), null)
+    assert.equal(lastExtensionDay(slots.slice(0, 1), today), null)
+  })
+
+  it('offers no extension while a date falls on today', () => {
+    let tonight = [...slots, { startsAt: Temporal.PlainDateTime.from('2026-12-08T19:00') }]
+    assert.deepEqual(extensionLimit(tonight, today), today)
+    assert.equal(lastExtensionDay(tonight, today), null)
+    assert.deepEqual(checkExtension('2026-12-08', tonight, today), {
+      error: MESSAGES.extensionAfterNearest(today),
+      ok: false,
+    })
   })
 
   it('takes today up to the day before that date', () => {
@@ -222,7 +235,7 @@ describe('checkExtension (14b)', () => {
       ok: false,
     })
     assert.deepEqual(checkExtension('2026-12-10', slots, today), {
-      error: MESSAGES.deadlineAfterFirst(Temporal.PlainDate.from('2026-12-10')),
+      error: MESSAGES.extensionAfterNearest(Temporal.PlainDate.from('2026-12-10')),
       ok: false,
     })
   })

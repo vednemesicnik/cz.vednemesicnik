@@ -4,7 +4,7 @@ import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.
 
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import type { MeetingState } from './meeting-state.ts'
-import { calendarDay, untilDay } from './time.ts'
+import { calendarDay, shortDay, untilDay, wallTime } from './time.ts'
 
 /**
  * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
@@ -140,7 +140,7 @@ export function statusFor(
             label: 'Vyberte termín',
             tone: 'waiting',
           }
-        : { label: 'Hlasování skončilo', tone: 'running' }
+        : { detail: calendarDay(meeting.deadline), label: 'Hlasování skončilo', tone: 'running' }
     case 'confirmed':
       return { label: 'Potvrzeno', tone: 'done' }
     case 'past':
@@ -330,4 +330,31 @@ export function withoutVote(meeting: Pick<Meeting, 'invitees' | 'organiser'>): W
 export function czechList(items: readonly string[]): string {
   if (items.length <= 1) return items.join('')
   return `${items.slice(0, -1).join(', ')} a ${items.at(-1)}`
+}
+
+/** One date of the folded _Váš hlas_ line (`14a`, `13g`). */
+export type OwnVotePart = {
+  /** _Můžu_, _Nemůžu_, _Když to bude nutné_, or _bez hlasu_ for a date added since (`13f`). */
+  choice: string
+  /** `út 1. 12.`, with the time when another date falls on the same day. */
+  day: string
+  isWithoutVote: boolean
+}
+
+/** The dates of `inviteeId`'s sent vote, as the folded line reads them, in the dates' order. */
+export function ownVoteParts(
+  meeting: Pick<Meeting, 'slots' | 'votes'>,
+  inviteeId: number,
+): OwnVotePart[] {
+  let days = meeting.slots.map((slot) => slot.startsAt.toPlainDate().toString())
+  return meeting.slots.map((slot, index) => {
+    let date = slot.startsAt.toPlainDate()
+    let isShared = days.filter((day) => day === days[index]).length > 1
+    let vote = meeting.votes.find((each) => each.inviteeId === inviteeId && each.slotId === slot.id)
+    return {
+      choice: vote === undefined ? 'bez hlasu' : VOTE_LABELS[vote.value],
+      day: isShared ? `${shortDay(date)} ${wallTime(slot.startsAt)}` : shortDay(date),
+      isWithoutVote: vote === undefined,
+    }
+  })
 }

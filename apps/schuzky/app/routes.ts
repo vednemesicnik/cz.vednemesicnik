@@ -35,6 +35,9 @@ export const routes = route({
     show: get('/m/:key'),
     /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
     vote: post('/m/:key/vote'),
+    /* The organiser's vote form (`14a`): the page with the form in place of the folded line.
+       Anybody else is sent to the meeting, where the form always stands. */
+    editVote: get('/m/:key/vote'),
     /* A guest's personal link (`10b`): it leaves the meeting cookie and redirects to the meeting,
        so the token is in the address for one redirect only. The request log writes it as
        `/m/{key}/i/…`. */
@@ -56,6 +59,9 @@ export const routes = route({
     sharedOff: post('/m/:key/shared/off'),
     /* _Připomenout_ (`14a`): a reminder to everybody without a vote but the organiser. */
     remind: post('/m/:key/remind'),
+    /* _Prodloužit hlasování_ (`14i`), while the meeting waits for its date. */
+    askExtend: get('/m/:key/extend'),
+    extend: post('/m/:key/extend'),
     /* _Odebrat z pozvaných?_ (`17h`) for somebody who came through the open link, named by the
        invitee's id, so no address reaches a URL. */
     askRemoveInvitee: get('/m/:key/invitees/:id/remove'),
