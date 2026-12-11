@@ -158,3 +158,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |
 | [0126](0126-schuzky-counts-its-mailer-limits-from-notices-written-with-the-meeting.md) | Schůzky counts its mailer limits from notices written with the meeting | 2026-12-09 |  |
 | [0127](0127-schuzkys-vote-answers-every-date-and-hidden-votes-never-leave-the-domain-function.md) | Schůzky's vote answers every date, and hidden votes never leave the domain function | 2026-12-10 |  |
+| [0128](0128-a-guests-meeting-cookie-holds-its-links-token-and-one-resolver-turns-every-token-into-an-invitee.md) | A guest's meeting cookie holds its link's token, and one resolver turns every token into an invitee | 2026-12-11 |  |
