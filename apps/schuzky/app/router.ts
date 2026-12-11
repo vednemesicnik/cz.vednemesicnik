@@ -39,6 +39,7 @@ import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
+import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
@@ -196,6 +197,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       limits: createLimitStore(database),
       meetings: createMeetingStore(database),
       notices: createNoticeStore(database),
+      openLinks: createOpenLinkStore(database),
       origin,
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,

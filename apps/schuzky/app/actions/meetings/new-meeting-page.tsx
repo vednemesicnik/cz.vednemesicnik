@@ -34,6 +34,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
 import { InviteePicker } from './public/invitee-picker.tsx'
+import { OpenLinkCheck } from './public/open-link-check.tsx'
 import { SlotRows } from './public/slot-rows.tsx'
 
 /** A warning over the whole form: a daily cap reached (`12a`). */
@@ -65,6 +66,7 @@ export function emptyMeetingForm(submission: string): MeetingFormValues {
     durationOther: '',
     groups: [],
     hasMeet: false,
+    hasOpenLink: false,
     invitees: [],
     invitedTyped: '',
     place: '',
@@ -85,7 +87,23 @@ const columnStyle = css({
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
-const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
+/*
+ * The form follows _Vytvořit otevřený odkaz_ (`FIELDS.openLink`) by the box's own state (`17a`):
+ * the invitee field marked `(nepovinné)` rather than `*`, and the votes' hint saying who sees
+ * them with the link.
+ */
+const formStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '28px',
+  '& [data-invitees-optional], & [data-votes-hint="link"]': { display: 'none' },
+  '&:has(input[name="open_link"]:checked) [data-invitees] [data-field-required]': {
+    display: 'none',
+  },
+  '&:has(input[name="open_link"]:checked) [data-invitees-optional]': { display: 'inline' },
+  '&:has(input[name="open_link"]:checked) [data-votes-hint="plain"]': { display: 'none' },
+  '&:has(input[name="open_link"]:checked) [data-votes-hint="link"]': { display: 'inline' },
+})
 
 /* The hairline between the sections, as the design system's detail column draws it. */
 const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
@@ -227,7 +245,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 </Check>
               </DetailSection>
 
-              <DetailSection mix={partStyle}>
+              <DetailSection data-invitees="" mix={partStyle}>
                 <DetailSectionTitle>Pozvaní</DetailSectionTitle>
                 <InviteePicker
                   choices={choices}
@@ -237,6 +255,11 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   hasFocus={firstInError === 'invitees'}
                   organiser={organiser}
                   typed={values.invitedTyped}
+                />
+                <OpenLinkCheck
+                  isChecked={values.hasOpenLink}
+                  name={FIELDS.openLink}
+                  votesName={FIELDS.areVotesVisible}
                 />
               </DetailSection>
 
@@ -311,7 +334,16 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                 <DetailSectionTitle>Hlasy</DetailSectionTitle>
                 <Check
                   defaultChecked={values.areVotesVisible}
-                  hint={tied`Když jsou hlasy vidět, pozvaní snáz najdou společný termín. Při vypnuté volbě vidíte hlasy ostatních jen vy.`}
+                  hint={
+                    <>
+                      <span data-votes-hint="plain">
+                        {tied`Když jsou hlasy vidět, pozvaní snáz najdou společný termín. Při vypnuté volbě vidíte hlasy ostatních jen vy.`}
+                      </span>
+                      <span data-votes-hint="link">
+                        {tied`Když tuto volbu zapnete, jména a hlasy uvidí každý, kdo má otevřený odkaz.`}
+                      </span>
+                    </>
+                  }
                   name={FIELDS.areVotesVisible}
                 >
                   Pozvaní vidí, jak hlasovali ostatní

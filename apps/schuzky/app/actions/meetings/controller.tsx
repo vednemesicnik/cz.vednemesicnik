@@ -20,10 +20,12 @@ import type {
   VoteValue,
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
+import type { ChangeResult, OpenLinkStore } from '../../data/open-links.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
   checkMeetingForm,
+  FIELDS,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
@@ -42,6 +44,7 @@ import {
   normalizeAddress,
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
+import { guestLinkEnd } from '../../domain/guest-link-end.ts'
 import { now, pragueDate, untilDay } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, readBallot, slotsWithoutVote } from '../../domain/votes.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
@@ -51,7 +54,7 @@ import type {
   NoticeMeeting,
   SendNotice,
 } from '../../mail/send-notice.server.ts'
-import { guestLink, meetingLink } from '../../meetings/links.ts'
+import { guestLink, meetingLink, sharedLink } from '../../meetings/links.ts'
 import {
   hasSignInExpired,
   requireUser,
@@ -61,10 +64,18 @@ import {
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import { type EndedLink, GuestChoicePage, LinkEndedPage, LinkSentPage } from './guest-card-page.tsx'
-import { MeetingPage, type OwnBallot, type Viewer } from './meeting-page.tsx'
+import {
+  type EndedLink,
+  GuestChoicePage,
+  LinkEndedPage,
+  LinkSentPage,
+  type SharedLinkEnd,
+  SharedLinkEndedPage,
+} from './guest-card-page.tsx'
+import { MeetingPage, type OrganiserParts, type OwnBallot, type Viewer } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
+import { type OpenLinkQuestion, REPLACING_FIELD } from './open-link-dialog.tsx'
 
 export type MeetingsDependencies = {
   directory: Directory
@@ -78,6 +89,7 @@ export type MeetingsDependencies = {
   limits: LimitStore
   meetings: MeetingStore
   notices: NoticeStore
+  openLinks: OpenLinkStore
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
   reportError: ReportError
@@ -211,6 +223,48 @@ function limitKey(secret: Buffer, value: string): string {
 /** The session key of the address _Poslat odkaz znovu_ took, for the card after the redirect. */
 const LINK_SENT_SESSION_KEY = 'linkSent'
 
+/** The toast of a meeting created with nobody else to invite, the open link on (`17b`). */
+export const CREATED_MESSAGE = 'Schůzka je založená.'
+
+/* The open link's toasts, the canvas's words (`17b`, `17g`; copy thread `uc6129by`). */
+export const OPEN_LINK_MESSAGES = {
+  alreadyOff: 'Otevřený odkaz už je vypnutý.',
+  changed: tied`Otevřený odkaz se mezitím změnil. Aktuální odkaz můžete zkopírovat.`,
+  joined: tied`Jste mezi pozvanými. Schůzku najdete i v přehledu.`,
+  off: 'Otevřený odkaz je vypnutý.',
+  on: 'Otevřený odkaz je zapnutý.',
+  reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
+}
+
+/*
+ * The meeting whose open link was just created, turned on or issued, so the page it redirects to
+ * tints the block and focuses _Kopírovat_ until the next load (`17b`). By key, and taken once.
+ */
+const OPEN_LINK_FRESH_SESSION_KEY = 'openLinkFresh'
+
+function flashOpenLinkFresh(context: PageContext, key: string): void {
+  ;(context.get(Session) as Session).flash(OPEN_LINK_FRESH_SESSION_KEY, key)
+}
+
+function takeOpenLinkFresh(context: PageContext, key: string): boolean {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(OPEN_LINK_FRESH_SESSION_KEY)
+  if (value === undefined) return false
+  session.unset(OPEN_LINK_FRESH_SESSION_KEY)
+  return value === key
+}
+
+/** The link a dialog showed, as its form sent it; `0` names none. */
+function replacingOf(data: FormData): number {
+  let value = data.get(REPLACING_FIELD)
+  return typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : 0
+}
+
+/** No answer of the open link is kept, nor does it tell the next page where it came from. */
+function sharedHeaders(): Headers {
+  return new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
+}
+
 /** The form's own key, which a second send of the same form is told by. */
 function newSubmissionKey(): string {
   return randomBytes(16).toString('base64url')
@@ -259,6 +313,7 @@ export default function createMeetingsController({
   limits,
   meetings,
   notices,
+  openLinks,
   origin,
   reportError,
   sendNotice,
@@ -415,25 +470,34 @@ export default function createMeetingsController({
     return context.render(<LinkEndedPage ended={ended} title={title} />, { headers, status: 410 })
   }
 
+  /** Who is at a meeting's address, before anything is answered. */
+  type Presence =
+    /** An invitee: signed in, or a guest by the meeting cookie. */
+    | { found: Found & { viewer: Viewer }; kind: 'invitee' }
+    /** A meeting cookie whose link no longer holds. */
+    | { ended: EndedLink; kind: 'ended-cookie' }
+    /** A signed-in user who is not invited. */
+    | { kind: 'outsider'; organiserName: string; user: SignedInUser }
+    | { kind: 'nobody' }
+
   /**
    * Who looks at the meeting, in this order: a signed-in invitee; a guest by the meeting cookie;
-   * a cookie whose link no longer holds, which gets its card and is forgotten; a signed-in user
-   * who is not invited, who gets `10c` with 403; and nobody, whom the caller answers. 404 for no
-   * meeting. A cookie this meeting does not know counts for nothing.
+   * a cookie whose link no longer holds; a signed-in user who is not invited; and nobody. A
+   * cookie this meeting does not know counts for nothing.
    */
-  async function viewerFor(
+  async function whoIsAt(
     context: PageContext & { request: Request },
-    key: string,
-  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
-    let meeting = await meetingAt(key)
-    if (meeting === null) return new Response('Not Found', { status: 404 })
+    meeting: Meeting,
+  ): Promise<Presence> {
     let organiserName = await organiserNameOf(meeting)
-
     let auth = context.get(Auth) as { identity?: SignedInUser; ok: boolean } | undefined
     let user = auth?.ok === true ? (auth.identity ?? null) : null
     let own = user === null ? undefined : meeting.invitees.find((each) => each.email === user.email)
     if (user !== null && own !== undefined) {
-      return { invitee: own, meeting, organiserName, viewer: { kind: 'domain', user } }
+      return {
+        found: { invitee: own, meeting, organiserName, viewer: { kind: 'domain', user } },
+        kind: 'invitee',
+      }
     }
 
     let token = await guestCookie.read(context.request)
@@ -443,24 +507,102 @@ export default function createMeetingsController({
         let invitee = meeting.invitees.find((each) => each.id === access.inviteeId)
         if (invitee !== undefined) {
           let viewer: Viewer = { email: invitee.email, kind: 'guest', name: invitee.name ?? '' }
-          return { invitee, meeting, organiserName, viewer }
+          return { found: { invitee, meeting, organiserName, viewer }, kind: 'invitee' }
         }
       }
-      if (access.status === 'revoked') {
-        return endedLink(context, { reason: 'revoked' }, meeting.title, meeting.key)
-      }
-      if (access.status === 'ended') {
-        return endedLink(context, access.ending, meeting.title, meeting.key)
-      }
+      if (access.status === 'revoked') return { ended: { reason: 'revoked' }, kind: 'ended-cookie' }
+      if (access.status === 'ended') return { ended: access.ending, kind: 'ended-cookie' }
     }
 
-    if (user !== null) {
-      return context.render(
-        <NotInvitedPage account={user.email} organiserName={organiserName} title={meeting.title} />,
-        { status: 403 },
-      )
+    if (user !== null) return { kind: 'outsider', organiserName, user }
+    return { kind: 'nobody' }
+  }
+
+  /**
+   * The meeting as `whoIsAt` finds its viewer: a cookie whose link no longer holds gets its card
+   * and is forgotten, a signed-in user who is not invited gets `10c` with 403, and nobody is the
+   * caller's to answer. 404 for no meeting.
+   */
+  async function viewerFor(
+    context: PageContext & { request: Request },
+    key: string,
+  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
+    let meeting = await meetingAt(key)
+    if (meeting === null) return new Response('Not Found', { status: 404 })
+    let presence = await whoIsAt(context, meeting)
+    switch (presence.kind) {
+      case 'invitee':
+        return presence.found
+      case 'ended-cookie':
+        return endedLink(context, presence.ended, meeting.title, meeting.key)
+      case 'outsider':
+        return context.render(
+          <NotInvitedPage
+            account={presence.user.email}
+            organiserName={presence.organiserName}
+            title={meeting.title}
+          />,
+          { status: 403 },
+        )
+      case 'nobody':
+        return { meeting, viewer: null }
     }
-    return { meeting, viewer: null }
+  }
+
+  /**
+   * The meeting for its organiser alone, signed in: 404 for no meeting, the sign-in for nobody,
+   * 403 for anybody else.
+   * The open link's dialogs and writes go through it (`17a`, `17b`).
+   */
+  async function organisedAt(
+    context: PageContext & Parameters<typeof signInRedirect>[0],
+    key: string,
+  ): Promise<(Found & { viewer: Viewer }) | Response> {
+    let found = await viewerFor(context, key)
+    if (found instanceof Response) return found
+    if (found.viewer === null) return signInRedirect(context)
+    if (found.viewer.kind !== 'domain' || found.viewer.user.email !== found.meeting.organiser) {
+      return new Response('Forbidden', { status: 403 })
+    }
+    return found
+  }
+
+  /** Back to the meeting, where the toast says what the open link's write did. */
+  function backToMeeting(
+    context: PageContext,
+    key: string,
+    message: string,
+    isFresh = false,
+  ): Response {
+    flashToast(context, { message, tone: 'neutral' })
+    if (isFresh) flashOpenLinkFresh(context, key)
+    return redirect(routes.meetings.show.href({ key }), 303)
+  }
+
+  /** What `17b`'s dialogs did, as the page after them says it. */
+  function afterChange(
+    context: PageContext,
+    key: string,
+    result: ChangeResult,
+    done: string,
+    isDoneFresh: boolean,
+  ): Response {
+    switch (result) {
+      case 'done':
+        return backToMeeting(context, key, done, isDoneFresh)
+      case 'changed':
+        return backToMeeting(context, key, OPEN_LINK_MESSAGES.changed, true)
+      case 'off':
+        return backToMeeting(context, key, OPEN_LINK_MESSAGES.alreadyOff)
+    }
+  }
+
+  /** `17g`'s card, with the headers of every answer of the open link. */
+  function sharedEnded(context: PageContext, ended: SharedLinkEnd, title: string): Response {
+    return context.render(<SharedLinkEndedPage ended={ended} title={title} />, {
+      headers: sharedHeaders(),
+      status: ended.reason === 'full' ? 409 : 410,
+    })
   }
 
   /** The address and the meeting the card after _Poslat odkaz znovu_ is for, read once. */
@@ -492,12 +634,39 @@ export default function createMeetingsController({
     )
   }
 
+  /** What the organiser alone gets on the meeting's page (`14a`, `17b`). */
+  function organiserPartsOf(
+    context: PageContext,
+    found: Found & { viewer: Viewer },
+    question?: OpenLinkQuestion,
+  ): OrganiserParts | undefined {
+    let { meeting, viewer } = found
+    if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
+    let isVoting = meeting.state === 'voting'
+    let link = isVoting ? meeting.openLink : null
+    let isFresh = takeOpenLinkFresh(context, meeting.key)
+    return {
+      canTurnOnLink: isVoting && meeting.openLink === null,
+      openLink:
+        link === null
+          ? null
+          : {
+              createdAt: link.createdAt,
+              isFresh,
+              joined: meeting.invitees.filter((each) => each.arrivedVia === 'open-link').length,
+              url: sharedLink(origin, meeting.key, link.key),
+            },
+      question,
+    }
+  }
+
   /** The meeting's page, with the viewer's vote as sent or as a refused form brought it back. */
   function renderMeeting(
     context: PageContext,
     found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
+    question?: OpenLinkQuestion,
   ): Response {
     let { invitee, meeting, organiserName, viewer } = found
     let sent = new Map(
@@ -516,6 +685,7 @@ export default function createMeetingsController({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
+        organiserParts={organiserPartsOf(context, found, question)}
         overview={overviewFor(meeting, invitee.email, organiserName)}
         status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context)}
@@ -648,8 +818,9 @@ export default function createMeetingsController({
             })),
           ]
           let everyone = everyoneInvited(organiser, choices)
-          /* A group of nobody but the organiser invites nobody (`12a`, _Nikdo pozvaný_). */
-          if (everyone.length === 1) {
+          /* A group of nobody but the organiser invites nobody (`12a`, _Nikdo pozvaný_), unless
+             the open link brings the rest (`17a`). */
+          if (everyone.length === 1 && !draft.hasOpenLink) {
             return refuse({ errors: { invitees: MESSAGES.noInvitee }, members })
           }
           if (everyone.length > MAX_INVITEES) {
@@ -682,6 +853,7 @@ export default function createMeetingsController({
             description: draft.description,
             durationMinutes: draft.durationMinutes,
             hasMeet: draft.hasMeet,
+            hasOpenLink: draft.hasOpenLink,
             invitees,
             organiser: user.email,
             place: draft.place,
@@ -721,10 +893,11 @@ export default function createMeetingsController({
           )
           flashToast(
             context,
-            failed === 0
-              ? { message: sentMessage(sent), tone: 'neutral' }
-              : { message: partlySentMessage(sent, failed), tone: 'error' },
+            failed > 0
+              ? { message: partlySentMessage(sent, failed), tone: 'error' }
+              : { message: sent === 0 ? CREATED_MESSAGE : sentMessage(sent), tone: 'neutral' },
           )
+          if (draft.hasOpenLink) flashOpenLinkFresh(context, result.key)
           return redirect(routes.meetings.show.href({ key: result.key }), 303)
         },
       },
@@ -920,6 +1093,191 @@ export default function createMeetingsController({
           let session = context.get(Session) as Session
           session.flash(LINK_SENT_SESSION_KEY, { email, meetingKey: meeting.key })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      sharedForm: {
+        async handler(context) {
+          let meeting = await meetingAt(context.params.key)
+          if (meeting === null) return new Response('Not Found', { status: 404 })
+          let back = routes.meetings.show.href({ key: meeting.key })
+          let toMeeting = () => {
+            let response = redirect(back, 303)
+            for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
+            return response
+          }
+
+          /* Whoever the meeting already lets in goes to it, whatever the link: an invitee who
+             holds a cut-off link reaches the meeting (`17g`). */
+          let presence = await whoIsAt(context, meeting)
+          if (presence.kind === 'invitee') return toMeeting()
+
+          /* An unknown or cut-off key is the meeting's address without access: `10c`. */
+          let found = await openLinks.find(meeting.key, context.params.token)
+          if (found === null) return toMeeting()
+          if (found.status !== 'open') {
+            return sharedEnded(context, { reason: found.status }, meeting.title)
+          }
+
+          switch (meeting.state) {
+            case 'voting':
+              break
+            case 'pick':
+            case 'confirmed':
+              return sharedEnded(
+                context,
+                { deadline: meeting.deadline, reason: 'voting-over' },
+                meeting.title,
+              )
+            case 'past': {
+              let end = guestLinkEnd(meeting, now())
+              let day =
+                end.status === 'ended' && end.ending.reason === 'past'
+                  ? end.ending.day
+                  : meeting.deadline
+              return sharedEnded(context, { day, reason: 'past' }, meeting.title)
+            }
+            case 'cancelled':
+              return sharedEnded(context, { reason: 'cancelled' }, meeting.title)
+          }
+
+          if (presence.kind === 'outsider') {
+            let result = await openLinks.join({
+              email: presence.user.email,
+              key: context.params.token,
+              meetingKey: meeting.key,
+              name: presence.user.displayName,
+            })
+            switch (result) {
+              case 'joined':
+                flashToast(context, { message: OPEN_LINK_MESSAGES.joined, tone: 'neutral' })
+                return toMeeting()
+              case 'invited':
+                return toMeeting()
+              case 'full':
+                return sharedEnded(context, { reason: 'full' }, meeting.title)
+              case 'closed': {
+                /* The link or the voting ended while this request ran: its card, from the
+                   state as it is now. */
+                let response = redirect(routes.meetings.sharedForm.href(context.params), 303)
+                response.headers.set('Cache-Control', 'no-store')
+                return response
+              }
+            }
+          }
+
+          if (meeting.invitees.length >= MAX_INVITEES) {
+            return sharedEnded(context, { reason: 'full' }, meeting.title)
+          }
+          /* Until the visitor's form (#1375), the link asks for the Google sign-in of the
+             domain and comes back here. */
+          let response = await signInRedirect(context)
+          for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
+          return response
+        },
+      },
+
+      askSharedOn: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting' || meeting.openLink !== null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            areVotesVisible: meeting.areVotesVisible,
+            hasVotes: meeting.invitees.some((each) => each.votedAt !== null),
+            kind: 'on',
+          })
+        },
+      },
+
+      sharedOn: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting') {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          /* The dialog offers the votes' choice only while they are visible (`17a`). */
+          let data = context.get(FormData)
+          let result = await openLinks.open({
+            areVotesVisible: meeting.areVotesVisible ? data.has(FIELDS.areVotesVisible) : undefined,
+            at: now(),
+            meetingKey: meeting.key,
+          })
+          return backToMeeting(
+            context,
+            meeting.key,
+            OPEN_LINK_MESSAGES.on,
+            result.status === 'opened',
+          )
+        },
+      },
+
+      askSharedNew: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting' || meeting.openLink === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            kind: 'new',
+            replacing: meeting.openLink.id,
+          })
+        },
+      },
+
+      sharedNew: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting') {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          let result = await openLinks.reissue({
+            at: now(),
+            meetingKey: meeting.key,
+            replacing: replacingOf(context.get(FormData)),
+          })
+          return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.reissued, true)
+        },
+      },
+
+      askSharedOff: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting' || meeting.openLink === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            kind: 'off',
+            replacing: meeting.openLink.id,
+          })
+        },
+      },
+
+      sharedOff: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          if (meeting.state !== 'voting') {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          let result = await openLinks.turnOff({
+            at: now(),
+            meetingKey: meeting.key,
+            replacing: replacingOf(context.get(FormData)),
+          })
+          return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.off, false)
         },
       },
     },

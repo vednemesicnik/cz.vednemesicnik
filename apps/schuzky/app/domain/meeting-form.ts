@@ -34,6 +34,7 @@ export const FIELDS = {
   hasMeet: 'meet',
   invitee: INVITEE_FIELDS.invitee,
   invitedTyped: INVITEE_FIELDS.typed,
+  openLink: 'open_link',
   place: 'place',
   slotDay: 'slot_day',
   slotTime: 'slot_time',
@@ -50,6 +51,8 @@ export type MeetingFormValues = {
   durationOther: string
   groups: string[]
   hasMeet: boolean
+  /** _Vytvořit otevřený odkaz_ (`17a`). */
+  hasOpenLink: boolean
   invitees: string[]
   invitedTyped: string
   place: string
@@ -80,6 +83,7 @@ export type MeetingDraft = {
   /** Groups by their lower-cased address, each once. */
   groups: string[]
   hasMeet: boolean
+  hasOpenLink: boolean
   /** People and guests by their lower-cased address, each once, the organiser left out. */
   people: string[]
   place: string
@@ -163,6 +167,7 @@ export function readMeetingForm(data: FormData): MeetingFormValues {
     durationOther: text(data, FIELDS.durationOther).trim(),
     groups: texts(data, FIELDS.group),
     hasMeet: data.has(FIELDS.hasMeet),
+    hasOpenLink: data.has(FIELDS.openLink),
     invitees: texts(data, FIELDS.invitee),
     invitedTyped: text(data, FIELDS.invitedTyped),
     place: text(data, FIELDS.place),
@@ -245,8 +250,12 @@ export function checkMeetingForm(
   }
   let groups = [...new Set(values.groups.map(normalizeAddress).filter((value) => value !== ''))]
   if (errors.invitees === undefined) {
-    if (people.length === 0 && groups.length === 0) errors.invitees = MESSAGES.noInvitee
-    else if (people.length + 1 > MAX_INVITEES) errors.invitees = MESSAGES.tooManyInvitees
+    /* With the open link the organiser alone is enough: the rest come through it (`17a`). */
+    if (people.length === 0 && groups.length === 0 && !values.hasOpenLink) {
+      errors.invitees = MESSAGES.noInvitee
+    } else if (people.length + 1 > MAX_INVITEES) {
+      errors.invitees = MESSAGES.tooManyInvitees
+    }
   }
 
   /* The dates: each row its own error, so the one to fix is the one it stands at. */
@@ -302,6 +311,7 @@ export function checkMeetingForm(
       durationMinutes,
       groups,
       hasMeet: values.hasMeet,
+      hasOpenLink: values.hasOpenLink,
       people,
       place,
       /* In time order, as the page lists them and the invitation sends them. */

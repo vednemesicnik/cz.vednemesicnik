@@ -15,3 +15,14 @@ export function guestLink(origin: string, key: string, token: string): string {
 
 /** A guest link's path with the token left out, as the request log writes it. */
 export const GUEST_LINK_PATH = /^(\/m\/[^/]+\/i\/)[^/?#]+/
+
+/**
+ * A meeting's open link, `/m/{key}/o/{token}`, absolute (`17b`). The request log never writes
+ * the token.
+ */
+export function sharedLink(origin: string, key: string, token: string): string {
+  return new URL(routes.meetings.sharedForm.href({ key, token }), origin).href
+}
+
+/** An open link's path with the token left out, as the request log writes it. */
+export const SHARED_LINK_PATH = /^(\/m\/[^/]+\/o\/)[^/?#]+/

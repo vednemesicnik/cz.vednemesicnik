@@ -141,7 +141,10 @@ export type OverviewRow = {
   email: string
   isViewer: boolean
   name: string
-  /** `vy · hlas zatím neodeslán`, `organizátor`, `bez účtu · bez hlasu`; empty when nothing. */
+  /**
+   * `vy · hlas zatím neodeslán`, `organizátor`, `bez účtu · bez hlasu`, `bez účtu · přes odkaz`;
+   * empty when nothing.
+   */
   note: string
 }
 
@@ -177,18 +180,26 @@ export function overviewCell(
   return { label: VOTE_LABELS[vote.value], slotId, tone: vote.value }
 }
 
-function rowNote(meeting: Meeting, invitee: MeetingInvitee, isViewer: boolean): string {
+function rowNote(
+  meeting: Meeting,
+  invitee: MeetingInvitee,
+  isViewer: boolean,
+  isOrganiserViewing: boolean,
+): string {
   let parts: string[] = []
   if (isViewer) parts.push('vy')
   if (invitee.email === meeting.organiser) parts.push('organizátor')
   if (invitee.kind === 'guest') parts.push('bez účtu')
+  /* Who came through the open link, for the organiser, who did not invite them (`17h`). */
+  if (isOrganiserViewing && invitee.arrivedVia === 'open-link') parts.push('přes odkaz')
   if (invitee.votedAt === null) parts.push(isViewer ? 'hlas zatím neodeslán' : 'bez hlasu')
   return parts.join(' · ')
 }
 
 /**
  * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
- * the organiser gets a single vote from here: the page draws only what this returns.
+ * the organiser gets a single vote from here: the page draws only what this returns. Who came
+ * through the open link stands last, in the order they joined (`17h`).
  */
 export function overviewFor(
   meeting: Meeting,
@@ -205,14 +216,16 @@ export function overviewFor(
     isLeading: leading.has(slot.id),
     startsAt: slot.startsAt,
   }))
-  let rows = meeting.invitees.map((invitee): OverviewRow => {
+  let invited = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'invitation')
+  let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
+  let rows = [...invited, ...joined].map((invitee): OverviewRow => {
     let isViewer = invitee.email === viewerEmail
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
       email: invitee.email,
       isViewer,
       name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? invitee.email),
-      note: rowNote(meeting, invitee, isViewer),
+      note: rowNote(meeting, invitee, isViewer, isOrganiser),
     }
   })
   return {

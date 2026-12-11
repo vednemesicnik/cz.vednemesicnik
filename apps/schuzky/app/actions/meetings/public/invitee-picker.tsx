@@ -52,6 +52,13 @@ export type InviteePickerProps = {
   typed: string
 }
 
+/* The design system's `(nepovinné)`, as `FieldMarks` draws it: shown in place of the asterisk only
+   while the form's open link makes the field optional (`17a`), by the form's CSS. */
+const optionalStyle = css({
+  color: 'var(--text-tertiary)',
+  fontWeight: 'var(--font-weight-regular)',
+})
+
 /** The text box's id, which a refused form focuses when its error is the first. */
 const INVITEES_FIELD_ID = 'invitees'
 
@@ -359,7 +366,13 @@ export const InviteePicker = clientEntry(
             <Callout tone="warning">{tied`${DIRECTORY_DOWN_MESSAGE}`}</Callout>
           ) : null}
           <Field error={error} hint={HINT} id={INVITEES_FIELD_ID} isRequired>
-            <FieldLabel>Lidé a skupiny</FieldLabel>
+            <FieldLabel>
+              Lidé a skupiny
+              <span data-invitees-optional="" mix={optionalStyle}>
+                {' '}
+                {tied`(nepovinné)`}
+              </span>
+            </FieldLabel>
             <ChipInput activeIndex={activeIndex} isOpen={isOpen}>
               <ChipInputBox>
                 {choices.map((choice) => {

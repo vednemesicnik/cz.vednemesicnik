@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
@@ -25,6 +26,8 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { OpenLinkBlock } from './open-link-block.tsx'
+import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
@@ -50,11 +53,29 @@ export type Viewer =
       nameError?: string
     }
 
+/** What only the meeting's organiser gets on its page (`14a`, `17b`). */
+export type OrganiserParts = {
+  /** ⋯ _Zapnout otevřený odkaz_: while voting and while the link is off (`14a`). */
+  canTurnOnLink: boolean
+  /** The link that holds, for `17b`'s block; `null` while it is off. */
+  openLink: {
+    createdAt: Temporal.Instant
+    /** Just created, turned on or issued (`17b`). */
+    isFresh: boolean
+    joined: number
+    url: string
+  } | null
+  /** A dialog of the open link over the page, at its own address. */
+  question?: OpenLinkQuestion
+}
+
 export type MeetingPageProps = {
   ballot: OwnBallot
   meeting: Meeting
   /** The organiser's name, or their address while none is known. */
   organiserName: string
+  /** The organiser's own parts, for the organiser alone. */
+  organiserParts?: OrganiserParts
   overview: Overview
   status: MeetingStatus
   toast?: PageToast
@@ -182,7 +203,8 @@ function metaText(ballot: OwnBallot, viewer: Viewer): string {
  */
 export function MeetingPage(handle: Handle<MeetingPageProps>) {
   return () => {
-    let { ballot, meeting, organiserName, overview, status, toast, viewer } = handle.props
+    let { ballot, meeting, organiserName, organiserParts, overview, status, toast, viewer } =
+      handle.props
     let where = placeText(meeting.place, meeting.hasMeet)
     let hasVoted = ballot.votedAt !== null
     let firstMissing = meeting.slots.find((slot) => ballot.missing.has(slot.id))?.id
@@ -198,6 +220,19 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             <StatusTag detail={status.detail} isInline tone={status.tone}>
               {status.label}
             </StatusTag>
+            {organiserParts?.canTurnOnLink === true ? (
+              <ActionMenu
+                items={[
+                  {
+                    href: routes.meetings.askSharedOn.href({ key: meeting.key }),
+                    isDocument: true,
+                    isSameTab: true,
+                    label: 'Zapnout otevřený odkaz',
+                  },
+                ]}
+                label={`Další akce schůzky ${meeting.title}`}
+              />
+            ) : null}
           </div>
         </div>
         <p mix={factsStyle}>
@@ -206,6 +241,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           <span>{durationText(meeting.durationMinutes)}</span>
         </p>
         {meeting.description === '' ? null : <p mix={descriptionStyle}>{meeting.description}</p>}
+        {organiserParts?.openLink == null ? null : (
+          <OpenLinkBlock
+            createdAt={organiserParts.openLink.createdAt}
+            isFresh={organiserParts.openLink.isFresh}
+            joined={organiserParts.openLink.joined}
+            meetingKey={meeting.key}
+            meetingTitle={meeting.title}
+            url={organiserParts.openLink.url}
+          />
+        )}
 
         {meeting.state !== 'voting' ? null : (
           <DetailSection>
@@ -287,13 +332,22 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     return (
       <Document title={meeting.title}>
         {viewer.kind === 'domain' ? (
-          <Layout active="meetings" title={meeting.title} toast={toast} user={viewer.user}>
+          <Layout
+            active="meetings"
+            isInert={organiserParts?.question !== undefined}
+            title={meeting.title}
+            toast={toast}
+            user={viewer.user}
+          >
             {content}
           </Layout>
         ) : (
           <GuestLayout email={viewer.email} toast={toast}>
             {content}
           </GuestLayout>
+        )}
+        {organiserParts?.question === undefined ? null : (
+          <OpenLinkDialog meetingKey={meeting.key} question={organiserParts.question} />
         )}
       </Document>
     )

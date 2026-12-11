@@ -14,6 +14,7 @@ import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { LinkEnding } from '../../domain/guest-link-end.ts'
+import { MAX_INVITEES } from '../../domain/public/invitees.ts'
 import { calendarDay } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { OrDivider } from '../../ui/or-divider/component.tsx'
@@ -150,6 +151,63 @@ export function LinkEndedPage(handle: Handle<LinkEndedPageProps>) {
         <CardPage>
           <SoloCard title="Odkaz už neplatí">
             <SoloCardText>{endedSentence(ended, title)}</SoloCardText>
+          </SoloCard>
+        </CardPage>
+      </Document>
+    )
+  }
+}
+
+/** Why the open link takes nobody in (`17g`). */
+export type SharedLinkEnd =
+  | { reason: 'cancelled' | 'full' | 'off' | 'replaced' }
+  /** The meeting took place; `day` is the day it did. */
+  | { day: Temporal.PlainDate; reason: 'past' }
+  /** Voting ended on `deadline`, and the date is being picked or is confirmed. */
+  | { deadline: Temporal.PlainDate; reason: 'voting-over' }
+
+/** The card's title for each way the open link ends (`17g`). */
+export function sharedEndTitle(ended: SharedLinkEnd): string {
+  switch (ended.reason) {
+    case 'voting-over':
+      return 'Hlasování skončilo'
+    case 'full':
+      return 'Schůzka je plná'
+    default:
+      return 'Odkaz už neplatí'
+  }
+}
+
+/** The card's sentence, which names the meeting so the reader knows which message it was. */
+export function sharedEndSentence(ended: SharedLinkEnd, title: string): string {
+  switch (ended.reason) {
+    case 'off':
+      return tied`Otevřený odkaz na schůzku „${title}“ už je vypnutý.`
+    case 'replaced':
+      return tied`Požádejte organizátora schůzky „${title}“ o nový odkaz. Původní už neplatí.`
+    case 'voting-over':
+      return tied`Hlasování o schůzce ${title} skončilo ${calendarDay(ended.deadline)}.`
+    case 'past':
+      return tied`Schůzka „${title}“ proběhla ${calendarDay(ended.day)}.`
+    case 'cancelled':
+      return tied`Schůzka „${title}“ je zrušená.`
+    case 'full':
+      return tied`Schůzka „${title}“ už má ${MAX_INVITEES} pozvaných. Pokud se chcete přidat, napište organizátorovi.`
+  }
+}
+
+export type SharedLinkEndedPageProps = { ended: SharedLinkEnd; title: string }
+
+/** `17g`, the open link that takes nobody in: why, and nothing more to do here. */
+export function SharedLinkEndedPage(handle: Handle<SharedLinkEndedPageProps>) {
+  return () => {
+    let { ended, title } = handle.props
+    let cardTitle = sharedEndTitle(ended)
+    return (
+      <Document title={cardTitle}>
+        <CardPage>
+          <SoloCard title={cardTitle}>
+            <SoloCardText>{sharedEndSentence(ended, title)}</SoloCardText>
           </SoloCard>
         </CardPage>
       </Document>

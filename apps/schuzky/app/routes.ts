@@ -39,6 +39,16 @@ export const routes = route({
     openLink: get('/m/:key/i/:token'),
     /* _Poslat odkaz znovu_ (`10c`): the same answer for any address. */
     requestLink: post('/m/:key/link'),
+    /* The meeting's open link (`17g`), made to be posted in chats; every name here is `shared…`,
+       so none reads like the personal `openLink`. The request log writes it as `/m/{key}/o/…`. */
+    sharedForm: get('/m/:key/o/:token'),
+    /* The organiser's dialogs at their own addresses (`17a`, `17b`), and their writes. */
+    askSharedOn: get('/m/:key/shared/on'),
+    sharedOn: post('/m/:key/shared/on'),
+    askSharedNew: get('/m/:key/shared/new'),
+    sharedNew: post('/m/:key/shared/new'),
+    askSharedOff: get('/m/:key/shared/off'),
+    sharedOff: post('/m/:key/shared/off'),
   },
 
   settings: {
