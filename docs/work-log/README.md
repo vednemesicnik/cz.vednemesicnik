@@ -164,3 +164,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0131](0131-schuzky-confirms-an-open-link-vote-beside-the-resolver-and-counts-its-limits-where-the-rows-are-written.md) | Schůzky confirms an open-link vote beside the resolver, never inside it, and counts its limits where the rows are written | 2026-12-11 |  |
 | [0132](0132-schuzkys-overview-tags-a-meeting-by-its-stored-state-and-groups-it-by-the-tag.md) | Schůzky's overview tags a meeting by its stored state and groups it by the tag | 2026-12-11 | 0133 |
 | [0133](0133-schuzky-reads-the-end-of-voting-from-the-deadline-and-moves-a-meeting-only-through-one-table.md) | Schůzky reads the end of voting from the deadline and moves a meeting only through one table | 2026-12-11 |  |
+| [0134](0134-schuzky-confirms-a-date-by-creating-the-event-first-under-an-id-it-chose.md) | Schůzky confirms a date by creating the event first, under an id it chose | 2026-12-11 |  |

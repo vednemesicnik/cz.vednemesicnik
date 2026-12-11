@@ -71,9 +71,8 @@ flowchart TB
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
-  moved dates change it with nothing to keep in step. Until the confirmed date (#1355) and the
-  time of a cancellation (#1356) are stored, a confirmed meeting's links end with its last
-  proposed date and a cancelled meeting's at once.
+  moved dates change it with nothing to keep in step. Until the time of a cancellation (#1356) is
+  stored, a cancelled meeting's links end at once.
 
 ### The open link
 
@@ -141,8 +140,8 @@ flowchart TB
   never voids the first one's link.
 - **An account off the domain**, from the form's sign-in line, comes back to the form with `10a`'s
   sentence, and the form's way to vote stays open.
-- **The calendar event** of a meeting that had an open link will set
-  `guestsCanSeeOtherGuests = false`, since its invitees may not know each other (#1355).
+- **The calendar event** of a meeting that had an open link, revoked or not, sets
+  `guestsCanSeeOtherGuests = false`, since its invitees may not know each other.
 
 ### Domain users
 

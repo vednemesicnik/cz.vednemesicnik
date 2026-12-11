@@ -191,8 +191,19 @@ erDiagram
     int slot_id FK
     text calendar "association, organiser"
     text calendar_id
-    text event_id
+    text event_id "chosen by the app"
+    text request_id "Meet's"
+    text status "pending, created"
     text etag
+    text starts_at "Prague wall clock"
+    text ends_at "Prague wall clock"
+    bool has_meet
+    bool is_moved
+    text html_link
+    text meet_link
+    instant attempted_at
+    instant created_at
+    instant deleted_at
   }
   ORGANISER_GRANT {
     text email FK
@@ -235,6 +246,15 @@ it so before it writes a vote, a join, a pending vote's confirmation or a remind
 deadline is a move from `pick` to `voting` that writes the new `deadline` in the same update. The
 module stands apart from `meetings.server.ts` so the open link's store can read the state without
 an import cycle.
+
+**A meeting's event is a row of `calendar_events`**, at most one live per meeting. It is written
+`pending` before Google is called, with the event id the app chose, and becomes `created` in the
+same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
+MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
+holds the date the calendar holds, which is what the overview, the archive's order and the guests'
+links read. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
+the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
+confirmation or an extension removes it.
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -383,18 +403,28 @@ sequenceDiagram
 ```
 
 If `events.insert` fails, nothing changes in the database and nothing is sent: the dialog shows
-the error (`14d`). The event is created first and the state changed second, with the event's
-`requestId` saved before the call so a retry after a lost answer finds the existing event
-instead of creating a second one.
+the error (`14k`). The event is created first and the state changed second, with an event `id` the
+app chooses saved as a pending row before the call: a retry first reads that id, finishes the
+confirmation when the event exists and inserts only when Google says it does not, and Meet's own
+`requestId` keeps the conference from being made twice. While that read fails, the retry answers
+as the lost answer did, since the earlier attempt is still unknown. An attempt younger than the
+adapter's timeout (60 s) is still in flight, and a second confirmation from another tab calls
+nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
+the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
+drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
+was later.
 
 ### Keeping the event honest
 
 After confirmation Google Calendar is the source of the date. When a confirmed meeting is opened,
 and once a night for all of them, the app reads its event (`events.get` with the stored `etag`):
 
-- moved in the calendar → the app takes the new time and says _změněno v kalendáři_ (`14e`);
-  guests' personal links then end with the new time;
-- deleted in the calendar → the meeting goes back to _Vyberte termín_ and the organiser is told;
+- moved in the calendar → the app takes the new start and end, not the title, description or
+  place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new
+  time;
+- deleted in the calendar → the meeting goes back to _Vyberte termín_, the event row stays as a
+  tombstone, and the organiser's page says so until a date is confirmed again or voting is
+  extended;
 - the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
   to the organiser, the event stays as it is.
 
