@@ -623,7 +623,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
         </AdminDetailMain>
 
         <AdminDetailAside>
-          {/* „Vzhled a jazyk“ once #295 adds Jazyk (design 29a, 0d0khewy). */}
+          {/* „Vzhled a jazyk“ once #295 adds Jazyk (design 29a). */}
           <AdminDetailSection>
             <AdminDetailSectionTitle>Vzhled</AdminDetailSectionTitle>
             <colorSchemeFetcher.Form method={'post'}>
@@ -633,7 +633,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
                 type={'hidden'}
                 value={FORM_CONFIG.intent.value.updateColorScheme}
               />
-              {/* Applies on click, no Save (29a); the hint only under Systém (0d0khewy). */}
+              {/* Applies on click, no Save (29a); the hint only under Systém. */}
               <SegmentedControl
                 name={COLOR_SCHEME_CONFIG.fieldName}
                 onChange={(event) => {

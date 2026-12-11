@@ -43,7 +43,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
     `escapeHtml()`;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
-    one shape (`mpz96z33`, `4b6ce4pa`): the sign-off, the magazine, the line about answering
+    one shape: the sign-off, the magazine, the line about answering
     where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
     why the e-mail came.
 

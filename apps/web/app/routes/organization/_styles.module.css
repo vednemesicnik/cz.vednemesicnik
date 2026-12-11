@@ -10,8 +10,8 @@
 
 /* Two equal columns across the page, one on a phone (15c). Until the donate
    page (#104) only the membership area stands in the first, and the second
-   stays empty, so Podpořte nás fills it later without moving anything
-   (7z3kxdk5). Not auto-fit: it would stretch the lone area across the page. */
+   stays empty, so Podpořte nás fills it later without moving anything.
+   Not auto-fit: it would stretch the lone area across the page. */
 .areas {
   @layer route {
     display: grid;
@@ -62,7 +62,7 @@
   }
 }
 
-/* Never broken, with room above and below for a finger (1rs08xnl). */
+/* Never broken, with room above and below for a finger. */
 .areaAddress {
   @layer route {
     display: inline-block;

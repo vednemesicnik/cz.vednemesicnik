@@ -29,7 +29,7 @@ imports.
 Every screen has an anchor (`11a`) that is never renumbered. The map of files lives on
 `00 Úvod a mapa` (`Main.dc.html`) and in `project/canvas.json`; this table follows them.
 
-First drawn on 2 Dec 2026 (question `kpz6a7si`).
+First drawn on 2 Dec 2026.
 
 | Page                    | File                          | Anchors | What it draws                                                                    |
 | ----------------------- | ----------------------------- | ------- | -------------------------------------------------------------------------------- |

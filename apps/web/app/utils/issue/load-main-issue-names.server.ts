@@ -7,7 +7,7 @@ import type { IssueTitleFields } from './get-issue-title'
 /**
  * The names of the main issues the given supplements belong to, loaded in one
  * query and limited to those the viewer may see: a supplement never names a
- * draft its reader doesn't know of (design 26a, wo02u3xq). Of drafts sharing
+ * draft its reader doesn't know of (design 26a). Of drafts sharing
  * the number, the issue that holds it as published names it (log 0039).
  *
  * @param issues - Issues selected with `issueTitleSelect`; main issues are skipped.

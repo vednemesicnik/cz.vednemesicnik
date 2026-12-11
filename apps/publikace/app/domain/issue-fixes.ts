@@ -1,7 +1,7 @@
 /**
  * Mending a mistake made in creating an issue (cz.vednemesicnik.publikace#151): _Přejmenovat vydání…_ (`12v`) and _Odebrat
  * vydání…_ (`12w`), where each stands (`12u`) and every word of both dialogs. The wording is the
- * copywriter's (`ggqtf0xy`, `34f11ror`), drawn in `786r4cpa`, `glcs8cga` and `2qzhntrn`.
+ * copywriter's (`ggqtf0xy`, `34f11ror`), as the drawing has it.
  *
  * Pure, so the rules and the sentences are tested here rather than through Drive.
  */
@@ -64,8 +64,7 @@ export const RENAMED_MEANWHILE_TOAST = tied`Vydání se mezitím přejmenovalo. 
 
 /**
  * The two paragraphs above the field. The sentence about the record stands only where the record
- * changes: the Registr holds the name of a complete issue, and the Evidence never does
- * (`glcs8cga`).
+ * changes: the Registr holds the name of a complete issue, and the Evidence never does.
  */
 export function renameDialogText(state: IssueState, hasRegistry: boolean): [string, string] {
   let folder = tied`Přejmenuje se i složka vydání na sdíleném disku Publikace.`
@@ -132,7 +131,7 @@ function namesOf(targets: readonly NamedTarget[]): CalloutPart[] {
 }
 
 /**
- * The folders of articles and groups a rename did not find (`12v`, `2qzhntrn`): one Callout for
+ * The folders of articles and groups a rename did not find (`12v`): one Callout for
  * all of them, articles first. Both kinds at once name the first of each, and the detail shows the
  * rest under their rows (`12j`).
  */
@@ -191,7 +190,7 @@ function fileLabel(file: BinnedFile, isCapital: boolean): string {
 }
 
 /**
- * `_meta.json` files in the bin while every folder is there (`2qzhntrn`): up to three in one
+ * `_meta.json` files in the bin while every folder is there: up to three in one
  * sentence, from four a list. Every file has its own link, because files of one name are told
  * apart only by it.
  */
@@ -307,8 +306,7 @@ function folderLead(file: ForeignFile): CalloutPart[] {
  * Files a person put into the folders of an issue (`12w`), an article (`12z`) or a group (`12f`),
  * every one of them, because the removal goes through only once each is moved. Up to three
  * across all folders, a sentence for each folder; from four, a line for each folder and its files
- * under it, the design system's rule for things to mend outside the page (`2qzhntrn`,
- * `tw25hpbd`).
+ * under it, the design system's rule for things to mend outside the page (`tw25hpbd`).
  */
 export function foreignFilesCallout(
   files: readonly ForeignFile[],

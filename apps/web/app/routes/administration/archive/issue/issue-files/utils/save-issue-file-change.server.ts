@@ -46,7 +46,7 @@ export type PreparedFileChange = {
 
 /**
  * The file could not be processed; nothing was stored (26d). A cover over the
- * pixel budget says so, for the field's sentence (4al3quzt).
+ * pixel budget says so, for the field's sentence.
  */
 export type FileChangeFailure = {
   status: 'failed'

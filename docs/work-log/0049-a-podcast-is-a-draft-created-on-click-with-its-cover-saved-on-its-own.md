@@ -26,7 +26,7 @@ of #836 (#849) moved the podcast's address to `publishedSlug`
   fill it from the title. That is the opposite of 0048's choice for the episode, and on purpose.
   The editor's address still follows the title until it is touched.
 - **The cover saves on its own as it is picked** ([0029](0029-an-admin-upload-stays-on-fetch-and-can-be-cancelled-until-it-saves.md)),
-  up to 5 MB, with 40 MP refused after the upload (4al3quzt). It is replaced, never removed:
+  up to 5 MB, with 40 MP refused after the upload. It is replaced, never removed:
   episodes without their own take it over, and 27i requires it at submit.
 - **The drop field serves the issue and the podcast, and one upload hook the episode and the
   podcast.** `FileDropField` and `FailedFile` live in `app/components/`, and `useCoverUpload`

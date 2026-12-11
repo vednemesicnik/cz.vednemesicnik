@@ -6,7 +6,7 @@ import styles from './_styles.module.css'
 type Props = Pick<ComponentProps<'svg'>, 'className'>
 
 /**
- * Lucide's check (n0kx6u98). Always decorative: the control around it
+ * Lucide's check. Always decorative: the control around it
  * carries the name.
  */
 export const CheckIcon = ({ className }: Props) => {

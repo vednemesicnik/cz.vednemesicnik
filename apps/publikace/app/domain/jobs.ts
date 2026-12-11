@@ -143,7 +143,7 @@ export const JOBS: readonly Job[] = [
   {
     failedCallout: ARTICLE_COMMENTS_FAILED_CALLOUT,
     /* A run the job reported failed keeps the generic Callout; the e-mails it could not confirm
-       stand under it all the same (`ezhxaz35`). */
+       stand under it all the same. */
     failedCalloutOf(run, generic) {
       let digest = readCommentDigestRun(run.summary)
       if (digest === null) return { text: generic, title: null }
@@ -239,7 +239,7 @@ export const START_FAILED_TOAST = tied`Zkuste úlohu spustit za chvíli znovu.`
 
 /**
  * The _Kdy_ column, from the interval the job last reported. A rhythm, not a promise: Google picks
- * the minute (`14d`, `1jv85zum`).
+ * the minute (`14d`).
  */
 export function scheduleText(
   intervalMinutes: number,

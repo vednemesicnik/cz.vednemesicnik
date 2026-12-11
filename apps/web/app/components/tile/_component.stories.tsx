@@ -89,7 +89,7 @@ export const WithoutCover: Story = {
   },
 }
 
-/** A supplement, named by its own name and its main issue (14a, wo02u3xq). */
+/** A supplement, named by its own name and its main issue (14a). */
 export const Supplement: Story = {
   args: {
     children: (

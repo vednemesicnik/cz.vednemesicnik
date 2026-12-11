@@ -16,7 +16,7 @@ relative to that folder unless they say otherwise; the tool wants the whole path
 
 The app project loads the design system from its own copy,
 `_ds/cz-vednemesicnik-design-system-4b484003-…/`. Components live in the design system, not in
-the app project's documents (decided 27 Sep 2026, `rd9daf6z`). A component a screen needs before
+the app project's documents (decided 27 Sep 2026). A component a screen needs before
 the system has it is drawn in the screen as a *candidate* and moves into the system later.
 
 ## The designer
@@ -32,7 +32,7 @@ designer, for both applications; the brief names this app project and this docum
 web it holds that **the gradient headline is the magazine's identity**: never offer a
 single-colour variant.
 
-The agent has changed the design system once, porting CopyButton (`4rk17v4o`, 10 Nov 2026), in the
+The agent has changed the design system once, porting CopyButton (10 Nov 2026), in the
 source and in the `_ds/` copy. In each `_ds_bundle.js` it replaced only that component's block and
 its hash in the `@ds-bundle` header: the first 12 hex characters of the source file's SHA-256.
 Running the bundle in node `vm` with the repo's React checks it: `__errors` stays empty. Nobody has

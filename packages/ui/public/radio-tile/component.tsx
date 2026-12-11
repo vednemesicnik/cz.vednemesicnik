@@ -14,7 +14,7 @@ export type RadioTileProps = Omit<Props<'input'>, 'children' | 'class' | 'role' 
 /*
  * The design system's `.vdm-radio` and `--tile`: a framed choice whose frame thickens in the
  * primary colour when chosen, 1 px less padding keeping its size. A choice locked while its form
- * waits (`aria-disabled` on the input, ab5f4mdl) keeps a chosen tile as it is and greys the rest,
+ * waits (`aria-disabled` on the input) keeps a chosen tile as it is and greys the rest,
  * without a change of size.
  */
 const tileStyle = css({

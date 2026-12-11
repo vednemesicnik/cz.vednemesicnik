@@ -18,7 +18,7 @@ import type { MailAttachment, MailMessage } from '@vednemesicnik/server-kit/mail
  * (`SCRIPT__Publication__Artwork_Upload/consent-email.html`), in the same structure: the numbered
  * list with the stored file name, _Autor_, _Zdroj_ and _Ověřovací otisk přílohy_, and the sentence
  * on the attachments below the frame. Only the sentences around them changed, into the formal
- * voice (`mpz96z33`, `zoy6ixjt`). A one-letter word is kept with the next one by a no-break space,
+ * voice. A one-letter word is kept with the next one by a no-break space,
  * in the terms too: that changes how a line breaks, not a word, a letter or a mark of the terms.
  * The values a person typed go in afterwards, as typed.
  *

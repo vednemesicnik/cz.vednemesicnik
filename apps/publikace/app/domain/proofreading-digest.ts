@@ -1,6 +1,6 @@
 /**
  * The proofreaders' morning digest (`12n`) and the job that sends it (`14d`, `14e`, `14i`),
- * decided in `ojfczb2m` and worded by the copywriter (`tlb36tk0`).
+ * worded by the copywriter (`tlb36tk0`).
  *
  * One e-mail a day instead of one per handover: in the week before the deadline that would be ten
  * or more to the same group. It goes only when something is new to the proofreaders, a handover

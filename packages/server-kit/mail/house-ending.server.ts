@@ -16,10 +16,10 @@ const SMALL_LINE_STYLE = 'margin:0 0 8px;font-size:13px;line-height:1.6'
 export type HouseEndingLines = { question?: string; reason: string; signOff: string }
 
 /**
- * The ending of every e-mail of the apps, in the shape of the donation confirmation (`mpz96z33`):
+ * The ending of every e-mail of the apps, in the shape of the donation confirmation:
  * the sign-off and the magazine's name, the line about questions, the association with its IČO,
  * and why the e-mail came. Every line is the e-mail's own text, so its one-letter words are kept
- * with the next. One shape for every app (`4b6ce4pa`): its small lines set no colour and no
+ * with the next. One shape for every app: its small lines set no colour and no
  * opacity, so a mail client in dark mode has nothing to invert.
  */
 export function houseEnding(lines: HouseEndingLines): string {

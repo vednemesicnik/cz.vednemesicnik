@@ -30,7 +30,7 @@ import { insertLink } from './links.server.ts'
 import { newRowId } from './row-id.server.ts'
 
 /**
- * Articles in the app's database, the source of truth for them (`w4i6us5r`), and the attempts
+ * Articles in the app's database, the source of truth for them, and the attempts
  * that create them.
  *
  * An attempt is written before Drive is asked for anything and keeps each file's ID the moment

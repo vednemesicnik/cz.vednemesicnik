@@ -8,7 +8,7 @@
   }
 }
 
-/* The inline row from 768 px; below it the items move behind Menu (design 10b, qgr43icu). */
+/* The inline row from 768 px; below it the items move behind Menu (design 10b). */
 .list {
   @layer component {
     display: none;

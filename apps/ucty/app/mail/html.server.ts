@@ -5,7 +5,7 @@ export const SENDER_NAME = 'Účty Vedneměsíčník'
 
 /*
  * The logo above the body, the font stack and the ending every e-mail of the apps carries
- * (`11a`–`11e`, `4b6ce4pa`) are every app's (server-kit).
+ * (`11a`–`11e`) are every app's (server-kit).
  */
 export { escapeHtml, htmlDocument } from '@vednemesicnik/server-kit/mail/document.server.ts'
 export { houseEnding } from '@vednemesicnik/server-kit/mail/house-ending.server.ts'

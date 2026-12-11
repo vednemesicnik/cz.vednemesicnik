@@ -28,7 +28,7 @@ use, and Publikace's screen cutter reads its pages: `pnpm publikace:design:scree
 Every screen has an anchor (`11a`) that is never renumbered. The map of files lives on
 `00 Úvod a mapa` (`Main.dc.html`) and in `project/canvas.json`; this table follows them.
 
-First drawn on 1 Dec 2026 (question `u9q9bb7z`).
+First drawn on 1 Dec 2026.
 
 | Page                    | File                      | Anchors | What it draws                                                                   |
 | ----------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------- |

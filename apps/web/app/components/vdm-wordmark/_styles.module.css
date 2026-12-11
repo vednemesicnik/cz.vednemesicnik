@@ -47,7 +47,7 @@
 .letter {
   @layer component {
     /* The letter's padding box in the name's coordinates; padding and the negative
-       margin give accents and overhangs room (design 10e, wibae16n). */
+       margin give accents and overhangs room (design 10e). */
     --letter-x: calc(var(--advance-before) * 1em - 0.1em);
     --letter-y: -0.2em;
     --letter-width: calc(var(--advance) * 1em + 0.2em);
