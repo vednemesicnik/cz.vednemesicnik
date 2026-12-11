@@ -184,7 +184,6 @@ describe('overviewFor', () => {
         [UNNAMED_GUEST, 'bez hlasu', ['bez hlasu', 'bez hlasu']],
       ],
     )
-    assert.equal(overview.rows[2]?.email, '')
     assert.deepEqual(
       overview.columns.map((column) => column.isLeading),
       [true, false],
@@ -234,11 +233,11 @@ describe('overviewFor', () => {
     assert.equal(visitors.kind, 'table')
     if (visitors.kind !== 'table') return
     assert.deepEqual(
-      visitors.rows.map((row) => [row.name, row.email, row.note]),
+      visitors.rows.map((row) => [row.name, row.note]),
       [
-        ['Jakub Novák', JAKUB, 'organizátor'],
-        ['Eva Králová', EVA, 'bez hlasu'],
-        [UNNAMED_GUEST, '', 'bez hlasu'],
+        ['Jakub Novák', 'organizátor'],
+        ['Eva Králová', 'bez hlasu'],
+        [UNNAMED_GUEST, 'bez hlasu'],
       ],
     )
     let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })

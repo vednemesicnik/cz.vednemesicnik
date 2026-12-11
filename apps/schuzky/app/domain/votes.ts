@@ -146,12 +146,11 @@ export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
 
 export type OverviewRow = {
   cells: OverviewCell[]
-  email: string
   isViewer: boolean
   name: string
   /**
    * `vy · hlas zatím neodeslán`, `organizátor`, `bez účtu · bez hlasu`, `bez účtu · přes odkaz`;
-   * empty when nothing.
+   * empty when nothing. A guest shown as _Host_ has no `bez účtu`.
    */
   note: string
 }
@@ -244,7 +243,6 @@ export function overviewFor(
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
-      email: isUnnamedGuest ? '' : invitee.email,
       isViewer,
       name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback),
       note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest),
