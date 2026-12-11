@@ -3,6 +3,9 @@ import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
@@ -16,6 +19,7 @@ import { atTime, calendarDate, longDay, timeRange } from '../../domain/time.ts'
 import { MISSING_CHOICE_MESSAGE, type MeetingStatus, type Overview } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
+import { GuestLayout } from '../../ui/guest-layout/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
@@ -34,6 +38,18 @@ export type OwnBallot = {
   withoutVote: ReadonlySet<number>
 }
 
+/** Who looks: a signed-in user on the domain, or a guest by the meeting cookie (`13b`). */
+export type Viewer =
+  | { kind: 'domain'; user: SignedInUser }
+  | {
+      email: string
+      kind: 'guest'
+      /** The name as the field draws it: kept, or as a refused vote brought it back. */
+      name: string
+      /** Why the name was refused. */
+      nameError?: string
+    }
+
 export type MeetingPageProps = {
   ballot: OwnBallot
   meeting: Meeting
@@ -42,7 +58,7 @@ export type MeetingPageProps = {
   overview: Overview
   status: MeetingStatus
   toast?: PageToast
-  user: SignedInUser
+  viewer: Viewer
 }
 
 /** `1,5 hodiny`, `2 hodiny`, `45 minut`: a meeting's length in words (`13a`). */
@@ -113,6 +129,9 @@ const boxStyle = css({
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
+/* The guest's name above the dates, as wide as a name needs (`13b`). */
+const nameStyle = css({ maxInlineSize: '360px' })
+
 /* The submit beside its line, and on a phone the width of the page above it (`13c`). */
 const actionsStyle = css({
   alignItems: 'center',
@@ -145,101 +164,137 @@ function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
   return overview.isOnlyOrganiserSees ? `${count} · hlasy ostatních vidíte jen vy` : count
 }
 
+/** The line beside the submit: when the vote can still change, or when it was sent. */
+function metaText(ballot: OwnBallot, viewer: Viewer): string {
+  if (ballot.votedAt !== null) {
+    return `Odesláno ${calendarDate(ballot.votedAt)} ${atTime(ballot.votedAt)}.`
+  }
+  return viewer.kind === 'guest'
+    ? tied`Hlas můžete až do konce hlasování změnit přes platný osobní odkaz.`
+    : tied`Hlas můžete změnit až do konce hlasování.`
+}
+
 /**
  * A meeting's page for its invitees (`13a`): its title and what it is for the viewer, who organises
  * it, where, how long, what it is about, the viewer's vote (`13d`, `13f`) and the others' votes
- * below it, or `13e`'s sentences where the organiser hid them.
+ * below it, or `13e`'s sentences where the organiser hid them. A guest's (`13b`) stands without the
+ * panel under the brand row, and asks their name with the vote.
  */
 export function MeetingPage(handle: Handle<MeetingPageProps>) {
   return () => {
-    let { ballot, meeting, organiserName, overview, status, toast, user } = handle.props
+    let { ballot, meeting, organiserName, overview, status, toast, viewer } = handle.props
     let where = placeText(meeting.place, meeting.hasMeet)
     let hasVoted = ballot.votedAt !== null
     let firstMissing = meeting.slots.find((slot) => ballot.missing.has(slot.id))?.id
 
+    let content = (
+      <div mix={columnStyle}>
+        <div mix={headStyle}>
+          {viewer.kind === 'domain' ? (
+            <ParentLink href={routes.home.href()}>Schůzky</ParentLink>
+          ) : null}
+          <div mix={titleRowStyle}>
+            <PageTitle>{meeting.title}</PageTitle>
+            <StatusTag detail={status.detail} isInline tone={status.tone}>
+              {status.label}
+            </StatusTag>
+          </div>
+        </div>
+        <p mix={factsStyle}>
+          <span>{tied`Organizuje ${organiserName}`}</span>
+          {where === null ? null : <span>{where}</span>}
+          <span>{durationText(meeting.durationMinutes)}</span>
+        </p>
+        {meeting.description === '' ? null : <p mix={descriptionStyle}>{meeting.description}</p>}
+
+        {meeting.state !== 'voting' ? null : (
+          <DetailSection>
+            <DetailSectionTitle>Váš hlas</DetailSectionTitle>
+            <form
+              action={routes.meetings.vote.href({ key: meeting.key })}
+              method="post"
+              mix={formStyle}
+              noValidate
+            >
+              <CsrfField />
+              {viewer.kind === 'guest' ? (
+                <Field
+                  error={viewer.nameError}
+                  hint={
+                    meeting.areVotesVisible
+                      ? tied`Pod tímto jménem vás uvidí ostatní pozvaní.`
+                      : tied`Vaše jméno uvidí jen organizátor schůzky.`
+                  }
+                  id="name"
+                  isRequired
+                  mix={nameStyle}
+                >
+                  <FieldLabel>Vaše jméno</FieldLabel>
+                  <FieldInput
+                    autocomplete="name"
+                    autofocus={viewer.nameError !== undefined || undefined}
+                    name="name"
+                    value={viewer.name}
+                  />
+                </Field>
+              ) : null}
+              <div mix={boxStyle}>
+                {meeting.slots.map((slot) => (
+                  <VoteRow
+                    choice={ballot.choices.get(slot.id) ?? null}
+                    day={longDay(slot.startsAt.toPlainDate())}
+                    error={ballot.missing.has(slot.id) ? MISSING_CHOICE_MESSAGE : undefined}
+                    hasFocus={slot.id === firstMissing}
+                    isWithoutVote={ballot.withoutVote.has(slot.id)}
+                    slotId={slot.id}
+                    time={timeRange(slot.startsAt, meeting.durationMinutes)}
+                  />
+                ))}
+              </div>
+              <div mix={actionsStyle}>
+                <PendingSubmit
+                  isLockedUntilChange={hasVoted}
+                  label={hasVoted ? 'Uložit změnu' : 'Odeslat hlas'}
+                  pendingLabel={hasVoted ? 'Ukládá se změna…' : 'Odesílá se hlas…'}
+                  size="md"
+                />
+                <p mix={metaStyle}>{metaText(ballot, viewer)}</p>
+              </div>
+            </form>
+          </DetailSection>
+        )}
+
+        <DetailSection>
+          <DetailSectionTitle>
+            Hlasy ostatních
+            {overview.kind === 'table' ? <HeadingCount>{votedCount(overview)}</HeadingCount> : null}
+          </DetailSectionTitle>
+          {overview.kind === 'table' ? (
+            <VoteOverview
+              columns={overview.columns}
+              durationMinutes={meeting.durationMinutes}
+              rows={overview.rows}
+            />
+          ) : (
+            <p mix={hiddenStyle}>
+              {tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
+            </p>
+          )}
+        </DetailSection>
+      </div>
+    )
+
     return (
       <Document title={meeting.title}>
-        <Layout active="meetings" title={meeting.title} toast={toast} user={user}>
-          <div mix={columnStyle}>
-            <div mix={headStyle}>
-              <ParentLink href={routes.home.href()}>Schůzky</ParentLink>
-              <div mix={titleRowStyle}>
-                <PageTitle>{meeting.title}</PageTitle>
-                <StatusTag detail={status.detail} isInline tone={status.tone}>
-                  {status.label}
-                </StatusTag>
-              </div>
-            </div>
-            <p mix={factsStyle}>
-              <span>{tied`Organizuje ${organiserName}`}</span>
-              {where === null ? null : <span>{where}</span>}
-              <span>{durationText(meeting.durationMinutes)}</span>
-            </p>
-            {meeting.description === '' ? null : (
-              <p mix={descriptionStyle}>{meeting.description}</p>
-            )}
-
-            {meeting.state !== 'voting' ? null : (
-              <DetailSection>
-                <DetailSectionTitle>Váš hlas</DetailSectionTitle>
-                <form
-                  action={routes.meetings.vote.href({ key: meeting.key })}
-                  method="post"
-                  mix={formStyle}
-                  noValidate
-                >
-                  <CsrfField />
-                  <div mix={boxStyle}>
-                    {meeting.slots.map((slot) => (
-                      <VoteRow
-                        choice={ballot.choices.get(slot.id) ?? null}
-                        day={longDay(slot.startsAt.toPlainDate())}
-                        error={ballot.missing.has(slot.id) ? MISSING_CHOICE_MESSAGE : undefined}
-                        hasFocus={slot.id === firstMissing}
-                        isWithoutVote={ballot.withoutVote.has(slot.id)}
-                        slotId={slot.id}
-                        time={timeRange(slot.startsAt, meeting.durationMinutes)}
-                      />
-                    ))}
-                  </div>
-                  <div mix={actionsStyle}>
-                    <PendingSubmit
-                      isLockedUntilChange={hasVoted}
-                      label={hasVoted ? 'Uložit změnu' : 'Odeslat hlas'}
-                      pendingLabel={hasVoted ? 'Ukládá se změna…' : 'Odesílá se hlas…'}
-                      size="md"
-                    />
-                    <p mix={metaStyle}>
-                      {ballot.votedAt === null
-                        ? tied`Hlas můžete změnit až do konce hlasování.`
-                        : `Odesláno ${calendarDate(ballot.votedAt)} ${atTime(ballot.votedAt)}.`}
-                    </p>
-                  </div>
-                </form>
-              </DetailSection>
-            )}
-
-            <DetailSection>
-              <DetailSectionTitle>
-                Hlasy ostatních
-                {overview.kind === 'table' ? (
-                  <HeadingCount>{votedCount(overview)}</HeadingCount>
-                ) : null}
-              </DetailSectionTitle>
-              {overview.kind === 'table' ? (
-                <VoteOverview
-                  columns={overview.columns}
-                  durationMinutes={meeting.durationMinutes}
-                  rows={overview.rows}
-                />
-              ) : (
-                <p mix={hiddenStyle}>
-                  {tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
-                </p>
-              )}
-            </DetailSection>
-          </div>
-        </Layout>
+        {viewer.kind === 'domain' ? (
+          <Layout active="meetings" title={meeting.title} toast={toast} user={viewer.user}>
+            {content}
+          </Layout>
+        ) : (
+          <GuestLayout email={viewer.email} toast={toast}>
+            {content}
+          </GuestLayout>
+        )}
       </Document>
     )
   }

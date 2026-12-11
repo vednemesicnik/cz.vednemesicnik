@@ -43,7 +43,7 @@ describe('asset server', () => {
     for (let path of [
       '/assets/app/data/database.server.ts',
       '/assets/app/actions/request/controller.tsx',
-      '/assets/app/actions/request/client-address.server.ts',
+      '/assets/app/data/limits.server.ts',
       '/assets/app/actions/request/applicant.server.tsx',
       '/assets/app/assets.test.ts',
     ]) {

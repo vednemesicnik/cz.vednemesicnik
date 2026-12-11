@@ -82,6 +82,12 @@ erDiagram
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE ||--o{ NOTICE : receives
+  LIMIT_EVENT {
+    int id PK
+    text kind "link-address, link-client"
+    text key "HMAC-SHA-256 of the address or IP"
+    instant at
+  }
   USER {
     int id PK
     text email UK
@@ -233,12 +239,36 @@ sequenceDiagram
   actor G as Guest
   participant A as Schůzky
   G->>A: GET /m/{key}/i/{token}
-  A->>A: hash(token) matches, not expired, not revoked
-  A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
-  G->>A: GET /m/{key}
-  A-->>G: dates, votes of others (no calendar estimate), nudge
-  G->>A: POST vote
-  A-->>G: toast "Hlas je odeslaný"
+  alt hash(token) matches, not ended, not revoked
+    A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
+  else ended or revoked
+    A-->>G: 410, the card of a link that no longer holds
+  else matches nothing
+    A-->>G: 303 → /m/{key}, the choice card (10c)
+  end
+  G->>A: GET /m/{key} (the cookie's token checked again)
+  A-->>G: dates, votes of others (no calendar estimate), the name field
+  G->>A: POST vote with the name (first vote)
+  A->>A: votes replaced, the guest's name kept
+  A-->>G: 303 → /m/{key}, toast
+```
+
+### A guest asks for the link again
+
+```mermaid
+sequenceDiagram
+  actor G as Guest
+  participant A as Schůzky
+  participant M as Mail interface
+  G->>A: POST /m/{key}/link (e-mail)
+  A->>A: 1 per 5 min per address and meeting, 20 per hour per IP (limit_events)
+  alt an invited guest, under 3 a day for them and under 300 for the organiser
+    A->>A: revoke the old link, store a new one, a link-again notice
+  end
+  A-->>G: 303 → /m/{key}, the same card for any address
+  opt a new link was stored
+    A->>M: the new link, after the answer
+  end
 ```
 
 ### Confirming a date
@@ -288,6 +318,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
 | Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the

@@ -23,6 +23,10 @@ association", not "is a member".
 | **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
 | **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
 
+A guest gives their name with their first vote; the other invitees see it beside the vote, or
+only the organiser does when the votes are hidden. It is kept for the guest's later meetings,
+where the name field comes filled in.
+
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 _organise_ is a list of groups in Settings (`16a`), so a technical account cannot create
@@ -102,7 +106,7 @@ Before a domain user votes, the overview shows what their calendar says: **volno
 
 **Who sees the calendar estimate** (review finding P-04): the organiser and invitees with a
 domain account, who could read the same free/busy in Google Calendar anyway. A guest sees a
-domain user who has not voted as _nehlasoval_, because Workspace shares free/busy only inside
+domain user who has not voted as _bez hlasu_, because Workspace shares free/busy only inside
 the domain and the app must not widen that.
 
 _Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když to

@@ -1,4 +1,5 @@
 import type { RemixNode } from 'remix/component'
+import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import type { RequestCookie, RequestCookieValue } from '../../auth/request-cookie.server.ts'
@@ -32,7 +33,6 @@ import { codeEmail } from '../../mail/code-email.server.ts'
 import { noticeEmail } from '../../mail/notice-email.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import { clientAddress } from './client-address.server.ts'
 import { isPersonsSend, signFormStamp } from './form-stamp.server.ts'
 import { type CodeState, CodePage } from './code-page.tsx'
 import { type FormRefusal, RequestPage } from './request-page.tsx'
