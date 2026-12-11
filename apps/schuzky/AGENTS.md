@@ -19,7 +19,8 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299), a placeholder at `/` and _Nová schůzka_ (#1350): an organiser creates a
+organiser groups, #1299), the overview of one's meetings at `/` and the archive at `/past`
+(#1353), and _Nová schůzka_ (#1350): an organiser creates a
 meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
 opens it through the personal link from the invitation, votes under a name and can have the link

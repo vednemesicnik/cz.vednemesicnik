@@ -23,7 +23,7 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 00 Úvod a mapa       | `Main.dc.html`              | 00a–00e |
 | 03 K rozhodnutí      | `03-K-rozhodnuti.dc.html`   | 03a–03b |
 | 10 Přihlášení        | `10-Prihlaseni.dc.html`     | 10a–10c |
-| 11 Schůzky           | `11-Schuzky.dc.html`        | 11a–11d |
+| 11 Schůzky           | `11-Schuzky.dc.html`        | 11a–11f |
 | 12 Nová schůzka      | `12-Nova-schuzka.dc.html`   | 12a–12c |
 | 13 Hlasování         | `13-Hlasovani.dc.html`      | 13a–13f |
 | 14 Výsledky a termín | `14-Vysledky.dc.html`       | 14a–14h |

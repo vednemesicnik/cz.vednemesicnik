@@ -8,8 +8,9 @@ The interface is Czech, because the people using it are. The code is English.
 
 **Status: being built.** The folder is the workspace package `schuzky`: a Remix 3 app on
 `packages/ui` and `packages/server-kit`, behind its release gate until `schuzky-v1.0.0` (epic
-[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303)). So far it is the
-skeleton with one placeholder page; [AGENTS.md](AGENTS.md) has the commands. The screens are
+[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303)). So far a member signs in, sees
+their meetings, creates one and votes, and a guest votes through a link; [AGENTS.md](AGENTS.md)
+says what is built and has the commands. The screens are
 drawn in a design canvas (see [docs/design-project.md](docs/design-project.md)). Its issues carry
 the label `schuzky` and sit on the board [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6).
 

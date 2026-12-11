@@ -219,7 +219,8 @@ the record of an invitation that failed. A `vote-confirmation` notice goes to an
 no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. Free/busy is
-never stored.
+never stored. The overview and the archive read a person's meetings by their invitee address,
+indexed for it, and the tag follows the meeting's stored `state`.
 
 ## Flows
 
