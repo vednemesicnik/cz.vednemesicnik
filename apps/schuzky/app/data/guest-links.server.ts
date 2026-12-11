@@ -9,12 +9,12 @@ import { stamp, startOfPragueDay } from '../domain/time.ts'
 import {
   hashToken,
   type Meeting,
-  type MeetingState,
   newToken,
   NOTICES_PER_DAY,
   type PersonKind,
   writeVote,
 } from './meetings.server.ts'
+import { stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { isReplaced } from './open-links.server.ts'
 import { parseChoices } from './pending-votes.server.ts'
@@ -119,12 +119,8 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
             return kind === 'domain' ? { email, status: 'domain-again' } : { status: 'none' }
           }
 
-          let state = await db.exec(sql`SELECT state FROM meetings WHERE key = ${meeting.key}`)
-          let votingEnd = votingEndOf(
-            meeting,
-            String(state.rows?.[0]?.['state']) as MeetingState,
-            at,
-          )
+          let state = await stateIn(db, meeting.key, at)
+          let votingEnd = votingEndOf(meeting, state ?? meeting.state, at)
           if (votingEnd !== null) return { ended: votingEnd, status: 'refused' }
           let linkId = Number(pending['open_link_id'])
           if (pending['link_revoked_at'] !== null) {

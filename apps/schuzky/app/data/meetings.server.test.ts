@@ -74,7 +74,7 @@ describe('the meetings', () => {
     assert.equal(result.status, 'created')
     if (result.status !== 'created') return
 
-    let found = await meetings.find(result.key)
+    let found = await meetings.find(result.key, AT)
     assert.ok(found)
     assert.equal(found.state, 'voting')
     assert.deepEqual(
@@ -181,7 +181,7 @@ describe('the meetings', () => {
       statuses.map((row) => row['status']),
       ['sent', 'failed'],
     )
-    assert.ok(await meetings.find(result.key))
+    assert.ok(await meetings.find(result.key, AT))
   })
 
   it('keeps a domain name current and never names a guest', async () => {
@@ -207,7 +207,7 @@ describe('the meetings', () => {
   })
 
   it('finds nothing for an unknown key', async () => {
-    assert.equal(await meetings.find('nothing-here'), null)
+    assert.equal(await meetings.find('nothing-here', AT), null)
   })
 })
 
@@ -236,7 +236,7 @@ describe('the votes', () => {
     assert.equal(result.status, 'created')
     if (result.status !== 'created') return
     key = result.key
-    let found = await meetings.find(key)
+    let found = await meetings.find(key, AT)
     assert.ok(found)
     slotIds = found.slots.map((slot) => slot.id)
     let ids = new Map(found.invitees.map((invitee) => [invitee.email, invitee.id]))
@@ -266,7 +266,7 @@ describe('the votes', () => {
       'saved',
     )
 
-    let found = await meetings.find(key)
+    let found = await meetings.find(key, AT)
     assert.ok(found)
     assert.deepEqual(
       found.votes.map((vote) => [vote.slotId, vote.value]).sort(),
@@ -284,9 +284,10 @@ describe('the votes', () => {
     let other = await meetings.create(meeting())
     assert.equal(other.status, 'created')
     if (other.status !== 'created') return
-    let otherSlot = (await meetings.find(other.key))?.slots[0]?.id ?? -1
+    let otherSlot = (await meetings.find(other.key, AT))?.slots[0]?.id ?? -1
     let otherInvitee =
-      (await meetings.find(other.key))?.invitees.find((invitee) => invitee.email === EVA)?.id ?? -1
+      (await meetings.find(other.key, AT))?.invitees.find((invitee) => invitee.email === EVA)?.id ??
+      -1
     assert.equal(
       await meetings.vote({
         at: AT,
@@ -331,7 +332,7 @@ describe('the votes', () => {
     })
     await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${slotIds[1]!}`)
 
-    let found = await meetings.find(key)
+    let found = await meetings.find(key, AT)
     assert.deepEqual(
       found?.votes.map((vote) => vote.slotId),
       [slotIds[0]],
@@ -350,7 +351,7 @@ describe('the votes', () => {
       key,
     })
     assert.equal(await meetings.setVotesVisible(key, true), 'locked')
-    assert.equal((await meetings.find(key))?.areVotesVisible, false)
+    assert.equal((await meetings.find(key, AT))?.areVotesVisible, false)
     assert.equal(await meetings.setVotesVisible(key, false), 'saved')
   })
 })
@@ -390,14 +391,14 @@ describe("one person's meetings", () => {
     })
 
     assert.deepEqual(
-      (await meetings.current(EVA)).map((summary) => summary.key),
+      (await meetings.current(EVA, AT)).map((summary) => summary.key),
       [invited],
     )
     assert.deepEqual(
-      (await meetings.current(JAKUB)).map((summary) => summary.title),
+      (await meetings.current(JAKUB, AT)).map((summary) => summary.title),
       ['Redakční rada'],
     )
-    assert.deepEqual(await meetings.current('petr.svoboda@vednemesicnik.test'), [])
+    assert.deepEqual(await meetings.current('petr.svoboda@vednemesicnik.test', AT), [])
   })
 
   it('counts the dates, the invited, who voted and the dates left without the viewer’s choice', async () => {
@@ -407,7 +408,7 @@ describe("one person's meetings", () => {
         Temporal.PlainDateTime.from('2026-12-09T18:00'),
       ],
     })
-    let found = await meetings.find(key)
+    let found = await meetings.find(key, AT)
     assert.ok(found)
     let eva = found.invitees.find((invitee) => invitee.email === EVA)!.id
     await meetings.vote({
@@ -417,7 +418,7 @@ describe("one person's meetings", () => {
       key,
     })
 
-    let [before] = await meetings.current(JAKUB)
+    let [before] = await meetings.current(JAKUB, AT)
     assert.equal(before?.slots, 2)
     assert.equal(before?.invited, 3)
     assert.equal(before?.voted, 1)
@@ -429,7 +430,7 @@ describe("one person's meetings", () => {
     await opened!.database.exec(
       sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, '2026-12-10T18:00')`,
     )
-    let [after] = await meetings.current(EVA)
+    let [after] = await meetings.current(EVA, AT)
     assert.equal(after?.votedAt?.toString(), AT.toString())
     assert.equal(after?.slotsWithoutVote, 1)
     assert.equal(after?.slots, 3)
@@ -447,10 +448,10 @@ describe("one person's meetings", () => {
     await moveTo(cancelled, 'cancelled')
 
     assert.deepEqual(
-      (await meetings.current(EVA)).map((summary) => summary.key),
+      (await meetings.current(EVA, AT)).map((summary) => summary.key),
       [confirmed, voting, pick],
     )
-    let archive = await meetings.archive(EVA, { page: 1 })
+    let archive = await meetings.archive(EVA, { page: 1 }, AT)
     assert.deepEqual(
       archive.rows.map((summary) => summary.key),
       [cancelled, past],
@@ -469,8 +470,8 @@ describe("one person's meetings", () => {
       await moveTo(key, 'past')
     }
 
-    let first = await meetings.archive(EVA, { page: 1 })
-    let second = await meetings.archive(EVA, { page: 2 })
+    let first = await meetings.archive(EVA, { page: 1 }, AT)
+    let second = await meetings.archive(EVA, { page: 2 }, AT)
     assert.equal(first.rows.length, ARCHIVE_PAGE_SIZE)
     assert.equal(first.rows[0]?.title, `Schůzka ${ARCHIVE_PAGE_SIZE + 1}`)
     assert.deepEqual(

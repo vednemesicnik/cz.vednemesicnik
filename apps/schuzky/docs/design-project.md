@@ -18,20 +18,22 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 
 ## Pages
 
-| Page                 | File                        | Anchors |
-| -------------------- | --------------------------- | ------- |
-| 00 Úvod a mapa       | `Main.dc.html`              | 00a–00e |
-| 03 K rozhodnutí      | `03-K-rozhodnuti.dc.html`   | 03a–03b |
-| 10 Přihlášení        | `10-Prihlaseni.dc.html`     | 10a–10c |
-| 11 Schůzky           | `11-Schuzky.dc.html`        | 11a–11f |
-| 12 Nová schůzka      | `12-Nova-schuzka.dc.html`   | 12a–12c |
-| 13 Hlasování         | `13-Hlasovani.dc.html`      | 13a–13f |
-| 14 Výsledky a termín | `14-Vysledky.dc.html`       | 14a–14h |
-| 15 Účet na doméně    | `15-Ucet-na-domene.dc.html` | 15a–15e |
-| 16 Nastavení         | `16-Nastaveni.dc.html`      | 16a–16d |
-| 17 Otevřený odkaz    | `17-Otevreny-odkaz.dc.html` | 17a–17h |
-| 30 Tmavý režim       | `30-Tmavy-rezim.dc.html`    | 30a     |
-| Součástky            | `Panel.dc.html`             | —       |
+| Page                 | File                         | Anchors           |
+| -------------------- | ---------------------------- | ----------------- |
+| 00 Úvod a mapa       | `Main.dc.html`               | 00a–00e           |
+| 03 K rozhodnutí      | `03-K-rozhodnuti.dc.html`    | 03a–03b           |
+| 10 Přihlášení        | `10-Prihlaseni.dc.html`      | 10a–10c           |
+| 11 Schůzky           | `11-Schuzky.dc.html`         | 11a–11f           |
+| 12 Nová schůzka      | `12-Nova-schuzka.dc.html`    | 12a–12c           |
+| 13 Hlasování         | `13-Hlasovani.dc.html`       | 13a–13h           |
+| 14 Výsledky a termín | `14-Vysledky.dc.html`        | 14a–14e, 14i, 14j |
+| 14 Úprava schůzky    | `14-Vysledky-uprava.dc.html` | 14f–14h           |
+| 15 Účet na doméně    | `15-Ucet-na-domene.dc.html`  | 15a–15e           |
+| 16 Nastavení         | `16-Nastaveni.dc.html`       | 16a–16d           |
+| 17 Otevřený odkaz    | `17-Otevreny-odkaz.dc.html`  | 17a–17h           |
+| 30 Tmavý režim       | `30-Tmavy-rezim.dc.html`     | 30a               |
+| 31 Široké okno       | `31-Siroke-okno.dc.html`     | 31a–31b           |
+| Součástky            | `Panel.dc.html`              | —                 |
 
 Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
 English (`/m/{key}`), the text of the app is Czech. The page chrome and the conventions

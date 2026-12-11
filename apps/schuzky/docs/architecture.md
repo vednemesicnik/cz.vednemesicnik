@@ -209,7 +209,9 @@ no group that is not on it. The app account's token and the association's calend
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
-(`security.md` § The open link); `arrived_via` tells who came through one. A pending vote is what a
+(`security.md` § The open link); `arrived_via` tells who came through one, and only such an
+invitee is deleted (`17h`): the row takes its votes, guest links and notices with it, and the
+address's unconfirmed pending votes for the meeting are marked replaced in the same transaction. A pending vote is what a
 visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only
@@ -220,7 +222,25 @@ no invitee yet, so it has none; it counts the open link's 100 a day and never th
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. Free/busy is
 never stored. The overview and the archive read a person's meetings by their invitee address,
-indexed for it, and the tag follows the meeting's stored `state`.
+indexed for it, and the tag follows the meeting's state as it is read.
+
+**A meeting's state moves through one table.** `MEETING_MOVES` in `domain/meeting-state.ts` lists,
+for every state, the states it may move to, as the diagram in `product.md` § Meeting states draws
+them; `canMove` and `movesInto` read it. `move()` in `data/meeting-moves.server.ts` is the only
+write of `state`: `UPDATE meetings SET state = ? … WHERE key = ? AND <state as read> IN
+(<movesInto(state)>)`, and no changed row means another request moved the meeting first. _PickDate_
+is read, never written by time: `effectiveState(today)` is the SQL of `stateOn` in the domain, a
+stored `voting` whose `deadline` is before today's Prague date reads `pick`, and every store reads
+it so before it writes a vote, a join, a pending vote's confirmation or a reminder. Extending the
+deadline is a move from `pick` to `voting` that writes the new `deadline` in the same update. The
+module stands apart from `meetings.server.ts` so the open link's store can read the state without
+an import cycle.
+
+A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
+transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
+sent under `{key}:reminder:{noticeId}`. The time of the last reminder of a meeting that was not
+failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
+store refuses the whole reminder when they would not fit.
 
 ## Flows
 
@@ -399,7 +419,9 @@ The app never sends HTML. It posts the data of one e-mail to a new **meeting not
 invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
 as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
-meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. The open link's vote
+meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. A reminder carries the
+recipient, whether they are a guest, the organiser, the meeting and the link, under
+`{key}:reminder:{noticeId}`. The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
 `SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,

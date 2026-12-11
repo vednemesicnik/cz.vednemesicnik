@@ -5,6 +5,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { stateIn } from './meeting-moves.server.ts'
 
 /**
  * A meeting's open link, `/m/{key}/o/{token}` (`17a`, `17b`, `security.md` § The open link): one
@@ -48,6 +49,7 @@ export type OpenLinkStore = {
    * 'open-link'`, the 60 invitees counted in the same transaction (`17g`).
    */
   join(member: {
+    at: Temporal.Instant
     email: string
     key: string
     meetingKey: string
@@ -172,11 +174,10 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
       return found === null ? null : { status: found.status }
     },
 
-    join({ email, key, meetingKey, name }) {
+    join({ at, email, key, meetingKey, name }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<JoinResult> => {
-          let meeting = await db.exec(sql`SELECT state FROM meetings WHERE key = ${meetingKey}`)
-          if (meeting.rows?.[0]?.['state'] !== 'voting') return 'closed'
+          if ((await stateIn(db, meetingKey, at)) !== 'voting') return 'closed'
           let holding = await holdingLink(db, meetingKey)
           if (holding === null || holding.key !== key) return 'closed'
 

@@ -2,8 +2,9 @@ import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
-import type { Meeting, MeetingInvitee, MeetingState, VoteValue } from '../data/meetings.server.ts'
-import { untilDay } from './time.ts'
+import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
+import type { MeetingState } from './meeting-state.ts'
+import { calendarDay, shortDay, untilDay, wallTime } from './time.ts'
 
 /**
  * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
@@ -134,8 +135,12 @@ export function statusFor(
     }
     case 'pick':
       return isOrganiser
-        ? { label: 'Vyberte termín', tone: 'waiting' }
-        : { label: 'Hlasování skončilo', tone: 'running' }
+        ? {
+            detail: tied`hlasování skončilo ${calendarDay(meeting.deadline)}`,
+            label: 'Vyberte termín',
+            tone: 'waiting',
+          }
+        : { detail: calendarDay(meeting.deadline), label: 'Hlasování skončilo', tone: 'running' }
     case 'confirmed':
       return { label: 'Potvrzeno', tone: 'done' }
     case 'past':
@@ -167,6 +172,9 @@ export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
 
 export type OverviewRow = {
   cells: OverviewCell[]
+  inviteeId: number
+  /** ⋯ _Odebrat…_ (`17h`): the organiser's, while voting, for who came through the open link. */
+  isRemovable: boolean
   isViewer: boolean
   name: string
   /**
@@ -272,6 +280,8 @@ export function overviewFor(
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
+      inviteeId: invitee.id,
+      isRemovable: isOrganiser && meeting.state === 'voting' && invitee.arrivedVia === 'open-link',
       isViewer,
       name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback),
       note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest),
@@ -285,4 +295,66 @@ export function overviewFor(
     rows,
     voted: meeting.invitees.filter((invitee) => invitee.votedAt !== null).length,
   }
+}
+
+/**
+ * Whether the tie sentence stands under the organiser's overview (`14a`): another date has as
+ * many _Můžu_ as a leading one but lost on _Nemůžu_ or _Když to bude nutné_. With every such date
+ * leading, nothing was decided by the rule, and nothing is said.
+ */
+export function isTieBroken(columns: readonly OverviewColumn[]): boolean {
+  let top = columns.find((column) => column.isLeading)
+  if (top === undefined) return false
+  return columns.some((column) => !column.isLeading && column.yes === top.yes)
+}
+
+/** Who has not voted, for the organiser's _Bez hlasu_ (`14a`): accounts first, then guests. */
+export type WithoutVote = { domain: string[]; guests: string[] }
+
+/**
+ * The invitees without a vote but the organiser, each by name or else by address, in the order
+ * they were invited: the reminder goes to exactly them.
+ */
+export function withoutVote(meeting: Pick<Meeting, 'invitees' | 'organiser'>): WithoutVote {
+  let waiting = meeting.invitees.filter(
+    (invitee) => invitee.votedAt === null && invitee.email !== meeting.organiser,
+  )
+  let nameOf = (invitee: MeetingInvitee) => invitee.name ?? invitee.email
+  return {
+    domain: waiting.filter((invitee) => invitee.kind === 'domain').map(nameOf),
+    guests: waiting.filter((invitee) => invitee.kind === 'guest').map(nameOf),
+  }
+}
+
+/** `A`, `A a B`, `A, B a C`: names joined as Czech joins them. */
+export function czechList(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} a ${items.at(-1)}`
+}
+
+/** One date of the folded _Váš hlas_ line (`14a`, `13g`). */
+export type OwnVotePart = {
+  /** _Můžu_, _Nemůžu_, _Když to bude nutné_, or _bez hlasu_ for a date added since (`13f`). */
+  choice: string
+  /** `út 1. 12.`, with the time when another date falls on the same day. */
+  day: string
+  isWithoutVote: boolean
+}
+
+/** The dates of `inviteeId`'s sent vote, as the folded line reads them, in the dates' order. */
+export function ownVoteParts(
+  meeting: Pick<Meeting, 'slots' | 'votes'>,
+  inviteeId: number,
+): OwnVotePart[] {
+  let days = meeting.slots.map((slot) => slot.startsAt.toPlainDate().toString())
+  return meeting.slots.map((slot, index) => {
+    let date = slot.startsAt.toPlainDate()
+    let isShared = days.filter((day) => day === days[index]).length > 1
+    let vote = meeting.votes.find((each) => each.inviteeId === inviteeId && each.slotId === slot.id)
+    return {
+      choice: vote === undefined ? 'bez hlasu' : VOTE_LABELS[vote.value],
+      day: isShared ? `${shortDay(date)} ${wallTime(slot.startsAt)}` : shortDay(date),
+      isWithoutVote: vote === undefined,
+    }
+  })
 }

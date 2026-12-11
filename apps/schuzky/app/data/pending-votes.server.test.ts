@@ -62,7 +62,7 @@ async function created(): Promise<{ guestToken: string; linkKey: string; meeting
     title: 'Redakční rada · prosinec',
   })
   if (result.status !== 'created') throw new Error(result.status)
-  let meeting = await meetings.find(result.key)
+  let meeting = await meetings.find(result.key, AT)
   if (meeting === null || meeting.openLink === null) throw new Error('no meeting')
   let guestToken = result.invitations.find((each) => each.email === GUEST)?.token ?? ''
   return { guestToken, linkKey: meeting.openLink.key, meeting }
@@ -116,7 +116,7 @@ describe('the open link’s pending votes', () => {
     )
     assert.match(result.token, /^[A-Za-z0-9_-]{43}$/)
 
-    let found = await meetings.find(meeting.key)
+    let found = await meetings.find(meeting.key, AT)
     assert.deepEqual(
       found?.invitees.map((each) => each.email),
       [JAKUB, GUEST],
@@ -240,6 +240,12 @@ describe('the open link’s pending votes', () => {
     await opened!.database.exec(
       sql`UPDATE meetings SET state = 'voting' WHERE key = ${meeting.key}`,
     )
+    /* The day after the deadline, read as PickDate with nothing written. */
+    let dayAfter = Temporal.Instant.from('2026-12-08T09:00:00Z')
+    assert.deepEqual(await pending.submit({ at: dayAfter, ballot, linkKey, meeting }), {
+      ended: { deadline: meeting.deadline, reason: 'voting-over' },
+      status: 'ended',
+    })
 
     for (let index = 2; index < 60; index += 1) {
       let email = `clen-${index}@vednemesicnik.test`
@@ -260,7 +266,7 @@ describe('the open link’s pending votes', () => {
       ended: { reason: 'replaced' },
       status: 'ended',
     })
-    let holding = (await meetings.find(meeting.key))!.openLink!
+    let holding = (await meetings.find(meeting.key, AT))!.openLink!
     await openLinks.turnOff({ at: AT, meetingKey: meeting.key, replacing: holding.id })
     assert.deepEqual(await pending.submit({ at: AT, ballot, linkKey: holding.key, meeting }), {
       ended: { reason: 'off' },
@@ -296,7 +302,7 @@ describe('confirming a pending vote (17f)', () => {
       kind: 'guest',
       status: 'recorded',
     })
-    let found = (await meetings.find(meeting.key))!
+    let found = (await meetings.find(meeting.key, AT))!
     let klara = found.invitees.find((each) => each.email === KLARA)
     assert.equal(klara?.arrivedVia, 'open-link')
     assert.equal(klara?.kind, 'guest')
@@ -333,7 +339,7 @@ describe('confirming a pending vote (17f)', () => {
       (await links.confirm({ at: AT, domain: DOMAIN, meeting, token })).status,
       'recorded',
     )
-    let found = (await meetings.find(meeting.key))!
+    let found = (await meetings.find(meeting.key, AT))!
     assert.equal(found.invitees.length, 2)
     assert.equal(found.invitees.find((each) => each.email === GUEST)?.name, 'Ondra')
     assert.equal(found.invitees.find((each) => each.email === GUEST)?.arrivedVia, 'invitation')
@@ -348,7 +354,7 @@ describe('confirming a pending vote (17f)', () => {
       pending.submit({ at: AT, ballot: ballotOf(meeting, GUEST), linkKey, meeting }),
     )
     await links.confirm({ at: AT, domain: DOMAIN, meeting, token })
-    let found = (await meetings.find(meeting.key))!
+    let found = (await meetings.find(meeting.key, AT))!
     assert.equal(found.invitees.find((each) => each.email === GUEST)?.name, 'Klára Benešová')
   })
 
@@ -362,7 +368,7 @@ describe('confirming a pending vote (17f)', () => {
       kind: 'domain',
       status: 'recorded',
     })
-    let found = (await meetings.find(meeting.key))!
+    let found = (await meetings.find(meeting.key, AT))!
     assert.equal(found.invitees.find((each) => each.email === EVA)?.kind, 'domain')
     assert.equal((await links.resolve(found, token, AT)).status, 'unknown')
     assert.deepEqual(await links.confirm({ at: AT, domain: DOMAIN, meeting, token }), {
@@ -426,7 +432,7 @@ describe('confirming a pending vote (17f)', () => {
       },
     )
     assert.equal(
-      (await meetings.find(meeting.key))!.invitees.some((each) => each.email === KLARA),
+      (await meetings.find(meeting.key, AT))!.invitees.some((each) => each.email === KLARA),
       false,
     )
   })

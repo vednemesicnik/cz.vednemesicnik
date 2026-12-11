@@ -3,6 +3,7 @@ import { createContextKey, type Middleware } from 'remix/router'
 
 import type { MeetingStore, MeetingSummary } from '../data/meetings.server.ts'
 import { waitingCount } from '../domain/overview.ts'
+import { now } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import type { SignedInUser } from './auth.server.ts'
 
@@ -33,7 +34,7 @@ export function loadCurrentMeetings(meetings: MeetingStore): Middleware<{
     let state = context.get(Auth)
     if (state?.ok === true && !WITHOUT_PANEL.has(context.url.pathname)) {
       let email = (state.identity as SignedInUser).email
-      let summaries = await meetings.current(email)
+      let summaries = await meetings.current(email, now())
       context.set(CurrentMeetingsKey, { summaries, waiting: waitingCount(summaries, email) })
     }
     return next()

@@ -54,7 +54,8 @@ export default function createHomeController({
           let user = context.auth.identity
           /* The router's middleware has read them; the store is for a mount without it. */
           let summaries =
-            context.get(CurrentMeetingsKey)?.summaries ?? (await meetings.current(user.email))
+            context.get(CurrentMeetingsKey)?.summaries ??
+            (await meetings.current(user.email, now()))
           return context.render(
             <OverviewPage
               canOrganise={await canOrganise(context)}
@@ -73,7 +74,7 @@ export default function createHomeController({
           if (page === null) return new Response('Not Found', { status: 404 })
 
           let user = context.auth.identity
-          let { rows, total } = await meetings.archive(user.email, { page })
+          let { rows, total } = await meetings.archive(user.email, { page }, now())
           let pages = Math.max(1, Math.ceil(total / ARCHIVE_PAGE_SIZE))
           if (page > pages) return new Response('Not Found', { status: 404 })
 

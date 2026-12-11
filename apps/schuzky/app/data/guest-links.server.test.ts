@@ -47,7 +47,7 @@ async function created(): Promise<{ meeting: Meeting; token: string }> {
   })
   if (result.status !== 'created') throw new Error(result.status)
   let token = result.invitations.find((invitation) => invitation.email === GUEST)?.token ?? ''
-  let meeting = await meetings.find(result.key)
+  let meeting = await meetings.find(result.key, AT)
   if (meeting === null) throw new Error('no meeting')
   return { meeting, token }
 }

@@ -236,7 +236,7 @@ describe('Nová schůzka (12a–12c)', () => {
     let page = await textOf(jakub.get(`/m/${key}`))
     assert.match(page, /Pozvánky odešly 8 lidem\./)
     assert.match(page, /<h1[^>]*>Redakční rada · prosinec<\/h1>/)
-    assert.match(page, /Organizuje Jakub Novák/)
+    assert.match(page, /Organizujete vy/)
     assert.match(page, /1,5 hodiny/)
 
     // The group changes after saving: the meeting does not.
@@ -451,10 +451,16 @@ const EVA_KRALOVA = {
   name: 'Eva Králová',
 }
 
-/** The meeting's dates as the vote names them, in the page's order. */
+/** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
 async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
-  let html = await (await browser.get(routes.meetings.show.href({ key }))).text()
-  return [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1])))]
+  for (let href of [routes.meetings.show.href({ key }), routes.meetings.editVote.href({ key })]) {
+    let html = await (await browser.get(href)).text()
+    let ids = [
+      ...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1]))),
+    ]
+    if (ids.length > 0) return ids
+  }
+  return []
 }
 
 /** Sends a vote as the page draws it: a choice per date in `values`, by the dates' order. */
@@ -577,6 +583,43 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     let organisers = await textOf(jakub.get(`/m/${key}`))
     assert.match(organisers, /hlasovalo 1 z \d+ · hlasy ostatních vidíte jen vy/)
     assert.match(organisers, /data-tone="no" data-vote-cell=""/)
+  })
+
+  it('reminds who has not voted, the organiser never, and once in 24 hours (14a)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    let eva = await signedIn(EVA)
+    await vote(eva, key, ['yes', 'no'])
+    let invitations = testApp.notices.outbox.length
+
+    let csrf = await jakub.csrfToken(routes.meetings.show.href({ key }))
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    let reminders = testApp.notices.outbox.slice(invitations)
+    assert.deepEqual(
+      reminders.map((notice) => [notice.kind, notice.to]),
+      [
+        ['reminder', KAREL],
+        ['reminder', GUEST],
+      ],
+    )
+    let guestReminder = reminders.find((notice) => notice.to === GUEST)
+    assert.match(guestReminder?.link ?? '', new RegExp(`/m/${key}/i/`))
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      /Připomínka hlasování odešla 2 lidem\./,
+    )
+
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    assert.equal(testApp.notices.outbox.length, invitations + 2)
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    /* The toast after the refused second send, and the sentence in place of the button (14j). */
+    assert.match(page, /Připomínka už odešla \d+\. \d+\. \d{4}/)
+    assert.match(page, /Připomínka odešla \d+\. \d+\. \d{4}/)
+    assert.doesNotMatch(page, />Připomenout</)
+    assert.equal(
+      (await eva.post(routes.meetings.remind.href({ key }), { _csrf: csrf })).status,
+      403,
+    )
   })
 
   it('waits again for a date added after the vote (13f)', async () => {
@@ -1152,6 +1195,51 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.match(organisers, /přes odkaz · bez hlasu/)
   })
 
+  it('removes who came through the link from ⋯ (17h), never an invitation’s row nor after voting', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [GUEST], open_link: 'on' }))
+    let eva = await signedIn(EVA)
+    await eva.get(await sharedPathOf(jakub, key))
+    let opened = openDatabase(testApp.databaseFile)
+    let ids: Record<string, string>
+    try {
+      let found = await opened.database.exec(
+        sql`SELECT id, email FROM invitees WHERE meeting_key = ${key}`,
+      )
+      ids = Object.fromEntries(
+        (found.rows ?? []).map((row) => [String(row['email']), String(row['id'])]),
+      )
+    } finally {
+      await opened.close()
+    }
+    let askEva = routes.meetings.askRemoveInvitee.href({ id: ids[EVA.email]!, key })
+    let removeEva = routes.meetings.removeInvitee.href({ id: ids[EVA.email]!, key })
+
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.ok(page.includes(askEva))
+    assert.ok(!page.includes(routes.meetings.askRemoveInvitee.href({ id: ids[GUEST]!, key })))
+    assert.equal((await eva.get(askEva)).status, 403)
+    let guestAsk = await jakub.get(routes.meetings.askRemoveInvitee.href({ id: ids[GUEST]!, key }))
+    assert.equal(guestAsk.headers.get('Location'), `/m/${key}`)
+
+    let dialog = await textOf(jakub.get(askEva))
+    assert.match(dialog, /Odebrat z pozvaných\?/)
+    assert.ok(dialog.includes(EVA.email))
+    let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(dialog)?.[1] ?? ''
+
+    await setState(key, 'pick')
+    await jakub.post(removeEva, { _csrf: csrf })
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST, EVA.email])
+
+    await setState(key, 'voting')
+    await jakub.post(removeEva, { _csrf: csrf })
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST])
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      new RegExp(`Odebráno z pozvaných: ${EVA.name}\\.`),
+    )
+  })
+
   it('lets a member join past a meeting cookie whose link no longer holds, and forgets it', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { invitee: [GUEST], open_link: 'on' }))
@@ -1696,5 +1784,124 @@ describe('the open link’s cards from the e-mail (17g)', () => {
       assert.doesNotMatch(plain, /Hlas z formuláře/)
       assert.equal(sharedEndSentence(ended, title, true), `${plain} ${NOT_RECORDED_SENTENCE}`)
     }
+  })
+})
+
+async function setDeadline(key: string, deadline: string): Promise<void> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    await opened.database.exec(sql`UPDATE meetings SET deadline = ${deadline} WHERE key = ${key}`)
+  } finally {
+    await opened.close()
+  }
+}
+
+describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('results')
+  })
+
+  afterEach(async () => {
+    await testApp.close()
+  })
+
+  it('folds the organiser’s own vote into a line, opened at its own address', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.match(page, /Váš hlas: zatím neodeslán/)
+    assert.match(page, />Organizujete vy</)
+    assert.match(page, new RegExp(`href="/m/${key}/vote"[^>]*>Hlasovat<`))
+    assert.doesNotMatch(page, /name="slot-/)
+    assert.match(page, />Hlasy</)
+    assert.match(page, /Bez hlasu: [^<]*\(s účtem\), [^<]*\(bez účtu\)\./)
+    assert.match(page, />Připomenout</)
+
+    let form = await textOf(jakub.get(routes.meetings.editVote.href({ key })))
+    assert.match(form, /name="slot-/)
+    assert.match(form, new RegExp(`href="/m/${key}"[^>]*>Zrušit<`))
+    assert.match(form, /<h2 [^>]*autofocus[^>]*tabindex="-1"[^>]*>Váš hlas</i)
+
+    assert.equal((await vote(jakub, key, ['yes', 'no'])).status, 303)
+    page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.match(page, /Váš hlas: <span[^>]*>[^<]+ Můžu<\/span> · <span[^>]*>[^<]+ Nemůžu/)
+    assert.match(page, />Změnit</)
+
+    let eva = await signedIn(EVA)
+    let other = await eva.get(routes.meetings.editVote.href({ key }))
+    assert.equal(other.status, 303)
+    assert.equal(other.headers.get('Location'), `/m/${key}`)
+    let evaPage = await textOf(eva.get(routes.meetings.show.href({ key })))
+    assert.match(evaPage, />Hlasy ostatních</)
+    assert.match(evaPage, />Organizuje Jakub Novák</)
+  })
+
+  it('closes voting the day after the deadline, and an extension opens it again', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    let eva = await signedIn(EVA)
+    await vote(eva, key, ['yes', 'maybe'])
+    let slots = await slotIdsOf(eva, key)
+    await setDeadline(key, inDays(-1))
+
+    let ballot: Record<string, string> = {
+      _csrf: await eva.csrfToken(routes.meetings.show.href({ key })),
+    }
+    for (let id of slots) ballot[`slot-${id}`] = 'no'
+    assert.equal((await eva.post(routes.meetings.vote.href({ key }), ballot)).status, 409)
+    let evaPage = await textOf(eva.get(routes.meetings.show.href({ key })))
+    assert.match(evaPage, /Hlasování skončilo/)
+    assert.match(evaPage, /Hlas už nejde změnit\. Termín vybírá organizátor\./)
+    assert.doesNotMatch(evaPage, /name="slot-/)
+    let guest = await guestBrowser(key)
+    assert.match(
+      await textOf(guest.get(routes.meetings.show.href({ key }))),
+      /Váš hlas: neodeslán[\s\S]*Hlasovat už nejde\. Termín vybírá organizátor\./,
+    )
+
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.match(page, /Vyberte termín/)
+    assert.match(page, /Prodloužit hlasování/)
+    assert.match(page, /Bez hlasu: /)
+    assert.doesNotMatch(page, />Připomenout</)
+    assert.doesNotMatch(page, />Hlasovat</)
+
+    let ask = routes.meetings.askExtend.href({ key })
+    let dialog = await textOf(jakub.get(ask))
+    assert.match(dialog, /O prodloužení se e-mail neposílá\./)
+    assert.match(dialog, /Nejpozději [^<]*, den před nejbližším nadcházejícím termínem\./)
+
+    let csrf = await jakub.csrfToken(routes.meetings.show.href({ key }))
+    let extend = routes.meetings.extend.href({ key })
+    let empty = await jakub.post(extend, { _csrf: csrf, deadline: '' })
+    assert.equal(empty.status, 400)
+    assert.match(await textOf(empty), /Zvolte poslední den hlasování\./)
+    let late = await jakub.post(extend, { _csrf: csrf, deadline: inDays(7) })
+    assert.equal(late.status, 400)
+    assert.match(await textOf(late), /před nejbližším nadcházejícím termínem/)
+
+    assert.equal((await jakub.post(extend, { _csrf: csrf, deadline: inDays(3) })).status, 303)
+    page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.match(page, /Hlasování je prodloužené do /)
+    assert.match(page, /Hlasuje se/)
+    assert.equal((await vote(eva, key, ['no', 'no'])).status, 303)
+
+    await jakub.post(extend, { _csrf: csrf, deadline: inDays(4) })
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      /Hlasování už běží do [^<]+\. Prodloužení se neuložilo\./,
+    )
+  })
+
+  it('keeps the votes hidden from an invitee after the deadline (13e)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(
+      await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST], votes_visible: [] }),
+    )
+    await vote(jakub, key, ['yes', 'yes'])
+    await setDeadline(key, inDays(-1))
+    let page = await textOf((await signedIn(EVA)).get(routes.meetings.show.href({ key })))
+    assert.match(page, /Z ostatních pozvaných vidí váš hlas jen organizátor\./)
+    assert.doesNotMatch(page, /Můžu<\/span>/)
   })
 })

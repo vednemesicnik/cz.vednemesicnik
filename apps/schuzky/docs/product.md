@@ -38,7 +38,10 @@ an address and the vote, with a line to sign in with Google for members. Sending
 anybody sees and sends one confirmation e-mail to the address typed (`17e`, `17f`); the vote counts
 when its link is first opened, and the address becomes an invitee, a guest who came through the
 link or a domain user after the sign-in. The answer is the same for an invited address and a
-stranger's. The organiser sees who came through it, marked _přes odkaz_ (`17h`).
+stranger's. The organiser sees who came through it, marked _přes odkaz_, and while voting runs can
+remove such a person from ⋯ in the overview (`17h`); nobody the organiser invited can be removed.
+Their vote and their links go with them, and a confirmation e-mail still in their inbox no longer
+adds them back.
 
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
@@ -101,6 +104,25 @@ An invitee has not voted until they send a vote, and again while a date added si
 theirs (`13f`: _Čeká na váš hlas u nového termínu_). The organiser sees _Hlasuje se_ while voting,
 whether or not they have voted (`13a`, `14a`).
 
+Every move follows the diagram and nothing else: `domain/meeting-state.ts` holds it as one table,
+and a meeting moves only by an update that names the states the table lets into the new one
+(`architecture.md` § Data model). _PickDate_ is not written when the deadline passes: a meeting
+stored as _Voting_ is read as _PickDate_ from the day after its deadline, a Prague date, on its page,
+in the overview and in every write, so nobody votes, joins through the open link or confirms a
+vote from its e-mail after the deadline. The organiser can **extend** it from ⋯ while it waits for
+its date (`14i`): the new last day is today or later and before the nearest proposed date still to
+come, the votes stay, and nobody is e-mailed. With no such day left, ⋯ does not offer it (`14b`).
+
+The organiser's own vote is one line over the overview, its dates with their choices (`14a`); the
+form opens at `/m/{key}/vote`. After the deadline the invitees' form gives way to the same line,
+read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under the
+organiser's overview _Bez hlasu_ names who has not voted, and _Připomenout_ sends each of them,
+never the organiser, one e-mail with the meeting's link, a guest's a new personal one beside the
+invitation's, which keeps holding (`14j`). It goes at most once in 24 hours, the automatic
+reminder included, only while voting runs, and to all of them or nobody: when the organiser's 300
+e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
+that reached nobody does not start the 24 hours.
+
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
 se termín_ while the meeting is voting or its date is being picked, and _Potvrzené_ once
@@ -154,7 +176,7 @@ Nothing is marked while no date has a single _Můžu_.
 | Invitee added later                                           | that invitee                     | e-mail from the app                                | same                                                         |
 | Date added or removed while voting                            | invitees who already voted       | e-mail from the app                                | same                                                         |
 | One day before the voting deadline                            | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| _Připomenout_ by the organiser (max once a day)               | invitees who have not voted      | e-mail from the app                                | same                                                         |
+| _Připomenout_ by the organiser (once in 24 hours, `14j`)      | invitees who have not voted      | e-mail from the app                                | same                                                         |
 | Voting deadline passed, no date chosen                        | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
 | Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
 | Meeting cancelled before confirmation                         | every invitee                    | e-mail from the app                                | same                                                         |

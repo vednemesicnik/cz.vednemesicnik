@@ -25,7 +25,9 @@ meeting, its invitations go to the mail interface, and `/m/{key}` shows it, wher
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
 opens it through the personal link from the invitation, votes under a name and can have the link
 sent again (#1352); the organiser can share one open link, through which a signed-in member joins
-(#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375). The core is built on
+(#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375); the
+organiser reads every vote, reminds who has not voted and extends voting once its deadline has
+passed, and a meeting moves between its states through one transition table (#1354). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory and the mail
 answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.

@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { VoteCell } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
@@ -10,18 +11,26 @@ import {
   VOTE_VALUES,
 } from '../../domain/votes.ts'
 import { shortDay, timeRange } from '../../domain/time.ts'
+import { routes } from '../../routes.ts'
 
 export type VoteOverviewProps = {
+  /** What a screen reader calls the table: the section's heading as the viewer reads it. */
+  caption: string
   columns: OverviewColumn[]
   durationMinutes: number
+  /** Where a removable row's ⋯ leads (`17h`). */
+  meetingKey: string
   rows: OverviewRow[]
 }
 
 /* Scrolls sideways on a narrow screen while the names stay (`13c`); focusable, so a keyboard
    scrolls it too. */
+/* As wide as its columns, never wider than the page, which grows with it (`31a`). */
 const regionStyle = css({
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-lg)',
+  boxSizing: 'border-box',
+  inlineSize: 'fit-content',
   maxInlineSize: '100%',
   overflowX: 'auto',
   '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
@@ -56,6 +65,7 @@ const cellBoxStyle = css({ display: 'flex', height: '100%' })
 const columnHeadStyle = css({
   backgroundColor: 'var(--bg-secondary)',
   borderBottom: '1px solid var(--border)',
+  boxSizing: 'border-box',
   color: 'var(--text-secondary)',
   fontSize: '13px',
   fontWeight: 'var(--font-weight-regular)',
@@ -85,6 +95,7 @@ const columnDayStyle = css({
 const rowHeadStyle = css({
   backgroundColor: 'var(--bg-primary)',
   borderBottom: '1px solid var(--border)',
+  boxSizing: 'border-box',
   fontWeight: 'var(--font-weight-regular)',
   insetInlineStart: 0,
   minWidth: '240px',
@@ -94,6 +105,9 @@ const rowHeadStyle = css({
   verticalAlign: 'middle',
   width: '240px',
   zIndex: 1,
+  /* Every sticky name cell is a stacking context painted in row order, so the open ⋯ menu
+     (`17h`) lifts its own cell over the rows below it. */
+  '&:has([data-action-menu][open])': { zIndex: 2 },
   '[data-overview-head] &': {
     backgroundColor: 'var(--bg-secondary)',
     color: 'var(--text-secondary)',
@@ -108,6 +122,9 @@ const rowHeadStyle = css({
 })
 
 const personStyle = css({ alignItems: 'center', display: 'flex', gap: '10px', minWidth: 0 })
+
+/* ⋯ stays at the row's end, in the column that stands while the dates scroll (`17h`). */
+const rowMenuStyle = css({ flexShrink: 0, marginInlineStart: 'auto' })
 
 const personTextStyle = css({
   display: 'flex',
@@ -154,13 +171,13 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
   let captionId = `vote-overview-${handle.id}`
 
   return () => {
-    let { columns, durationMinutes, rows } = handle.props
+    let { caption, columns, durationMinutes, meetingKey, rows } = handle.props
     let leading = (column: OverviewColumn) => (column.isLeading ? '' : undefined)
     return (
       <div aria-labelledby={captionId} mix={regionStyle} role="region" tabIndex={0}>
         <table mix={tableStyle}>
           <caption class="vdm-sr-only" id={captionId}>
-            Hlasy ostatních
+            {caption}
           </caption>
           <thead data-overview-head="">
             <tr>
@@ -186,6 +203,25 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
                       {row.name}
                       {row.note === '' ? null : <span mix={noteStyle}>{row.note}</span>}
                     </span>
+                    {row.isRemovable ? (
+                      <span mix={rowMenuStyle}>
+                        <ActionMenu
+                          items={[
+                            {
+                              href: routes.meetings.askRemoveInvitee.href({
+                                id: String(row.inviteeId),
+                                key: meetingKey,
+                              }),
+                              isDocument: true,
+                              isSameTab: true,
+                              label: 'Odebrat…',
+                              tone: 'danger',
+                            },
+                          ]}
+                          label={`Další akce ${row.name}`}
+                        />
+                      </span>
+                    ) : null}
                   </span>
                 </th>
                 {row.cells.map((cell, index) => (

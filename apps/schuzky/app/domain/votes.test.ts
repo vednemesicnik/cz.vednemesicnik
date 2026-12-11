@@ -3,12 +3,17 @@ import { describe, it } from 'remix/test'
 
 import type { Meeting, MeetingInvitee, Vote } from '../data/meetings.server.ts'
 import {
+  czechList,
+  isTieBroken,
   leadingSlots,
   meetingStatusFor,
   overviewFor,
+  ownVoteParts,
   UNNAMED_GUEST,
   readBallot,
+  type OverviewColumn,
   type SlotTotals,
+  withoutVote,
 } from './votes.ts'
 
 const JAKUB = 'jakub.novak@vednemesicnik.test'
@@ -151,7 +156,12 @@ describe('meetingStatusFor', () => {
 
   it('names the later states as `product.md` does', () => {
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), JAKUB).label, 'Vyberte termín')
+    assert.equal(
+      meetingStatusFor(meeting({ state: 'pick' }), JAKUB).detail,
+      'hlasování skončilo 27. 11. 2026',
+    )
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).label, 'Hlasování skončilo')
+    assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).detail, '27. 11. 2026')
     assert.equal(meetingStatusFor(meeting({ state: 'confirmed' }), EVA).tone, 'done')
     assert.equal(meetingStatusFor(meeting({ state: 'cancelled' }), EVA).label, 'Zrušeno')
   })
@@ -251,5 +261,64 @@ describe('overviewFor', () => {
     let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák')
     assert.equal(organisers.kind, 'table')
     assert.equal(organisers.kind === 'table' && organisers.isOnlyOrganiserSees, true)
+  })
+})
+
+describe('the organiser’s lines under the overview (14a)', () => {
+  function column(yes: number, no: number, maybe: number, isLeading: boolean): OverviewColumn {
+    let startsAt = Temporal.PlainDateTime.from('2026-12-08T18:00')
+    return { isLeading, maybe, no, slotId: yes * 100 + no, startsAt, yes }
+  }
+
+  it('says the tie rule only when it decided between dates with as many Můžu', () => {
+    assert.equal(isTieBroken([column(4, 1, 0, true), column(4, 2, 0, false)]), true)
+    assert.equal(isTieBroken([column(4, 1, 0, true), column(3, 0, 0, false)]), false)
+    assert.equal(isTieBroken([column(4, 1, 0, true), column(4, 1, 0, true)]), false)
+    assert.equal(isTieBroken([column(0, 1, 0, false), column(0, 2, 0, false)]), false)
+  })
+
+  it('lists who has not voted, accounts first, the organiser never', () => {
+    let waiting = meeting({
+      invitees: [
+        invitee(1, JAKUB),
+        invitee(2, GUEST, { name: 'Ondřej Černý' }),
+        invitee(3, EVA, { name: 'Eva Králová' }),
+        invitee(4, KAREL, { votedAt: AT }),
+        invitee(5, 'petr.maly@external.test'),
+      ],
+    })
+    assert.deepEqual(withoutVote(waiting), {
+      domain: ['Eva Králová'],
+      guests: ['Ondřej Černý', 'petr.maly@external.test'],
+    })
+  })
+
+  it('joins names as Czech does', () => {
+    assert.equal(czechList([]), '')
+    assert.equal(czechList(['A']), 'A')
+    assert.equal(czechList(['A', 'B']), 'A a B')
+    assert.equal(czechList(['A', 'B', 'C']), 'A, B a C')
+  })
+})
+
+describe('ownVoteParts (14a, 13g)', () => {
+  it('reads each date by its short day, with the time where two dates share a day', () => {
+    let shared = meeting({
+      slots: [
+        { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+        { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-01T20:00') },
+        { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+      ],
+      votes: [
+        { inviteeId: 2, slotId: 10, value: 'yes' },
+        { inviteeId: 2, slotId: 11, value: 'maybe' },
+        { inviteeId: 1, slotId: 12, value: 'no' },
+      ],
+    })
+    assert.deepEqual(ownVoteParts(shared, 2), [
+      { choice: 'Můžu', day: 'út 1. 12. 18:00', isWithoutVote: false },
+      { choice: 'Když to bude nutné', day: 'út 1. 12. 20:00', isWithoutVote: false },
+      { choice: 'bez hlasu', day: 'st 2. 12.', isWithoutVote: true },
+    ])
   })
 })

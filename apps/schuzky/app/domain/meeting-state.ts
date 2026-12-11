@@ -1,0 +1,47 @@
+/**
+ * A meeting's states and the moves between them (`product.md` § Meeting states). The table is
+ * the diagram without its self-loops, which change no state; a move the diagram lacks is added
+ * to both, never as a one-off check in a controller. The store writes a move only through one
+ * guarded `UPDATE` that reads this table (`move` in `data/meeting-moves.server.ts`).
+ */
+
+export type MeetingState = 'cancelled' | 'confirmed' | 'past' | 'pick' | 'voting'
+
+/** Where a meeting in each state may move. */
+export const MEETING_MOVES: Readonly<Record<MeetingState, readonly MeetingState[]>> = {
+  cancelled: [],
+  confirmed: ['pick', 'cancelled', 'past'],
+  past: [],
+  /* Back to voting is the extension (`14b`). */
+  pick: ['voting', 'confirmed', 'cancelled'],
+  /* `pick` follows from the deadline and is never written by this move (`stateOn`); the table
+     lists it because the diagram does. */
+  voting: ['pick', 'confirmed', 'cancelled'],
+}
+
+const STATES = Object.keys(MEETING_MOVES) as MeetingState[]
+
+/** Whether the table lets a meeting in `from` move to `to`. */
+export function canMove(from: MeetingState, to: MeetingState): boolean {
+  return MEETING_MOVES[from].includes(to)
+}
+
+/** The states a meeting may move to `to` from, for the guard of the move's `UPDATE`. */
+export function movesInto(to: MeetingState): MeetingState[] {
+  return STATES.filter((from) => canMove(from, to))
+}
+
+/**
+ * The state a meeting is in on the Prague day `today`. A meeting stored as voting whose last day
+ * of voting is before `today` is `pick` from the day after its deadline, without anything being
+ * written; `effectiveState` in the store says the same in SQL.
+ */
+export function stateOn(
+  meeting: { deadline: Temporal.PlainDate; state: MeetingState },
+  today: Temporal.PlainDate,
+): MeetingState {
+  if (meeting.state === 'voting' && Temporal.PlainDate.compare(meeting.deadline, today) < 0) {
+    return 'pick'
+  }
+  return meeting.state
+}

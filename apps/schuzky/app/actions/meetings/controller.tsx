@@ -30,8 +30,10 @@ import {
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
+  checkExtension,
   checkMeetingForm,
   FIELDS,
+  lastExtensionDay,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
@@ -58,12 +60,14 @@ import {
   readBallot,
   slotsWithoutVote,
   visitorStatusFor,
+  withoutVote,
 } from '../../domain/votes.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type {
   Invitation,
   LinkAgain,
   NoticeMeeting,
+  Reminder,
   SendNotice,
   VoteConfirmation,
 } from '../../mail/send-notice.server.ts'
@@ -90,14 +94,23 @@ import {
 } from './guest-card-page.tsx'
 import {
   MeetingPage,
+  type MeetingQuestion,
   type OrganiserParts,
   type OwnBallot,
   type Viewer,
   type VisitorForm,
 } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
+import {
+  partlyRemindedMessage,
+  REMIND_MESSAGES,
+  remindedAtSentence,
+  remindedMessage,
+  reminderBlock,
+  reminderCapSentence,
+} from './reminder-text.ts'
 import { NotInvitedPage } from './not-invited-page.tsx'
-import { type OpenLinkQuestion, REPLACING_FIELD } from './open-link-dialog.tsx'
+import { REPLACING_FIELD } from './open-link-dialog.tsx'
 
 export type MeetingsDependencies = {
   directory: Directory
@@ -257,6 +270,11 @@ export const OPEN_LINK_MESSAGES = {
   off: 'Otevřený odkaz je vypnutý.',
   on: 'Otevřený odkaz je zapnutý.',
   reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
+}
+
+/** `17h`'s toast after the removal (copy `uc6129by`). */
+export function removedMessage(who: string): string {
+  return tied`Odebráno z pozvaných: ${who}.`
 }
 
 /*
@@ -575,7 +593,7 @@ export default function createMeetingsController({
 
   /** The meeting at the address, if the address can name one. */
   async function meetingAt(key: string): Promise<Meeting | null> {
-    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key) : null
+    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key, now()) : null
   }
 
   async function organiserNameOf(meeting: Meeting): Promise<string> {
@@ -696,6 +714,23 @@ export default function createMeetingsController({
     return found
   }
 
+  /** `14i`'s refusal when the meeting moved on meanwhile: the page shows how it stands now. */
+  function extendRefused(context: PageContext, meeting: Meeting): Response {
+    let message =
+      meeting.state === 'voting'
+        ? tied`Hlasování už běží do ${untilDay(meeting.deadline)}. Prodloužení se neuložilo.`
+        : tied`Schůzka už nečeká na výběr termínu. Prodloužení se neuložilo.`
+    flashToast(context, { message, tone: 'error' })
+    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+  }
+
+  /** Somebody who came through the open link, by the id in the address (`17h`). */
+  function joinedAt(meeting: Meeting, id: string): MeetingInvitee | undefined {
+    return meeting.invitees.find(
+      (invitee) => String(invitee.id) === id && invitee.arrivedVia === 'open-link',
+    )
+  }
+
   /** Back to the meeting, where the toast says what the open link's write did. */
   function backToMeeting(
     context: PageContext,
@@ -772,19 +807,36 @@ export default function createMeetingsController({
     )
   }
 
-  /** What the organiser alone gets on the meeting's page (`14a`, `17b`). */
-  function organiserPartsOf(
+  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
+  async function organiserPartsOf(
     context: PageContext,
     found: Found & { viewer: Viewer },
-    question?: OpenLinkQuestion,
-  ): OrganiserParts | undefined {
+    question?: MeetingQuestion,
+    isVoteFormOpen = false,
+  ): Promise<OrganiserParts | undefined> {
     let { meeting, viewer } = found
     if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
+    let at = now()
     let isVoting = meeting.state === 'voting'
     let link = isVoting ? meeting.openLink : null
     let isFresh = takeOpenLinkFresh(context, meeting.key)
+    let waiting = withoutVote(meeting)
+    let recipients = waiting.domain.length + waiting.guests.length
+    let reminder =
+      isVoting && recipients > 0
+        ? reminderBlock(
+            await meetings.reminderState({ at, key: meeting.key }),
+            recipients,
+            meeting.deadline,
+            at,
+          )
+        : null
     return {
+      canExtend:
+        meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(at)) !== null,
       canTurnOnLink: isVoting && meeting.openLink === null,
+      isVoteFormOpen: isVoting && isVoteFormOpen,
+      reminderRefusal: reminder,
       openLink:
         link === null
           ? null
@@ -798,14 +850,18 @@ export default function createMeetingsController({
     }
   }
 
-  /** The meeting's page, with the viewer's vote as sent or as a refused form brought it back. */
-  function renderMeeting(
+  /**
+   * The meeting's page, with the viewer's vote as sent or as a refused form brought it back; the
+   * organiser's form open only at its own address or after a refused send (`14a`).
+   */
+  async function renderMeeting(
     context: PageContext,
     found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
-    question?: OpenLinkQuestion,
-  ): Response {
+    question?: MeetingQuestion,
+    isVoteFormOpen = false,
+  ): Promise<Response> {
     let { invitee, meeting, organiserName, viewer } = found
     let sent = new Map(
       meeting.votes
@@ -814,6 +870,7 @@ export default function createMeetingsController({
     )
     let ballot: OwnBallot = {
       choices: refused?.choices ?? sent,
+      inviteeId: invitee.id,
       missing: refused?.missing ?? new Set(),
       votedAt: invitee.votedAt,
       withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
@@ -823,7 +880,7 @@ export default function createMeetingsController({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        organiserParts={organiserPartsOf(context, found, question)}
+        organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
         overview={overviewFor(meeting, invitee.email, organiserName)}
         status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
@@ -859,6 +916,7 @@ export default function createMeetingsController({
     }
     let ballot: OwnBallot = {
       choices: state.choices ?? new Map(),
+      inviteeId: null,
       missing: state.missing ?? new Set(),
       votedAt: null,
       withoutVote: new Set(),
@@ -1242,6 +1300,8 @@ export default function createMeetingsController({
               { ...found, viewer: refusedViewer },
               { choices: ballot.choices, missing: ballot.ok ? new Set() : ballot.missing },
               { status: 400 },
+              undefined,
+              true,
             )
           }
 
@@ -1270,6 +1330,19 @@ export default function createMeetingsController({
               : changedMessage(meeting.deadline)
           flashToast(context, { message, tone: 'neutral' })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      editVote: {
+        async handler(context) {
+          let found = await viewerFor(context, context.params.key)
+          if (found instanceof Response) return found
+          let back = redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+          if (found.viewer === null) return back
+          let { meeting, viewer } = found
+          let isOrganiser = viewer.kind === 'domain' && viewer.user.email === meeting.organiser
+          if (!isOrganiser || meeting.state !== 'voting') return back
+          return renderMeeting(context, found, undefined, undefined, undefined, true)
         },
       },
 
@@ -1455,6 +1528,7 @@ export default function createMeetingsController({
 
           if (user !== null) {
             let result = await openLinks.join({
+              at: now(),
               email: user.email,
               key: context.params.token,
               meetingKey: meeting.key,
@@ -1778,6 +1852,185 @@ export default function createMeetingsController({
             replacing: replacingOf(context.get(FormData)),
           })
           return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.off, false)
+        },
+      },
+
+      remind: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting, organiserName } = found
+          let back = redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          let result = await meetings.remind({ at: now(), key: meeting.key })
+          switch (result.status) {
+            case 'nobody':
+              flashToast(context, { message: REMIND_MESSAGES.nobody, tone: 'neutral' })
+              return back
+            case 'not-voting':
+              flashToast(context, { message: REMIND_MESSAGES.notVoting, tone: 'error' })
+              return back
+            case 'notice-cap':
+              flashToast(context, {
+                message: reminderCapSentence(
+                  result.recipients,
+                  result.remaining,
+                  meeting.deadline,
+                  pragueDate(now()),
+                ),
+                tone: 'error',
+              })
+              return back
+            case 'too-soon':
+              flashToast(context, {
+                message: remindedAtSentence(result.lastAt, meeting.deadline, true),
+                tone: 'error',
+              })
+              return back
+            case 'written':
+              break
+          }
+
+          let organiser = { email: meeting.organiser, name: organiserName }
+          let carried = noticeMeetingOf(meeting)
+          let sent = 0
+          let failed = 0
+          for (let reminder of result.reminders) {
+            let notice: Reminder = {
+              idempotencyKey: `${meeting.key}:reminder:${reminder.noticeId}`,
+              isGuest: reminder.isGuest,
+              kind: 'reminder',
+              link:
+                reminder.token === null
+                  ? meetingLink(origin, meeting.key)
+                  : guestLink(origin, meeting.key, reminder.token),
+              meeting: carried,
+              organiser,
+              to: reminder.email,
+            }
+            let answer = await sendNotice(notice)
+            await notices.mark(reminder.noticeId, answer.ok ? 'sent' : 'failed')
+            if (answer.ok) {
+              sent += 1
+            } else {
+              failed += 1
+              /* The meeting and the failure only: never an address or a link. */
+              reportError(
+                new Error(`Reminder of meeting ${meeting.key} not sent: ${answer.reason}`),
+                'mail',
+              )
+            }
+          }
+          flashToast(
+            context,
+            failed > 0
+              ? { message: partlyRemindedMessage(sent, failed), tone: 'error' }
+              : { message: remindedMessage(sent), tone: 'neutral' },
+          )
+          return back
+        },
+      },
+
+      askExtend: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let today = pragueDate(now())
+          let lastDay = lastExtensionDay(meeting.slots, today)
+          if (meeting.state !== 'pick' || lastDay === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            kind: 'extend',
+            lastDay,
+            today,
+            value: '',
+          })
+        },
+      },
+
+      extend: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let at = now()
+          let today = pragueDate(at)
+          let lastDay = lastExtensionDay(meeting.slots, today)
+          if (meeting.state === 'pick' && lastDay === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          if (meeting.state !== 'pick' || lastDay === null) return extendRefused(context, meeting)
+          let value = context.get(FormData).get(FIELDS.deadline)
+          let checked = checkExtension(typeof value === 'string' ? value : '', meeting.slots, today)
+          if (!checked.ok) {
+            return renderMeeting(
+              context,
+              found,
+              undefined,
+              { status: 400 },
+              {
+                error: checked.error,
+                kind: 'extend',
+                lastDay,
+                today,
+                value: typeof value === 'string' ? value : '',
+              },
+            )
+          }
+          let result = await meetings.extend({ at, deadline: checked.deadline, key: meeting.key })
+          if (result !== 'extended') {
+            let current = await meetings.find(meeting.key, at)
+            return extendRefused(context, current ?? meeting)
+          }
+          flashToast(context, {
+            message: tied`Hlasování je prodloužené do ${untilDay(checked.deadline)}.`,
+            tone: 'neutral',
+          })
+          return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      askRemoveInvitee: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let removable = joinedAt(meeting, context.params.id)
+          if (meeting.state !== 'voting' || removable === undefined) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, {
+            email: removable.email,
+            inviteeId: removable.id,
+            kind: 'remove',
+            name: removable.name,
+          })
+        },
+      },
+
+      removeInvitee: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let removable = joinedAt(meeting, context.params.id)
+          if (removable === undefined) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          let result = await meetings.removeJoined({
+            at: now(),
+            inviteeId: removable.id,
+            key: meeting.key,
+          })
+          if (result !== 'removed') {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          return backToMeeting(
+            context,
+            meeting.key,
+            removedMessage(removable.name ?? removable.email),
+          )
         },
       },
     },
