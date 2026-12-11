@@ -15,7 +15,7 @@ export type CurrentMeetings = {
 /**
  * The current meetings of the request's signed-in user, read once: the panel draws the number
  * beside _Schůzky_ from it (`Panel.dc.html`), the overview lists them, and no page has to pass
- * either down. `null` where nothing draws a panel.
+ * either down. `null` for anybody not signed in and on the invitee search.
  */
 export const CurrentMeetingsKey = createContextKey<CurrentMeetings | null>(null)
 

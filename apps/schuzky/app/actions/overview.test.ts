@@ -124,6 +124,19 @@ describe('the overview (11a–11c)', () => {
     assert.match(voted, /data-count="0"/)
   })
 
+  it('keeps the count in the panel when a refused vote draws its page again', async () => {
+    let jakub = await organiser()
+    let key = await create(jakub, 'Redakční rada · prosinec')
+    let eva = await signedIn(EVA)
+    let show = routes.meetings.show.href({ key })
+
+    let refused = await eva.post(routes.meetings.vote.href({ key }), {
+      _csrf: await eva.csrfToken(show),
+    })
+    assert.equal(refused.status, 400)
+    assert.match(await refused.text(), /data-count="1"/)
+  })
+
   it('shows nobody a meeting that does not invite them, nor a guest’s address', async () => {
     let jakub = await organiser()
     await create(jakub, 'Redakční rada · prosinec')

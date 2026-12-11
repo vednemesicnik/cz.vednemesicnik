@@ -150,8 +150,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `formData()` before `csrf()`, which reads the token from the submitted body,
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
-     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart, and
-     *     before `loadCurrentMeetings()`, which reads the meetings of the user it found,
+     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
+     *   - `loadCurrentMeetings()` after `csrf()`, so a refused token costs no read, and after
+     *     `loadUser()`, whose user it reads the meetings of,
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
@@ -169,7 +170,6 @@ export function createAppRouter(dependencies: AppDependencies) {
       formData(),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadUser(users, { origin, signedInUntil }),
-      loadCurrentMeetings(meetings),
       provideOrganising(organising),
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -178,6 +178,7 @@ export function createAppRouter(dependencies: AppDependencies) {
            in is sent back where they can start again rather than shown a bare 403. */
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
+      loadCurrentMeetings(meetings),
     ],
   })
 

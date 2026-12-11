@@ -104,7 +104,8 @@ whether or not they have voted (`13a`, `14a`).
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
 se termín_ while the meeting is voting or its date is being picked, and _Potvrzené_ once
-confirmed. The panel counts _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
+confirmed; within a group, meetings still voting come before those whose voting ended, each by
+the soonest deadline. The panel counts _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
 (`11d`) only, the latest first, twenty to a page. A guest's meetings do not show there (`15d`).
 
 ## Votes and what stands in for one

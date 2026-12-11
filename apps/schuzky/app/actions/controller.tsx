@@ -52,6 +52,7 @@ export default function createHomeController({
         middleware: [requireUser()],
         async handler(context) {
           let user = context.auth.identity
+          /* The router's middleware has read them; the store is for a mount without it. */
           let summaries =
             context.get(CurrentMeetingsKey)?.summaries ?? (await meetings.current(user.email))
           return context.render(
