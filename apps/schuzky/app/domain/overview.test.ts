@@ -16,6 +16,7 @@ function summary(overrides: Partial<MeetingSummary> = {}): MeetingSummary {
     createdAt: AT,
     /* A Friday. */
     deadline: Temporal.PlainDate.from('2026-11-27'),
+    hasDeletedEvent: false,
     invited: 9,
     key: 'k1',
     lastSlot: Temporal.PlainDateTime.from('2026-12-01T18:00'),
@@ -145,6 +146,21 @@ describe('overviewEntry', () => {
       plain(own.line),
       'čtvrtek 26. listopadu, 16:00–18:00 · Organizujete vy · v kalendáři spolku',
     )
+    assert.equal(plain(row.phoneLine), 'čt 26. 11. 16:00–18:00 · Jakub Novák')
+    assert.equal(plain(own.phoneLine), 'čt 26. 11. 16:00–18:00 · Organizujete')
+  })
+
+  it('tells the organiser why a meeting is back: its event was deleted (11f)', () => {
+    let entry = overviewEntry(
+      summary({ hasDeletedEvent: true, invited: 6, state: 'pick', voted: 5 }),
+      JAKUB,
+    )
+    assert.equal(entry.group, 'waiting')
+    assert.equal(
+      plain(entry.line),
+      'Organizujete vy · hlasovalo 5 z 6 · událost smazaná v kalendáři',
+    )
+    assert.equal(plain(entry.phoneLine), 'Organizujete · událost smazána')
   })
 })
 

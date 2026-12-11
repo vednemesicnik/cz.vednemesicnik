@@ -173,6 +173,8 @@ export type MeetingSummary = {
   confirmed: { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime } | null
   createdAt: Temporal.Instant
   deadline: Temporal.PlainDate
+  /** The confirmed event was deleted in the calendar and no date is confirmed since (`11f`). */
+  hasDeletedEvent: boolean
   /** Everybody the meeting invites, the organiser and who joined through the open link included. */
   invited: number
   key: string
@@ -327,6 +329,8 @@ function summaries(
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
       confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
+      EXISTS (SELECT 1 FROM calendar_events AS deleted
+        WHERE deleted.meeting_key = meetings.key AND deleted.deleted_at IS NOT NULL) AS has_deleted,
       (SELECT COUNT(*) FROM slots WHERE slots.meeting_key = meetings.key) AS slot_count,
       (SELECT MAX(starts_at) FROM slots WHERE slots.meeting_key = meetings.key) AS last_slot,
       (SELECT COUNT(*) FROM invitees WHERE invitees.meeting_key = meetings.key) AS invited,
@@ -362,6 +366,7 @@ function toSummary(row: Record<string, unknown>): MeetingSummary {
         : null,
     createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
     deadline: Temporal.PlainDate.from(String(row['deadline'])),
+    hasDeletedEvent: row['has_deleted'] === 1,
     invited: Number(row['invited']),
     key: String(row['key']),
     lastSlot:

@@ -38,6 +38,9 @@ export type OverviewEntry = {
 /** Where a confirmed meeting's event is, as its row says (`11a`, `11d`). */
 const CALENDAR_NAME = 'v kalendáři spolku'
 
+/** Why a meeting is back with its organiser: its event was deleted (`11f`; copy `qid6ne56`). */
+export const DELETED_EVENT = { line: 'událost smazaná v kalendáři', phone: 'událost smazána' }
+
 /** _1 termín_, _3 termíny_, _6 termínů_. */
 export function dateCount(count: number): string {
   if (count === 1) return '1 termín'
@@ -121,6 +124,13 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
       }
     }
     case 'pick': {
+      if (isOrganiser && summary.hasDeletedEvent) {
+        return {
+          ...entry,
+          line: line(who, tally, DELETED_EVENT.line),
+          phoneLine: line(phoneWho, DELETED_EVENT.phone),
+        }
+      }
       if (isOrganiser) {
         return {
           ...entry,
@@ -141,7 +151,7 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
       if (confirmed === null) return { ...entry, line: who, phoneLine: phoneWho }
       let { endsAt, startsAt } = confirmed
       let when = `${longDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
-      let phoneWhen = `${shortDay(startsAt.toPlainDate())} ${wallTime(startsAt)}`
+      let phoneWhen = `${shortDay(startsAt.toPlainDate())} ${wallTime(startsAt)}–${wallTime(endsAt)}`
       return {
         ...entry,
         line: line(when, who, CALENDAR_NAME),
