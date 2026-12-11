@@ -22,8 +22,8 @@ the overview tag a meeting by its stored state, waiting for this decision.
   request moved the meeting first.
 - **_PickDate_ is read, not written.** A meeting stored as `voting` reads as `pick` from the day
   after its deadline, a Prague date. The domain does this with `stateOn`, and SQL with
-  `effectiveState(today)`. Every store that writes a vote, a person or an e-mail reads the state
-  this way first. A vote, a join
+  `effectiveState(today)`. Every write that holds only while voting runs reads the state this way
+  first. A vote, a join
   through the open link, a pending vote's confirmation and a reminder after the deadline are all
   refused by the same guard. The tag on `/m/{key}` and on the overview follows the state as read.
   This changes the direction of log 0132.

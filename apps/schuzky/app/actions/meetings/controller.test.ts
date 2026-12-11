@@ -1831,7 +1831,9 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
     let other = await eva.get(routes.meetings.editVote.href({ key }))
     assert.equal(other.status, 303)
     assert.equal(other.headers.get('Location'), `/m/${key}`)
-    assert.match(await textOf(eva.get(routes.meetings.show.href({ key }))), />Hlasy ostatních</)
+    let evaPage = await textOf(eva.get(routes.meetings.show.href({ key })))
+    assert.match(evaPage, />Hlasy ostatních</)
+    assert.match(evaPage, />Organizuje Jakub Novák</)
   })
 
   it('closes voting the day after the deadline, and an extension opens it again', async () => {
