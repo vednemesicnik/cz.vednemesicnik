@@ -12,10 +12,11 @@ import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { CurrentMeetingsKey } from '../../middleware/current-meetings.server.ts'
 import { routes } from '../../routes.ts'
 
 /** The section a page belongs to. */
-export type PanelSection = 'meetings' | 'settings'
+export type PanelSection = 'archive' | 'meetings' | 'settings'
 
 export type PanelProps = {
   active: PanelSection
@@ -25,7 +26,8 @@ export type PanelProps = {
 
 /**
  * Schůzky's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Schůzky_, the
- * meetings, a line and _Nastavení_ for an administrator alone, and in the foot the signed-in user
+ * meetings with how many wait on the user, the archive, a line and _Nastavení_ for an
+ * administrator alone, and in the foot the signed-in user
  * with _Odhlásit se_ and, last, the version that runs.
  */
 export function Panel(handle: Handle<PanelProps>) {
@@ -36,8 +38,15 @@ export function Panel(handle: Handle<PanelProps>) {
       <SharedPanel isMenu={isMenu}>
         <PanelBrand>Schůzky</PanelBrand>
         <PanelNav>
-          <PanelItem href={routes.home.href()} isActive={active === 'meetings'}>
+          <PanelItem
+            count={getContext().get(CurrentMeetingsKey)?.waiting ?? 0}
+            href={routes.home.href()}
+            isActive={active === 'meetings'}
+          >
             Schůzky
+          </PanelItem>
+          <PanelItem href={routes.archive.href()} isActive={active === 'archive'}>
+            Proběhlé a zrušené
           </PanelItem>
           {user.isAdmin ? (
             <>

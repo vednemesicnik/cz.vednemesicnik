@@ -45,7 +45,7 @@ describe('the fake app', () => {
   it('signs in as the account switched on, the first administrator until then', async () => {
     let start = await fetchPath('/sign-in/google')
     let callback = await fetchPath(start.headers.get('Location') ?? '')
-    assert.equal(callback.headers.get('Location'), '/settings')
+    assert.equal(callback.headers.get('Location'), '/')
 
     let switched = await fakeApp.fetch(
       new Request(new URL(`${CONTROLS_PATH}/google`, 'http://127.0.0.1:44310'), {

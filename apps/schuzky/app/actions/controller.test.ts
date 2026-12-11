@@ -65,10 +65,15 @@ describe('the sign-in (10a)', () => {
     assert.doesNotMatch(html, /Nastavení/)
   })
 
-  it('lands an administrator on Settings, from / as from nowhere', async () => {
-    let response = await testApp.browser().signIn(MARIE, '/')
-
-    assert.equal(response.headers.get('Location'), routes.settings.index.href())
+  it('lands an administrator on the overview, from / as from nowhere', async () => {
+    assert.equal(
+      (await testApp.browser().signIn(MARIE, '/')).headers.get('Location'),
+      routes.home.href(),
+    )
+    assert.equal(
+      (await testApp.browser().signIn(MARIE)).headers.get('Location'),
+      routes.home.href(),
+    )
   })
 
   it('follows a redirectTo of the app, and never one elsewhere', async () => {

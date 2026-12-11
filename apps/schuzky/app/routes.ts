@@ -8,8 +8,10 @@ import { get, post, route } from 'remix/routes'
  * nothing here names `/assets`.
  */
 export const routes = route({
-  /* A placeholder in the page shell until the meetings' overview (`11a`) takes its place. */
+  /* The overview of one's meetings (`11a`–`11c`), where a sign-in lands. */
   home: get('/'),
+  /* _Proběhlé a zrušené_ (`11d`), read only; `?page=` from 2 on. */
+  archive: get('/past'),
 
   signIn: get('/sign-in'),
   /* `POST` only: a link could be followed from somebody else's page or by a browser fetching

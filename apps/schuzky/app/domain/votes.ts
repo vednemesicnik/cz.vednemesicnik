@@ -2,7 +2,7 @@ import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
-import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
+import type { Meeting, MeetingInvitee, MeetingState, VoteValue } from '../data/meetings.server.ts'
 import { untilDay } from './time.ts'
 
 /**
@@ -99,24 +99,35 @@ export function slotsWithoutVote(meeting: Meeting, invitee: MeetingInvitee): num
   return meeting.slots.filter((slot) => !voted.has(slot.id)).map((slot) => slot.id)
 }
 
+/** What the tag needs to know of the one who looks. */
+export type StatusViewer = {
+  isOrganiser: boolean
+  /** Dates without their choice since their vote (`13f`); `null` for somebody not invited. */
+  slotsWithoutVote: number | null
+  votedAt: Temporal.Instant | null
+}
+
 /**
  * What the meeting is for the one who looks (`product.md` § Meeting states): _Čeká na váš hlas_
  * for an invitee before their vote or with a new date, _Hlasuje se_ after it and for the organiser
- * (`13a`), and the tags of the later states.
+ * (`13a`), and the tags of the later states. The meeting's page and the overview (`11a`) both ask
+ * here, so a meeting has one tag wherever it is listed.
  */
-export function meetingStatusFor(meeting: Meeting, viewerEmail: string): MeetingStatus {
-  let isOrganiser = meeting.organiser === viewerEmail
+export function statusFor(
+  meeting: { deadline: Temporal.PlainDate; state: MeetingState },
+  viewer: StatusViewer,
+): MeetingStatus {
+  let isOrganiser = viewer.isOrganiser
   let until = `do ${untilDay(meeting.deadline)}`
   switch (meeting.state) {
     case 'voting': {
-      let invitee = inviteeOf(meeting, viewerEmail)
-      if (isOrganiser || invitee === undefined) {
+      if (isOrganiser || viewer.slotsWithoutVote === null) {
         return { detail: until, label: 'Hlasuje se', tone: 'running' }
       }
-      if (invitee.votedAt === null) {
+      if (viewer.votedAt === null) {
         return { detail: until, label: 'Čeká na váš hlas', tone: 'waiting' }
       }
-      let missing = slotsWithoutVote(meeting, invitee).length
+      let missing = viewer.slotsWithoutVote
       if (missing === 0) return { detail: until, label: 'Hlasuje se', tone: 'running' }
       let which = missing === 1 ? tied`u nového termínu` : tied`u nových termínů`
       return { detail: `${which}, ${until}`, label: 'Čeká na váš hlas', tone: 'waiting' }
@@ -132,6 +143,16 @@ export function meetingStatusFor(meeting: Meeting, viewerEmail: string): Meeting
     case 'cancelled':
       return { label: 'Zrušeno', tone: 'neutral' }
   }
+}
+
+/** `statusFor` on the meeting's page, for the invitee `viewerEmail`. */
+export function meetingStatusFor(meeting: Meeting, viewerEmail: string): MeetingStatus {
+  let invitee = inviteeOf(meeting, viewerEmail)
+  return statusFor(meeting, {
+    isOrganiser: meeting.organiser === viewerEmail,
+    slotsWithoutVote: invitee === undefined ? null : slotsWithoutVote(meeting, invitee).length,
+    votedAt: invitee?.votedAt ?? null,
+  })
 }
 
 /**
@@ -209,6 +230,14 @@ function rowNote(
 export const UNNAMED_GUEST = 'Host'
 
 /**
+ * Whether a viewer may see the others' votes, and how many voted: always the organiser, anybody
+ * else only while the organiser has not hidden them (`12a`, `13e`).
+ */
+export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boolean {
+  return isOrganiser || areVotesVisible
+}
+
+/**
  * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
@@ -225,7 +254,7 @@ export function overviewFor(
   organiserName: string,
 ): Overview {
   let isOrganiser = viewerEmail !== null && meeting.organiser === viewerEmail
-  if (!meeting.areVotesVisible && !isOrganiser) return { kind: 'hidden' }
+  if (!canSeeVotes(meeting.areVotesVisible, isOrganiser)) return { kind: 'hidden' }
 
   let totals = slotTotals(meeting)
   let leading = leadingSlots(totals)
