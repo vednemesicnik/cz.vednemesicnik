@@ -9,7 +9,13 @@ import { routes } from '../../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
 
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
-import { noticeCapMessage, partlySentMessage, sentMessage, votedMessage } from './controller.tsx'
+import {
+  changedMessage,
+  noticeCapMessage,
+  partlySentMessage,
+  sentMessage,
+  votedMessage,
+} from './controller.tsx'
 import { durationText } from './meeting-page.tsx'
 
 let testApp: TestApp
@@ -492,6 +498,10 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     )
 
     assert.equal((await vote(marie, key, ['maybe', 'yes'])).status, 303)
+    assert.match(
+      await textOf(marie.get(`/m/${key}`)),
+      new RegExp(changedMessage(Temporal.PlainDate.from(inDays(5))).replaceAll('\u00a0', ' ')),
+    )
     assert.deepEqual(
       (await votesOf(key)).map((row) => row['value']),
       ['maybe', 'yes'],
@@ -544,7 +554,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     assert.doesNotMatch(other, /hlasovalo/)
     assert.match(
       other,
-      /Schůzku organizuje Jakub Novák\. Jen organizátor vidí, jak hlasovali ostatní, včetně vás\./,
+      /Schůzku organizuje Jakub Novák\. Z ostatních pozvaných vidí váš hlas jen organizátor\./,
     )
 
     let organisers = await textOf(jakub.get(`/m/${key}`))

@@ -19,8 +19,8 @@ export const VOTE_LABELS: Readonly<Record<VoteValue, string>> = {
   yes: 'Můžu',
 }
 
-/** A date left without a choice in a sent vote (working copy, not yet through the copywriter). */
-export const MISSING_CHOICE_MESSAGE = tied`Vyberte u tohoto termínu jednu z možností.`
+/** A date left without a choice in a sent vote; the group's date names it (copy `jsp4qdwn`). */
+export const MISSING_CHOICE_MESSAGE = tied`Vyberte jednu z možností.`
 
 /** A vote's field for one date. */
 export function choiceName(slotId: number): string {

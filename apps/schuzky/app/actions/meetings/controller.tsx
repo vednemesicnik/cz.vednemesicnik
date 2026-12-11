@@ -97,9 +97,14 @@ export function partlySentMessage(sent: number, failed: number): string {
   return `${invitationsCount(failed)} se nepodařilo odeslat. ${sentMessage(sent)}`
 }
 
-/** The toast after a vote is sent or changed (`13d`). */
+/** The toast after the first vote is sent (`13d`). */
 export function votedMessage(deadline: Temporal.PlainDate): string {
   return tied`Hlas je odeslaný. Změnit ho můžete do ${untilDay(deadline)}.`
+}
+
+/** The toast after a sent vote is changed, as _Uložit změnu_ said (copy `jsp4qdwn`). */
+export function changedMessage(deadline: Temporal.PlainDate): string {
+  return tied`Změna je uložená. Hlas můžete změnit do ${untilDay(deadline)}.`
 }
 
 /** The form's own key, which a second send of the same form is told by. */
@@ -577,7 +582,11 @@ export default function createMeetingsController({
             return renderMeeting(context, user, current, undefined, { status: 409 })
           }
 
-          flashToast(context, { message: votedMessage(meeting.deadline), tone: 'neutral' })
+          let message =
+            invitee.votedAt === null
+              ? votedMessage(meeting.deadline)
+              : changedMessage(meeting.deadline)
+          flashToast(context, { message, tone: 'neutral' })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         },
       },

@@ -206,7 +206,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                     <PendingSubmit
                       isLockedUntilChange={hasVoted}
                       label={hasVoted ? 'Uložit změnu' : 'Odeslat hlas'}
-                      pendingLabel="Odesílá se hlas…"
+                      pendingLabel={hasVoted ? 'Ukládá se změna…' : 'Odesílá se hlas…'}
                       size="md"
                     />
                     <p mix={metaStyle}>
@@ -234,7 +234,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 />
               ) : (
                 <p mix={hiddenStyle}>
-                  {tied`Schůzku organizuje ${organiserName}. Jen organizátor vidí, jak hlasovali ostatní, včetně vás.`}
+                  {tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
                 </p>
               )}
             </DetailSection>

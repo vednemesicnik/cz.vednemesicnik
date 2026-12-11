@@ -18,8 +18,9 @@ leave four things open:
 ## Outcome
 
 - **A vote answers every date.** One that leaves a date without a choice is refused with 400. The
-  page comes back with the choices made, and _Vyberte u tohoto termínu jednu z možností._ under each
-  date left out. That sentence is working copy, not yet through the copywriter. The form uses
+  page comes back with the choices made, and _Vyberte jednu z možností._ under each date left out,
+  heard with the date it belongs to. The page's strings the earlier thread `sbgb7er0` had not
+  settled went through the copywriter in `jsp4qdwn`. The form uses
   `noValidate`, as every form of the Remix apps does. A date added after a vote (`13f`) is the one
   way to have a vote without a choice for some date.
 - **A vote is saved whole**: the invitee's rows in `votes` are replaced in one transaction. Every

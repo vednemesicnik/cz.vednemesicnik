@@ -154,7 +154,7 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
       <div aria-labelledby={captionId} mix={regionStyle} role="region" tabIndex={0}>
         <table mix={tableStyle}>
           <caption class="vdm-sr-only" id={captionId}>
-            Hlasy pozvaných
+            Hlasy ostatních
           </caption>
           <thead data-overview-head="">
             <tr>

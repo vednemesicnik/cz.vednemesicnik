@@ -66,7 +66,8 @@ k pozvání neobjevují.
 
 ## Stavy: přesná jména
 
-Schůzka: _Hlasuje se_ (pro pozvaného, který nehlasoval, _Čeká na váš hlas_), _Vyberte termín_
+Schůzka: _Hlasuje se_ (pro pozvaného, který nehlasoval nebo nemá hlas u nově přidaného termínu,
+_Čeká na váš hlas_; organizátor vidí _Hlasuje se_ vždycky), _Vyberte termín_
 (organizátorovi po konci hlasování) a _Hlasování skončilo_ (ostatním), _Potvrzeno_, _Proběhlo_,
 _Zrušeno_. Nepotvrzená schůzka se sama zruší 14 dní po posledním navrženém termínu.
 
