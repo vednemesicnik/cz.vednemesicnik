@@ -11,6 +11,7 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 | Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                               |
 | Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_                                  |
 | Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
+| Open links                      | let a member join the meeting, and with #1375 anybody send its form     | in plain in the database, on the organiser's page of the meeting                                 |
 | Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
 | Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months)                                                   |
 | Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                             |
@@ -166,15 +167,15 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 
 ## Personal data
 
-| Data                                                  | Purpose                                     | Kept                                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings             | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301) |
-| Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
-| Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
-| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation        | with their meeting                                                                                                 |
-| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_          | an hour; swept at the next request until #1301                                                                     |
-| Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
-| Logs                                                  | operations                                  | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`), e-mails masked as in `Toolkit.maskEmail`            |
+| Data                                                  | Purpose                                     | Kept                                                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings             | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
+| Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                                                                           |
+| Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                                                                           |
+| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation        | with their meeting                                                                                                                                                          |
+| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_          | an hour; swept at the next request until #1301                                                                                                                              |
+| Free/busy                                             | the calendar estimate                       | not stored                                                                                                                                                                  |
+| Logs                                                  | operations                                  | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
 
 The association is the controller. Guests are told in the invitation footer what is kept and
 for how long, with a link to the association's privacy page.

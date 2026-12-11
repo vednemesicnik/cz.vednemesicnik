@@ -31,12 +31,14 @@ settled by the copywriter.
 - **The request log** writes `/m/{key}/o/…`, and the sign-in pages without their query, whose
   `redirectTo` carries the link through the sign-in.
 - **Split when planned:** #1371 builds the organiser's side, the link and a member's join; #1375
-  the visitor's form, the confirmation e-mail and recording the vote, through `resolve` as log 0129
-  foresaw; the removal of people who came through the link (`17h`) lands with #1354.
+  the visitor's form, the confirmation e-mail and recording the vote, through a `confirm` beside a
+  read-only `resolve` (#1375 § Decided, a change from log 0129); the removal of people who came
+  through the link (`17h`) lands with #1354.
 
 ## What follows
 
-- #1375 adds the confirmation token to `resolve` in `apps/schuzky/app/data/guest-links.server.ts`.
+- #1375 records a confirmed vote through `confirm` in `apps/schuzky/app/data/guest-links.server.ts`,
+  beside `resolve`, which stays read-only.
 - #1355 sets `guestsCanSeeOtherGuests = false` on the event of a meeting that had an open link.
 - A reason to revisit the key in plain: the link starts to grant more than sending a form or
   joining as a signed-in member.

@@ -474,8 +474,8 @@ export default function createMeetingsController({
   type Presence =
     /** An invitee: signed in, or a guest by the meeting cookie. */
     | { found: Found & { viewer: Viewer }; kind: 'invitee' }
-    /** A meeting cookie whose link no longer holds. */
-    | { ended: EndedLink; kind: 'ended-cookie' }
+    /** A meeting cookie whose link no longer holds, and who is signed in, if anybody. */
+    | { ended: EndedLink; kind: 'ended-cookie'; user: SignedInUser | null }
     /** A signed-in user who is not invited. */
     | { kind: 'outsider'; organiserName: string; user: SignedInUser }
     | { kind: 'nobody' }
@@ -510,8 +510,10 @@ export default function createMeetingsController({
           return { found: { invitee, meeting, organiserName, viewer }, kind: 'invitee' }
         }
       }
-      if (access.status === 'revoked') return { ended: { reason: 'revoked' }, kind: 'ended-cookie' }
-      if (access.status === 'ended') return { ended: access.ending, kind: 'ended-cookie' }
+      if (access.status === 'revoked') {
+        return { ended: { reason: 'revoked' }, kind: 'ended-cookie', user }
+      }
+      if (access.status === 'ended') return { ended: access.ending, kind: 'ended-cookie', user }
     }
 
     if (user !== null) return { kind: 'outsider', organiserName, user }
@@ -1112,11 +1114,22 @@ export default function createMeetingsController({
           let presence = await whoIsAt(context, meeting)
           if (presence.kind === 'invitee') return toMeeting()
 
+          /* A meeting cookie whose link no longer holds counts for nothing here, and goes, so a
+             member who opened a guest's link once still joins. */
+          let user = presence.kind === 'nobody' ? null : presence.user
+          let forgotten =
+            presence.kind === 'ended-cookie' ? await guestCookie.forget(meeting.key) : null
+          let shared = (response: Response) => {
+            for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
+            if (forgotten !== null) response.headers.append('Set-Cookie', forgotten)
+            return response
+          }
+
           /* An unknown or cut-off key is the meeting's address without access: `10c`. */
           let found = await openLinks.find(meeting.key, context.params.token)
-          if (found === null) return toMeeting()
+          if (found === null) return shared(toMeeting())
           if (found.status !== 'open') {
-            return sharedEnded(context, { reason: found.status }, meeting.title)
+            return shared(sharedEnded(context, { reason: found.status }, meeting.title))
           }
 
           switch (meeting.state) {
@@ -1124,10 +1137,12 @@ export default function createMeetingsController({
               break
             case 'pick':
             case 'confirmed':
-              return sharedEnded(
-                context,
-                { deadline: meeting.deadline, reason: 'voting-over' },
-                meeting.title,
+              return shared(
+                sharedEnded(
+                  context,
+                  { deadline: meeting.deadline, reason: 'voting-over' },
+                  meeting.title,
+                ),
               )
             case 'past': {
               let end = guestLinkEnd(meeting, now())
@@ -1135,45 +1150,40 @@ export default function createMeetingsController({
                 end.status === 'ended' && end.ending.reason === 'past'
                   ? end.ending.day
                   : meeting.deadline
-              return sharedEnded(context, { day, reason: 'past' }, meeting.title)
+              return shared(sharedEnded(context, { day, reason: 'past' }, meeting.title))
             }
             case 'cancelled':
-              return sharedEnded(context, { reason: 'cancelled' }, meeting.title)
+              return shared(sharedEnded(context, { reason: 'cancelled' }, meeting.title))
           }
 
-          if (presence.kind === 'outsider') {
+          if (user !== null) {
             let result = await openLinks.join({
-              email: presence.user.email,
+              email: user.email,
               key: context.params.token,
               meetingKey: meeting.key,
-              name: presence.user.displayName,
+              name: user.displayName,
             })
             switch (result) {
               case 'joined':
                 flashToast(context, { message: OPEN_LINK_MESSAGES.joined, tone: 'neutral' })
-                return toMeeting()
+                return shared(toMeeting())
               case 'invited':
-                return toMeeting()
+                return shared(toMeeting())
               case 'full':
-                return sharedEnded(context, { reason: 'full' }, meeting.title)
-              case 'closed': {
+                return shared(sharedEnded(context, { reason: 'full' }, meeting.title))
+              case 'closed':
                 /* The link or the voting ended while this request ran: its card, from the
                    state as it is now. */
-                let response = redirect(routes.meetings.sharedForm.href(context.params), 303)
-                response.headers.set('Cache-Control', 'no-store')
-                return response
-              }
+                return shared(redirect(routes.meetings.sharedForm.href(context.params), 303))
             }
           }
 
           if (meeting.invitees.length >= MAX_INVITEES) {
-            return sharedEnded(context, { reason: 'full' }, meeting.title)
+            return shared(sharedEnded(context, { reason: 'full' }, meeting.title))
           }
           /* Until the visitor's form (#1375), the link asks for the Google sign-in of the
              domain and comes back here. */
-          let response = await signInRedirect(context)
-          for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
-          return response
+          return shared(await signInRedirect(context))
         },
       },
 

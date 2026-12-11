@@ -14,6 +14,7 @@ import { ChipNote } from '@vednemesicnik/ui/public/chip-note/component.tsx'
 import { ChipRemove } from '@vednemesicnik/ui/public/chip-remove/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldOptional } from '@vednemesicnik/ui/public/field-optional/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
@@ -52,15 +53,9 @@ export type InviteePickerProps = {
   typed: string
 }
 
-/* The design system's `(nepovinné)`, as `FieldMarks` draws it: shown in place of the asterisk only
-   while the form's open link makes the field optional (`17a`), by the form's CSS. */
-const optionalStyle = css({
-  color: 'var(--text-tertiary)',
-  fontWeight: 'var(--font-weight-regular)',
-})
-
 /** The text box's id, which a refused form focuses when its error is the first. */
-const INVITEES_FIELD_ID = 'invitees'
+/** The invitee field's id, which the open link's box makes optional for a screen reader. */
+export const INVITEES_FIELD_ID = 'invitees'
 
 const HINT = tied`Pozvánka je pro členy skupiny v okamžiku pozvání. Kdo se přidá později, pozvánku nedostane.`
 
@@ -368,9 +363,11 @@ export const InviteePicker = clientEntry(
           <Field error={error} hint={HINT} id={INVITEES_FIELD_ID} isRequired>
             <FieldLabel>
               Lidé a skupiny
-              <span data-invitees-optional="" mix={optionalStyle}>
+              {/* Shown in place of the asterisk only while the form's open link makes the field
+                  optional (`17a`), by the form's CSS. */}
+              <span data-invitees-optional="">
                 {' '}
-                {tied`(nepovinné)`}
+                <FieldOptional />
               </span>
             </FieldLabel>
             <ChipInput activeIndex={activeIndex} isOpen={isOpen}>

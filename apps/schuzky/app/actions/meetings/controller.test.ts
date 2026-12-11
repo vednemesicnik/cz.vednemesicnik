@@ -1147,6 +1147,21 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.match(organisers, /přes odkaz · bez hlasu/)
   })
 
+  it('lets a member join past a meeting cookie whose link no longer holds, and forgets it', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { invitee: [GUEST], open_link: 'on' }))
+    let path = await sharedPathOf(jakub, key)
+    let browser = await guestBrowser(key)
+    await requestLink(testApp.browser(), key, GUEST)
+    await browser.signIn(EVA)
+
+    let joined = await browser.get(path)
+    assert.equal(joined.status, 303)
+    assert.equal(joined.headers.get('Location'), `/m/${key}`)
+    assert.match(joined.headers.get('Set-Cookie') ?? '', /Max-Age=0/)
+    assert.equal((await inviteeEmails(key)).at(-1), EVA.email)
+  })
+
   it('sends somebody signed out to the Google sign-in, coming back to the link', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { open_link: 'on' }))

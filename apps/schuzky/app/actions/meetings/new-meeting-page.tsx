@@ -33,7 +33,7 @@ import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
-import { InviteePicker } from './public/invitee-picker.tsx'
+import { INVITEES_FIELD_ID, InviteePicker } from './public/invitee-picker.tsx'
 import { OpenLinkCheck } from './public/open-link-check.tsx'
 import { SlotRows } from './public/slot-rows.tsx'
 
@@ -257,6 +257,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   typed={values.invitedTyped}
                 />
                 <OpenLinkCheck
+                  inviteesId={INVITEES_FIELD_ID}
                   isChecked={values.hasOpenLink}
                   name={FIELDS.openLink}
                   votesName={FIELDS.areVotesVisible}

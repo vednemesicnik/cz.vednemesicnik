@@ -4,6 +4,8 @@ import { Check } from '@vednemesicnik/ui/public/check/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type OpenLinkCheckProps = {
+  /** The invitee field, which the link makes optional (`12a`). */
+  inviteesId: string
   /** Checked as the form was sent, when a refused form comes back. */
   isChecked: boolean
   /** The open link's field. */
@@ -15,8 +17,8 @@ export type OpenLinkCheckProps = {
 /**
  * _Vytvořit otevřený odkaz_ (`12a`, `17a`). Checking it unchecks the votes choice, since anybody
  * may hold the link, unless the organiser has touched that choice; unchecking it gives the choice
- * back what it had. The rest of `17a`, the invitee field's mark and the votes' hint, follows the
- * box in the form's CSS.
+ * back what it had. The invitee field's `aria-required` follows the box; the rest of `17a`, the
+ * field's mark and the votes' hint, follows it in the form's CSS.
  */
 export const OpenLinkCheck = clientEntry(
   import.meta.url,
@@ -25,7 +27,14 @@ export const OpenLinkCheck = clientEntry(
     let isVotesTouched = false
     let hasUncheckedVotes = false
 
+    function markInvitees(isOptional: boolean): void {
+      document
+        .getElementById(handle.props.inviteesId)
+        ?.setAttribute('aria-required', isOptional ? 'false' : 'true')
+    }
+
     function findVotes(input: HTMLInputElement): void {
+      if (input.checked) markInvitees(true)
       let found = input.form?.elements.namedItem(handle.props.votesName)
       if (!(found instanceof HTMLInputElement) || found === votes) return
       votes = found
@@ -47,8 +56,9 @@ export const OpenLinkCheck = clientEntry(
           mix={[
             ref((node) => findVotes(node as HTMLInputElement)),
             on('change', (event) => {
-              if (votes === null || isVotesTouched) return
               let input = event.currentTarget as HTMLInputElement
+              markInvitees(input.checked)
+              if (votes === null || isVotesTouched) return
               if (input.checked && votes.checked) {
                 votes.checked = false
                 hasUncheckedVotes = true

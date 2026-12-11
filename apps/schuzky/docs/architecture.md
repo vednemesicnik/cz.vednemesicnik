@@ -297,7 +297,7 @@ sequenceDiagram
   else off, replaced, past voting, past or cancelled
     A-->>U: 410, its card (17g)
   else signed out
-    A-->>U: 303 → /sign-in?redirectTo=/m/{key}/o/{token}
+    A-->>U: 303 → /sign-in?redirectTo=/m/{key}/o/{token} (or 409, the full card)
     U->>G: Google sign-in
     G-->>U: back to the link
   else signed in, not invited
