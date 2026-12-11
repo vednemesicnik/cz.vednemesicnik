@@ -76,7 +76,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
   `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
-  with, `__required` and `__optional` into `public/field-marks/`, `__input`, its `--error` and
+  with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`, `__input`, its `--error` and
   `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
   `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
