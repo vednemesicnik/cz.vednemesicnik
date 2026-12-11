@@ -155,6 +155,25 @@ function wallClock(start: Temporal.PlainDateTime): string {
   return start.toString({ smallestUnit: 'minute' })
 }
 
+/**
+ * Writes an invitee's vote whole, in place of the one before, and when it was sent, inside the
+ * caller's transaction. The caller has checked the invitee and the dates.
+ */
+export async function writeVote(
+  database: Database,
+  inviteeId: number,
+  choices: ReadonlyMap<number, VoteValue>,
+  at: Temporal.Instant,
+): Promise<void> {
+  await database.exec(sql`DELETE FROM votes WHERE invitee_id = ${inviteeId}`)
+  for (let [slotId, value] of choices) {
+    await database.exec(
+      sql`INSERT INTO votes (invitee_id, slot_id, value) VALUES (${inviteeId}, ${slotId}, ${value})`,
+    )
+  }
+  await database.exec(sql`UPDATE invitees SET voted_at = ${stamp(at)} WHERE id = ${inviteeId}`)
+}
+
 async function count(
   database: Database,
   organiser: string,
@@ -297,17 +316,7 @@ export function createMeetingStore(database: Database): MeetingStore {
             if (!own.has(slotId)) return 'unknown-slot'
           }
 
-          await db.exec(sql`DELETE FROM votes WHERE invitee_id = ${inviteeId}`)
-          for (let [slotId, value] of choices) {
-            await db.exec(
-              sql`INSERT INTO votes (invitee_id, slot_id, value)
-                VALUES (${inviteeId}, ${slotId}, ${value})`,
-            )
-          }
-          await db.exec(
-            sql`UPDATE invitees SET voted_at = ${stamp(at)}
-              WHERE id = ${inviteeId} AND meeting_key = ${key}`,
-          )
+          await writeVote(db, inviteeId, choices, at)
           if (name !== undefined) {
             await db.exec(
               sql`UPDATE people SET name = ${name}

@@ -170,7 +170,7 @@ function mailSection(notices: FakeNotices) {
     (notice) =>
       html`<tr>
         <td>${notice.kind}</td>
-        <td><code>${notice.to}</code>${notice.isGuest ? ' (guest)' : ''}</td>
+        <td><code>${notice.to}</code>${'isGuest' in notice && notice.isGuest ? ' (guest)' : ''}</td>
         <td><code>${notice.organiser.email}</code></td>
         <td>${notice.meeting.title}</td>
         <td><code>${notice.link}</code></td>

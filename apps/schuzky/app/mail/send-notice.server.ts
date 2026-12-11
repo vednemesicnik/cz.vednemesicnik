@@ -55,8 +55,26 @@ export type LinkAgain = {
   to: string
 }
 
+/**
+ * The link that confirms a vote sent through the open link's form (`17f`), to the address the
+ * visitor typed. It carries nothing the visitor typed, not even the name: its only variable text
+ * is what the organiser wrote (the meeting) and the organiser's name, and the link. It counts
+ * against the meeting's own budget of the open link, never the organiser's e-mails of the day.
+ */
+export type VoteConfirmation = {
+  /** `{key}:vote-confirmation:{notice}`: every send is an e-mail of its own. */
+  idempotencyKey: string
+  kind: 'vote-confirmation'
+  /** A personal link, `/m/{key}/i/{token}`, whose first opening records the vote. */
+  link: string
+  meeting: NoticeMeeting
+  /** Who organises the meeting, as an invitation names them. */
+  organiser: { email: string; name: string }
+  to: string
+}
+
 /** Every e-mail the app hands the line. */
-export type Notice = Invitation | LinkAgain
+export type Notice = Invitation | LinkAgain | VoteConfirmation
 
 export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavailable' }
 
