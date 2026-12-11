@@ -29,12 +29,13 @@ where the name field comes filled in.
 
 **The open link** (`17b`) is one link per meeting for a group chat or a mailing list, where the
 organiser knows the group but not every address. It is off unless the organiser turns it on when
-creating the meeting (`12a`), where the organiser alone is then enough, or later from ⋯ (`17a`),
-and only while voting. While voting, the organiser's page shows it to copy at any time, to issue
-a new one, which stops the old one for everybody who has it, or to turn it off. A domain user who opens it signed in becomes an
-invitee at once (`17g`); anybody else is sent to the Google sign-in until the visitor's form lands
-(#1375), where a name, an address and a vote will count once the visitor opens the link of a
-confirmation e-mail. The organiser sees who came through it, marked _přes odkaz_ (`17h`).
+creating the meeting (`12a`), where the organiser alone is then enough, or later from ⋯ (`17a`), and
+only while voting. While voting, the organiser's page shows it to copy at any time, to issue a new
+one, which stops the old one for everybody who has it, or to turn it off. A domain user who opens it
+signed in becomes an invitee at once (`17g`); anybody else is sent to the Google sign-in until the
+visitor's form lands (#1375), where a name, an address and a vote will count once the visitor opens
+the link of a confirmation e-mail. The organiser sees who came through it, marked _přes odkaz_
+(`17h`).
 
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may

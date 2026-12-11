@@ -1158,7 +1158,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let joined = await browser.get(path)
     assert.equal(joined.status, 303)
     assert.equal(joined.headers.get('Location'), `/m/${key}`)
-    assert.match(joined.headers.get('Set-Cookie') ?? '', /Max-Age=0/)
+    assert.match(joined.headers.get('Set-Cookie') ?? '', /schuzky_guest=;[^,]*Max-Age=0/)
     assert.equal((await inviteeEmails(key)).at(-1), EVA.email)
   })
 

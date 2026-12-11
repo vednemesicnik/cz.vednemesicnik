@@ -253,6 +253,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   domain={domain}
                   error={errors.invitees}
                   hasFocus={firstInError === 'invitees'}
+                  openLinkName={FIELDS.openLink}
                   organiser={organiser}
                   typed={values.invitedTyped}
                 />

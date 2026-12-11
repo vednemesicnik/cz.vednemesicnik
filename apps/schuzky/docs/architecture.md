@@ -290,7 +290,7 @@ sequenceDiagram
   participant A as Schůzky
   participant G as Google
   U->>A: GET /m/{key}/o/{token}
-  alt an invitee, or the meeting's cookie
+  alt an invitee, or a meeting cookie that still holds
     A-->>U: 303 → /m/{key}
   else the key matches nothing
     A-->>U: 303 → /m/{key}, the choice card (10c)
@@ -304,6 +304,7 @@ sequenceDiagram
     A->>A: one transaction: the link still holds, under 60 invitees, insert (arrived_via open-link)
     A-->>U: 303 → /m/{key}, toast (or 409, the full card)
   end
+  Note over A,U: a meeting cookie whose link no longer holds is forgotten on every answer
 ```
 
 ### Confirming a date

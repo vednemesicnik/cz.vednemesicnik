@@ -90,7 +90,8 @@ flowchart TB
   answers 409 with its card.
 - **Answers.** A key that matches nothing leads to the choice card (`10c`), as a guest link does;
   a link turned off or replaced, a meeting past voting, past or cancelled answers 410 with its card
-  (`17g`). An invitee, or a browser holding the meeting's cookie, goes to the meeting. The answers
+  (`17g`). An invitee, or a browser whose meeting cookie still holds its link, goes to the meeting; a cookie
+  whose link no longer holds counts for nothing here and is forgotten. The answers
   carry `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
   query, whose `redirectTo` carries the link through the sign-in.

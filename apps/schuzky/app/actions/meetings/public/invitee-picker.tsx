@@ -1,5 +1,5 @@
 import type { Handle } from 'remix/component'
-import { clientEntry, css, on } from 'remix/component'
+import { clientEntry, css, on, ref } from 'remix/component'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -47,14 +47,18 @@ export type InviteePickerProps = {
   error?: string
   /** A refused form's first error is this field's: the text box takes focus when the page loads. */
   hasFocus?: boolean
+  /** The open link's box, which makes the field optional for a screen reader (`17a`). */
+  openLinkName: string
   /** The one creating the meeting, invited anyway and counted. */
   organiser: InvitedPerson
   /** What was typed and not yet a chip. */
   typed: string
 }
 
-/** The text box's id, which a refused form focuses when its error is the first. */
-/** The invitee field's id, which the open link's box makes optional for a screen reader. */
+/**
+ * The text box's id, which a refused form focuses when its error is the first, and which the open
+ * link's box makes optional for a screen reader.
+ */
 export const INVITEES_FIELD_ID = 'invitees'
 
 const HINT = tied`Pozvánka je pro členy skupiny v okamžiku pozvání. Kdo se přidá později, pozvánku nedostane.`
@@ -342,7 +346,7 @@ export const InviteePicker = clientEntry(
     }
 
     return () => {
-      let { domain, error, organiser } = handle.props
+      let { domain, error, openLinkName, organiser } = handle.props
       let list = options()
       let invited = everyoneInvited(organiser, choices)
       let isCountKnown = choices.every(
@@ -400,6 +404,14 @@ export const InviteePicker = clientEntry(
                 })}
                 <ChipInputText
                   mix={[
+                    /* The open link's box sets this as it changes; a refused form that comes back
+                       with it checked has it set here too, whichever island wakes up last. */
+                    ref((node) => {
+                      let box = (node as HTMLInputElement).form?.elements.namedItem(openLinkName)
+                      if (box instanceof HTMLInputElement && box.checked) {
+                        node.setAttribute('aria-required', 'false')
+                      }
+                    }),
                     on('input', (event) => {
                       let rest = takeFinishedAddresses(event.currentTarget.value)
                       event.currentTarget.value = rest
