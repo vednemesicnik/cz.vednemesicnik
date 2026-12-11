@@ -1,16 +1,20 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FormStampFields } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -28,6 +32,7 @@ import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
+import { SelectOnLoad } from './public/select-on-load.tsx'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
@@ -41,9 +46,31 @@ export type OwnBallot = {
   withoutVote: ReadonlySet<number>
 }
 
-/** Who looks: a signed-in user on the domain, or a guest by the meeting cookie (`13b`). */
+/** What a visitor sent through the open link's form (`17c`), as the form draws it again. */
+export type VisitorForm = {
+  /** Without the `@`, for the line that offers the Google sign-in. */
+  domain: string
+  /** The form's signed stamp (`FormStampFields`). */
+  drawnAt: string
+  email: string
+  emailError?: string
+  /** After _Zadat jinou adresu_ (`17e`): the address focused, all of it selected. */
+  isEditingEmail?: boolean
+  /** The open link's key, which the form is sent to. */
+  linkKey: string
+  name: string
+  nameError?: string
+  /** Why the send was refused, over the form: a limit, or `17g`'s sentence. */
+  refusal?: string
+}
+
+/**
+ * Who looks: a signed-in user on the domain, a guest by the meeting cookie (`13b`), or a visitor
+ * through the open link, who is nobody yet (`17c`).
+ */
 export type Viewer =
   | { kind: 'domain'; user: SignedInUser }
+  | ({ kind: 'visitor' } & VisitorForm)
   | {
       email: string
       kind: 'guest'
@@ -150,8 +177,19 @@ const boxStyle = css({
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
-/* The guest's name above the dates, as wide as a name needs (`13b`). */
+/* The guest's name above the dates, as wide as a name needs (`13b`); a visitor's address under
+   it, as wide (`17c`). */
 const nameStyle = css({ maxInlineSize: '360px' })
+
+/* The open link's sentences: the Google sign-in for members over the fields, the personal data
+   over the button (`17c`). */
+const visitorTextStyle = css({
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-sm)',
+  lineHeight: 1.5,
+  margin: 0,
+})
 
 /* The submit beside its line, and on a phone the width of the page above it (`13c`). */
 const actionsStyle = css({
@@ -187,12 +225,81 @@ function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
 
 /** The line beside the submit: when the vote can still change, or when it was sent. */
 function metaText(ballot: OwnBallot, viewer: Viewer): string {
+  if (viewer.kind === 'visitor') return tied`Hlas se zaznamená, až otevřete odkaz z e-mailu.`
   if (ballot.votedAt !== null) {
     return `Odesláno ${calendarDate(ballot.votedAt)} ${atTime(ballot.votedAt)}.`
   }
   return viewer.kind === 'guest'
     ? tied`Hlas můžete až do konce hlasování změnit přes platný osobní odkaz.`
     : tied`Hlas můžete změnit až do konce hlasování.`
+}
+
+/* The open link's words (`17c`; copy thread `uc6129by`). */
+export const VISITOR_TEXT = {
+  emailHint: tied`Na tuto adresu se odešle odkaz k potvrzení hlasu.`,
+  hidden: tied`Váš hlas uvidí jen organizátor schůzky.`,
+  nameHidden: tied`Vaše jméno uvidí jen organizátor schůzky.`,
+  nameVisible: tied`Pod tímto jménem vás uvidí každý, kdo má otevřený odkaz.`,
+  privacy: tied`E-mail uvidí jen organizátor schůzky. Na tuto adresu se posílá jen odkaz k hlasu, připomínky a pozvánka do kalendáře. Jméno, e-mail i hlas se smažou rok po schůzce. Nepotvrzený hlas se smaže, jakmile odkaz z e-mailu přestane platit.`,
+  submit: 'Poslat odkaz k potvrzení',
+}
+
+/** `17c`'s fields over the dates: the way to sign in, the legend, the name and the address. */
+function visitorFields(meeting: Meeting, visitor: Extract<Viewer, { kind: 'visitor' }>): RemixNode {
+  let back = routes.meetings.sharedForm.href({ key: meeting.key, token: visitor.linkKey })
+  let start = `${routes.google.start.href()}?${new URLSearchParams({ redirectTo: back })}`
+  return (
+    <>
+      <p mix={visitorTextStyle}>
+        {tied`Máte účet @${visitor.domain}?`}{' '}
+        <Link data-rmx-document href={start}>
+          Přihlaste se přes Google
+        </Link>{' '}
+        {tied`a můžete rovnou hlasovat.`}
+      </p>
+      <RequiredLegend />
+      {visitor.refusal === undefined ? null : <Callout tone="error">{visitor.refusal}</Callout>}
+      <Field
+        error={visitor.nameError}
+        hint={meeting.areVotesVisible ? VISITOR_TEXT.nameVisible : VISITOR_TEXT.nameHidden}
+        id="name"
+        isRequired
+        mix={nameStyle}
+      >
+        <FieldLabel>Vaše jméno</FieldLabel>
+        <FieldInput
+          autocomplete="name"
+          autofocus={visitor.nameError !== undefined || undefined}
+          name="name"
+          value={visitor.name}
+        />
+      </Field>
+      <Field
+        error={visitor.emailError}
+        hint={VISITOR_TEXT.emailHint}
+        id="email"
+        isRequired
+        mix={nameStyle}
+      >
+        <FieldLabel>E-mail</FieldLabel>
+        <FieldInput
+          autocomplete="email"
+          autofocus={
+            (visitor.nameError === undefined &&
+              (visitor.emailError !== undefined || visitor.isEditingEmail === true)) ||
+            undefined
+          }
+          name="email"
+          spellcheck="false"
+          type="email"
+          value={visitor.email}
+        />
+      </Field>
+      {visitor.isEditingEmail === true ? <SelectOnLoad targetId="email" /> : null}
+      <input name="intent" type="hidden" value="send" />
+      <FormStampFields drawnAt={visitor.drawnAt} />
+    </>
+  )
 }
 
 /**
@@ -256,7 +363,11 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           <DetailSection>
             <DetailSectionTitle>Váš hlas</DetailSectionTitle>
             <form
-              action={routes.meetings.vote.href({ key: meeting.key })}
+              action={
+                viewer.kind === 'visitor'
+                  ? routes.meetings.sharedSend.href({ key: meeting.key, token: viewer.linkKey })
+                  : routes.meetings.vote.href({ key: meeting.key })
+              }
               method="post"
               mix={formStyle}
               noValidate
@@ -283,6 +394,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                   />
                 </Field>
               ) : null}
+              {viewer.kind === 'visitor' ? visitorFields(meeting, viewer) : null}
               <div mix={boxStyle}>
                 {meeting.slots.map((slot) => (
                   <VoteRow
@@ -296,13 +408,24 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                   />
                 ))}
               </div>
+              {viewer.kind === 'visitor' ? (
+                <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy}</p>
+              ) : null}
               <div mix={actionsStyle}>
-                <PendingSubmit
-                  isLockedUntilChange={hasVoted}
-                  label={hasVoted ? 'Uložit změnu' : 'Odeslat hlas'}
-                  pendingLabel={hasVoted ? 'Ukládá se změna…' : 'Odesílá se hlas…'}
-                  size="md"
-                />
+                {viewer.kind === 'visitor' ? (
+                  <PendingSubmit
+                    label={VISITOR_TEXT.submit}
+                    pendingLabel={tied`Odesílá se…`}
+                    size="md"
+                  />
+                ) : (
+                  <PendingSubmit
+                    isLockedUntilChange={hasVoted}
+                    label={hasVoted ? 'Uložit změnu' : 'Odeslat hlas'}
+                    pendingLabel={hasVoted ? 'Ukládá se změna…' : 'Odesílá se hlas…'}
+                    size="md"
+                  />
+                )}
                 <p mix={metaStyle}>{metaText(ballot, viewer)}</p>
               </div>
             </form>
@@ -322,7 +445,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             />
           ) : (
             <p mix={hiddenStyle}>
-              {tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
+              {viewer.kind === 'visitor'
+                ? VISITOR_TEXT.hidden
+                : tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
             </p>
           )}
         </DetailSection>
@@ -342,7 +467,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             {content}
           </Layout>
         ) : (
-          <GuestLayout email={viewer.email} toast={toast}>
+          <GuestLayout email={viewer.kind === 'guest' ? viewer.email : undefined} toast={toast}>
             {content}
           </GuestLayout>
         )}

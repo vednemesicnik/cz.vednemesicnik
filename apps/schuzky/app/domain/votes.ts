@@ -134,6 +134,14 @@ export function meetingStatusFor(meeting: Meeting, viewerEmail: string): Meeting
   }
 }
 
+/**
+ * What the meeting is for a visitor through the open link (`17c`): _Čeká na váš hlas_ until the
+ * deadline, as for an invitee before their vote.
+ */
+export function visitorStatusFor(meeting: Meeting): MeetingStatus {
+  return { detail: `do ${untilDay(meeting.deadline)}`, label: 'Čeká na váš hlas', tone: 'waiting' }
+}
+
 export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
 
 export type OverviewRow = {

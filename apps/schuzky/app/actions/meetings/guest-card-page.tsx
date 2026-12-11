@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
@@ -15,9 +16,12 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { LinkEnding } from '../../domain/guest-link-end.ts'
 import { MAX_INVITEES } from '../../domain/public/invitees.ts'
+import type { SharedLinkEnd } from '../../domain/shared-link-end.ts'
 import { calendarDay } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { OrDivider } from '../../ui/or-divider/component.tsx'
+import { PageToasts } from '../../ui/page-toasts/component.tsx'
+import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
 
 export type GuestChoicePageProps = {
@@ -118,6 +122,56 @@ export function LinkSentPage(handle: Handle<LinkSentPageProps>) {
   }
 }
 
+export type ConfirmationSentPageProps = {
+  /** The address as it was typed, invited or not: the card says the same for any. */
+  email: string
+  linkKey: string
+  meetingKey: string
+  /** The limit's sentence over the card's sentence, after a refused _Poslat znovu_ (`17e`). */
+  refusal?: string
+  title: string
+  toast?: PageToast
+}
+
+const cardActionsStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px', margin: 0 })
+
+/**
+ * `17e`, after the open link's form: the same card for every address, which says where to look.
+ * _Poslat znovu_ sends a new link in place of the last; _Zadat jinou adresu_ goes back to the
+ * filled form. Neither button names the vote they act on: the session does.
+ */
+export function ConfirmationSentPage(handle: Handle<ConfirmationSentPageProps>) {
+  return () => {
+    let { email, linkKey, meetingKey, refusal, title, toast } = handle.props
+    return (
+      <Document title="Podívejte se do e-mailu">
+        <CardPage>
+          <SoloCard title="Podívejte se do e-mailu">
+            {refusal === undefined ? null : <Callout tone="error">{refusal}</Callout>}
+            <SoloCardText>
+              {tied`Na adresu ${email} byl odeslán e-mail s odkazem. Otevřete ho a potvrďte svůj hlas o termínu schůzky „${title}“.`}
+            </SoloCardText>
+            <form
+              action={routes.meetings.sharedSend.href({ key: meetingKey, token: linkKey })}
+              method="post"
+              mix={cardActionsStyle}
+            >
+              <CsrfField />
+              <Button isFullWidth name="intent" type="submit" value="resend" variant="outline">
+                Poslat znovu
+              </Button>
+              <Button isFullWidth name="intent" type="submit" value="edit" variant="ghost">
+                Zadat jinou adresu
+              </Button>
+            </form>
+          </SoloCard>
+          <PageToasts toast={toast} />
+        </CardPage>
+      </Document>
+    )
+  }
+}
+
 /** Why the link no longer holds, as the card says it. */
 export type EndedLink = LinkEnding | { reason: 'revoked' }
 
@@ -158,13 +212,7 @@ export function LinkEndedPage(handle: Handle<LinkEndedPageProps>) {
   }
 }
 
-/** Why the open link takes nobody in (`17g`). */
-export type SharedLinkEnd =
-  | { reason: 'cancelled' | 'full' | 'off' | 'replaced' }
-  /** The meeting took place; `day` is the day it did. */
-  | { day: Temporal.PlainDate; reason: 'past' }
-  /** Voting ended on `deadline`, and the date is being picked or is confirmed. */
-  | { deadline: Temporal.PlainDate; reason: 'voting-over' }
+export type { SharedLinkEnd }
 
 /** The card's title for each way the open link ends (`17g`). */
 export function sharedEndTitle(ended: SharedLinkEnd): string {
@@ -178,8 +226,11 @@ export function sharedEndTitle(ended: SharedLinkEnd): string {
   }
 }
 
+/** What a confirmation link adds to `17g`'s sentence: the vote it carried did not count. */
+export const NOT_RECORDED_SENTENCE = tied`Hlas z formuláře se nezaznamenal.`
+
 /** The card's sentence, which names the meeting so the reader knows which message it was. */
-export function sharedEndSentence(ended: SharedLinkEnd, title: string): string {
+function endSentence(ended: SharedLinkEnd, title: string): string {
   switch (ended.reason) {
     case 'off':
       return tied`Otevřený odkaz na schůzku „${title}“ už je vypnutý.`
@@ -196,18 +247,36 @@ export function sharedEndSentence(ended: SharedLinkEnd, title: string): string {
   }
 }
 
-export type SharedLinkEndedPageProps = { ended: SharedLinkEnd; title: string }
+/**
+ * `17g`'s sentence; from a confirmation e-mail it closes with _Hlas z formuláře se
+ * nezaznamenal._, which always stands after the card's sentence (`17g`).
+ */
+export function sharedEndSentence(
+  ended: SharedLinkEnd,
+  title: string,
+  isFromEmail = false,
+): string {
+  let sentence = endSentence(ended, title)
+  return isFromEmail ? `${sentence} ${NOT_RECORDED_SENTENCE}` : sentence
+}
+
+export type SharedLinkEndedPageProps = {
+  ended: SharedLinkEnd
+  /** Reached from a confirmation e-mail, whose vote did not count (`17g`). */
+  isFromEmail?: boolean
+  title: string
+}
 
 /** `17g`, the open link that takes nobody in: why, and nothing more to do here. */
 export function SharedLinkEndedPage(handle: Handle<SharedLinkEndedPageProps>) {
   return () => {
-    let { ended, title } = handle.props
+    let { ended, isFromEmail, title } = handle.props
     let cardTitle = sharedEndTitle(ended)
     return (
       <Document title={cardTitle}>
         <CardPage>
           <SoloCard title={cardTitle}>
-            <SoloCardText>{sharedEndSentence(ended, title)}</SoloCardText>
+            <SoloCardText>{sharedEndSentence(ended, title, isFromEmail)}</SoloCardText>
           </SoloCard>
         </CardPage>
       </Document>
