@@ -2,7 +2,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MeetingSummary } from '../data/meetings.server.ts'
 import { calendarDay, shortDay, untilDay } from './time.ts'
-import { type MeetingStatus, statusFor } from './votes.ts'
+import { canSeeVotes, type MeetingStatus, statusFor } from './votes.ts'
 
 /**
  * What the overview (`11a`–`11c`) and the archive (`11d`) say of each meeting, for the one who
@@ -77,10 +77,9 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
   })
   let who = isOrganiser ? 'Organizujete vy' : summary.organiserName
   let phoneWho = isOrganiser ? 'Organizujete' : summary.organiserName
-  let tally =
-    isOrganiser || summary.areVotesVisible
-      ? tied`hlasovalo ${summary.voted} z ${summary.invited}`
-      : null
+  let tally = canSeeVotes(summary.areVotesVisible, isOrganiser)
+    ? tied`hlasovalo ${summary.voted} z ${summary.invited}`
+    : null
   let dates = dateCount(summary.slots)
   let entry = { group: groupOf(status), key: summary.key, status, title: summary.title }
 

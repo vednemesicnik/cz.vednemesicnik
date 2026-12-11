@@ -230,6 +230,14 @@ function rowNote(
 export const UNNAMED_GUEST = 'Host'
 
 /**
+ * Whether a viewer may see the others' votes, and how many voted: always the organiser, anybody
+ * else only while the organiser has not hidden them (`12a`, `13e`).
+ */
+export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boolean {
+  return isOrganiser || areVotesVisible
+}
+
+/**
  * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
@@ -246,7 +254,7 @@ export function overviewFor(
   organiserName: string,
 ): Overview {
   let isOrganiser = viewerEmail !== null && meeting.organiser === viewerEmail
-  if (!meeting.areVotesVisible && !isOrganiser) return { kind: 'hidden' }
+  if (!canSeeVotes(meeting.areVotesVisible, isOrganiser)) return { kind: 'hidden' }
 
   let totals = slotTotals(meeting)
   let leading = leadingSlots(totals)

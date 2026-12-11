@@ -23,7 +23,7 @@ automatic cancellation. So nothing today produces a row for the archive or for _
   se termín_ and `done` is _Potvrzené_ (`apps/schuzky/app/domain/overview.ts`). The panel's count
   is the size of _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are listed in the archive only.
 - **_hlasovalo X z Y_ follows the hidden-votes rule** of log 0127: it shows only to the organiser,
-  or when the votes are visible.
+  or when the votes are visible. `canSeeVotes` in `votes.ts` decides it for both pages.
 - **The rows show only what is stored.** The archive is ordered by the meeting's latest proposed
   date and has no confirmed date, cancellation date or reason line yet. A missing field means
   "not stored yet", never something false.
@@ -32,7 +32,9 @@ automatic cancellation. So nothing today produces a row for the archive or for _
 
 ## What follows
 
-- #1354 changes `statusFor` alone, and both pages follow.
+- #1354 changes the tag in `statusFor`, and both pages follow. `overviewEntry` picks the row's
+  line by the stored `state` too, so a _Vyberte termín_ read from the deadline needs the same
+  change there, or the tag and the line disagree.
 - #1355, #1356 and #1360 add their fields to `MeetingSummary` in
   `apps/schuzky/app/data/meetings.server.ts` and to the row's line. #1355 and #1356 should also
   order the archive by the confirmed date or the cancellation time.

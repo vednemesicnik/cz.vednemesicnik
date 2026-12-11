@@ -12,7 +12,7 @@ import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
 import type { SignedInUser } from '../../middleware/auth.server.ts'
-import { WaitingCount } from '../../middleware/waiting-count.server.ts'
+import { CurrentMeetingsKey } from '../../middleware/current-meetings.server.ts'
 import { routes } from '../../routes.ts'
 
 /** The section a page belongs to. */
@@ -39,7 +39,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelBrand>Schůzky</PanelBrand>
         <PanelNav>
           <PanelItem
-            count={getContext().get(WaitingCount)}
+            count={getContext().get(CurrentMeetingsKey)?.waiting ?? 0}
             href={routes.home.href()}
             isActive={active === 'meetings'}
           >

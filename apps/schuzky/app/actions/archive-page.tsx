@@ -43,7 +43,7 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
     let { entries, page, pages, user } = handle.props
 
     return (
-      <Document>
+      <Document title={ARCHIVE_TITLE}>
         <Layout active="archive" title={ARCHIVE_TITLE} user={user}>
           <PageTitle>{ARCHIVE_TITLE}</PageTitle>
           {entries.length === 0 ? (

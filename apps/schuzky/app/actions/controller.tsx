@@ -15,6 +15,7 @@ import { ARCHIVE_PAGE_SIZE, type MeetingStore } from '../data/meetings.server.ts
 import { overviewEntry } from '../domain/overview.ts'
 import { atTime, now, parseStamp, stamp } from '../domain/time.ts'
 import { requireUser } from '../middleware/auth.server.ts'
+import { CurrentMeetingsKey } from '../middleware/current-meetings.server.ts'
 import { routes } from '../routes.ts'
 import { takeToast } from '../ui/toast.server.ts'
 import { ArchivePage } from './archive-page.tsx'
@@ -51,7 +52,8 @@ export default function createHomeController({
         middleware: [requireUser()],
         async handler(context) {
           let user = context.auth.identity
-          let summaries = await meetings.current(user.email)
+          let summaries =
+            context.get(CurrentMeetingsKey)?.summaries ?? (await meetings.current(user.email))
           return context.render(
             <OverviewPage
               canOrganise={await canOrganise(context)}

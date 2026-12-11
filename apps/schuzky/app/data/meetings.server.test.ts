@@ -448,7 +448,7 @@ describe("one person's meetings", () => {
 
     assert.deepEqual(
       (await meetings.current(EVA)).map((summary) => summary.key),
-      [pick, confirmed, voting],
+      [confirmed, voting, pick],
     )
     let archive = await meetings.archive(EVA, { page: 1 })
     assert.deepEqual(

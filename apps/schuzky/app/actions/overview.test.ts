@@ -152,6 +152,7 @@ describe('the overview (11a–11c)', () => {
 
     let archive = await textOf(eva.get(routes.archive.href()))
     assert.match(archive, /<h1[^>]*>Proběhlé a zrušené<\/h1>/)
+    assert.match(archive, /<title>Proběhlé a zrušené · Schůzky<\/title>/)
     assert.match(archive, /Schůze výboru · listopad/)
     assert.match(archive, /Výlet redakce/)
     assert.match(archive, /2 navržené termíny · Jakub Novák/)

@@ -151,7 +151,8 @@ export type MeetingStore = {
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
    * The meetings in Voting, PickDate or Confirmed that invite `email`, the organiser's own
-   * included: the soonest deadline first, then the oldest.
+   * included: those still voting before those whose voting ended (`11a`), each by the soonest
+   * deadline, then the oldest.
    */
   current(email: string): Promise<MeetingSummary[]>
   find(key: string): Promise<Meeting | null>
@@ -283,7 +284,11 @@ export function createMeetingStore(database: Database): MeetingStore {
   return {
     async current(email) {
       let found = await database.exec(
-        summaries(email, CURRENT_STATES, sql`meetings.deadline, meetings.created_at, meetings.key`),
+        summaries(
+          email,
+          CURRENT_STATES,
+          sql`meetings.state = 'pick', meetings.deadline, meetings.created_at, meetings.key`,
+        ),
       )
       return (found.rows ?? []).map(toSummary)
     },

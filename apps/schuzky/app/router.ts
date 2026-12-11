@@ -54,7 +54,7 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
-import { loadWaitingCount } from './middleware/waiting-count.server.ts'
+import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
 
@@ -85,7 +85,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof formData>,
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
-    ReturnType<typeof loadWaitingCount>,
+    ReturnType<typeof loadCurrentMeetings>,
   ]
 >
 
@@ -151,7 +151,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart, and
-     *     before `loadWaitingCount()`, which counts for the user it found,
+     *     before `loadCurrentMeetings()`, which reads the meetings of the user it found,
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
@@ -169,7 +169,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       formData(),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadUser(users, { origin, signedInUntil }),
-      loadWaitingCount(meetings),
+      loadCurrentMeetings(meetings),
       provideOrganising(organising),
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
