@@ -579,6 +579,42 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     assert.match(organisers, /data-tone="no" data-vote-cell=""/)
   })
 
+  it('reminds who has not voted, the organiser never, and once in 24 hours (14a)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    let eva = await signedIn(EVA)
+    await vote(eva, key, ['yes', 'no'])
+    let invitations = testApp.notices.outbox.length
+
+    let csrf = await jakub.csrfToken(routes.meetings.show.href({ key }))
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    let reminders = testApp.notices.outbox.slice(invitations)
+    assert.deepEqual(
+      reminders.map((notice) => [notice.kind, notice.to]),
+      [
+        ['reminder', KAREL],
+        ['reminder', GUEST],
+      ],
+    )
+    let guestReminder = reminders.find((notice) => notice.to === GUEST)
+    assert.match(guestReminder?.link ?? '', new RegExp(`/m/${key}/i/`))
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      /Připomínka hlasování odešla 2 lidem\./,
+    )
+
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    assert.equal(testApp.notices.outbox.length, invitations + 2)
+    assert.match(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      /Další připomínku můžete poslat/,
+    )
+    assert.equal(
+      (await eva.post(routes.meetings.remind.href({ key }), { _csrf: csrf })).status,
+      403,
+    )
+  })
+
   it('waits again for a date added after the vote (13f)', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub))

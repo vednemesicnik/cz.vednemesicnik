@@ -296,3 +296,38 @@ export function overviewFor(
     voted: meeting.invitees.filter((invitee) => invitee.votedAt !== null).length,
   }
 }
+
+/**
+ * Whether the tie sentence stands under the organiser's overview (`14a`): another date has as
+ * many _Můžu_ as a leading one but lost on _Nemůžu_ or _Když to bude nutné_. With every such date
+ * leading, nothing was decided by the rule, and nothing is said.
+ */
+export function isTieBroken(columns: readonly OverviewColumn[]): boolean {
+  let top = columns.find((column) => column.isLeading)
+  if (top === undefined) return false
+  return columns.some((column) => !column.isLeading && column.yes === top.yes)
+}
+
+/** Who has not voted, for the organiser's _Bez hlasu_ (`14a`): accounts first, then guests. */
+export type WithoutVote = { domain: string[]; guests: string[] }
+
+/**
+ * The invitees without a vote but the organiser, each by name or else by address, in the order
+ * they were invited: the reminder goes to exactly them.
+ */
+export function withoutVote(meeting: Pick<Meeting, 'invitees' | 'organiser'>): WithoutVote {
+  let waiting = meeting.invitees.filter(
+    (invitee) => invitee.votedAt === null && invitee.email !== meeting.organiser,
+  )
+  let nameOf = (invitee: MeetingInvitee) => invitee.name ?? invitee.email
+  return {
+    domain: waiting.filter((invitee) => invitee.kind === 'domain').map(nameOf),
+    guests: waiting.filter((invitee) => invitee.kind === 'guest').map(nameOf),
+  }
+}
+
+/** `A`, `A a B`, `A, B a C`: names joined as Czech joins them. */
+export function czechList(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} a ${items.at(-1)}`
+}

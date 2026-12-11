@@ -51,7 +51,15 @@ import {
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
-import { now, parseStamp, pragueDate, stamp, untilDay } from '../../domain/time.ts'
+import {
+  atTime,
+  calendarDate,
+  now,
+  parseStamp,
+  pragueDate,
+  stamp,
+  untilDay,
+} from '../../domain/time.ts'
 import {
   meetingStatusFor,
   overviewFor,
@@ -64,6 +72,7 @@ import type {
   Invitation,
   LinkAgain,
   NoticeMeeting,
+  Reminder,
   SendNotice,
   VoteConfirmation,
 } from '../../mail/send-notice.server.ts'
@@ -258,6 +267,33 @@ export const OPEN_LINK_MESSAGES = {
   off: 'Otevřený odkaz je vypnutý.',
   on: 'Otevřený odkaz je zapnutý.',
   reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
+}
+
+/** `Připomínka hlasování odešla 4 lidem.` (`14a`): the reminders that left. */
+export function remindedMessage(sent: number): string {
+  return sent === 1
+    ? 'Připomínka hlasování odešla jednomu člověku.'
+    : `Připomínka hlasování odešla ${sent} lidem.`
+}
+
+function remindersCount(count: number): string {
+  if (count === 1) return '1 připomínku'
+  return `${count} ${count >= 2 && count <= 4 ? 'připomínky' : 'připomínek'}`
+}
+
+/** What failed first, then what left, as after a meeting's invitations. */
+export function partlyRemindedMessage(sent: number, failed: number): string {
+  if (sent === 0) return 'Žádnou připomínku se nepodařilo odeslat.'
+  return `${remindersCount(failed)} se nepodařilo odeslat. ${remindedMessage(sent)}`
+}
+
+/** _Připomenout_ refused, by why (`14a`). */
+export const REMIND_MESSAGES = {
+  nobody: 'Všichni pozvaní už hlasovali.',
+  notVoting: tied`Hlasování skončilo. Připomínku už poslat nelze.`,
+  noticeCap: tied`Připomenout můžete zítra. Dnes už za vás aplikace odeslala 300 e-mailů.`,
+  tooSoon: (nextAt: Temporal.Instant) =>
+    tied`Další připomínku můžete poslat ${calendarDate(nextAt)} ${atTime(nextAt)}.`,
 }
 
 /** `17h`'s toast after the removal (copy `uc6129by`). */
@@ -1792,6 +1828,73 @@ export default function createMeetingsController({
             replacing: replacingOf(context.get(FormData)),
           })
           return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.off, false)
+        },
+      },
+
+      remind: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting, organiserName } = found
+          let back = redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          let result = await meetings.remind({ at: now(), key: meeting.key })
+          switch (result.status) {
+            case 'nobody':
+              flashToast(context, { message: REMIND_MESSAGES.nobody, tone: 'neutral' })
+              return back
+            case 'not-voting':
+              flashToast(context, { message: REMIND_MESSAGES.notVoting, tone: 'error' })
+              return back
+            case 'notice-cap':
+              flashToast(context, { message: REMIND_MESSAGES.noticeCap, tone: 'error' })
+              return back
+            case 'too-soon':
+              flashToast(context, {
+                message: REMIND_MESSAGES.tooSoon(result.nextAt),
+                tone: 'error',
+              })
+              return back
+            case 'written':
+              break
+          }
+
+          let organiser = { email: meeting.organiser, name: organiserName }
+          let carried = noticeMeetingOf(meeting)
+          let sent = 0
+          let failed = 0
+          for (let reminder of result.reminders) {
+            let notice: Reminder = {
+              idempotencyKey: `${meeting.key}:reminder:${reminder.noticeId}`,
+              isGuest: reminder.isGuest,
+              kind: 'reminder',
+              link:
+                reminder.token === null
+                  ? meetingLink(origin, meeting.key)
+                  : guestLink(origin, meeting.key, reminder.token),
+              meeting: carried,
+              organiser,
+              to: reminder.email,
+            }
+            let answer = await sendNotice(notice)
+            await notices.mark(reminder.noticeId, answer.ok ? 'sent' : 'failed')
+            if (answer.ok) {
+              sent += 1
+            } else {
+              failed += 1
+              /* The meeting and the failure only: never an address or a link. */
+              reportError(
+                new Error(`Reminder of meeting ${meeting.key} not sent: ${answer.reason}`),
+                'mail',
+              )
+            }
+          }
+          flashToast(
+            context,
+            failed > 0
+              ? { message: partlyRemindedMessage(sent, failed), tone: 'error' }
+              : { message: remindedMessage(sent), tone: 'neutral' },
+          )
+          return back
         },
       },
 

@@ -54,6 +54,8 @@ export const routes = route({
     sharedNew: post('/m/:key/shared/new'),
     askSharedOff: get('/m/:key/shared/off'),
     sharedOff: post('/m/:key/shared/off'),
+    /* _Připomenout_ (`14a`): a reminder to everybody without a vote but the organiser. */
+    remind: post('/m/:key/remind'),
     /* _Odebrat z pozvaných?_ (`17h`) for somebody who came through the open link, named by the
        invitee's id, so no address reaches a URL. */
     askRemoveInvitee: get('/m/:key/invitees/:id/remove'),
