@@ -76,7 +76,9 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
-  `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`; `.vdm-badge` and its five
+  `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
+  `--no` into `public/radio-tile/`; `.vdm-votecell`, `__icon` and its six tones into
+  `public/vote-cell/`; `.vdm-badge` and its five
   colour tones into `public/badge/`; `.vdm-queue` into `public/queue/`, `.vdm-queue-item` and
   `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
   and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`
@@ -105,7 +107,7 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   and its address into `public/access-address/`, `__end` into `public/access-end/`, and the add
   form under the list into `access-add-form/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
-  without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
+  without `--tile`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
