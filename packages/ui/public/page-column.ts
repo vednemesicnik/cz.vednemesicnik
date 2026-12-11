@@ -33,3 +33,16 @@ export const PAGE_COLUMN = {
     padding: `20px ${PHONE_PAGE.inline}px ${PHONE_PAGE.bottom}px`,
   },
 } as const
+
+/**
+ * `PAGE_COLUMN` for a page as wide as what it holds: at least the admin page with its padding,
+ * as wide as its widest block beyond that, and at most the whole area beside the panel, centred
+ * (Schůzky's `31a`, `31b`). A block that may grow sets its own `inline-size: fit-content`; every
+ * other block keeps its own cap, since `fit-content` follows the widest one.
+ */
+export const GROWING_PAGE_COLUMN = {
+  ...PAGE_COLUMN,
+  inlineSize: 'fit-content',
+  maxInlineSize: '100%',
+  minInlineSize: `min(100%, calc(var(--admin-page-max-width) + ${2 * PAGE.inline}px))`,
+} as const
