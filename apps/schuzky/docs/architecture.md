@@ -79,6 +79,7 @@ erDiagram
   SLOT ||--o{ VOTE : receives
   INVITEE |o--o| GUEST_LINK : "guest only"
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
+  MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE ||--o{ NOTICE : receives
@@ -136,6 +137,7 @@ erDiagram
     text meeting_key FK
     text email FK
     text via_group
+    text arrived_via "invitation, open-link"
     instant voted_at
     instant prompt_dismissed_at
   }
@@ -147,6 +149,13 @@ erDiagram
   GUEST_LINK {
     int invitee_id FK
     text token_hash UK
+    instant created_at
+    instant revoked_at
+  }
+  OPEN_LINK {
+    int id PK
+    text meeting_key FK
+    text key UK "in plain"
     instant created_at
     instant revoked_at
   }
@@ -186,7 +195,9 @@ keeps the user. The organiser groups and the groups offered for invitation have 
 list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
 no group that is not on it. The app account's token and the association's calendar ID live in a
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
-when the link is opened (`security.md` § Guests and their links). A notice is one e-mail the app
+when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
+plain, so the organiser can copy it again, and a meeting has at most one unrevoked
+(`security.md` § The open link); `arrived_via` tells who came through one. A notice is one e-mail the app
 asked for, written with the meeting before it leaves and marked sent or failed after; it is what
 the daily limit counts and the record of an invitation that failed. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
@@ -269,6 +280,31 @@ sequenceDiagram
   opt a new link was stored
     A->>M: the new link, after the answer
   end
+```
+
+### A member joins through the open link
+
+```mermaid
+sequenceDiagram
+  actor U as Domain user
+  participant A as Schůzky
+  participant G as Google
+  U->>A: GET /m/{key}/o/{token}
+  alt an invitee, or a meeting cookie that still holds
+    A-->>U: 303 → /m/{key}
+  else the key matches nothing
+    A-->>U: 303 → /m/{key}, the choice card (10c)
+  else off, replaced, past voting, past or cancelled
+    A-->>U: 410, its card (17g)
+  else signed out
+    A-->>U: 303 → /sign-in?redirectTo=/m/{key}/o/{token} (or 409, the full card)
+    U->>G: Google sign-in
+    G-->>U: back to the link
+  else signed in, not invited
+    A->>A: one transaction: the link still holds, under 60 invitees, insert (arrived_via open-link)
+    A-->>U: 303 → /m/{key}, toast (or 409, the full card)
+  end
+  Note over A,U: a meeting cookie whose link no longer holds is forgotten on every answer
 ```
 
 ### Confirming a date

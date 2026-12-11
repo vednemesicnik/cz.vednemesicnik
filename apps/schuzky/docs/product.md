@@ -27,6 +27,16 @@ A guest gives their name with their first vote; the other invitees see it beside
 only the organiser does when the votes are hidden. It is kept for the guest's later meetings,
 where the name field comes filled in.
 
+**The open link** (`17b`) is one link per meeting for a group chat or a mailing list, where the
+organiser knows the group but not every address. It is off unless the organiser turns it on when
+creating the meeting (`12a`), where the organiser alone is then enough, or later from ⋯ (`17a`), and
+only while voting. While voting, the organiser's page shows it to copy at any time, to issue a new
+one, which stops the old one for everybody who has it, or to turn it off. A domain user who opens it
+signed in becomes an invitee at once (`17g`); anybody else is sent to the Google sign-in until the
+visitor's form lands (#1375), where a name, an address and a vote will count once the visitor opens
+the link of a confirmation e-mail. The organiser sees who came through it, marked _přes odkaz_
+(`17h`).
+
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 _organise_ is a list of groups in Settings (`16a`), so a technical account cannot create
@@ -38,6 +48,8 @@ change it, and the code holds none.
 ```mermaid
 flowchart LR
   A[Organiser creates meeting<br/>12a] --> B[App e-mails every invitee<br/>10b]
+  A -. open link 17b .-> M[One link in a chat]
+  M --> D
   B --> C{Domain account?}
   C -- yes --> D[Google sign-in<br/>10a]
   C -- no --> E[Personal link<br/>10b]
@@ -92,6 +104,12 @@ invitee's choice (`13f`). Invitees see how the others voted, below their own vot
 turn that off for a meeting (`12a`), and then only the organiser sees the votes (`13e`). Turning it
 back on is possible only before the first vote, so a vote sent while votes were hidden is never
 shown to the others later.
+
+**With the open link on, the votes are hidden by default**, since anybody may hold the link:
+checking it in `12a` unchecks _Pozvaní vidí, jak hlasovali ostatní_ unless the organiser has
+touched that box, and turning it on later asks again (`17a`), saying that hiding cannot be undone
+once somebody has voted. When the organiser keeps them visible, everybody who comes through the
+link sees names and votes.
 
 **Editing after the first vote** (`14f`–`14h`, while voting only): the length and the time of
 every proposed date are locked, since votes hold for a time; a date is added, or removed with

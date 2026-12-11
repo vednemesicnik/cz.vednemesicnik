@@ -32,6 +32,7 @@ function meeting(overrides: Partial<NewMeeting> = {}): NewMeeting {
     description: '',
     durationMinutes: 90,
     hasMeet: false,
+    hasOpenLink: false,
     invitees: [
       { email: JAKUB, kind: 'domain', name: 'Jakub Novák', viaGroup: null },
       {

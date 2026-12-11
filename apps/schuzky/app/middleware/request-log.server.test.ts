@@ -25,6 +25,23 @@ describe('logRequests', () => {
     assert.equal(lines[0]!.includes(TOKEN), false)
   })
 
+  it('writes an open link without its token', async () => {
+    let { lines, router } = loggedRouter()
+    await router.fetch(`http://localhost/m/Ab12Cd34Ef56Gh78/o/${TOKEN}`)
+    assert.match(lines[0]!, / GET \/m\/Ab12Cd34Ef56Gh78\/o\/… 200 /)
+    assert.equal(lines[0]!.includes(TOKEN), false)
+  })
+
+  it('leaves out where the sign-in returns, which may carry an open link', async () => {
+    let { lines, router } = loggedRouter()
+    let back = encodeURIComponent(`/m/Ab12Cd34Ef56Gh78/o/${TOKEN}`)
+    await router.fetch(`http://localhost/sign-in?redirectTo=${back}`)
+    await router.fetch(`http://localhost/sign-in/google?redirectTo=${back}`)
+    assert.match(lines[0]!, / GET \/sign-in 200 /)
+    assert.match(lines[1]!, / GET \/sign-in\/google 200 /)
+    assert.equal(lines.join('\n').includes(TOKEN), false)
+  })
+
   it('leaves out what was typed into the invitee search', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch('http://localhost/new/directory?q=Kr%C3%A1lov%C3%A1')

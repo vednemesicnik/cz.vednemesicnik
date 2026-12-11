@@ -1,17 +1,11 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 
-import { tied } from '../typography.ts'
-
-/* The design system's `.vdm-field__optional`; the asterisk keeps the label's colour and weight. */
-const optionalStyle = css({
-  color: 'var(--text-tertiary)',
-  fontWeight: 'var(--font-weight-regular)',
-})
+import { FieldOptional } from '../field-optional/component.tsx'
 
 /**
  * The mark after a field's label or a group's legend: the asterisk, hidden from a screen reader,
- * which hears `required` on the control instead, or `(nepovinné)`.
+ * which hears `required` on the control instead, or `(nepovinné)`. The asterisk keeps the label's
+ * colour and weight, and carries `data-field-required` for a form that hides it by its own state.
  */
 export function FieldMarks(handle: Handle<{ isOptional: boolean; isRequired: boolean }>) {
   return () => {
@@ -30,9 +24,7 @@ export function FieldMarks(handle: Handle<{ isOptional: boolean; isRequired: boo
       return (
         <>
           {' '}
-          <span data-field-optional="" mix={optionalStyle}>
-            {tied`(nepovinné)`}
-          </span>
+          <FieldOptional />
         </>
       )
     }

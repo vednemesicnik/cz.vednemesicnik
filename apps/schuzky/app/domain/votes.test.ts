@@ -13,6 +13,7 @@ import {
 const JAKUB = 'jakub.novak@vednemesicnik.test'
 const EVA = 'eva.kralova@vednemesicnik.test'
 const GUEST = 'ondra.cerny@external.test'
+const KAREL = 'karel.cerny@vednemesicnik.test'
 const AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
 
 function invitee(
@@ -21,6 +22,7 @@ function invitee(
   overrides: Partial<MeetingInvitee> = {},
 ): MeetingInvitee {
   return {
+    arrivedVia: 'invitation',
     email,
     id,
     kind: email.endsWith('@external.test') ? 'guest' : 'domain',
@@ -45,6 +47,7 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
       invitee(3, GUEST),
     ],
     key: 'abc',
+    openLink: null,
     organiser: JAKUB,
     place: '',
     slots: [
@@ -183,6 +186,34 @@ describe('overviewFor', () => {
     assert.deepEqual(
       overview.columns.map((column) => column.isLeading),
       [true, false],
+    )
+  })
+
+  it('puts who came through the open link last, marked so for the organiser alone (17h)', () => {
+    let linked = meeting({
+      invitees: [
+        invitee(1, JAKUB, { name: 'Jakub Novák' }),
+        invitee(4, KAREL, { arrivedVia: 'open-link', name: 'Karel Černý' }),
+        invitee(2, EVA, { name: 'Eva Králová' }),
+        invitee(5, GUEST, { arrivedVia: 'open-link', name: 'Ondra Černý', votedAt: AT }),
+      ],
+    })
+    let organisers = overviewFor(linked, JAKUB, 'Jakub Novák')
+    assert.equal(organisers.kind, 'table')
+    if (organisers.kind !== 'table') return
+    assert.deepEqual(
+      organisers.rows.map((row) => [row.name, row.note]),
+      [
+        ['Jakub Novák', 'vy · organizátor · hlas zatím neodeslán'],
+        ['Eva Králová', 'bez hlasu'],
+        ['Karel Černý', 'přes odkaz · bez hlasu'],
+        ['Ondra Černý', 'bez účtu · přes odkaz'],
+      ],
+    )
+    let evas = overviewFor(linked, EVA, 'Jakub Novák')
+    assert.equal(
+      evas.kind === 'table' && evas.rows.some((row) => /přes odkaz/.test(row.note)),
+      false,
     )
   })
 

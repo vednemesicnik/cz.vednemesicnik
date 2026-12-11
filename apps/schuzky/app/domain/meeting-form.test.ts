@@ -60,6 +60,8 @@ describe('checkMeetingForm (12a)', () => {
   it('says each of the table’s refusals at its field', () => {
     assert.equal(errorsOf({ title: '  ' }).title, MESSAGES.titleMissing)
     assert.equal(errorsOf({ invitee: [] }).invitees, MESSAGES.noInvitee)
+    /* With the open link the organiser alone is enough (`17a`). */
+    assert.equal(errorsOf({ invitee: [], open_link: 'on' }).invitees, undefined)
     assert.equal(errorsOf({ slot_day: [], slot_time: [] }).slots, MESSAGES.noSlot)
     assert.deepEqual(errorsOf({ slot_day: ['2026-11-30', '2026-12-08'] }).slotRows?.[0], {
       field: 'day',
