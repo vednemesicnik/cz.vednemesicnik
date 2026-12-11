@@ -181,7 +181,7 @@ describe('overviewFor', () => {
       [
         ['Jakub Novák', 'organizátor', ['Můžu', 'Když to bude nutné']],
         ['Eva Králová', 'vy · hlas zatím neodeslán', ['bez hlasu', 'bez hlasu']],
-        [GUEST, 'bez účtu · bez hlasu', ['bez hlasu', 'bez hlasu']],
+        [UNNAMED_GUEST, 'bez hlasu', ['bez hlasu', 'bez hlasu']],
       ],
     )
     assert.deepEqual(
@@ -218,16 +218,26 @@ describe('overviewFor', () => {
     )
   })
 
+  it('shows a guest’s address to the organiser and to the guest alone', () => {
+    let rowsFor = (viewer: string) => {
+      let overview = overviewFor(voted, viewer, 'Jakub Novák')
+      return overview.kind === 'table' ? overview.rows.map((row) => [row.name, row.note]) : []
+    }
+    assert.deepEqual(rowsFor(JAKUB)[2], [GUEST, 'bez účtu · bez hlasu'])
+    assert.deepEqual(rowsFor(GUEST)[2], [GUEST, 'vy · bez účtu · hlas zatím neodeslán'])
+    assert.deepEqual(rowsFor(KAREL)[2], [UNNAMED_GUEST, 'bez hlasu'])
+  })
+
   it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {
     let visitors = overviewFor(voted, null, 'Jakub Novák')
     assert.equal(visitors.kind, 'table')
     if (visitors.kind !== 'table') return
     assert.deepEqual(
-      visitors.rows.map((row) => [row.name, row.email, row.note]),
+      visitors.rows.map((row) => [row.name, row.note]),
       [
-        ['Jakub Novák', JAKUB, 'organizátor'],
-        ['Eva Králová', EVA, 'bez hlasu'],
-        [UNNAMED_GUEST, '', 'bez hlasu'],
+        ['Jakub Novák', 'organizátor'],
+        ['Eva Králová', 'bez hlasu'],
+        [UNNAMED_GUEST, 'bez hlasu'],
       ],
     )
     let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })

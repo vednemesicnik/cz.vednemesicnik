@@ -109,7 +109,9 @@ vote that leaves a date without a choice is refused, and a date added after it w
 invitee's choice (`13f`). Invitees see how the others voted, below their own vote; the organiser can
 turn that off for a meeting (`12a`), and then only the organiser sees the votes (`13e`). Turning it
 back on is possible only before the first vote, so a vote sent while votes were hidden is never
-shown to the others later.
+shown to the others later. A guest's address is the organiser's alone: to every other invitee, and
+to whoever comes through the open link, a guest whose name the app does not know yet stands as
+_Host_.
 
 **With the open link on, the votes are hidden by default**, since anybody may hold the link:
 checking it in `12a` unchecks _Pozvaní vidí, jak hlasovali ostatní_ unless the organiser has
