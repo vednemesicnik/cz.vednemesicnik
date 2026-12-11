@@ -62,6 +62,10 @@ export const routes = route({
     /* _Prodloužit hlasování_ (`14i`), while the meeting waits for its date. */
     askExtend: get('/m/:key/extend'),
     extend: post('/m/:key/extend'),
+    /* _Vybrat_ under a date (`14a`, `14b`): `14c` at its own address and its confirmation, the
+       date named by its slot's id. */
+    askConfirm: get('/m/:key/confirm/:slot'),
+    confirm: post('/m/:key/confirm/:slot'),
     /* _Odebrat z pozvaných?_ (`17h`) for somebody who came through the open link, named by the
        invitee's id, so no address reaches a URL. */
     askRemoveInvitee: get('/m/:key/invitees/:id/remove'),

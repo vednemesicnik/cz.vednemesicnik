@@ -9,6 +9,9 @@ import { isPersonsSend, signFormStamp } from '@vednemesicnik/server-kit/form-sta
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
+import type { Calendar } from '../../calendar/calendar.server.ts'
+import { type ConfirmResult, createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
@@ -52,6 +55,7 @@ import {
   normalizeAddress,
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
+import { canConfirm } from '../../domain/meeting-state.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
 import { now, parseStamp, pragueDate, stamp, untilDay } from '../../domain/time.ts'
 import {
@@ -101,6 +105,7 @@ import {
   type VisitorForm,
 } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
+import { type ConfirmQuestion, MEET_FIELD } from './confirm-dialog.tsx'
 import {
   partlyRemindedMessage,
   REMIND_MESSAGES,
@@ -113,6 +118,9 @@ import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 
 export type MeetingsDependencies = {
+  /** The association's calendar, where a confirmed date becomes an event (`14c`). */
+  calendar: Calendar
+  calendarEvents: CalendarEventStore
   directory: Directory
   /** Without the `@`. */
   domain: string
@@ -135,6 +143,17 @@ export type MeetingsDependencies = {
 
 /* The words of `12a`, and where the canvas draws none, the copywriter's (thread `pstomi96`). */
 export const MEETING_CAP_MESSAGE = tied`Další schůzku můžete založit zítra. Dnes jste už založili 10 schůzek.`
+
+/* `14c`–`14e`'s sentences around a confirmation (working copy until the copywriter's thread). */
+export const CONFIRM_MESSAGES = {
+  begun: tied`Vyberte jiný termín. Tento už začal, takže ho nelze potvrdit.`,
+  confirmed: tied`Termín je potvrzený. Kalendář Google posílá pozvánky.`,
+  inFlight: tied`Počkejte chvíli a otevřete schůzku znovu. Termín se právě potvrzuje v jiném okně.`,
+  lost: tied`Zkuste termín potvrdit znovu. Kalendář neodpověděl, takže nevíme, jestli událost vznikla; další pokus ji najde a druhou nezaloží.`,
+  notOpen: tied`Schůzka už nečeká na výběr termínu. Termín se nepotvrdil.`,
+  refused: tied`Zkuste termín potvrdit znovu. Událost se nepodařilo vytvořit. Termín zůstává nepotvrzený a žádná pozvánka neodešla.`,
+  unavailable: tied`Zkuste termín potvrdit později. Do kalendáře spolku teď nelze zapisovat. Termín zůstává nepotvrzený a žádná pozvánka neodešla.`,
+}
 
 /** `1 pozvánku`, `3 pozvánky`, `14 pozvánek`, `22 pozvánek`: a count of invitations as an object. */
 function invitationsCount(count: number): string {
@@ -447,6 +466,8 @@ type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
  * with `10c` for everybody else: the not-invited card, the choice card and _Poslat odkaz znovu_.
  */
 export default function createMeetingsController({
+  calendar,
+  calendarEvents,
   directory,
   domain,
   environment,
@@ -463,6 +484,12 @@ export default function createMeetingsController({
   sendNotice,
   users,
 }: MeetingsDependencies) {
+  let confirmation = createDateConfirmation({
+    calendar,
+    events: calendarEvents,
+    meetings,
+    origin,
+  })
   let formSecrets = sessionSecrets(environment)
   let limitSecret = createHmac('sha256', formSecrets[0] ?? '')
     .update('schuzky:limit-keys')
@@ -721,6 +748,75 @@ export default function createMeetingsController({
         ? tied`Hlasování už běží do ${untilDay(meeting.deadline)}. Prodloužení se neuložilo.`
         : tied`Schůzka už nečeká na výběr termínu. Prodloužení se neuložilo.`
     flashToast(context, { message, tone: 'error' })
+    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+  }
+
+  /**
+   * `14c`'s question for the date `slot` names, with the Meet box as the meeting asked for it;
+   * `null` when the meeting does not propose it, when it neither votes nor waits for its date, or
+   * when the date has begun (`14a`).
+   */
+  function confirmQuestion(
+    meeting: Meeting,
+    slot: string,
+    at: Temporal.Instant,
+  ): ConfirmQuestion | null {
+    let found = meeting.slots.find((each) => String(each.id) === slot)
+    if (found === undefined || !canConfirm(meeting.state, found.startsAt, at)) return null
+    return {
+      endsAt: found.startsAt.add({ minutes: meeting.durationMinutes }),
+      hasMeet: meeting.hasMeet,
+      invited: meeting.invitees.length,
+      kind: 'confirm',
+      outside: meeting.invitees.filter((invitee) => invitee.kind === 'guest').length,
+      slotId: found.id,
+      startsAt: found.startsAt,
+    }
+  }
+
+  /** What `14d` says after a confirmation that did not go through. */
+  function confirmError(result: ConfirmResult): string | null {
+    switch (result.status) {
+      case 'failed':
+        return result.reason === 'unavailable'
+          ? CONFIRM_MESSAGES.unavailable
+          : CONFIRM_MESSAGES.refused
+      case 'lost':
+        return CONFIRM_MESSAGES.lost
+      case 'in-flight':
+        return CONFIRM_MESSAGES.inFlight
+      default:
+        return null
+    }
+  }
+
+  /**
+   * What the calendar says of meeting `key` before its page is drawn: a pending confirmation whose
+   * event exists is finished, and a confirmed meeting's event read for a move or a deletion
+   * (`14e`). Whether a pending confirmation was finished.
+   */
+  async function readCalendar(key: string): Promise<boolean> {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(key)) return false
+    let at = now()
+    let isResolved = await confirmation.resolve(key, at)
+    let meeting = await meetings.find(key, at)
+    if (meeting !== null) await confirmation.keepHonest(meeting, at)
+    return isResolved
+  }
+
+  /**
+   * A confirmation refused before Google was called: the page shows how the meeting stands now,
+   * and why, unless the date is none of the meeting's.
+   */
+  function confirmRefused(context: PageContext, meeting: Meeting, slot: string): Response {
+    let date = meeting.slots.find((each) => String(each.id) === slot)
+    let isOpen = meeting.state === 'voting' || meeting.state === 'pick'
+    if (date !== undefined || !isOpen) {
+      flashToast(context, {
+        message: isOpen ? CONFIRM_MESSAGES.begun : CONFIRM_MESSAGES.notOpen,
+        tone: 'error',
+      })
+    }
     return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
   }
 
@@ -1258,8 +1354,17 @@ export default function createMeetingsController({
 
       show: {
         async handler(context) {
+          let isResolved = await readCalendar(context.params.key)
           let found = await viewerFor(context, context.params.key)
           if (found instanceof Response) return found
+          if (
+            isResolved &&
+            found.viewer?.kind === 'domain' &&
+            found.viewer.user.email === found.meeting.organiser
+          ) {
+            flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+            return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+          }
           if (found.viewer === null) {
             let sentTo = takeLinkSent(context, found.meeting.key)
             if (sentTo !== null) {
@@ -1988,6 +2093,52 @@ export default function createMeetingsController({
             tone: 'neutral',
           })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      askConfirm: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let question = confirmQuestion(found.meeting, context.params.slot, now())
+          if (question === null) {
+            return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+          }
+          return renderMeeting(context, found, undefined, undefined, question)
+        },
+      },
+
+      confirm: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { meeting } = found
+          let at = now()
+          let question = confirmQuestion(meeting, context.params.slot, at)
+          if (question === null) return confirmRefused(context, meeting, context.params.slot)
+          let hasMeet = context.get(FormData).get(MEET_FIELD) === 'on'
+          let result = await confirmation.confirm({
+            at,
+            hasMeet,
+            key: meeting.key,
+            slotId: question.slotId,
+          })
+          if (result.status === 'confirmed') {
+            flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+          let error = confirmError(result)
+          if (error === null) {
+            let current = await meetings.find(meeting.key, now())
+            return confirmRefused(context, current ?? meeting, context.params.slot)
+          }
+          return renderMeeting(
+            context,
+            found,
+            undefined,
+            { status: result.status === 'in-flight' ? 409 : 503 },
+            { ...question, error, hasMeet },
+          )
         },
       },
 

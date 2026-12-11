@@ -42,8 +42,10 @@ function invitee(
 function meeting(overrides: Partial<Meeting> = {}): Meeting {
   return {
     areVotesVisible: true,
+    confirmedEvent: null,
     createdAt: AT,
     deadline: Temporal.PlainDate.from('2026-11-27'),
+    deletedEvent: null,
     description: '',
     durationMinutes: 90,
     hasMeet: false,

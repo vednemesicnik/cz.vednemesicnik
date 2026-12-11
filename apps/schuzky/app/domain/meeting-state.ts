@@ -1,3 +1,5 @@
+import { pragueInstant } from './time.ts'
+
 /**
  * A meeting's states and the moves between them (`product.md` § Meeting states). The table is
  * the diagram without its self-loops, which change no state; a move the diagram lacks is added
@@ -44,4 +46,18 @@ export function stateOn(
     return 'pick'
   }
   return meeting.state
+}
+
+/**
+ * Whether a date starting at `start` on the Prague wall clock can be confirmed at `at`: while
+ * the meeting votes or waits for its date, before as well as after the deadline (`14a`), and only
+ * before the date begins, since Google would invite to the past otherwise.
+ */
+export function canConfirm(
+  state: MeetingState,
+  start: Temporal.PlainDateTime,
+  at: Temporal.Instant,
+): boolean {
+  if (state !== 'voting' && state !== 'pick') return false
+  return Temporal.Instant.compare(pragueInstant(start), at) > 0
 }

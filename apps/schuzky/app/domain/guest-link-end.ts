@@ -1,13 +1,14 @@
+import type { ConfirmedEvent } from '../data/calendar-events.server.ts'
 import type { Meeting } from '../data/meetings.server.ts'
 import { pragueInstant } from './time.ts'
 
 /**
  * When a meeting's guest links stop holding (`security.md` § Guests and their links): the end of
- * the confirmed date, or 14 days after a cancellation or after the last proposed date. Nothing of
- * it is stored; it follows from the meeting each time a link is opened.
+ * the confirmed date as the calendar holds it, moved or not, or 14 days after a cancellation or
+ * after the last proposed date. Nothing of it is stored; it follows from the meeting each time a
+ * link is opened.
  *
- * Until a confirmed date (#1355) and a cancellation time (#1356) are stored, a confirmed
- * meeting's links end with its last proposed date and a cancelled meeting's at once.
+ * Until the time of a cancellation is stored (#1356), a cancelled meeting's links end at once.
  */
 
 /** Why a link no longer holds, as `10c`'s card says it. */
@@ -25,7 +26,9 @@ export type GuestLinkEnd =
 /** Days a link outlives the last proposed date or a cancellation. */
 const DAYS_AFTER = 14
 
-type EndingMeeting = Pick<Meeting, 'deadline' | 'durationMinutes' | 'slots' | 'state'>
+type EndingMeeting = Pick<Meeting, 'deadline' | 'durationMinutes' | 'slots' | 'state'> & {
+  confirmedEvent?: Pick<ConfirmedEvent, 'endsAt'> | null
+}
 
 /** The wall-clock end of the meeting's latest proposed date; the deadline's end without one. */
 function lastEnd(meeting: EndingMeeting): Temporal.PlainDateTime {
@@ -42,7 +45,8 @@ function lastEnd(meeting: EndingMeeting): Temporal.PlainDateTime {
 
 /** Whether the meeting's guest links still hold at `at`, and until when or why not. */
 export function guestLinkEnd(meeting: EndingMeeting, at: Temporal.Instant): GuestLinkEnd {
-  let end = lastEnd(meeting)
+  let isSettled = meeting.state === 'confirmed' || meeting.state === 'past'
+  let end = (isSettled ? meeting.confirmedEvent?.endsAt : null) ?? lastEnd(meeting)
   let day = end.toPlainDate()
   switch (meeting.state) {
     case 'cancelled':

@@ -39,6 +39,7 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -116,7 +117,11 @@ export type OrganiserParts = {
 }
 
 /** The organiser's questions over the meeting's page. */
-export type MeetingQuestion = ExtendQuestion | OpenLinkQuestion | RemoveInviteeQuestion
+export type MeetingQuestion =
+  | ConfirmQuestion
+  | ExtendQuestion
+  | OpenLinkQuestion
+  | RemoveInviteeQuestion
 
 export type MeetingPageProps = {
   ballot: OwnBallot
@@ -402,6 +407,8 @@ function visitorFields(meeting: Meeting, visitor: Extract<Viewer, { kind: 'visit
 function questionDialog(meetingKey: string, question: MeetingQuestion | undefined): RemixNode {
   if (question === undefined) return null
   switch (question.kind) {
+    case 'confirm':
+      return <ConfirmDialog meetingKey={meetingKey} question={question} />
     case 'extend':
       return <ExtendDialog meetingKey={meetingKey} question={question} />
     case 'remove':

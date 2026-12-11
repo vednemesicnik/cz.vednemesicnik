@@ -71,6 +71,22 @@ describe('the fake app', () => {
     )
   })
 
+  it('switches the calendar and lists its events', async () => {
+    let page = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(page, /<h2>Calendar<\/h2>/)
+    assert.match(page, /No event yet\./)
+    await fakeApp.fetch(
+      new Request(new URL(`${CONTROLS_PATH}/calendar`, 'http://127.0.0.1:44310'), {
+        body: new URLSearchParams({ mode: 'loses' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /Creates the event and loses the answer<\/button>\s*<strong>/,
+    )
+  })
+
   it('prints its addresses on the origin it was given', () => {
     assert.deepEqual(fakeApp.addresses(), {
       app: 'http://127.0.0.1:44310/',

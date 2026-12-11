@@ -5,6 +5,12 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import type { MeetingState } from '../domain/meeting-state.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
+import {
+  CONFIRMED_EVENT_JOIN,
+  type ConfirmedEvent,
+  type DeletedEvent,
+  eventsOf,
+} from './calendar-events.server.ts'
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
@@ -140,6 +146,10 @@ export type Meeting = {
   areVotesVisible: boolean
   createdAt: Temporal.Instant
   deadline: Temporal.PlainDate
+  /** The event in the calendar since a date was confirmed (`14e`); `null` before. */
+  confirmedEvent: ConfirmedEvent | null
+  /** The event deleted in the calendar, until a date is confirmed again or voting extended. */
+  deletedEvent: DeletedEvent | null
   description: string
   durationMinutes: number
   hasMeet: boolean
@@ -159,6 +169,8 @@ export type Meeting = {
 /** A meeting as one person's overview (`11a`) or archive (`11d`) lists it. */
 export type MeetingSummary = {
   areVotesVisible: boolean
+  /** The confirmed date as the calendar holds it, `null` before a date is confirmed (`11a`). */
+  confirmed: { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime } | null
   createdAt: Temporal.Instant
   deadline: Temporal.PlainDate
   /** Everybody the meeting invites, the organiser and who joined through the open link included. */
@@ -314,6 +326,7 @@ function summaries(
   return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
+      confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
       (SELECT COUNT(*) FROM slots WHERE slots.meeting_key = meetings.key) AS slot_count,
       (SELECT MAX(starts_at) FROM slots WHERE slots.meeting_key = meetings.key) AS last_slot,
       (SELECT COUNT(*) FROM invitees WHERE invitees.meeting_key = meetings.key) AS invited,
@@ -329,14 +342,24 @@ function summaries(
     JOIN meetings ON meetings.key = me.meeting_key
     LEFT JOIN users ON users.email = meetings.organiser_email
     LEFT JOIN people ON people.email = meetings.organiser_email
+    ${CONFIRMED_EVENT_JOIN}
     WHERE me.email = ${email} AND ${effectiveState(today)} IN ${[...states]}
     ORDER BY ${order}
     ${limit}`
 }
 
 function toSummary(row: Record<string, unknown>): MeetingSummary {
+  let startsAt = row['confirmed_starts_at']
+  let endsAt = row['confirmed_ends_at']
   return {
     areVotesVisible: row['are_votes_visible'] === 1,
+    confirmed:
+      typeof startsAt === 'string' && typeof endsAt === 'string'
+        ? {
+            endsAt: Temporal.PlainDateTime.from(endsAt),
+            startsAt: Temporal.PlainDateTime.from(startsAt),
+          }
+        : null,
     createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
     deadline: Temporal.PlainDate.from(String(row['deadline'])),
     invited: Number(row['invited']),
@@ -369,8 +392,8 @@ export function createMeetingStore(database: Database): MeetingStore {
       return (found.rows ?? []).map(toSummary)
     },
 
-    /* Newest by the latest proposed date, which stands in for the confirmed date and the time
-       of the cancellation until they are stored (#1355, #1356). */
+    /* Newest by the confirmed date; a meeting without one by its latest proposed date, which
+       stands in for the time of the cancellation until it is stored (#1356). */
     async archive(email, { page }, at) {
       let today = pragueDate(at)
       let [found, counted] = await Promise.all([
@@ -379,7 +402,8 @@ export function createMeetingStore(database: Database): MeetingStore {
             email,
             ARCHIVED_STATES,
             today,
-            sql`last_slot DESC, meetings.created_at DESC, meetings.key`,
+            sql`COALESCE(confirmed.starts_at, last_slot) DESC, meetings.created_at DESC,
+              meetings.key`,
             { limit: ARCHIVE_PAGE_SIZE, offset: (page - 1) * ARCHIVE_PAGE_SIZE },
           ),
         ),
@@ -487,17 +511,19 @@ export function createMeetingStore(database: Database): MeetingStore {
       )
     },
 
+    /* An event deleted in the calendar stops being news once voting runs again (`14b`). */
     extend({ at, deadline, key }) {
-      return oneAtATime(database, async () => {
-        let isMoved = await move(
-          database,
-          key,
-          'voting',
-          at,
-          sql`, deadline = ${deadline.toString()}`,
-        )
-        return isMoved ? 'extended' : 'not-pick'
-      })
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let isMoved = await move(db, key, 'voting', at, sql`, deadline = ${deadline.toString()}`)
+          if (!isMoved) return 'not-pick'
+          await db.exec(
+            sql`DELETE FROM calendar_events
+              WHERE meeting_key = ${key} AND deleted_at IS NOT NULL`,
+          )
+          return 'extended'
+        }),
+      )
     },
 
     remind({ at, key }) {
@@ -654,7 +680,7 @@ export function createMeetingStore(database: Database): MeetingStore {
       let row = found.rows?.[0]
       if (row === undefined) return null
 
-      let [slots, invitees, votes, openLink] = await Promise.all([
+      let [slots, invitees, votes, openLink, events] = await Promise.all([
         database.exec(
           sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, id`,
         ),
@@ -670,12 +696,15 @@ export function createMeetingStore(database: Database): MeetingStore {
             WHERE invitees.meeting_key = ${key}`,
         ),
         holdingLink(database, key),
+        eventsOf(database, key),
       ])
 
       return {
         areVotesVisible: row['are_votes_visible'] === 1,
+        confirmedEvent: events.event,
         createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
         deadline: Temporal.PlainDate.from(String(row['deadline'])),
+        deletedEvent: events.deleted,
         description: String(row['description']),
         durationMinutes: Number(row['duration_minutes']),
         hasMeet: row['has_meet'] === 1,

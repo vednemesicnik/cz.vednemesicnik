@@ -1,0 +1,138 @@
+import type { CalendarEventStore } from '../data/calendar-events.server.ts'
+import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
+import { pragueInstant } from '../domain/time.ts'
+import { routes } from '../routes.ts'
+import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
+
+/**
+ * Confirming a date and keeping the event honest (`architecture.md` § Confirming a date, § Keeping
+ * the event honest): the event first, the state second. Every write goes through the store, and
+ * Google is called between them, never inside one.
+ */
+
+/**
+ * What a confirmation came to. `confirmed` carries the date the calendar holds, which is an
+ * earlier attempt's when one turned out to exist; `lost` left the attempt to be read next time;
+ * `in-flight` found another confirmation still waiting on Google and called nothing.
+ */
+export type ConfirmResult =
+  | { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime; status: 'confirmed' }
+  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { status: 'begun' | 'in-flight' | 'lost' | 'not-open' | 'unknown-slot' }
+
+/** The line the event's description ends with, pointing back to the meeting. */
+export function eventDescription(meeting: Meeting, origin: string): string {
+  let link = new URL(routes.meetings.show.href({ key: meeting.key }), origin).href
+  let back = `Hlasy a podrobnosti schůzky: ${link}`
+  return meeting.description === '' ? back : `${meeting.description}\n\n${back}`
+}
+
+export type DateConfirmation = {
+  /** Confirms `slotId` of meeting `key` for its organiser, who the caller has checked. */
+  confirm(request: {
+    at: Temporal.Instant
+    hasMeet: boolean
+    key: string
+    slotId: number
+  }): Promise<ConfirmResult>
+  /**
+   * Reads a confirmed meeting's event and takes what changed there: the new time of a moved
+   * event, the tombstone of a deleted one. Whether anything was written.
+   */
+  keepHonest(meeting: Meeting, at: Temporal.Instant): Promise<boolean>
+  /**
+   * Finishes a pending attempt whose event turned out to exist, as the organiser opens the
+   * meeting. Whether it confirmed the meeting.
+   */
+  resolve(key: string, at: Temporal.Instant): Promise<boolean>
+}
+
+export function createDateConfirmation(dependencies: {
+  calendar: Calendar
+  events: CalendarEventStore
+  meetings: MeetingStore
+  origin: string
+}): DateConfirmation {
+  let { calendar, events, meetings, origin } = dependencies
+
+  async function finished(
+    key: string,
+    event: StoredEvent,
+    at: Temporal.Instant,
+  ): Promise<ConfirmResult> {
+    let isConfirmed = await events.finish({ at, event, key })
+    if (!isConfirmed) return { status: 'not-open' }
+    return { endsAt: event.end, startsAt: event.start, status: 'confirmed' }
+  }
+
+  return {
+    async confirm({ at, hasMeet, key, slotId }) {
+      let meeting = await meetings.find(key, at)
+      if (meeting === null) return { status: 'not-open' }
+      let request = { at, durationMinutes: meeting.durationMinutes, hasMeet, key, slotId }
+      let begun = await events.begin(request)
+
+      if (begun.status === 'pending') {
+        /* An earlier attempt lost its answer: the event it asked for may exist. */
+        let read = await calendar.read({ eventId: begun.attempt.eventId }, null)
+        if (read.status === 'found') return finished(key, read.event, at)
+        if (read.status !== 'deleted') return { reason: 'unavailable', status: 'failed' }
+        await events.drop(key, begun.attempt.eventId)
+        begun = await events.begin(request)
+      }
+      if (begun.status !== 'started') {
+        return begun.status === 'pending' ? { status: 'in-flight' } : { status: begun.status }
+      }
+
+      let { attempt } = begun
+      let event: CalendarEvent = {
+        attendees: meeting.invitees.map((invitee) => invitee.email),
+        description: eventDescription(meeting, origin),
+        end: attempt.endsAt,
+        guestsCanSeeOtherGuests: !(await events.hadOpenLink(key)),
+        hasMeet: attempt.hasMeet,
+        id: attempt.eventId,
+        place: meeting.place,
+        requestId: attempt.requestId,
+        start: attempt.startsAt,
+        title: meeting.title,
+      }
+      let inserted = await calendar.insert(event)
+      switch (inserted.status) {
+        case 'created':
+          return finished(key, inserted.event, at)
+        case 'failed':
+          await events.drop(key, attempt.eventId)
+          return { reason: inserted.reason, status: 'failed' }
+        case 'lost':
+          return { status: 'lost' }
+      }
+    },
+
+    async keepHonest(meeting, at) {
+      let event = meeting.confirmedEvent
+      if (meeting.state !== 'confirmed' || event === null) return false
+      /* A meeting that has taken place keeps the date it took place on. */
+      if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return false
+      let read = await calendar.read({ eventId: event.eventId }, event.etag)
+      switch (read.status) {
+        case 'found':
+          await events.takeFound({ event: read.event, key: meeting.key, previousEtag: event.etag })
+          return true
+        case 'deleted':
+          return events.tombstone({ at, eventId: event.eventId, key: meeting.key })
+        case 'unavailable':
+        case 'unchanged':
+          return false
+      }
+    },
+
+    async resolve(key, at) {
+      let attempt = await events.pending(key)
+      if (attempt === null) return false
+      let read = await calendar.read({ eventId: attempt.eventId }, null)
+      if (read.status !== 'found') return false
+      return (await finished(key, read.event, at)).status === 'confirmed'
+    },
+  }
+}

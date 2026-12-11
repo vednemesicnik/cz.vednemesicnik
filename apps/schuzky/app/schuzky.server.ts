@@ -7,6 +7,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import { type Assets, createAssets } from './assets.ts'
+import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -43,6 +44,9 @@ export type Schuzky = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Schůzky alone.
  *
+ * @param host.calendar The association's calendar for the suite and the fake app; a host never
+ *   passes it, and until the app writes the real one (#1300) every confirmation fails as
+ *   unavailable.
  * @param host.checkMembership The membership service for the suite and the fake app; a host never
  *   passes it, and the app calls `SCRIPT__Auth__Group_Membership` (`GAS_GROUP_MEMBERSHIP_URL`) or,
  *   outside production without it, a service that never knows.
@@ -59,6 +63,7 @@ export type Schuzky = {
 export async function createSchuzky(
   environment: Environment,
   host: {
+    calendar?: Calendar
     checkMembership?: MembershipCheck
     directory?: Directory
     fakeGoogle?: FakeGoogle
@@ -72,6 +77,9 @@ export async function createSchuzky(
   checkConfiguration(environment)
   if (host.fakeGoogle !== undefined && isProduction(environment)) {
     throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.calendar !== undefined && isProduction(environment)) {
+    throw new Error('Falešný kalendář nikdy neběží jako produkce.')
   }
   if (host.checkMembership !== undefined && isProduction(environment)) {
     throw new Error('Falešná služba členství nikdy neběží jako produkce.')
@@ -107,6 +115,7 @@ export async function createSchuzky(
     assets = await createAssets(environment)
     let router = createAppRouter({
       assets,
+      calendar: host.calendar ?? calendarUnavailable,
       checkMembership,
       database: database.database,
       directory: host.directory ?? directoryUnavailable,

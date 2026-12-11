@@ -1,0 +1,83 @@
+/*
+ * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created and read as
+ * `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
+ * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers
+ * `calendarUnavailable` until the real adapter arrives (#1300).
+ *
+ * Nothing here throws: every answer Google can give, a missing one included, is a value the caller
+ * has to handle.
+ */
+
+/** An event as the app asks for it (`architecture.md` § Confirming a date). */
+export type CalendarEvent = {
+  /** The emails of every invitee, the organiser and guests included. */
+  attendees: readonly string[]
+  description: string
+  /** The end on the Prague wall clock. */
+  end: Temporal.PlainDateTime
+  /** False for a meeting that had an open link, whose invitees may not know each other. */
+  guestsCanSeeOtherGuests: boolean
+  hasMeet: boolean
+  /**
+   * The event's id, chosen by the app before the call (base32hex, `newEventId`): Google refuses a
+   * second insert under it, which is what makes a retry safe.
+   */
+  id: string
+  place: string
+  /** Meet's `createRequest.requestId`, which only keeps the conference from being made twice. */
+  requestId: string
+  /** The start on the Prague wall clock. */
+  start: Temporal.PlainDateTime
+  title: string
+}
+
+/** An event as Google holds it. */
+export type StoredEvent = {
+  calendarId: string
+  end: Temporal.PlainDateTime
+  /** Changes with every change of the event; a read with it answers `unchanged` until then. */
+  etag: string
+  eventId: string
+  /** The event in Google Calendar. */
+  htmlLink: string
+  /** `null` while Meet has not made the conference yet, or for an event without Meet. */
+  meetLink: string | null
+  start: Temporal.PlainDateTime
+}
+
+/**
+ * What an insert came to: the event, a refusal or no answer at all. `lost` means Google may or may
+ * not have made the event, and so does an id Google already holds (its 409): the caller reads the
+ * id before it tries again.
+ */
+export type InsertResult =
+  | { event: StoredEvent; status: 'created' }
+  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { status: 'lost' }
+
+/** Which event to read: the one under the id the app chose. */
+export type EventReference = { eventId: string }
+
+/**
+ * What a read found. `deleted` is an id Google does not know or an event cancelled in the calendar
+ * (`events.get` answers 404, 410 or `status: cancelled`); `unchanged` answers a read with the
+ * current `etag` (304).
+ */
+export type ReadResult =
+  | { event: StoredEvent; status: 'found' }
+  | { status: 'deleted' }
+  | { status: 'unavailable' }
+  | { status: 'unchanged' }
+
+export type Calendar = {
+  /** `events.insert` with `sendUpdates=all` and, for Meet, `conferenceDataVersion=1`. */
+  insert(event: CalendarEvent): Promise<InsertResult>
+  /** `events.get`, with `If-None-Match: etag` when one is given. */
+  read(reference: EventReference, etag: string | null): Promise<ReadResult>
+}
+
+/** The calendar while the app has no account to write it with: it never answers. */
+export const calendarUnavailable: Calendar = {
+  insert: async () => ({ reason: 'unavailable', status: 'failed' }),
+  read: async () => ({ status: 'unavailable' }),
+}
