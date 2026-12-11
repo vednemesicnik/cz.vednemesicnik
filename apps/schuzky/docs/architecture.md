@@ -82,6 +82,12 @@ erDiagram
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE ||--o{ NOTICE : receives
+  LIMIT_EVENT {
+    int id PK
+    text kind "link-address, link-client"
+    text key "SHA-256 of the address or IP"
+    instant at
+  }
   USER {
     int id PK
     text email UK
@@ -233,12 +239,34 @@ sequenceDiagram
   actor G as Guest
   participant A as Schůzky
   G->>A: GET /m/{key}/i/{token}
-  A->>A: hash(token) matches, not expired, not revoked
-  A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
-  G->>A: GET /m/{key}
-  A-->>G: dates, votes of others (no calendar estimate), nudge
-  G->>A: POST vote
-  A-->>G: toast "Hlas je odeslaný"
+  alt hash(token) matches, not ended, not revoked
+    A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
+  else ended or revoked
+    A-->>G: 410, the card of a link that no longer holds
+  else matches nothing
+    A-->>G: 303 → /m/{key}, the choice card (10c)
+  end
+  G->>A: GET /m/{key} (the cookie's token checked again)
+  A-->>G: dates, votes of others (no calendar estimate), the name field
+  G->>A: POST vote with the name (first vote)
+  A->>A: votes replaced, the guest's name kept
+  A-->>G: 303 → /m/{key}, toast
+```
+
+### A guest asks for the link again
+
+```mermaid
+sequenceDiagram
+  actor G as Guest
+  participant A as Schůzky
+  participant M as Mail interface
+  G->>A: POST /m/{key}/link (e-mail)
+  A->>A: 1 per 5 min per address and meeting, 20 per hour per IP (limit_events)
+  alt the address is an invited guest and the organiser is under 300 a day
+    A->>A: revoke the old link, store a new one, a link-again notice
+    A->>M: the new link
+  end
+  A-->>G: 303 → /m/{key}, the same card for any address
 ```
 
 ### Confirming a date

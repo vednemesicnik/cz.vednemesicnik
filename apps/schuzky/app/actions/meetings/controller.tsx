@@ -1,11 +1,17 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import { Auth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
+import { Session } from 'remix/session'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
+import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
+import type { Limit, LimitStore } from '../../data/limits.server.ts'
 import type {
   Meeting,
   MeetingInvitee,
@@ -38,13 +44,20 @@ import {
 } from '../../domain/public/invitees.ts'
 import { now, pragueDate, untilDay } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, readBallot, slotsWithoutVote } from '../../domain/votes.ts'
-import type { Invitation, NoticeMeeting, SendNotice } from '../../mail/send-notice.server.ts'
+import type { Environment } from '../../environment.server.ts'
+import type {
+  Invitation,
+  LinkAgain,
+  NoticeMeeting,
+  SendNotice,
+} from '../../mail/send-notice.server.ts'
 import { guestLink, meetingLink } from '../../meetings/links.ts'
 import { requireUser, type SignedInUser } from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import { MeetingPage, type OwnBallot } from './meeting-page.tsx'
+import { type EndedLink, GuestChoicePage, LinkEndedPage, LinkSentPage } from './guest-card-page.tsx'
+import { MeetingPage, type OwnBallot, type Viewer } from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
 
@@ -52,7 +65,12 @@ export type MeetingsDependencies = {
   directory: Directory
   /** Without the `@`. */
   domain: string
+  /** Which client a request comes from, for the limit per IP address. */
+  environment: Environment
+  guestCookie: GuestCookie
+  guestLinks: GuestLinkStore
   invitableGroups: InvitableGroupStore
+  limits: LimitStore
   meetings: MeetingStore
   notices: NoticeStore
   /** Where the app is reached, which every link in an e-mail starts with. */
@@ -107,6 +125,83 @@ export function changedMessage(deadline: Temporal.PlainDate): string {
   return tied`Změna je uložená. Hlas můžete změnit do ${untilDay(deadline)}.`
 }
 
+/* The guest's name, at most this many characters as a person counts them (code points). */
+export const MAX_GUEST_NAME = 100
+
+/* The guest's name under its field (`13b`), as the copywriter worded it (thread rkfghral). */
+export const GUEST_NAME_MESSAGES = {
+  long: tied`Zkraťte jméno na nejvýš ${MAX_GUEST_NAME} znaků.`,
+  missing: tied`Napište jméno.`,
+}
+
+/* The address on the choice card (`10c`), as the copywriter worded it (thread rkfghral). The
+   app checks the shape alone, so the sentence says nothing about whether the address exists. */
+export const LINK_EMAIL_MESSAGES = {
+  invalid: tied`Opravte tvar e-mailové adresy.`,
+  missing: tied`Napište e-mailovou adresu.`,
+}
+
+/** _Poslat odkaz znovu_ once per 5 minutes for each typed address, invited or not (`10c`). */
+export const LINK_ADDRESS_LIMIT: Limit = { cap: 1, window: Temporal.Duration.from({ minutes: 5 }) }
+
+/** And at most 20 an hour from one client, whatever the addresses (`security.md`). */
+export const LINK_CLIENT_LIMIT: Limit = { cap: 20, window: Temporal.Duration.from({ hours: 1 }) }
+
+/** `1 minutu`, `3 minuty`, `5 minut`: the wait as `10c`'s limit sentence counts it. */
+export function minutesText(minutes: number): string {
+  if (minutes === 1) return '1 minutu'
+  return `${minutes} ${minutes >= 2 && minutes <= 4 ? 'minuty' : 'minut'}`
+}
+
+/** The drawn limit sentence (`10c`), the same for an invited address and a stranger's. */
+export function linkLimitMessage(minutes: number): string {
+  return tied`Zkuste si odkaz poslat za ${minutesText(minutes)} — limit odesílání byl vyčerpán.`
+}
+
+/**
+ * The limit per client (copy rkfghral): the wait, and why another address waits as long. The
+ * same for every address.
+ */
+export function linkClientLimitMessage(minutes: number): string {
+  return tied`Zkuste si odkaz poslat za ${minutesText(minutes)}. Z tohoto připojení už přišlo příliš mnoho žádostí.`
+}
+
+/** A guest's name as typed with their vote (`13b`): trimmed, NFC, at most `MAX_GUEST_NAME`. */
+export function checkGuestName(
+  value: FormDataEntryValue | null,
+): { ok: true; value: string } | { error: string; ok: false; value: string } {
+  let typed = typeof value === 'string' ? value : ''
+  let name = typed.normalize('NFC').trim()
+  if (name === '') return { error: GUEST_NAME_MESSAGES.missing, ok: false, value: typed }
+  if ([...name].length > MAX_GUEST_NAME) {
+    return { error: GUEST_NAME_MESSAGES.long, ok: false, value: typed }
+  }
+  return { ok: true, value: name }
+}
+
+/** A meeting as an e-mail carries it. */
+function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
+  return {
+    deadline: meeting.deadline.toString(),
+    description: meeting.description,
+    durationMinutes: meeting.durationMinutes,
+    hasMeet: meeting.hasMeet,
+    key: meeting.key,
+    place: meeting.place,
+    slots: meeting.slots.map((slot) => slot.startsAt.toString({ smallestUnit: 'minute' })),
+    timeZone: 'Europe/Prague',
+    title: meeting.title,
+  }
+}
+
+/** What a limit key is made of never reaches the database: an address or an IP, as SHA-256. */
+function limitKey(value: string): string {
+  return createHash('sha256').update(value).digest('hex')
+}
+
+/** The session key of the address _Poslat odkaz znovu_ took, for the card after the redirect. */
+const LINK_SENT_SESSION_KEY = 'linkSent'
+
 /** The form's own key, which a second send of the same form is told by. */
 function newSubmissionKey(): string {
   return randomBytes(16).toString('base64url')
@@ -142,12 +237,17 @@ type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
 
 /**
  * _Nová schůzka_ (`12a`–`12c`), its directory, its save, and the meeting's page (`/m/{key}`) as
- * far as voting needs it, with `10c` for a domain user who is not invited.
+ * far as voting needs it, for a domain invitee and a guest by the personal link (`10b`, `13b`),
+ * with `10c` for everybody else: the not-invited card, the choice card and _Poslat odkaz znovu_.
  */
 export default function createMeetingsController({
   directory,
   domain,
+  environment,
+  guestCookie,
+  guestLinks,
   invitableGroups,
+  limits,
   meetings,
   notices,
   origin,
@@ -276,41 +376,117 @@ export default function createMeetingsController({
     return { failed, sent }
   }
 
-  /**
-   * The meeting at the address and the viewer's place in it: 404 for none, `10c` with 403 for a
-   * domain user who is not invited.
-   */
-  async function meetingFor(
-    context: PageContext,
-    user: SignedInUser,
-    key: string,
-  ): Promise<{ invitee: MeetingInvitee; meeting: Meeting; organiserName: string } | Response> {
-    let meeting = /^[A-Za-z0-9_-]{1,64}$/.test(key) ? await meetings.find(key) : null
-    if (meeting === null) return new Response('Not Found', { status: 404 })
+  type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
 
+  /** The meeting at the address, if the address can name one. */
+  async function meetingAt(key: string): Promise<Meeting | null> {
+    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key) : null
+  }
+
+  async function organiserNameOf(meeting: Meeting): Promise<string> {
     let organiserRow = meeting.invitees.find((invitee) => invitee.email === meeting.organiser)
-    let organiserName =
+    return (
       (await users.find(meeting.organiser))?.displayName ?? organiserRow?.name ?? meeting.organiser
+    )
+  }
 
-    let invitee = meeting.invitees.find((each) => each.email === user.email)
-    if (invitee === undefined) {
+  /** `Odkaz už neplatí` (`10c`), 410, and the meeting's cookie forgotten when it brought one. */
+  async function endedLink(
+    context: PageContext,
+    ended: EndedLink,
+    title: string,
+    forgetKey?: string,
+  ): Promise<Response> {
+    let headers = new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
+    if (forgetKey !== undefined) headers.append('Set-Cookie', await guestCookie.forget(forgetKey))
+    return context.render(<LinkEndedPage ended={ended} title={title} />, { headers, status: 410 })
+  }
+
+  /**
+   * Who looks at the meeting, in this order: a signed-in invitee; a guest by the meeting cookie;
+   * a cookie whose link no longer holds, which gets its card and is forgotten; a signed-in user
+   * who is not invited, who gets `10c` with 403; and nobody, whom the caller answers. 404 for no
+   * meeting. A cookie this meeting does not know counts for nothing.
+   */
+  async function viewerFor(
+    context: PageContext & { request: Request },
+    key: string,
+  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
+    let meeting = await meetingAt(key)
+    if (meeting === null) return new Response('Not Found', { status: 404 })
+    let organiserName = await organiserNameOf(meeting)
+
+    let auth = context.get(Auth) as { identity?: SignedInUser; ok: boolean } | undefined
+    let user = auth?.ok === true ? (auth.identity ?? null) : null
+    let own = user === null ? undefined : meeting.invitees.find((each) => each.email === user.email)
+    if (user !== null && own !== undefined) {
+      return { invitee: own, meeting, organiserName, viewer: { kind: 'domain', user } }
+    }
+
+    let token = await guestCookie.read(context.request)
+    if (token !== null) {
+      let access = await guestLinks.resolve(meeting, token, now())
+      if (access.status === 'open') {
+        let invitee = meeting.invitees.find((each) => each.id === access.inviteeId)
+        if (invitee !== undefined) {
+          let viewer: Viewer = { email: invitee.email, kind: 'guest', name: invitee.name ?? '' }
+          return { invitee, meeting, organiserName, viewer }
+        }
+      }
+      if (access.status === 'revoked') {
+        return endedLink(context, { reason: 'revoked' }, meeting.title, meeting.key)
+      }
+      if (access.status === 'ended') {
+        return endedLink(context, access.ending, meeting.title, meeting.key)
+      }
+    }
+
+    if (user !== null) {
       return context.render(
         <NotInvitedPage account={user.email} organiserName={organiserName} title={meeting.title} />,
         { status: 403 },
       )
     }
-    return { invitee, meeting, organiserName }
+    return { meeting, viewer: null }
+  }
+
+  /** The address and the meeting the card after _Poslat odkaz znovu_ is for, read once. */
+  function takeLinkSent(context: PageContext, key: string): string | null {
+    let session = context.get(Session) as Session
+    let flashed: unknown = session.get(LINK_SENT_SESSION_KEY)
+    if (flashed !== undefined) session.unset(LINK_SENT_SESSION_KEY)
+    if (typeof flashed !== 'object' || flashed === null) return null
+    let { email, meetingKey } = flashed as Record<string, unknown>
+    return meetingKey === key && typeof email === 'string' ? email : null
+  }
+
+  /** The choice card (`10c`), with what a refused send brought back. */
+  function renderChoice(
+    context: PageContext,
+    meetingKey: string,
+    state: { email?: string; error?: string; refusal?: string } = {},
+    init?: ResponseInit,
+  ): Response {
+    return context.render(
+      <GuestChoicePage
+        domain={domain}
+        email={state.email ?? ''}
+        error={state.error}
+        meetingKey={meetingKey}
+        refusal={state.refusal}
+      />,
+      init,
+    )
   }
 
   /** The meeting's page, with the viewer's vote as sent or as a refused form brought it back. */
   function renderMeeting(
     context: PageContext,
-    user: SignedInUser,
-    found: { invitee: MeetingInvitee; meeting: Meeting; organiserName: string },
+    found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
   ): Response {
-    let { invitee, meeting, organiserName } = found
+    let { invitee, meeting, organiserName, viewer } = found
     let sent = new Map(
       meeting.votes
         .filter((vote) => vote.inviteeId === invitee.id)
@@ -327,10 +503,10 @@ export default function createMeetingsController({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        overview={overviewFor(meeting, user.email, organiserName)}
-        status={meetingStatusFor(meeting, user.email)}
+        overview={overviewFor(meeting, invitee.email, organiserName)}
+        status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context)}
-        user={user}
+        viewer={viewer}
       />,
       init,
     )
@@ -541,29 +717,48 @@ export default function createMeetingsController({
       },
 
       show: {
-        middleware: [requireUser()],
         async handler(context) {
-          let user = context.auth.identity
-          let found = await meetingFor(context, user, context.params.key)
+          let found = await viewerFor(context, context.params.key)
           if (found instanceof Response) return found
-          return renderMeeting(context, user, found)
+          if (found.viewer === null) {
+            let sentTo = takeLinkSent(context, found.meeting.key)
+            if (sentTo !== null) {
+              return context.render(<LinkSentPage email={sentTo} meetingKey={found.meeting.key} />)
+            }
+            return renderChoice(context, found.meeting.key)
+          }
+          return renderMeeting(context, found)
         },
       },
 
       vote: {
-        middleware: [requireUser()],
         async handler(context) {
-          let user = context.auth.identity
-          let found = await meetingFor(context, user, context.params.key)
+          let found = await viewerFor(context, context.params.key)
           if (found instanceof Response) return found
-          let { invitee, meeting } = found
+          if (found.viewer === null) return new Response('Forbidden', { status: 403 })
+          let { invitee, meeting, viewer } = found
 
+          let data = context.get(FormData)
           let ballot = readBallot(
-            context.get(FormData),
+            data,
             meeting.slots.map((slot) => slot.id),
           )
-          if (!ballot.ok) {
-            return renderMeeting(context, user, found, ballot, { status: 400 })
+          let name = viewer.kind === 'guest' ? checkGuestName(data.get('name')) : null
+          if (!ballot.ok || (name !== null && !name.ok)) {
+            let refusedViewer: Viewer =
+              viewer.kind === 'guest' && name !== null
+                ? {
+                    ...viewer,
+                    name: name.value,
+                    nameError: name.ok ? undefined : name.error,
+                  }
+                : viewer
+            return renderMeeting(
+              context,
+              { ...found, viewer: refusedViewer },
+              { choices: ballot.choices, missing: ballot.ok ? new Set() : ballot.missing },
+              { status: 400 },
+            )
           }
 
           let result = await meetings.vote({
@@ -571,15 +766,18 @@ export default function createMeetingsController({
             choices: ballot.choices,
             inviteeId: invitee.id,
             key: meeting.key,
+            name: name?.ok === true ? name.value : undefined,
           })
-          if (result === 'not-voting')
-            return renderMeeting(context, user, found, undefined, { status: 409 })
+          if (result === 'not-voting') {
+            return renderMeeting(context, found, undefined, { status: 409 })
+          }
           if (result === 'unknown-invitee' || result === 'unknown-slot') {
             /* The dates or the invitees changed while the page stood: drawn again as they are
                now, or refused if the voter is no longer invited. */
-            let current = await meetingFor(context, user, meeting.key)
+            let current = await viewerFor(context, meeting.key)
             if (current instanceof Response) return current
-            return renderMeeting(context, user, current, undefined, { status: 409 })
+            if (current.viewer === null) return new Response('Forbidden', { status: 403 })
+            return renderMeeting(context, current, undefined, { status: 409 })
           }
 
           let message =
@@ -587,6 +785,120 @@ export default function createMeetingsController({
               ? votedMessage(meeting.deadline)
               : changedMessage(meeting.deadline)
           flashToast(context, { message, tone: 'neutral' })
+          return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+        },
+      },
+
+      openLink: {
+        async handler(context) {
+          let meeting = await meetingAt(context.params.key)
+          if (meeting === null) return new Response('Not Found', { status: 404 })
+          let at = now()
+          let access = await guestLinks.resolve(meeting, context.params.token, at)
+          switch (access.status) {
+            case 'open': {
+              let response = redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+              response.headers.set('Cache-Control', 'no-store')
+              response.headers.append(
+                'Set-Cookie',
+                await guestCookie.serialize(meeting.key, context.params.token, access.endsAt, at),
+              )
+              return response
+            }
+            case 'revoked':
+              return endedLink(context, { reason: 'revoked' }, meeting.title)
+            case 'ended':
+              return endedLink(context, access.ending, meeting.title)
+            case 'unknown': {
+              /* `10c`'s choice card is the one that offers a new link, so a wrong link goes
+                 there, and the token leaves the address all the same. */
+              let response = redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+              response.headers.set('Cache-Control', 'no-store')
+              return response
+            }
+          }
+        },
+      },
+
+      requestLink: {
+        async handler(context) {
+          let meeting = await meetingAt(context.params.key)
+          if (meeting === null) return new Response('Not Found', { status: 404 })
+          let typed = String(context.get(FormData).get('email') ?? '')
+          let email = normalizeAddress(typed)
+          if (email === '') {
+            return renderChoice(
+              context,
+              meeting.key,
+              { email: typed, error: LINK_EMAIL_MESSAGES.missing },
+              { status: 400 },
+            )
+          }
+          if (!isAddressShaped(email)) {
+            return renderChoice(
+              context,
+              meeting.key,
+              { email: typed, error: LINK_EMAIL_MESSAGES.invalid },
+              { status: 400 },
+            )
+          }
+
+          /* Both limits count every well-formed address, invited or not, so neither the card
+             nor the limit's sentence tells who is invited. */
+          let at = now()
+          let checks: [kind: 'link-address' | 'link-client', key: string, limit: Limit][] = [
+            ['link-address', limitKey(`${meeting.key}:${email}`), LINK_ADDRESS_LIMIT],
+            [
+              'link-client',
+              limitKey(clientAddress(context.request, environment)),
+              LINK_CLIENT_LIMIT,
+            ],
+          ]
+          for (let [kind, key, limit] of checks) {
+            if (await limits.reserve(kind, key, limit, at)) continue
+            let free = await limits.nextFreeAt(kind, key, limit, at)
+            let minutes = Math.max(1, Math.ceil(free.since(at).total({ unit: 'minutes' })))
+            return renderChoice(
+              context,
+              meeting.key,
+              {
+                email: typed,
+                refusal:
+                  kind === 'link-address'
+                    ? linkLimitMessage(minutes)
+                    : linkClientLimitMessage(minutes),
+              },
+              { status: 429 },
+            )
+          }
+          /* A counted request older than the longest window counts for nothing. */
+          await limits.sweep(at.subtract(LINK_CLIENT_LIMIT.window))
+
+          let result = await guestLinks.replace({ at, email, meeting })
+          if (result.status === 'replaced') {
+            let organiserName = await organiserNameOf(meeting)
+            let notice: LinkAgain = {
+              idempotencyKey: `${meeting.key}:link-again:${result.noticeId}`,
+              isGuest: true,
+              kind: 'link-again',
+              link: guestLink(origin, meeting.key, result.token),
+              meeting: noticeMeetingOf(meeting),
+              organiser: { email: meeting.organiser, name: organiserName },
+              to: email,
+            }
+            let sent = await sendNotice(notice)
+            await notices.mark(result.noticeId, sent.ok ? 'sent' : 'failed')
+            if (!sent.ok) {
+              /* The meeting and the failure only: never an address or a link. */
+              reportError(
+                new Error(`Link again of meeting ${meeting.key} not sent: ${sent.reason}`),
+                'mail',
+              )
+            }
+          }
+
+          let session = context.get(Session) as Session
+          session.flash(LINK_SENT_SESSION_KEY, { email, meetingKey: meeting.key })
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         },
       },

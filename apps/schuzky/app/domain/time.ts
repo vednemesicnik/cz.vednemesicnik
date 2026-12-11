@@ -28,7 +28,11 @@ export function atTime(instant: Temporal.Instant): string {
 
 /** `1. 12. 2026`, as the screens write a date; a month is never a word. */
 export function calendarDate(instant: Temporal.Instant): string {
-  let date = inPrague(instant)
+  return calendarDay(inPrague(instant).toPlainDate())
+}
+
+/** `1. 12. 2026`: a Prague day as `calendarDate` writes it. */
+export function calendarDay(date: Temporal.PlainDate): string {
   return `${date.day}. ${date.month}. ${date.year}`
 }
 

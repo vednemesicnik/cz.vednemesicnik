@@ -8,6 +8,7 @@ import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
+import { redirect } from 'remix/response/redirect'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
@@ -26,13 +27,16 @@ import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
 import type { Assets } from './assets.ts'
+import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
 import {
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import { createGuestLinkStore } from './data/guest-links.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
+import { createLimitStore } from './data/limits.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
@@ -49,6 +53,23 @@ import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
+
+/* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
+const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
+
+/**
+ * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
+ * anybody else the meeting's page when the form was a meeting's, since a guest has no sign-in to
+ * go back to, and the sign-in page otherwise.
+ */
+function refusedForm(context: RequestContext): Response | Promise<Response> {
+  if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
+  let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
+  if (meeting !== null) {
+    return redirect(routes.meetings.show.href({ key: meeting[1] ?? '' }), 303)
+  }
+  return signInRedirect(context)
+}
 
 /** The context every controller sees. */
 export type AppContext = MiddlewareContext<
@@ -123,8 +144,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     `csrf()`, whose token lives in it,
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
-     * Every page runs with the session. The guest's personal link (#1352) decides how its paths
-     * stand to it.
+     * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
+     * live in an anonymous session beside the meeting cookie, which alone says who they are.
      */
     middleware: [
       logRequests(),
@@ -143,12 +164,9 @@ export function createAppRouter(dependencies: AppDependencies) {
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
         origin,
-        /* A form sent after the sign-in ended has lost its token with it: somebody no longer
-           signed in is sent to sign in again rather than shown a bare 403. */
-        onError: (_reason, context) =>
-          context.get(Auth)?.ok === true
-            ? new Response('Forbidden', { status: 403 })
-            : signInRedirect(context as RequestContext),
+        /* A form sent after the session ended has lost its token with it: somebody not signed
+           in is sent back where they can start again rather than shown a bare 403. */
+        onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
     ],
   })
@@ -171,7 +189,11 @@ export function createAppRouter(dependencies: AppDependencies) {
     createMeetingsController({
       directory: dependencies.directory,
       domain,
+      environment,
+      guestCookie: createGuestCookie(environment),
+      guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),
+      limits: createLimitStore(database),
       meetings: createMeetingStore(database),
       notices: createNoticeStore(database),
       origin,

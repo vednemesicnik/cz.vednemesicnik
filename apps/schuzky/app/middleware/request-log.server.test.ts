@@ -38,6 +38,27 @@ describe('logRequests', () => {
     assert.equal(lines[0]!.includes('secret'), false)
   })
 
+  it('never writes the meeting cookie, sent or set', async () => {
+    let lines: string[] = []
+    let router = createRouter({
+      middleware: [
+        logRequests({ colors: false, log: (line) => lines.push(line) }),
+        () =>
+          new Response(null, {
+            headers: { Location: '/m/Ab12Cd34Ef56Gh78', 'Set-Cookie': `schuzky_guest=${TOKEN}` },
+            status: 303,
+          }),
+      ],
+    })
+    await router.fetch(
+      new Request('http://localhost/m/Ab12Cd34Ef56Gh78', {
+        headers: { Cookie: `schuzky_guest=${TOKEN}` },
+      }),
+    )
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0]!.includes(TOKEN), false)
+  })
+
   it('logs a meeting’s own page as it is', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch('http://localhost/m/Ab12Cd34Ef56Gh78')

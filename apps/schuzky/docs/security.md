@@ -49,16 +49,26 @@ flowchart TB
   a URL only on the way in (`/m/{key}/i/{token}`), which sets an `HttpOnly; Secure;
   SameSite=Lax` cookie for the path `/m/{key}` and redirects away, so it does not stay in
   history or reach the page's `Referer`.
+- **The cookie holds the token, signed**, and every request checks it again against the hash,
+  the revocation and the link's end, so a revoked or ended link closes its cookie too: the
+  page answers 410 with the way to a new link and forgets the cookie. A link that matches nothing
+  leads to the meeting's choice card (`10c`), which names neither the meeting nor the invitees.
 - **A link opens one meeting as one address.** No overview, no other meeting, no directory search.
 - **Forwarded link.** Whoever has it votes as the invitee; the header says whose vote it is
   (`13b`) and the invitation says not to forward it. Accepted risk for a low-stakes vote.
 - **Lost link.** _Poslat odkaz znovu_ (`10c`) answers the same for any address, sends only to an
-  invited one, at most once per 5 minutes per address and 20 per hour per IP, and revokes the old
-  link.
+  invited one, at most once per 5 minutes per address and meeting and 20 per hour per IP, and
+  revokes the old link. Both limits count every well-formed address, invited or not, so neither
+  the answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as
+  SHA-256 keys, so no address or IP is stored, and the IP is `Fly-Client-IP`, as in Účty: true
+  only while Schůzky's DNS record is not proxied by Cloudflare (#1297). The new link's e-mail
+  counts against the organiser's 300 a day.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
-  moved dates change it with nothing to keep in step.
+  moved dates change it with nothing to keep in step. Until the confirmed date (#1355) and the
+  time of a cancellation (#1356) are stored, a confirmed meeting's links end with its last
+  proposed date and a cancelled meeting's at once.
 
 ### Domain users
 
@@ -78,8 +88,10 @@ flowchart TB
   session for 10 minutes, and for 1 minute after a "don't know", which counts as no.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
-- **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same,
-  bound to the meeting cookie.
+- **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same
+  token, in the anonymous session the browser holds beside the meeting cookie; the action acts
+  only for the invitee the meeting cookie names, and a form whose token was lost goes back to the
+  meeting's page.
 
 ### The app as a mailer
 
@@ -132,6 +144,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Guest: e-mail, name                                   | invitation, vote, display to other invitees | 12 months after the meeting ended                                                                                  |
 | Votes                                                 | finding a date                              | 12 months after the meeting ended                                                                                  |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation        | with their meeting                                                                                                 |
+| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_          | an hour                                                                                                            |
 | Free/busy                                             | the calendar estimate                       | not stored                                                                                                         |
 | Logs                                                  | operations                                  | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`), e-mails masked as in `Toolkit.maskEmail`            |
 
