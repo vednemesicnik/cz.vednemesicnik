@@ -111,7 +111,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   times the answer, can still tell. A person whose form was drawn before the secret it was signed
   with left `SESSION_SECRET` is dropped the same way. It stops a bot that fills every field
   or posts at once. A bot written for this form, which leaves the field empty and waits, gets
-  past it: the limits and the daily cap remain the defence.
+  past it: the limits and the daily cap remain the defence. The honeypot is shared with
+  Schůzky's open link: the fields are `FormStampFields` in `packages/ui`, the check is
+  `form-stamp.server.ts` in `packages/server-kit`, and each form signs for a purpose of its own.
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
   the browser that sent the right code holds, and it says no more than that browser's `/sent`
   would have said.

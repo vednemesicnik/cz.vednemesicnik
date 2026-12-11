@@ -29,6 +29,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
   threshold, the mark and the end of a write's own wait, which every app's islands share.
+  `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
+  form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
   fonts of `ds/`, and `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
   component owns. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
