@@ -236,7 +236,7 @@ describe('Nová schůzka (12a–12c)', () => {
     let page = await textOf(jakub.get(`/m/${key}`))
     assert.match(page, /Pozvánky odešly 8 lidem\./)
     assert.match(page, /<h1[^>]*>Redakční rada · prosinec<\/h1>/)
-    assert.match(page, /Organizuje Jakub Novák/)
+    assert.match(page, /Organizujete vy/)
     assert.match(page, /1,5 hodiny/)
 
     // The group changes after saving: the meeting does not.
@@ -451,7 +451,6 @@ const EVA_KRALOVA = {
   name: 'Eva Králová',
 }
 
-/** The meeting's dates as the vote names them, in the page's order. */
 /** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
 async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
   for (let href of [routes.meetings.show.href({ key }), routes.meetings.editVote.href({ key })]) {
@@ -1811,6 +1810,7 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.match(page, /Váš hlas: zatím neodeslán/)
+    assert.match(page, />Organizujete vy</)
     assert.match(page, new RegExp(`href="/m/${key}/vote"[^>]*>Hlasovat<`))
     assert.doesNotMatch(page, /name="slot-/)
     assert.match(page, />Hlasy</)
@@ -1820,6 +1820,7 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
     let form = await textOf(jakub.get(routes.meetings.editVote.href({ key })))
     assert.match(form, /name="slot-/)
     assert.match(form, new RegExp(`href="/m/${key}"[^>]*>Zrušit<`))
+    assert.match(form, /<h2 [^>]*autofocus[^>]*tabindex="-1"[^>]*>Váš hlas</i)
 
     assert.equal((await vote(jakub, key, ['yes', 'no'])).status, 303)
     page = await textOf(jakub.get(routes.meetings.show.href({ key })))

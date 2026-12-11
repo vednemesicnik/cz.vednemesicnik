@@ -2,7 +2,7 @@
  * A meeting's states and the moves between them (`product.md` § Meeting states). The table is
  * the diagram without its self-loops, which change no state; a move the diagram lacks is added
  * to both, never as a one-off check in a controller. The store writes a move only through one
- * guarded `UPDATE` that reads this table (`meetings.server.ts`, `move`).
+ * guarded `UPDATE` that reads this table (`move` in `data/meeting-moves.server.ts`).
  */
 
 export type MeetingState = 'cancelled' | 'confirmed' | 'past' | 'pick' | 'voting'

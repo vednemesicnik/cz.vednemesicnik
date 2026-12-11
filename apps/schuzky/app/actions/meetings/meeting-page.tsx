@@ -262,6 +262,9 @@ const votePartStyle = css({ whiteSpace: 'nowrap' })
 
 const waitingPartStyle = css({ color: 'var(--state-attention-text)' })
 
+/* A date still without a vote once voting has ended, greyed: nobody can add it now (`13g`). */
+const endedPartStyle = css({ color: 'var(--text-secondary)' })
+
 /* _Bez hlasu_ and its button or sentence under the organiser's overview (`14a`, `14j`). */
 const withoutRowStyle = css({
   alignItems: 'center',
@@ -301,7 +304,12 @@ function ownVoteLine(
       {parts.map((part, index) => (
         <>
           {index === 0 ? null : ' · '}
-          <span mix={[votePartStyle, part.isWithoutVote && isVoting ? waitingPartStyle : null]}>
+          <span
+            mix={[
+              votePartStyle,
+              part.isWithoutVote ? (isVoting ? waitingPartStyle : endedPartStyle) : null,
+            ]}
+          >
             {`${part.day} ${part.choice}`}
           </span>
         </>
@@ -466,7 +474,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           </div>
         </div>
         <p mix={factsStyle}>
-          <span>{tied`Organizuje ${organiserName}`}</span>
+          <span>
+            {organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'}
+          </span>
           {where === null ? null : <span>{where}</span>}
           <span>{durationText(meeting.durationMinutes)}</span>
         </p>
@@ -506,7 +516,11 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
 
         {!isFormShown ? null : (
           <DetailSection>
-            <DetailSectionTitle>Váš hlas</DetailSectionTitle>
+            <DetailSectionTitle
+              isFocused={organiserParts?.isVoteFormOpen === true && firstMissing === undefined}
+            >
+              Váš hlas
+            </DetailSectionTitle>
             <form
               action={
                 viewer.kind === 'visitor'

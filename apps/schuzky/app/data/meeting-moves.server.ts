@@ -21,7 +21,9 @@ export function effectiveState(today: Temporal.PlainDate): ReturnType<typeof sql
 
 /**
  * The state meeting `key` is in at `at`, read inside the caller's transaction, `null` for no
- * such meeting. Every write that holds only in a state asks this, never the stored column.
+ * such meeting. Every write that adds a vote, a person or an e-mail asks this, never the stored
+ * column. The open link's own switch is checked by its controller, where a race at the end of the
+ * deadline only leaves a link that nobody can join through.
  */
 export async function stateIn(
   db: Database,

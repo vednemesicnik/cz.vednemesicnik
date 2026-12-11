@@ -105,6 +105,9 @@ const rowHeadStyle = css({
   verticalAlign: 'middle',
   width: '240px',
   zIndex: 1,
+  /* Every sticky name cell is a stacking context painted in row order, so the open ⋯ menu
+     (`17h`) lifts its own cell over the rows below it. */
+  '&:has([data-action-menu][open])': { zIndex: 2 },
   '[data-overview-head] &': {
     backgroundColor: 'var(--bg-secondary)',
     color: 'var(--text-secondary)',
