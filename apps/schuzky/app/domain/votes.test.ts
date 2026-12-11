@@ -348,6 +348,9 @@ describe('the organiser’s lines under the overview (14a)', () => {
     assert.equal(isTieBroken([column(4, 1, 0, true), column(3, 0, 0, false)]), false)
     assert.equal(isTieBroken([column(4, 1, 0, true), column(4, 1, 0, true)]), false)
     assert.equal(isTieBroken([column(0, 1, 0, false), column(0, 2, 0, false)]), false)
+    /* A begun date with as many Můžu lost by having begun, not by the tie rule. */
+    let begun = { ...column(4, 0, 0, false), hasBegun: true }
+    assert.equal(isTieBroken([begun, column(4, 1, 0, true), column(1, 0, 0, false)]), false)
   })
 
   it('lists who has not voted, accounts first, the organiser never', () => {

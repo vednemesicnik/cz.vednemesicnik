@@ -36,10 +36,10 @@ export type OverviewEntry = {
 }
 
 /** Where a confirmed meeting's event is, as its row says (`11a`, `11d`). */
-const CALENDAR_NAME = 'v kalendáři spolku'
+const CALENDAR_NAME = tied`v kalendáři spolku`
 
 /** Why a meeting is back with its organiser: its event was deleted (`11f`; copy `qid6ne56`). */
-export const DELETED_EVENT = { line: 'událost smazaná v kalendáři', phone: 'událost smazána' }
+export const DELETED_EVENT = { line: tied`událost smazaná v kalendáři`, phone: 'událost smazána' }
 
 /** _1 termín_, _3 termíny_, _6 termínů_. */
 export function dateCount(count: number): string {

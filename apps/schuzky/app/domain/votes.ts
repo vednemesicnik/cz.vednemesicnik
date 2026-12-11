@@ -335,7 +335,8 @@ export function overviewFor(
 export function isTieBroken(columns: readonly OverviewColumn[]): boolean {
   let top = columns.find((column) => column.isLeading)
   if (top === undefined) return false
-  return columns.some((column) => !column.isLeading && column.yes === top.yes)
+  /* A begun date never leads, so it lost to nothing by the tie rule. */
+  return columns.some((column) => !column.isLeading && !column.hasBegun && column.yes === top.yes)
 }
 
 /** Who has not voted, for the organiser's _Bez hlasu_ (`14a`): accounts first, then guests. */

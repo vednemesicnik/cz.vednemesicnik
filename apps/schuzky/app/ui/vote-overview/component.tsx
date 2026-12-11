@@ -283,6 +283,7 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
                     ) : (
                       <ButtonLink
                         aria-label={`Vybrat ${longDay(column.startsAt.toPlainDate())}, ${timeRange(column.startsAt, durationMinutes)}`}
+                        data-rmx-document
                         href={pickHref(column.slotId)}
                         size="sm"
                         variant={column.isLeading ? 'solid' : 'outline'}

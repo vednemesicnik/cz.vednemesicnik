@@ -770,7 +770,7 @@ export default function createMeetingsController({
       hasMeet: meeting.hasMeet,
       invited: meeting.invitees.length,
       kind: 'confirm',
-      outside: meeting.invitees.filter((invitee) => invitee.kind === 'guest').length,
+      guests: meeting.invitees.filter((invitee) => invitee.kind === 'guest').length,
       slotId: found.id,
       startsAt: found.startsAt,
     }
@@ -983,14 +983,16 @@ export default function createMeetingsController({
       votedAt: invitee.votedAt,
       withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
     }
+    /* One clock read, so the overview's begun dates and the page's sentences agree. */
+    let at = now()
     return context.render(
       <MeetingPage
-        at={now()}
+        at={at}
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
         organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
-        overview={overviewFor(meeting, invitee.email, organiserName, now())}
+        overview={overviewFor(meeting, invitee.email, organiserName, at)}
         status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
         viewer={viewer}
@@ -1030,13 +1032,14 @@ export default function createMeetingsController({
       votedAt: null,
       withoutVote: new Set(),
     }
+    let at = now()
     return context.render(
       <MeetingPage
-        at={now()}
+        at={at}
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        overview={overviewFor(meeting, null, organiserName, now())}
+        overview={overviewFor(meeting, null, organiserName, at)}
         status={visitorStatusFor(meeting)}
         toast={takeToast(context)}
         viewer={viewer}

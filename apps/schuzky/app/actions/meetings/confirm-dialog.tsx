@@ -28,8 +28,8 @@ export type ConfirmQuestion = {
   /** Everybody the event invites, the organiser included. */
   invited: number
   kind: 'confirm'
-  /** Of them, invited outside the domain. */
-  outside: number
+  /** Of them, the guests: invited outside the domain. */
+  guests: number
   slotId: number
   startsAt: Temporal.PlainDateTime
 }
@@ -83,7 +83,7 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
               Přidat odkaz na Google Meet
             </Check>
             <DialogText>
-              {tied`Kalendář Google pošle pozvánku ${whoText(question.invited, question.outside)}. Na pozvánku odpovídají v kalendáři.`}
+              {tied`Kalendář Google pošle pozvánku ${whoText(question.invited, question.guests)}. Na pozvánku odpovídají v kalendáři.`}
             </DialogText>
           </DialogBody>
           <DialogActions>

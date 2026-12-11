@@ -36,6 +36,7 @@ import {
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
+import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 
 let testApp: TestApp
 
@@ -1925,6 +1926,21 @@ async function eventRowOf(key: string): Promise<Record<string, unknown> | undefi
   }
 }
 
+/** Runs one statement on the test app's database: a date moved into the past, a link removed. */
+async function write(statement: ReturnType<typeof sql>): Promise<void> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    await opened.database.exec(statement)
+  } finally {
+    await opened.close()
+  }
+}
+
+/** Yesterday at 18:00 on the association's clock, as a slot or an event stores it. */
+function yesterday(hour = '18:00'): string {
+  return `${pragueDate(now()).subtract({ days: 1 })}T${hour}`
+}
+
 async function stateOf(key: string): Promise<string> {
   let opened = openDatabase(testApp.databaseFile)
   try {
@@ -2152,5 +2168,91 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.ok(evas.includes(plain(CONFIRMED_TEXT.void)))
     assert.ok(evas.includes(plain(CONFIRMED_TEXT.organiserPicks)))
     assert.ok(!evas.includes(plain(CONFIRMED_TEXT.deleted)))
+  })
+
+  it('says a date has begun, every date has, or the meeting no longer waits (14b, 14k)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first, second] = await slotIdsOf(jakub, key)
+    await vote(jakub, key, ['yes', 'maybe'])
+    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first!}`)
+
+    let page = plain(await textOf(jakub.get(routes.meetings.show.href({ key }))))
+    assert.ok(page.includes(BEGUN_LABEL))
+    assert.ok(page.includes(plain(CONFIRMED_TEXT.begunSkipped)))
+    assert.ok(!page.includes(`/m/${key}/confirm/${first}"`))
+    assert.ok(page.includes(`/m/${key}/confirm/${second}"`))
+
+    let show = routes.meetings.show.href({ key })
+    /* The dialog of a begun date is not drawn; a send from a page drawn before is refused. */
+    let begun = await jakub.get(routes.meetings.askConfirm.href({ key, slot: String(first) }))
+    assert.equal(begun.status, 303)
+    assert.equal((await confirmDate(jakub, key, first!, true, show)).status, 303)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRM_MESSAGES.begun)))
+
+    await write(sql`UPDATE slots SET starts_at = ${yesterday('20:00')} WHERE id = ${second!}`)
+    await confirmDate(jakub, key, second!, true, show)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRM_MESSAGES.allBegun)))
+
+    await setState(key, 'cancelled')
+    await confirmDate(jakub, key, second!, true, show)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRM_MESSAGES.notOpen)))
+  })
+
+  it('asks the second tab to wait, as information, not an error (14k)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    let waiting = plain(await textOf(confirmDate(jakub, key, first!)))
+    let callout = new RegExp(
+      `data-tone="info"[^>]*>(?:(?!data-tone)[\\s\\S])*${plain(CONFIRM_MESSAGES.inFlight).slice(0, 30)}`,
+    )
+    assert.match(waiting, callout)
+  })
+
+  it('waits for the Meet link, and stops pointing a guest at the invitation once it is over (14e)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [GUEST] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await confirmDate(jakub, key, first!)
+    let show = routes.meetings.show.href({ key })
+
+    await write(sql`UPDATE calendar_events SET meet_link = NULL WHERE meeting_key = ${key}`)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRMED_TEXT.meetPending)))
+
+    let guest = await guestBrowser(key)
+    assert.ok(plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))
+    await write(
+      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
+        WHERE meeting_key = ${key}`,
+    )
+    assert.ok(!plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))
+  })
+
+  it('says no date is left once the deleted event’s meeting has none ahead (14b, 13g, 13h)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+    /* Every date yesterday, each at its own hour. */
+    await write(
+      sql`UPDATE slots SET starts_at = ${yesterday('')} || substr('0' || (id % 24), -2) || ':00'
+        WHERE meeting_key = ${key}`,
+    )
+
+    let own = plain(await textOf(jakub.get(show)))
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.deleted)))
+    assert.ok(!own.includes(plain(CONFIRMED_TEXT.deletedAgain)))
+
+    let eva = await signedIn(EVA)
+    assert.ok(plain(await textOf(eva.get(show))).includes(plain(CONFIRMED_TEXT.noDateLeft)))
+
+    let guest = plain(await textOf((await guestBrowser(key)).get(show)))
+    assert.match(guest, /Host · <strong>ondra\.cerny@external\.test<\/strong>/)
   })
 })
