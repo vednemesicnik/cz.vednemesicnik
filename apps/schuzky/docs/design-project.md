@@ -29,6 +29,7 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 14 Výsledky a termín | `14-Vysledky.dc.html`       | 14a–14h |
 | 15 Účet na doméně    | `15-Ucet-na-domene.dc.html` | 15a–15e |
 | 16 Nastavení         | `16-Nastaveni.dc.html`      | 16a–16d |
+| 17 Otevřený odkaz    | `17-Otevreny-odkaz.dc.html` | 17a–17h |
 | 30 Tmavý režim       | `30-Tmavy-rezim.dc.html`    | 30a     |
 | Součástky            | `Panel.dc.html`             | —       |
 

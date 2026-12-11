@@ -74,6 +74,30 @@ flowchart TB
   time of a cancellation (#1356) are stored, a confirmed meeting's links end with its last
   proposed date and a cancelled meeting's at once.
 
+### The open link
+
+- **The key is kept in plain**, as Publikace's `links.key`: 32 random bytes, base64url, in
+  `open_links.key`, so the organiser can copy it again (`17b`). It is made to be posted in a chat;
+  holding it lets a signed-in domain user join the meeting, and with #1375 lets anybody send the
+  form, which only e-mails the address they name: nothing counts without that e-mail.
+- **One link holds at a time.** A partial unique index keeps one unrevoked row per meeting, and a
+  new link revokes the previous one in the same transaction. The dialogs' forms name the link they
+  replace or turn off, so a second tab writes nothing and gets a toast (`17b`). A link that leaked
+  is issued again or turned off. Only the organiser reaches the dialogs, and only while voting.
+- **A member's join** needs the Google sign-in: a signed-out visitor is sent there, with the link
+  in `redirectTo`. The 60 invitees are counted in the transaction that adds them; a full meeting
+  answers 409 with its card.
+- **Answers.** A key that matches nothing leads to the choice card (`10c`), as a guest link does;
+  a link turned off or replaced, a meeting past voting, past or cancelled answers 410 with its card
+  (`17g`). An invitee, or a browser holding the meeting's cookie, goes to the meeting. The answers
+  carry `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
+  query, whose `redirectTo` carries the link through the sign-in.
+- **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in
+  for one).
+- **The calendar event** of a meeting that had an open link will set
+  `guestsCanSeeOtherGuests = false`, since its invitees may not know each other (#1355).
+
 ### Domain users
 
 - **Sign-in** through the Internal OAuth client of the Workspace; the server checks the ID token's

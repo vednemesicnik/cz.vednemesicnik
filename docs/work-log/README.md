@@ -160,3 +160,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0127](0127-schuzkys-vote-answers-every-date-and-hidden-votes-never-leave-the-domain-function.md) | Schůzky's vote answers every date, and hidden votes never leave the domain function | 2026-12-10 |  |
 | [0128](0128-the-remix-apps-write-their-light-dark-tokens-from-the-design-systems-tokens-json.md) | The Remix apps write their light-dark() tokens from the design system's `tokens.json` | 2026-12-11 |  |
 | [0129](0129-a-guests-meeting-cookie-holds-its-links-token-and-one-resolver-turns-every-token-into-an-invitee.md) | A guest's meeting cookie holds its link's token, and one resolver turns every token into an invitee | 2026-12-11 |  |
+| [0130](0130-schuzkys-open-link-keeps-its-key-in-plain-and-a-vote-through-it-counts-only-after-the-e-mail-is-opened.md) | Schůzky's open link keeps its key in plain, and a vote through it counts only after the e-mail is opened | 2026-12-11 |  |
