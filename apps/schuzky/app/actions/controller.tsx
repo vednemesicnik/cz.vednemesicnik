@@ -11,26 +11,38 @@ import {
   USER_SESSION_KEY,
 } from '../auth/session.server.ts'
 import { SIGN_IN_ERRORS } from '../auth/sign-in.ts'
+import { ARCHIVE_PAGE_SIZE, type MeetingStore } from '../data/meetings.server.ts'
+import { overviewEntry } from '../domain/overview.ts'
 import { atTime, now, parseStamp, stamp } from '../domain/time.ts'
 import { requireUser } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { takeToast } from '../ui/toast.server.ts'
-import { PlaceholderPage } from './placeholder-page.tsx'
+import { ArchivePage } from './archive-page.tsx'
+import { OverviewPage } from './overview-page.tsx'
 import { SignInPage } from './sign-in-page.tsx'
 
 export type HomeControllerDependencies = {
   /** Without the `@`. */
   domain: string
+  meetings: MeetingStore
   signedInUntil: SignedInUntilCookie
 }
 
+/** `?page=` as a page of the archive: none is the first, anything but a whole number from 1 is not one. */
+function pageOf(value: string | null): number | null {
+  if (value === null) return 1
+  if (!/^[1-9][0-9]{0,5}$/.test(value)) return null
+  return Number(value)
+}
+
 /**
- * `/`, the placeholder that stands where the meetings' overview will be, and the sign-in (`10a`)
- * and sign-out around it. Google's sign-in and its return have a controller of their own
+ * `/`, the overview of the signed-in user's meetings (`11a`), its archive `/past` (`11d`), and
+ * the sign-in (`10a`) and sign-out around them. Google's sign-in and its return have a controller of their own
  * (`google/controller.tsx`).
  */
 export default function createHomeController({
   domain,
+  meetings,
   signedInUntil,
 }: HomeControllerDependencies) {
   return createController(routes, {
@@ -38,11 +50,36 @@ export default function createHomeController({
       home: {
         middleware: [requireUser()],
         async handler(context) {
+          let user = context.auth.identity
+          let summaries = await meetings.current(user.email)
           return context.render(
-            <PlaceholderPage
+            <OverviewPage
               canOrganise={await canOrganise(context)}
+              entries={summaries.map((summary) => overviewEntry(summary, user.email))}
               toast={takeToast(context)}
-              user={context.auth.identity}
+              user={user}
+            />,
+          )
+        },
+      },
+
+      archive: {
+        middleware: [requireUser()],
+        async handler(context) {
+          let page = pageOf(context.url.searchParams.get('page'))
+          if (page === null) return new Response('Not Found', { status: 404 })
+
+          let user = context.auth.identity
+          let { rows, total } = await meetings.archive(user.email, { page })
+          let pages = Math.max(1, Math.ceil(total / ARCHIVE_PAGE_SIZE))
+          if (page > pages) return new Response('Not Found', { status: 404 })
+
+          return context.render(
+            <ArchivePage
+              entries={rows.map((summary) => overviewEntry(summary, user.email))}
+              page={page}
+              pages={pages}
+              user={user}
             />,
           )
         },

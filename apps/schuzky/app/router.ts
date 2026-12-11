@@ -54,6 +54,7 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { loadWaitingCount } from './middleware/waiting-count.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
 
@@ -84,6 +85,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof formData>,
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
+    ReturnType<typeof loadWaitingCount>,
   ]
 >
 
@@ -117,6 +119,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let signedInUntil = createSignedInUntilCookie(environment)
   let users = createUserStore(database)
   let groups = createOrganiserGroupStore(database)
+  let meetings = createMeetingStore(database)
   /* Wherever the service is asked, a listed group's name is kept current with its answer. */
   let checkMembership = rememberGroupNames(
     dependencies.checkMembership,
@@ -147,7 +150,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `formData()` before `csrf()`, which reads the token from the submitted body,
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
-     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart, and
+     *     before `loadWaitingCount()`, which counts for the user it found,
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
@@ -165,6 +169,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       formData(),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadUser(users, { origin, signedInUntil }),
+      loadWaitingCount(meetings),
       provideOrganising(organising),
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -176,7 +181,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, signedInUntil }))
+  router.map(routes, createHomeController({ domain, meetings, signedInUntil }))
   router.map(
     routes.google,
     createGoogleController({
@@ -199,7 +204,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),
       limits: createLimitStore(database),
-      meetings: createMeetingStore(database),
+      meetings,
       notices: createNoticeStore(database),
       openLinks: createOpenLinkStore(database),
       origin,

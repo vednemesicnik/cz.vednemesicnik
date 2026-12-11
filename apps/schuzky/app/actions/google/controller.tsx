@@ -64,7 +64,6 @@ async function completeGoogleSignIn(
 
   let at = now()
   await users.recordSignIn(decision.email, decision.displayName, at)
-  let user = await users.find(decision.email)
 
   // Rotates the session id, so a session somebody fixed before the sign-in is worthless.
   let session = completeAuth(context)
@@ -74,11 +73,7 @@ async function completeGoogleSignIn(
   } satisfies StoredUser)
   await askOrganiser(organising, session, decision.email)
 
-  /* Until the overview exists, an administrator has nothing to do on `/` but go on to Settings,
-     even when `/` is where the sign-in started. */
-  let landing = user?.isAdmin === true ? routes.settings.index.href() : routes.home.href()
-  let target = redirectTo === undefined || redirectTo === routes.home.href() ? landing : redirectTo
-  let response = redirect(target, 303)
+  let response = redirect(redirectTo ?? routes.home.href(), 303)
   response.headers.append(
     'Set-Cookie',
     await signedInUntil.serialize(stamp(at.add(SESSION_LIFETIME))),

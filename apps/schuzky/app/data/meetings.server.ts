@@ -113,8 +113,47 @@ export type Meeting = {
   votes: Vote[]
 }
 
+/** A meeting as one person's overview (`11a`) or archive (`11d`) lists it. */
+export type MeetingSummary = {
+  areVotesVisible: boolean
+  createdAt: Temporal.Instant
+  deadline: Temporal.PlainDate
+  /** Everybody the meeting invites, the organiser and who joined through the open link included. */
+  invited: number
+  key: string
+  /** The latest proposed start, `null` for a meeting without a date. */
+  lastSlot: Temporal.PlainDateTime | null
+  organiser: string
+  /** As the meeting's page names the organiser: the signed-in name, the directory's, the address. */
+  organiserName: string
+  slots: number
+  /** Dates without the viewer's choice since their vote (`13f`); 0 before their first vote. */
+  slotsWithoutVote: number
+  state: MeetingState
+  title: string
+  voted: number
+  /** When the viewer last sent their vote; `null` before the first. */
+  votedAt: Temporal.Instant | null
+}
+
+/** The archive's page size (`11d`). */
+export const ARCHIVE_PAGE_SIZE = 20
+
+const CURRENT_STATES: readonly MeetingState[] = ['voting', 'pick', 'confirmed']
+const ARCHIVED_STATES: readonly MeetingState[] = ['past', 'cancelled']
+
 export type MeetingStore = {
+  /** The meetings in the archive that invite `email`, newest first, `ARCHIVE_PAGE_SIZE` a page. */
+  archive(
+    email: string,
+    options: { page: number },
+  ): Promise<{ rows: MeetingSummary[]; total: number }>
   create(meeting: NewMeeting): Promise<CreateResult>
+  /**
+   * The meetings in Voting, PickDate or Confirmed that invite `email`, the organiser's own
+   * included: the soonest deadline first, then the oldest.
+   */
+  current(email: string): Promise<MeetingSummary[]>
   find(key: string): Promise<Meeting | null>
   /**
    * Turns the others' votes on or off (`12a`, `14f`). On again only before the first vote, so a
@@ -186,8 +225,93 @@ async function count(
   return Number(result.rows?.[0]?.['n'] ?? 0)
 }
 
+/**
+ * One person's meetings in `states`, with what a row of the overview says of each, ordered by
+ * `order`. The organiser's name falls back as `organiserNameOf` on the meeting's page does.
+ */
+function summaries(
+  email: string,
+  states: readonly MeetingState[],
+  order: ReturnType<typeof sql>,
+  page?: { limit: number; offset: number },
+): ReturnType<typeof sql> {
+  let limit = page === undefined ? sql`` : sql`LIMIT ${page.limit} OFFSET ${page.offset}`
+  return sql`SELECT meetings.key, meetings.title, meetings.state, meetings.deadline,
+      meetings.are_votes_visible, meetings.organiser_email, meetings.created_at, me.voted_at,
+      COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
+      (SELECT COUNT(*) FROM slots WHERE slots.meeting_key = meetings.key) AS slot_count,
+      (SELECT MAX(starts_at) FROM slots WHERE slots.meeting_key = meetings.key) AS last_slot,
+      (SELECT COUNT(*) FROM invitees WHERE invitees.meeting_key = meetings.key) AS invited,
+      (SELECT COUNT(*) FROM invitees
+        WHERE invitees.meeting_key = meetings.key AND invitees.voted_at IS NOT NULL) AS voted,
+      CASE WHEN me.voted_at IS NULL THEN 0 ELSE (
+        SELECT COUNT(*) FROM slots
+        WHERE slots.meeting_key = meetings.key
+          AND NOT EXISTS (
+            SELECT 1 FROM votes WHERE votes.invitee_id = me.id AND votes.slot_id = slots.id)
+      ) END AS without_vote
+    FROM invitees AS me
+    JOIN meetings ON meetings.key = me.meeting_key
+    LEFT JOIN users ON users.email = meetings.organiser_email
+    LEFT JOIN people ON people.email = meetings.organiser_email
+    WHERE me.email = ${email} AND meetings.state IN ${[...states]}
+    ORDER BY ${order}
+    ${limit}`
+}
+
+function toSummary(row: Record<string, unknown>): MeetingSummary {
+  return {
+    areVotesVisible: row['are_votes_visible'] === 1,
+    createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
+    deadline: Temporal.PlainDate.from(String(row['deadline'])),
+    invited: Number(row['invited']),
+    key: String(row['key']),
+    lastSlot:
+      typeof row['last_slot'] === 'string' ? Temporal.PlainDateTime.from(row['last_slot']) : null,
+    organiser: String(row['organiser_email']),
+    organiserName: String(row['organiser_name']),
+    slots: Number(row['slot_count']),
+    slotsWithoutVote: Number(row['without_vote']),
+    state: String(row['state']) as MeetingState,
+    title: String(row['title']),
+    voted: Number(row['voted']),
+    votedAt: parseStamp(row['voted_at']),
+  }
+}
+
 export function createMeetingStore(database: Database): MeetingStore {
   return {
+    async current(email) {
+      let found = await database.exec(
+        summaries(email, CURRENT_STATES, sql`meetings.deadline, meetings.created_at, meetings.key`),
+      )
+      return (found.rows ?? []).map(toSummary)
+    },
+
+    /* Newest by the latest proposed date, which stands in for the confirmed date and the time
+       of the cancellation until they are stored (#1355, #1356). */
+    async archive(email, { page }) {
+      let [found, counted] = await Promise.all([
+        database.exec(
+          summaries(
+            email,
+            ARCHIVED_STATES,
+            sql`last_slot DESC, meetings.created_at DESC, meetings.key`,
+            { limit: ARCHIVE_PAGE_SIZE, offset: (page - 1) * ARCHIVE_PAGE_SIZE },
+          ),
+        ),
+        database.exec(
+          sql`SELECT COUNT(*) AS n FROM invitees
+            JOIN meetings ON meetings.key = invitees.meeting_key
+            WHERE invitees.email = ${email} AND meetings.state IN ${[...ARCHIVED_STATES]}`,
+        ),
+      ])
+      return {
+        rows: (found.rows ?? []).map(toSummary),
+        total: Number(counted.rows?.[0]?.['n'] ?? 0),
+      }
+    },
+
     create(meeting) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<CreateResult> => {
