@@ -16,8 +16,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   and module that a browser can load: anything that imports nothing server-only lives here, an
   island or not (log 0118). The page frames are here, `public/card-page/` (`CardPage`, one card in
   the middle of the window) and `public/brand-head/` (`BrandHead`, the mark and the two names
-  above a hairline, and `public/brand-head-end/`, whose the page is at the row's end), and the page shell of the administrators' screens: `public/app-shell/` (the
-  panel beside the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
+  above a hairline) with `public/brand-head-end/` (`BrandHeadEnd`, whose page it is, at the row's
+  end), and the page shell of the administrators' screens: `public/app-shell/` (the panel beside
+  the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
   `public/panel-brand/`, `public/panel-nav/`, `public/panel-item/`, `public/panel-separator/`,
   `public/panel-foot/`, `public/panel-user/`, `public/panel-version/`),
   `public/page-column.ts`, the page's padding and width, and the toast's place at the page's end:
