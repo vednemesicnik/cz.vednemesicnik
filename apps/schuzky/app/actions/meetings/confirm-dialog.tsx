@@ -18,11 +18,11 @@ import { routes } from '../../routes.ts'
 /** The field of `14c`'s Meet box. */
 export const MEET_FIELD = 'meet'
 
-/** `14c`: the date chosen under _Vybrat_, with `14d`'s sentence after a refused confirmation. */
+/** `14c`: the date chosen under _Vybrat_, with `14k`'s sentence after a confirmation that did not go through. */
 export type ConfirmQuestion = {
   endsAt: Temporal.PlainDateTime
-  /** Why the last confirmation did not go through (`14d`). */
-  error?: string
+  /** Why the last confirmation did not go through, or that it still runs (`14k`). */
+  error?: { message: string; tone: 'error' | 'info' }
   /** The Meet box as the meeting asked for it, or as the refused send left it. */
   hasMeet: boolean
   /** Everybody the event invites, the organiser included. */
@@ -43,16 +43,17 @@ export function confirmTitle(startsAt: Temporal.PlainDateTime, endsAt: Temporal.
   return `Potvrdit ${longDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}?`
 }
 
-/** `všem 9 pozvaným, včetně 3 mimo doménu` (`14c`). */
-function whoText(invited: number, outside: number): string {
+/** `všem 9 pozvaným včetně 3 hostů` (`14c`; copy `qid6ne56`). */
+function whoText(invited: number, guests: number): string {
   let all = `všem ${invited} pozvaným`
-  return outside === 0 ? all : `${all}, včetně ${outside} mimo doménu`
+  if (guests === 0) return all
+  return `${all} včetně ${guests} ${guests === 1 ? 'hosta' : 'hostů'}`
 }
 
 /**
- * _Potvrdit termín_ (`14c`, `14d`): the date, where the event goes, Meet, and who Google invites.
+ * _Potvrdit termín_ (`14c`, `14k`): the date, where the event goes, Meet, and who Google invites.
  * Until #1357 the event goes to the association's calendar alone, so the dialog names it instead
- * of offering a choice. The error stands over the choice it concerns.
+ * of offering a choice. A confirmation that did not go through says why at the top of the body.
  */
 export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
   return () => {
@@ -70,9 +71,13 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
           <CsrfField />
           <DialogTitle>{confirmTitle(question.startsAt, question.endsAt)}</DialogTitle>
           <DialogBody>
-            {question.error === undefined ? null : <Callout tone="error">{question.error}</Callout>}
+            {question.error === undefined ? null : (
+              <Callout tone={question.error.tone}>{question.error.message}</Callout>
+            )}
             <DialogText>
-              {tied`Událost se zapíše do kalendáře spolku Schůzky spolku, který vidí všichni s účtem na doméně.`}
+              {tied`Událost se zapíše do kalendáře `}
+              <strong>Schůzky spolku</strong>
+              {tied`. Uvidí ji všichni s účtem na doméně.`}
             </DialogText>
             <Check defaultChecked={question.hasMeet} name={MEET_FIELD} value="on">
               Přidat odkaz na Google Meet
@@ -87,7 +92,7 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
             </DialogCancel>
             <PendingSubmit
               label="Potvrdit a pozvat"
-              pendingLabel={tied`Zapisuje se do kalendáře…`}
+              pendingLabel={tied`Termín se potvrzuje…`}
               size="sm"
             />
           </DialogActions>

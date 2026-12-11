@@ -7,6 +7,7 @@ import {
   isTieBroken,
   leadingSlots,
   meetingStatusFor,
+  CHOSEN_LABELS,
   overviewFor,
   ownVoteParts,
   UNNAMED_GUEST,
@@ -21,6 +22,8 @@ const EVA = 'eva.kralova@vednemesicnik.test'
 const GUEST = 'ondra.cerny@external.test'
 const KAREL = 'karel.cerny@vednemesicnik.test'
 const AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
+/* Before any of the fixtures' dates begins. */
+const BEFORE = Temporal.Instant.from('2026-11-25T09:00:00Z')
 
 function invitee(
   id: number,
@@ -183,7 +186,7 @@ describe('overviewFor', () => {
   })
 
   it('gives every row its cells and its note, and counts who voted', () => {
-    let overview = overviewFor(voted, EVA, 'Jakub Novák')
+    let overview = overviewFor(voted, EVA, 'Jakub Novák', BEFORE)
     assert.equal(overview.kind, 'table')
     if (overview.kind !== 'table') return
     assert.equal(overview.voted, 1)
@@ -211,7 +214,7 @@ describe('overviewFor', () => {
         invitee(5, GUEST, { arrivedVia: 'open-link', name: 'Ondra Černý', votedAt: AT }),
       ],
     })
-    let organisers = overviewFor(linked, JAKUB, 'Jakub Novák')
+    let organisers = overviewFor(linked, JAKUB, 'Jakub Novák', BEFORE)
     assert.equal(organisers.kind, 'table')
     if (organisers.kind !== 'table') return
     assert.deepEqual(
@@ -223,7 +226,7 @@ describe('overviewFor', () => {
         ['Ondra Černý', 'bez účtu · přes odkaz'],
       ],
     )
-    let evas = overviewFor(linked, EVA, 'Jakub Novák')
+    let evas = overviewFor(linked, EVA, 'Jakub Novák', BEFORE)
     assert.equal(
       evas.kind === 'table' && evas.rows.some((row) => /přes odkaz/.test(row.note)),
       false,
@@ -232,7 +235,7 @@ describe('overviewFor', () => {
 
   it('shows a guest’s address to the organiser and to the guest alone', () => {
     let rowsFor = (viewer: string) => {
-      let overview = overviewFor(voted, viewer, 'Jakub Novák')
+      let overview = overviewFor(voted, viewer, 'Jakub Novák', BEFORE)
       return overview.kind === 'table' ? overview.rows.map((row) => [row.name, row.note]) : []
     }
     assert.deepEqual(rowsFor(JAKUB)[2], [GUEST, 'bez účtu · bez hlasu'])
@@ -241,7 +244,7 @@ describe('overviewFor', () => {
   })
 
   it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {
-    let visitors = overviewFor(voted, null, 'Jakub Novák')
+    let visitors = overviewFor(voted, null, 'Jakub Novák', BEFORE)
     assert.equal(visitors.kind, 'table')
     if (visitors.kind !== 'table') return
     assert.deepEqual(
@@ -253,23 +256,91 @@ describe('overviewFor', () => {
       ],
     )
     let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })
-    let rows = overviewFor(unnamedMember, null, 'Jakub Novák')
+    let rows = overviewFor(unnamedMember, null, 'Jakub Novák', BEFORE)
     assert.equal(rows.kind === 'table' && rows.rows[1]?.name, EVA)
   })
 
   it('gives nobody but the organiser a vote when the votes are hidden', () => {
     let hidden = { ...voted, areVotesVisible: false }
-    assert.deepEqual(overviewFor(hidden, EVA, 'Jakub Novák'), { kind: 'hidden' })
-    let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák')
+    assert.deepEqual(overviewFor(hidden, EVA, 'Jakub Novák', BEFORE), { kind: 'hidden' })
+    let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák', BEFORE)
     assert.equal(organisers.kind, 'table')
     assert.equal(organisers.kind === 'table' && organisers.isOnlyOrganiserSees, true)
+  })
+})
+
+describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
+  let votes: Meeting['votes'] = [
+    { inviteeId: 1, slotId: 10, value: 'yes' },
+    { inviteeId: 2, slotId: 10, value: 'yes' },
+    { inviteeId: 1, slotId: 11, value: 'yes' },
+  ]
+
+  it('leads only among the dates that have not begun, and says so when that changed the lead', () => {
+    /* 21:00 in Prague on 1 December: the first date has begun. */
+    let overview = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', AT)
+    assert.equal(overview.kind, 'table')
+    if (overview.kind !== 'table') return
+    assert.deepEqual(
+      overview.columns.map((column) => [column.hasBegun, column.isLeading]),
+      [
+        [true, false],
+        [false, true],
+      ],
+    )
+    assert.equal(overview.isBegunSkipped, true)
+
+    let before = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', BEFORE)
+    assert.equal(before.kind === 'table' && before.isBegunSkipped, false)
+  })
+
+  it('tints the confirmed date in place of the leading one, as moved once moved', () => {
+    let confirmedEvent = {
+      confirmedAt: BEFORE,
+      endsAt: Temporal.PlainDateTime.from('2026-12-02T19:30'),
+      etag: '"1"',
+      eventId: 'e',
+      hasMeet: false,
+      htmlLink: null,
+      isMoved: false,
+      meetLink: null,
+      slotId: 11,
+      startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00'),
+    }
+    let confirmed = meeting({ confirmedEvent, state: 'confirmed', votes })
+    let overview = overviewFor(confirmed, EVA, 'Jakub Novák', BEFORE)
+    if (overview.kind !== 'table') return assert.fail('a table')
+    assert.deepEqual(
+      overview.columns.map((column) => [column.isLeading, column.chosenLabel]),
+      [
+        [false, null],
+        [false, CHOSEN_LABELS.chosen],
+      ],
+    )
+    let moved = meeting({
+      confirmedEvent: { ...confirmedEvent, isMoved: true },
+      state: 'confirmed',
+      votes,
+    })
+    let movedOverview = overviewFor(moved, EVA, 'Jakub Novák', BEFORE)
+    if (movedOverview.kind !== 'table') return assert.fail('a table')
+    assert.equal(movedOverview.columns[1]!.chosenLabel, CHOSEN_LABELS.moved)
   })
 })
 
 describe('the organiser’s lines under the overview (14a)', () => {
   function column(yes: number, no: number, maybe: number, isLeading: boolean): OverviewColumn {
     let startsAt = Temporal.PlainDateTime.from('2026-12-08T18:00')
-    return { isLeading, maybe, no, slotId: yes * 100 + no, startsAt, yes }
+    return {
+      chosenLabel: null,
+      hasBegun: false,
+      isLeading,
+      maybe,
+      no,
+      slotId: yes * 100 + no,
+      startsAt,
+      yes,
+    }
   }
 
   it('says the tie rule only when it decided between dates with as many Můžu', () => {

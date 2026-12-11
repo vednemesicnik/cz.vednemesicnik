@@ -4,7 +4,7 @@ import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.
 
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import type { MeetingState } from './meeting-state.ts'
-import { calendarDay, shortDay, untilDay, wallTime } from './time.ts'
+import { calendarDay, pragueInstant, shortDay, untilDay, wallTime } from './time.ts'
 
 /**
  * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
@@ -185,9 +185,16 @@ export type OverviewRow = {
 }
 
 export type OverviewColumn = SlotTotals & {
+  /** The label over the confirmed date's column, which is tinted in place of the leading ones. */
+  chosenLabel: string | null
+  /** The date has begun: it can no longer be picked, and it never leads (`14b`). */
+  hasBegun: boolean
   isLeading: boolean
   startsAt: Temporal.PlainDateTime
 }
+
+/** The confirmed date's column (`14e`): the date it was confirmed from, until moved there. */
+export const CHOSEN_LABELS = { chosen: 'Vybraný termín', moved: 'Původně vybraný' }
 
 export type Overview =
   /** The organiser hid the votes and the viewer is not the organiser (`13e`). */
@@ -195,6 +202,8 @@ export type Overview =
   | {
       columns: OverviewColumn[]
       invited: number
+      /** A date that has begun would lead without the rule that only dates ahead count (`14b`). */
+      isBegunSkipped: boolean
       /** The votes are hidden from the others and the viewer is the organiser (`14a`). */
       isOnlyOrganiserSees: boolean
       kind: 'table'
@@ -246,7 +255,9 @@ export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boo
 }
 
 /**
- * What the viewer may see of the others' votes (`13a`, `13e`). With the votes hidden, nobody but
+ * What the viewer may see of the others' votes (`13a`, `13e`). _Nejvíc Můžu_ marks only dates
+ * that have not begun, and a confirmed meeting tints the date it was confirmed from instead
+ * (`14b`, `14e`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
  *
@@ -260,14 +271,32 @@ export function overviewFor(
   meeting: Meeting,
   viewerEmail: string | null,
   organiserName: string,
+  at: Temporal.Instant,
 ): Overview {
   let isOrganiser = viewerEmail !== null && meeting.organiser === viewerEmail
   if (!canSeeVotes(meeting.areVotesVisible, isOrganiser)) return { kind: 'hidden' }
 
   let totals = slotTotals(meeting)
-  let leading = leadingSlots(totals)
+  let begun = new Set(
+    meeting.slots
+      .filter((slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) <= 0)
+      .map((slot) => slot.id),
+  )
+  let chosen = meeting.confirmedEvent
+  let isChoosing = chosen === null || (meeting.state !== 'confirmed' && meeting.state !== 'past')
+  let leading = isChoosing
+    ? leadingSlots(totals.filter((total) => !begun.has(total.slotId)))
+    : new Set<number>()
+  let leadingOfAll = leadingSlots(totals)
   let columns = meeting.slots.map((slot, index) => ({
     ...totals[index]!,
+    chosenLabel:
+      !isChoosing && chosen?.slotId === slot.id
+        ? chosen.isMoved
+          ? CHOSEN_LABELS.moved
+          : CHOSEN_LABELS.chosen
+        : null,
+    hasBegun: begun.has(slot.id),
     isLeading: leading.has(slot.id),
     startsAt: slot.startsAt,
   }))
@@ -290,6 +319,7 @@ export function overviewFor(
   return {
     columns,
     invited: meeting.invitees.length,
+    isBegunSkipped: isChoosing && [...leadingOfAll].some((slotId) => begun.has(slotId)),
     isOnlyOrganiserSees: !meeting.areVotesVisible,
     kind: 'table',
     rows,

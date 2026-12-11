@@ -19,7 +19,7 @@ import {
   type TestApp,
 } from '../../test-app.server.ts'
 
-import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
+import { CHOSEN_LABELS, MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import {
   changedMessage,
   CONFIRM_MESSAGES,
@@ -35,7 +35,7 @@ import {
 } from './controller.tsx'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
-import { durationText } from './meeting-page.tsx'
+import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
 
 let testApp: TestApp
 
@@ -1910,7 +1910,7 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
 
 /** A sentence as the page writes it, with `tied`'s non-breaking spaces as plain ones. */
 function plain(sentence: string): string {
-  return sentence.replaceAll(' ', ' ')
+  return sentence.replaceAll('\u00a0', ' ')
 }
 
 async function eventRowOf(key: string): Promise<Record<string, unknown> | undefined> {
@@ -2006,32 +2006,32 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.equal(entry?.asked.guestsCanSeeOtherGuests, true)
     assert.match(entry?.asked.description ?? '', new RegExp(`/m/${key}$`))
 
-    /* A second confirmation finds the meeting no longer waiting for its date. */
+    /* A second confirmation finds the meeting confirmed already. */
     let again = await confirmDate(jakub, key, second!, true, routes.meetings.show.href({ key }))
     assert.equal(again.status, 303)
     assert.match(
       await textOf(jakub.get(routes.meetings.show.href({ key }))),
-      new RegExp(plain(CONFIRM_MESSAGES.notOpen).replaceAll('.', '\\.')),
+      new RegExp(plain(CONFIRM_MESSAGES.already).replaceAll('.', '\\.')),
     )
     assert.equal(testApp.calendar.events.length, 1)
   })
 
-  it('changes nothing and says so when the calendar refuses or is unavailable (14d)', async () => {
+  it('changes nothing and says so when the calendar refuses or is unavailable (14k)', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
     let [first] = await slotIdsOf(jakub, key)
 
     testApp.calendar.setMode('refuses')
     let refused = await confirmDate(jakub, key, first!)
-    assert.equal(refused.status, 503)
+    assert.equal(refused.status, 400)
     let refusedPage = await textOf(refused)
-    assert.match(refusedPage, /Událost se nepodařilo vytvořit\./)
+    assert.match(refusedPage, /Událost nevznikla a žádná pozvánka neodešla\./)
     /* The dialog keeps the organiser's choice of Meet. */
     assert.match(refusedPage, meetChecked)
 
     testApp.calendar.setMode('unavailable')
     let unavailable = await confirmDate(jakub, key, first!, false)
-    assert.equal(unavailable.status, 503)
+    assert.equal(unavailable.status, 400)
     let page = await textOf(unavailable)
     assert.match(page, /Do kalendáře spolku teď nelze zapisovat\./)
     assert.doesNotMatch(page, meetChecked)
@@ -2048,8 +2048,8 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
 
     testApp.calendar.setMode('loses')
     let lost = await confirmDate(jakub, key, first!)
-    assert.equal(lost.status, 503)
-    assert.match(await textOf(lost), /Kalendář neodpověděl/)
+    assert.equal(lost.status, 400)
+    assert.match(await textOf(lost), /Zatím není jasné, jestli událost vznikla/)
     assert.equal(await stateOf(key), 'voting')
 
     /* A second tab while Google may still be answering calls nothing. */
@@ -2089,5 +2089,68 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.equal(await stateOf(key), 'pick')
     assert.match(page, /Vyberte termín/)
     assert.notEqual((await eventRowOf(key))?.['deleted_at'], null)
+  })
+
+  it('gives the organiser Vybrat under each date, and nobody else (14a)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    let ask = routes.meetings.askConfirm.href({ key, slot: String(first) })
+
+    let own = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.ok(own.includes(`href="${ask}"`))
+    assert.match(own, /aria-label="Vybrat [^"]+, 18:00–19:30"/)
+
+    let eva = await signedIn(EVA)
+    let evas = await textOf(eva.get(routes.meetings.show.href({ key })))
+    assert.ok(!evas.includes(`href="${ask}"`))
+  })
+
+  it('shows a confirmed meeting its date, its event and its chosen column (14e)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await confirmDate(jakub, key, first!)
+    let show = routes.meetings.show.href({ key })
+
+    let own = plain(await textOf(jakub.get(show)))
+    assert.match(own, /, 18:00–19:30</)
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.openCalendar)))
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.openMeet)))
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.organiser)))
+    assert.ok(own.includes(CHOSEN_LABELS.chosen))
+    assert.ok(own.includes('3 pozvaní'))
+    assert.doesNotMatch(own, /aria-label="Vybrat /)
+
+    let guest = plain(await textOf((await guestBrowser(key)).get(show)))
+    assert.match(guest, /Host · <strong>ondra\.cerny@external\.test<\/strong>/)
+    assert.ok(guest.includes(plain(CONFIRMED_TEXT.guest)))
+    assert.ok(!guest.includes(plain(CONFIRMED_TEXT.openCalendar)))
+    assert.ok(!guest.includes(plain(CONFIRMED_TEXT.calendar)))
+
+    testApp.calendar.move(testApp.calendar.events[0]!.asked.id, { hours: 1 })
+    let moved = plain(await textOf(jakub.get(show)))
+    assert.ok(moved.includes(plain(CONFIRMED_TEXT.moved)))
+    assert.ok(moved.includes(CHOSEN_LABELS.moved))
+    assert.match(moved, /, 19:00–20:30</)
+  })
+
+  it('tells the organiser and the invitees that the event was deleted (14b, 13g)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+    let show = routes.meetings.show.href({ key })
+
+    let own = plain(await textOf(jakub.get(show)))
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.deletedAgain)))
+    assert.ok(own.includes(plain(CONFIRMED_TEXT.deleted)))
+
+    let eva = await signedIn(EVA)
+    let evas = plain(await textOf(eva.get(show)))
+    assert.ok(evas.includes(plain(CONFIRMED_TEXT.void)))
+    assert.ok(evas.includes(plain(CONFIRMED_TEXT.organiserPicks)))
+    assert.ok(!evas.includes(plain(CONFIRMED_TEXT.deleted)))
   })
 })

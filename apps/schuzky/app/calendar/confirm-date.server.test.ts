@@ -169,6 +169,20 @@ describe('confirming a date', () => {
     assert.equal((await stored(key)).state, 'confirmed')
   })
 
+  it('speaks as a lost answer while the earlier attempt cannot be read', async () => {
+    let { key, slots } = await created()
+    fake.setMode('loses')
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+
+    fake.setMode('unavailable')
+    assert.deepEqual(
+      await confirmation.confirm({ at: AT.add(IN_FLIGHT), hasMeet: true, key, slotId: slots[1]! }),
+      { status: 'lost' },
+    )
+    assert.equal((await stored(key)).state, 'voting')
+    assert.equal(fake.events.length, 1)
+  })
+
   it('inserts under a new id when the lost attempt never reached the calendar', async () => {
     let { key, slots } = await created()
     fake.setMode('loses')

@@ -23,7 +23,7 @@ export type ConfirmResult =
 /** The line the event's description ends with, pointing back to the meeting. */
 export function eventDescription(meeting: Meeting, origin: string): string {
   let link = new URL(routes.meetings.show.href({ key: meeting.key }), origin).href
-  let back = `Hlasy a podrobnosti schůzky: ${link}`
+  let back = `Stránka schůzky: ${link}`
   return meeting.description === '' ? back : `${meeting.description}\n\n${back}`
 }
 
@@ -76,7 +76,8 @@ export function createDateConfirmation(dependencies: {
         /* An earlier attempt lost its answer: the event it asked for may exist. */
         let read = await calendar.read({ eventId: begun.attempt.eventId }, null)
         if (read.status === 'found') return finished(key, read.event, at)
-        if (read.status !== 'deleted') return { reason: 'unavailable', status: 'failed' }
+        /* Until the earlier attempt is known, whatever fails speaks as its lost answer did. */
+        if (read.status !== 'deleted') return { status: 'lost' }
         await events.drop(key, begun.attempt.eventId)
         begun = await events.begin(request)
       }
