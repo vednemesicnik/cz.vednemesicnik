@@ -85,7 +85,7 @@ erDiagram
   LIMIT_EVENT {
     int id PK
     text kind "link-address, link-client"
-    text key "SHA-256 of the address or IP"
+    text key "HMAC-SHA-256 of the address or IP"
     instant at
   }
   USER {
@@ -262,11 +262,13 @@ sequenceDiagram
   participant M as Mail interface
   G->>A: POST /m/{key}/link (e-mail)
   A->>A: 1 per 5 min per address and meeting, 20 per hour per IP (limit_events)
-  alt the address is an invited guest and the organiser is under 300 a day
+  alt an invited guest, under 3 a day for them and under 300 for the organiser
     A->>A: revoke the old link, store a new one, a link-again notice
-    A->>M: the new link
   end
   A-->>G: 303 → /m/{key}, the same card for any address
+  opt a new link was stored
+    A->>M: the new link, after the answer
+  end
 ```
 
 ### Confirming a date
@@ -316,6 +318,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
 | Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the

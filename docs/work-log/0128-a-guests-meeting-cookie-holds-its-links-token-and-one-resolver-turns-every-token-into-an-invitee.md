@@ -17,7 +17,8 @@ IP from `Fly-Client-IP`. A later issue (#1371) will send confirmation links into
 - **The meeting cookie holds the link's token, signed**, for the path `/m/{key}` until the link's
   derived end. Every request resolves it again through `createGuestLinkStore().resolve` in
   `apps/schuzky/app/data/guest-links.server.ts`, so a revoked or ended link closes its cookie as
-  well: the page answers 410 with the way to a new link and forgets the cookie.
+  well: the page answers 410 with its reason (the newer link when it was replaced) and forgets
+  the cookie.
 - **`resolve` is the one place a token becomes an invitee.** #1371 adds a step there for a
   confirmation token: on first opening it inserts a `guest_links` row with the same hash. The
   cookie, the vote and the revocation then work unchanged.
@@ -27,8 +28,13 @@ IP from `Fly-Client-IP`. A later issue (#1371) will send confirmation links into
   cancelled meeting's at once.
 - **The limits are Účty's mechanism, moved into the server kit.** `limits.server.ts` (generic over
   each app's kinds) and `client-address.ts` live in `packages/server-kit`. Schůzky's keys are
-  SHA-256 of the meeting and address and of the IP, so no address or IP is stored, and rows older
-  than an hour are swept on each request until Schůzky has jobs (#1301).
+  HMAC-SHA-256 under the session secret of the meeting and address and of the IP, so no address
+  or IP is stored, and rows older than an hour are swept on each request until Schůzky has jobs
+  (#1301).
+- **One guest's link is sent again at most 3 times in 24 hours**, counted from `notices`; past
+  that, and past the organiser's 300 a day, the card is the same and nothing is sent, so whoever
+  knows a meeting and an address can neither fill the guest's inbox nor spend the organiser's day.
+  The e-mail leaves after the answer, so an invited address answers no slower than a stranger's.
 - **The guest gives a name with the first vote**, stored on the person and kept for their later
   meetings. The guest's CSRF token and toasts live in an anonymous session beside the meeting
   cookie. A guest's form whose token was lost goes back to `/m/{key}`.
@@ -48,5 +54,7 @@ IP from `Fly-Client-IP`. A later issue (#1371) will send confirmation links into
 - **The session as the guest's access**: fixed at 7 days, and one cookie for every meeting, where
   a link opens one meeting as one address.
 - **A signed link id in the cookie**: a confirmation link (#1371) would need a second lookup.
+- **Counting the link-again e-mails outside the organiser's 300 a day**: the cap protects the
+  mailbox, whoever the e-mail is for; the daily cap per guest bounds what a stranger can spend.
 - **Counting the per-address limit in `notices`**: it cannot hold an address nobody invited, so
   the limit would tell who is invited.

@@ -75,7 +75,7 @@ export function GuestChoicePage(handle: Handle<GuestChoicePageProps>) {
               </Field>
               <PendingSubmit
                 label="Poslat odkaz znovu"
-                pendingLabel="Odesílá se odkaz…"
+                pendingLabel={tied`Odesílá se odkaz…`}
                 size="full-width"
                 variant="outline"
               />

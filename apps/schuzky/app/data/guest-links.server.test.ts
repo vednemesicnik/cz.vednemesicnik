@@ -3,7 +3,11 @@ import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
-import { createGuestLinkStore, type GuestLinkStore } from './guest-links.server.ts'
+import {
+  createGuestLinkStore,
+  LINK_AGAIN_PER_DAY,
+  type GuestLinkStore,
+} from './guest-links.server.ts'
 import {
   createMeetingStore,
   type Meeting,
@@ -125,5 +129,18 @@ describe('the guest links', () => {
     assert.deepEqual(await links.replace({ at: AT, email: GUEST, meeting }), {
       status: 'notice-cap',
     })
+  })
+
+  it('sends a guest’s link again three times in 24 hours, then nothing until a day has passed', async () => {
+    let { meeting } = await created()
+    for (let index = 0; index < LINK_AGAIN_PER_DAY; index += 1) {
+      let at = AT.add({ hours: index })
+      assert.equal((await links.replace({ at, email: GUEST, meeting })).status, 'replaced')
+    }
+    assert.deepEqual(await links.replace({ at: AT.add({ hours: 23 }), email: GUEST, meeting }), {
+      status: 'link-cap',
+    })
+    let next = await links.replace({ at: AT.add({ hours: 24, minutes: 1 }), email: GUEST, meeting })
+    assert.equal(next.status, 'replaced')
   })
 })

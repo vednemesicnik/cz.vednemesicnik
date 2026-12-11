@@ -1,10 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { Auth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
+import { sessionSecrets } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
@@ -52,7 +53,12 @@ import type {
   SendNotice,
 } from '../../mail/send-notice.server.ts'
 import { guestLink, meetingLink } from '../../meetings/links.ts'
-import { requireUser, type SignedInUser } from '../../middleware/auth.server.ts'
+import {
+  hasSignInExpired,
+  requireUser,
+  type SignedInUser,
+  signInRedirect,
+} from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
@@ -194,9 +200,12 @@ function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
   }
 }
 
-/** What a limit key is made of never reaches the database: an address or an IP, as SHA-256. */
-function limitKey(value: string): string {
-  return createHash('sha256').update(value).digest('hex')
+/**
+ * What a limit key is made of never reaches the database: an address or an IP, as an HMAC under
+ * the session secret, so that a copy of the database cannot be tried against every IP.
+ */
+function limitKey(secret: string, value: string): string {
+  return createHmac('sha256', secret).update(value).digest('hex')
 }
 
 /** The session key of the address _Poslat odkaz znovu_ took, for the card after the redirect. */
@@ -255,6 +264,8 @@ export default function createMeetingsController({
   sendNotice,
   users,
 }: MeetingsDependencies) {
+  let limitSecret = sessionSecrets(environment)[0] ?? ''
+
   function organiserOf(user: SignedInUser): InvitedPerson {
     return { email: user.email, name: user.displayName }
   }
@@ -725,6 +736,8 @@ export default function createMeetingsController({
             if (sentTo !== null) {
               return context.render(<LinkSentPage email={sentTo} meetingKey={found.meeting.key} />)
             }
+            /* A domain invitee whose sign-in ran out is told so once, on the sign-in page. */
+            if (await hasSignInExpired(context)) return signInRedirect(context)
             return renderChoice(context, found.meeting.key)
           }
           return renderMeeting(context, found)
@@ -844,13 +857,15 @@ export default function createMeetingsController({
           }
 
           /* Both limits count every well-formed address, invited or not, so neither the card
-             nor the limit's sentence tells who is invited. */
+             nor the limit's sentence tells who is invited. A counted request older than the
+             longest window counts for nothing, swept by every request, refused or not. */
           let at = now()
+          await limits.sweep(at.subtract(LINK_CLIENT_LIMIT.window))
           let checks: [kind: 'link-address' | 'link-client', key: string, limit: Limit][] = [
-            ['link-address', limitKey(`${meeting.key}:${email}`), LINK_ADDRESS_LIMIT],
+            ['link-address', limitKey(limitSecret, `${meeting.key}:${email}`), LINK_ADDRESS_LIMIT],
             [
               'link-client',
-              limitKey(clientAddress(context.request, environment)),
+              limitKey(limitSecret, clientAddress(context.request, environment)),
               LINK_CLIENT_LIMIT,
             ],
           ]
@@ -871,9 +886,6 @@ export default function createMeetingsController({
               { status: 429 },
             )
           }
-          /* A counted request older than the longest window counts for nothing. */
-          await limits.sweep(at.subtract(LINK_CLIENT_LIMIT.window))
-
           let result = await guestLinks.replace({ at, email, meeting })
           if (result.status === 'replaced') {
             let organiserName = await organiserNameOf(meeting)
@@ -886,15 +898,20 @@ export default function createMeetingsController({
               organiser: { email: meeting.organiser, name: organiserName },
               to: email,
             }
-            let sent = await sendNotice(notice)
-            await notices.mark(result.noticeId, sent.ok ? 'sent' : 'failed')
-            if (!sent.ok) {
-              /* The meeting and the failure only: never an address or a link. */
-              reportError(
-                new Error(`Link again of meeting ${meeting.key} not sent: ${sent.reason}`),
-                'mail',
-              )
-            }
+            /* Not awaited: an invited address must not answer slower than a stranger's. */
+            void sendNotice(notice)
+              .then(async (sent) => {
+                await notices.mark(result.noticeId, sent.ok ? 'sent' : 'failed')
+                if (sent.ok) return
+                /* The meeting and the failure only: never an address or a link. */
+                reportError(
+                  new Error(`Link again of meeting ${meeting.key} not sent: ${sent.reason}`),
+                  'mail',
+                )
+              })
+              .catch(() => {
+                reportError(new Error(`Link again of meeting ${meeting.key} failed`), 'mail')
+              })
           }
 
           let session = context.get(Session) as Session

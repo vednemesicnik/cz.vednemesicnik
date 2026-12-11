@@ -2,11 +2,19 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
 import { hashToken } from '../../data/meetings.server.ts'
-import { now, pragueDate } from '../../domain/time.ts'
+import { now, pragueDate, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
-import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
+import {
+  ENVIRONMENT,
+  EVA,
+  JAKUB,
+  MARIE,
+  startTestApp,
+  type TestApp,
+} from '../../test-app.server.ts'
 
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import {
@@ -872,6 +880,24 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     let html = await textOf(wrong)
     assert.match(html, /Opravte tvar e-mailové adresy\./)
     assert.match(html, /value="ondra\.cerny"/)
+  })
+
+  it('sends a domain invitee whose sign-in ran out to the sign-in page, not the choice card', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub))
+    let marie = await signedIn(MARIE)
+    marie.forgetCookie('schuzky_session')
+    let past = Temporal.Now.instant().subtract({ hours: 1 })
+    marie.keepCookie(await createSignedInUntilCookie(ENVIRONMENT).serialize(stamp(past)))
+
+    let response = await marie.get(`/m/${key}`)
+    assert.equal(response.status, 303)
+    assert.equal(
+      response.headers.get('Location'),
+      `/sign-in?${new URLSearchParams({ redirectTo: `/m/${key}`, error: 'expired' })}`,
+    )
+    // Said once: the next visit is the choice card.
+    assert.match(await textOf(marie.get(`/m/${key}`)), /Schůzka je jen pro pozvané/)
   })
 
   it('sends a guest’s form that lost its token back to the meeting', async () => {
