@@ -41,6 +41,7 @@ import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
+import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
@@ -53,6 +54,7 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
 
 /* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
@@ -60,11 +62,13 @@ const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
- * anybody else the meeting's page when the form was a meeting's, since a guest has no sign-in to
- * go back to, and the sign-in page otherwise.
+ * anybody else the open link's form when it was that form, the meeting's page when the form was a
+ * meeting's, since a guest has no sign-in to go back to, and the sign-in page otherwise.
  */
 function refusedForm(context: RequestContext): Response | Promise<Response> {
   if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
+  /* A visitor's form goes back to the link, which draws it again with a token. */
+  if (SHARED_FORM_PATH.test(context.url.pathname)) return redirect(context.url.pathname, 303)
   let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
   if (meeting !== null) {
     return redirect(routes.meetings.show.href({ key: meeting[1] ?? '' }), 303)
@@ -199,6 +203,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       notices: createNoticeStore(database),
       openLinks: createOpenLinkStore(database),
       origin,
+      pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
       users,

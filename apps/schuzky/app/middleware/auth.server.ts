@@ -98,12 +98,15 @@ type SignInContext = Pick<RequestContext, 'get' | 'method' | 'request' | 'url'>
  *
  * A marker still ahead means the session ended early: nothing is said, and the marker goes too,
  * so its time passing later is not taken for an expiry. Either way it is said or kept quiet once.
+ *
+ * @param returnTo Where to come back to instead of the request's own path: a path that carries a
+ *   token (a confirmation link, `17f`) must not reach the sign-in's query.
  */
-export async function signInRedirect(context: SignInContext): Promise<Response> {
+export async function signInRedirect(context: SignInContext, returnTo?: string): Promise<Response> {
   let setup = context.get(SignIn)
   if (setup === undefined) throw new Error('signInRedirect() runs behind loadUser()')
   let { origin, signedInUntil } = setup
-  let params = new URLSearchParams({ redirectTo: returnPath(context, origin) })
+  let params = new URLSearchParams({ redirectTo: returnTo ?? returnPath(context, origin) })
 
   let end = await readSignInEnd(signedInUntil, context.request, now())
   if (end === 'expired') params.set('error', 'expired')
@@ -122,7 +125,7 @@ export async function hasSignInExpired(context: SignInContext): Promise<boolean>
 
 /** Protects a page of the signed-in: anybody else goes to the sign-in page. */
 export function requireUser() {
-  return requireAuth<SignedInUser>({ onFailure: signInRedirect })
+  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context) })
 }
 
 /**

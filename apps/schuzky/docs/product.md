@@ -21,6 +21,7 @@ association", not "is a member".
 | **Domain user**   | Google sign-in, account on `AUTHORIZED_DOMAIN`                | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
 | **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date and the calendar, cancel                                     |
 | **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
+| **Visitor**       | anybody who holds the open link, nothing proven               | send a name, an address and a vote, which count only once the address is confirmed                                            |
 | **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
 
 A guest gives their name with their first vote; the other invitees see it beside the vote, or
@@ -32,10 +33,12 @@ organiser knows the group but not every address. It is off unless the organiser 
 creating the meeting (`12a`), where the organiser alone is then enough, or later from ⋯ (`17a`), and
 only while voting. While voting, the organiser's page shows it to copy at any time, to issue a new
 one, which stops the old one for everybody who has it, or to turn it off. A domain user who opens it
-signed in becomes an invitee at once (`17g`); anybody else is sent to the Google sign-in until the
-visitor's form lands (#1375), where a name, an address and a vote will count once the visitor opens
-the link of a confirmation e-mail. The organiser sees who came through it, marked _přes odkaz_
-(`17h`).
+signed in becomes an invitee at once (`17g`). Anybody else gets the visitor's form (`17c`): a name,
+an address and the vote, with a line to sign in with Google for members. Sending it records nothing
+anybody sees and sends one confirmation e-mail to the address typed (`17e`, `17f`); the vote counts
+when its link is first opened, and the address becomes an invitee, a guest who came through the
+link or a domain user after the sign-in. The answer is the same for an invited address and a
+stranger's. The organiser sees who came through it, marked _přes odkaz_ (`17h`).
 
 Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
@@ -50,6 +53,9 @@ flowchart LR
   A[Organiser creates meeting<br/>12a] --> B[App e-mails every invitee<br/>10b]
   A -. open link 17b .-> M[One link in a chat]
   M --> D
+  M --> N[Visitor's form 17c<br/>confirmation e-mail 17f]
+  N -- guest --> G
+  N -- domain address --> D
   B --> C{Domain account?}
   C -- yes --> D[Google sign-in<br/>10a]
   C -- no --> E[Personal link<br/>10b]
@@ -144,6 +150,7 @@ Nothing is marked while no date has a single _Můžu_.
 | Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
 | Meeting cancelled before confirmation                         | every invitee                    | e-mail from the app                                | same                                                         |
 | Personal link requested again (`10c`)                         | that address, if invited         | e-mail from the app                                | same                                                         |
+| A visitor sends the open link's form (`17c`, `17f`)           | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody

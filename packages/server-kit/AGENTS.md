@@ -38,6 +38,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`limits.server.ts`** — `createLimitStore<Kind>(database)`, the counters of an app's limits
   in its `limit_events` table (its shape is in the module): `reserve()`, `nextFreeAt()` and
   `sweep()`. The kinds, the keys and how long a row is kept stay in each app.
+- **`form-stamp.server.ts`** — the honeypot of a public form, which `FormStampFields`
+  (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
+  form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
+  names, so one form's stamp never passes another's (Účty's request, Schůzky's open link).
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app: HMAC-SHA256 over `${timestamp}.${payload}`, which `Toolkit.readSignedRequest` checks.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:

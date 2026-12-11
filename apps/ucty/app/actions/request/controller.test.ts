@@ -6,13 +6,17 @@ import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import {
+  HONEYPOT_FIELD,
+  STAMP_FIELD,
+} from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { HONEYPOT_FIELD, STAMP_FIELD } from '../../domain/request-form.ts'
+import { FORM_STAMP_PURPOSE } from '../../domain/request-form.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
 import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
-import { signFormStamp } from './form-stamp.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
 
@@ -26,6 +30,7 @@ const ENVIRONMENT: Environment = {
 
 /* A form drawn an hour ago, so a send from a test is never refused as too fast. */
 const DRAWN_AN_HOUR_AGO = signFormStamp(
+  FORM_STAMP_PURPOSE,
   sessionSecrets(ENVIRONMENT),
   Temporal.Now.instant().subtract({ hours: 1 }),
 )

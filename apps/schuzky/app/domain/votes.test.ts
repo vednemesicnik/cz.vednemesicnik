@@ -6,6 +6,7 @@ import {
   leadingSlots,
   meetingStatusFor,
   overviewFor,
+  UNNAMED_GUEST,
   readBallot,
   type SlotTotals,
 } from './votes.ts'
@@ -215,6 +216,23 @@ describe('overviewFor', () => {
       evas.kind === 'table' && evas.rows.some((row) => /přes odkaz/.test(row.note)),
       false,
     )
+  })
+
+  it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {
+    let visitors = overviewFor(voted, null, 'Jakub Novák')
+    assert.equal(visitors.kind, 'table')
+    if (visitors.kind !== 'table') return
+    assert.deepEqual(
+      visitors.rows.map((row) => [row.name, row.email, row.note]),
+      [
+        ['Jakub Novák', JAKUB, 'organizátor'],
+        ['Eva Králová', EVA, 'bez hlasu'],
+        [UNNAMED_GUEST, '', 'bez hlasu'],
+      ],
+    )
+    let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })
+    let rows = overviewFor(unnamedMember, null, 'Jakub Novák')
+    assert.equal(rows.kind === 'table' && rows.rows[1]?.name, EVA)
   })
 
   it('gives nobody but the organiser a vote when the votes are hidden', () => {

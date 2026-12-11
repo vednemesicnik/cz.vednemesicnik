@@ -8,10 +8,11 @@ export type { Limit } from '@vednemesicnik/server-kit/limits.server.ts'
 
 /**
  * The limits of _Poslat odkaz znovu_ (`security.md` § Guests and their links): `link-address`
- * per meeting and typed address, `link-client` per client IP. A row lives an hour, the longest
- * window, and goes at the next request after it.
+ * per meeting and typed address, `link-client` per client IP; and of the open link's form
+ * (§ The open link): `open-client` per client IP, its other limits counted where its rows are
+ * written. A row lives an hour, the longest window, and goes at the next request after it.
  */
-export type LimitKind = 'link-address' | 'link-client'
+export type LimitKind = 'link-address' | 'link-client' | 'open-client'
 
 export type LimitStore = KitLimitStore<LimitKind>
 

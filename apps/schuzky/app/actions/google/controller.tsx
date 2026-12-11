@@ -21,6 +21,7 @@ import type { UserStore } from '../../data/users.server.ts'
 import { now, stamp } from '../../domain/time.ts'
 import type { GoogleCredentials } from '../../environment.server.ts'
 import type { AppContext } from '../../router.ts'
+import { SHARED_FORM_PATH } from '../../meetings/links.ts'
 import { routes } from '../../routes.ts'
 
 export type GoogleSignIn = {
@@ -37,6 +38,11 @@ export type GoogleSignIn = {
 }
 
 function refuse(error: SignInRefusal, redirectTo: string | undefined): Response {
+  /* An account off the domain, from the open link's form, goes back to the form, which says why
+     (`17g`): the visitor still has the form's way to vote. */
+  if (error === 'domain' && redirectTo !== undefined && SHARED_FORM_PATH.test(redirectTo)) {
+    return redirect(`${redirectTo}?${new URLSearchParams({ error })}`, 303)
+  }
   let params = new URLSearchParams({ error })
   if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
   return redirect(`${routes.signIn.href()}?${params}`, 303)

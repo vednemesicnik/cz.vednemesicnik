@@ -1,17 +1,20 @@
 import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
 import { hashToken } from '../../data/meetings.server.ts'
 import { now, pragueDate, stamp } from '../../domain/time.ts'
+import { sessionSecrets } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
 import {
   ENVIRONMENT,
   EVA,
   JAKUB,
   MARIE,
+  PETR,
   startTestApp,
   type TestApp,
 } from '../../test-app.server.ts'
@@ -26,8 +29,10 @@ import {
   OPEN_LINK_MESSAGES,
   partlySentMessage,
   sentMessage,
+  VISITOR_FORM_PURPOSE,
   votedMessage,
 } from './controller.tsx'
+import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
 import { durationText } from './meeting-page.tsx'
 
 let testApp: TestApp
@@ -188,8 +193,8 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.notEqual(key, '')
 
     // Redakční rada's six others, Karel and the typed guest; Jakub is in the group too.
-    let outbox = testApp.notices.outbox
-    assert.equal(outbox.length, 8)
+    let outbox = testApp.notices.outbox.filter((notice) => notice.kind === 'invitation')
+    assert.equal(testApp.notices.outbox.length, 8)
     assert.equal(
       outbox.some((notice) => notice.to === JAKUB.email),
       false,
@@ -1162,15 +1167,31 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.equal((await inviteeEmails(key)).at(-1), EVA.email)
   })
 
-  it('sends somebody signed out to the Google sign-in, coming back to the link', async () => {
+  it('draws the visitor’s form for somebody signed out, with the way to sign in back to the link', async () => {
     let jakub = await organiser()
-    let key = keyOf(await create(jakub, { open_link: 'on' }))
+    let key = keyOf(await create(jakub, { open_link: 'on', votes_visible: [] }))
     let path = await sharedPathOf(jakub, key)
     let response = await testApp.browser().get(path)
-    assert.equal(response.status, 303)
-    let location = new URL(response.headers.get('Location') ?? '', 'http://x')
-    assert.equal(location.pathname, routes.signIn.href())
-    assert.equal(location.searchParams.get('redirectTo'), path)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer')
+    let html = await textOf(response)
+    assert.match(html, /<h1[^>]*>Redakční rada · prosinec<\/h1>/)
+    assert.match(html, /Čeká na váš hlas/)
+    assert.match(html, /Máte účet @vednemesicnik\.test\?/)
+    let start = /href="(\/sign-in\/google\?[^"]+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&')
+    assert.equal(new URL(start ?? '', 'http://x').searchParams.get('redirectTo'), path)
+    assert.match(html, /<input[^>]*autocomplete="name"[^>]*name="name"/)
+    assert.match(html, /<input[^>]*autocomplete="email"[^>]*name="email"[^>]*type="email"/)
+    assert.match(html, /Vaše jméno uvidí jen organizátor schůzky\./)
+    assert.match(html, /Na tuto adresu se odešle odkaz k potvrzení hlasu\./)
+    assert.match(html, /Nepotvrzený hlas se smaže, jakmile odkaz z e-mailu přestane platit\./)
+    assert.match(html, /Poslat odkaz k potvrzení/)
+    assert.match(html, /Hlas se zaznamená, až otevřete odkaz z e-mailu\./)
+    assert.match(html, /Váš hlas uvidí jen organizátor schůzky\./)
+    assert.match(html, /name="drawnAt" type="hidden"/)
+    assert.match(html, /<div hidden><label>Fax<input autocomplete="off" name="fax"/i)
+    assert.doesNotMatch(html, /Hlasujete jako/)
   })
 
   it('answers each state of 17g with its card, and an unknown key with 10c', async () => {
@@ -1250,5 +1271,421 @@ describe('The open link (17a, 17b, 17g)', () => {
     let eva = await signedIn(EVA)
     assert.equal((await eva.get(path)).status, 409)
     assert.equal((await jakub.get(path)).headers.get('Location'), `/m/${key}`)
+  })
+})
+
+/** The open link's form as a visitor sends it, drawn an hour ago so the honeypot lets it by. */
+async function visitorSend(
+  browser: Browser,
+  path: string,
+  fields: Record<string, string> = {},
+  values: string[] = ['yes', 'no'],
+): Promise<Response> {
+  let html = await (await browser.get(path)).text()
+  /* The card after a send is drawn once; the next reading is the form. */
+  if (!/name="slot-/.test(html)) html = await (await browser.get(path)).text()
+  return sendDrawn(browser, path, html, fields, values)
+}
+
+/** The visitor's form as drawn in `html`, sent with its own token and slots. */
+function sendDrawn(
+  browser: Browser,
+  path: string,
+  html: string,
+  fields: Record<string, string> = {},
+  values: string[] = ['yes', 'no'],
+): Promise<Response> {
+  let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
+  let ids = [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1]))]
+  let body: Record<string, string> = {
+    _csrf: csrf,
+    drawnAt: signFormStamp(
+      VISITOR_FORM_PURPOSE,
+      sessionSecrets(ENVIRONMENT),
+      now().subtract({ hours: 1 }),
+    ),
+    email: VISITOR,
+    intent: 'send',
+    name: 'Klára Benešová',
+  }
+  ids.forEach((id, index) => {
+    if (values[index] !== undefined) body[`slot-${id}`] = values[index]
+  })
+  return browser.post(path, { ...body, ...fields })
+}
+
+/** One of the card's buttons after a send (`17e`). */
+async function cardAction(browser: Browser, path: string, intent: string): Promise<Response> {
+  let token = await browser.csrfToken(path)
+  return browser.post(path, { _csrf: token, intent })
+}
+
+/** The path of the newest confirmation link to `email`. */
+function confirmationPath(email = VISITOR): string {
+  let notice = [...testApp.notices.outbox]
+    .reverse()
+    .find((each) => each.kind === 'vote-confirmation' && each.to === email)
+  return notice === undefined ? '' : new URL(notice.link).pathname
+}
+
+async function pendingCount(): Promise<number> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    let result = await opened.database.exec(sql`SELECT COUNT(*) AS n FROM pending_votes`)
+    return Number(result.rows?.[0]?.['n'] ?? 0)
+  } finally {
+    await opened.close()
+  }
+}
+
+const VISITOR = 'klara.benesova@external.test'
+
+describe('A visitor through the open link (17c–17g)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('visitor')
+  })
+
+  afterEach(async () => {
+    await testApp.close()
+  })
+
+  /** A meeting with the open link, Ondra invited, and the link's path. */
+  async function meetingWithLink(fields: Record<string, string | string[]> = {}) {
+    let jakub = await organiser()
+    let key = keyOf(
+      await create(jakub, { group: [], invitee: [GUEST], open_link: 'on', ...fields }),
+    )
+    return { jakub, key, path: await sharedPathOf(jakub, key) }
+  }
+
+  it('records nothing anybody sees, sends one e-mail carrying nothing typed, and shows 17e', async () => {
+    let { jakub, key, path } = await meetingWithLink()
+    let before = testApp.notices.outbox.length
+    let visitor = testApp.browser()
+    let sent = await visitorSend(visitor, path)
+    assert.equal(sent.status, 303)
+    assert.equal(sent.headers.get('Location'), path)
+
+    let card = await textOf(visitor.get(path))
+    assert.match(card, /Podívejte se do e-mailu/)
+    assert.match(
+      card,
+      /Na adresu klara\.benesova@external\.test byl odeslán e-mail s odkazem\. Otevřete ho a potvrďte svůj hlas o termínu schůzky „Redakční rada · prosinec“\./,
+    )
+    assert.match(card, /Poslat znovu/)
+    assert.match(card, /Zadat jinou adresu/)
+    /* The card once: a reload draws the empty form, and sends nothing again. */
+    let again = await textOf(visitor.get(path))
+    assert.match(again, /Poslat odkaz k potvrzení/)
+    assert.doesNotMatch(again, /klara\.benesova/)
+
+    assert.equal(testApp.notices.outbox.length, before + 1)
+    let notice = testApp.notices.outbox.at(-1)!
+    assert.equal(notice.kind, 'vote-confirmation')
+    assert.equal(notice.to, VISITOR)
+    assert.match(notice.idempotencyKey, new RegExp(`^${key}:vote-confirmation:\\d+$`))
+    assert.match(notice.link, new RegExp(`/m/${key}/i/[A-Za-z0-9_-]{43}$`))
+    assert.doesNotMatch(JSON.stringify(notice), /Klára|Benešová/)
+
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST])
+    assert.doesNotMatch(await textOf(jakub.get(routes.meetings.show.href({ key }))), /klara/i)
+  })
+
+  it('answers an invited address as a stranger’s, with the same card and status', async () => {
+    let { path } = await meetingWithLink()
+    let stranger = await visitorSend(testApp.browser(), path)
+    let invited = await visitorSend(testApp.browser(), path, { email: GUEST })
+    assert.equal(invited.status, stranger.status)
+    assert.equal(invited.headers.get('Location'), stranger.headers.get('Location'))
+  })
+
+  it('refuses each field at its place, keeping what was typed and chosen', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    let empty = await visitorSend(visitor, path, { email: '', name: ' ' }, ['maybe'])
+    assert.equal(empty.status, 400)
+    let html = await textOf(empty)
+    assert.match(html, /Vyplňte jméno\./)
+    assert.match(html, /Vyplňte e-mail\./)
+    assert.match(html, /Vyberte jednu z možností\./)
+    assert.match(html, /<input checked name="slot-\d+" value="maybe"/)
+
+    let noAt = await textOf(visitorSend(visitor, path, { email: 'klara.external.test' }))
+    assert.match(noAt, /Doplňte do e-mailové adresy zavináč\./)
+    assert.match(noAt, /value="klara\.external\.test"/)
+    assert.match(noAt, /value="Klára Benešová"/)
+    let shape = await textOf(visitorSend(visitor, path, { email: 'klara@external' }))
+    assert.match(shape, /Zadejte e-mail ve tvaru jan\.novak@external\.test\./)
+    assert.equal(await pendingCount(), 0)
+  })
+
+  it('answers a filled honeypot or a missing stamp as sent, recording and sending nothing', async () => {
+    let { path } = await meetingWithLink()
+    let before = testApp.notices.outbox.length
+    let bot = testApp.browser()
+    let caught = await visitorSend(bot, path, { fax: '+420 777 000 000' })
+    assert.equal(caught.status, 303)
+    assert.match(await textOf(bot.get(path)), /Podívejte se do e-mailu/)
+    let fast = await visitorSend(testApp.browser(), path, { drawnAt: '' })
+    assert.equal(fast.status, 303)
+    assert.equal(testApp.notices.outbox.length, before)
+    assert.equal(await pendingCount(), 0)
+  })
+
+  it('refuses a second e-mail to the address within 5 minutes, the same for any address', async () => {
+    let { path } = await meetingWithLink()
+    await visitorSend(testApp.browser(), path)
+    let again = await visitorSend(testApp.browser(), path)
+    assert.equal(again.status, 429)
+    let html = await textOf(again)
+    assert.match(html, /Zkuste si odkaz poslat za 5 minut — limit odesílání byl vyčerpán\./)
+    assert.match(html, /value="Klára Benešová"/)
+  })
+
+  it('refuses the 21st send from one client within an hour', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    for (let index = 0; index < 20; index += 1) {
+      assert.equal(
+        (await visitorSend(visitor, path, { email: `host-${index}@external.test` })).status,
+        303,
+      )
+    }
+    let refused = await visitorSend(visitor, path, { email: 'host-21@external.test' })
+    assert.equal(refused.status, 429)
+    assert.match(await textOf(refused), /Z tohoto připojení už přišlo příliš mnoho žádostí\./)
+  })
+
+  it('refuses the 101st e-mail of the day for one meeting', async () => {
+    let { key, path } = await meetingWithLink()
+    let opened = openDatabase(testApp.databaseFile)
+    try {
+      for (let index = 0; index < 100; index += 1) {
+        await opened.database.exec(
+          sql`INSERT INTO notices (meeting_key, organiser_email, kind, status, created_at)
+            VALUES (${key}, ${JAKUB.email}, 'vote-confirmation', 'sent', ${stamp(now())})`,
+        )
+      }
+    } finally {
+      await opened.close()
+    }
+    let refused = await visitorSend(testApp.browser(), path)
+    assert.equal(refused.status, 429)
+    assert.match(
+      await textOf(refused),
+      /Zkuste si odkaz poslat zítra\. Pro tuto schůzku už dnes další odkaz k.potvrzení poslat nejde\./,
+    )
+  })
+
+  it('refuses a send after the link was turned off, keeping the values, with 17g’s sentence', async () => {
+    let { jakub, key, path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    let html = await (await visitor.get(path)).text()
+    await answerDialog(
+      jakub,
+      routes.meetings.askSharedOff.href({ key }),
+      routes.meetings.sharedOff.href({ key }),
+    )
+    let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
+    let ids = [...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1])
+    let refused = await visitor.post(path, {
+      _csrf: csrf,
+      drawnAt: signFormStamp(
+        VISITOR_FORM_PURPOSE,
+        sessionSecrets(ENVIRONMENT),
+        now().subtract({ hours: 1 }),
+      ),
+      email: VISITOR,
+      intent: 'send',
+      name: 'Klára Benešová',
+      ...Object.fromEntries([...new Set(ids)].map((id) => [`slot-${id}`, 'yes'])),
+    })
+    assert.equal(refused.status, 409)
+    let text = await textOf(refused)
+    assert.match(text, /Otevřený odkaz na schůzku „Redakční rada · prosinec“ už je vypnutý\./)
+    assert.match(text, /value="Klára Benešová"/)
+  })
+
+  it('sends again in place of the last, and goes back to the filled form for another address', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    await visitorSend(visitor, path, {}, ['maybe', 'no'])
+    let first = confirmationPath()
+
+    let limited = await cardAction(visitor, path, 'resend')
+    assert.equal(limited.status, 429)
+    let card = await textOf(limited)
+    assert.match(card, /Zkuste si odkaz poslat za 5 minut — limit odesílání byl vyčerpán\./)
+    assert.match(card, /Podívejte se do e-mailu/)
+
+    let edit = await cardAction(visitor, path, 'edit')
+    assert.equal(edit.status, 303)
+    let form = await textOf(visitor.get(path))
+    assert.match(form, /value="Klára Benešová"/)
+    assert.match(form, /value="klara\.benesova@external\.test"/)
+    assert.match(form, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(form, /autofocus[^>]*name="email"|name="email"[^>]*autofocus/)
+
+    /* Another address, sent from that form, replaces the row before it: its link opens
+       nothing. */
+    await sendDrawn(visitor, path, form, { email: 'klara@external.test' })
+    let replaced = await testApp.browser().get(first)
+    assert.equal(replaced.status, 410)
+    assert.match(await textOf(replaced), /Tento už neplatí\./)
+  })
+
+  it('records the vote on the confirmation link’s first opening, as a guest who came through the link', async () => {
+    let { jakub, key, path } = await meetingWithLink({ votes_visible: 'on' })
+    await visitorSend(testApp.browser(), path, {}, ['maybe', 'no'])
+    /* In another browser: a mail app's. */
+    let mail = testApp.browser()
+    let opened = await mail.get(confirmationPath())
+    assert.equal(opened.status, 303)
+    assert.equal(opened.headers.get('Location'), `/m/${key}`)
+    assert.ok(opened.headers.getSetCookie().some((line) => line.startsWith('schuzky_guest=')))
+    let page = await textOf(mail.get(`/m/${key}`))
+    assert.match(page, /Hlas je zaznamenaný\./)
+    assert.match(page, /Hlasujete jako <strong>klara\.benesova@external\.test<\/strong>/)
+    assert.match(page, /<input checked name="slot-\d+" value="maybe"/)
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST, VISITOR])
+    assert.match(await textOf(jakub.get(`/m/${key}`)), /bez účtu · přes odkaz/)
+
+    /* Opened again after the vote changed: the meeting, and the vote stays. */
+    assert.match(page, /value="Klára Benešová"/)
+    assert.equal((await guestVote(mail, key, ['yes', 'yes'], 'Klára Benešová')).status, 303)
+    let second = await testApp.browser().get(confirmationPath())
+    assert.equal(second.status, 303)
+    let fresh = testApp.browser()
+    await fresh.get(confirmationPath())
+    let after = await textOf(fresh.get(`/m/${key}`))
+    assert.doesNotMatch(after, /Hlas je zaznamenaný/)
+    assert.doesNotMatch(after, /<input checked name="slot-\d+" value="maybe"/)
+  })
+
+  it('takes a domain address through the sign-in without the token, and says so after it', async () => {
+    let { key, path } = await meetingWithLink()
+    await visitorSend(testApp.browser(), path, { email: EVA.email })
+    let browser = testApp.browser()
+    let opened = await browser.get(confirmationPath(EVA.email))
+    assert.equal(opened.status, 303)
+    let location = new URL(opened.headers.get('Location') ?? '', 'http://x')
+    assert.equal(location.pathname, routes.signIn.href())
+    assert.equal(location.searchParams.get('redirectTo'), `/m/${key}`)
+    assert.doesNotMatch(opened.headers.get('Location') ?? '', /\/i\//)
+    assert.ok((await inviteeEmails(key)).includes(EVA.email))
+
+    let back = await browser.signIn(EVA, `/m/${key}`)
+    assert.equal(back.headers.get('Location'), `/m/${key}`)
+    let page = await textOf(browser.get(`/m/${key}`))
+    assert.match(page, /Hlas je zaznamenaný\./)
+    assert.match(page, /Váš hlas/)
+  })
+
+  it('records nothing from the e-mail once the link is off, and says so on 17g’s card', async () => {
+    let { jakub, key, path } = await meetingWithLink()
+    await visitorSend(testApp.browser(), path)
+    await answerDialog(
+      jakub,
+      routes.meetings.askSharedOff.href({ key }),
+      routes.meetings.sharedOff.href({ key }),
+    )
+    let refused = await testApp.browser().get(confirmationPath())
+    assert.equal(refused.status, 410)
+    assert.match(
+      await textOf(refused),
+      /Otevřený odkaz na schůzku „Redakční rada · prosinec“ už je vypnutý\. Hlas z formuláře se nezaznamenal\./,
+    )
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST])
+  })
+
+  it('sends somebody signed in who posts the form to the link, which joins them', async () => {
+    let { key, path } = await meetingWithLink()
+    let eva = await signedIn(EVA)
+    await eva.get(path)
+    let posted = await eva.post(path, {
+      _csrf: await eva.csrfToken(`/m/${key}`),
+      email: VISITOR,
+      intent: 'send',
+      name: 'Klára Benešová',
+    })
+    assert.equal(posted.status, 303)
+    assert.equal(posted.headers.get('Location'), path)
+    assert.equal(await pendingCount(), 0)
+  })
+  it('shows a visitor a guest without a name as _Host_, never the address', async () => {
+    let { path } = await meetingWithLink({ votes_visible: 'on' })
+    let html = await textOf(testApp.browser().get(path))
+    assert.match(html, /Hlasy ostatních/)
+    assert.match(html, />Host</)
+    assert.doesNotMatch(html, /ondra\.cerny/)
+  })
+
+  it('takes an account off the domain from the form’s sign-in back to the form, saying why', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    await visitor.get(path)
+    let back = await visitor.signIn(PETR, path)
+    assert.equal(back.headers.get('Location'), `${path}?error=domain`)
+    let html = await textOf(visitor.get(`${path}?error=domain`))
+    assert.match(html, /Vyberte účet Google, který spolek založil na doméně @vednemesicnik\.test\./)
+    assert.match(html, /Poslat odkaz k potvrzení/)
+  })
+
+  it('keeps replacing the row it went back from after the edit form is refused', async () => {
+    let { path } = await meetingWithLink()
+    let visitor = testApp.browser()
+    await visitorSend(visitor, path)
+    let first = confirmationPath()
+    await cardAction(visitor, path, 'edit')
+    let form = await textOf(visitor.get(path))
+    let refused = await sendDrawn(visitor, path, form, { email: 'klara' })
+    assert.equal(refused.status, 400)
+    await sendDrawn(visitor, path, await textOf(refused), {
+      email: 'klara@external.test',
+    })
+    assert.equal((await testApp.browser().get(first)).status, 410)
+  })
+
+  it('sends an account off the domain from anywhere else to the sign-in page', async () => {
+    let { key } = await meetingWithLink()
+    let back = await testApp.browser().signIn(PETR, `/m/${key}`)
+    assert.match(back.headers.get('Location') ?? '', /^\/sign-in\?error=domain&redirectTo=/)
+  })
+
+  it('sends a visitor’s form that lost its token back to the link', async () => {
+    let { path } = await meetingWithLink()
+    let refused = await testApp.browser().post(path, { _csrf: 'stale', intent: 'send' })
+    assert.equal(refused.status, 303)
+    assert.equal(refused.headers.get('Location'), path)
+  })
+
+  it('keeps the first link when the empty form, opened again, is sent for another address', async () => {
+    let { key, path } = await meetingWithLink()
+    let device = testApp.browser()
+    await visitorSend(device, path)
+    let first = confirmationPath()
+    await visitorSend(device, path, { email: 'jana@external.test', name: 'Jana' })
+    let opened = await testApp.browser().get(first)
+    assert.equal(opened.status, 303)
+    assert.equal(opened.headers.get('Location'), `/m/${key}`)
+  })
+})
+
+describe('the open link’s cards from the e-mail (17g)', () => {
+  it('closes every card’s sentence with the vote that did not count, and only from the e-mail', () => {
+    let title = 'Redakční rada · prosinec'
+    let day = Temporal.PlainDate.from('2026-11-27')
+    for (let ended of [
+      { reason: 'off' as const },
+      { reason: 'replaced' as const },
+      { deadline: day, reason: 'voting-over' as const },
+      { day, reason: 'past' as const },
+      { reason: 'cancelled' as const },
+      { reason: 'full' as const },
+    ]) {
+      let plain = sharedEndSentence(ended, title)
+      assert.doesNotMatch(plain, /Hlas z formuláře/)
+      assert.equal(sharedEndSentence(ended, title, true), `${plain} ${NOT_RECORDED_SENTENCE}`)
+    }
   })
 })

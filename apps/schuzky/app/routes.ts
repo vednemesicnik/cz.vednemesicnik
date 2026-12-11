@@ -42,6 +42,9 @@ export const routes = route({
     /* The meeting's open link (`17g`), made to be posted in chats; every name here is `shared…`,
        so none reads like the personal `openLink`. The request log writes it as `/m/{key}/o/…`. */
     sharedForm: get('/m/:key/o/:token'),
+    /* The visitor's form (`17c`) and the card's two buttons after it (`17e`), by `intent`:
+       `send`, `resend` and `edit`. Logged as `/m/{key}/o/…` like the link itself. */
+    sharedSend: post('/m/:key/o/:token'),
     /* The organiser's dialogs at their own addresses (`17a`, `17b`), and their writes. */
     askSharedOn: get('/m/:key/shared/on'),
     sharedOn: post('/m/:key/shared/on'),

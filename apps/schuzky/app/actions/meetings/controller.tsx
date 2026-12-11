@@ -5,6 +5,7 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
+import { isPersonsSend, signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
@@ -21,6 +22,11 @@ import type {
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
 import type { ChangeResult, OpenLinkStore } from '../../data/open-links.server.ts'
+import {
+  CONFIRMATION_CLIENT_LIMIT,
+  type PendingVoteStore,
+  type SubmitResult,
+} from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
@@ -44,15 +50,22 @@ import {
   normalizeAddress,
   type SuggestionsAnswer,
 } from '../../domain/public/invitees.ts'
-import { guestLinkEnd } from '../../domain/guest-link-end.ts'
-import { now, pragueDate, untilDay } from '../../domain/time.ts'
-import { meetingStatusFor, overviewFor, readBallot, slotsWithoutVote } from '../../domain/votes.ts'
+import { votingEndOf } from '../../domain/shared-link-end.ts'
+import { now, parseStamp, pragueDate, stamp, untilDay } from '../../domain/time.ts'
+import {
+  meetingStatusFor,
+  overviewFor,
+  readBallot,
+  slotsWithoutVote,
+  visitorStatusFor,
+} from '../../domain/votes.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type {
   Invitation,
   LinkAgain,
   NoticeMeeting,
   SendNotice,
+  VoteConfirmation,
 } from '../../mail/send-notice.server.ts'
 import { guestLink, meetingLink, sharedLink } from '../../meetings/links.ts'
 import {
@@ -63,16 +76,25 @@ import {
 } from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, takeToast } from '../../ui/toast.server.ts'
+import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
+import { domainRefusal } from '../sign-in-page.tsx'
 import {
+  ConfirmationSentPage,
   type EndedLink,
   GuestChoicePage,
   LinkEndedPage,
   LinkSentPage,
   type SharedLinkEnd,
   SharedLinkEndedPage,
+  sharedEndSentence,
 } from './guest-card-page.tsx'
-import { MeetingPage, type OrganiserParts, type OwnBallot, type Viewer } from './meeting-page.tsx'
+import {
+  MeetingPage,
+  type OrganiserParts,
+  type OwnBallot,
+  type Viewer,
+  type VisitorForm,
+} from './meeting-page.tsx'
 import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { type OpenLinkQuestion, REPLACING_FIELD } from './open-link-dialog.tsx'
@@ -90,6 +112,7 @@ export type MeetingsDependencies = {
   meetings: MeetingStore
   notices: NoticeStore
   openLinks: OpenLinkStore
+  pendingVotes: PendingVoteStore
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
   reportError: ReportError
@@ -265,6 +288,108 @@ function sharedHeaders(): Headers {
   return new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
 }
 
+/* The open link's form (`17c`) and its card (`17e`): the canvas's words (copy `uc6129by`). */
+export const VISITOR_MESSAGES = {
+  emailInvalid: tied`Zadejte e-mail ve tvaru jan.novak@external.test.`,
+  emailMissing: tied`Vyplňte e-mail.`,
+  emailNoAt: tied`Doplňte do e-mailové adresy zavináč.`,
+  /* The 100 e-mails a day of one meeting, which the canvas does not draw (copy u3z3vfo5). */
+  meetingLimit: tied`Zkuste si odkaz poslat zítra. Pro tuto schůzku už dnes další odkaz k potvrzení poslat nejde.`,
+  nameMissing: tied`Vyplňte jméno.`,
+  resent: tied`Odkaz byl odeslán znovu. Předchozí už neplatí.`,
+}
+
+/** The toast on the meeting after a confirmation link recorded the vote (`17f`). */
+export const VOTE_CONFIRMED_MESSAGE = 'Hlas je zaznamenaný.'
+
+/** The longest address a mail server accepts in a path (RFC 5321). */
+const MAX_EMAIL = 254
+
+/* What the open link's form stamp is signed for, so no other form's stamp passes. */
+export const VISITOR_FORM_PURPOSE = 'schuzky-open-link-drawn:'
+
+/**
+ * The last send of the open link's form in this browser: the meeting, its pending row (`null`
+ * when the honeypot caught the send, which answers as sent and records nothing), the address
+ * typed, and whether the form now drawn came from _Zadat jinou adresu_, whose send replaces that
+ * row. Kept, not flashed, so _Poslat znovu_ and _Zadat jinou adresu_ find the row without an id in
+ * the form; nobody can make the app resend another browser's.
+ */
+const OPEN_VOTE_SESSION_KEY = 'openVote'
+
+/** Which page the form's `GET` draws once after a send: `17e`'s card or the filled form. */
+const OPEN_VOTE_VIEW_SESSION_KEY = 'openVoteView'
+
+/**
+ * The meeting whose confirmation link recorded a domain address's vote before the sign-in, and
+ * when, so the meeting says so after the Google round trip (`17f`). Kept, not flashed: the
+ * sign-in's own pages come between. A sign-in left unfinished leaves nothing to say later.
+ */
+const VOTE_CONFIRMED_SESSION_KEY = 'voteConfirmed'
+
+/** How long the toast waits for the sign-in to come back. */
+const VOTE_CONFIRMED_WAIT = Temporal.Duration.from({ minutes: 10 })
+
+type OpenVote = {
+  email: string
+  isEditing: boolean
+  meetingKey: string
+  pendingId: number | null
+}
+
+function openVoteOf(context: PageContext, meetingKey: string): OpenVote | null {
+  let value: unknown = (context.get(Session) as Session).get(OPEN_VOTE_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return null
+  let { email, isEditing, meetingKey: key, pendingId } = value as Record<string, unknown>
+  if (key !== meetingKey || typeof email !== 'string') return null
+  return {
+    email,
+    isEditing: isEditing === true,
+    meetingKey,
+    pendingId: typeof pendingId === 'number' ? pendingId : null,
+  }
+}
+
+function keepOpenVote(context: PageContext, vote: OpenVote, view: 'edit' | 'sent'): void {
+  let session = context.get(Session) as Session
+  session.set(OPEN_VOTE_SESSION_KEY, vote)
+  session.flash(OPEN_VOTE_VIEW_SESSION_KEY, view)
+}
+
+function takeOpenVoteView(context: PageContext): 'edit' | 'sent' | null {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(OPEN_VOTE_VIEW_SESSION_KEY)
+  if (value !== undefined) session.unset(OPEN_VOTE_VIEW_SESSION_KEY)
+  return value === 'edit' || value === 'sent' ? value : null
+}
+
+/** The toast after the Google round trip of a domain address's confirmation, taken once. */
+function takeVoteConfirmed(context: PageContext, meetingKey: string): PageToast | undefined {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(VOTE_CONFIRMED_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return undefined
+  let { at, meetingKey: key } = value as Record<string, unknown>
+  if (key !== meetingKey) return undefined
+  session.unset(VOTE_CONFIRMED_SESSION_KEY)
+  let recordedAt = typeof at === 'string' ? parseStamp(at) : null
+  if (recordedAt === null) return undefined
+  if (Temporal.Instant.compare(now(), recordedAt.add(VOTE_CONFIRMED_WAIT)) > 0) return undefined
+  return { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' }
+}
+
+/** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
+function checkVisitorEmail(
+  value: FormDataEntryValue | null,
+): { ok: true; value: string } | { error: string; ok: false } {
+  let email = normalizeAddress(typeof value === 'string' ? value : '')
+  if (email === '') return { error: VISITOR_MESSAGES.emailMissing, ok: false }
+  if (!email.includes('@')) return { error: VISITOR_MESSAGES.emailNoAt, ok: false }
+  if (!isAddressShaped(email) || email.length > MAX_EMAIL) {
+    return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
+  }
+  return { ok: true, value: email }
+}
+
 /** The form's own key, which a second send of the same form is told by. */
 function newSubmissionKey(): string {
   return randomBytes(16).toString('base64url')
@@ -315,11 +440,13 @@ export default function createMeetingsController({
   notices,
   openLinks,
   origin,
+  pendingVotes,
   reportError,
   sendNotice,
   users,
 }: MeetingsDependencies) {
-  let limitSecret = createHmac('sha256', sessionSecrets(environment)[0] ?? '')
+  let formSecrets = sessionSecrets(environment)
+  let limitSecret = createHmac('sha256', formSecrets[0] ?? '')
     .update('schuzky:limit-keys')
     .digest()
 
@@ -599,9 +726,18 @@ export default function createMeetingsController({
     }
   }
 
-  /** `17g`'s card, with the headers of every answer of the open link. */
-  function sharedEnded(context: PageContext, ended: SharedLinkEnd, title: string): Response {
-    return context.render(<SharedLinkEndedPage ended={ended} title={title} />, {
+  /**
+   * `17g`'s card, with the headers of every answer of the open link; from a confirmation e-mail
+   * it says the vote did not count.
+   */
+  function sharedEnded(
+    context: PageContext,
+    ended: SharedLinkEnd,
+    title: string,
+    isFromEmail = false,
+  ): Response {
+    let page = <SharedLinkEndedPage ended={ended} isFromEmail={isFromEmail} title={title} />
+    return context.render(page, {
       headers: sharedHeaders(),
       status: ended.reason === 'full' ? 409 : 410,
     })
@@ -690,11 +826,169 @@ export default function createMeetingsController({
         organiserParts={organiserPartsOf(context, found, question)}
         overview={overviewFor(meeting, invitee.email, organiserName)}
         status={meetingStatusFor(meeting, invitee.email)}
-        toast={takeToast(context)}
+        toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
         viewer={viewer}
       />,
       init,
     )
+  }
+
+  /** The visitor's form (`17c`), empty or as a refused send or _Zadat jinou adresu_ brought it. */
+  async function renderVisitor(
+    context: PageContext,
+    meeting: Meeting,
+    linkKey: string,
+    state: Partial<Omit<VisitorForm, 'domain' | 'drawnAt' | 'linkKey'>> & {
+      choices?: ReadonlyMap<number, VoteValue>
+      missing?: ReadonlySet<number>
+    } = {},
+    status = 200,
+  ): Promise<Response> {
+    let organiserName = await organiserNameOf(meeting)
+    let viewer: Viewer = {
+      domain,
+      drawnAt: signFormStamp(VISITOR_FORM_PURPOSE, formSecrets, now()),
+      email: state.email ?? '',
+      emailError: state.emailError,
+      isEditingEmail: state.isEditingEmail,
+      kind: 'visitor',
+      linkKey,
+      name: state.name ?? '',
+      nameError: state.nameError,
+      refusal: state.refusal,
+    }
+    let ballot: OwnBallot = {
+      choices: state.choices ?? new Map(),
+      missing: state.missing ?? new Set(),
+      votedAt: null,
+      withoutVote: new Set(),
+    }
+    return context.render(
+      <MeetingPage
+        ballot={ballot}
+        meeting={meeting}
+        organiserName={organiserName}
+        overview={overviewFor(meeting, null, organiserName)}
+        status={visitorStatusFor(meeting)}
+        toast={takeToast(context)}
+        viewer={viewer}
+      />,
+      { headers: sharedHeaders(), status },
+    )
+  }
+
+  /** `17e`'s card, with a limit's sentence over it after a refused _Poslat znovu_. */
+  function renderSent(
+    context: PageContext,
+    meeting: Meeting,
+    linkKey: string,
+    email: string,
+    refusal?: string,
+    status = 200,
+  ): Response {
+    return context.render(
+      <ConfirmationSentPage
+        email={email}
+        linkKey={linkKey}
+        meetingKey={meeting.key}
+        refusal={refusal}
+        title={meeting.title}
+        toast={takeToast(context)}
+      />,
+      { headers: sharedHeaders(), status },
+    )
+  }
+
+  /** The sentence of a refused send of the open link's form (`17c`, `17e`). */
+  function refusalOf(
+    meeting: Meeting,
+    result: Exclude<SubmitResult, { status: 'sent' }>,
+    at: Temporal.Instant,
+  ): string {
+    switch (result.status) {
+      case 'ended':
+        return sharedEndSentence(result.ended, meeting.title)
+      case 'address-limit':
+        return linkLimitMessage(
+          Math.max(1, Math.ceil(result.freeAt.since(at).total({ unit: 'minutes' }))),
+        )
+      case 'meeting-limit':
+        return VISITOR_MESSAGES.meetingLimit
+    }
+  }
+
+  /** The open link's limit per client IP; the refusal's sentence, or `null` when it holds. */
+  async function clientRefusal(
+    context: PageContext & { request: Request },
+    at: Temporal.Instant,
+  ): Promise<string | null> {
+    await limits.sweep(at.subtract(CONFIRMATION_CLIENT_LIMIT.window))
+    let key = limitKey(limitSecret, clientAddress(context.request, environment))
+    if (await limits.reserve('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)) return null
+    let free = await limits.nextFreeAt('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)
+    return linkClientLimitMessage(Math.max(1, Math.ceil(free.since(at).total({ unit: 'minutes' }))))
+  }
+
+  /**
+   * Sends the confirmation e-mail (`17f`), not awaited, so an invited address answers no slower
+   * than a stranger's, and records how the line answered.
+   */
+  async function sendConfirmation(
+    meeting: Meeting,
+    email: string,
+    sent: Extract<SubmitResult, { status: 'sent' }>,
+  ): Promise<void> {
+    let notice: VoteConfirmation = {
+      idempotencyKey: `${meeting.key}:vote-confirmation:${sent.noticeId}`,
+      kind: 'vote-confirmation',
+      link: guestLink(origin, meeting.key, sent.token),
+      meeting: noticeMeetingOf(meeting),
+      organiser: { email: meeting.organiser, name: await organiserNameOf(meeting) },
+      to: email,
+    }
+    void sendNotice(notice)
+      .then(async (answer) => {
+        await notices.mark(sent.noticeId, answer.ok ? 'sent' : 'failed')
+        if (answer.ok) return
+        /* The meeting and the failure only: never an address or a link. */
+        reportError(
+          new Error(`Vote confirmation of meeting ${meeting.key} not sent: ${answer.reason}`),
+          'mail',
+        )
+      })
+      .catch(() => {
+        reportError(new Error(`Vote confirmation of meeting ${meeting.key} failed`), 'mail')
+      })
+  }
+
+  /**
+   * A confirmed domain address goes to the meeting signed in as itself (`17f`): at once when this
+   * browser is, through the Google sign-in otherwise, which comes back to `/m/{key}` and never
+   * sees the token.
+   */
+  async function domainArrival(
+    context: PageContext & Parameters<typeof signInRedirect>[0],
+    meeting: Meeting,
+    email: string,
+    isRecorded: boolean,
+  ): Promise<Response> {
+    let back = routes.meetings.show.href({ key: meeting.key })
+    let auth = context.get(Auth) as { identity?: SignedInUser; ok: boolean } | undefined
+    let response: Response
+    if (auth?.ok === true && auth.identity?.email === email) {
+      if (isRecorded) flashToast(context, { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' })
+      response = redirect(back, 303)
+    } else {
+      if (isRecorded) {
+        ;(context.get(Session) as Session).set(VOTE_CONFIRMED_SESSION_KEY, {
+          at: stamp(now()),
+          meetingKey: meeting.key,
+        })
+      }
+      response = await signInRedirect(context, back)
+    }
+    for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
+    return response
   }
 
   return createController(routes.meetings, {
@@ -984,6 +1278,30 @@ export default function createMeetingsController({
           let meeting = await meetingAt(context.params.key)
           if (meeting === null) return new Response('Not Found', { status: 404 })
           let at = now()
+          /* A confirmation link's first opening records its vote (`17f`); every opening after
+             it is an ordinary personal link. */
+          let confirmation = await guestLinks.confirm({
+            at,
+            domain,
+            meeting,
+            token: context.params.token,
+          })
+          switch (confirmation.status) {
+            case 'recorded':
+              if (confirmation.kind === 'domain') {
+                return domainArrival(context, meeting, confirmation.email, true)
+              }
+              flashToast(context, { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' })
+              break
+            case 'domain-again':
+              return domainArrival(context, meeting, confirmation.email, false)
+            case 'refused':
+              return sharedEnded(context, confirmation.ended, meeting.title, true)
+            case 'replaced':
+              return endedLink(context, { reason: 'revoked' }, meeting.title)
+            case 'none':
+              break
+          }
           let access = await guestLinks.resolve(meeting, context.params.token, at)
           switch (access.status) {
             case 'open': {
@@ -1132,29 +1450,8 @@ export default function createMeetingsController({
             return shared(sharedEnded(context, { reason: found.status }, meeting.title))
           }
 
-          switch (meeting.state) {
-            case 'voting':
-              break
-            case 'pick':
-            case 'confirmed':
-              return shared(
-                sharedEnded(
-                  context,
-                  { deadline: meeting.deadline, reason: 'voting-over' },
-                  meeting.title,
-                ),
-              )
-            case 'past': {
-              let end = guestLinkEnd(meeting, now())
-              let day =
-                end.status === 'ended' && end.ending.reason === 'past'
-                  ? end.ending.day
-                  : meeting.deadline
-              return shared(sharedEnded(context, { day, reason: 'past' }, meeting.title))
-            }
-            case 'cancelled':
-              return shared(sharedEnded(context, { reason: 'cancelled' }, meeting.title))
-          }
+          let votingEnd = votingEndOf(meeting, meeting.state, now())
+          if (votingEnd !== null) return shared(sharedEnded(context, votingEnd, meeting.title))
 
           if (user !== null) {
             let result = await openLinks.join({
@@ -1178,12 +1475,205 @@ export default function createMeetingsController({
             }
           }
 
+          /* After a send, once: `17e`'s card, or the form filled again for another address. */
+          let view = takeOpenVoteView(context)
+          let vote = view === null ? null : openVoteOf(context, meeting.key)
+          let linkKey = context.params.token
+          if (vote !== null && view === 'sent') {
+            return shared(renderSent(context, meeting, linkKey, vote.email))
+          }
           if (meeting.invitees.length >= MAX_INVITEES) {
             return shared(sharedEnded(context, { reason: 'full' }, meeting.title))
           }
-          /* Until the visitor's form (#1375), the link asks for the Google sign-in of the
-             domain and comes back here. */
-          return shared(await signInRedirect(context))
+          if (vote !== null && view === 'edit') {
+            let row =
+              vote.pendingId === null ? null : await pendingVotes.find(vote.pendingId, meeting.key)
+            return shared(
+              await renderVisitor(context, meeting, linkKey, {
+                choices: row?.choices,
+                email: vote.email,
+                isEditingEmail: true,
+                name: row?.name,
+              }),
+            )
+          }
+          /* Opening the chat's link again draws the form empty (`17e`): a pending vote is
+             nobody's, not even this browser's, and a send from it replaces only a row for the
+             same address. */
+          let kept = openVoteOf(context, meeting.key)
+          if (kept?.isEditing === true) {
+            ;(context.get(Session) as Session).set(OPEN_VOTE_SESSION_KEY, {
+              ...kept,
+              isEditing: false,
+            })
+          }
+          let isOffDomain = context.url.searchParams.get('error') === 'domain'
+          return shared(
+            await renderVisitor(
+              context,
+              meeting,
+              linkKey,
+              isOffDomain ? { refusal: domainRefusal(domain) } : {},
+            ),
+          )
+        },
+      },
+
+      sharedSend: {
+        async handler(context) {
+          let meeting = await meetingAt(context.params.key)
+          if (meeting === null) return new Response('Not Found', { status: 404 })
+          let linkKey = context.params.token
+          let toForm = () => {
+            let response = redirect(routes.meetings.sharedForm.href(context.params), 303)
+            for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
+            return response
+          }
+          /* The form is for a visitor alone: whoever the meeting lets in, or somebody signed in,
+             goes to the link's page, which opens or joins the meeting. */
+          let presence = await whoIsAt(context, meeting)
+          if (presence.kind === 'invitee' || presence.kind === 'outsider') return toForm()
+          if (presence.kind === 'ended-cookie' && presence.user !== null) return toForm()
+          if ((await openLinks.find(meeting.key, linkKey)) === null) {
+            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+          }
+
+          let data = context.get(FormData)
+          let at = now()
+          let intent = data.get('intent')
+
+          if (intent === 'edit') {
+            let vote = openVoteOf(context, meeting.key)
+            if (vote !== null) keepOpenVote(context, { ...vote, isEditing: true }, 'edit')
+            return toForm()
+          }
+
+          if (intent === 'resend') {
+            let vote = openVoteOf(context, meeting.key)
+            if (vote === null) return toForm()
+            if (vote.pendingId === null) {
+              /* The honeypot's send: answered as sent, as the first was. */
+              flashToast(context, { message: VISITOR_MESSAGES.resent, tone: 'neutral' })
+              keepOpenVote(context, vote, 'sent')
+              return toForm()
+            }
+            let refusal = await clientRefusal(context, at)
+            if (refusal !== null) {
+              return renderSent(context, meeting, linkKey, vote.email, refusal, 429)
+            }
+            let result = await pendingVotes.resend({ at, id: vote.pendingId, meeting })
+            if (result === null) return toForm()
+            if (result.status === 'sent') {
+              await sendConfirmation(meeting, vote.email, result)
+              flashToast(context, { message: VISITOR_MESSAGES.resent, tone: 'neutral' })
+              keepOpenVote(context, { ...vote, pendingId: result.pendingId }, 'sent')
+              return toForm()
+            }
+            if (result.status === 'address-limit') {
+              return renderSent(
+                context,
+                meeting,
+                linkKey,
+                vote.email,
+                refusalOf(meeting, result, at),
+                429,
+              )
+            }
+            let row = await pendingVotes.find(vote.pendingId, meeting.key)
+            return renderVisitor(
+              context,
+              meeting,
+              linkKey,
+              {
+                choices: row?.choices,
+                email: vote.email,
+                name: row?.name,
+                refusal: refusalOf(meeting, result, at),
+              },
+              result.status === 'meeting-limit' ? 429 : 409,
+            )
+          }
+
+          /* The honeypot first: a bot's send is answered as sent and changes nothing. */
+          let typedEmail = String(data.get('email') ?? '')
+          if (!isPersonsSend(data, VISITOR_FORM_PURPOSE, formSecrets, at)) {
+            keepOpenVote(
+              context,
+              {
+                email: normalizeAddress(typedEmail),
+                isEditing: false,
+                meetingKey: meeting.key,
+                pendingId: null,
+              },
+              'sent',
+            )
+            return toForm()
+          }
+
+          let ballot = readBallot(
+            data,
+            meeting.slots.map((slot) => slot.id),
+          )
+          let name = checkGuestName(data.get('name'))
+          let email = checkVisitorEmail(data.get('email'))
+          let typed = {
+            choices: ballot.choices,
+            email: typedEmail,
+            name: name.value,
+          }
+          if (!ballot.ok || !name.ok || !email.ok) {
+            return renderVisitor(
+              context,
+              meeting,
+              linkKey,
+              {
+                ...typed,
+                emailError: email.ok ? undefined : email.error,
+                missing: ballot.ok ? undefined : ballot.missing,
+                nameError: name.ok
+                  ? undefined
+                  : name.value.trim() === ''
+                    ? VISITOR_MESSAGES.nameMissing
+                    : name.error,
+              },
+              400,
+            )
+          }
+
+          let refusal = await clientRefusal(context, at)
+          if (refusal !== null) {
+            return renderVisitor(context, meeting, linkKey, { ...typed, refusal }, 429)
+          }
+          let previous = openVoteOf(context, meeting.key)
+          let result = await pendingVotes.submit({
+            at,
+            ballot: { choices: ballot.choices, email: email.value, name: name.value },
+            linkKey,
+            meeting,
+            /* _Zadat jinou adresu_ replaces the row it went back from (`17e`). */
+            replacing: previous?.isEditing === true ? (previous.pendingId ?? undefined) : undefined,
+          })
+          if (result.status !== 'sent') {
+            return renderVisitor(
+              context,
+              meeting,
+              linkKey,
+              { ...typed, refusal: refusalOf(meeting, result, at) },
+              result.status === 'ended' ? 409 : 429,
+            )
+          }
+          await sendConfirmation(meeting, email.value, result)
+          keepOpenVote(
+            context,
+            {
+              email: email.value,
+              isEditing: false,
+              meetingKey: meeting.key,
+              pendingId: result.pendingId,
+            },
+            'sent',
+          )
+          return toForm()
         },
       },
 

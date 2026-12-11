@@ -10,8 +10,11 @@ import type { PageToast } from '../toast.server.ts'
 
 export type GuestLayoutProps = {
   children?: RemixNode
-  /** The address the invitation went to, whose vote the page casts. */
-  email: string
+  /**
+   * The address the invitation went to, whose vote the page casts; none for a visitor through
+   * the open link, who is nobody until the e-mail confirms them (`17c`).
+   */
+  email?: string
   /** The report the previous request left for this page. */
   toast?: PageToast
 }
@@ -28,9 +31,11 @@ export function GuestLayout(handle: Handle<GuestLayoutProps>) {
     return (
       <>
         <BrandHead appName="Schůzky">
-          <BrandHeadEnd>
-            Hlasujete jako <strong>{email}</strong>
-          </BrandHeadEnd>
+          {email === undefined ? null : (
+            <BrandHeadEnd>
+              Hlasujete jako <strong>{email}</strong>
+            </BrandHeadEnd>
+          )}
         </BrandHead>
         <main mix={mainStyle}>
           {children}

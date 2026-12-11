@@ -104,6 +104,38 @@ export async function holdingLink(
   }
 }
 
+/**
+ * A key on one meeting's address, inside the caller's transaction if it has one: its row's id
+ * and whether it holds, `null` for a key of no link of this meeting.
+ */
+export async function findLink(
+  database: Database,
+  meetingKey: string,
+  key: string,
+): Promise<(FoundOpenLink & { id: number }) | null> {
+  if (!KEY.test(key)) return null
+  let found = await database.exec(
+    sql`SELECT id, revoked_at FROM open_links WHERE key = ${key} AND meeting_key = ${meetingKey}`,
+  )
+  let row = found.rows?.[0]
+  if (row === undefined) return null
+  let id = Number(row['id'])
+  if (row['revoked_at'] === null) return { id, status: 'open' }
+  return { id, status: (await isReplaced(database, meetingKey, id)) ? 'replaced' : 'off' }
+}
+
+/** Whether a revoked link has a newer one: replaced, rather than turned off. */
+export async function isReplaced(
+  database: Database,
+  meetingKey: string,
+  linkId: number,
+): Promise<boolean> {
+  let newer = await database.exec(
+    sql`SELECT 1 FROM open_links WHERE meeting_key = ${meetingKey} AND id > ${linkId} LIMIT 1`,
+  )
+  return (newer.rows ?? []).length > 0
+}
+
 /** Stores a new link for the meeting; the caller has made sure none holds. */
 export async function insertLink(
   database: Database,
@@ -136,18 +168,8 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
 
   return {
     async find(meetingKey, key) {
-      if (!KEY.test(key)) return null
-      let found = await database.exec(
-        sql`SELECT id, revoked_at FROM open_links WHERE key = ${key} AND meeting_key = ${meetingKey}`,
-      )
-      let row = found.rows?.[0]
-      if (row === undefined) return null
-      if (row['revoked_at'] === null) return { status: 'open' }
-      let newer = await database.exec(
-        sql`SELECT 1 FROM open_links WHERE meeting_key = ${meetingKey} AND id > ${Number(row['id'])}
-          LIMIT 1`,
-      )
-      return (newer.rows ?? []).length > 0 ? { status: 'replaced' } : { status: 'off' }
+      let found = await findLink(database, meetingKey, key)
+      return found === null ? null : { status: found.status }
     },
 
     join({ email, key, meetingKey, name }) {
