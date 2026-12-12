@@ -24,8 +24,11 @@ export type DateChangeResult =
    * the date asked for already, and the app cannot say who moved it nor whom Google told.
    */
   | { isSent: boolean; status: 'changed' }
-  /** This attempt moved nothing and told nobody. */
-  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  /**
+   * This attempt moved nothing and told nobody. An earlier one whose answer was lost may still have,
+   * while the calendar does not answer.
+   */
+  | { isCalendarAnswering: boolean; reason: 'refused' | 'unavailable'; status: 'failed' }
   | {
       /** Whether the calendar answered when the event was last read. */
       isCalendarAnswering: boolean
@@ -129,7 +132,7 @@ export function createDateChange({
 
     let { etag } = event
     /* An event never read whole has nothing to guard the change with. */
-    if (etag === null) return { reason: 'unavailable', status: 'failed' }
+    if (etag === null) return { isCalendarAnswering, reason: 'unavailable', status: 'failed' }
     let end = slot.startsAt.add({ minutes: meeting.durationMinutes })
     let result = await calendar.change({ eventId }, { end, start: slot.startsAt }, etag)
     switch (result.status) {
@@ -140,7 +143,7 @@ export function createDateChange({
       case 'gone':
         return { status: 'moved-on' }
       case 'failed':
-        return result
+        return { ...result, isCalendarAnswering }
       case 'lost': {
         let after = await confirmedNow(key)
         if (after === null) return { status: 'not-open' }
@@ -158,7 +161,7 @@ export function createDateChange({
           let result = await changeOnce(request)
           if (result.status !== 'moved-on') return result
         }
-        return { reason: 'refused', status: 'failed' }
+        return { isCalendarAnswering: true, reason: 'refused', status: 'failed' }
       }),
   }
 }

@@ -206,6 +206,17 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assertEventStands(9, 1)
   })
 
+  it('claims nothing of the date while the calendar cannot be read (14x)', async (t) => {
+    let drawn = await openDialog()
+    let { calendar } = testApp.calendar
+    let answer: Awaited<ReturnType<typeof calendar.change>> = { status: 'lost' }
+    t.mock.method(calendar, 'change', async () => answer)
+    t.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
+    assertSays(dialogOf(await textOf(send(drawn, third))), changeUnknownText(false, true))
+    answer = { reason: 'refused', status: 'failed' }
+    assertSays(dialogOf(await textOf(send(drawn, third))), CHANGE_DATE_TEXT.silent)
+  })
+
   it('finds a change whose answer was lost, and sends it no second time', async () => {
     let drawn = await openDialog()
     testApp.calendar.setMode('loses')
@@ -261,6 +272,18 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assertSays(dialogOf(await textOf(answer)), CHANGE_DATE_TEXT.elsewhereLastDate)
     assert.equal((await send(await openDialog())).status, 303)
     assertEventStands(8, 1)
+  })
+
+  it('asks for no choice where a single date is left meanwhile', async () => {
+    let drawn = await openDialog()
+    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${second}`)
+    let answer = await send(drawn)
+    assert.equal(answer.status, 400)
+    let text = dialogText(await textOf(answer))
+    assertSays(text, windowIn(9))
+    assert.ok(!text.includes(plain(CHANGE_DATE_TEXT.missing)))
+    /* Its counts stand alone, with no line about who voted. */
+    assert.ok(!text.includes(plain(votersText(1, 3))))
   })
 
   it('names nobody to tell when the organiser alone is invited', async () => {
@@ -334,6 +357,8 @@ describe('Changing a confirmed date (14w–14y)', () => {
       assert.equal((await send(drawn, third)).status, 303)
       assertSays(await textOf(jakub.get(show)), changeWaitsText(isCalendarAnswering))
     }
+    assert.equal((await send(drawn)).status, 303)
+    assertSays(await textOf(jakub.get(show)), changeWaitsText(true))
 
     testApp.calendar.setMode('answers')
     let sentAt = stamp(now().subtract({ minutes: 6 }))
@@ -344,15 +369,5 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assert.equal((await send(drawn, third)).status, 303)
     assert.doesNotMatch(plain(await textOf(jakub.get(show))), /Pokus o zrušení/)
     assertEventStands(9, 1)
-  })
-
-  it('opens to a guest by their link once the old date has passed', async () => {
-    await send(await openDialog(), third)
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first}`)
-    let guest = await guestBrowser(key)
-    let page = await guest.get(show)
-    assert.equal(page.status, 200)
-    assertSays(await textOf(page), CONFIRMED_TEXT.guest)
-    assert.equal(await stateOf(key), 'confirmed')
   })
 })

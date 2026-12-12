@@ -205,7 +205,7 @@ export type OverviewColumn = SlotTotals & {
 }
 
 /**
- * The confirmed date's column (`14e`): the date it was confirmed from, until moved there or until
+ * The confirmed date's column (`14e`): the proposed date its event last stood on, until moved or until
  * the meeting is cancelled (`14v`).
  */
 export const CHOSEN_LABELS = { chosen: 'Vybraný termín', moved: 'Původně vybraný' }
@@ -272,7 +272,7 @@ export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boo
 
 /**
  * What the viewer may see of the others' votes (`13a`, `13e`). _Nejvíc Můžu_ marks only dates
- * that have not begun, and a confirmed meeting tints the date it was confirmed from instead
+ * that have not begun, and a confirmed meeting tints its chosen date instead
  * (`14b`, `14e`). A cancelled meeting has nothing to pick, so it tints only the date it had, if
  * any (`14v`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came

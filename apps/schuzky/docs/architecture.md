@@ -528,14 +528,14 @@ meeting's state does not move. The change carries the `etag` of the event the ap
 Google refuses it once the event has changed since: a late change or a second one never overwrites a
 newer one, and no intent is written down first.
 
-| The calendar says      | What the app does                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| changed                | takes the event's times and `etag`, forgets a cancellation that had failed                                            |
-| changed since (412)    | reads the event and decides again, three times at most                                                                |
-| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_                                                            |
-| refused                | changes nothing; the same change can be sent again                                                                    |
-| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                    |
-| no answer              | reads the event once; on the new date it is changed, on the old one still unknown, since the change may be on its way |
+| The calendar says      | What the app does                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| changed                | takes the event's times and `etag`, forgets a cancellation that had failed                                                                                            |
+| changed since (412)    | reads the event and decides again, three times at most                                                                                                                |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_                                                                                                            |
+| refused                | changes nothing; the same change can be sent again. While the event cannot be read, the dialog does not say which date holds, since an earlier change may have landed |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                    |
+| no answer              | reads the event once; on the new date it is changed, on the old one still unknown, since the change may be on its way                                                 |
 
 Nothing is sent when the event stands at another time than the form says the organiser saw, which is
 also how a second tab drawn before the first one's change ends. An event that already stands on the

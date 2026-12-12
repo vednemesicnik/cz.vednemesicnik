@@ -166,7 +166,11 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
             </DialogText>
             <FieldGroup
               error={question.isMissing ? CHANGE_DATE_TEXT.missing : undefined}
-              hint={votersText(question.voted, question.invited)}
+              hint={
+                lastDate === undefined || question.voted === 0
+                  ? votersText(question.voted, question.invited)
+                  : undefined
+              }
             >
               <FieldGroupLegend>{CHANGE_DATE_TEXT.newDate}</FieldGroupLegend>
               {lastDate === undefined ? (

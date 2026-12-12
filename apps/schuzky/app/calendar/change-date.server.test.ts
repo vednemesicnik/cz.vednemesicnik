@@ -9,6 +9,7 @@ import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/databa
 import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type Meeting, type MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
+import { guestLinkEnd } from '../domain/guest-link-end.ts'
 import type { Calendar, ChangeResult } from './calendar.server.ts'
 import { createMeetingCancellation, type MeetingCancellation } from './cancel-meeting.server.ts'
 import { createDateChange, type DateChange } from './change-date.server.ts'
@@ -163,14 +164,24 @@ describe('moving a confirmed meeting to another date', () => {
   })
 
   it('changes neither the event nor the meeting when Google refuses or cannot be reached', async () => {
-    for (let [mode, reason] of [
-      ['refuses', 'refused'],
-      ['unavailable', 'unavailable'],
+    for (let [mode, reason, isCalendarAnswering] of [
+      ['refuses', 'refused', true],
+      ['unavailable', 'unavailable', false],
     ] as const) {
       fake.setMode(mode)
-      assert.deepEqual(await ask(second), { reason, status: 'failed' })
+      assert.deepEqual(await ask(second), { isCalendarAnswering, reason, status: 'failed' })
       await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
     }
+  })
+
+  it('takes the end of the guests’ links with it', async () => {
+    let pastFirst = Temporal.Instant.from('2026-12-10T18:30:00Z')
+    assert.equal(guestLinkEnd(await found(), pastFirst).status, 'ended')
+    await ask(second)
+    assert.deepEqual(guestLinkEnd(await found(), pastFirst), {
+      endsAt: Temporal.Instant.from('2026-12-11T18:30:00Z'),
+      status: 'open',
+    })
   })
 
   it('moves back to the first date as to any other', async () => {
@@ -240,6 +251,19 @@ describe('a change whose answer was lost', () => {
     await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
   })
 
+  it('stays unknown when the next one is refused while the calendar cannot be read', async () => {
+    let { land, through } = late()
+    await ask(second, FIRST, through)
+    await land()
+    fake.setMode('unavailable')
+    let refused = dateChangeOver(async () => ({ reason: 'refused', status: 'failed' }))
+    assert.deepEqual(await ask(second, FIRST, refused), {
+      isCalendarAnswering: false,
+      reason: 'refused',
+      status: 'failed',
+    })
+  })
+
   it('lands at the next visit as the chosen date, when it landed after all', async () => {
     let { land, through } = late()
     assert.deepEqual(await ask(second, FIRST, through), {
@@ -293,7 +317,11 @@ describe('an event changed in the calendar meanwhile', () => {
       fake.answer(eventId())
       return fake.calendar.change(...sent)
     })
-    assert.deepEqual(await ask(second, FIRST, raced), { reason: 'refused', status: 'failed' })
+    assert.deepEqual(await ask(second, FIRST, raced), {
+      isCalendarAnswering: true,
+      reason: 'refused',
+      status: 'failed',
+    })
     await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
   })
 

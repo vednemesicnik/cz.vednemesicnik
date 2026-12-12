@@ -83,7 +83,7 @@ export type ConfirmedEvent = {
 export type DeletedEvent = {
   deletedAt: Temporal.Instant
   endsAt: Temporal.PlainDateTime
-  /** The proposed date it was confirmed from; `null` once that date is gone. */
+  /** The proposed date it last stood on; `null` once that date is gone. */
   slotId: number | null
   startsAt: Temporal.PlainDateTime
 }
@@ -139,7 +139,7 @@ export type CalendarEventStore = {
    * Takes the event as the calendar holds it, read or just changed: its times, links and `etag`,
    * written only over the `etag` it was read or changed with, so two readers write once. An event
    * exactly on a proposed date has that date chosen, whoever moved it there; at any other time than
-   * stored it is moved, and the date it was confirmed from stays.
+   * stored it is moved, and the date it last stood on stays the chosen one.
    */
   takeFound(found: { event: StoredEvent; key: string; previousEtag: string | null }): Promise<void>
   /**

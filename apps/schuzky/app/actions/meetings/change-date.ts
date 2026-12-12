@@ -7,6 +7,7 @@ import type {
   EventWindow,
 } from '../../calendar/change-date.server.ts'
 import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
+import { isCancellationPending } from '../../domain/cancellation.ts'
 import { canChangeDate, datesToChangeTo } from '../../domain/date-change.ts'
 import { now, pragueInstant } from '../../domain/time.ts'
 import { leadingSlots, slotTotals } from '../../domain/votes.ts'
@@ -70,6 +71,8 @@ function changeDateQuestion(
     }),
     guests: meeting.invitees.filter((each) => each.kind === 'guest').length,
     invited: meeting.invitees.length,
+    /* The only date left comes with the form: there is nothing to choose. */
+    isMissing: answer.isMissing && slots.length > 1,
     kind: 'change-date',
     title: meeting.title,
     voted: meeting.invitees.filter((each) => each.votedAt !== null).length,
@@ -80,7 +83,8 @@ function changeDateQuestion(
 function changeError(result: DateChangeResult, meeting: Meeting, at: Temporal.Instant) {
   switch (result.status) {
     case 'failed':
-      return CHANGE_DATE_TEXT[result.reason]
+      if (result.reason === 'unavailable') return CHANGE_DATE_TEXT.unavailable
+      return result.isCalendarAnswering ? CHANGE_DATE_TEXT.refused : CHANGE_DATE_TEXT.silent
     case 'lost':
       return changeUnknownText(result.isCalendarAnswering, meeting.invitees.length > 1)
     case 'elsewhere':
@@ -103,6 +107,8 @@ function refusal(meeting: Meeting, result: DateChangeResult, at: Temporal.Instan
   if (meeting.state !== 'confirmed' || event === null) return null
   if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return CHANGE_DATE_TEXT.over
   if (result.status === 'cancelling') return changeWaitsText(result.isCalendarAnswering)
+  /* Nothing was asked of the calendar, for a form that came without a date. */
+  if (isCancellationPending(meeting)) return changeWaitsText(true)
   return canChangeDate(meeting, at) ? CONFIRM_MESSAGES.begun : CHANGE_DATE_TEXT.noneLeft
 }
 
