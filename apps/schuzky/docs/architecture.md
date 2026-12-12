@@ -255,9 +255,10 @@ an import cycle.
 same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
 MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
 holds the date the calendar holds, which is what the overview, the archive's order and the guests'
-links read. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
+links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
 the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
-confirmation or an extension removes it.
+confirmation or an extension removes it. A cancellation keeps it for good: the meeting's page, its
+e-mail and the archive read the date the meeting had from it.
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -271,7 +272,7 @@ vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (w
 votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
 made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
 the pending notices are written together, and the e-mails leave after the commit. The addresses an
-e-mail about changed dates may not have reached are shown to the organiser once: the session keeps
+e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
 the notices' ids, never an address.
 
 ## Flows
@@ -494,7 +495,8 @@ reminder, link again, cancellation, change of dates, vote confirmation) and dele
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
 web app has one set of callers and recipients: this one is the only script whose recipients may
 be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser, and the open link's own 100 a day per meeting) rather than widening Users Notice.
+organiser, which a cancellation counts in and is never refused by, and the open link's own 100 a
+day per meeting) rather than widening Users Notice.
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own

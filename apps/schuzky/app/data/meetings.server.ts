@@ -181,7 +181,7 @@ export type Meeting = {
   deadline: Temporal.PlainDate
   /** The event in the calendar since a date was confirmed (`14e`); `null` before. */
   confirmedEvent: ConfirmedEvent | null
-  /** The event deleted in the calendar, until a date is confirmed again or voting extended. */
+  /** The event deleted in the calendar (`DeletedEvent`). */
   deletedEvent: DeletedEvent | null
   description: string
   durationMinutes: number

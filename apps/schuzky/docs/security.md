@@ -203,7 +203,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   recipient knows who wrote it.
 - The meeting notice script accepts only Schůzky's six templates (invitation, reminder, link
   again, cancellation, change of dates, the open link's vote confirmation) and renders them itself, as Users Notice does; the app sends data, not
-  HTML, and the script enforces the per-meeting and per-day limits a second time.
+  HTML, and the script enforces the per-meeting and per-day limits a second time. It counts a
+  cancellation in the day like the app does, and never refuses it.
 
 ### Calendar data
 

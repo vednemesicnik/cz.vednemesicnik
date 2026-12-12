@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { now, stamp } from '../../domain/time.ts'
+import { longDay, now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 
@@ -86,6 +86,11 @@ describe('the words of cancelling (14q, 14t)', () => {
         'E-mail o zrušení odešel 2 lidem.',
       ],
     )
+  })
+
+  it('says when to try again by whether the calendar answers (14r)', () => {
+    assert.match(plain(cancellingWaitsText(true)), /^Zkuste schůzku zrušit znovu za 5 minut\./)
+    assert.match(plain(cancellingWaitsText(false)), /Kalendář Google teď neodpovídá/)
   })
 })
 
@@ -192,9 +197,14 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
       [dates, dates],
     )
     let page = await textOf(jakub.get(show))
-    assertSays(page, cancelledDateText(''))
+    let day = Temporal.PlainDate.from(inDays(7))
+    assertSays(page, cancelledDateText(`${longDay(day)} ${day.year}, 18:00–19:30`))
     assert.match(page, new RegExp(CHOSEN_LABELS.moved))
+    assert.doesNotMatch(page, /hlasovalo/)
     assert.doesNotMatch(page, /v kalendáři spolku/)
+    let archive = await textOf(jakub.get(routes.archive.href()))
+    assertSays(archive, `${longDay(day)}, 18:00–19:30`)
+    assert.doesNotMatch(archive, /navržené termíny/)
   })
 
   it('cancels once for two tabs, and the second only says so (14r)', async () => {
@@ -233,6 +243,21 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assertSays(html, CANCEL_TEXT.title)
     assert.equal(await stateOf(key), 'voting')
     assert.equal(cancellations().length, 0)
+  })
+
+  it('cancels, and forgets the pending confirmation, once its event is gone', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+
+    let answer = await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
+    assert.equal(answer.status, 303)
+    assert.equal(await stateOf(key), 'cancelled')
+    assert.equal(cancellations().length, 1)
   })
 
   it('cancels nothing once the calendar says the pending confirmation made its event', async () => {

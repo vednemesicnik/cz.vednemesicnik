@@ -837,7 +837,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         <DetailSection data-overview-section="">
           <DetailSectionTitle>
             {isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
-            {overview.kind === 'table' ? <HeadingCount>{votedCount(overview)}</HeadingCount> : null}
+            {overview.kind === 'table' && formerDate === null ? (
+              <HeadingCount>{votedCount(overview)}</HeadingCount>
+            ) : null}
           </DetailSectionTitle>
           {overview.kind === 'table' ? (
             <VoteOverview

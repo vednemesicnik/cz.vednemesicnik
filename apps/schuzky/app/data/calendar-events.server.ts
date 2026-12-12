@@ -69,7 +69,10 @@ export type ConfirmedEvent = {
   startsAt: Temporal.PlainDateTime
 }
 
-/** An event deleted in the calendar, kept until a date is confirmed again or voting extended. */
+/**
+ * An event deleted in the calendar, kept until a date is confirmed again or voting extended, and
+ * for good once the meeting is cancelled.
+ */
 export type DeletedEvent = {
   deletedAt: Temporal.Instant
   endsAt: Temporal.PlainDateTime
