@@ -581,7 +581,11 @@ function ProofreadersPart(
         <div mix={addressRowStyle}>
           <span mix={addressTextStyle}>
             <span mix={addressLabelStyle}>{PROOFREADERS_LABEL}</span>
-            <span>{address ?? NO_PROOFREADERS_TEXT}</span>
+            {address === null ? (
+              <span>{NO_PROOFREADERS_TEXT}</span>
+            ) : (
+              <EmailAddress email={address} />
+            )}
             {isAdmin ? null : <span mix={metaStyle}>{PROOFREADERS_ADMIN_ONLY}</span>}
           </span>
           {isAdmin ? (
