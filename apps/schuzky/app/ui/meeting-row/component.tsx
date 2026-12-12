@@ -6,6 +6,8 @@ import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import type { MeetingStatus } from '../../domain/votes.ts'
 
 export type MeetingRowProps = {
+  /** The day under the tag: when a meeting in the archive was cancelled (`11d`). */
+  detail?: string
   href: string
   /** The line under the title on a computer. */
   line: string
@@ -75,7 +77,7 @@ const tagPlace = css({ gridArea: 'tag', justifySelf: 'end' })
 /** One meeting of the overview or the archive: its title, its line and its tag (`11a`, `11d`). */
 export function MeetingRow(handle: Handle<MeetingRowProps>) {
   return () => {
-    let { href, line, phoneLine, status, title } = handle.props
+    let { detail, href, line, phoneLine, status, title } = handle.props
     return (
       <li mix={itemStyle}>
         <a href={href} mix={rowStyle}>
@@ -86,7 +88,7 @@ export function MeetingRow(handle: Handle<MeetingRowProps>) {
             <span mix={wideStyle}>{line}</span>
             <span mix={narrowStyle}>{phoneLine}</span>
           </span>
-          <StatusTag mix={tagPlace} tone={status.tone}>
+          <StatusTag detail={detail} mix={tagPlace} tone={status.tone}>
             {status.label}
           </StatusTag>
         </a>

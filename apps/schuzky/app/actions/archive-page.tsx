@@ -56,6 +56,7 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
               <MeetingRows>
                 {entries.map((entry) => (
                   <MeetingRow
+                    detail={entry.status.detail}
                     href={routes.meetings.show.href({ key: entry.key })}
                     line={entry.line}
                     phoneLine={entry.phoneLine}

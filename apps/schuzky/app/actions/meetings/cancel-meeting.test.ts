@@ -171,7 +171,8 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     /* A guest's brand row names them. */
     assert.match(await textOf((await guestBrowser(key)).get(show)), /Host · /)
     let archive = await textOf(jakub.get(routes.archive.href()))
-    assert.match(archive, new RegExp(`/m/${key}"`))
+    let row = archive.slice(archive.indexOf(`/m/${key}"`))
+    assert.match(row.slice(0, row.indexOf('</li>')), />Zrušeno<.*>\d{1,2}\. \d{1,2}\. \d{4}</)
   })
 
   it('names the date of a meeting whose event was deleted in the calendar', async () => {
