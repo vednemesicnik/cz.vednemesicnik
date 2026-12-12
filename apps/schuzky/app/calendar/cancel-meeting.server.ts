@@ -74,13 +74,9 @@ export function createMeetingCancellation({
     }
   }
 
-  /** A delete that did not say the event is gone, unless a visit has seen so in the meantime. */
-  async function unlessFinished(
-    key: string,
-    result: CancellationResult,
-  ): Promise<CancellationResult> {
-    let meeting = await meetings.find(key, now())
-    return meeting?.state === 'cancelled' ? TOLD_BY_CALENDAR : result
+  /** Whether a visit saw the event gone and finished the cancellation in the meantime. */
+  async function isFinished(key: string): Promise<boolean> {
+    return (await meetings.find(key, now()))?.state === 'cancelled'
   }
 
   async function cancelConfirmed(
@@ -102,10 +98,17 @@ export function createMeetingCancellation({
       }
       case 'failed':
         await eventDeletes.restore({ earlier, eventId, key, sentAt })
+        if (await isFinished(key)) {
+          if (isEarlierUnknown) return TOLD_BY_CALENDAR
+          /* No delete of the app's did it, so somebody deleted the event in the calendar. */
+          let finish = { at: now(), eventId, key, known: 'gone', sentAt } as const
+          let result = await meetings.finishCancellation(finish)
+          return result.status === 'cancelled' ? result : { status: 'not-open' }
+        }
         /* This one did nothing, but the earlier one still may have. */
-        return unlessFinished(key, isEarlierUnknown ? { status: 'lost' } : deleted)
+        return isEarlierUnknown ? { status: 'lost' } : deleted
       case 'lost':
-        return unlessFinished(key, { status: 'lost' })
+        return (await isFinished(key)) ? TOLD_BY_CALENDAR : { status: 'lost' }
     }
   }
 

@@ -491,9 +491,10 @@ sending has a `delete_sent_at` of its own, so a refusal puts back only what it r
 after it counts as that delete's work.
 
 A visit may finish the cancellation while the request still waits for Google. Whatever the request
-then learns, it answers that the meeting is cancelled; only a 410 makes it write the app's e-mails.
-So nobody is told when the event is deleted by hand while the app's delete is on its way, a visit
-notices it first and the delete is then refused or lost: nothing tells the two deletions apart.
+then learns, it answers that the meeting is cancelled; a 410, or a failure with no earlier delete
+unanswered, means that somebody deleted the event by hand, so it still writes the app's e-mails.
+When its answer is lost, nothing tells the two deletions apart: the app takes the deletion for its
+own, and nobody is told if it was not.
 
 **Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
 (`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.

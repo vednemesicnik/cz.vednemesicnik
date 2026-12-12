@@ -4,7 +4,11 @@ import { after, beforeEach, describe, it } from 'remix/test'
 
 import { ATTEMPT_SETTLES_AFTER, createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
-import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
+import {
+  type CancelAttempt,
+  createEventDeleteStore,
+  type EventDeleteStore,
+} from '../data/event-delete.server.ts'
 import { createMeetingStore, type Meeting, type MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import type { Calendar, DeleteResult } from './calendar.server.ts'
@@ -72,9 +76,20 @@ async function assertStands(): Promise<Meeting> {
   return meeting
 }
 
+/**
+ * Asserts the last attempt to delete the event, its times as text: `deepEqual` takes any two
+ * `Temporal.Instant` for equal.
+ */
+function assertAttempt(meeting: Meeting, expected: CancelAttempt): void {
+  let textOf = (attempt: CancelAttempt | null | undefined) =>
+    attempt && [attempt.sentAt.toString(), attempt.failedAt?.toString() ?? null]
+  assert.deepEqual(textOf(meeting.confirmedEvent?.cancelAttempt), textOf(expected))
+}
+
 const BY_CALENDAR = { cancellations: [], status: 'cancelled', toldBy: 'calendar' }
 
-beforeEach(async () => {
+/** A new database and calendar, with the meeting confirmed. */
+async function restart(): Promise<void> {
   await opened?.close()
   opened = openDatabase(':memory:')
   await migrateDatabase(opened.database)
@@ -117,7 +132,9 @@ beforeEach(async () => {
   key = created.key
   let slotId = (await found()).slots[0]!.id
   await confirmation.confirm({ at: AT, hasMeet: false, key, slotId })
-})
+}
+
+beforeEach(restart)
 
 after(async () => {
   await opened?.close()
@@ -181,7 +198,7 @@ describe('cancelling a confirmed meeting', () => {
     assert.equal(await emails(), 2)
   })
 
-  it('cancels nothing once the event has ended, and asks Google for nothing', async () => {
+  it('cancels nothing once the event has ended, and sends no delete', async () => {
     clock = AFTER_THE_END
     let untouched = cancellationOver(() => assert.fail('asked for a delete'))
     assert.deepEqual(await untouched.cancel(key), { status: 'not-open' })
@@ -217,6 +234,20 @@ describe('cancelling a confirmed meeting', () => {
     assert.equal(await emails(), 0)
   })
 
+  it('tells people itself when its delete failed and the event went by hand meanwhile', async () => {
+    for (let reason of ['refused', 'unavailable'] as const) {
+      let raced = cancellationOver(async (reference) => {
+        fake.remove(reference.eventId)
+        assert.equal(await visit(), 'cancelled')
+        return { reason, status: 'failed' }
+      })
+      let result = await raced.cancel(key)
+      assert.equal(result.status === 'cancelled' && result.toldBy, 'app')
+      assert.equal(await emails(), 2)
+      await restart()
+    }
+  })
+
   it('cancels a meeting whose pending confirmation made its event as a confirmed one', async () => {
     await opened!.database.exec(sql`UPDATE meetings SET state = 'voting' WHERE key = ${key}`)
     await opened!.database.exec(
@@ -235,7 +266,7 @@ describe('a delete whose answer was lost', () => {
     assert.deepEqual(await cancellation.cancel(key), { status: 'lost' })
     let meeting = await assertStands()
     assert.equal(isCancellationPending(meeting), true)
-    assert.deepEqual(meeting.confirmedEvent?.cancelAttempt, { failedAt: null, sentAt: AT })
+    assertAttempt(meeting, { failedAt: null, sentAt: AT })
   })
 
   it('ends as cancelled at the next visit once the event reads deleted', async () => {
@@ -282,7 +313,7 @@ describe('a delete whose answer was lost', () => {
     assert.equal(await visit(), 'changed')
     let meeting = await assertStands()
     assert.equal(isCancellationPending(meeting), false)
-    assert.deepEqual(meeting.confirmedEvent?.cancelAttempt, { failedAt: clock, sentAt: AT })
+    assertAttempt(meeting, { failedAt: clock, sentAt: AT })
   })
 
   it('has failed for an event that moved meanwhile, whose new time is taken', async () => {
@@ -306,7 +337,7 @@ describe('a delete whose answer was lost', () => {
 
     /* The next attempt is refused, and the earlier one may still have deleted the event. */
     assert.deepEqual(await cancellation.cancel(key), { status: 'lost' })
-    assert.deepEqual((await found()).confirmedEvent?.cancelAttempt, { failedAt: null, sentAt: AT })
+    assertAttempt(await found(), { failedAt: null, sentAt: AT })
   })
 
   it('is cancelled by the next attempt, which finds the event gone, with no e-mail', async () => {
@@ -345,15 +376,14 @@ describe('a delete whose answer was lost', () => {
       fake.setMode('refuses')
       clock = AT.add({ minutes: 7 })
       assert.deepEqual(await cancellation.cancel(key), { reason: 'refused', status: 'failed' })
-      let { confirmedEvent } = await assertStands()
-      assert.deepEqual(confirmedEvent?.cancelAttempt, { failedAt, sentAt: AT })
+      assertAttempt(await assertStands(), { failedAt, sentAt: AT })
     })
 
     it('keeps when it failed, whoever asks to mark it later', async () => {
       let failedAt = clock
       let { eventId } = (await found()).confirmedEvent!
       await eventDeletes.markFailed({ at: AT.add({ hours: 1 }), eventId, key, sentAt: AT })
-      assert.deepEqual((await found()).confirmedEvent?.cancelAttempt, { failedAt, sentAt: AT })
+      assertAttempt(await found(), { failedAt, sentAt: AT })
     })
   })
 
@@ -367,11 +397,32 @@ describe('a delete whose answer was lost', () => {
 
     clock = AT.add({ minutes: 6 })
     await visit(early)
-    assert.deepEqual((await found()).confirmedEvent?.cancelAttempt, { failedAt: null, sentAt })
+    assertAttempt(await found(), { failedAt: null, sentAt })
     fake.remove(fake.events[0]!.asked.id)
     assert.equal(await visit(early), 'changed')
     assert.equal((await found()).state, 'confirmed')
     assert.equal(await visit(), 'cancelled')
+  })
+
+  it('is not finished by a visit that knows it as pending once it has failed', async () => {
+    fake.setMode('drops')
+    await cancellation.cancel(key)
+    let early = await found()
+    clock = AT.add({ minutes: 6 })
+    await visit()
+    fake.remove(fake.events[0]!.asked.id)
+    await visit(early)
+    assert.equal((await found()).state, 'confirmed')
+    assert.equal(await visit(), 'changed')
+    assert.equal((await found()).state, 'pick')
+  })
+
+  it('is told apart from another sent in the same millisecond', async () => {
+    let { eventId } = (await found()).confirmedEvent!
+    let at = AT.add({ microseconds: 500 })
+    await eventDeletes.begin({ at, eventId, key })
+    let second = await eventDeletes.begin({ at, eventId, key })
+    assert.equal(second?.sentAt.toString(), AT.add({ milliseconds: 1 }).toString())
   })
 })
 

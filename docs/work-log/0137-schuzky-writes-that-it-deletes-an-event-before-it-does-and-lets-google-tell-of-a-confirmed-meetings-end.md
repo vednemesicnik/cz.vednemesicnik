@@ -21,8 +21,8 @@ event deleted in the calendar by hand may have gone silently, and Google does no
   deleted finishes the cancellation when the intent stands, also past the event's end, and only
   without one sends the meeting back to waiting. An event still there 5 minutes after the intent means
   the delete failed, the same time a lost insert is given.
-- **Google tells of a confirmed meeting's end, and the app stays silent**, except after a 410 with no
-  earlier delete of the app's unanswered.
+- **Google tells of a confirmed meeting's end, and the app stays silent**, unless it learns that the
+  event went without a delete of its own: a 410 with no earlier one unanswered.
 - **A 404 is a failure.** The app may have lost the calendar, and a meeting cancelled on that account
   would leave its event with everybody invited.
 - **Cancelling looks at the meeting again instead of failing** when it moved under the request: a
