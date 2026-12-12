@@ -136,6 +136,7 @@ import {
   inviteCapText,
   inviteSpentText,
   invitingWaitsText,
+  onlyEmptyGroupsText,
   partlyInvitedMessage,
   partlySentMessage,
   REMIND_UNREACHED,
@@ -1469,10 +1470,10 @@ export default function createMeetingsController({
             return refuse({ formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE }, listed })
           }
           let others = outcome.people.filter((person) => person.email !== user.email)
-          /* A group of nobody but the organiser invites nobody (`12a`, _Nikdo pozvaný_), unless
-             the open link brings the rest (`17a`). */
+          /* An empty group, or one of nobody but the organiser, invites nobody (`12a`), unless the
+             open link brings the rest (`17a`). */
           if (others.length === 0 && !draft.hasOpenLink) {
-            return refuse({ errors: { invitees: MESSAGES.noInvitee }, listed })
+            return refuse({ errors: { invitees: MESSAGES.nobodyInGroups(listed.size) }, listed })
           }
           if (others.length + 1 > MAX_INVITEES) {
             return refuse({ errors: { invitees: MESSAGES.tooManyInvitees }, listed })
@@ -1739,6 +1740,10 @@ export default function createMeetingsController({
             return refuse({
               formCallout: { message: INVITE_TEXT.groupUnavailable, tone: 'warning' },
             })
+          }
+          /* Not the toast of a selection invited already: here somebody is still to be chosen. */
+          if (resolved.outcome.people.length === 0) {
+            return refuse({ error: onlyEmptyGroupsText(listed.size) })
           }
           if (isTooMany(resolved.outcome.people.map((person) => person.email))) {
             return refuseTooMany()

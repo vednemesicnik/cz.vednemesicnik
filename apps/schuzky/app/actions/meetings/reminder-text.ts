@@ -8,12 +8,11 @@ import {
 import { emailsText, peopleDative } from '../../domain/public/counts.ts'
 import { atTime, calendarDate, onDay, pragueDate } from '../../domain/time.ts'
 
-/* _Připomenout_'s words (`14j`; copy `xyxwdvnn`). */
+/* _Připomenout_'s words (`14j`; copy `xyxwdvnn`, `ez4oqe85`). */
 
-/** `1 připomínku`, `3 připomínky`, `5 připomínek`: a count of reminders as an object. */
-function remindersCount(count: number): string {
-  if (count === 1) return '1 připomínku'
-  return `${count} ${count >= 2 && count <= 4 ? 'připomínky' : 'připomínek'}`
+/** `1 připomínky`, `2 připomínek`: a count of reminders after _u_. */
+function remindersGenitive(count: number): string {
+  return `${count} ${count === 1 ? 'připomínky' : 'připomínek'}`
 }
 
 /** `Připomínka hlasování odešla 4 lidem.`: the reminders that left. */
@@ -21,10 +20,17 @@ export function remindedMessage(sent: number): string {
   return `Připomínka hlasování odešla ${peopleDative(sent)}.`
 }
 
-/** What failed first, then what left, as after a meeting's invitations; or that nothing left. */
+/**
+ * What nothing confirmed first, then what left, as after a meeting's invitations. An unconfirmed
+ * e-mail may have left, so no sentence says it did not.
+ */
 export function partlyRemindedMessage(sent: number, failed: number): string {
-  if (sent === 0) return tied`Zkuste připomenout později. Žádnou připomínku se nepodařilo odeslat.`
-  return `${remindersCount(failed)} se nepodařilo odeslat. ${remindedMessage(sent)}`
+  if (sent > 0) {
+    return tied`U ${remindersGenitive(failed)} se nepodařilo potvrdit odeslání. ${remindedMessage(sent)}`
+  }
+  return failed === 1
+    ? tied`Zkuste připomenout později. Odeslání připomínky se nepodařilo potvrdit.`
+    : tied`Zkuste připomenout později. Odeslání žádné z připomínek se nepodařilo potvrdit.`
 }
 
 export const REMIND_MESSAGES = {

@@ -60,6 +60,7 @@ import {
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
+import { partlyRemindedMessage } from './reminder-text.ts'
 import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 
 let testApp: TestApp
@@ -312,7 +313,22 @@ describe('Nová schůzka (12a–12c)', () => {
     testApp.directory.setMembers(WEB, [JAKUB.email])
     let response = await create(jakub, { group: WEB, invitee: [] })
     assert.equal(response.status, 400)
-    assert.match(await textOf(response), /Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu\./)
+    assertSays(
+      await textOf(response),
+      'Pozvěte kromě sebe aspoň jednoho člověka. Z vybrané skupiny není koho dalšího pozvat.',
+    )
+
+    testApp.directory.setMembers(RADA, [])
+    let empty = await create(jakub, { group: [WEB, RADA], invitee: [] })
+    assert.equal(empty.status, 400)
+    assertSays(
+      await textOf(empty),
+      'Pozvěte kromě sebe aspoň jednoho člověka. Z vybraných skupin není koho dalšího pozvat.',
+    )
+
+    /* The open link may bring somebody, so the meeting stands without an invitee. */
+    let open = await create(jakub, { group: WEB, invitee: [], open_link: 'on' })
+    assert.equal(open.status, 303)
   })
 
   it('draws a group typed as a person back as a counted group when the save is refused', async () => {
@@ -648,6 +664,19 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     )
   })
 
+  it('says a reminder is not confirmed, never that it did not leave (14j)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
+    let show = routes.meetings.show.href({ key })
+    let csrf = await jakub.csrfToken(show)
+    testApp.notices.setMode('fails')
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    let page = await textOf(jakub.get(show))
+    assertSays(page, partlyRemindedMessage(0, 2))
+    assert.doesNotMatch(page, /nepodařilo odeslat/)
+    assert.match(page, />Připomenout</)
+  })
+
   it('waits again for a date added after the vote (13f)', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub))
@@ -700,6 +729,25 @@ describe('the words of saving (pstomi96)', () => {
     assert.equal(
       plain(partlySentMessage(0, 3)),
       'Schůzka je založená. Odeslání žádné z pozvánek se nepodařilo potvrdit.',
+    )
+  })
+
+  it('says which reminders nothing confirmed, then which left', () => {
+    assert.equal(
+      plain(partlyRemindedMessage(2, 2)),
+      'U 2 připomínek se nepodařilo potvrdit odeslání. Připomínka hlasování odešla 2 lidem.',
+    )
+    assert.equal(
+      plain(partlyRemindedMessage(1, 1)),
+      'U 1 připomínky se nepodařilo potvrdit odeslání. Připomínka hlasování odešla jednomu člověku.',
+    )
+    assert.equal(
+      plain(partlyRemindedMessage(0, 3)),
+      'Zkuste připomenout později. Odeslání žádné z připomínek se nepodařilo potvrdit.',
+    )
+    assert.equal(
+      plain(partlyRemindedMessage(0, 1)),
+      'Zkuste připomenout později. Odeslání připomínky se nepodařilo potvrdit.',
     )
   })
 
@@ -2859,6 +2907,34 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
     assert.equal(down.status, 400)
     assertSays(await textOf(down), INVITE_TEXT.groupUnavailable)
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
+  })
+
+  it('refuses groups without a member at the field, unless somebody else is chosen', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let sent = testApp.notices.outbox.length
+    testApp.directory.setMembers(WEB, [])
+    let one = await invite(jakub, key, { group: WEB })
+    assert.equal(one.status, 400)
+    let html = await textOf(one)
+    assertSays(html, 'Vyberte člověka nebo jinou skupinu. Vybraná skupina je prázdná.')
+    assert.match(html, /name="group" type="hidden" value="web@vednemesicnik\.test"/)
+
+    testApp.directory.setMembers(RADA, [])
+    let two = await invite(jakub, key, { group: [WEB, RADA] })
+    assertSays(
+      await textOf(two),
+      'Vyberte člověka nebo jinou skupinu. Vybrané skupiny jsou prázdné.',
+    )
+    assert.equal(testApp.notices.outbox.length, sent)
+
+    await invite(jakub, key, { group: WEB, invitee: EVA.email })
+    assertSays(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      INVITE_TEXT.everybodyInvited,
+    )
+    await invite(jakub, key, { group: WEB, invitee: KAREL })
+    assert.equal(testApp.notices.outbox.length, sent + 1)
   })
 
   it('keeps to sixty, a group never in part, and a full meeting has no form', async () => {
