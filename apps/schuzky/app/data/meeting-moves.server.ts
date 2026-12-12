@@ -23,7 +23,7 @@ export function effectiveState(today: Temporal.PlainDate): ReturnType<typeof sql
  * The state meeting `key` is in at `at`, read inside the caller's transaction, `null` for no
  * such meeting. Every write that holds only while voting runs asks this, never the stored column:
  * a vote, a join, a pending vote and its confirmation, a reminder, a removal. _Poslat odkaz znovu_
- * is guarded by the guest link's own end, and the open link's switch by its controller, where a
+ * is guarded by the guest link's own end, and the open link's switch by its actions, where a
  * race at the end of the deadline only leaves a link that nobody can join through.
  */
 export async function stateIn(

@@ -103,7 +103,7 @@ flowchart TB
 - **Nothing tells who is invited**: the same card, the same e-mail and the same limits for every
   address. Only the mailbox's owner, who knows already, learns more by clicking.
 - **Removal (`17h`)** is the organiser's alone, of an invitee who came through the open link, and
-  only while voting runs; the controller lets only the organiser through, and the store checks the
+  only while voting runs; the action lets only the organiser through, and the store checks the
   other two in the transaction that deletes the row. The
   removed person's guest links go with the row, so their meeting cookie stops opening the meeting,
   and their unconfirmed pending votes are marked replaced, so a confirmation e-mail they still hold

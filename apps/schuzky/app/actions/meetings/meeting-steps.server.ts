@@ -27,6 +27,7 @@ export type Browser = ReturnType<TestApp['browser']>
 export const RADA = 'redakcni-rada@vednemesicnik.test'
 export const GUEST = 'ondra.cerny@external.test'
 export const KAREL = 'karel.cerny@vednemesicnik.test'
+export const WEB = 'web@vednemesicnik.test'
 
 /** Days from today in Prague, as a date field sends them. */
 export function inDays(days: number): string {
@@ -272,4 +273,54 @@ export async function leaveEmails(key: string, left: number): Promise<void> {
 /** Whether `html` has `sentence`, its non-breaking spaces as plain ones. */
 export function assertSays(html: string, sentence: string): void {
   assert.ok(html.includes(plain(sentence)), `the page says: ${plain(sentence)}`)
+}
+
+/** A guest's vote as the page draws it, with the name field. */
+export async function guestVote(
+  browser: Browser,
+  key: string,
+  values: string[],
+  name: string,
+): Promise<Response> {
+  let ids = await slotIdsOf(browser, key)
+  let token = await browser.csrfToken(routes.meetings.show.href({ key }))
+  let fields: Record<string, string> = { _csrf: token, name }
+  ids.forEach((id, index) => {
+    fields[`slot-${id}`] = values[index] ?? 'yes'
+  })
+  return browser.post(routes.meetings.vote.href({ key }), fields)
+}
+
+/** _Poslat odkaz znovu_ for `email` from the choice card. */
+export async function requestLink(browser: Browser, key: string, email: string): Promise<Response> {
+  let show = routes.meetings.show.href({ key })
+  // The card after a request carries no form; the next visit shows the choice again.
+  let token = (await browser.csrfToken(show)) || (await browser.csrfToken(show))
+  return browser.post(routes.meetings.requestLink.href({ key }), { _csrf: token, email })
+}
+
+export async function setState(key: string, state: string): Promise<void> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    await opened.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
+  } finally {
+    await opened.close()
+  }
+}
+
+export async function eventRowOf(key: string): Promise<Record<string, unknown> | undefined> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    let result = await opened.database.exec(
+      sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} ORDER BY id DESC LIMIT 1`,
+    )
+    return result.rows?.[0]
+  } finally {
+    await opened.close()
+  }
+}
+
+/** `count` members on the domain, none of them the organiser. */
+export function members(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `clen-${index + 1}@vednemesicnik.test`)
 }

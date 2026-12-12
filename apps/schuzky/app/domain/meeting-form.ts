@@ -11,7 +11,7 @@ import { happeningWallClock, longDay, pragueDate, pragueInstant } from './time.t
 /*
  * The new meeting's form (`12a`) read from what was sent and checked by the limits of `security.md`
  * § The app as a mailer, before anything is asked of the directory or the database. Pure: the
- * controller hands in the instant it checks against.
+ * action hands in the instant it checks against.
  */
 
 export const MAX_TITLE = 120
@@ -23,7 +23,7 @@ export const DURATIONS = [30, 60, 90, 120] as const
 export const MIN_OTHER_DURATION = 15
 export const MAX_OTHER_DURATION = 480
 
-/** The form's field names, which the page and the controller share. */
+/** The form's field names, which the page and the actions share. */
 export const FIELDS = {
   areVotesVisible: 'votes_visible',
   deadline: 'deadline',
@@ -336,7 +336,7 @@ export function checkSlotRows(
 /**
  * Checks the form by `12a`'s table. The invitees are counted here only as far as they are known
  * without the directory: the people and guests chosen, the organiser among them. The count after
- * the groups expand is the controller's, with `MESSAGES.tooManyInvitees`.
+ * the groups expand is the action's, with `MESSAGES.tooManyInvitees`.
  *
  * @param organiser The lower-cased address of the one creating the meeting, never an invitee of
  *   their own choosing: they are invited anyway.
