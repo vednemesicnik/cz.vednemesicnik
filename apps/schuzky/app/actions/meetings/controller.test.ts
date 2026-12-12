@@ -325,6 +325,10 @@ describe('Nová schůzka (12a–12c)', () => {
       await textOf(empty),
       'Pozvěte kromě sebe aspoň jednoho člověka. Z vybraných skupin není koho dalšího pozvat.',
     )
+
+    /* The open link may bring somebody, so the meeting stands without an invitee. */
+    let open = await create(jakub, { group: WEB, invitee: [], open_link: 'on' })
+    assert.equal(open.status, 303)
   })
 
   it('draws a group typed as a person back as a counted group when the save is refused', async () => {

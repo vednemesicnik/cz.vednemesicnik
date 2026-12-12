@@ -112,7 +112,7 @@ export const MESSAGES = {
   invalidAddress: (value: string) => tied`Opravte e-mailovou adresu „${value}“.`,
   /* The groups chosen have no members, or only the organiser. */
   nobodyInGroups: (groups: number) =>
-    tied`Pozvěte kromě sebe aspoň jednoho člověka. ${groups === 1 ? 'Z vybrané skupiny' : 'Z vybraných skupin'} není koho dalšího pozvat.`,
+    tied`Pozvěte kromě sebe aspoň jednoho člověka. Z ${groups === 1 ? 'vybrané skupiny' : 'vybraných skupin'} není koho dalšího pozvat.`,
   noInvitee: tied`Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu.`,
   noSlot: tied`Přidejte aspoň jeden termín.`,
   /* The dates left have all begun, which an extension allows (`14p`). */
