@@ -7,7 +7,6 @@ import { longDay, now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 
-import { CHANGE_DATE_TEXT } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
 import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, UNSAVED_TITLE } from './edit-text.ts'
@@ -102,7 +101,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     await testApp.close()
   })
 
-  it('offers the form in the menu, with the texts as they are and the date locked', async () => {
+  it('offers the form in the menu, with the texts as they are and the date as text', async () => {
     assert.ok((await textOf(jakub.get(show))).includes(`href="${form}"`))
     let html = await textOf(jakub.get(form))
     let drawn = drawnFields(html, save)
@@ -111,7 +110,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.deepEqual(drawn['place'], [TEXTS.place])
     let day = Temporal.PlainDate.from(inDays(7))
     assertSays(html, `${longDay(day)} ${day.year}, 18:00–19:30`)
-    assertSays(html, CHANGE_DATE_TEXT.noneLeft)
+    assertSays(html, DETAILS_TEXT.noDateLeft)
     assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
     assert.match(html, /Kalendář Google ji pošle všem 3 pozvaným včetně 1 hosta\./)
     assert.doesNotMatch(html, /name="slot_day"/)
@@ -122,7 +121,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     testApp.calendar.move(testApp.calendar.events.at(-1)!.asked.id, { hours: 1 })
     let html = await textOf(jakub.get(form))
     assert.ok(html.includes(`href="${routes.meetings.askChangeDate.href({ key })}"`))
-    assert.ok(!html.includes(plain(CHANGE_DATE_TEXT.noneLeft)))
+    assert.ok(!html.includes(plain(DETAILS_TEXT.noDateLeft)))
     assertSays(html, '19:00–20:30')
     assertSays(html, CONFIRMED_TEXT.moved)
   })
@@ -150,7 +149,10 @@ describe('Changing a confirmed meeting’s texts', () => {
 
   it('names nobody to tell when the organiser alone is invited', async () => {
     await confirmedMeeting({ invitee: [], open_link: 'on' })
-    assert.doesNotMatch(await textOf(jakub.get(form)), /Kalendář Google ji pošle/)
+    assert.match(
+      await textOf(jakub.get(form)),
+      /zapíše i do kalendáře <strong>Schůzky spolku<\/strong>\.<\/p>/,
+    )
     await send(await openForm(), { place: 'Kavárna' })
     let page = await textOf(jakub.get(show))
     assertSays(page, EDIT_TEXT.saved)
@@ -236,17 +238,19 @@ describe('Changing a confirmed meeting’s texts', () => {
     assertSays(html, 'Kavárna')
     assert.equal(await stateOf(key), 'pick')
 
-    /* Nothing typed: the meeting's page says by itself what happened. */
+    /* Nothing changed: the meeting's page says by itself what happened. */
     assert.equal((await send(drawn)).status, 303)
     let page = await textOf(jakub.get(show))
     assertSays(page, CONFIRMED_TEXT.deleted)
-    assertSays(page, DETAILS_TEXT.notSaved)
+    assert.ok(!page.includes(plain(DETAILS_TEXT.notSaved)))
+    /* An emptied text is a change with nothing to show. */
+    assert.equal((await send(drawn, { place: '' })).status, 303)
+    assertSays(await textOf(jakub.get(show)), DETAILS_TEXT.notSaved)
 
     await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE meeting_key = ${key}`)
     html = await textOf(send(drawn, { place: 'Kavárna' }))
     assertSays(html, deletedText(false))
-    assert.ok(!html.includes(plain(deletedText(true))))
-    assert.ok(!page.includes('Kavárna'))
+    assert.doesNotMatch(html, /potvrďte/)
   })
 
   it('saves nothing once the meeting is over or cancelled, and says so', async () => {
@@ -260,10 +264,14 @@ describe('Changing a confirmed meeting’s texts', () => {
     for (let title of ['Porada', ' ']) {
       let late = await send(drawn, { place: 'Kavárna', title })
       assert.equal(late.status, 409)
-      assertSays(await textOf(late), DETAILS_TEXT.over)
+      assertSays(await textOf(late), `${DETAILS_TEXT.over} ${DETAILS_TEXT.notSaved}`)
     }
     assert.equal((await send(drawn)).status, 303)
-    assertSays(await textOf(jakub.get(show)), DETAILS_TEXT.over)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, DETAILS_TEXT.over)
+    assert.ok(!page.includes(plain(DETAILS_TEXT.notSaved)))
+    await send(drawn, { place: '' })
+    assertSays(await textOf(jakub.get(show)), `${DETAILS_TEXT.over} ${DETAILS_TEXT.notSaved}`)
     assert.equal(testApp.calendar.events[0]!.changes, 0)
 
     await confirmedMeeting()
@@ -272,6 +280,10 @@ describe('Changing a confirmed meeting’s texts', () => {
     let answer = await send(drawn, { place: 'Kavárna' })
     assert.equal(answer.status, 409)
     assertSays(await textOf(answer), ALREADY_CANCELLED_MESSAGE)
+    assert.equal((await send(drawn)).status, 303)
+    page = await textOf(jakub.get(show))
+    assertSays(page, DETAILS_TEXT.alreadyCancelled)
+    assert.ok(!page.includes(plain(DETAILS_TEXT.notSaved)))
     assert.equal(testApp.calendar.events.at(-1)!.changes, 0)
   })
 

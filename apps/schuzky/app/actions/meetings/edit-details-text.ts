@@ -1,15 +1,21 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of _Upravit schůzku_ once its date is confirmed (`14z`, `14aa`, `14ab`). */
+/* The words of _Upravit schůzku_ once its date is confirmed (`14z`, `14aa`, `14ab`; copy thread
+   `x558xu59`). */
 
 export const DETAILS_TEXT = {
+  alreadyCancelled: tied`Schůzka je už zrušená.`,
   byCalendar: tied`O změně dá pozvaným vědět Kalendář Google.`,
-  /** Under `unavailable`: the next step leads away from the form. */
-  copyNow: tied`Změny si zkopírujte teď. Až stránku otevřete znovu, už tu nebudou.`,
+  /**
+   * Under `unavailable`: the next step leads away from the form. Only the form is lost for certain:
+   * an earlier save may land yet, and then some of what was typed stands here.
+   */
+  copyNow: tied`Změny si teď zkopírujte. Rozepsaný formulář se neuchová.`,
   date: 'Termín',
-  /** After a deleted event, whose page says the rest (`14b`). */
+  /** Under the date: why no link to change it stands there. */
+  noDateLeft: tied`Žádný další navržený termín nezbývá.`,
   notSaved: tied`Změny se neuložily.`,
-  over: tied`Schůzka mezitím proběhla. Změny se neuložily.`,
+  over: tied`Schůzka mezitím proběhla.`,
   refused: tied`Zkuste schůzku uložit znovu. Změny se neuložily. Při tomto pokusu nikomu nic neodešlo.`,
   /* Nothing about what was saved: an earlier save that lost its answer may have landed. */
   silent: tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá.`,
@@ -18,10 +24,9 @@ export const DETAILS_TEXT = {
 
 /** In place of the form once the event was deleted in the calendar: a date may be left to pick. */
 export function deletedText(hasDateAhead: boolean): string {
-  let deleted = tied`Událost byla mezitím smazána v kalendáři spolku a změny se neuložily.`
   return hasDateAhead
-    ? `${tied`Vyberte termín znovu a potom schůzku upravte.`} ${deleted}`
-    : deleted
+    ? tied`Znovu potvrďte termín a potom schůzku upravte. V kalendáři spolku byla mezitím smazána původní událost. Změny se neuložily.`
+    : tied`V kalendáři spolku byla mezitím smazána původní událost. Žádný z navržených termínů už není v budoucnu. Změny se neuložily.`
 }
 
 /**

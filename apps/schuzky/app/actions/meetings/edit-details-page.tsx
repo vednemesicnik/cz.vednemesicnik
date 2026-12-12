@@ -126,7 +126,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
                     </Link>
                   ) : null}
                 </div>
-                {canChangeDate ? null : <p mix={noteStyle}>{CHANGE_DATE_TEXT.noneLeft}</p>}
+                {canChangeDate ? null : <p mix={noteStyle}>{DETAILS_TEXT.noDateLeft}</p>}
               </div>
             )}
 
@@ -165,7 +165,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
 
               <div mix={[partStyle, buttonsStyle]}>
                 <p mix={noteStyle}>
-                  {tied`Změna se zapíše i do kalendáře `}
+                  {tied`Pokud něco změníte, změna se při uložení zapíše i do kalendáře `}
                   <strong>Schůzky spolku</strong>
                   {/* Nobody but the organiser is invited: Google has no guest to tell. */}
                   {invited === 1

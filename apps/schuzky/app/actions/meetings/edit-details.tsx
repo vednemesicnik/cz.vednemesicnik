@@ -22,7 +22,7 @@ import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import { flashFinished, type ReadCalendar } from './calendar-reading.ts'
 import { EditDetailsPage, type SaveCallout, type TextErrors } from './edit-details-page.tsx'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
-import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT } from './edit-text.ts'
+import { EDIT_TEXT } from './edit-text.ts'
 import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { PageContext } from './page-context.ts'
@@ -85,7 +85,8 @@ export function createEditDetailsActions({
 
   /**
    * A save sent for a meeting that can be changed no more: what was typed as text (`14n`), or only
-   * a toast when nothing typed is worth keeping. Of a deleted event the meeting's page says more.
+   * a toast when nothing typed is left to show. Where nothing was changed, nothing is called
+   * unsaved, and of a deleted event the meeting's page says all there is.
    */
   function saveTooLate(
     context: PageContext,
@@ -93,20 +94,25 @@ export function createEditDetailsActions({
     meeting: Meeting,
     form: DetailsForm,
   ): Promise<Response> | Response {
-    let unsaved = labelledTexts(textsNotIn(meeting, changedDetails(meeting, form)))
+    let changed = changedDetails(meeting, form)
+    let unsaved = labelledTexts(textsNotIn(meeting, changed))
     let isDeleted = meeting.state === 'pick'
-    let isCancelled = meeting.state === 'cancelled'
-    let message = isCancelled ? ALREADY_CANCELLED_MESSAGE : DETAILS_TEXT.over
+    let end = meeting.state === 'cancelled' ? DETAILS_TEXT.alreadyCancelled : DETAILS_TEXT.over
     if (unsaved.length === 0) {
-      flashToast(context, { message: isDeleted ? DETAILS_TEXT.notSaved : message, tone: 'error' })
+      let sentences = [
+        ...(isDeleted ? [] : [end]),
+        /* A text that was emptied: a change, though there is nothing of it to show. */
+        ...(Object.keys(changed).length === 0 ? [] : [DETAILS_TEXT.notSaved]),
+      ]
+      if (sentences.length > 0) {
+        flashToast(context, { message: sentences.join(' '), tone: 'error' })
+      }
       return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
     }
-    if (isDeleted) {
-      let at = now()
-      message = deletedText(
-        meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at)),
-      )
-    }
+    let at = now()
+    let message = isDeleted
+      ? deletedText(meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at)))
+      : `${end} ${DETAILS_TEXT.notSaved}`
     return context.render(
       <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
       { status: 409 },

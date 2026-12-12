@@ -84,7 +84,7 @@ export function votingOverText(hasDateAhead: boolean): string {
  */
 export function confirmedMeanwhileText(canEditDetails: boolean): string {
   return canEditDetails
-    ? `${ALREADY_CONFIRMED_MESSAGE} ${tied`Název, popis a místo upravíte v nabídce „⋯“ u schůzky.`}`
+    ? `${ALREADY_CONFIRMED_MESSAGE} ${tied`Název, popis a místo můžete změnit přes „Upravit schůzku“ v nabídce „⋯“ u schůzky.`}`
     : ALREADY_CONFIRMED_MESSAGE
 }
 
