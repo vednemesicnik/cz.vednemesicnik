@@ -2,8 +2,9 @@
 -- `architecture.md` § Changing a confirmed meeting's details), each written before `events.patch` is
 -- called. `id` travels with the change as a private property of the event, so whoever reads the
 -- event with it knows the change landed and writes its texts into the meeting, however long after
--- its answer was lost. Its row is then deleted with the earlier ones of the event, as is one the
--- calendar refused, so a row is a change that may still land; what is left goes with the event.
+-- its answer was lost. A row was sent under the `etag` the event has in `calendar_events`:
+-- once another is stored, the change has landed or never can, and the event's rows are deleted, as is
+-- one the calendar refused. What is left goes with the event.
 --
 -- A text is the meeting's own as the organiser wrote it, NULL where they left it as it was; `sent_at`
 -- is UTC as ISO 8601 text with milliseconds.

@@ -7,7 +7,7 @@ import type { StoredEvent } from '../calendar/calendar.server.ts'
 import { isOnProposedDate } from '../domain/date-change.ts'
 import { parseStamp, pragueDate, pragueInstant, stamp } from '../domain/time.ts'
 import { type CancelAttempt, cancelAttemptOf, DELETE_PENDING } from './event-delete.server.ts'
-import { applyDetailChange } from './event-detail-changes.server.ts'
+import { endDetailChanges } from './event-detail-changes.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 
 /**
@@ -411,8 +411,8 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
                 AND deleted_at IS NULL AND etag IS ${previousEtag}`,
           )
           /* With the `etag`, which answers `unchanged` from now on: the texts cannot come later. */
-          if ((updated.affectedRows ?? 0) > 0 && event.changeId !== null) {
-            await applyDetailChange(db, { changeId: event.changeId, eventId: event.eventId, key })
+          if ((updated.affectedRows ?? 0) > 0 && event.etag !== previousEtag) {
+            await endDetailChanges(db, { changeId: event.changeId, eventId: event.eventId, key })
           }
         }),
       )

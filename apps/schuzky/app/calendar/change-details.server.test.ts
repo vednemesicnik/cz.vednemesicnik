@@ -46,8 +46,11 @@ let detailsChange: DetailsChange
 let clock: Temporal.Instant
 let key: string
 
-/** The change of the texts, with the calendar's answer to it replaced by `change`. */
-let over: (change: Calendar['change']) => DetailsChange
+/**
+ * The change of the texts, with the calendar's answer to it replaced by `change`, and what comes of
+ * reading the event before it by `keepHonest`.
+ */
+let over: (change: Calendar['change'], keepHonest?: DateConfirmation['keepHonest']) => DetailsChange
 
 async function found(): Promise<Meeting> {
   let meeting = await meetings.find(key, clock)
@@ -135,8 +138,13 @@ beforeEach(async () => {
   cancellation = createMeetingCancellation(shared)
   dateChange = createDateChange(shared)
   detailsChange = createDetailsChange(shared)
-  over = (change) =>
-    createDetailsChange({ ...shared, calendar: { change }, queue: createMeetingQueue() })
+  over = (change, keepHonest = confirmation.keepHonest) =>
+    createDetailsChange({
+      ...shared,
+      calendar: { change },
+      confirmation: { keepHonest },
+      queue: createMeetingQueue(),
+    })
   let created = await meetings.create({
     areVotesVisible: true,
     at: AT,
@@ -386,6 +394,48 @@ describe('a change of the texts whose answer was lost', () => {
     await assertSays(1, { place: 'Kavárna' })
   })
 
+  it('is not taken for the old text put back when a visitor has just stored it', async () => {
+    let { land, through } = late()
+    let form: DetailsForm = { ...storedDetails(TEXTS), place: 'Kavárna' }
+    await through.change({ form, key })
+    let again = { ...redrawnDetails(await found(), form), place: TEXTS.place }
+    await land()
+    let silent = over(fake.calendar.change, async () => {
+      await visit()
+      return 'silent'
+    })
+    assert.deepEqual(await silent.change({ form: again, key }), { isSent: true, status: 'saved' })
+    await assertSays(2)
+  })
+
+  it('is saved when the same texts sent before it are the ones that landed', async () => {
+    let first = late()
+    let form: DetailsForm = { ...storedDetails(TEXTS), place: 'Kavárna' }
+    await first.through.change({ form, key })
+    let retried = over(async () => {
+      await first.land()
+      return { status: 'lost' }
+    })
+    assert.deepEqual(await retried.change({ form: redrawnDetails(await found(), form), key }), {
+      isSent: true,
+      status: 'saved',
+    })
+    await assertSays(1, { place: 'Kavárna' })
+  })
+
+  it('is sent again at once when the event has changed without it', async () => {
+    let sent = 0
+    let through = over(async (...change) => {
+      sent += 1
+      if (sent > 1) return fake.calendar.change(...change)
+      fake.answer(eventId())
+      return { status: 'lost' }
+    })
+    assert.equal((await save({ place: 'Kavárna' }, through)).status, 'saved')
+    assert.equal(sent, 2)
+    await assertSays(1, { place: 'Kavárna' })
+  })
+
   it('is saved although the event ended while the calendar was asked', async () => {
     let through = over(async (...sent) => {
       await fake.calendar.change(...sent)
@@ -495,8 +545,8 @@ describe('a change of the texts beside a cancellation and a change of the date',
 })
 
 describe('the texts a stored event brings with it', () => {
-  let begin = () =>
-    detailChanges.begin({ at: clock, eventId: eventId(), key, texts: { place: 'Kavárna' } })
+  let begin = async (etag = fake.events[0]!.stored.etag) =>
+    detailChanges.begin({ at: clock, etag, eventId: eventId(), key, texts: { place: 'Kavárna' } })
 
   it('are not written over an `etag` that has moved on', async () => {
     let changeId = await begin()
@@ -520,6 +570,7 @@ describe('the texts a stored event brings with it', () => {
 
   it('are begun only for a live event that has not ended', async () => {
     assert.equal(typeof (await begin()), 'string')
+    assert.equal(await begin('"another"'), null)
     clock = OVER
     assert.equal(await begin(), null)
     clock = AT
@@ -533,18 +584,18 @@ describe('the texts a stored event brings with it', () => {
       let rows = await opened!.database.exec(sql`SELECT id FROM event_detail_changes`)
       return (rows.rows ?? []).map((row) => row['id'])
     }
-    await begin()
-    let landed = await begin()
-    let later = await begin()
-    let { stored } = fake.events[0]!
-    let event = { ...stored, changeId: landed, etag: '"next"' }
-    await events.takeFound({ event, key, previousEtag: stored.etag })
-    assert.deepEqual(await kept(), [later])
-
+    let sent = await begin()
     fake.setMode('refuses')
     await save({ title: 'Porada' })
-    assert.deepEqual(await kept(), [later])
+    assert.deepEqual(await kept(), [sent])
 
+    fake.setMode('answers')
+    fake.answer(eventId())
+    await visit()
+    assert.deepEqual(await kept(), [])
+    assert.equal((await found()).place, 'Klubovna')
+
+    await begin()
     await opened!.database.exec(sql`DELETE FROM meetings WHERE key = ${key}`)
     assert.deepEqual(await kept(), [])
   })

@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { textsNotIn } from './detail-texts.ts'
+import { hasTexts, textsNotIn } from './detail-texts.ts'
 import {
   changedDetails,
   type DetailsForm,
@@ -106,5 +106,11 @@ describe('a meeting’s texts', () => {
   it('are missing only where they differ and say something', () => {
     let texts = { description: '', place: 'Klubovna', title: 'Porada' }
     assert.deepEqual(textsNotIn(MEETING, texts), { title: 'Porada' })
+  })
+
+  it('are compared only where they are given', () => {
+    assert.equal(hasTexts(MEETING, { place: 'Klubovna' }), true)
+    assert.equal(hasTexts(MEETING, { place: 'Klubovna', title: 'Porada' }), false)
+    assert.equal(hasTexts(MEETING, { description: '' }), false)
   })
 })

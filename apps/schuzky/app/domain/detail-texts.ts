@@ -15,3 +15,8 @@ export function textsNotIn(current: Details, texts: DetailTexts): DetailTexts {
   }
   return kept
 }
+
+/** Whether `current` says everything `texts` do. */
+export function hasTexts(current: Details, texts: DetailTexts): boolean {
+  return DETAILS.every((name) => texts[name] === undefined || texts[name] === current[name])
+}
