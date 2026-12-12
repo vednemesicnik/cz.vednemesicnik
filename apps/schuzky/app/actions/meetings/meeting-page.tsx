@@ -342,10 +342,19 @@ const hiddenStyle = css({
   margin: 0,
 })
 
-/** `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them alone (`14a`). */
-function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
-  let count = tied`hlasovalo ${overview.voted} z ${overview.invited}`
-  return overview.isOnlyOrganiserSees ? `${count} · hlasy ostatních vidíte jen vy` : count
+/**
+ * Beside the votes' title: `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them
+ * alone (`14a`). A meeting cancelled after its date was confirmed has no count (`14v`).
+ */
+function votesNote(
+  overview: Extract<Overview, { kind: 'table' }>,
+  hadDate: boolean,
+): string | null {
+  let parts = [
+    hadDate ? null : tied`hlasovalo ${overview.voted} z ${overview.invited}`,
+    overview.isOnlyOrganiserSees ? 'hlasy ostatních vidíte jen vy' : null,
+  ].filter((part) => part !== null)
+  return parts.length === 0 ? null : parts.join(' · ')
 }
 
 /* The folded _Váš hlas_ line (`14a`, `13g`): it breaks only between dates, each date with its
@@ -531,6 +540,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let deleted = meeting.state === 'pick' ? meeting.deletedEvent : null
     let isCancelled = meeting.state === 'cancelled'
     let formerDate = isCancelled ? dateHad(meeting) : null
+    let votesHeading = overview.kind === 'table' ? votesNote(overview, formerDate !== null) : null
     let hasDateAhead = meeting.slots.some(
       (slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) > 0,
     )
@@ -837,9 +847,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         <DetailSection data-overview-section="">
           <DetailSectionTitle>
             {isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
-            {overview.kind === 'table' && formerDate === null ? (
-              <HeadingCount>{votedCount(overview)}</HeadingCount>
-            ) : null}
+            {votesHeading === null ? null : <HeadingCount>{votesHeading}</HeadingCount>}
           </DetailSectionTitle>
           {overview.kind === 'table' ? (
             <VoteOverview

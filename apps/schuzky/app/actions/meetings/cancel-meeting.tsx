@@ -62,7 +62,7 @@ type CancelDependencies = {
   ): Promise<Response>
 }
 
-/** `14q`'s question: who the app writes to, and whether the open link stops holding too. */
+/** `14q`'s question: who the app writes to, and whether an open link will show it. */
 function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
   let waiting = withoutVote(meeting)
   return {

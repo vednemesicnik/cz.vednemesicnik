@@ -182,7 +182,9 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
 
   it('names the date of a meeting whose event was deleted in the calendar', async () => {
     let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
+    let key = keyOf(
+      await create(jakub, { group: [], invitee: [EVA.email, GUEST], votes_visible: [] }),
+    )
     let [first] = await slotIdsOf(jakub, key)
     await confirmDate(jakub, key, first!)
     testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
@@ -201,6 +203,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assertSays(page, cancelledDateText(`${longDay(day)} ${day.year}, 18:00–19:30`))
     assert.match(page, new RegExp(CHOSEN_LABELS.moved))
     assert.doesNotMatch(page, /hlasovalo/)
+    assert.match(page, /hlasy ostatních vidíte jen vy/)
     assert.doesNotMatch(page, /v kalendáři spolku/)
     let archive = await textOf(jakub.get(routes.archive.href()))
     assertSays(archive, `${longDay(day)}, 18:00–19:30`)
@@ -241,6 +244,21 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let html = await textOf(answer)
     assertSays(html, cancellingWaitsText(false))
     assertSays(html, CANCEL_TEXT.title)
+    assert.equal(await stateOf(key), 'voting')
+    assert.equal(cancellations().length, 0)
+  })
+
+  it('waits 5 minutes for a confirmation whose event the calendar does not have (14r)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.forget(testApp.calendar.events[0]!.asked.id)
+
+    let answer = await cancelMeeting(jakub, key)
+    assert.equal(answer.status, 409)
+    assertSays(await textOf(answer), cancellingWaitsText(true))
     assert.equal(await stateOf(key), 'voting')
     assert.equal(cancellations().length, 0)
   })
