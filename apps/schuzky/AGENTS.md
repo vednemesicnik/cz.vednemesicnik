@@ -218,6 +218,10 @@ package.
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
 a change in `docs/` or the push fails on `format:check`.
 
+**`deepEqual` takes any two times as equal**: a test that compares a value holding a `Temporal` one
+imports `assert` from `@vednemesicnik/server-kit/assert.ts`, never from `remix/assert` (Publikace's
+§ Things that will bite you).
+
 **`css()` loses to `vdm-sr-only` on the same element**, and **a hydrated island's
 `<input value>` is controlled**: Publikace's § Things that will bite you has both.
 

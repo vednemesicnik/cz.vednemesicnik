@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from './assert.ts'
 import { sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 

@@ -461,6 +461,13 @@ element the class wins whatever the order. Put the mix on a wrapper, or the valu
 **A hydrated island's `<input value>` is controlled.** Typing into it is undone on the next
 render. An island's inputs take `defaultValue`.
 
+**`deepEqual` takes any two times as equal.** A `Temporal` value has no own properties, so
+`assert.deepEqual({ at: january }, { at: june })` passes in `remix/assert` and in `node:assert`, and
+tells a time only from `null`. Nothing fails, so a test meant to hold a stored time holds nothing. A
+test whose compared values hold one, also deep inside what a store or a flow returns, imports
+`assert` from `@vednemesicnik/server-kit/assert.ts`, which compares the times and is `remix/assert`
+in everything else.
+
 **The API is public, so every call proves who made it.** A call from a script carries a Google
 ID token, checked for its signature, its audience and the e-mail of `publikace.app@`. A call from the app to a script's `doPost` or to the Mailer is signed
 with a secret that lives only in the Script Properties of a standalone project.
