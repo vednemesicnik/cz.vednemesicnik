@@ -132,6 +132,7 @@ typecheck and suite on the same change. The asset tests build a server for
 Publikace's rules bind this package too; read the one that applies before acting:
 
 - **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `apps/publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Test Mocks** — `apps/publikace/.agents/rules/test-mocks/RULE.md`.
 
 **One `remix`.** `remix` is a peer dependency at the apps' version, so `requestAssets()` reads
