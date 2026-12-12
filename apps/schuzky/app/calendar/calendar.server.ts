@@ -34,6 +34,11 @@ export type CalendarEvent = {
 /** An event as Google holds it. */
 export type StoredEvent = {
   calendarId: string
+  /**
+   * The id of the app's last change of the event's texts, carried as a private property; `null`
+   * before the first. It is how a change whose answer was lost is known to have landed.
+   */
+  changeId: string | null
   end: Temporal.PlainDateTime
   /** Changes with every change of the event; a read with it answers `unchanged` until then. */
   etag: string
@@ -69,13 +74,21 @@ export type ReadResult =
   | { event: StoredEvent; status: 'found' }
   | { status: 'deleted' | 'missing' | 'unavailable' | 'unchanged' }
 
-/** What to change of an event; its guests, its Meet link and its texts stay as they are. */
-export type EventChange = {
-  /** The new end on the Prague wall clock. */
-  end: Temporal.PlainDateTime
-  /** The new start on the Prague wall clock. */
-  start: Temporal.PlainDateTime
+/** Another time of an event, on the Prague wall clock; its guests, Meet link and texts stay. */
+export type EventTimeChange = { end: Temporal.PlainDateTime; start: Temporal.PlainDateTime }
+
+/** Other texts of an event; whatever is left out stays as the calendar holds it. */
+export type EventTextChange = {
+  /** Written beside the texts (`StoredEvent`), another one for every change. */
+  changeId: string
+  description?: string
+  /** `''` for no place. */
+  place?: string
+  title?: string
 }
+
+/** What to change of an event: one or the other, never both in one call. */
+export type EventChange = EventTextChange | EventTimeChange
 
 /**
  * What a change came to. `conflict` is an event that has changed since the `etag` was read (412):

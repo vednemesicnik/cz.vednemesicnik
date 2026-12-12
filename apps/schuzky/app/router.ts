@@ -39,6 +39,7 @@ import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createCalendarEventStore } from './data/calendar-events.server.ts'
 import { createEventDeleteStore } from './data/event-delete.server.ts'
+import { createEventDetailChangeStore } from './data/event-detail-changes.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
@@ -205,6 +206,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     createMeetingsController({
       calendar: dependencies.calendar,
       calendarEvents: createCalendarEventStore(database),
+      detailChanges: createEventDetailChangeStore(database),
       directory: dependencies.directory,
       domain,
       environment,

@@ -7,8 +7,8 @@ import type { EventDeleteStore } from '../data/event-delete.server.ts'
 import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import { pragueInstant } from '../domain/time.ts'
-import { routes } from '../routes.ts'
 import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
+import { eventDescription } from './event-description.ts'
 
 /**
  * Confirming a date and keeping the event honest (`architecture.md` § Confirming a date, § Keeping
@@ -42,13 +42,6 @@ export type Settlement =
  * answer from the calendar.
  */
 export type KeptHonest = 'cancelled' | 'changed' | 'silent' | 'unchanged'
-
-/** The line the event's description ends with, pointing back to the meeting. */
-export function eventDescription(meeting: Meeting, origin: string): string {
-  let link = new URL(routes.meetings.show.href({ key: meeting.key }), origin).href
-  let back = `Stránka schůzky: ${link}`
-  return meeting.description === '' ? back : `${meeting.description}\n\n${back}`
-}
 
 export type DateConfirmation = {
   /** Confirms `slotId` of meeting `key` for its organiser, who the caller has checked. */

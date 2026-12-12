@@ -1,4 +1,4 @@
-import { isCancellationPending } from './cancellation.ts'
+import { canChangeEvent } from './event-change.ts'
 import type { MeetingState } from './meeting-state.ts'
 import { pragueInstant } from './time.ts'
 
@@ -45,16 +45,7 @@ export function datesToChangeTo<Meeting extends ChangeableMeeting>(
   )
 }
 
-/**
- * Whether the organiser can move the meeting to another date at `at`: until its event ends, while
- * another date is left, and not while a cancellation waits for the calendar, whose delete would
- * take the event just moved.
- */
+/** Whether the organiser can move the meeting to another date at `at`: while one is left. */
 export function canChangeDate(meeting: ChangeableMeeting, at: Temporal.Instant): boolean {
-  let { confirmedEvent: event } = meeting
-  if (meeting.state !== 'confirmed' || event === null || isCancellationPending(meeting)) {
-    return false
-  }
-  if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return false
-  return datesToChangeTo(meeting, at).length > 0
+  return canChangeEvent(meeting, at) && datesToChangeTo(meeting, at).length > 0
 }

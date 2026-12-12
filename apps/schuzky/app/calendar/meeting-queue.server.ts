@@ -1,7 +1,8 @@
 /**
  * The organiser's decisions about one meeting's event, one after another: each reads how the last
- * one left the event before it calls the calendar. Moving the meeting and cancelling it share one
- * queue, since a delete and a change sent side by side could end either way.
+ * one left the event before it calls the calendar. Every change of the event and the
+ * meeting's cancellation share one queue, since a delete and a change sent side by side could end
+ * either way.
  */
 export type MeetingQueue = <Result>(key: string, decide: () => Promise<Result>) => Promise<Result>
 

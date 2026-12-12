@@ -57,7 +57,7 @@ export function createMeetingCancellation({
   eventDeletes: EventDeleteStore
   meetings: Pick<MeetingStore, 'cancel' | 'find' | 'finishCancellation'>
   now: () => Temporal.Instant
-  /** The one the date's change waits in too. */
+  /** The one every change of the event waits in too. */
   queue: MeetingQueue
 }): MeetingCancellation {
   /** Before a date is confirmed: an earlier confirmation is settled, and the app writes e-mails. */

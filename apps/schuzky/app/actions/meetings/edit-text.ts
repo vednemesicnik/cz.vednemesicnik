@@ -78,10 +78,17 @@ export function votingOverText(hasDateAhead: boolean): string {
     : tied`Založte novou schůzku. Hlasování mezitím skončilo, prodloužit už nejde a změny se neuložily.`
 }
 
-/** In place of the form when a date was confirmed while it stood open (`14n`). */
-export const CONFIRMED_MEANWHILE_MESSAGE = tied`Schůzka je už potvrzená. Změny se neuložily. Název, popis a místo se teď mění v Kalendáři Google.`
+/**
+ * In place of the form when a date was confirmed while it stood open (`14n`). The way on is named
+ * only while the menu has it: not once the event ended, nor while a cancellation waits.
+ */
+export function confirmedMeanwhileText(canEditDetails: boolean): string {
+  return canEditDetails
+    ? `${ALREADY_CONFIRMED_MESSAGE} ${tied`Název, popis a místo můžete změnit přes „Upravit schůzku“ v nabídce „⋯“ u schůzky.`}`
+    : ALREADY_CONFIRMED_MESSAGE
+}
 
-/** The toast when nothing that was changed has a place in the calendar's event. */
+/** The toast when nothing that was changed has a place in a confirmed meeting. */
 export const ALREADY_CONFIRMED_MESSAGE = tied`Schůzka je už potvrzená. Změny se neuložily.`
 
 /**

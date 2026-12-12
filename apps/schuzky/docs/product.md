@@ -82,7 +82,7 @@ stateDiagram-v2
   PickDate --> Voting: deadline extended
   Voting --> Confirmed: organiser confirms (14c)
   PickDate --> Confirmed: organiser confirms (14c)
-  Confirmed --> Confirmed: date changed, same event (14e)
+  Confirmed --> Confirmed: date or texts changed, same event (14e)
   Confirmed --> PickDate: event deleted in Google Calendar
   Voting --> Cancelled: organiser cancels
   PickDate --> Cancelled: organiser cancels / 14 days after the last proposed date
@@ -144,7 +144,7 @@ again (`14r`). When its answer was lost, nobody knows yet whether the event is g
 stays confirmed, and the organiser alone reads that on its page (`14s`). The next visit that finds
 the event deleted finishes the cancellation, also after the date has passed; an event still there
 5 minutes after the attempt means the attempt failed, and the organiser's page says so until they
-try again or the meeting ends. A confirmation without an answer that turns out to have made its
+try again or change the meeting, or the meeting ends. A confirmation without an answer that turns out to have made its
 event is cancelled the same way.
 
 **Changing a confirmed date**: the organiser moves a confirmed meeting from ⋯ at `/m/{key}/date` to
@@ -198,8 +198,25 @@ hidden votes changed what is locked while the form stood open, nothing is saved 
 back over the meeting as it is now, with everything typed that still applies. When voting ended
 meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
 date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
-typed is worth keeping. Once a date is confirmed, the organiser changes only the date in Schůzky, to
-another proposed one (§ Meeting states); the title, description and place are to follow (#1386).
+typed is worth keeping.
+
+**Changing a confirmed meeting's title, description and place** (`14z`, `14aa`, `14ab`): once a date is confirmed, the
+organiser changes these three from ⋯ at `/m/{key}/details`, until the event ends. The date stands
+over the form as text, with a link to _Změnit termín_ while another proposed date is left (§ Meeting
+states), and nobody is invited there. The same event changes in the calendar
+first and the meeting second, so Google Calendar tells everybody the event invites, and the app sends
+nothing; the form says so before it is saved. Only the fields the
+organiser changed are sent. A save without a change leaves the calendar alone and tells nobody, and
+a text that another tab saved, or that somebody who manages the calendar rewrote there, stays unless
+the organiser typed over it. A save that failed changes neither, and the form comes back as typed and
+can be sent again. When its answer was lost, the app looks at the event once: with the change in it
+the meeting is saved, with another change in it the app tries again, otherwise the form says that it is
+not known yet, and the next visit that finds
+the change in the event takes it. While a cancellation waits for the calendar's answer, ⋯ does not
+offer the form and a save is refused with everything typed kept. Once the event was deleted, or the
+meeting cancelled or over, nothing is saved and the page shows what was typed as text, or,
+where there is nothing to show, the meeting's page opens. From the confirmation on, the calendar is
+the source of the date and Schůzky of the texts: a text rewritten in the calendar does not come back.
 
 **Inviting more people** (`14l`, `14m`): while voting, the organiser invites people and groups at
 `/m/{key}/invite`, up to the meeting's 60, as long as they may still create meetings. Only those new
@@ -236,7 +253,7 @@ Nothing is marked while no date has a single _Můžu_.
 | One day before the voting deadline                              | invitees who have not voted      | e-mail from the app                                | same                                                         |
 | _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                         |
 | Voting deadline passed, no date chosen                          | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
-| Date confirmed, changed, meeting cancelled after confirmation   | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
+| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
 | Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                         |
 | Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                         |
 | A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |

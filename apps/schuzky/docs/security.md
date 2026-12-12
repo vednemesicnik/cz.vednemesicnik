@@ -196,6 +196,12 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   not take place. It is bounded by the meeting instead: cancelling is final, so a meeting sends it
   once, to at most 59 people, and only to people already invited. Its e-mails count in the day's
   300, so everything else the organiser sends stops sooner.
+- **Google's own e-mails are outside the 300.** An invitation, a changed date, a changed title,
+  description or place and a deleted event are e-mailed by Google Calendar, and the app neither counts
+  nor limits them, so an organiser can repeat a new text to their guests by saving again and again.
+  That is accepted: the event's guests are the meeting's invitees, at most 60, each let in under the
+  limits above, so a loop reaches nobody new; nobody is invited to a confirmed meeting; and every
+  organiser was in an organiser group when they created it (log 0139).
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
@@ -211,7 +217,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
   events. Nothing from it is stored.
 - **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
-  their time, `etag` and links. It reads them when an invitee or the organiser opens the meeting,
+  their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
   and to invitees on the domain; a guest never sees it (review finding P-04).
@@ -240,6 +246,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
 | Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                           |
+| Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | until it is known how the change ended; one nobody knows the end of goes with its event, at most 12 months after the meeting ended                                          |
 | Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                                                   | with their meeting                                                                                                                                                          |
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |

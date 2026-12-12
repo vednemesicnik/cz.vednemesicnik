@@ -1,7 +1,7 @@
 # 0134. Schůzky confirms a date by creating the event first, under an id it chose
 
 - Date: 2026-12-11
-- Later: 0138
+- Later: 0138, 0139
 - Issues: #1355
 
 ## Context

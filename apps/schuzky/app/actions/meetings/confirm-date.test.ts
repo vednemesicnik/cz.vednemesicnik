@@ -196,7 +196,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.match(own, /, 18:00–19:30</)
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openCalendar)))
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openMeet)))
-    assert.ok(own.includes(plain(CONFIRMED_TEXT.organiser)))
+    assert.doesNotMatch(own, /mění v Kalendáři Google/)
     assert.ok(own.includes(CHOSEN_LABELS.chosen))
     assert.ok(own.includes('3 pozvaní'))
     assert.doesNotMatch(own, /aria-label="Vybrat /)

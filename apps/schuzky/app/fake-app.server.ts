@@ -121,12 +121,15 @@ const CALENDAR_MODES: readonly { key: FakeCalendarMode; label: string }[] = [
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
 ]
 
-/** What the controls can do to an event, as an organiser would in Google Calendar. */
+/** What the controls can do to an event, as a manager of it would in Google Calendar. */
 const EVENT_CHANGES: Readonly<Record<string, Temporal.DurationLike | null>> = {
   delete: null,
   'day-later': { days: 1 },
   'hour-later': { hours: 1 },
 }
+
+/** The event change that rewrites its title, as a manager of the calendar would. */
+const RENAME = 'rename'
 
 export type FakeApp = {
   /** The controls and the app's first page, as absolute addresses. */
@@ -255,15 +258,18 @@ function eventChange(id: string, change: string, label: string) {
 
 function calendarSection(calendar: FakeCalendar) {
   let events = [...calendar.events].reverse().map(
-    ({ asked, isDeleted, stored }) =>
+    ({ asked, changes, isDeleted, stored, texts }) =>
       html`<tr id="event-${stored.eventId}">
-        <td>${asked.title}</td>
+        <td>${texts.title}</td>
         <td>
           ${stored.start.toString({ smallestUnit: 'minute' })}–${stored.end.toPlainTime().toString({ smallestUnit: 'minute' })}
         </td>
+        <td>${texts.place}</td>
+        <td style="white-space: pre-line">${texts.description}</td>
         <td>${asked.attendees.join(', ')}</td>
         <td>${stored.meetLink === null ? 'no' : html`<code>${stored.meetLink}</code>`}</td>
         <td>${asked.guestsCanSeeOtherGuests ? 'yes' : 'no'}</td>
+        <td>${String(changes)}</td>
         <td>
           ${
             isDeleted
@@ -271,6 +277,7 @@ function calendarSection(calendar: FakeCalendar) {
               : [
                   eventChange(stored.eventId, 'hour-later', 'An hour later'),
                   eventChange(stored.eventId, 'day-later', 'A day later'),
+                  eventChange(stored.eventId, RENAME, 'Rename by hand'),
                   eventChange(stored.eventId, 'delete', 'Delete'),
                 ]
           }
@@ -281,8 +288,9 @@ function calendarSection(calendar: FakeCalendar) {
     <h2>Calendar</h2>
     <p>
       The association's calendar <em>Schůzky spolku</em>, where a confirmed date becomes an event.
-      Moving or deleting an event here is what an organiser would do in Google Calendar; the app
-      notices when the meeting is opened next.
+      Moving, renaming or deleting an event here is what a manager of the calendar would do in
+      Google Calendar; the app notices a move or a deletion when the meeting is opened next, and
+      never reads the texts back.
     </p>
     <ul>
       ${choiceList(`${CONTROLS_PATH}/calendar`, 'mode', CALENDAR_MODES, calendar.mode)}
@@ -296,9 +304,12 @@ function calendarSection(calendar: FakeCalendar) {
               <tr>
                 <th>Title</th>
                 <th>When</th>
+                <th>Place</th>
+                <th>Description</th>
                 <th>Attendees</th>
                 <th>Meet</th>
                 <th>Guests see each other</th>
+                <th>Changes Google told of</th>
                 <th></th>
               </tr>
             </thead>
@@ -454,7 +465,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let form = await request.formData()
         let id = String(form.get('id') ?? '')
         let change = String(form.get('change') ?? '')
-        if (Object.hasOwn(EVENT_CHANGES, change)) {
+        if (change === RENAME) {
+          let title = calendar.events.find(({ stored }) => stored.eventId === id)?.texts.title
+          calendar.rewrite(id, { title: `${title} (renamed by hand)` })
+        } else if (Object.hasOwn(EVENT_CHANGES, change)) {
           let by = EVENT_CHANGES[change]
           if (by == null) calendar.remove(id)
           else calendar.move(id, by)

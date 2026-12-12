@@ -71,6 +71,10 @@ export const routes = route({
     /* _Zrušit schůzku?_ (`14q`), until the meeting is cancelled or its event ends. */
     askCancel: get('/m/:key/cancel'),
     cancel: post('/m/:key/cancel'),
+    /* _Upravit schůzku_ of a confirmed meeting and its save: its title, description and place,
+       until its event ends; its organiser's only. */
+    editDetails: get('/m/:key/details'),
+    saveDetails: post('/m/:key/details'),
     /* _Změnit termín_ of a confirmed meeting (`14w`): another of its proposed dates. */
     askChangeDate: get('/m/:key/date'),
     changeDate: post('/m/:key/date'),

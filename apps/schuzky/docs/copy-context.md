@@ -13,7 +13,8 @@ s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
 Schůzky jsou aplikace spolku Vedneměsíčník na `schuzky.vednemesicnik.cz`, kde se domlouvá termín
 schůzky spolku bez vláken e-mailů. Organizátor navrhne několik termínů a pozve lidi, ti u každého
 termínu hlasují a organizátor pak jeden termín vybere a potvrdí. Potvrzená schůzka je událost
-v Kalendáři Google; od té chvíle je zdrojem kalendář, ne aplikace.
+v Kalendáři Google. Od té chvíle je zdrojem termínu kalendář; název, popis a místo mění organizátor
+dál v Schůzkách a aplikace je přepíše i v události.
 
 - **Uživatel domény** má účet `@vednemesicnik.cz` (členové spolku a šéfredaktoři) a přihlašuje
   se přes Google. Vidí jen schůzky, které organizuje nebo na které ho někdo pozval. U termínů vidí
@@ -91,7 +92,7 @@ v Publikaci).
   Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To). Hostovi nesou osobní
   odkaz, uživateli domény odkaz, kde se přihlásí.
 - **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše. Změnu
-  potvrzeného termínu tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
+  potvrzené schůzky (termín, název, popis, místo) tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
 
 ## Hlas
 

@@ -1,4 +1,4 @@
-import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
+import type { Calendar, CalendarEvent, EventChange, StoredEvent } from './calendar.server.ts'
 
 /**
  * How the fake calendar answers an insert, a change or a delete, switched on `/_fake`: it does what it is
@@ -7,6 +7,8 @@ import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
  */
 export type FakeCalendarMode = 'answers' | 'drops' | 'loses' | 'refuses' | 'unavailable'
 
+type EventTexts = Pick<CalendarEvent, 'description' | 'place' | 'title'>
+
 /** One event the fake holds: what the app asked for, and the event as it stands now. */
 export type FakeCalendarEntry = {
   asked: CalendarEvent
@@ -14,6 +16,19 @@ export type FakeCalendarEntry = {
   changes: number
   isDeleted: boolean
   stored: StoredEvent
+  /** The texts as they stand now, which the app never reads back. */
+  texts: EventTexts
+}
+
+/** Writes `change` into `entry`, and nothing the change leaves out. */
+function write(entry: FakeCalendarEntry, change: EventChange) {
+  if ('start' in change) {
+    entry.stored = { ...entry.stored, end: change.end, start: change.start }
+    return
+  }
+  let { changeId, ...texts } = change
+  entry.texts = { ...entry.texts, ...texts }
+  entry.stored = { ...entry.stored, changeId }
 }
 
 /** The fake's own calendar, as `schuzky.app@` would write into _Schůzky spolku_. */
@@ -21,8 +36,8 @@ export const FAKE_CALENDAR_ID = 'schuzky-spolku@group.calendar.vednemesicnik.tes
 
 /**
  * The calendar for the suite and the fake app: every event inserted, newest last, a switch for
- * how inserts, changes and deletes are answered, and what an organiser can do in Google Calendar by hand: move an
- * event or delete it.
+ * how inserts, changes and deletes are answered, and what a manager of the calendar can do in Google
+ * Calendar by hand: move an event, rewrite it or delete it.
  */
 export function createFakeCalendar() {
   let mode: FakeCalendarMode = 'answers'
@@ -42,7 +57,8 @@ export function createFakeCalendar() {
       let isCurrent = !entry.isDeleted && entry.stored.etag === etag
       if (isCurrent) {
         entry.changes += 1
-        entry.stored = { ...entry.stored, end: change.end, etag: nextEtag(), start: change.start }
+        write(entry, change)
+        entry.stored = { ...entry.stored, etag: nextEtag() }
       }
       if (mode === 'loses') return { status: 'lost' }
       if (isCurrent) return { event: entry.stored, status: 'changed' }
@@ -70,6 +86,7 @@ export function createFakeCalendar() {
       if (entries.has(event.id)) return { status: 'lost' }
       let stored: StoredEvent = {
         calendarId: FAKE_CALENDAR_ID,
+        changeId: null,
         end: event.end,
         etag: nextEtag(),
         eventId: event.id,
@@ -77,7 +94,14 @@ export function createFakeCalendar() {
         meetLink: event.hasMeet ? `https://meet.vednemesicnik.test/${event.id.slice(0, 10)}` : null,
         start: event.start,
       }
-      entries.set(event.id, { asked: event, changes: 0, isDeleted: false, stored })
+      let { description, place, title } = event
+      entries.set(event.id, {
+        asked: event,
+        changes: 0,
+        isDeleted: false,
+        stored,
+        texts: { description, place, title },
+      })
       if (mode === 'loses') return { status: 'lost' }
       return { event: stored, status: 'created' }
     },
@@ -101,7 +125,7 @@ export function createFakeCalendar() {
     get mode() {
       return mode
     },
-    /** Moves event `id` in the calendar by `by`, as an organiser would in Google Calendar. */
+    /** Moves event `id` in the calendar by `by`, as a manager of it would by hand. */
     move(id: string, by: Temporal.DurationLike) {
       let entry = entries.get(id)
       if (entry === undefined || entry.isDeleted) return
@@ -111,6 +135,13 @@ export function createFakeCalendar() {
         etag: nextEtag(),
         start: entry.stored.start.add(by),
       }
+    },
+    /** Rewrites texts of event `id` in the calendar by hand; the app's private property stays. */
+    rewrite(id: string, texts: Partial<EventTexts>) {
+      let entry = entries.get(id)
+      if (entry === undefined || entry.isDeleted) return
+      entry.texts = { ...entry.texts, ...texts }
+      entry.stored = { ...entry.stored, etag: nextEtag() }
     },
     /** An invitee answers the invitation to event `id`: a new `etag`, the same times. */
     answer(id: string) {

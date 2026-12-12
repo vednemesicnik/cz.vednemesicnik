@@ -12,7 +12,7 @@ import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
-  CONFIRMED_MEANWHILE_MESSAGE,
+  confirmedMeanwhileText,
   confirmingText,
   locksChangedText,
   VOTING_ENDED_MESSAGE,
@@ -297,7 +297,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
-    assertSays(html, CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(html, confirmedMeanwhileText(true))
     assert.match(html, /<dt>Název<\/dt><dd>Porada redakce<\/dd>/)
     assert.doesNotMatch(html, /Uložit schůzku/)
 
@@ -307,6 +307,15 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
       await textOf(jakub.get(routes.meetings.show.href({ key }))),
       ALREADY_CONFIRMED_MESSAGE,
     )
+
+    /* Once the event is over the menu has no _Upravit schůzku_, so nothing points there. */
+    await write(
+      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
+        WHERE meeting_key = ${key}`,
+    )
+    let late = await textOf(saveEdit(jakub, key, drawn, { title: 'Porada redakce' }))
+    assertSays(late, confirmedMeanwhileText(false))
+    assert.doesNotMatch(late, /v nabídce/)
   })
 
   it('waits for a confirmation the calendar has not settled', async () => {
@@ -340,7 +349,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(await textOf(answer), confirmedMeanwhileText(true))
     assert.equal(await stateOf(key), 'confirmed')
     assert.doesNotMatch(
       await textOf(jakub.get(routes.meetings.show.href({ key }))),
@@ -359,7 +368,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(await textOf(answer), confirmedMeanwhileText(true))
     assert.equal(await stateOf(key), 'confirmed')
   })
 

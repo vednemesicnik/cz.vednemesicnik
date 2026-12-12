@@ -13,7 +13,6 @@ export const CONFIRMED_TEXT = {
   noDateLeft: tied`Žádný další termín nezbývá.`,
   openCalendar: tied`Otevřít v Kalendáři Google`,
   openMeet: tied`Připojit se přes Meet`,
-  organiser: tied`Název, popis a místo se po potvrzení mění v Kalendáři Google.`,
   organiserPicks: tied`Termín vybírá organizátor.`,
   void: tied`Původní termín už neplatí.`,
 }

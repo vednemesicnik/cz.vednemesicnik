@@ -1,3 +1,4 @@
+import { type DetailTexts, textsNotIn } from './detail-texts.ts'
 import {
   checkSlotRows,
   checkTexts,
@@ -202,28 +203,21 @@ export function hasRewrittenDate(current: EditableMeeting, form: EditFormValues)
 }
 
 /** What was typed and not stored, for a form that can be saved no more (`14n`). */
-export type UnsavedTexts = {
-  description?: string
-  place?: string
+export type UnsavedTexts = DetailTexts & {
   /** The dates the meeting does not have, in time order. */
   starts: Temporal.PlainDateTime[]
-  title?: string
 }
 
 /** The texts and dates of `form` that differ from `current`, an emptied text left out. */
 export function unsavedTexts(current: EditableMeeting, form: EditFormValues): UnsavedTexts {
   let { description, place, title } = checkTexts(form)
-  let keep = (typed: string, stored: string) =>
-    typed === '' || typed === stored ? undefined : typed
   let starts = form.slots
     .map(rowStart)
     .filter((start) => start !== null)
     .filter((start) => !current.slots.some((slot) => slot.startsAt.equals(start)))
   return {
-    description: keep(description, current.description),
-    place: keep(place, current.place),
+    ...textsNotIn(current, { description, place, title }),
     starts: starts.sort(Temporal.PlainDateTime.compare),
-    title: keep(title, current.title),
   }
 }
 
