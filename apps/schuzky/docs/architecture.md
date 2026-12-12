@@ -231,7 +231,9 @@ the meeting before it leaves and marked sent or failed after; it is what the dai
 the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
 no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
-a removed date takes votes with it, so votes hidden at the first vote stay hidden. Free/busy is
+a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
+an edit gets a random id, never one a removed date had: an open page, a pending vote or a
+confirmation names a date by its id and would otherwise reach another one (log 0135). Free/busy is
 never stored. The overview and the archive read a person's meetings by their invitee address,
 indexed for it, and the tag follows the meeting's state as it is read.
 
@@ -261,6 +263,15 @@ transaction with a new `guest_links` row for each guest (the invitation's stays 
 sent under `{key}:reminder:{noticeId}`. The time of the last reminder of a meeting that was not
 failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
 store refuses the whole reminder when they would not fit.
+
+**An edit and an invitation of more people are one transaction each**, which reads the meeting
+again and checks everything against what it read: the state, a pending confirmation, what the first
+vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (with or without
+votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
+made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
+the pending notices are written together, and the e-mails leave after the commit. The addresses an
+e-mail about changed dates may not have reached are shown to the organiser once: the session keeps
+the notices' ids, never an address.
 
 ## Flows
 
@@ -298,8 +309,9 @@ group's address typed as a person is expanded as a group, and a group the direct
 at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
 people and a pending notice for each invitation are written in one transaction, which counts the
 day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
-never undoes the meeting: its notice is marked failed and the toast says how many did not leave.
-A form sent twice carries the same submission key and lands on the meeting the first saved.
+never undoes the meeting: its notice is marked failed and the toast says how many sends were not
+confirmed. A form sent twice carries the same submission key and lands on the meeting the first
+saved.
 
 ### A guest votes
 
@@ -370,6 +382,8 @@ sequenceDiagram
       G-->>U: back to the meeting, toast
     else off, replaced, voting over (or 409, full)
       A-->>U: 410, its card (17g) with the vote that did not count
+    else every date it answers was removed meanwhile
+      A-->>U: 303 → /m/{key}, invited, no vote written (an earlier one stays), toast
     else a newer send replaced this row
       A-->>U: 410, Odkaz už neplatí (10c)
     end
@@ -419,6 +433,12 @@ the button inserts. The dialog's errors are drawn with a 4xx status, since the b
 drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
+Before an edit or an invitation is saved, `settle()` asks the calendar about a pending attempt
+(log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
+calendar, or still missing five minutes after the attempt, lets the write through, which drops the
+attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
+with the form as typed. The transaction checks once more that no other attempt began in between.
+
 ### Keeping the event honest
 
 After confirmation Google Calendar is the source of the date. When an invitee or the organiser
@@ -459,7 +479,10 @@ address (for Reply-To), the meeting's title, description, place, Meet, length, d
 as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
 meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. A reminder carries the
 recipient, whether they are a guest, the organiser, the meeting and the link, under
-`{key}:reminder:{noticeId}`. The open link's vote
+`{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
+the added starts, the removed ones with how the recipient had voted there and whether they still
+have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
+in it is a new personal one beside the invitation's. The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
 `SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,

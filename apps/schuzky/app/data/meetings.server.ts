@@ -1,15 +1,26 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
+import {
+  type EditableMeeting,
+  type EditFormErrors,
+  type EditFormValues,
+  planEdit,
+  type LockChange,
+} from '../domain/meeting-edit.ts'
 import type { MeetingState } from '../domain/meeting-state.ts'
+import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
 import {
+  type AttemptSent,
   CONFIRMED_EVENT_JOIN,
   type ConfirmedEvent,
   type DeletedEvent,
+  dropAttempt,
   eventsOf,
+  hasLiveEvent,
 } from './calendar-events.server.ts'
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
@@ -67,36 +78,55 @@ export type NewMeeting = {
   title: string
 }
 
-/** One invitation to send after the meeting is saved. */
-export type PendingInvitation = {
+/** One e-mail to send after the transaction that wrote its notice. */
+export type PendingEmail = {
   email: string
   inviteeId: number
   isGuest: boolean
   noticeId: number
-  /** A guest's personal link token, which exists only here and in their e-mail. */
+  /**
+   * A guest's new personal link token, which exists only here and in their e-mail; the links they
+   * have keep holding.
+   */
   token: string | null
 }
 
 export type CreateResult =
-  | { invitations: PendingInvitation[]; key: string; status: 'created' }
+  | { invitations: PendingEmail[]; key: string; status: 'created' }
   /** The same form sent again: the meeting the first send saved. */
   | { key: string; status: 'existing' }
   | { status: 'meeting-cap' }
   /** Saving would send more e-mails today than the cap allows; `remaining` still may go. */
   | { remaining: number; status: 'notice-cap' }
 
-/** One reminder to send after the transaction that wrote it (`14a`). */
-export type PendingReminder = {
-  email: string
-  inviteeId: number
-  isGuest: boolean
-  noticeId: number
-  /** A guest's new personal link token; the invitation's keeps holding. */
-  token: string | null
+/** One changed-dates e-mail (`14h`): what became of the vote its reader had sent. */
+export type PendingChange = PendingEmail & {
+  /** Whether they still have a choice at one of the dates that stayed. */
+  keepsVote: boolean
+  /** Every date the save removed, with how they had voted there; `null` for no choice. */
+  removed: { startsAt: Temporal.PlainDateTime; vote: VoteValue | null }[]
 }
 
+export type EditResult =
+  /** `changes` is empty when the dates stayed or nobody but the organiser had voted. */
+  | { added: Temporal.PlainDateTime[]; changes: PendingChange[]; status: 'saved' }
+  | { errors: EditFormErrors; status: 'refused' }
+  | { change: LockChange; errors: EditFormErrors; status: 'locks-changed' }
+  /** An attempt to confirm stands that the caller has not settled. */
+  | { status: 'confirming' | 'not-voting' }
+  /** Telling all `recipients` would send more e-mails today than the cap's `remaining`. */
+  | { recipients: number; remaining: number; status: 'notice-cap' }
+
+export type InviteResult =
+  /** `skipped` were invited already: they stay as they are and get nothing. */
+  | { invitations: PendingEmail[]; skipped: number; status: 'invited' }
+  | { status: 'confirming' | 'not-voting' }
+  | { recipients: number; remaining: number; status: 'notice-cap' }
+  /** The new ones do not fit: only `room` more people may be invited. */
+  | { room: number; status: 'too-many' }
+
 export type RemindResult =
-  | { reminders: PendingReminder[]; status: 'written' }
+  | { reminders: PendingEmail[]; status: 'written' }
   /** Everybody but the organiser has voted. */
   | { status: 'nobody' }
   | { status: 'not-voting' }
@@ -208,6 +238,19 @@ export type MeetingStore = {
   ): Promise<{ rows: MeetingSummary[]; total: number }>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
+   * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
+   * transaction reads (`planEdit`). A removed date takes its votes; when the dates change, every
+   * voter but the organiser gets one changed-dates e-mail, counted in the organiser's daily cap.
+   *
+   * @param change.dropping The attempt to confirm that `settle` found to have come to nothing.
+   */
+  edit(change: {
+    at: Temporal.Instant
+    dropping: AttemptSent | null
+    form: EditFormValues
+    key: string
+  }): Promise<EditResult>
+  /**
    * Opens voting again until `deadline` (`14b`), only from PickDate; the votes stay and no
    * e-mail goes. The caller has checked the new deadline (`checkExtension`).
    */
@@ -224,6 +267,19 @@ export type MeetingStore = {
   current(email: string, at: Temporal.Instant): Promise<MeetingSummary[]>
   /** The meeting with the state it is in at `at` (`stateOn`). */
   find(key: string, at: Temporal.Instant): Promise<Meeting | null>
+  /**
+   * Invites more people while voting (_Pozvat další_, `14a`), all of those new to the meeting or
+   * none. Whoever is invited already is left as they are, also when they came through the open
+   * link.
+   *
+   * @param change.dropping The attempt to confirm that `settle` found to have come to nothing.
+   */
+  invite(change: {
+    at: Temporal.Instant
+    dropping: AttemptSent | null
+    invitees: readonly NewInvitee[]
+    key: string
+  }): Promise<InviteResult>
   /**
    * Writes a reminder for every invitee without a vote but the organiser (`14a`), while voting
    * and at most once in `REMINDER_INTERVAL`, counted in the organiser's daily cap. A guest gets a
@@ -242,11 +298,6 @@ export type MeetingStore = {
     inviteeId: number
     key: string
   }): Promise<'not-joined' | 'not-voting' | 'removed'>
-  /**
-   * Turns the others' votes on or off (`12a`, `14f`). On again only before the first vote, so a
-   * vote sent while they were hidden is never shown (`product.md` § Votes).
-   */
-  setVotesVisible(key: string, isVisible: boolean): Promise<'locked' | 'saved'>
   /**
    * Saves an invitee's vote whole, in place of the one before: while the meeting is in Voting,
    * and only for its own dates. A guest's `name` is kept with their address for every meeting
@@ -274,6 +325,186 @@ export function newToken(): string {
 /** What the database keeps of a token: its SHA-256, so the database alone opens nothing. */
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
+}
+
+/**
+ * The id of a new proposed date, random so that none is ever used again: an open page, a vote
+ * waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it, and would
+ * otherwise act on the date that took its number. At most 15 digits, which `parseChoices` and
+ * `readEditForm` read.
+ */
+function newSlotId(): number {
+  return randomInt(1, 2 ** 48)
+}
+
+async function insertSlots(
+  db: Database,
+  key: string,
+  starts: readonly Temporal.PlainDateTime[],
+): Promise<void> {
+  for (let start of starts) {
+    await db.exec(
+      sql`INSERT INTO slots (id, meeting_key, starts_at)
+        VALUES (${newSlotId()}, ${key}, ${wallClock(start)})`,
+    )
+  }
+}
+
+/**
+ * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
+ * transaction, which has counted it in the daily cap.
+ */
+async function writeNotice(
+  db: Database,
+  notice: {
+    at: Temporal.Instant
+    email: string
+    inviteeId: number
+    isGuest: boolean
+    key: string
+    kind: 'dates-changed' | 'invitation' | 'reminder'
+    organiser: string
+  },
+): Promise<PendingEmail> {
+  let { email, inviteeId, isGuest } = notice
+  let at = stamp(notice.at)
+  let token: string | null = null
+  if (isGuest) {
+    token = newToken()
+    await db.exec(
+      sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
+        VALUES (${inviteeId}, ${hashToken(token)}, ${at})`,
+    )
+  }
+  let inserted = await db.exec(
+    sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
+      VALUES (${notice.key}, ${inviteeId}, ${notice.organiser}, ${notice.kind}, 'pending', ${at})
+      RETURNING id`,
+  )
+  return { email, inviteeId, isGuest, noticeId: Number(inserted.rows?.[0]?.['id']), token }
+}
+
+/**
+ * Adds people to a meeting inside the caller's transaction, which has checked that none is in it
+ * and counted their invitations, and writes an invitation for each but the organiser.
+ */
+async function addInvitees(
+  db: Database,
+  addition: {
+    at: Temporal.Instant
+    invitees: readonly NewInvitee[]
+    key: string
+    organiser: string
+  },
+): Promise<PendingEmail[]> {
+  let { at, invitees, key, organiser } = addition
+  let invitations: PendingEmail[] = []
+  for (let invitee of invitees) {
+    /* A domain name replaces the one kept; a guest's name is theirs to give, never set here, and
+       an address seen before keeps it. */
+    await db.exec(
+      sql`INSERT INTO people (email, name, kind)
+        VALUES (${invitee.email}, ${invitee.kind === 'domain' ? invitee.name : null},
+          ${invitee.kind})
+        ON CONFLICT (email) DO UPDATE SET
+          kind = excluded.kind,
+          name = CASE WHEN excluded.kind = 'domain'
+            THEN COALESCE(excluded.name, people.name) ELSE people.name END`,
+    )
+    let inserted = await db.exec(
+      sql`INSERT INTO invitees (meeting_key, email, via_group)
+        VALUES (${key}, ${invitee.email}, ${invitee.viaGroup})
+        RETURNING id`,
+    )
+    if (invitee.email === organiser) continue
+    invitations.push(
+      await writeNotice(db, {
+        at,
+        email: invitee.email,
+        inviteeId: Number(inserted.rows?.[0]?.['id']),
+        isGuest: invitee.kind === 'guest',
+        key,
+        kind: 'invitation',
+        organiser,
+      }),
+    )
+  }
+  return invitations
+}
+
+async function organiserOf(db: Database, key: string): Promise<string> {
+  let found = await db.exec(sql`SELECT organiser_email FROM meetings WHERE key = ${key}`)
+  return String(found.rows?.[0]?.['organiser_email'])
+}
+
+/** The meeting as `planEdit` checks a form against it, read inside the caller's transaction. */
+async function readEditable(db: Database, key: string): Promise<EditableMeeting> {
+  let found = await db.exec(
+    sql`SELECT *, EXISTS (SELECT 1 FROM invitees
+        WHERE invitees.meeting_key = meetings.key AND invitees.voted_at IS NOT NULL) AS has_votes
+      FROM meetings WHERE key = ${key}`,
+  )
+  let row = found.rows?.[0] ?? {}
+  let slots = await db.exec(
+    sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, id`,
+  )
+  return {
+    areVotesVisible: row['are_votes_visible'] === 1,
+    deadline: Temporal.PlainDate.from(String(row['deadline'])),
+    description: String(row['description']),
+    durationMinutes: Number(row['duration_minutes']),
+    hasVotes: row['has_votes'] === 1,
+    place: String(row['place']),
+    slots: (slots.rows ?? []).map((slot) => ({
+      id: Number(slot['id']),
+      startsAt: Temporal.PlainDateTime.from(String(slot['starts_at'])),
+    })),
+    title: String(row['title']),
+  }
+}
+
+/**
+ * Everybody who has voted but the organiser, with what they lose when the dates `removed` go,
+ * read inside the caller's transaction before anything is deleted.
+ */
+async function votersLosing(
+  db: Database,
+  key: string,
+  organiser: string,
+  removed: EditableMeeting['slots'],
+): Promise<
+  (Pick<PendingChange, 'keepsVote' | 'removed'> & Omit<PendingEmail, 'noticeId' | 'token'>)[]
+> {
+  let voters = await db.exec(
+    sql`SELECT invitees.id, invitees.email, people.kind
+      FROM invitees JOIN people ON people.email = invitees.email
+      WHERE invitees.meeting_key = ${key} AND invitees.voted_at IS NOT NULL
+        AND invitees.email <> ${organiser}
+      ORDER BY invitees.id`,
+  )
+  let choices = await db.exec(
+    sql`SELECT votes.invitee_id, votes.slot_id, votes.value
+      FROM votes JOIN invitees ON invitees.id = votes.invitee_id
+      WHERE invitees.meeting_key = ${key}`,
+  )
+  return (voters.rows ?? []).map((voter) => {
+    let inviteeId = Number(voter['id'])
+    let own = new Map(
+      (choices.rows ?? [])
+        .filter((choice) => Number(choice['invitee_id']) === inviteeId)
+        .map((choice) => [Number(choice['slot_id']), String(choice['value']) as VoteValue]),
+    )
+    return {
+      email: String(voter['email']),
+      inviteeId,
+      isGuest: voter['kind'] === 'guest',
+      keepsVote: [...own.keys()].some((slotId) => !removed.some((slot) => slot.id === slotId)),
+      removed: removed.map((slot) => ({
+        startsAt: slot.startsAt,
+        vote: own.get(slot.id) ?? null,
+      })),
+    }
+  })
 }
 
 /** The wall-clock start as stored, `2026-12-01T18:00`. */
@@ -398,7 +629,7 @@ export function createMeetingStore(database: Database): MeetingStore {
     },
 
     /* Newest by the confirmed date; a meeting without one by its latest proposed date, which
-       stands in for the time of the cancellation until it is stored (#1356). */
+       stands in for the time of the cancellation until it is stored (#1383). */
     async archive(email, { page }, at) {
       let today = pragueDate(at)
       let [found, counted] = await Promise.all([
@@ -460,58 +691,90 @@ export function createMeetingStore(database: Database): MeetingStore {
                 ${at}, ${meeting.submissionKey})`,
           )
           if (meeting.hasOpenLink) await insertLink(db, key, meeting.at)
-          for (let start of meeting.slots) {
-            await db.exec(
-              sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, ${wallClock(start)})`,
-            )
-          }
-
-          let pending: PendingInvitation[] = []
-          for (let invitee of meeting.invitees) {
-            /* A domain name replaces the one kept; a guest's name is theirs to give, never set
-               here, and an address seen before keeps it. */
-            await db.exec(
-              sql`INSERT INTO people (email, name, kind)
-                VALUES (${invitee.email}, ${invitee.kind === 'domain' ? invitee.name : null},
-                  ${invitee.kind})
-                ON CONFLICT (email) DO UPDATE SET
-                  kind = excluded.kind,
-                  name = CASE WHEN excluded.kind = 'domain'
-                    THEN COALESCE(excluded.name, people.name) ELSE people.name END`,
-            )
-            let inserted = await db.exec(
-              sql`INSERT INTO invitees (meeting_key, email, via_group)
-                VALUES (${key}, ${invitee.email}, ${invitee.viaGroup})
-                RETURNING id`,
-            )
-            let inviteeId = Number(inserted.rows?.[0]?.['id'])
-            if (invitee.email === meeting.organiser) continue
-
-            let token: string | null = null
-            if (invitee.kind === 'guest') {
-              token = newToken()
-              await db.exec(
-                sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-                  VALUES (${inviteeId}, ${hashToken(token)}, ${at})`,
-              )
-            }
-            let notice = await db.exec(
-              sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
-                  created_at)
-                VALUES (${key}, ${inviteeId}, ${meeting.organiser}, 'invitation', 'pending',
-                  ${at})
-                RETURNING id`,
-            )
-            pending.push({
-              email: invitee.email,
-              inviteeId,
-              isGuest: invitee.kind === 'guest',
-              noticeId: Number(notice.rows?.[0]?.['id']),
-              token,
-            })
-          }
-
+          await insertSlots(db, key, meeting.slots)
+          let { invitees, organiser } = meeting
+          let pending = await addInvitees(db, { at: meeting.at, invitees, key, organiser })
           return { invitations: pending, key, status: 'created' }
+        }),
+      )
+    },
+
+    edit({ at, dropping, form, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<EditResult> => {
+          if ((await stateIn(db, key, at)) !== 'voting') return { status: 'not-voting' }
+          if (await hasLiveEvent(db, key, dropping)) return { status: 'confirming' }
+          let current = await readEditable(db, key)
+          let check = planEdit(current, form, at)
+          if (check.status !== 'planned') return check
+
+          let { plan } = check
+          let organiser = await organiserOf(db, key)
+          let removed = current.slots.filter((slot) => plan.removed.includes(slot.id))
+          let isChangingDates = plan.added.length > 0 || removed.length > 0
+          let voters = isChangingDates ? await votersLosing(db, key, organiser, removed) : []
+          let sent = await noticesSince(db, organiser, startOfPragueDay(at))
+          if (voters.length > 0 && sent + voters.length > NOTICES_PER_DAY) {
+            return {
+              recipients: voters.length,
+              remaining: Math.max(0, NOTICES_PER_DAY - sent),
+              status: 'notice-cap',
+            }
+          }
+
+          if (dropping !== null) await dropAttempt(db, key, dropping)
+          await db.exec(
+            sql`UPDATE meetings SET title = ${plan.title}, description = ${plan.description},
+                place = ${plan.place}, duration_minutes = ${plan.durationMinutes},
+                deadline = ${plan.deadline.toString()},
+                are_votes_visible = ${plan.areVotesVisible ? 1 : 0}
+              WHERE key = ${key}`,
+          )
+          for (let slotId of plan.removed) {
+            await db.exec(sql`DELETE FROM slots WHERE id = ${slotId} AND meeting_key = ${key}`)
+          }
+          await insertSlots(db, key, plan.added)
+
+          let changes: PendingChange[] = []
+          for (let voter of voters) {
+            let { email, inviteeId, isGuest, keepsVote } = voter
+            let notice = { at, email, inviteeId, isGuest, key, organiser }
+            let pending = await writeNotice(db, { ...notice, kind: 'dates-changed' })
+            changes.push({ ...pending, keepsVote, removed: voter.removed })
+          }
+          return { added: plan.added, changes, status: 'saved' }
+        }),
+      )
+    },
+
+    invite({ at, dropping, invitees, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<InviteResult> => {
+          if ((await stateIn(db, key, at)) !== 'voting') return { status: 'not-voting' }
+          if (await hasLiveEvent(db, key, dropping)) return { status: 'confirming' }
+
+          let found = await db.exec(sql`SELECT email FROM invitees WHERE meeting_key = ${key}`)
+          let invited = new Set((found.rows ?? []).map((row) => String(row['email'])))
+          let added = invitees.filter((invitee) => !invited.has(invitee.email))
+          if (invited.size + added.length > MAX_INVITEES) {
+            return { room: Math.max(0, MAX_INVITEES - invited.size), status: 'too-many' }
+          }
+          let organiser = await organiserOf(db, key)
+          let sent = await noticesSince(db, organiser, startOfPragueDay(at))
+          if (added.length > 0 && sent + added.length > NOTICES_PER_DAY) {
+            return {
+              recipients: added.length,
+              remaining: Math.max(0, NOTICES_PER_DAY - sent),
+              status: 'notice-cap',
+            }
+          }
+
+          if (dropping !== null) await dropAttempt(db, key, dropping)
+          return {
+            invitations: await addInvitees(db, { at, invitees: added, key, organiser }),
+            skipped: invitees.length - added.length,
+            status: 'invited',
+          }
         }),
       )
     },
@@ -541,10 +804,7 @@ export function createMeetingStore(database: Database): MeetingStore {
             return { lastAt, status: 'too-soon' }
           }
 
-          let organiserRow = await db.exec(
-            sql`SELECT organiser_email FROM meetings WHERE key = ${key}`,
-          )
-          let organiser = String(organiserRow.rows?.[0]?.['organiser_email'])
+          let organiser = await organiserOf(db, key)
           let found = await db.exec(
             sql`SELECT invitees.id, invitees.email, people.kind
               FROM invitees JOIN people ON people.email = invitees.email
@@ -563,32 +823,19 @@ export function createMeetingStore(database: Database): MeetingStore {
             }
           }
 
-          let written = stamp(at)
-          let reminders: PendingReminder[] = []
+          let reminders: PendingEmail[] = []
           for (let row of without) {
-            let inviteeId = Number(row['id'])
-            let isGuest = row['kind'] === 'guest'
-            let token: string | null = null
-            if (isGuest) {
-              token = newToken()
-              await db.exec(
-                sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-                  VALUES (${inviteeId}, ${hashToken(token)}, ${written})`,
-              )
-            }
-            let notice = await db.exec(
-              sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
-                  created_at)
-                VALUES (${key}, ${inviteeId}, ${organiser}, 'reminder', 'pending', ${written})
-                RETURNING id`,
+            reminders.push(
+              await writeNotice(db, {
+                at,
+                email: String(row['email']),
+                inviteeId: Number(row['id']),
+                isGuest: row['kind'] === 'guest',
+                key,
+                kind: 'reminder',
+                organiser,
+              }),
             )
-            reminders.push({
-              email: String(row['email']),
-              inviteeId,
-              isGuest,
-              noticeId: Number(notice.rows?.[0]?.['id']),
-              token,
-            })
           }
           return { reminders, status: 'written' }
         }),
@@ -626,26 +873,6 @@ export function createMeetingStore(database: Database): MeetingStore {
           return 'removed'
         }),
       )
-    },
-
-    setVotesVisible(key, isVisible) {
-      return oneAtATime(database, async () => {
-        if (isVisible) {
-          let voted = await database.exec(
-            sql`SELECT 1 FROM invitees WHERE meeting_key = ${key} AND voted_at IS NOT NULL LIMIT 1`,
-          )
-          if ((voted.rows ?? []).length > 0) {
-            let current = await database.exec(
-              sql`SELECT are_votes_visible FROM meetings WHERE key = ${key}`,
-            )
-            if (current.rows?.[0]?.['are_votes_visible'] !== 1) return 'locked'
-          }
-        }
-        await database.exec(
-          sql`UPDATE meetings SET are_votes_visible = ${isVisible ? 1 : 0} WHERE key = ${key}`,
-        )
-        return 'saved'
-      })
     },
 
     vote({ at, choices, inviteeId, key, name }) {

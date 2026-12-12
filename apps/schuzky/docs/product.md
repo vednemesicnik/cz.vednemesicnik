@@ -150,12 +150,29 @@ touched that box, and turning it on later asks again (`17a`), saying that hiding
 once somebody has voted. When the organiser keeps them visible, everybody who comes through the
 link sees names and votes.
 
-**Editing after the first vote** (`14f`–`14h`, while voting only): the length and the time of
-every proposed date are locked, since votes hold for a time; a date is added, or removed with
-its votes. One e-mail per save goes to everyone who had voted (the organiser excepted), listing
-the added dates and the removed ones with how that person voted. Changing the title,
-description, place or deadline sends nothing. A confirmed meeting is changed in Google Calendar,
-not in Schůzky (`14e`).
+**Editing while voting** (`14f`–`14h`, `14n`): the organiser changes everything but the invitees
+and Meet at `/m/{key}/edit`. Before the first vote that includes the length and the dates. After it
+the length and the time of every proposed date are locked, since votes hold for a time: a date is
+added, or removed with its votes, and a date at another time is another date. One date still to
+come has to remain. One e-mail per save goes to everyone who had voted (the organiser excepted),
+listing the added dates and the removed ones with how that person voted. Changing the title,
+description, place or deadline sends nothing. When the first vote, the removal of the last one or
+hidden votes changed what is locked while the form stood open, nothing is saved and the form comes
+back over the meeting as it is now, with everything typed that still applies. When voting ended
+meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
+date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
+typed is worth keeping. A confirmed meeting is changed in Google Calendar, not in Schůzky (`14e`).
+
+**Inviting more people** (`14l`, `14m`): while voting, the organiser invites people and groups at
+`/m/{key}/invite`, up to the meeting's 60, as long as they may still create meetings. Only those new
+to the meeting get an invitation, with the dates and the deadline as they are now; whoever is
+invited already is skipped, which is no error. A selection that does not fit into the 60, or into
+the organiser's e-mails of the day, is refused whole, a group never invited in part.
+
+**While a confirmation has no answer** (`14k`), neither an edit nor an invitation is saved: the
+event may exist, and its retry would otherwise invite people to a date the edit had removed. The app
+asks the calendar first; when the event exists the meeting is confirmed, and five minutes after the
+attempt a missing event no longer holds anything.
 
 Before a domain user votes, the overview shows what their calendar says: **volno** or
 **obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows

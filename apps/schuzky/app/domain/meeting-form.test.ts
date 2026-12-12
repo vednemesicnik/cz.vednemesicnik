@@ -3,12 +3,16 @@ import { describe, it } from 'remix/test'
 
 import {
   characterCount,
+  checkAsked,
   checkExtension,
   checkMeetingForm,
   extensionLimit,
   lastExtensionDay,
   MESSAGES,
   type MeetingFormErrors,
+  readInvitees,
+  votingTomorrow,
+  withTypedAsChips,
 } from './meeting-form.ts'
 
 /* Tuesday 1 December 2026, 9:00 in Prague. */
@@ -238,5 +242,49 @@ describe('checkExtension (14i)', () => {
       error: MESSAGES.extensionAfterNearest(Temporal.PlainDate.from('2026-12-10')),
       ok: false,
     })
+  })
+})
+
+describe('whether voting runs tomorrow', () => {
+  let today = Temporal.PlainDate.from('2026-12-01')
+  let at = (...days: string[]) =>
+    days.map((day) => ({ startsAt: Temporal.PlainDateTime.from(`${day}T18:00`) }))
+
+  it('tells a later end, one that can still be moved, and the last possible day', () => {
+    let tomorrow = (deadline: string, ...days: string[]) =>
+      votingTomorrow({ deadline: Temporal.PlainDate.from(deadline), slots: at(...days) }, today)
+    assert.equal(tomorrow('2026-12-02', '2026-12-08'), 'runs')
+    assert.equal(tomorrow('2026-12-01', '2026-12-03'), 'extendable')
+    assert.equal(tomorrow('2026-12-01', '2026-12-02'), 'over')
+    assert.equal(tomorrow('2026-12-01', '2026-12-02', '2026-12-08'), 'over')
+  })
+})
+
+describe('the people a form names', () => {
+  it('reads chips and typed addresses each once, and only a new meeting leaves its organiser out', () => {
+    let values = readInvitees(
+      form({
+        group: ['WEB@vednemesicnik.test', 'web@vednemesicnik.test'],
+        invitees_typed: `${ORGANISER}, ondra.cerny@external.test`,
+        invitee: ['Ondra.Cerny@external.test'],
+      }),
+    )
+    assert.deepEqual(checkAsked(values, ORGANISER), {
+      error: undefined,
+      groups: ['web@vednemesicnik.test'],
+      people: ['ondra.cerny@external.test'],
+    })
+    assert.ok(checkAsked(values).people.includes(ORGANISER))
+  })
+
+  it('makes chips of what was typed only when every address is one', () => {
+    let typed = (value: string) =>
+      withTypedAsChips({ groups: [], invitedTyped: value, invitees: [] })
+    assert.deepEqual(typed('ondra.cerny@external.test').invitees, ['ondra.cerny@external.test'])
+    assert.equal(
+      typed('ondra.cerny@external.test ondra').invitedTyped,
+      'ondra.cerny@external.test ondra',
+    )
+    assert.equal(checkAsked(typed('ondra')).error, MESSAGES.invalidAddress('ondra'))
   })
 })

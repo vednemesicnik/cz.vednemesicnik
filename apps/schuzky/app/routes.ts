@@ -33,6 +33,12 @@ export const routes = route({
        anybody else gets `10c`: the not-invited card on the domain, the choice card without a
        sign-in. */
     show: get('/m/:key'),
+    /* _Upravit schůzku_ (`14f`) and its save, while the meeting votes; its organiser's only. */
+    edit: get('/m/:key/edit'),
+    saveEdit: post('/m/:key/edit'),
+    /* _Pozvat další_ (`14l`) and its send, while the meeting votes; its organiser's only. */
+    invite: get('/m/:key/invite'),
+    sendInvite: post('/m/:key/invite'),
     /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
     vote: post('/m/:key/vote'),
     /* The organiser's vote form (`14a`): the page with the form in place of the folded line.

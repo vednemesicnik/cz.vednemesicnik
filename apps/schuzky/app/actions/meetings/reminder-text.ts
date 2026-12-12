@@ -5,6 +5,7 @@ import {
   REMINDER_INTERVAL,
   type ReminderState,
 } from '../../data/meetings.server.ts'
+import { emailsText, peopleDative } from '../../domain/public/counts.ts'
 import { atTime, calendarDate, onDay, pragueDate } from '../../domain/time.ts'
 
 /* _Připomenout_'s words (`14j`; copy `xyxwdvnn`). */
@@ -13,17 +14,6 @@ import { atTime, calendarDate, onDay, pragueDate } from '../../domain/time.ts'
 function remindersCount(count: number): string {
   if (count === 1) return '1 připomínku'
   return `${count} ${count >= 2 && count <= 4 ? 'připomínky' : 'připomínek'}`
-}
-
-/** `1 e-mail`, `2 e-maily`, `5 e-mailů`. */
-function emailsCount(count: number): string {
-  if (count === 1) return '1 e-mail'
-  return `${count} ${count >= 2 && count <= 4 ? 'e-maily' : 'e-mailů'}`
-}
-
-/** `jednomu člověku`, `4 lidem`. */
-function peopleDative(count: number): string {
-  return count === 1 ? 'jednomu člověku' : `${count} lidem`
 }
 
 /** `Připomínka hlasování odešla 4 lidem.`: the reminders that left. */
@@ -68,7 +58,7 @@ export function reminderCapSentence(
   today: Temporal.PlainDate,
 ): string {
   if (remaining > 0) {
-    return tied`Dnes můžete poslat ještě ${emailsCount(remaining)}. Připomínka by se posílala ${peopleDative(recipients)}.`
+    return tied`Dnes můžete poslat ještě ${emailsText(remaining)}. Připomínka by se posílala ${peopleDative(recipients)}.`
   }
   let first = today.equals(deadline)
     ? tied`Do konce hlasování už připomínku poslat nemůžete.`

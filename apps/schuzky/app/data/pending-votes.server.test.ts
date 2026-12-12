@@ -473,6 +473,50 @@ describe('confirming a pending vote (17f)', () => {
     assert.equal((await links.resolve(meeting, token, AT)).status, 'unknown')
   })
 
+  it('writes no vote once every date it was for is gone, and lets the person in', async () => {
+    let { linkKey, meeting } = await created()
+    let result = await sent(
+      pending.submit({ at: AT, ballot: ballotOf(meeting, KLARA), linkKey, meeting }),
+    )
+    await opened!.database.exec(sql`DELETE FROM slots WHERE meeting_key = ${meeting.key}`)
+    let opening = { at: AT, domain: DOMAIN, meeting, token: result.token }
+    assert.deepEqual(await links.confirm(opening), {
+      email: KLARA,
+      kind: 'guest',
+      status: 'dates-gone',
+    })
+
+    let found = (await meetings.find(meeting.key, AT))!
+    assert.equal(found.invitees.find((each) => each.email === KLARA)?.votedAt, null)
+    assert.equal((await links.resolve(found, result.token, AT)).status, 'open')
+    assert.deepEqual(await links.confirm(opening), { status: 'none' })
+  })
+
+  it('leaves an earlier vote as it was when every date of the new one is gone', async () => {
+    let { linkKey, meeting } = await created()
+    let [first, second] = meeting.slots
+    let guest = meeting.invitees.find((each) => each.email === GUEST)!
+    await meetings.vote({
+      at: AT,
+      choices: new Map([[first!.id, 'maybe']]),
+      inviteeId: guest.id,
+      key: meeting.key,
+    })
+    let ballot = { choices: new Map([[second!.id, 'yes' as const]]), email: GUEST, name: 'Ondra' }
+    let result = await sent(pending.submit({ at: AT, ballot, linkKey, meeting }))
+    await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${second!.id}`)
+
+    let later = AT.add({ hours: 1 })
+    let opening = { at: later, domain: DOMAIN, meeting, token: result.token }
+    assert.equal((await links.confirm(opening)).status, 'vote-stands')
+    assert.deepEqual(await votesOf(meeting.key, GUEST), ['maybe'])
+    let found = (await meetings.find(meeting.key, AT))!
+    assert.equal(
+      found.invitees.find((each) => each.email === GUEST)?.votedAt?.toString(),
+      AT.toString(),
+    )
+  })
+
   it('confirms once when two openings race', async () => {
     let { linkKey, meeting } = await created()
     let { token } = await sent(

@@ -339,21 +339,6 @@ describe('the votes', () => {
     )
     assert.ok(found?.invitees.find((invitee) => invitee.email === EVA)?.votedAt)
   })
-
-  it('turns hidden votes on again only before the first vote', async () => {
-    assert.equal(await meetings.setVotesVisible(key, true), 'saved')
-    assert.equal(await meetings.setVotesVisible(key, false), 'saved')
-
-    await meetings.vote({
-      at: AT,
-      choices: new Map([[slotIds[0]!, 'yes' as const]]),
-      inviteeId: inviteeOf(EVA),
-      key,
-    })
-    assert.equal(await meetings.setVotesVisible(key, true), 'locked')
-    assert.equal((await meetings.find(key, AT))?.areVotesVisible, false)
-    assert.equal(await meetings.setVotesVisible(key, false), 'saved')
-  })
 })
 
 describe("one person's meetings", () => {

@@ -58,6 +58,11 @@ export type Confirmation =
   | { status: 'none' }
   /** The vote is recorded and the address is an invitee. */
   | { email: string; kind: PersonKind; status: 'recorded' }
+  /**
+   * Every date the vote was for has been removed since: the address is an invitee, but no vote is
+   * written. `vote-stands` when one they had sent before still has a date.
+   */
+  | { email: string; kind: PersonKind; status: 'dates-gone' | 'vote-stands' }
   /** A domain address's vote, confirmed before: nothing written, the meeting to sign in to. */
   | { email: string; status: 'domain-again' }
   /** The meeting took no vote through that link any more: nothing written (`17g`). */
@@ -166,7 +171,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let choices = new Map(
             [...parseChoices(pending['choices'])].filter(([slotId]) => own.has(slotId)),
           )
-          await writeVote(db, Number(inviteeId), choices, at)
+          if (choices.size > 0) await writeVote(db, Number(inviteeId), choices, at)
           await db.exec(
             sql`UPDATE pending_votes SET confirmed_at = ${stamp(at)} WHERE id = ${Number(pending['id'])}`,
           )
@@ -176,7 +181,12 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
                 VALUES (${Number(inviteeId)}, ${hash}, ${stamp(at)})`,
             )
           }
-          return { email, kind, status: 'recorded' }
+          if (choices.size > 0) return { email, kind, status: 'recorded' }
+          let earlier = await db.exec(
+            sql`SELECT 1 FROM votes WHERE invitee_id = ${Number(inviteeId)} LIMIT 1`,
+          )
+          let isStanding = (earlier.rows ?? []).length > 0
+          return { email, kind, status: isStanding ? 'vote-stands' : 'dates-gone' }
         }),
       )
     },

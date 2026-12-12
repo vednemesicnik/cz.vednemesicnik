@@ -12,6 +12,7 @@ import { ChipInputOption } from '@vednemesicnik/ui/public/chip-input-option/comp
 import { ChipInputText } from '@vednemesicnik/ui/public/chip-input-text/component.tsx'
 import { ChipNote } from '@vednemesicnik/ui/public/chip-note/component.tsx'
 import { ChipRemove } from '@vednemesicnik/ui/public/chip-remove/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldOptional } from '@vednemesicnik/ui/public/field-optional/component.tsx'
@@ -19,10 +20,13 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
   accountsText,
+  type ChosenPerson,
   DIRECTORY_DOWN_MESSAGE,
+  everyoneChosen,
   everyoneInvited,
-  GUEST_NOTE,
+  groupChipText,
   groupMembersText,
+  INVITED_NOTE,
   type InvitedPerson,
   type InviteeChoice,
   invitedCountText,
@@ -32,10 +36,25 @@ import {
   type MembersAnswer,
   MIN_QUERY,
   normalizeAddress,
-  peopleText,
+  PREVIEW_UNKNOWN,
+  previewText,
   type SuggestedGroup,
   type SuggestionsAnswer,
 } from '../../../domain/public/invitees.ts'
+import { PeopleBox } from './people-box.tsx'
+import { type ListedPerson, PeopleList } from './people-list.tsx'
+
+/** Which meeting the picker invites to, which decides what stands under its field. */
+export type PickerMeeting =
+  /** _Nová schůzka_ (`12a`): the organiser is invited anyway and counted. */
+  | {
+      kind: 'new'
+      /** The open link's box, which makes the field optional for a screen reader (`17a`). */
+      openLinkName: string
+      organiser: InvitedPerson
+    }
+  /** _Pozvat další_ (`14l`): whom it invites already, and the e-mails left for today. */
+  | { invited: InvitedPerson[]; kind: 'running'; remainingEmails: number }
 
 export type InviteePickerProps = {
   /** Who is invited so far: the chips the form is drawn with. */
@@ -47,10 +66,7 @@ export type InviteePickerProps = {
   error?: string
   /** A refused form's first error is this field's: the text box takes focus when the page loads. */
   hasFocus?: boolean
-  /** The open link's box, which makes the field optional for a screen reader (`17a`). */
-  openLinkName: string
-  /** The one creating the meeting, invited anyway and counted. */
-  organiser: InvitedPerson
+  meeting: PickerMeeting
   /** What was typed and not yet a chip. */
   typed: string
 }
@@ -109,38 +125,12 @@ const accountsStyle = css({
   margin: 0,
 })
 
-/* `12b`, the list after _Zobrazit_: one row per invitee, the avatar beside the name and address. */
-const listStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  fontFamily: 'var(--font-family)',
-  gap: '10px',
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-})
-
-const rowStyle = css({
-  alignItems: 'start',
-  display: 'grid',
-  gap: '10px',
-  gridTemplateColumns: 'auto minmax(0, 1fr)',
-})
-
-const rowTextStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  fontSize: 'var(--font-size-sm)',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-})
-
-const rowMetaStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)' })
-
 /**
  * _Lidé a skupiny_ (`12a`, `12b`): the chips of who is invited, a text box that suggests people on
  * the domain and the groups on the allow-list from the directory, and a typed address invited as
- * it is. Under it the count with the organiser, and the list behind _Zobrazit_.
+ * it is. Under it the count with the organiser, and the list behind _Zobrazit_; for a meeting that
+ * runs already (`14l`), whom the invitation goes to. Whoever is invited may be chosen there and is
+ * marked: left out of the suggestions they would look missing from the directory.
  *
  * Every chip is a hidden field, `invitee` for a person and `group` for a group, which the server
  * expands once, at saving. Before the runtime the text box is an ordinary field whose addresses,
@@ -157,19 +147,38 @@ export const InviteePicker = clientEntry(
     let isDirectoryDown = false
     /* The groups whose members are being asked for; meanwhile the count stays as it last was. */
     let loading = new Set<string>()
-    let lastKnown: InvitedPerson[] = everyoneInvited(handle.props.organiser, choices)
+    let lastKnown: ChosenPerson[] = everyone()
     let isExpanded = false
     let searchTimer: ReturnType<typeof setTimeout> | undefined
     let searchAbort: AbortController | null = null
-    handle.signal.addEventListener('abort', () => {
-      clearTimeout(searchTimer)
-      searchAbort?.abort()
-    })
+    handle.signal.addEventListener('abort', cancelSearch)
+
+    /** Everybody the choices bring, with a new meeting's organiser. */
+    function everyone(): ChosenPerson[] {
+      let { meeting } = handle.props
+      return meeting.kind === 'new'
+        ? everyoneInvited(meeting.organiser, choices)
+        : everyoneChosen(choices)
+    }
+
+    /** Somebody the running meeting invites already. */
+    function invitedAt(email: string): InvitedPerson | undefined {
+      let { meeting } = handle.props
+      if (meeting.kind === 'new') return undefined
+      return meeting.invited.find((person) => person.email === email)
+    }
 
     function isChosen(email: string): boolean {
+      let { meeting } = handle.props
       return (
-        email === handle.props.organiser.email || choices.some((choice) => choice.email === email)
+        (meeting.kind === 'new' && email === meeting.organiser.email) ||
+        choices.some((choice) => choice.email === email)
       )
+    }
+
+    /** A typed address as a chip, by its name where the meeting knows it. */
+    function typedPerson(email: string): InviteeChoice {
+      return { email, kind: 'person', name: invitedAt(email)?.name ?? null }
     }
 
     function options(): Option[] {
@@ -185,7 +194,10 @@ export const InviteePicker = clientEntry(
       let typed = normalizeAddress(text)
       let isFound = list.some((option) => option.kind !== 'create' && emailOf(option) === typed)
       if (isAddressShaped(typed) && !isChosen(typed) && !isFound) {
-        list.push({ email: typed, kind: 'create' })
+        let person = invitedAt(typed)
+        list.push(
+          person === undefined ? { email: typed, kind: 'create' } : { kind: 'person', person },
+        )
       }
       return list
     }
@@ -196,7 +208,14 @@ export const InviteePicker = clientEntry(
       return option.email
     }
 
+    function cancelSearch(): void {
+      clearTimeout(searchTimer)
+      searchAbort?.abort()
+    }
+
+    /** Closes the list for good: an answer still on its way would open it again. */
     function close(): void {
+      cancelSearch()
       isOpen = false
       activeIndex = null
     }
@@ -234,7 +253,7 @@ export const InviteePicker = clientEntry(
       } else if (option.kind === 'person') {
         choices = [...choices, { ...option.person, kind: 'person' }]
       } else {
-        choices = [...choices, { email: option.email, kind: 'person', name: null }]
+        choices = [...choices, typedPerson(option.email)]
       }
       text = ''
       found = null
@@ -250,8 +269,7 @@ export const InviteePicker = clientEntry(
     }
 
     function search(query: string): void {
-      clearTimeout(searchTimer)
-      searchAbort?.abort()
+      cancelSearch()
       if (query.trim().length < MIN_QUERY) {
         found = null
         isOpen = options().length > 0
@@ -295,8 +313,7 @@ export const InviteePicker = clientEntry(
         let typed = normalizeAddress(part)
         if (typed === '') continue
         if (!isAddressShaped(typed)) kept.push(part)
-        else if (!isChosen(typed))
-          choices = [...choices, { email: typed, kind: 'person', name: null }]
+        else if (!isChosen(typed)) choices = [...choices, typedPerson(typed)]
       }
       return [...kept, unfinished].join(' ')
     }
@@ -317,8 +334,8 @@ export const InviteePicker = clientEntry(
         handle.update()
         return
       }
-      if (event.key === 'Escape' && isOpen) {
-        event.preventDefault()
+      if (event.key === 'Escape') {
+        if (isOpen) event.preventDefault()
         close()
         handle.update()
         return
@@ -333,6 +350,7 @@ export const InviteePicker = clientEntry(
           event.preventDefault()
           if (isChosen(typed)) {
             text = ''
+            found = null
             close()
             handle.update()
           } else {
@@ -345,10 +363,50 @@ export const InviteePicker = clientEntry(
       }
     }
 
+    /**
+     * Whom the invitation goes to (`14l`): the new ones first, then those it skips. `chosen` is
+     * `null` when a group could not be listed, and the server decides.
+     */
+    function runningPreview(
+      meeting: Extract<PickerMeeting, { kind: 'running' }>,
+      chosen: ChosenPerson[] | null,
+    ): { note?: string; people?: ListedPerson[]; title: string } {
+      if (chosen === null) return { title: PREVIEW_UNKNOWN }
+      let fresh = chosen.filter((person) => invitedAt(person.email) === undefined)
+      let already = chosen.filter((person) => invitedAt(person.email) !== undefined)
+      let groupName = (email: string | null) =>
+        choices.find((choice) => choice.email === email)?.name ?? email ?? undefined
+      let { note, title } = previewText({
+        already: already.length,
+        fresh: fresh.length,
+        invited: meeting.invited.length,
+        remainingEmails: meeting.remainingEmails,
+      })
+      return {
+        note: note === undefined ? undefined : tied`${note}`,
+        people:
+          chosen.length === 0
+            ? undefined
+            : [
+                ...fresh.map(({ email, name, viaGroup }) => ({
+                  email,
+                  name,
+                  note: groupName(viaGroup),
+                })),
+                ...already.map(({ email, name }) => ({
+                  email,
+                  name: name ?? invitedAt(email)?.name ?? null,
+                  note: INVITED_NOTE,
+                })),
+              ],
+        title: tied`${title}`,
+      }
+    }
+
     return () => {
-      let { domain, error, openLinkName, organiser } = handle.props
+      let { domain, error, meeting } = handle.props
       let list = options()
-      let invited = everyoneInvited(organiser, choices)
+      let invited = everyone()
       let isCountKnown = choices.every(
         (choice) => choice.kind === 'person' || choice.members !== null,
       )
@@ -358,6 +416,12 @@ export const InviteePicker = clientEntry(
       let isCountShown = isCountKnown || loading.size > 0
       let shown = isCountKnown ? invited : lastKnown
       let shownGuests = shown.filter((person) => !isOnDomainOf(person.email, domain)).length
+      /* The first group's box waits for its members: before them nothing about it is known. */
+      let isFirstLoading = !isCountKnown && isCountShown && shown.length === 0
+      let preview =
+        meeting.kind === 'new' || choices.length === 0 || isFirstLoading
+          ? null
+          : runningPreview(meeting, isCountShown ? shown : null)
 
       return (
         <div mix={pickerStyle}>
@@ -369,10 +433,12 @@ export const InviteePicker = clientEntry(
               Lidé a skupiny
               {/* Shown in place of the asterisk only while the form's open link makes the field
                   optional (`17a`), by the form's CSS. */}
-              <span data-invitees-optional="">
-                {' '}
-                <FieldOptional />
-              </span>
+              {meeting.kind === 'new' ? (
+                <span data-invitees-optional="">
+                  {' '}
+                  <FieldOptional />
+                </span>
+              ) : null}
             </FieldLabel>
             <ChipInput activeIndex={activeIndex} isOpen={isOpen}>
               <ChipInputBox>
@@ -382,7 +448,17 @@ export const InviteePicker = clientEntry(
                     <Chip key={choice.email} title={choice.email}>
                       {name}
                       {choice.kind === 'group' && choice.members !== null ? (
-                        <ChipNote>{peopleText(choice.members.length)}</ChipNote>
+                        <ChipNote>
+                          {groupChipText(
+                            choice.members.length,
+                            choice.members.filter(
+                              (member) => invitedAt(normalizeAddress(member.email)) !== undefined,
+                            ).length,
+                          )}
+                        </ChipNote>
+                      ) : null}
+                      {choice.kind === 'person' && invitedAt(choice.email) !== undefined ? (
+                        <ChipNote>{INVITED_NOTE}</ChipNote>
                       ) : null}
                       <input
                         name={
@@ -407,7 +483,10 @@ export const InviteePicker = clientEntry(
                     /* The open link's box sets this as it changes; a refused form that comes back
                        with it checked has it set here too, whichever island wakes up last. */
                     ref((node) => {
-                      let box = (node as HTMLInputElement).form?.elements.namedItem(openLinkName)
+                      let { meeting } = handle.props
+                      if (meeting.kind !== 'new') return
+                      let { form } = node as HTMLInputElement
+                      let box = form?.elements.namedItem(meeting.openLinkName)
                       if (box instanceof HTMLInputElement && box.checked) {
                         node.setAttribute('aria-required', 'false')
                       }
@@ -416,6 +495,9 @@ export const InviteePicker = clientEntry(
                       let rest = takeFinishedAddresses(event.currentTarget.value)
                       event.currentTarget.value = rest
                       text = rest
+                      /* Before the search answers: the box is drawn from `text`, and a key pressed
+                         meanwhile would edit what was drawn last. */
+                      handle.update()
                       search(text)
                     }),
                     on('keydown', (event) => onKeydown(event)),
@@ -449,10 +531,11 @@ export const InviteePicker = clientEntry(
                       ) : option.kind === 'group' ? (
                         <>
                           <span mix={optionNameStyle}>
-                            {option.group.name ?? option.group.email}
+                            {option.group.name ?? <EmailAddress email={option.group.email} />}
                           </span>
                           <span mix={optionMetaStyle}>
-                            {`${option.group.email} · ${groupMembersText(option.group.memberCount)}`}
+                            <EmailAddress email={option.group.email} />
+                            {` · ${groupMembersText(option.group.memberCount)}`}
                           </span>
                         </>
                       ) : (
@@ -460,9 +543,14 @@ export const InviteePicker = clientEntry(
                           <Avatar name={option.person.name ?? option.person.email} size={24} />
                           <span>
                             <span mix={optionNameStyle}>
-                              {option.person.name ?? option.person.email}
+                              {option.person.name ?? <EmailAddress email={option.person.email} />}
                             </span>
-                            <span mix={optionMetaStyle}>{option.person.email}</span>
+                            <span mix={optionMetaStyle}>
+                              <EmailAddress email={option.person.email} />
+                              {invitedAt(option.person.email) === undefined
+                                ? null
+                                : ` · ${INVITED_NOTE}`}
+                            </span>
                           </span>
                         </span>
                       )}
@@ -472,7 +560,17 @@ export const InviteePicker = clientEntry(
               </ChipInputListbox>
             </ChipInput>
           </Field>
-          {isCountShown ? (
+          {meeting.kind === 'running' ? (
+            <>
+              {preview === null ? null : (
+                <PeopleBox domain={domain} listLabel="vybrané" {...preview} />
+              )}
+              {/* In the page from the start, or a screen reader skips the first message. */}
+              <span class="vdm-sr-only" role="status">
+                {preview === null ? '' : [preview.title, preview.note].filter(Boolean).join('. ')}
+              </span>
+            </>
+          ) : isCountShown ? (
             <>
               <p mix={countStyle}>
                 <span>{invitedCountText(shown.length)}</span>
@@ -489,25 +587,7 @@ export const InviteePicker = clientEntry(
                   {isExpanded ? 'Skrýt' : 'Zobrazit'}
                 </Button>
               </p>
-              {isExpanded ? (
-                <ul mix={listStyle}>
-                  {shown.map((person) => {
-                    let isGuest = !isOnDomainOf(person.email, domain)
-                    return (
-                      <li key={person.email} mix={rowStyle}>
-                        <Avatar name={person.name ?? person.email} size={28} />
-                        <span mix={rowTextStyle}>
-                          <span>{person.name ?? person.email}</span>
-                          {person.name === null ? null : (
-                            <span mix={rowMetaStyle}>{person.email}</span>
-                          )}
-                          {isGuest ? <span mix={rowMetaStyle}>{GUEST_NOTE}</span> : null}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : null}
+              {isExpanded ? <PeopleList domain={domain} people={shown} /> : null}
               {shown.length > 1 ? (
                 <p mix={accountsStyle}>
                   {tied`${accountsText(shown.length - shownGuests, shownGuests)}`}

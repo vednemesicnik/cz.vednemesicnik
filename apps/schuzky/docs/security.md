@@ -71,7 +71,7 @@ flowchart TB
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
-  moved dates change it with nothing to keep in step. Until the time of a cancellation (#1356) is
+  moved dates change it with nothing to keep in step. Until the time of a cancellation (#1383) is
   stored, a cancelled meeting's links end at once.
 
 ### The open link
@@ -186,6 +186,12 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   went only to removed people no longer holds the 24 hours. A reminder reaches at most 60 people,
   and getting the count or the 24 hours back again needs the removed people to join through the
   link again themselves.
+- E-mails about changed dates (one per save and voter) and the invitations of people added later
+  count in the organiser's 300 too. A save or an invitation that would not fit is refused whole and
+  sends nothing, so an edit repeated in a loop stops at the same cap. Only the organiser opens or
+  sends either form, and inviting also takes the right to create a meeting as it stands then:
+  somebody who left every organiser group edits and confirms their meeting, and invites nobody
+  new.
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).

@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import {
+  ATTEMPT_SETTLES_AFTER,
   type CalendarEventStore,
   createCalendarEventStore,
   IN_FLIGHT,
@@ -92,6 +93,7 @@ describe('confirming a date', () => {
 
   after(async () => {
     await opened?.close()
+    opened = undefined
   })
 
   it('creates the event first, then confirms the meeting and ends voting that day', async () => {
@@ -258,7 +260,7 @@ describe('confirming a date', () => {
     fake.forget(first)
 
     let later = AT.add(IN_FLIGHT)
-    let request = { at: later, durationMinutes: 90, hasMeet: true, key, slotId: slots[0]! }
+    let request = { at: later, hasMeet: true, key, slotId: slots[0]! }
     let one = await events.begin({ ...request, retaking: first })
     let two = await events.begin({ ...request, retaking: first })
     assert.equal(one.status, 'started')
@@ -323,6 +325,28 @@ describe('confirming a date', () => {
     assert.equal(await confirmation.resolve(key, AT), false)
     assert.equal((await stored(key)).state, 'cancelled')
     assert.notEqual(await events.pending(key), null)
+  })
+
+  it('asks for the event as a save between the request and its attempt left the meeting', async () => {
+    let { key, slots } = await created()
+    /* The organiser's other tab saves just before the attempt is written. */
+    let raced = createDateConfirmation({
+      calendar: fake.calendar,
+      events: {
+        ...events,
+        async begin(attempt) {
+          await opened!.database.exec(
+            sql`UPDATE meetings SET title = 'Porada', duration_minutes = 60 WHERE key = ${key}`,
+          )
+          return events.begin(attempt)
+        },
+      },
+      meetings,
+      origin: ORIGIN,
+    })
+    await raced.confirm({ at: AT, hasMeet: false, key, slotId: slots[0]! })
+    assert.equal(fake.events[0]?.asked.title, 'Porada')
+    assert.equal(fake.events[0]?.asked.end.toString(), '2026-12-10T19:00:00')
   })
 
   it('finishes a pending confirmation when the organiser opens the meeting', async () => {
@@ -463,5 +487,77 @@ describe('confirming a date', () => {
     for (let index = 0; index < 50; index += 1) {
       assert.match(newEventId(), /^[0-9a-v]{32}$/)
     }
+  })
+})
+
+describe('settling a confirmation before an edit', () => {
+  let key: string
+  let first: string
+
+  /* An attempt whose answer was lost, its event in the calendar. */
+  beforeEach(async () => {
+    await opened?.close()
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    meetings = createMeetingStore(opened.database)
+    events = createCalendarEventStore(opened.database)
+    fake = createFakeCalendar()
+    confirmation = createDateConfirmation({
+      calendar: fake.calendar,
+      events,
+      meetings,
+      origin: ORIGIN,
+    })
+    let meeting = await created()
+    key = meeting.key
+    fake.setMode('loses')
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: meeting.slots[0]! })
+    first = fake.events[0]!.asked.id
+    fake.setMode('answers')
+  })
+
+  after(async () => {
+    await opened?.close()
+    opened = undefined
+  })
+
+  it('is clear with nothing to drop when nothing is pending', async () => {
+    let other = await created()
+    assert.deepEqual(await confirmation.settle(other.key, AT), { dropping: null, status: 'clear' })
+  })
+
+  it('confirms the meeting whose event turned out to exist', async () => {
+    assert.deepEqual(await confirmation.settle(key, AT), { status: 'confirmed' })
+    assert.equal((await stored(key)).state, 'confirmed')
+  })
+
+  it('is clear to drop an attempt whose event was deleted', async () => {
+    fake.remove(first)
+    assert.deepEqual(await confirmation.settle(key, AT), {
+      dropping: { attemptedAt: AT, eventId: first },
+      status: 'clear',
+    })
+    assert.equal(await rows(key), 1)
+  })
+
+  it('waits five minutes for an event that is missing, then is clear to drop it', async () => {
+    fake.forget(first)
+    let knownBy = AT.add(ATTEMPT_SETTLES_AFTER)
+    assert.deepEqual(await confirmation.settle(key, knownBy.subtract({ seconds: 1 })), {
+      isCalendarAnswering: true,
+      status: 'waiting',
+    })
+    assert.deepEqual(await confirmation.settle(key, knownBy), {
+      dropping: { attemptedAt: AT, eventId: first },
+      status: 'clear',
+    })
+  })
+
+  it('waits while the calendar does not answer', async () => {
+    fake.setMode('unavailable')
+    assert.deepEqual(await confirmation.settle(key, AT.add({ hours: 5 })), {
+      isCalendarAnswering: false,
+      status: 'waiting',
+    })
   })
 })

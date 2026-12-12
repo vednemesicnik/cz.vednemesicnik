@@ -1,4 +1,8 @@
-import type { CalendarEventStore } from '../data/calendar-events.server.ts'
+import {
+  ATTEMPT_SETTLES_AFTER,
+  type AttemptSent,
+  type CalendarEventStore,
+} from '../data/calendar-events.server.ts'
 import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
 import { pragueInstant } from '../domain/time.ts'
 import { routes } from '../routes.ts'
@@ -19,6 +23,16 @@ export type ConfirmResult =
   | { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime; status: 'confirmed' }
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'begun' | 'in-flight' | 'lost' | 'not-open' | 'unknown-slot' }
+
+/**
+ * What is known of an attempt to confirm before a write that would contradict it. `clear` lets
+ * the write go on and drop the attempt in its own transaction; `waiting` refuses it, for
+ * `ATTEMPT_SETTLES_AFTER` at most, or for as long as the calendar does not answer.
+ */
+export type Settlement =
+  | { dropping: AttemptSent | null; status: 'clear' }
+  | { status: 'confirmed' }
+  | { isCalendarAnswering: boolean; status: 'waiting' }
 
 /** The line the event's description ends with, pointing back to the meeting. */
 export function eventDescription(meeting: Meeting, origin: string): string {
@@ -45,6 +59,11 @@ export type DateConfirmation = {
    * meeting. Whether it confirmed the meeting.
    */
   resolve(key: string, at: Temporal.Instant): Promise<boolean>
+  /**
+   * Finds out what became of a pending attempt, before meeting `key` is edited or more people are
+   * invited: its retry would otherwise invite everybody to a date the edit has just removed.
+   */
+  settle(key: string, at: Temporal.Instant): Promise<Settlement>
 }
 
 export function createDateConfirmation(dependencies: {
@@ -73,9 +92,7 @@ export function createDateConfirmation(dependencies: {
 
   return {
     async confirm({ at, hasMeet, key, slotId }) {
-      let meeting = await meetings.find(key, at)
-      if (meeting === null) return { status: 'not-open' }
-      let request = { at, durationMinutes: meeting.durationMinutes, hasMeet, key, slotId }
+      let request = { at, hasMeet, key, slotId }
       let begun = await events.begin(request)
 
       if (begun.status === 'pending') {
@@ -101,6 +118,9 @@ export function createDateConfirmation(dependencies: {
       }
 
       let { attempt } = begun
+      /* Read once the attempt stands: from then on no edit changes the meeting under it. */
+      let meeting = await meetings.find(key, at)
+      if (meeting === null) return { status: 'not-open' }
       let event: CalendarEvent = {
         attendees: meeting.invitees.map((invitee) => invitee.email),
         description: eventDescription(meeting, origin),
@@ -151,6 +171,33 @@ export function createDateConfirmation(dependencies: {
       let read = await calendar.read({ eventId: attempt.eventId }, null)
       if (read.status !== 'found') return false
       return (await finished(key, read.event, at)).status === 'confirmed'
+    },
+
+    async settle(key, at) {
+      let attempt = await events.pending(key)
+      if (attempt === null) return { dropping: null, status: 'clear' }
+      let dropping = { attemptedAt: attempt.attemptedAt, eventId: attempt.eventId }
+      let read = await calendar.read({ eventId: attempt.eventId }, null)
+      switch (read.status) {
+        case 'found': {
+          let result = await finished(key, read.event, at)
+          /* Not confirmed when the attempt went in the meantime: the write checks what is there. */
+          return result.status === 'confirmed'
+            ? { status: 'confirmed' }
+            : { dropping: null, status: 'clear' }
+        }
+        case 'deleted':
+          return { dropping, status: 'clear' }
+        case 'missing': {
+          let knownBy = attempt.attemptedAt.add(ATTEMPT_SETTLES_AFTER)
+          return Temporal.Instant.compare(at, knownBy) < 0
+            ? { isCalendarAnswering: true, status: 'waiting' }
+            : { dropping, status: 'clear' }
+        }
+        case 'unavailable':
+        case 'unchanged':
+          return { isCalendarAnswering: false, status: 'waiting' }
+      }
     },
   }
 }
