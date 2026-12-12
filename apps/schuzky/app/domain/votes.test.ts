@@ -251,6 +251,12 @@ describe('overviewFor', () => {
     assert.deepEqual(rowsFor(KAREL)[2], [UNNAMED_GUEST, false, 'bez hlasu'])
   })
 
+  it('awaits no vote of the viewer once the meeting is cancelled (14v)', () => {
+    let cancelled: Meeting = { ...voted, cancelledAt: BEFORE, state: 'cancelled' }
+    let overview = overviewFor(cancelled, GUEST, 'Jakub Novák', BEFORE)
+    assert.equal(overview.kind === 'table' && overview.rows[2]?.note, 'vy · bez účtu · bez hlasu')
+  })
+
   it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {
     let visitors = overviewFor(voted, null, 'Jakub Novák', BEFORE)
     assert.equal(visitors.kind, 'table')

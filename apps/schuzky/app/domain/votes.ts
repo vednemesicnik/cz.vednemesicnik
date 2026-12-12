@@ -253,7 +253,9 @@ function rowNote(
   if (invitee.kind === 'guest' && !isUnnamedGuest) parts.push('bez účtu')
   /* Who came through the open link, for the organiser, who did not invite them (`17h`). */
   if (isOrganiserViewing && invitee.arrivedVia === 'open-link') parts.push('přes odkaz')
-  if (invitee.votedAt === null) parts.push(isViewer ? 'hlas zatím neodeslán' : 'bez hlasu')
+  /* A cancelled meeting takes no vote any more, so nobody's is still to come (`14v`). */
+  let isAwaited = isViewer && meeting.state !== 'cancelled'
+  if (invitee.votedAt === null) parts.push(isAwaited ? 'hlas zatím neodeslán' : 'bez hlasu')
   return parts.join(' · ')
 }
 
