@@ -98,7 +98,8 @@ function toggleOnEnter(event: KeyboardEvent & { currentTarget: HTMLInputElement 
  * _Navržené termíny_ once somebody has voted (`14f`, `14g`): lines of text, since a vote holds for
  * a time. _Odebrat_ marks a date, and the form says what saving will do to it; _Vrátit_ takes the
  * mark back. The mark is a checkbox that sends the date's id under `name`, so it works before the
- * browser runtime, and the CSS reads it.
+ * browser runtime, and the CSS reads it. Its name stays _Odebrat_ while the face says _Vrátit_,
+ * since a screen reader says the state too and checked means removed.
  */
 export const ProposedDates = clientEntry(
   import.meta.url,
@@ -126,6 +127,7 @@ export const ProposedDates = clientEntry(
               >
                 <input
                   aria-describedby={`removal-${date.id}`}
+                  aria-label={`Odebrat termín ${date.label}`}
                   defaultChecked={date.isRemoved}
                   mix={[inputStyle, on('keydown', toggleOnEnter)]}
                   name={name}
@@ -136,7 +138,6 @@ export const ProposedDates = clientEntry(
                   <span data-when="kept">Odebrat</span>
                   <span data-when="removed">Vrátit</span>
                 </span>
-                <span class="vdm-sr-only">{` termín ${date.label}`}</span>
               </label>
             </li>
           ))}

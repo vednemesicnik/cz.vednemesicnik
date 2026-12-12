@@ -2680,6 +2680,21 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     )
   })
 
+  it('says the date is confirmed, not to extend voting, when voting ended meanwhile', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let drawn = await openEdit(jakub, key)
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    await setDeadline(key, inDays(-1))
+
+    let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
+    assert.equal(answer.status, 409)
+    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assert.equal(await stateOf(key), 'confirmed')
+  })
+
   it('saves, and forgets the pending confirmation, once its event is gone', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
@@ -2903,6 +2918,22 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
     await write(sql`DELETE FROM slots WHERE meeting_key = ${key} AND starts_at <> ${yesterday()}`)
     assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
     assertSays(await textOf(jakub.get(routes.meetings.show.href({ key }))), INVITE_TEXT.votingOver)
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
+  })
+
+  it('invites nobody once voting ended and the pending confirmation made its event', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    await setDeadline(key, inDays(-1))
+
+    assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
+    assertSays(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      INVITE_TEXT.alreadyConfirmed,
+    )
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
   })
 

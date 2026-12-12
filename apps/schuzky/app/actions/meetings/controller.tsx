@@ -1044,6 +1044,15 @@ export default function createMeetingsController({
   }
 
   /**
+   * The meeting a form was sent for after voting ended. A confirmation that lost its answer is
+   * finished first when its event exists, so nobody is told to extend voting on a confirmed date.
+   */
+  async function pastVoting(meeting: Meeting, at: Temporal.Instant): Promise<Meeting> {
+    if (meeting.state !== 'pick' || !(await confirmation.resolve(meeting.key, at))) return meeting
+    return (await meetings.find(meeting.key, at)) ?? meeting
+  }
+
+  /**
    * An edit sent for a meeting that no longer votes: the form again while voting can be extended
    * (`14g`), else what was typed as text, or only a toast when nothing typed is worth keeping
    * (`14n`).
@@ -1582,7 +1591,7 @@ export default function createMeetingsController({
           let at = now()
           let current = async () => (await meetings.find(key, at)) ?? found.meeting
           if (found.meeting.state !== 'voting') {
-            return editTooLate(context, user, found.meeting, form)
+            return editTooLate(context, user, await pastVoting(found.meeting, at), form)
           }
 
           let settlement = await confirmation.settle(key, at)
@@ -1702,7 +1711,9 @@ export default function createMeetingsController({
             return redirect(routes.meetings.show.href({ key }), 303)
           }
 
-          if (found.meeting.state !== 'voting') return tooLate(found.meeting)
+          if (found.meeting.state !== 'voting') {
+            return tooLate(await pastVoting(found.meeting, at))
+          }
           let { error, groups, people } = checkAsked(values)
           if (error !== undefined) return refuse({ error })
           if (people.length === 0 && groups.length === 0) {
