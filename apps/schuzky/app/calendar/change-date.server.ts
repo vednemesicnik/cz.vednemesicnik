@@ -19,18 +19,27 @@ export type EventWindow = { endsAt: Temporal.PlainDateTime; startsAt: Temporal.P
 
 /** What a change of the date came to. Only `changed` moved the meeting. */
 export type DateChangeResult =
-  | { status: 'changed' }
+  /**
+   * `isSent`: this request moved the event, so Google tells the guests. Otherwise the event stood on
+   * the date asked for already, and the app cannot say who moved it nor whom Google told.
+   */
+  | { isSent: boolean; status: 'changed' }
   /** This attempt moved nothing and told nobody. */
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | {
+      /** Whether the calendar answered when the event was last read. */
+      isCalendarAnswering: boolean
       status:
-        | 'begun'
         /** A cancellation waits for the calendar's answer. */
         | 'cancelling'
-        /** The event stands at another time than the organiser saw; nothing was sent. */
-        | 'elsewhere'
         /** The event may have moved or still may; the next read of it tells. */
         | 'lost'
+    }
+  | {
+      status:
+        | 'begun'
+        /** The event stands at another time than the organiser saw; nothing was sent. */
+        | 'elsewhere'
         /** The meeting is not confirmed any more, or its event has ended. */
         | 'not-open'
         | 'unknown-slot'
@@ -78,7 +87,7 @@ export function createDateChange({
    */
   async function confirmedNow(
     key: string,
-  ): Promise<{ event: ConfirmedEvent; meeting: Meeting } | null> {
+  ): Promise<{ event: ConfirmedEvent; isCalendarAnswering: boolean; meeting: Meeting } | null> {
     let meeting = await meetings.find(key, now())
     if (meeting === null) return null
     let kept = await confirmation.keepHonest(meeting, now())
@@ -86,13 +95,13 @@ export function createDateChange({
     let event = meeting?.state === 'confirmed' ? meeting.confirmedEvent : null
     if (meeting === null || event === null) return null
     if (Temporal.Instant.compare(pragueInstant(event.endsAt), now()) <= 0) return null
-    return { event, meeting }
+    return { event, isCalendarAnswering: kept !== 'silent', meeting }
   }
 
   /** The organiser goes on with the meeting, so an earlier cancellation that failed is forgotten. */
-  async function changed(key: string, eventId: string): Promise<DateChangeResult> {
+  async function changed(key: string, eventId: string, isSent: boolean): Promise<DateChangeResult> {
     await eventDeletes.forgetFailed({ eventId, key })
-    return { status: 'changed' }
+    return { isSent, status: 'changed' }
   }
 
   async function changeOnce({
@@ -102,14 +111,14 @@ export function createDateChange({
   }: DateChangeRequest): Promise<DateChangeResult | MovedOn> {
     let confirmed = await confirmedNow(key)
     if (confirmed === null) return { status: 'not-open' }
-    let { event, meeting } = confirmed
-    if (isCancellationPending(meeting)) return { status: 'cancelling' }
+    let { event, isCalendarAnswering, meeting } = confirmed
+    if (isCancellationPending(meeting)) return { isCalendarAnswering, status: 'cancelling' }
 
     let slot = meeting.slots.find(({ id }) => id === slotId)
     if (slot === undefined) return { status: 'unknown-slot' }
     let { eventId } = event
     if (isOnProposedDate(event, slot.startsAt, meeting.durationMinutes)) {
-      return changed(key, eventId)
+      return changed(key, eventId, false)
     }
     if (Temporal.Instant.compare(pragueInstant(slot.startsAt), now()) <= 0) {
       return { status: 'begun' }
@@ -126,7 +135,7 @@ export function createDateChange({
     switch (result.status) {
       case 'changed':
         await events.takeFound({ event: result.event, key, previousEtag: etag })
-        return changed(key, eventId)
+        return changed(key, eventId, true)
       case 'conflict':
       case 'gone':
         return { status: 'moved-on' }
@@ -136,8 +145,8 @@ export function createDateChange({
         let after = await confirmedNow(key)
         if (after === null) return { status: 'not-open' }
         return isOnProposedDate(after.event, slot.startsAt, after.meeting.durationMinutes)
-          ? changed(key, eventId)
-          : { status: 'lost' }
+          ? changed(key, eventId, true)
+          : { isCalendarAnswering: after.isCalendarAnswering, status: 'lost' }
       }
     }
   }

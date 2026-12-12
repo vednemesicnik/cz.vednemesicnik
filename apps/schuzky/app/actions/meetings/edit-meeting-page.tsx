@@ -39,14 +39,7 @@ import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'
 import { DurationField } from './duration-field.tsx'
-import {
-  datesChangedText,
-  EDIT_TEXT,
-  lockedLead,
-  removalText,
-  totalsText,
-  VOTES_HINT,
-} from './edit-text.ts'
+import { datesChangedText, EDIT_TEXT, lockedLead, removalText, VOTES_HINT } from './edit-text.ts'
 import {
   actionsStyle,
   columnStyle,
@@ -58,6 +51,7 @@ import {
 } from './form-style.ts'
 import { durationText } from './meeting-page.tsx'
 import { type ProposedDate, ProposedDates } from './public/proposed-dates.tsx'
+import { totalsText } from './totals-text.ts'
 import { SlotRows } from './public/slot-rows.tsx'
 
 /** Over the form: why nothing was saved. */

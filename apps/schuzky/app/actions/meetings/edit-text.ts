@@ -3,7 +3,6 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { NOTICES_PER_DAY } from '../../data/meetings.server.ts'
 import type { LockChange } from '../../domain/meeting-edit.ts'
 import { emailsText } from '../../domain/public/counts.ts'
-import type { SlotTotals } from '../../domain/votes.ts'
 import type { VotingTomorrow } from '../../domain/voting-extension.ts'
 
 /* The words of _Upravit schůzku_ (`14f`, `14g`, `14n`–`14p`). */
@@ -24,13 +23,6 @@ export const EDIT_TEXT = {
 /** Under the title once somebody has voted: what is locked and why. */
 export function lockedLead(voted: number, invited: number): string {
   return tied`Hlasovalo ${voted} z ${invited}. Délku schůzky ani den a čas navržených termínů už nelze změnit. Hlasy platí pro konkrétní čas.`
-}
-
-/** `4 Můžu · 1 Když to bude nutné · 0 Nemůžu`: it breaks between the choices only. */
-export function totalsText({ maybe, no, yes }: SlotTotals): string {
-  return [`${yes} Můžu`, `${maybe} Když to bude nutné`, `${no} Nemůžu`]
-    .map((part) => part.replaceAll(' ', '\u00a0'))
-    .join('\u00a0· ')
 }
 
 /** What saving does to a date marked _Odebrat_, and what it costs. */

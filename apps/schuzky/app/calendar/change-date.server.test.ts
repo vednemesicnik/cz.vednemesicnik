@@ -153,7 +153,7 @@ after(async () => {
 describe('moving a confirmed meeting to another date', () => {
   it('moves the same event once, then the meeting', async () => {
     let before = await found()
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: true, status: 'changed' })
 
     let meeting = await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
     assert.equal(meeting.confirmedEvent?.eventId, before.confirmedEvent?.eventId)
@@ -175,7 +175,7 @@ describe('moving a confirmed meeting to another date', () => {
 
   it('moves back to the first date as to any other', async () => {
     await ask(second)
-    assert.deepEqual(await ask(first, SECOND), { status: 'changed' })
+    assert.deepEqual(await ask(first, SECOND), { isSent: true, status: 'changed' })
     await assertStands({ changes: 2, slotId: first, startsAt: FIRST })
   })
 
@@ -191,7 +191,7 @@ describe('moving a confirmed meeting to another date', () => {
     clock = Temporal.Instant.from('2026-12-10T18:30:00Z')
     assert.deepEqual(await ask(second), { status: 'not-open' })
     clock = clock.subtract({ seconds: 1 })
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: true, status: 'changed' })
   })
 
   it('refuses a meeting that is not confirmed', async () => {
@@ -204,17 +204,17 @@ describe('moving a confirmed meeting to another date', () => {
 describe('a change whose answer was lost', () => {
   it('is read back at once when it landed', async () => {
     fake.setMode('loses')
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: true, status: 'changed' })
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 
   it('is not known while the event stands where it stood, and can be sent again at once', async () => {
     fake.setMode('drops')
-    assert.deepEqual(await ask(second), { status: 'lost' })
+    assert.deepEqual(await ask(second), { isCalendarAnswering: true, status: 'lost' })
     await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
 
     fake.setMode('answers')
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: true, status: 'changed' })
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 
@@ -228,9 +228,24 @@ describe('a change whose answer was lost', () => {
     return { land: () => land(), through }
   }
 
+  it('says when the calendar does not answer the look at the event either', async () => {
+    let through = dateChangeOver(async () => {
+      fake.setMode('unavailable')
+      return { status: 'lost' }
+    })
+    assert.deepEqual(await ask(second, FIRST, through), {
+      isCalendarAnswering: false,
+      status: 'lost',
+    })
+    await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
+  })
+
   it('lands at the next visit as the chosen date, when it landed after all', async () => {
     let { land, through } = late()
-    assert.deepEqual(await ask(second, FIRST, through), { status: 'lost' })
+    assert.deepEqual(await ask(second, FIRST, through), {
+      isCalendarAnswering: true,
+      status: 'lost',
+    })
     await land()
     assert.equal(await confirmation.keepHonest(await found(), clock), 'changed')
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
@@ -239,7 +254,7 @@ describe('a change whose answer was lost', () => {
   it('cannot land over a later change', async () => {
     let { land, through } = late()
     await ask(second, FIRST, through)
-    assert.deepEqual(await ask(third), { status: 'changed' })
+    assert.deepEqual(await ask(third), { isSent: true, status: 'changed' })
     assert.deepEqual(await land(), { status: 'conflict' })
     await assertStands({ changes: 1, slotId: third, startsAt: THIRD })
   })
@@ -256,7 +271,7 @@ describe('a change whose answer was lost', () => {
     let { land, through } = late()
     await ask(second, FIRST, through)
     await land()
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: false, status: 'changed' })
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 })
@@ -269,7 +284,7 @@ describe('an event changed in the calendar meanwhile', () => {
       answered = true
       return fake.calendar.change(...sent)
     })
-    assert.deepEqual(await ask(second, FIRST, raced), { status: 'changed' })
+    assert.deepEqual(await ask(second, FIRST, raced), { isSent: true, status: 'changed' })
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 
@@ -288,7 +303,7 @@ describe('an event changed in the calendar meanwhile', () => {
     let moved = { isMoved: true, slotId: first, startsAt: '2026-12-10T19:00:00' }
     await assertStands({ changes: 0, ...moved })
 
-    assert.deepEqual(await ask(first, moved.startsAt), { status: 'changed' })
+    assert.deepEqual(await ask(first, moved.startsAt), { isSent: true, status: 'changed' })
     await assertStands({ changes: 1, slotId: first, startsAt: FIRST })
   })
 
@@ -314,7 +329,9 @@ describe('a change of the date and a cancellation', () => {
     fake.setMode('drops')
     await cancellation.cancel(key)
     fake.setMode('answers')
-    assert.deepEqual(await ask(second), { status: 'cancelling' })
+    assert.deepEqual(await ask(second), { isCalendarAnswering: true, status: 'cancelling' })
+    fake.setMode('unavailable')
+    assert.deepEqual(await ask(second), { isCalendarAnswering: false, status: 'cancelling' })
     let meeting = await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
     assert.equal(isCancellationPending(meeting), true)
   })
@@ -328,7 +345,7 @@ describe('a change of the date and a cancellation', () => {
     assert.notEqual((await found()).confirmedEvent?.cancelAttempt?.failedAt, undefined)
 
     fake.setMode('answers')
-    assert.deepEqual(await ask(second), { status: 'changed' })
+    assert.deepEqual(await ask(second), { isSent: true, status: 'changed' })
     assert.equal((await found()).confirmedEvent?.cancelAttempt, null)
   })
 
@@ -361,13 +378,16 @@ describe('a change of the date and a cancellation', () => {
 describe('changing the date from two tabs', () => {
   it('moves the event once when both ask for the same date', async () => {
     let both = await Promise.all([ask(second), ask(second)])
-    assert.deepEqual(both, [{ status: 'changed' }, { status: 'changed' }])
+    assert.deepEqual(both, [
+      { isSent: true, status: 'changed' },
+      { isSent: false, status: 'changed' },
+    ])
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 
   it('shows the second tab the first one’s date before it sends another', async () => {
     let both = await Promise.all([ask(second), ask(third)])
-    assert.deepEqual(both, [{ status: 'changed' }, { status: 'elsewhere' }])
+    assert.deepEqual(both, [{ isSent: true, status: 'changed' }, { status: 'elsewhere' }])
     await assertStands({ changes: 1, slotId: second, startsAt: SECOND })
   })
 })

@@ -8,7 +8,7 @@ import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
-import { CONFIRMED_TEXT } from './meeting-page.tsx'
+import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import {
   confirmDate,
   create,
