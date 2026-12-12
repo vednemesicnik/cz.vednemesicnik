@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { VoteCell } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
 import {
@@ -10,7 +11,7 @@ import {
   VOTE_LABELS,
   VOTE_VALUES,
 } from '../../domain/votes.ts'
-import { shortDay, timeRange } from '../../domain/time.ts'
+import { longDay, shortDay, timeRange } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 
 export type VoteOverviewProps = {
@@ -20,8 +21,13 @@ export type VoteOverviewProps = {
   durationMinutes: number
   /** Where a removable row's ⋯ leads (`17h`). */
   meetingKey: string
+  /** The organiser's _Vybrat_ under each date, where its confirmation asks (`14a`); none without. */
+  pickHref?: (slotId: number) => string
   rows: OverviewRow[]
 }
+
+/** In place of _Vybrat_ under a date that has begun (`14b`; copy `qid6ne56`). */
+export const BEGUN_LABEL = 'už začal'
 
 /* Scrolls sideways on a narrow screen while the names stay (`13c`); focusable, so a keyboard
    scrolls it too. */
@@ -155,6 +161,17 @@ const totalLineStyle = css({
   '& + &': { marginTop: '4px' },
 })
 
+/* _Vybrat_, or _už začal_ in its place, in the middle of the column's foot (`14a`, `14b`). */
+const pickCellStyle = css({
+  backgroundColor: 'var(--bg-primary)',
+  padding: '8px 10px',
+  textAlign: 'center',
+  verticalAlign: 'middle',
+  '&[data-leading]': { backgroundColor: 'var(--bg-accent)' },
+})
+
+const begunStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
+
 const totalFigureStyle = css({
   color: 'var(--text-primary)',
   fontSize: '14px',
@@ -165,14 +182,17 @@ const totalFigureStyle = css({
 
 /**
  * The others' votes (`13a`): a row per invitee, a column per date, the vote cells and the totals.
- * The leading dates are tinted, and their heads say _Nejvíc Můžu_ above the date, not by colour alone.
+ * The leading dates are tinted, and their heads say _Nejvíc Můžu_ above the date, not by colour
+ * alone; a confirmed meeting tints its chosen date under its own label instead (`14e`). The
+ * organiser's overview ends with _Vybrat_ under each date that has not begun (`14a`, `14b`).
  */
 export function VoteOverview(handle: Handle<VoteOverviewProps>) {
   let captionId = `vote-overview-${handle.id}`
 
   return () => {
-    let { caption, columns, durationMinutes, meetingKey, rows } = handle.props
-    let leading = (column: OverviewColumn) => (column.isLeading ? '' : undefined)
+    let { caption, columns, durationMinutes, meetingKey, pickHref, rows } = handle.props
+    let leading = (column: OverviewColumn) =>
+      column.isLeading || column.chosenLabel !== null ? '' : undefined
     return (
       <div aria-labelledby={captionId} mix={regionStyle} role="region" tabIndex={0}>
         <table mix={tableStyle}>
@@ -187,6 +207,9 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
               {columns.map((column) => (
                 <th data-leading={leading(column)} mix={columnHeadStyle} scope="col">
                   {column.isLeading ? <span mix={leadingTagStyle}>Nejvíc Můžu</span> : null}
+                  {column.chosenLabel === null ? null : (
+                    <span mix={leadingTagStyle}>{column.chosenLabel}</span>
+                  )}
                   <span mix={columnDayStyle}>{shortDay(column.startsAt.toPlainDate())}</span>
                   {timeRange(column.startsAt, durationMinutes)}
                 </th>
@@ -250,6 +273,28 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
                 </td>
               ))}
             </tr>
+            {pickHref === undefined ? null : (
+              <tr>
+                <td mix={rowHeadStyle} />
+                {columns.map((column) => (
+                  <td data-leading={leading(column)} mix={pickCellStyle}>
+                    {column.hasBegun ? (
+                      <span mix={begunStyle}>{BEGUN_LABEL}</span>
+                    ) : (
+                      <ButtonLink
+                        aria-label={`Vybrat ${longDay(column.startsAt.toPlainDate())}, ${timeRange(column.startsAt, durationMinutes)}`}
+                        data-rmx-document
+                        href={pickHref(column.slotId)}
+                        size="sm"
+                        variant={column.isLeading ? 'solid' : 'outline'}
+                      >
+                        Vybrat
+                      </ButtonLink>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )}
           </tfoot>
         </table>
       </div>

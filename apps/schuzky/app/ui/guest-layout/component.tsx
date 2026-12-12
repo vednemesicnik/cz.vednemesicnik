@@ -17,6 +17,11 @@ export type GuestLayoutProps = {
   email?: string
   /** A page as wide as its widest block, up to the window (`31a`). */
   isGrowing?: boolean
+  /**
+   * Whether voting still runs, so the row says _Hlasujete jako_; once it ends it says only whose
+   * link it is, _Host_ (`13h`, `14e`; copy `qid6ne56`). Voting unless said otherwise.
+   */
+  isVoting?: boolean
   /** The report the previous request left for this page. */
   toast?: PageToast
 }
@@ -32,13 +37,14 @@ const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
  */
 export function GuestLayout(handle: Handle<GuestLayoutProps>) {
   return () => {
-    let { children, email, isGrowing = false, toast } = handle.props
+    let { children, email, isGrowing = false, isVoting = true, toast } = handle.props
     return (
       <>
         <BrandHead appName="Schůzky">
           {email === undefined ? null : (
             <BrandHeadEnd>
-              Hlasujete jako <strong>{email}</strong>
+              {isVoting ? 'Hlasujete jako ' : 'Host · '}
+              <strong>{email}</strong>
             </BrandHeadEnd>
           )}
         </BrandHead>

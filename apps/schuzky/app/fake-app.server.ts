@@ -6,6 +6,12 @@ import {
 import { html } from 'remix/html-template'
 
 import {
+  createFakeCalendar,
+  type FakeCalendar,
+  type FakeCalendarMode,
+} from './calendar/fake-calendar.server.ts'
+
+import {
   createFakeDirectory,
   FAKE_DIRECTORY,
   FAKE_INVITABLE_GROUPS,
@@ -31,8 +37,9 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
- * its switches on this page: the Google sign-in, the membership service, the directory and the
- * mail line. Calendar and free/busy join it with the issues that make the app call them.
+ * its switches on this page: the Google sign-in, the membership service, the directory, the mail
+ * line and the association's calendar. Free/busy joins it with the issue that makes the app call
+ * it.
  */
 
 export const CONTROLS_PATH = '/_fake'
@@ -104,6 +111,20 @@ const MAIL_MODES: readonly { key: FakeNoticesMode; label: string }[] = [
   { key: 'answers', label: 'Takes every e-mail into the outbox' },
   { key: 'fails', label: 'Fails every e-mail' },
 ]
+
+const CALENDAR_MODES: readonly { key: FakeCalendarMode; label: string }[] = [
+  { key: 'answers', label: 'Creates every event' },
+  { key: 'refuses', label: 'Refuses every event' },
+  { key: 'loses', label: 'Creates the event and loses the answer' },
+  { key: 'unavailable', label: 'Does not answer (unavailable)' },
+]
+
+/** What the controls can do to an event, as an organiser would in Google Calendar. */
+const EVENT_CHANGES: Readonly<Record<string, Temporal.DurationLike | null>> = {
+  delete: null,
+  'day-later': { days: 1 },
+  'hour-later': { hours: 1 },
+}
 
 export type FakeApp = {
   /** The controls and the app's first page, as absolute addresses. */
@@ -207,11 +228,77 @@ function mailSection(notices: FakeNotices) {
   </section>`
 }
 
+function eventChange(id: string, change: string, label: string) {
+  return html`<form method="post" action="${CONTROLS_PATH}/calendar/event">
+    <input type="hidden" name="id" value="${id}" />
+    <input type="hidden" name="change" value="${change}" />
+    <button type="submit">${label}</button>
+  </form>`
+}
+
+function calendarSection(calendar: FakeCalendar) {
+  let events = [...calendar.events].reverse().map(
+    ({ asked, isDeleted, stored }) =>
+      html`<tr id="event-${stored.eventId}">
+        <td>${asked.title}</td>
+        <td>
+          ${stored.start.toString({ smallestUnit: 'minute' })}–${stored.end.toPlainTime().toString({ smallestUnit: 'minute' })}
+        </td>
+        <td>${asked.attendees.join(', ')}</td>
+        <td>${stored.meetLink === null ? 'no' : html`<code>${stored.meetLink}</code>`}</td>
+        <td>${asked.guestsCanSeeOtherGuests ? 'yes' : 'no'}</td>
+        <td>
+          ${
+            isDeleted
+              ? html`<strong>deleted</strong>`
+              : [
+                  eventChange(stored.eventId, 'hour-later', 'An hour later'),
+                  eventChange(stored.eventId, 'day-later', 'A day later'),
+                  eventChange(stored.eventId, 'delete', 'Delete'),
+                ]
+          }
+        </td>
+      </tr>`,
+  )
+  return html`<section>
+    <h2>Calendar</h2>
+    <p>
+      The association's calendar <em>Schůzky spolku</em>, where a confirmed date becomes an event.
+      Moving or deleting an event here is what an organiser would do in Google Calendar; the app
+      notices when the meeting is opened next.
+    </p>
+    <ul>
+      ${choiceList(`${CONTROLS_PATH}/calendar`, 'mode', CALENDAR_MODES, calendar.mode)}
+    </ul>
+    <h3>Events</h3>
+    ${
+      events.length === 0
+        ? html`<p>No event yet.</p>`
+        : html`<table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>When</th>
+                <th>Attendees</th>
+                <th>Meet</th>
+                <th>Guests see each other</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${events}
+            </tbody>
+          </table>`
+    }
+  </section>`
+}
+
 function controlsPage(
   current: AnswerKey,
   membership: FakeMembership,
   directory: FakeDirectory,
   notices: FakeNotices,
+  calendar: FakeCalendar,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -248,7 +335,7 @@ function controlsPage(
         </ul>
         <p>Any other address is a group it does not know (<code>unknown-group</code>).</p>
       </section>
-      ${directorySection(directory)} ${mailSection(notices)}`,
+      ${directorySection(directory)} ${mailSection(notices)} ${calendarSection(calendar)}`,
   )
 }
 
@@ -273,6 +360,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let membership = createFakeMembership(FAKE_GROUPS)
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
+  let calendar = createFakeCalendar()
   let app: Schuzky = await createSchuzky(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -281,6 +369,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       DATABASE_PATH: ':memory:',
     },
     {
+      calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: directory.directory,
       fakeGoogle: google,
@@ -299,7 +388,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership, directory, notices)
+        return controlsPage(current, membership, directory, notices, calendar)
       }
 
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
@@ -334,6 +423,25 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let key = await formField(request, 'mode')
         let mode = MAIL_MODES.find((candidate) => candidate.key === key)
         if (mode !== undefined) notices.setMode(mode.key)
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/calendar` && request.method === 'POST') {
+        let key = await formField(request, 'mode')
+        let mode = CALENDAR_MODES.find((candidate) => candidate.key === key)
+        if (mode !== undefined) calendar.setMode(mode.key)
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/calendar/event` && request.method === 'POST') {
+        let form = await request.formData()
+        let id = String(form.get('id') ?? '')
+        let change = String(form.get('change') ?? '')
+        if (Object.hasOwn(EVENT_CHANGES, change)) {
+          let by = EVENT_CHANGES[change]
+          if (by == null) calendar.remove(id)
+          else calendar.move(id, by)
+        }
         return backToControls()
       }
 

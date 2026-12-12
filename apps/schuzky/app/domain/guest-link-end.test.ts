@@ -43,9 +43,13 @@ describe('guestLinkEnd', () => {
     })
   })
 
-  it('ends a confirmed meeting’s links with its date, until the confirmed one is stored', () => {
-    let confirmed = meeting('confirmed', ['2026-12-01T18:00'])
-    let endsAt = Temporal.Instant.from('2026-12-01T18:30:00Z')
+  it('ends a confirmed meeting’s links with the end of its event, moved or not', () => {
+    let confirmed = {
+      ...meeting('confirmed', ['2026-12-01T18:00', '2026-12-08T18:00']),
+      /* Confirmed on 1 December and moved in the calendar by an hour. */
+      confirmedEvent: { endsAt: Temporal.PlainDateTime.from('2026-12-01T20:30') },
+    }
+    let endsAt = Temporal.Instant.from('2026-12-01T19:30:00Z')
     assert.deepEqual(guestLinkEnd(confirmed, BEFORE), { endsAt, status: 'open' })
     assert.deepEqual(guestLinkEnd(confirmed, endsAt), {
       ending: { day: Temporal.PlainDate.from('2026-12-01'), reason: 'past' },

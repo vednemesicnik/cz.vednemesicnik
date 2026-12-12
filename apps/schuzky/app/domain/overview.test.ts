@@ -12,9 +12,11 @@ const AT = Temporal.Instant.from('2026-11-20T10:00:00Z')
 function summary(overrides: Partial<MeetingSummary> = {}): MeetingSummary {
   return {
     areVotesVisible: true,
+    confirmed: null,
     createdAt: AT,
     /* A Friday. */
     deadline: Temporal.PlainDate.from('2026-11-27'),
+    hasDeletedEvent: false,
     invited: 9,
     key: 'k1',
     lastSlot: Temporal.PlainDateTime.from('2026-12-01T18:00'),
@@ -127,6 +129,38 @@ describe('overviewEntry', () => {
     assert.equal(cancelled.group, 'archive')
     assert.equal(cancelled.status.label, 'Zrušeno')
     assert.equal(plain(cancelled.line), '4 navržené termíny · Jakub Novák')
+  })
+
+  it('carries the confirmed date and the calendar on a confirmed and a past row (11a, 11d)', () => {
+    let confirmed = {
+      endsAt: Temporal.PlainDateTime.from('2026-11-26T18:00'),
+      startsAt: Temporal.PlainDateTime.from('2026-11-26T16:00'),
+    }
+    let row = overviewEntry(summary({ confirmed, state: 'confirmed' }), EVA)
+    assert.equal(
+      plain(row.line),
+      'čtvrtek 26. listopadu, 16:00–18:00 · Jakub Novák · v kalendáři spolku',
+    )
+    let own = overviewEntry(summary({ confirmed, state: 'past' }), JAKUB)
+    assert.equal(
+      plain(own.line),
+      'čtvrtek 26. listopadu, 16:00–18:00 · Organizujete vy · v kalendáři spolku',
+    )
+    assert.equal(plain(row.phoneLine), 'čt 26. 11. 16:00–18:00 · Jakub Novák')
+    assert.equal(plain(own.phoneLine), 'čt 26. 11. 16:00–18:00 · Organizujete')
+  })
+
+  it('tells the organiser why a meeting is back: its event was deleted (11f)', () => {
+    let entry = overviewEntry(
+      summary({ hasDeletedEvent: true, invited: 6, state: 'pick', voted: 5 }),
+      JAKUB,
+    )
+    assert.equal(entry.group, 'waiting')
+    assert.equal(
+      plain(entry.line),
+      'Organizujete vy · hlasovalo 5 z 6 · událost smazaná v kalendáři',
+    )
+    assert.equal(plain(entry.phoneLine), 'Organizujete · událost smazána')
   })
 })
 

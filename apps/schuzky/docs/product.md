@@ -112,6 +112,8 @@ in the overview and in every write, so nobody votes, joins through the open link
 vote from its e-mail after the deadline. The organiser can **extend** it from ⋯ while it waits for
 its date (`14i`): the new last day is today or later and before the nearest proposed date still to
 come, the votes stay, and nobody is e-mailed. With no such day left, ⋯ does not offer it (`14b`).
+The organiser confirms a date with _Vybrat_ under it (`14a`), before the deadline too, for every
+date still to come; confirming ends voting that day.
 
 The organiser's own vote is one line over the overview, its dates with their choices (`14a`); the
 form opens at `/m/{key}/vote`. After the deadline the invitees' form gives way to the same line,

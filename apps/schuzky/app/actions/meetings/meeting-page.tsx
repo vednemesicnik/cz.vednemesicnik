@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
@@ -12,6 +13,7 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FormStampFields } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
+import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
@@ -21,7 +23,14 @@ import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
-import { atTime, calendarDate, longDay, timeRange } from '../../domain/time.ts'
+import {
+  atTime,
+  calendarDate,
+  longDay,
+  pragueInstant,
+  timeRange,
+  wallTime,
+} from '../../domain/time.ts'
 import {
   czechList,
   isTieBroken,
@@ -39,6 +48,7 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -116,9 +126,15 @@ export type OrganiserParts = {
 }
 
 /** The organiser's questions over the meeting's page. */
-export type MeetingQuestion = ExtendQuestion | OpenLinkQuestion | RemoveInviteeQuestion
+export type MeetingQuestion =
+  | ConfirmQuestion
+  | ExtendQuestion
+  | OpenLinkQuestion
+  | RemoveInviteeQuestion
 
 export type MeetingPageProps = {
+  /** The moment the page is drawn for: which dates have begun, whether the event is over. */
+  at: Temporal.Instant
   ballot: OwnBallot
   meeting: Meeting
   /** The organiser's name, or their address while none is known. */
@@ -149,6 +165,35 @@ function placeText(place: string, hasMeet: boolean): string | null {
   return place === '' ? null : place
 }
 
+/** `1 pozvaný`, `3 pozvaní`, `9 pozvaných` (`14e`). */
+function invitedText(count: number): string {
+  if (count === 1) return '1 pozvaný'
+  return `${count} ${count >= 2 && count <= 4 ? 'pozvaní' : 'pozvaných'}`
+}
+
+/** `úterý 1. prosince, 18:00–19:30`: a date with its window, as a sentence names it. */
+function dateWindow(start: Temporal.PlainDateTime, end: Temporal.PlainDateTime): string {
+  return `${longDay(start.toPlainDate())}, ${wallTime(start)}–${wallTime(end)}`
+}
+
+/* The words of a confirmed meeting and of its event deleted in the calendar (`14b`, `14e`, `13g`,
+   `13h`; copy thread `qid6ne56`). */
+export const CONFIRMED_TEXT = {
+  begunSkipped: tied`O štítku „Nejvíc Můžu“ rozhodují jen budoucí termíny.`,
+  calendar: tied`v kalendáři spolku`,
+  deleted: tied`V kalendáři spolku byla smazána událost na tento termín.`,
+  deletedAgain: tied`Vyberte termín znovu.`,
+  guest: tied`Na pozvánku od Kalendáře Google odpovězte přímo v pozvánce.`,
+  meetPending: tied`Odkaz na Meet se ještě připravuje.`,
+  moved: tied`změněno v kalendáři`,
+  noDateLeft: tied`Žádný další termín nezbývá.`,
+  openCalendar: tied`Otevřít v Kalendáři Google`,
+  openMeet: tied`Připojit se přes Meet`,
+  organiser: tied`Název, popis a místo se po potvrzení mění v Kalendáři Google.`,
+  organiserPicks: tied`Termín vybírá organizátor.`,
+  void: tied`Původní termín už neplatí.`,
+}
+
 /* Every block at the editor's width at the page's left edge, but the overview of votes, which is
    as wide as its dates (`31a`); its section's own heading and sentences keep the editor's width. */
 const columnStyle = css({
@@ -161,6 +206,22 @@ const columnStyle = css({
 })
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+
+/* The confirmed date under the title, the largest line after it (`14e`). */
+const dateStyle = css({
+  color: 'var(--text-primary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-xl)',
+  fontWeight: 'var(--font-weight-semibold)',
+  lineHeight: 1.3,
+  margin: 0,
+})
+
+/* `14e`'s links into the calendar and to Meet, side by side, wrapping on a phone. */
+const linksStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
+
+/* A sentence's own line inside a block of them, as the date of a deleted event (`14b`, `13g`). */
+const lineStyle = css({ display: 'block' })
 
 /* The state beside the title while both fit, under it otherwise (`13a`, `13c`): a long title and
    the tag with its detail never share a phone's line. */
@@ -402,6 +463,8 @@ function visitorFields(meeting: Meeting, visitor: Extract<Viewer, { kind: 'visit
 function questionDialog(meetingKey: string, question: MeetingQuestion | undefined): RemixNode {
   if (question === undefined) return null
   switch (question.kind) {
+    case 'confirm':
+      return <ConfirmDialog meetingKey={meetingKey} question={question} />
     case 'extend':
       return <ExtendDialog meetingKey={meetingKey} question={question} />
     case 'remove':
@@ -419,9 +482,16 @@ function questionDialog(meetingKey: string, question: MeetingQuestion | undefine
  */
 export function MeetingPage(handle: Handle<MeetingPageProps>) {
   return () => {
-    let { ballot, meeting, organiserName, organiserParts, overview, status, toast, viewer } =
+    let { at, ballot, meeting, organiserName, organiserParts, overview, status, toast, viewer } =
       handle.props
     let where = placeText(meeting.place, meeting.hasMeet)
+    let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
+    let deleted = meeting.state === 'pick' ? meeting.deletedEvent : null
+    let hasDateAhead = meeting.slots.some(
+      (slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) > 0,
+    )
+    let isEventOver =
+      event !== null && Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0
     let hasVoted = ballot.votedAt !== null
     let firstMissing = meeting.slots.find((slot) => ballot.missing.has(slot.id))?.id
     let isOrganiser = organiserParts !== undefined
@@ -472,15 +542,79 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               <ActionMenu items={menuItems} label={`Další akce schůzky ${meeting.title}`} />
             )}
           </div>
+          {event === null ? null : (
+            <div>
+              <p mix={dateStyle}>
+                {`${longDay(event.startsAt.toPlainDate())} ${event.startsAt.year}, ${wallTime(event.startsAt)}–${wallTime(event.endsAt)}`}
+              </p>
+              {event.isMoved ? <p mix={metaStyle}>{CONFIRMED_TEXT.moved}</p> : null}
+            </div>
+          )}
         </div>
-        <p mix={factsStyle}>
-          <span>
-            {organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'}
-          </span>
-          {where === null ? null : <span>{where}</span>}
-          <span>{durationText(meeting.durationMinutes)}</span>
-        </p>
+        {event === null ? (
+          <p mix={factsStyle}>
+            <span>
+              {organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'}
+            </span>
+            {where === null ? null : <span>{where}</span>}
+            <span>{durationText(meeting.durationMinutes)}</span>
+          </p>
+        ) : (
+          <p mix={factsStyle}>
+            {[
+              organiserParts === undefined ? tied`Organizuje ${organiserName}` : null,
+              meeting.place === '' ? null : meeting.place,
+              viewer.kind === 'domain' ? CONFIRMED_TEXT.calendar : null,
+              invitedText(meeting.invitees.length),
+            ]
+              .filter((fact) => fact !== null)
+              .join(' · ')}
+          </p>
+        )}
+        {event === null ? null : (
+          <div mix={headStyle}>
+            <div mix={linksStyle}>
+              {viewer.kind !== 'domain' || event.htmlLink === null ? null : (
+                <ButtonLink
+                  href={event.htmlLink}
+                  rel="noopener"
+                  size="sm"
+                  target="_blank"
+                  variant="outline"
+                >
+                  {CONFIRMED_TEXT.openCalendar}
+                  <NewTabMark />
+                </ButtonLink>
+              )}
+              {!event.hasMeet ? null : event.meetLink === null ? (
+                <span mix={metaStyle}>{CONFIRMED_TEXT.meetPending}</span>
+              ) : (
+                <ButtonLink
+                  href={event.meetLink}
+                  rel="noopener"
+                  size="sm"
+                  target="_blank"
+                  variant="outline"
+                >
+                  {CONFIRMED_TEXT.openMeet}
+                  <NewTabMark />
+                </ButtonLink>
+              )}
+            </div>
+            {isOrganiser ? <p mix={metaStyle}>{CONFIRMED_TEXT.organiser}</p> : null}
+            {viewer.kind === 'guest' && !isEventOver ? (
+              <p mix={metaStyle}>{CONFIRMED_TEXT.guest}</p>
+            ) : null}
+          </div>
+        )}
         {meeting.description === '' ? null : <p mix={descriptionStyle}>{meeting.description}</p>}
+        {isOrganiser && deleted !== null ? (
+          <Callout tone="warning">
+            {hasDateAhead ? `${CONFIRMED_TEXT.deletedAgain} ` : null}
+            {CONFIRMED_TEXT.deleted}
+            <span mix={lineStyle}>{dateWindow(deleted.startsAt, deleted.endsAt)}</span>
+          </Callout>
+        ) : null}
         {organiserParts?.openLink == null ? null : (
           <OpenLinkBlock
             createdAt={organiserParts.openLink.createdAt}
@@ -504,11 +638,20 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 </Link>
               ) : null,
             )}
-            {isOrganiser || isVoting ? null : (
+            {isOrganiser || isVoting ? null : deleted === null ? (
               <p mix={metaStyle}>
                 {hasVoted
                   ? tied`Hlas už nejde změnit. Termín vybírá organizátor.`
                   : tied`Hlasovat už nejde. Termín vybírá organizátor.`}
+              </p>
+            ) : (
+              <p mix={metaStyle}>
+                {hasVoted ? tied`Hlas už nejde změnit.` : tied`Hlasovat už nejde.`}{' '}
+                {CONFIRMED_TEXT.void}
+                <span mix={lineStyle}>{dateWindow(deleted.startsAt, deleted.endsAt)}</span>
+                <span mix={lineStyle}>
+                  {hasDateAhead ? CONFIRMED_TEXT.organiserPicks : CONFIRMED_TEXT.noDateLeft}
+                </span>
               </p>
             )}
           </div>
@@ -605,6 +748,12 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               columns={overview.columns}
               durationMinutes={meeting.durationMinutes}
               meetingKey={meeting.key}
+              pickHref={
+                isOrganiser && (isVoting || meeting.state === 'pick')
+                  ? (slotId) =>
+                      routes.meetings.askConfirm.href({ key: meeting.key, slot: String(slotId) })
+                  : undefined
+              }
               rows={overview.rows}
             />
           ) : (
@@ -614,6 +763,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 : tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
             </p>
           )}
+          {overview.kind === 'table' && overview.isBegunSkipped ? (
+            <p mix={metaStyle}>{CONFIRMED_TEXT.begunSkipped}</p>
+          ) : null}
           {isOrganiser && overview.kind === 'table' && isTieBroken(overview.columns) ? (
             <p mix={metaStyle}>
               {tied`Při shodě rozhoduje méně Nemůžu, pak více Když to bude nutné.`}
@@ -654,6 +806,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         ) : (
           <GuestLayout
             email={viewer.kind === 'guest' ? viewer.email : undefined}
+            isVoting={isVoting}
             isGrowing
             toast={toast}
           >

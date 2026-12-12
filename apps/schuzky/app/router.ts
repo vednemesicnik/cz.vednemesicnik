@@ -37,12 +37,14 @@ import {
 import { createGuestLinkStore } from './data/guest-links.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
+import { createCalendarEventStore } from './data/calendar-events.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
+import type { Calendar } from './calendar/calendar.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
@@ -98,6 +100,8 @@ declare module 'remix' {
 
 export type AppDependencies = {
   assets: Assets
+  /** The association's calendar as `schuzky.app@` writes it, or its fake. */
+  calendar: Calendar
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
   checkMembership: MembershipCheck
   database: Database
@@ -198,6 +202,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.meetings,
     createMeetingsController({
+      calendar: dependencies.calendar,
+      calendarEvents: createCalendarEventStore(database),
       directory: dependencies.directory,
       domain,
       environment,
