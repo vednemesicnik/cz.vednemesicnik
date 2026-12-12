@@ -12,6 +12,7 @@ import { ChipInputOption } from '@vednemesicnik/ui/public/chip-input-option/comp
 import { ChipInputText } from '@vednemesicnik/ui/public/chip-input-text/component.tsx'
 import { ChipNote } from '@vednemesicnik/ui/public/chip-note/component.tsx'
 import { ChipRemove } from '@vednemesicnik/ui/public/chip-remove/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldOptional } from '@vednemesicnik/ui/public/field-optional/component.tsx'
@@ -523,10 +524,11 @@ export const InviteePicker = clientEntry(
                       ) : option.kind === 'group' ? (
                         <>
                           <span mix={optionNameStyle}>
-                            {option.group.name ?? option.group.email}
+                            {option.group.name ?? <EmailAddress email={option.group.email} />}
                           </span>
                           <span mix={optionMetaStyle}>
-                            {`${option.group.email} · ${groupMembersText(option.group.memberCount)}`}
+                            <EmailAddress email={option.group.email} />
+                            {` · ${groupMembersText(option.group.memberCount)}`}
                           </span>
                         </>
                       ) : (
@@ -534,12 +536,13 @@ export const InviteePicker = clientEntry(
                           <Avatar name={option.person.name ?? option.person.email} size={24} />
                           <span>
                             <span mix={optionNameStyle}>
-                              {option.person.name ?? option.person.email}
+                              {option.person.name ?? <EmailAddress email={option.person.email} />}
                             </span>
                             <span mix={optionMetaStyle}>
+                              <EmailAddress email={option.person.email} />
                               {invitedAt(option.person.email) === undefined
-                                ? option.person.email
-                                : `${option.person.email} · ${INVITED_NOTE}`}
+                                ? null
+                                : ` · ${INVITED_NOTE}`}
                             </span>
                           </span>
                         </span>
