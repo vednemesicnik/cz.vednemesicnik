@@ -1,10 +1,10 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
+import * as assert from './assert.ts'
 import { databasePath, migrateDatabase, oneAtATime, openDatabase } from './database.server.ts'
 
 describe('openDatabase', () => {

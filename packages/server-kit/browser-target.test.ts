@@ -1,9 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import * as assert from './assert.ts'
 import { browserTarget, floorTarget } from './browser-target.ts'
 
 describe('browserTarget', () => {

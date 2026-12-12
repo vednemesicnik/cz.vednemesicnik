@@ -23,8 +23,23 @@
     {
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
-        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "remix/assert",
+                "message": "Its deepEqual takes any two Temporal values of one type as equal. Import @vednemesicnik/server-kit/assert.ts (here by its relative path) instead."
+              }
+            ]
+          }
+        ]
       }
+    },
+    {
+      "files": ["assert.test.ts"],
+      "rules": { "no-restricted-imports": "off" }
     }
   ]
 }

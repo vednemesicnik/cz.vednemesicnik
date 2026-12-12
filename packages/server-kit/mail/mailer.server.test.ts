@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { createMailer, isPermanentRefusal, type MailMessage } from './mailer.server.ts'
 
 const ENDPOINT = { secret: 'test-secret', url: 'https://mailer.test/exec' }

@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'

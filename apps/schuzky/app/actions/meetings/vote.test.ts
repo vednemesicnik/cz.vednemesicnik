@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'

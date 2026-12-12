@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createSession } from 'remix/session'
 import { describe, it } from 'remix/test'
 import type {

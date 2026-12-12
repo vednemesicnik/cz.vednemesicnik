@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
