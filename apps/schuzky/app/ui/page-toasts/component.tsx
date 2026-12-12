@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
 import { ToastAlerts } from '@vednemesicnik/ui/public/toast-alerts/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
+import { ToastDetail } from '@vednemesicnik/ui/public/toast-detail/component.tsx'
 import { ToastSlot } from '@vednemesicnik/ui/public/toast-slot/component.tsx'
 import { ToastStack } from '@vednemesicnik/ui/public/toast-stack/component.tsx'
 import { ToastStatuses } from '@vednemesicnik/ui/public/toast-statuses/component.tsx'
@@ -31,7 +32,10 @@ export function PageToasts(handle: Handle<PageToastsProps>) {
           <ToastAlerts>
             {toast?.tone === 'error' ? (
               <Toast tone="error">
-                <ToastText>{toast.message}</ToastText>
+                <ToastText>
+                  {toast.message}
+                  {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}
+                </ToastText>
                 <ToastClose />
               </Toast>
             ) : null}
@@ -39,7 +43,10 @@ export function PageToasts(handle: Handle<PageToastsProps>) {
           <ToastStatuses>
             {toast?.tone === 'neutral' ? (
               <Toast isLeaving tone="neutral">
-                <ToastText>{toast.message}</ToastText>
+                <ToastText>
+                  {toast.message}
+                  {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}
+                </ToastText>
               </Toast>
             ) : null}
           </ToastStatuses>

@@ -13,6 +13,8 @@ import { stamp } from '../domain/time.ts'
 export type NoticeStatus = 'failed' | 'pending' | 'sent'
 
 export type NoticeStore = {
+  /** Who the e-mails `ids` of meeting `key` were for, those of them that did not leave. */
+  failedAddresses(key: string, ids: readonly number[]): Promise<string[]>
   /** Records how the mail line answered an e-mail. */
   mark(id: number, status: Exclude<NoticeStatus, 'pending'>): Promise<void>
 }
@@ -51,6 +53,18 @@ export async function confirmationsSince(
 
 export function createNoticeStore(database: Database): NoticeStore {
   return {
+    async failedAddresses(key, ids) {
+      let found = await database.exec(
+        sql`SELECT notices.id, invitees.email
+          FROM notices JOIN invitees ON invitees.id = notices.invitee_id
+          WHERE notices.meeting_key = ${key} AND notices.status = 'failed'
+          ORDER BY invitees.id`,
+      )
+      return (found.rows ?? [])
+        .filter((row) => ids.includes(Number(row['id'])))
+        .map((row) => String(row['email']))
+    },
+
     async mark(id, status) {
       await oneAtATime(database, () =>
         database.exec(sql`UPDATE notices SET status = ${status} WHERE id = ${id}`),

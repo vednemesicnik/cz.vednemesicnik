@@ -5,6 +5,7 @@ import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
@@ -49,6 +50,7 @@ import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
+import { CHANGES_FAILED_MESSAGE } from './edit-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -105,6 +107,8 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
+  /** ⋯ _Upravit schůzku_: while voting (`14a`). */
+  canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
   canExtend: boolean
   /** ⋯ _Zapnout otevřený odkaz_: while voting and while the link is off (`14a`). */
@@ -123,6 +127,8 @@ export type OrganiserParts = {
   question?: MeetingQuestion
   /** What stands in place of _Připomenout_ while it cannot go (`14j`); `null` for the button. */
   reminderRefusal: string | null
+  /** Whom the e-mail about changed dates did not reach, right after the save (`14g`). */
+  unreached: string[]
 }
 
 /** The organiser's questions over the meeting's page. */
@@ -502,6 +508,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let isLineShown =
       !isFormShown && viewer.kind !== 'visitor' && (isVoting || meeting.state === 'pick')
     let menuItems = [
+      ...(organiserParts?.canEdit === true
+        ? [
+            {
+              href: routes.meetings.edit.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: 'Upravit schůzku',
+            },
+          ]
+        : []),
       ...(organiserParts?.canTurnOnLink === true
         ? [
             {
@@ -551,6 +567,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             </div>
           )}
         </div>
+        {organiserParts === undefined || organiserParts.unreached.length === 0 ? null : (
+          <Callout tone="error">
+            {CHANGES_FAILED_MESSAGE}
+            <CalloutList>
+              {organiserParts.unreached.map((address) => (
+                <li>{address}</li>
+              ))}
+            </CalloutList>
+          </Callout>
+        )}
         {event === null ? (
           <p mix={factsStyle}>
             <span>

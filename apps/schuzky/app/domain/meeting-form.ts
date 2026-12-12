@@ -239,6 +239,13 @@ export function checkTexts(values: Pick<MeetingFormValues, 'description' | 'plac
   return { description, errors, place, title }
 }
 
+/** The start a date row holds, `null` while its day or its time is missing. */
+export function rowStart(row: MeetingFormValues['slots'][number]): Temporal.PlainDateTime | null {
+  let day = plainDate(row.day)
+  let time = plainTime(row.time)
+  return day === null || time === null ? null : happeningWallClock(day.toPlainDateTime(time))
+}
+
 type SlotRowError = NonNullable<MeetingFormErrors['slotRows']>[number]
 
 /**

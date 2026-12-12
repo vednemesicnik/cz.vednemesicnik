@@ -11,12 +11,22 @@ export type SlotRow = { day: string; time: string }
 export type SlotRowError = { field: 'day' | 'time'; message: string }
 
 export type SlotRowsProps = {
+  /**
+   * The rows are only new dates beside those the meeting proposes (`14f`): there may be none, and
+   * each is named as a new one.
+   */
+  areOnlyNew?: boolean
   /** The first day the date picker offers, today in Prague (`2026-12-09`). */
   minDay: string
   /** A row's error, by its place in `rows`. */
   rowErrors: Record<number, SlotRowError>
-  /** The rows the form is drawn with; one empty row when there are none. */
+  /** The rows the form is drawn with; one empty row when there are none, unless `areOnlyNew`. */
   rows: SlotRow[]
+  /**
+   * The dates the meeting has, as rows. With them the table carries `data-dates-changed` while
+   * its rows hold others, for the form's CSS to say what saving sends.
+   */
+  storedRows?: SlotRow[]
 }
 
 /* Den and Začátek side by side and the cross at the end, every row on the same tracks (`12a`).
@@ -30,6 +40,7 @@ const tableStyle = css({
   /* The cross stands right after its row's time, not at the far edge. */
   justifyContent: 'start',
   rowGap: '8px',
+  '&[hidden]': { display: 'none' },
   '@media (max-width: 767px)': {
     gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 7rem) auto',
   },
@@ -64,6 +75,17 @@ function weekLater(day: string): string {
   return date.toISOString().slice(0, 10)
 }
 
+/** Whether the rows that hold anything are not the dates of `stored`, whatever their order. */
+function areOthers(rows: readonly SlotRow[], stored: readonly SlotRow[]): boolean {
+  let starts = (each: readonly SlotRow[]) =>
+    each
+      .filter((row) => row.day !== '' || row.time !== '')
+      .map((row) => `${row.day}T${row.time}`)
+      .sort()
+      .join()
+  return starts(rows) !== starts(stored)
+}
+
 /**
  * The proposed dates (`12a`, `12c`): a native date and time per row, a cross that removes a row
  * and _Přidat termín_, whose new row takes the time of the one before and the day a week later,
@@ -73,7 +95,9 @@ function weekLater(day: string): string {
 export const SlotRows = clientEntry(
   import.meta.url,
   function SlotRows(handle: Handle<SlotRowsProps>) {
-    let initial = handle.props.rows.length === 0 ? [{ day: '', time: '' }] : handle.props.rows
+    let { areOnlyNew = false } = handle.props
+    let initial =
+      handle.props.rows.length === 0 && !areOnlyNew ? [{ day: '', time: '' }] : handle.props.rows
     /* An error belongs to its row and moves with it when a row above is removed. */
     let rows: Row[] = initial.map((row, index) => ({
       ...row,
@@ -81,6 +105,7 @@ export const SlotRows = clientEntry(
       key: index,
     }))
     let nextKey = rows.length
+    let addId = `slot-add-${handle.id}`
 
     function add(): void {
       let last = rows.at(-1)
@@ -102,19 +127,30 @@ export const SlotRows = clientEntry(
       rows = rows.filter((row) => row.key !== key)
       handle.update()
       let focus = rows[Math.min(index, rows.length - 1)]?.key
-      handle.queueTask(() => document.getElementById(`slot-day-${focus}`)?.focus())
+      handle.queueTask(() =>
+        document.getElementById(focus === undefined ? addId : `slot-day-${focus}`)?.focus(),
+      )
     }
 
     function edit(key: number, part: 'day' | 'time', value: string): void {
       rows = rows.map((row) => (row.key === key ? { ...row, [part]: value } : row))
+      if (handle.props.storedRows !== undefined) handle.update()
     }
 
     return () => {
-      let { minDay } = handle.props
+      let { minDay, storedRows } = handle.props
+      let nameOf = (index: number) =>
+        areOnlyNew ? `nového termínu ${index + 1}` : `${index + 1}. termínu`
 
       return (
         <>
-          <div mix={tableStyle}>
+          <div
+            data-dates-changed={
+              storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
+            }
+            hidden={rows.length === 0}
+            mix={tableStyle}
+          >
             <span aria-hidden="true" mix={headStyle}>
               Den
             </span>
@@ -129,7 +165,7 @@ export const SlotRows = clientEntry(
                   id={`slot-day-${row.key}`}
                 >
                   <FieldInput
-                    aria-label={`Den ${index + 1}. termínu`}
+                    aria-label={`Den ${nameOf(index)}`}
                     defaultValue={row.day}
                     min={minDay}
                     mix={on('change', (event) => edit(row.key, 'day', event.currentTarget.value))}
@@ -142,7 +178,7 @@ export const SlotRows = clientEntry(
                   id={`slot-time-${row.key}`}
                 >
                   <FieldInput
-                    aria-label={`Začátek ${index + 1}. termínu`}
+                    aria-label={`Začátek ${nameOf(index)}`}
                     defaultValue={row.time}
                     mix={on('change', (event) => edit(row.key, 'time', event.currentTarget.value))}
                     name="slot_time"
@@ -151,8 +187,10 @@ export const SlotRows = clientEntry(
                   />
                 </Field>
                 <Button
-                  aria-label={`Odebrat ${index + 1}. termín`}
-                  disabled={rows.length === 1}
+                  aria-label={
+                    areOnlyNew ? `Odebrat nový termín ${index + 1}` : `Odebrat ${index + 1}. termín`
+                  }
+                  disabled={rows.length === 1 && !areOnlyNew}
                   mix={[removeStyle, on('click', () => remove(row.key))]}
                   size="sm"
                   tone="neutral"
@@ -163,7 +201,13 @@ export const SlotRows = clientEntry(
               </div>
             ))}
           </div>
-          <Button mix={[addStyle, on('click', add)]} size="sm" tone="neutral" variant="outline">
+          <Button
+            id={addId}
+            mix={[addStyle, on('click', add)]}
+            size="sm"
+            tone="neutral"
+            variant="outline"
+          >
             Přidat termín
           </Button>
         </>

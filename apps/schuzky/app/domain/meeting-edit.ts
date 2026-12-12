@@ -2,12 +2,14 @@ import {
   checkSlotRows,
   checkTexts,
   durationOf,
+  DURATIONS,
   extensionLimit,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
   plainDate,
   readMeetingForm,
+  rowStart,
 } from './meeting-form.ts'
 import { pragueDate, pragueInstant } from './time.ts'
 
@@ -80,6 +82,102 @@ export type EditCheck =
   | { errors: EditFormErrors; status: 'refused' }
   /** What is locked changed while the form stood open, and this save depends on it. */
   | { status: 'locks-changed' }
+
+/** A meeting as its page reads it, as the form is drawn from it. */
+export function editableOf(
+  meeting: Omit<EditableMeeting, 'hasVotes'> & { invitees: readonly { votedAt: unknown }[] },
+): EditableMeeting {
+  return { ...meeting, hasVotes: meeting.invitees.some((invitee) => invitee.votedAt !== null) }
+}
+
+/** A stored date as a row of the form holds it. */
+function rowOf(start: Temporal.PlainDateTime): { day: string; time: string } {
+  return {
+    day: start.toPlainDate().toString(),
+    time: start.toPlainTime().toString({ smallestUnit: 'minute' }),
+  }
+}
+
+/** How a form drawn from `current` says it was drawn. */
+function drawnFrom(current: EditableMeeting): EditFormValues['drawn'] {
+  return {
+    areVotesVisible: current.areVotesVisible,
+    hasVotes: current.hasVotes,
+    slotIds: current.slots.map((slot) => slot.id),
+  }
+}
+
+function lengthOf(current: EditableMeeting): Pick<EditFormValues, 'duration' | 'durationOther'> {
+  let { durationMinutes } = current
+  return DURATIONS.some((minutes) => minutes === durationMinutes)
+    ? { duration: String(durationMinutes), durationOther: '' }
+    : { duration: 'other', durationOther: String(durationMinutes) }
+}
+
+/** The form as `/m/{key}/edit` first draws it: the meeting as it is stored. */
+export function storedForm(current: EditableMeeting): EditFormValues {
+  return {
+    areVotesVisible: current.areVotesVisible,
+    deadline: current.deadline.toString(),
+    description: current.description,
+    drawn: drawnFrom(current),
+    ...lengthOf(current),
+    place: current.place,
+    removedSlots: [],
+    /* After the first vote the proposed dates are lines of text and the rows only new ones. */
+    slots: current.hasVotes ? [] : current.slots.map((slot) => rowOf(slot.startsAt)),
+    title: current.title,
+  }
+}
+
+/**
+ * A form that was not saved, drawn again over the meeting as it is now. What was typed stays. The
+ * marks of _Odebrat_ and the changes of the proposed dates and the length stay only while
+ * `areDatesKept` and the form was drawn with the same locks: they were decided without the votes
+ * the organiser sees now. The errors of the date rows move with their rows.
+ */
+export function redrawnForm(
+  current: EditableMeeting,
+  form: EditFormValues,
+  errors: EditFormErrors,
+  areDatesKept: boolean,
+): { errors: EditFormErrors; values: EditFormValues } {
+  let isSame = areDatesKept && form.drawn.hasVotes === current.hasVotes
+  let wasDrawn = new Set(form.drawn.slotIds)
+  let isStored = (start: Temporal.PlainDateTime | null, isDrawnToo: boolean) =>
+    start !== null &&
+    current.slots.some(
+      (slot) => slot.startsAt.equals(start) && (isDrawnToo || !wasDrawn.has(slot.id)),
+    )
+
+  /* The rows typed, without those that stand in the meeting already: the rest of it is drawn
+     from the store, as lines after the first vote and as rows before it. */
+  let typed = form.slots
+    .map((row, index) => ({ error: errors.slotRows?.[index], row }))
+    .filter(({ row }) => !isStored(rowStart(row), !isSame))
+  let stored = current.slots
+    .filter((slot) => !current.hasVotes && (!isSame || !wasDrawn.has(slot.id)))
+    .map((slot) => ({ error: undefined, row: rowOf(slot.startsAt) }))
+  let rows = [...stored, ...typed]
+
+  let slotRows = Object.fromEntries(
+    rows.flatMap(({ error }, index) => (error === undefined ? [] : [[index, error] as const])),
+  )
+  let { slotRows: _, ...fieldErrors } = errors
+  return {
+    errors: Object.keys(slotRows).length === 0 ? fieldErrors : { ...fieldErrors, slotRows },
+    values: {
+      ...form,
+      areVotesVisible: form.areVotesVisible && !areVotesLockedHidden(current),
+      drawn: drawnFrom(current),
+      ...(isSame && !current.hasVotes ? {} : lengthOf(current)),
+      removedSlots: isSame
+        ? form.removedSlots.filter((id) => current.slots.some((slot) => slot.id === id))
+        : [],
+      slots: rows.map(({ row }) => row),
+    },
+  }
+}
 
 function slotIds(data: FormData, name: string): number[] {
   return [

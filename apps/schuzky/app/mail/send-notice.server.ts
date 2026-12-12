@@ -91,8 +91,36 @@ export type Reminder = {
   to: string
 }
 
+/**
+ * The proposed dates changed (`14h`): one for each save, to everybody who had voted but the
+ * organiser. It is the only place a removed date's vote is still told. It counts against the
+ * organiser's e-mails of the day like an invitation.
+ */
+export type DatesChanged = {
+  /** The starts the save added, in the order of the meeting. */
+  added: string[]
+  /**
+   * `{key}:dates-changed:{invitee}:{savedAt}`: one save is one e-mail. Not the notice's id, which
+   * another notice may get once its invitee is removed.
+   */
+  idempotencyKey: string
+  isGuest: boolean
+  /** Whether the reader still has a vote at one of the dates that stayed. */
+  keepsVote: boolean
+  kind: 'dates-changed'
+  /** The meeting's page, or a guest's new personal link to it. */
+  link: string
+  /** The meeting as it was saved. */
+  meeting: NoticeMeeting
+  /** Who organises the meeting, as an invitation names them. */
+  organiser: { email: string; name: string }
+  /** The starts the save removed, with how the reader had voted there; `null` for no vote. */
+  removed: { start: string; vote: 'maybe' | 'no' | 'yes' | null }[]
+  to: string
+}
+
 /** Every e-mail the app hands the line. */
-export type Notice = Invitation | LinkAgain | Reminder | VoteConfirmation
+export type Notice = DatesChanged | Invitation | LinkAgain | Reminder | VoteConfirmation
 
 export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavailable' }
 

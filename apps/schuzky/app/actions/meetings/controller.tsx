@@ -17,10 +17,12 @@ import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { Limit, LimitStore } from '../../data/limits.server.ts'
 import type {
+  EditResult,
   Meeting,
   MeetingInvitee,
   MeetingStore,
   NewInvitee,
+  PendingEmail,
   VoteValue,
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
@@ -32,6 +34,14 @@ import {
 } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
+import {
+  type EditFormErrors,
+  type EditFormValues,
+  editableOf,
+  readEditForm,
+  redrawnForm,
+  storedForm,
+} from '../../domain/meeting-edit.ts'
 import {
   checkExtension,
   checkMeetingForm,
@@ -68,10 +78,9 @@ import {
 } from '../../domain/votes.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type {
-  Invitation,
   LinkAgain,
+  Notice,
   NoticeMeeting,
-  Reminder,
   SendNotice,
   VoteConfirmation,
 } from '../../mail/send-notice.server.ts'
@@ -96,6 +105,17 @@ import {
   SharedLinkEndedPage,
   sharedEndSentence,
 } from './guest-card-page.tsx'
+import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
+import {
+  changesCapText,
+  changesSentText,
+  CONFIRMED_MEANWHILE_MESSAGE,
+  confirmingText,
+  EDIT_TEXT,
+  LOCKS_CHANGED_MESSAGE,
+  VOTING_ENDED_MESSAGE,
+  VOTING_OVER_MESSAGE,
+} from './edit-text.ts'
 import {
   MeetingPage,
   type MeetingQuestion,
@@ -153,6 +173,7 @@ export const CONFIRM_MESSAGES = {
   inFlight: tied`Počkejte prosím na odpověď Kalendáře Google. Potvrzení už probíhá. Pokud se termín do minuty nepotvrdí, zkuste to znovu.`,
   lost: tied`Zkuste termín potvrdit znovu za minutu. Zatím není jasné, jestli událost vznikla a pozvánky odešly. Pokud událost vznikla, platí původní termín, i když vyberete jiný. Druhá událost nevznikne.`,
   notOpen: tied`Termín už nelze potvrdit.`,
+  removed: tied`Vyberte jiný termín. Vybraný termín už schůzka nenabízí.`,
   refused: tied`Zkuste termín potvrdit znovu. Událost nevznikla a žádná pozvánka neodešla.`,
   unavailable: tied`Obraťte se na správce Schůzek. Do kalendáře spolku teď nelze zapisovat.`,
 }
@@ -299,6 +320,22 @@ export function removedMessage(who: string): string {
 }
 
 /*
+ * The changed-dates e-mails that did not leave after a save, by their notices' ids, for the page
+ * the save redirects to; the addresses are read from the database, never kept in the session.
+ */
+const CHANGES_FAILED_SESSION_KEY = 'changesFailed'
+
+function takeChangesFailed(context: PageContext, key: string): number[] {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(CHANGES_FAILED_SESSION_KEY)
+  if (value !== undefined) session.unset(CHANGES_FAILED_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return []
+  let { meetingKey, noticeIds } = value as Record<string, unknown>
+  if (meetingKey !== key || !Array.isArray(noticeIds)) return []
+  return noticeIds.filter((id): id is number => typeof id === 'number')
+}
+
+/*
  * The meeting whose open link was just created, turned on or issued, so the page it redirects to
  * tints the block and focuses _Kopírovat_ until the next load (`17b`). By key, and taken once.
  */
@@ -341,6 +378,15 @@ export const VISITOR_MESSAGES = {
 /** The toast on the meeting after a confirmation link recorded the vote (`17f`). */
 export const VOTE_CONFIRMED_MESSAGE = 'Hlas je zaznamenaný.'
 
+/** After one whose every date the organiser removed in the meantime: no vote was written. */
+export const DATES_GONE_MESSAGE = tied`Hlasujte prosím znovu. Termíny, pro které jste hlasovali, organizátor mezitím odebral a hlas se nezaznamenal.`
+
+/** What a confirmation link's first opening came to, as the meeting says it. */
+const ARRIVAL_TOASTS = {
+  'dates-gone': { message: DATES_GONE_MESSAGE, tone: 'error' },
+  recorded: { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' },
+} as const satisfies Record<string, PageToast>
+
 /** The longest address a mail server accepts in a path (RFC 5321). */
 const MAX_EMAIL = 254
 
@@ -360,8 +406,8 @@ const OPEN_VOTE_SESSION_KEY = 'openVote'
 const OPEN_VOTE_VIEW_SESSION_KEY = 'openVoteView'
 
 /**
- * The meeting whose confirmation link recorded a domain address's vote before the sign-in, and
- * when, so the meeting says so after the Google round trip (`17f`). Kept, not flashed: the
+ * The meeting whose confirmation link a domain address opened before the sign-in, what came of its
+ * vote, and when, so the meeting says so after the Google round trip (`17f`). Kept, not flashed: the
  * sign-in's own pages come between. A sign-in left unfinished leaves nothing to say later.
  */
 const VOTE_CONFIRMED_SESSION_KEY = 'voteConfirmed'
@@ -407,13 +453,13 @@ function takeVoteConfirmed(context: PageContext, meetingKey: string): PageToast 
   let session = context.get(Session) as Session
   let value: unknown = session.get(VOTE_CONFIRMED_SESSION_KEY)
   if (typeof value !== 'object' || value === null) return undefined
-  let { at, meetingKey: key } = value as Record<string, unknown>
+  let { at, meetingKey: key, outcome } = value as Record<string, unknown>
   if (key !== meetingKey) return undefined
   session.unset(VOTE_CONFIRMED_SESSION_KEY)
   let recordedAt = typeof at === 'string' ? parseStamp(at) : null
   if (recordedAt === null) return undefined
   if (Temporal.Instant.compare(now(), recordedAt.add(VOTE_CONFIRMED_WAIT)) > 0) return undefined
-  return { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' }
+  return ARRIVAL_TOASTS[outcome === 'dates-gone' ? 'dates-gone' : 'recorded']
 }
 
 /** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
@@ -577,45 +623,47 @@ export default function createMeetingsController({
     )
   }
 
-  /** Sends the invitations one by one and records each answer; never throws. */
-  async function sendInvitations(
+  /**
+   * Sends e-mails one by one and records how the line answered each; never throws. `name` says in
+   * a report what did not leave, beside the meeting alone: never an address or a link.
+   */
+  async function deliver<Pending extends PendingEmail>(
     key: string,
-    organiser: { email: string; name: string },
-    meeting: NoticeMeeting,
-    invitations: {
-      email: string
-      inviteeId: number
-      isGuest: boolean
-      noticeId: number
-      token: string | null
-    }[],
-  ): Promise<{ failed: number; sent: number }> {
+    name: string,
+    emails: readonly Pending[],
+    noticeOf: (email: Pending, link: string) => Notice,
+  ): Promise<{ failed: number[]; sent: number }> {
     let sent = 0
-    let failed = 0
-    for (let invitation of invitations) {
-      let notice: Invitation = {
-        idempotencyKey: `${key}:invitation:${invitation.inviteeId}`,
-        isGuest: invitation.isGuest,
-        kind: 'invitation',
-        link:
-          invitation.token === null
-            ? meetingLink(origin, key)
-            : guestLink(origin, key, invitation.token),
-        meeting,
-        organiser,
-        to: invitation.email,
-      }
-      let result = await sendNotice(notice)
-      await notices.mark(invitation.noticeId, result.ok ? 'sent' : 'failed')
-      if (result.ok) {
+    let failed: number[] = []
+    for (let email of emails) {
+      let link =
+        email.token === null ? meetingLink(origin, key) : guestLink(origin, key, email.token)
+      let answer = await sendNotice(noticeOf(email, link))
+      await notices.mark(email.noticeId, answer.ok ? 'sent' : 'failed')
+      if (answer.ok) {
         sent += 1
       } else {
-        failed += 1
-        /* The meeting and the failure only: never an address or a link. */
-        reportError(new Error(`Invitation of meeting ${key} not sent: ${result.reason}`), 'mail')
+        failed.push(email.noticeId)
+        reportError(new Error(`${name} of meeting ${key} not sent: ${answer.reason}`), 'mail')
       }
     }
     return { failed, sent }
+  }
+
+  function sendInvitations(
+    organiser: { email: string; name: string },
+    meeting: NoticeMeeting,
+    invitations: readonly PendingEmail[],
+  ): Promise<{ failed: number[]; sent: number }> {
+    return deliver(meeting.key, 'Invitation', invitations, (invitation, link) => ({
+      idempotencyKey: `${meeting.key}:invitation:${invitation.inviteeId}`,
+      isGuest: invitation.isGuest,
+      kind: 'invitation',
+      link,
+      meeting,
+      organiser,
+      to: invitation.email,
+    }))
   }
 
   type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
@@ -812,7 +860,7 @@ export default function createMeetingsController({
 
   /**
    * A confirmation refused before Google was called: the page shows how the meeting stands now,
-   * and why (`14k`), unless the date is none of the meeting's.
+   * and why (`14k`), a date the organiser has removed since included.
    */
   function confirmRefused(context: PageContext, meeting: Meeting, slot: string): Response {
     let date = meeting.slots.find((each) => String(each.id) === slot)
@@ -828,6 +876,8 @@ export default function createMeetingsController({
         message: isAnyAhead ? CONFIRM_MESSAGES.begun : CONFIRM_MESSAGES.allBegun,
         tone: 'error',
       })
+    } else {
+      flashToast(context, { message: CONFIRM_MESSAGES.removed, tone: 'error' })
     }
     return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
   }
@@ -928,6 +978,7 @@ export default function createMeetingsController({
     let isVoting = meeting.state === 'voting'
     let link = isVoting ? meeting.openLink : null
     let isFresh = takeOpenLinkFresh(context, meeting.key)
+    let changesFailed = takeChangesFailed(context, meeting.key)
     let waiting = withoutVote(meeting)
     let recipients = waiting.domain.length + waiting.guests.length
     let reminder =
@@ -940,6 +991,7 @@ export default function createMeetingsController({
           )
         : null
     return {
+      canEdit: isVoting,
       canExtend:
         meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(at)) !== null,
       canTurnOnLink: isVoting && meeting.openLink === null,
@@ -955,7 +1007,77 @@ export default function createMeetingsController({
               url: sharedLink(origin, meeting.key, link.key),
             },
       question,
+      unreached:
+        changesFailed.length === 0 ? [] : await notices.failedAddresses(meeting.key, changesFailed),
     }
+  }
+
+  /** `14f`'s form over the meeting as it is now, as it was sent where it was refused. */
+  function renderEdit(
+    context: PageContext,
+    user: SignedInUser,
+    meeting: Meeting,
+    refused?: {
+      areDatesKept?: boolean
+      errors?: EditFormErrors
+      form: EditFormValues
+      formCallout?: EditCallout
+      status: number
+    },
+  ): Response {
+    let current = editableOf(meeting)
+    let { errors, values } =
+      refused === undefined
+        ? { errors: {}, values: storedForm(current) }
+        : redrawnForm(current, refused.form, refused.errors ?? {}, refused.areDatesKept ?? true)
+    return context.render(
+      <EditMeetingPage
+        errors={errors}
+        formCallout={refused?.formCallout}
+        meeting={meeting}
+        minDay={pragueDate(now()).toString()}
+        toast={takeToast(context)}
+        user={user}
+        values={values}
+      />,
+      { status: refused?.status ?? 200 },
+    )
+  }
+
+  /** Why a form sent for a meeting that no longer votes was not saved (`14g`). */
+  function notVotingCallout(meeting: Meeting): EditCallout {
+    if (meeting.state === 'confirmed') {
+      return { message: CONFIRMED_MEANWHILE_MESSAGE, tone: 'error' }
+    }
+    let canExtend =
+      meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(now())) !== null
+    return { message: canExtend ? VOTING_ENDED_MESSAGE : VOTING_OVER_MESSAGE, tone: 'error' }
+  }
+
+  /** Tells everybody who had voted how the dates changed (`14h`), and how many it reached. */
+  function sendChanges(
+    meeting: Meeting,
+    organiser: { email: string; name: string },
+    saved: Extract<EditResult, { status: 'saved' }>,
+    at: Temporal.Instant,
+  ): Promise<{ failed: number[]; sent: number }> {
+    let carried = noticeMeetingOf(meeting)
+    let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
+    return deliver(meeting.key, 'Changed dates', saved.changes, (change, link) => ({
+      added,
+      idempotencyKey: `${meeting.key}:dates-changed:${change.inviteeId}:${stamp(at)}`,
+      isGuest: change.isGuest,
+      keepsVote: change.keepsVote,
+      kind: 'dates-changed',
+      link,
+      meeting: carried,
+      organiser,
+      removed: change.removed.map(({ startsAt, vote }) => ({
+        start: startsAt.toString({ smallestUnit: 'minute' }),
+        vote,
+      })),
+      to: change.email,
+    }))
   }
 
   /**
@@ -1141,19 +1263,21 @@ export default function createMeetingsController({
     context: PageContext & Parameters<typeof signInRedirect>[0],
     meeting: Meeting,
     email: string,
-    isRecorded: boolean,
+    /** What came of the vote; `null` when the link was opened before. */
+    outcome: keyof typeof ARRIVAL_TOASTS | null,
   ): Promise<Response> {
     let back = routes.meetings.show.href({ key: meeting.key })
     let auth = context.get(Auth) as { identity?: SignedInUser; ok: boolean } | undefined
     let response: Response
     if (auth?.ok === true && auth.identity?.email === email) {
-      if (isRecorded) flashToast(context, { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' })
+      if (outcome !== null) flashToast(context, ARRIVAL_TOASTS[outcome])
       response = redirect(back, 303)
     } else {
-      if (isRecorded) {
+      if (outcome !== null) {
         ;(context.get(Session) as Session).set(VOTE_CONFIRMED_SESSION_KEY, {
           at: stamp(now()),
           meetingKey: meeting.key,
+          outcome,
         })
       }
       response = await signInRedirect(context, back)
@@ -1343,7 +1467,6 @@ export default function createMeetingsController({
           }
 
           let { failed, sent } = await sendInvitations(
-            result.key,
             { email: user.email, name: user.displayName },
             {
               deadline: draft.deadline.toString(),
@@ -1360,8 +1483,8 @@ export default function createMeetingsController({
           )
           flashToast(
             context,
-            failed > 0
-              ? { message: partlySentMessage(sent, failed), tone: 'error' }
+            failed.length > 0
+              ? { message: partlySentMessage(sent, failed.length), tone: 'error' }
               : { message: sent === 0 ? CREATED_MESSAGE : sentMessage(sent), tone: 'neutral' },
           )
           if (draft.hasOpenLink) flashOpenLinkFresh(context, result.key)
@@ -1397,6 +1520,99 @@ export default function createMeetingsController({
             return renderChoice(context, found.meeting.key)
           }
           return renderMeeting(context, found)
+        },
+      },
+
+      edit: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          let { key } = found.meeting
+          let read = await readCalendar(key)
+          let meeting = read.isChanged ? await meetings.find(key, now()) : found.meeting
+          if (found.viewer.kind !== 'domain' || meeting?.state !== 'voting') {
+            if (read.isResolved) {
+              flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+            }
+            return redirect(routes.meetings.show.href({ key }), 303)
+          }
+          return renderEdit(context, found.viewer.user, meeting)
+        },
+      },
+
+      saveEdit: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          if (found.viewer.kind !== 'domain') return new Response('Forbidden', { status: 403 })
+          let { user } = found.viewer
+          let { key } = found.meeting
+          let form = readEditForm(context.get(FormData))
+          let at = now()
+          let current = async () => (await meetings.find(key, at)) ?? found.meeting
+
+          let settlement = await confirmation.settle(key, at)
+          if (settlement.status === 'waiting') {
+            let formCallout: EditCallout = {
+              message: confirmingText(settlement.knownBy),
+              tone: 'warning',
+            }
+            return renderEdit(context, user, await current(), { form, formCallout, status: 409 })
+          }
+          let dropping = settlement.status === 'clear' ? settlement.dropping : null
+          let result = await meetings.edit({ at, dropping, form, key })
+          let meeting = await current()
+          switch (result.status) {
+            case 'refused':
+              return renderEdit(context, user, meeting, {
+                errors: result.errors,
+                form,
+                status: 400,
+              })
+            case 'not-voting':
+              return renderEdit(context, user, meeting, {
+                form,
+                formCallout: notVotingCallout(meeting),
+                status: 409,
+              })
+            case 'confirming':
+              return renderEdit(context, user, meeting, {
+                form,
+                formCallout: { message: confirmingText(null), tone: 'warning' },
+                status: 409,
+              })
+            case 'locks-changed':
+              return renderEdit(context, user, meeting, {
+                areDatesKept: false,
+                form,
+                formCallout: { message: LOCKS_CHANGED_MESSAGE, tone: 'warning' },
+                status: 409,
+              })
+            case 'notice-cap':
+              return renderEdit(context, user, meeting, {
+                form,
+                formCallout: {
+                  message: changesCapText(result.recipients, result.remaining),
+                  tone: 'warning',
+                },
+                status: 429,
+              })
+            case 'saved':
+              break
+          }
+
+          let organiser = { email: user.email, name: user.displayName }
+          let { failed, sent } = await sendChanges(meeting, organiser, result, at)
+          if (failed.length > 0) {
+            let session = context.get(Session) as Session
+            session.flash(CHANGES_FAILED_SESSION_KEY, { meetingKey: key, noticeIds: failed })
+          }
+          flashToast(context, {
+            detail: sent > 0 ? changesSentText(sent) : undefined,
+            message: EDIT_TEXT.saved,
+            tone: 'neutral',
+          })
+          return redirect(routes.meetings.show.href({ key }), 303)
         },
       },
 
@@ -1487,14 +1703,15 @@ export default function createMeetingsController({
             token: context.params.token,
           })
           switch (confirmation.status) {
+            case 'dates-gone':
             case 'recorded':
               if (confirmation.kind === 'domain') {
-                return domainArrival(context, meeting, confirmation.email, true)
+                return domainArrival(context, meeting, confirmation.email, confirmation.status)
               }
-              flashToast(context, { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' })
+              flashToast(context, ARRIVAL_TOASTS[confirmation.status])
               break
             case 'domain-again':
-              return domainArrival(context, meeting, confirmation.email, false)
+              return domainArrival(context, meeting, confirmation.email, null)
             case 'refused':
               return sharedEnded(context, confirmation.ended, meeting.title, true)
             case 'replaced':
@@ -2019,38 +2236,24 @@ export default function createMeetingsController({
 
           let organiser = { email: meeting.organiser, name: organiserName }
           let carried = noticeMeetingOf(meeting)
-          let sent = 0
-          let failed = 0
-          for (let reminder of result.reminders) {
-            let notice: Reminder = {
+          let { failed, sent } = await deliver(
+            meeting.key,
+            'Reminder',
+            result.reminders,
+            (reminder, link) => ({
               idempotencyKey: `${meeting.key}:reminder:${reminder.noticeId}`,
               isGuest: reminder.isGuest,
               kind: 'reminder',
-              link:
-                reminder.token === null
-                  ? meetingLink(origin, meeting.key)
-                  : guestLink(origin, meeting.key, reminder.token),
+              link,
               meeting: carried,
               organiser,
               to: reminder.email,
-            }
-            let answer = await sendNotice(notice)
-            await notices.mark(reminder.noticeId, answer.ok ? 'sent' : 'failed')
-            if (answer.ok) {
-              sent += 1
-            } else {
-              failed += 1
-              /* The meeting and the failure only: never an address or a link. */
-              reportError(
-                new Error(`Reminder of meeting ${meeting.key} not sent: ${answer.reason}`),
-                'mail',
-              )
-            }
-          }
+            }),
+          )
           flashToast(
             context,
-            failed > 0
-              ? { message: partlyRemindedMessage(sent, failed), tone: 'error' }
+            failed.length > 0
+              ? { message: partlyRemindedMessage(sent, failed.length), tone: 'error' }
               : { message: remindedMessage(sent), tone: 'neutral' },
           )
           return back
@@ -2124,6 +2327,14 @@ export default function createMeetingsController({
           if (found instanceof Response) return found
           let question = confirmQuestion(found.meeting, context.params.slot, now())
           if (question === null) {
+            let { slots, state } = found.meeting
+            /* _Vybrat_ on a page older than an edit that removed its date. */
+            if (
+              (state === 'voting' || state === 'pick') &&
+              !slots.some((slot) => String(slot.id) === context.params.slot)
+            ) {
+              return confirmRefused(context, found.meeting, context.params.slot)
+            }
             return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
           }
           return renderMeeting(context, found, undefined, undefined, question)
