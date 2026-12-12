@@ -1,4 +1,4 @@
-import type { Invitation, SendNotice } from './send-notice.server.ts'
+import type { Notice, SendNotice } from './send-notice.server.ts'
 
 /** Whether the fake line takes e-mails or fails them, switched on `/_fake`. */
 export type FakeNoticesMode = 'answers' | 'fails'
@@ -9,7 +9,7 @@ export type FakeNoticesMode = 'answers' | 'fails'
  */
 export function createFakeNotices() {
   let mode: FakeNoticesMode = 'answers'
-  let outbox: Invitation[] = []
+  let outbox: Notice[] = []
 
   let send: SendNotice = async (notice) => {
     if (mode === 'fails') return { ok: false, reason: 'unavailable' }
@@ -22,7 +22,7 @@ export function createFakeNotices() {
       return mode
     },
     /** What the line took, newest last. */
-    get outbox(): readonly Invitation[] {
+    get outbox(): readonly Notice[] {
       return outbox
     },
     send,

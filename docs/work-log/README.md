@@ -130,7 +130,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 |  |
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
 | [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
-| [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 |  |
+| [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 | [0128](0128-the-remix-apps-write-their-light-dark-tokens-from-the-design-systems-tokens-json.md) |
 | [0101](0101-the-remix-apps-share-one-ui-package-loaded-from-source.md) | The Remix apps share one UI package, loaded from source | 2026-11-30 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md), [0118](0118-everything-in-packages-ui-a-browser-can-load-sits-under-public.md) |
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
@@ -157,3 +157,13 @@ Code comments cite an entry by its number (`log 0022`).
 | [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 |  |
 | [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |
 | [0126](0126-schuzky-counts-its-mailer-limits-from-notices-written-with-the-meeting.md) | Schůzky counts its mailer limits from notices written with the meeting | 2026-12-09 |  |
+| [0127](0127-schuzkys-vote-answers-every-date-and-hidden-votes-never-leave-the-domain-function.md) | Schůzky's vote answers every date, and hidden votes never leave the domain function | 2026-12-10 |  |
+| [0128](0128-the-remix-apps-write-their-light-dark-tokens-from-the-design-systems-tokens-json.md) | The Remix apps write their light-dark() tokens from the design system's `tokens.json` | 2026-12-11 |  |
+| [0129](0129-a-guests-meeting-cookie-holds-its-links-token-and-one-resolver-turns-every-token-into-an-invitee.md) | A guest's meeting cookie holds its link's token, and one resolver turns every token into an invitee | 2026-12-11 | 0131 |
+| [0130](0130-schuzkys-open-link-keeps-its-key-in-plain-and-a-vote-through-it-counts-only-after-the-e-mail-is-opened.md) | Schůzky's open link keeps its key in plain, and a vote through it counts only after the e-mail is opened | 2026-12-11 |  |
+| [0131](0131-schuzky-confirms-an-open-link-vote-beside-the-resolver-and-counts-its-limits-where-the-rows-are-written.md) | Schůzky confirms an open-link vote beside the resolver, never inside it, and counts its limits where the rows are written | 2026-12-11 |  |
+| [0132](0132-schuzkys-overview-tags-a-meeting-by-its-stored-state-and-groups-it-by-the-tag.md) | Schůzky's overview tags a meeting by its stored state and groups it by the tag | 2026-12-11 | 0133 |
+| [0133](0133-schuzky-reads-the-end-of-voting-from-the-deadline-and-moves-a-meeting-only-through-one-table.md) | Schůzky reads the end of voting from the deadline and moves a meeting only through one table | 2026-12-11 |  |
+| [0134](0134-schuzky-confirms-a-date-by-creating-the-event-first-under-an-id-it-chose.md) | Schůzky confirms a date by creating the event first, under an id it chose | 2026-12-11 |  |
+| [0135](0135-schuzky-settles-an-unanswered-confirmation-before-it-edits-a-meeting-and-never-reuses-a-dates-id.md) | Schůzky settles an unanswered confirmation before it edits a meeting, and never reuses a date's id | 2026-12-12 |  |
+| [0136](0136-schuzky-cancels-a-meeting-past-the-daily-e-mails-and-keeps-the-date-it-had.md) | Schůzky cancels a meeting past the daily e-mails, and keeps the date it had | 2026-12-12 |  |

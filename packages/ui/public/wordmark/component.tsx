@@ -4,7 +4,7 @@ import { css } from 'remix/component'
 const PLAIN = [...'Vedne']
 const MIRRORED = [...'měsíčník']
 
-/* The design system's `.vdm-wordmark`, `__letters` and `__l` (`ds/components.css`), the
+/* The design system's `.vdm-wordmark`, `__letters` and `__l` (`ds/components/bundle.css`), the
    mirrored letters with `--flip` and `--turned`, read from `data-mirror`. */
 const wordmarkStyle = css({
   color: 'var(--text-primary)',

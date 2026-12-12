@@ -79,9 +79,17 @@ erDiagram
   SLOT ||--o{ VOTE : receives
   INVITEE |o--o| GUEST_LINK : "guest only"
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
+  MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
-  INVITEE ||--o{ NOTICE : receives
+  INVITEE |o--o{ NOTICE : receives
+  OPEN_LINK ||--o{ PENDING_VOTE : "sent through"
+  LIMIT_EVENT {
+    int id PK
+    text kind "link-address, link-client, open-client"
+    text key "HMAC-SHA-256 of the address or IP"
+    instant at
+  }
   USER {
     int id PK
     text email UK
@@ -113,6 +121,7 @@ erDiagram
     plain_date deadline "Europe/Prague"
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
+    instant cancelled_at "null in every other state"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -130,6 +139,7 @@ erDiagram
     text meeting_key FK
     text email FK
     text via_group
+    text arrived_via "invitation, open-link"
     instant voted_at
     instant prompt_dismissed_at
   }
@@ -144,6 +154,24 @@ erDiagram
     instant created_at
     instant revoked_at
   }
+  OPEN_LINK {
+    int id PK
+    text meeting_key FK
+    text key UK "in plain"
+    instant created_at
+    instant revoked_at
+  }
+  PENDING_VOTE {
+    int id PK
+    int open_link_id FK
+    text email
+    text name
+    text choices "JSON, slot id to value"
+    text token_hash UK
+    instant created_at
+    instant replaced_at
+    instant confirmed_at
+  }
   INVITABLE_GROUP {
     int id PK
     text email UK
@@ -153,9 +181,9 @@ erDiagram
   NOTICE {
     int id PK
     text meeting_key FK
-    int invitee_id FK
+    int invitee_id FK "null for vote-confirmation alone"
     text organiser_email
-    text kind "invitation, reminder, link-again, cancellation, dates-changed"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation"
     text status "pending, sent, failed"
     instant created_at
   }
@@ -164,8 +192,19 @@ erDiagram
     int slot_id FK
     text calendar "association, organiser"
     text calendar_id
-    text event_id
+    text event_id "chosen by the app"
+    text request_id "Meet's"
+    text status "pending, created"
     text etag
+    text starts_at "Prague wall clock"
+    text ends_at "Prague wall clock"
+    bool has_meet
+    bool is_moved
+    text html_link
+    text meet_link
+    instant attempted_at
+    instant created_at
+    instant deleted_at
   }
   ORGANISER_GRANT {
     text email FK
@@ -180,10 +219,61 @@ keeps the user. The organiser groups and the groups offered for invitation have 
 list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
 no group that is not on it. The app account's token and the association's calendar ID live in a
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
-when the link is opened (`security.md` § Guests and their links). A notice is one e-mail the app
-asked for, written with the meeting before it leaves and marked sent or failed after; it is what
-the daily limit counts and the record of an invitation that failed. The votes table comes with
-voting (#1351). Free/busy is never stored.
+when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
+plain, so the organiser can copy it again, and a meeting has at most one unrevoked
+(`security.md` § The open link); `arrived_via` tells who came through one, and only such an
+invitee is deleted (`17h`): the row takes its votes, guest links and notices with it, and the
+address's unconfirmed pending votes for the meeting are marked replaced in the same transaction. A pending vote is what a
+visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
+form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
+previous one replaced, and only
+its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
+the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
+the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
+no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
+and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
+a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
+an edit gets a random id, never one a removed date had: an open page, a pending vote or a
+confirmation names a date by its id and would otherwise reach another one (log 0135). Free/busy is
+never stored. The overview and the archive read a person's meetings by their invitee address,
+indexed for it, and the tag follows the meeting's state as it is read.
+
+**A meeting's state moves through one table.** `MEETING_MOVES` in `domain/meeting-state.ts` lists,
+for every state, the states it may move to, as the diagram in `product.md` § Meeting states draws
+them; `canMove` and `movesInto` read it. `move()` in `data/meeting-moves.server.ts` is the only
+write of `state`: `UPDATE meetings SET state = ? … WHERE key = ? AND <state as read> IN
+(<movesInto(state)>)`, and no changed row means another request moved the meeting first. _PickDate_
+is read, never written by time: `effectiveState(today)` is the SQL of `stateOn` in the domain, a
+stored `voting` whose `deadline` is before today's Prague date reads `pick`, and every store reads
+it so before it writes a vote, a join, a pending vote's confirmation or a reminder. Extending the
+deadline is a move from `pick` to `voting` that writes the new `deadline` in the same update. The
+module stands apart from `meetings.server.ts` so the open link's store can read the state without
+an import cycle.
+
+**A meeting's event is a row of `calendar_events`**, at most one live per meeting. It is written
+`pending` before Google is called, with the event id the app chose, and becomes `created` in the
+same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
+MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
+holds the date the calendar holds, which is what the overview, the archive's order and the guests'
+links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
+the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
+confirmation or an extension removes it. A cancellation keeps it for good: the meeting's page, its
+e-mail and the archive read the date the meeting had from it.
+
+A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
+transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
+sent under `{key}:reminder:{noticeId}`. The time of the last reminder of a meeting that was not
+failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
+store refuses the whole reminder when they would not fit.
+
+**An edit and an invitation of more people are one transaction each**, which reads the meeting
+again and checks everything against what it read: the state, a pending confirmation, what the first
+vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (with or without
+votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
+made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
+the pending notices are written together, and the e-mails leave after the commit. The addresses an
+e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
+the notices' ids, never an address.
 
 ## Flows
 
@@ -221,8 +311,9 @@ group's address typed as a person is expanded as a group, and a group the direct
 at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
 people and a pending notice for each invitation are written in one transaction, which counts the
 day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
-never undoes the meeting: its notice is marked failed and the toast says how many did not leave.
-A form sent twice carries the same submission key and lands on the meeting the first saved.
+never undoes the meeting: its notice is marked failed and the toast says how many sends were not
+confirmed. A form sent twice carries the same submission key and lands on the meeting the first
+saved.
 
 ### A guest votes
 
@@ -231,12 +322,78 @@ sequenceDiagram
   actor G as Guest
   participant A as Schůzky
   G->>A: GET /m/{key}/i/{token}
-  A->>A: hash(token) matches, not expired, not revoked
-  A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
-  G->>A: GET /m/{key}
-  A-->>G: dates, votes of others (no calendar estimate), nudge
-  G->>A: POST vote
-  A-->>G: toast "Hlas je odeslaný"
+  alt hash(token) matches, not ended, not revoked
+    A-->>G: Set-Cookie (path /m/{key}, HttpOnly, Secure, Lax), 303 → /m/{key}
+  else ended or revoked
+    A-->>G: 410, the card of a link that no longer holds
+  else matches nothing
+    A-->>G: 303 → /m/{key}, the choice card (10c)
+  end
+  G->>A: GET /m/{key} (the cookie's token checked again)
+  A-->>G: dates, votes of others (no calendar estimate), the name field
+  G->>A: POST vote with the name (first vote)
+  A->>A: votes replaced, the guest's name kept
+  A-->>G: 303 → /m/{key}, toast
+```
+
+### A guest asks for the link again
+
+```mermaid
+sequenceDiagram
+  actor G as Guest
+  participant A as Schůzky
+  participant M as Mail interface
+  G->>A: POST /m/{key}/link (e-mail)
+  A->>A: 1 per 5 min per address and meeting, 20 per hour per IP (limit_events)
+  alt an invited guest, under 3 a day for them and under 300 for the organiser
+    A->>A: revoke the old link, store a new one, a link-again notice
+  end
+  A-->>G: 303 → /m/{key}, the same card for any address
+  opt a new link was stored
+    A->>M: the new link, after the answer
+  end
+```
+
+### Someone votes through the open link
+
+```mermaid
+sequenceDiagram
+  actor U as Domain user
+  participant A as Schůzky
+  participant G as Google
+  U->>A: GET /m/{key}/o/{token}
+  alt an invitee, or a meeting cookie that still holds
+    A-->>U: 303 → /m/{key}
+  else the key matches nothing
+    A-->>U: 303 → /m/{key}, the choice card (10c)
+  else off, replaced, past voting, past or cancelled
+    A-->>U: 410, its card (17g)
+  else signed out: the visitor's form (17c)
+    U->>A: POST /m/{key}/o/{token} (name, e-mail, vote, honeypot, CSRF)
+    A->>A: honeypot, fields, 20 an hour per client IP
+    A->>A: one transaction: the link holds, 1 per address per 5 min, 100 a day per meeting, replace the address's row, insert the pending vote and a notice
+    A->>A: the confirmation e-mail (17f), not awaited
+    A-->>U: 303 → the link, the card (17e)
+    U->>A: GET /m/{key}/i/{token} from the e-mail
+    A->>A: confirm: one transaction, record the vote, add the invitee (arrived_via open-link)
+    alt a guest
+      A-->>U: 303 → /m/{key}, the meeting cookie, toast
+    else a domain address
+      A-->>U: 303 → /sign-in?redirectTo=/m/{key}
+      U->>G: Google sign-in
+      G-->>U: back to the meeting, toast
+    else off, replaced, voting over (or 409, full)
+      A-->>U: 410, its card (17g) with the vote that did not count
+    else every date it answers was removed meanwhile
+      A-->>U: 303 → /m/{key}, invited, no vote written (an earlier one stays), toast
+    else a newer send replaced this row
+      A-->>U: 410, Odkaz už neplatí (10c)
+    end
+  else signed in, not invited
+    A->>A: one transaction: the link still holds, under 60 invitees, insert (arrived_via open-link)
+    A-->>U: 303 → /m/{key}, toast (or 409, the full card)
+  end
+  Note over A,U: a meeting cookie whose link no longer holds is forgotten on every answer
 ```
 
 ### Confirming a date
@@ -262,18 +419,42 @@ sequenceDiagram
 ```
 
 If `events.insert` fails, nothing changes in the database and nothing is sent: the dialog shows
-the error (`14d`). The event is created first and the state changed second, with the event's
-`requestId` saved before the call so a retry after a lost answer finds the existing event
-instead of creating a second one.
+the error (`14k`). The event is created first and the state changed second, with an event `id` the
+app chooses saved as a pending row before the call: a retry first reads that id, finishes the
+confirmation when the event exists and inserts only when Google says it does not, and Meet's own
+`requestId` keeps the conference from being made twice. An id Google has never held (the
+event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
+still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
+that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
+calendar (410 or `cancelled`) frees the attempt for a new id. A 404 for the calendar itself is
+_unavailable_, never a deleted event. While that read fails, the retry answers as the lost answer
+did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
+(60 s), a resent one included, is still in flight, and a second confirmation from another tab
+calls nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
+the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
+drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
+was later.
+
+Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar about a pending attempt
+(log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
+calendar, or still missing five minutes after the attempt, lets the write through, which drops the
+attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
+with the form as typed, or the cancellation in its dialog. The transaction checks once more that no other attempt began in between.
 
 ### Keeping the event honest
 
-After confirmation Google Calendar is the source of the date. When a confirmed meeting is opened,
-and once a night for all of them, the app reads its event (`events.get` with the stored `etag`):
+After confirmation Google Calendar is the source of the date. When an invitee or the organiser
+opens a confirmed meeting, and once a night for all of them, the app reads its event
+(`events.get` with the stored `etag`), also after the stored end, since a move made before it
+may have gone unnoticed. A guest whose personal link the stored end has already closed gets the
+_ended_ card without a read; the nightly check catches that move for them:
 
-- moved in the calendar → the app takes the new time and says _změněno v kalendáři_ (`14e`);
-  guests' personal links then end with the new time;
-- deleted in the calendar → the meeting goes back to _Vyberte termín_ and the organiser is told;
+- moved in the calendar → the app takes the new start and end, not the title, description or
+  place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new
+  time;
+- deleted in the calendar → the meeting goes back to _Vyberte termín_, the event row stays as a
+  tombstone, and the organiser's page says so until a date is confirmed again or voting is
+  extended; once the stored end has passed, the meeting keeps the date it took place on;
 - the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
   to the organiser, the event stays as it is.
 
@@ -286,6 +467,7 @@ and once a night for all of them, the app reads its event (`events.get` with the
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
 | Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
@@ -297,13 +479,24 @@ The app never sends HTML. It posts the data of one e-mail to a new **meeting not
 invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
 as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
-meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. The script lives under `web.app@`, shaped like
-`SCRIPT__Users__Notice_Send`: it validates, renders one of five templates (invitation,
-reminder, link again, cancellation, change of dates) and delegates the send to `SCRIPT__Mail__Send` under the
+meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. A reminder carries the
+recipient, whether they are a guest, the organiser, the meeting and the link, under
+`{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
+the added starts, the removed ones with how the recipient had voted there and whether they still
+have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
+in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
+that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
+meeting is cancelled once; it alone is written past the organiser's 300 (`security.md` § The app as
+a mailer). The open link's vote
+confirmation carries only the recipient, the organiser, the meeting and the link, under
+`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
+`SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,
+reminder, link again, cancellation, change of dates, vote confirmation) and delegates the send to `SCRIPT__Mail__Send` under the
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
 web app has one set of callers and recipients: this one is the only script whose recipients may
 be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser) rather than widening Users Notice.
+organiser, which a cancellation counts in and is never refused by, and the open link's own 100 a
+day per meeting) rather than widening Users Notice.
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own

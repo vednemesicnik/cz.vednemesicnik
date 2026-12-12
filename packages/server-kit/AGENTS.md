@@ -11,7 +11,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
 - **`assets.server.ts`** — `createAppAssets({ environment, rootDir, scriptEntry })`, an app's
   asset server: its `app/`, its `node_modules/`, and `packages/ui` mounted at `/assets/ui/…`
-  with only `public/**`, `ds/tokens/**` and `ds/assets/**` allowed, compiled for the app's
+  with only `public/**`, `ds/fonts/**` and `ds/assets/**` allowed, compiled for the app's
   `.browserslistrc`, and the stylesheet every page links, the package's `public/styles.css`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
@@ -32,6 +32,16 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
+- **`client-address.ts`** — `clientAddress(request, environment)`, whom a limit per IP address
+  counts: `Fly-Client-IP`, which holds the visitor only while the app's DNS record is not
+  proxied by Cloudflare.
+- **`limits.server.ts`** — `createLimitStore<Kind>(database)`, the counters of an app's limits
+  in its `limit_events` table (its shape is in the module): `reserve()`, `nextFreeAt()` and
+  `sweep()`. The kinds, the keys and how long a row is kept stay in each app.
+- **`form-stamp.server.ts`** — the honeypot of a public form, which `FormStampFields`
+  (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
+  form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
+  names, so one form's stamp never passes another's (Účty's request, Schůzky's open link).
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app: HMAC-SHA256 over `${timestamp}.${payload}`, which `Toolkit.readSignedRequest` checks.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
@@ -43,7 +53,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
     `escapeHtml()`;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
-    one shape (`mpz96z33`, `4b6ce4pa`): the sign-off, the magazine, the line about answering
+    one shape: the sign-off, the magazine, the line about answering
     where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
     why the e-mail came.
 
@@ -122,6 +132,7 @@ typecheck and suite on the same change. The asset tests build a server for
 Publikace's rules bind this package too; read the one that applies before acting:
 
 - **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `apps/publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Test Mocks** — `apps/publikace/.agents/rules/test-mocks/RULE.md`.
 
 **One `remix`.** `remix` is a peer dependency at the apps' version, so `requestAssets()` reads

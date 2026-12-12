@@ -5,7 +5,7 @@ import { css } from 'remix/component'
 export type LinkProps = Omit<Props<'a'>, 'class' | 'role'> & { href: string }
 
 /*
- * The design system's `.vdm-link` (`ds/components.css`, 0zgyl1ao). Inside heavier text it keeps
+ * The design system's `.vdm-link` (`ds/components/bundle.css`, 0zgyl1ao). Inside heavier text it keeps
  * that text's weight (24972ef5), and in a callout's list it takes the callout's ink, as the list's
  * own links do. In a `SoloCard` it is smaller and centred, and where the card has
  * no frame a link on its own line is a 44 px target (np5evn40); a link in a sentence

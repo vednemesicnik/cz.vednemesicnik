@@ -19,6 +19,7 @@ import { RadioTile } from '@vednemesicnik/ui/public/radio-tile/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { SharedHint } from '@vednemesicnik/ui/public/shared-hint/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { FormStampFields } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
 import type { EntrySource } from '../../domain/entry-sources.ts'
 import {
@@ -27,9 +28,7 @@ import {
   MESSAGE_MAX_LENGTH,
   NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
-  HONEYPOT_FIELD,
   type RequestFormValues,
-  STAMP_FIELD,
 } from '../../domain/request-form.ts'
 import { routes } from '../../routes.ts'
 import { Document } from '../document.tsx'
@@ -45,7 +44,7 @@ export type FormRefusal =
 export type RequestPageProps = {
   /** The association's domain, without the `@`. */
   domain: string
-  /** The instant the form was drawn, signed: the honeypot's time (`form-stamp.server.ts`). */
+  /** The instant the form was drawn, signed: the honeypot's time (`@vednemesicnik/server-kit/form-stamp.server.ts`). */
   drawnAt: string
   errors: FieldErrors
   /** The form's one-time key: sent again, it leads to the request its first send created (`10g`). */
@@ -175,16 +174,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
-            <input name={STAMP_FIELD} type="hidden" value={drawnAt} />
-            {/* The honeypot's field. `hidden` keeps it out of the layout, the accessibility tree,
-                the tab order and autofill, so no person fills it; a bot that fills every field
-                fills it too. */}
-            <div hidden>
-              <label>
-                Fax
-                <input autocomplete="off" name={HONEYPOT_FIELD} tabIndex={-1} type="text" />
-              </label>
-            </div>
+            <FormStampFields drawnAt={drawnAt} />
             <RequiredLegend />
             <SharedHint hint={tied`Napište je tak, jak je chcete mít v adrese účtu.`}>
               <div mix={namesStyle}>

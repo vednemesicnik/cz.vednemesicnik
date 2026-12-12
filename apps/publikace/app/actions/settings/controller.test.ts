@@ -28,7 +28,7 @@ async function editorialBoard(): Promise<TestApp> {
 
 function textOf(html: string): string {
   return html
-    .replace(/<wbr\s*\/?>/g, '')
+    .replace(/<wbr\s*\/?>(?:<span[^>]*>(?=@))?/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/ ([.,)])/g, '$1')

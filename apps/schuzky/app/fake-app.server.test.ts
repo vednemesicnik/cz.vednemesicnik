@@ -45,7 +45,7 @@ describe('the fake app', () => {
   it('signs in as the account switched on, the first administrator until then', async () => {
     let start = await fetchPath('/sign-in/google')
     let callback = await fetchPath(start.headers.get('Location') ?? '')
-    assert.equal(callback.headers.get('Location'), '/settings')
+    assert.equal(callback.headers.get('Location'), '/')
 
     let switched = await fakeApp.fetch(
       new Request(new URL(`${CONTROLS_PATH}/google`, 'http://127.0.0.1:44310'), {
@@ -68,6 +68,22 @@ describe('the fake app', () => {
     assert.match(
       await (await fetchPath(CONTROLS_PATH)).text(),
       /Does not answer \(unavailable\)<\/button>\s*<strong>/,
+    )
+  })
+
+  it('switches the calendar and lists its events', async () => {
+    let page = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(page, /<h2>Calendar<\/h2>/)
+    assert.match(page, /No event yet\./)
+    await fakeApp.fetch(
+      new Request(new URL(`${CONTROLS_PATH}/calendar`, 'http://127.0.0.1:44310'), {
+        body: new URLSearchParams({ mode: 'loses' }),
+        method: 'POST',
+      }),
+    )
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /Creates the event and loses the answer<\/button>\s*<strong>/,
     )
   })
 

@@ -1,4 +1,4 @@
-/* The design system's ImageTile (`.vdm-imagetile`, components.css). */
+/* The design system's ImageTile (`.vdm-imagetile`, components/bundle.css). */
 .imageTile {
   @layer component {
     position: relative;

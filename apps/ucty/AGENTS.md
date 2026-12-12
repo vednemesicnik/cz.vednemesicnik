@@ -61,7 +61,7 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Účty
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its
   asset server, built by the server kit's `createAppAssets`, mounts the package as `ui` and
-  allows its `public/**`, `ds/tokens/**` and `ds/assets/**` only. The page shell is the
+  allows its `public/**`, `ds/fonts/**` and `ds/assets/**` only. The page shell is the
   package's (`AppShell`, the panel's parts, `page-column.ts`); `app/ui/layout` and `app/ui/panel`
   put Účty's sections in it.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
@@ -170,6 +170,7 @@ rules never apply here. When Účty needs a rule Publikace does not have, it get
 `.agents/rules/` of its own.
 
 - **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `../publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `../publikace/.agents/rules/component-api/RULE.md`, which also says the
   design system is drawn through `packages/ui`, as the lint rule `vdm/no-design-system-class`
@@ -236,7 +237,7 @@ configuration leaves only Účty's host answering 503.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
 design system first and is copied there whole, for every Remix app at once, and each block of
-`components.css` the refresh changed is ported by hand into the `packages/ui` component that
+`components/bundle.css` the refresh changed is ported by hand into the `packages/ui` component that
 owns it, in the same PR ([packages/ui/ds/README.md](../../packages/ui/ds/README.md)). A component
 that knows Účty's domain or routes stays in Účty's `app/ui/`; a generic one goes into the package.
 

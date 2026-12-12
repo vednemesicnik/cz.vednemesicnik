@@ -15,7 +15,16 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+      }
+    }
+  ]
 }

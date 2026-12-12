@@ -38,7 +38,7 @@ export const Playground: Story = {
   ),
 }
 
-/** An image over 40 megapixels: only another file helps (4al3quzt). */
+/** An image over 40 megapixels: only another file helps. */
 export const OverPixelBudget: Story = {
   render: () => (
     <div style={{ width: '220px' }}>

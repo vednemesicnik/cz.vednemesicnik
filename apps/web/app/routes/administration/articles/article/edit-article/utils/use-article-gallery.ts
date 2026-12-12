@@ -24,7 +24,7 @@ export type GalleryTile = TileFile & {
   replaced: TileFile | null
   /** The new file of a replacement did not process; the old one stays. */
   hasReplaceFailed: boolean
-  /** The failed file is over the pixel budget: the tile says so (4al3quzt). */
+  /** The failed file is over the pixel budget: the tile says so. */
   isOverPixelBudget: boolean
   /**
    * A failed new image whose upload got no answer: it may have landed, so

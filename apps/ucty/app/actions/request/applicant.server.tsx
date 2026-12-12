@@ -1,4 +1,6 @@
 import type { RemixNode } from 'remix/component'
+import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
+import { isPersonsSend, signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import type { RequestCookie, RequestCookieValue } from '../../auth/request-cookie.server.ts'
@@ -21,6 +23,7 @@ import {
 import { type EntrySource, entrySourceOf } from '../../domain/entry-sources.ts'
 import {
   contactEmail,
+  FORM_STAMP_PURPOSE,
   type FieldErrors,
   hasErrors,
   parseRequestForm,
@@ -32,8 +35,6 @@ import { codeEmail } from '../../mail/code-email.server.ts'
 import { noticeEmail } from '../../mail/notice-email.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import { clientAddress } from './client-address.server.ts'
-import { isPersonsSend, signFormStamp } from './form-stamp.server.ts'
 import { type CodeState, CodePage } from './code-page.tsx'
 import { type FormRefusal, RequestPage } from './request-page.tsx'
 import { SentPage } from './sent-page.tsx'
@@ -206,7 +207,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       context,
       <RequestPage
         domain={domain}
-        drawnAt={signFormStamp(formSecrets, now())}
+        drawnAt={signFormStamp(FORM_STAMP_PURPOSE, formSecrets, now())}
         errors={props.errors ?? {}}
         formKey={props.formKey}
         refusal={props.refusal ?? null}
@@ -255,7 +256,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
          bot sends is neither counted nor stored. It is answered as a sent form is, a cookie of the
          same shape included; the token matches no request, so `/code` leads back to `/` as for a
          request that is gone. */
-      if (!isPersonsSend(form, formSecrets, now())) {
+      if (!isPersonsSend(form, FORM_STAMP_PURPOSE, formSecrets, now())) {
         return seeOther(routes.request.code.href(), await cookie.write({ token: newFormToken() }))
       }
       let parsed = parseRequestForm(form, domain)

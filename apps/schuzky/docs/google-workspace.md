@@ -79,6 +79,10 @@ Three APIs, three different permission models:
 - A service account without domain-wide delegation **cannot add attendees**; that, and the reach
   of delegation over every user's data, is why the app uses a real account, not a service
   account. ([15](https://knowledge.workspace.google.com/admin/apps/control-api-access-with-domain-wide-delegation))
+- **The app chooses the event's `id`** and saves it before `events.insert`: base32hex (`a–v`,
+  `0–9`), 5 to 1024 characters, unique in the calendar, and a second insert under it is refused
+  with 409, deleted events included. That is the retry key after a lost answer: the app reads the
+  id with `events.get` before it inserts again. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
   creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.

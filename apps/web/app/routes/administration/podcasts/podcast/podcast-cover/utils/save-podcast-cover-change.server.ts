@@ -41,7 +41,7 @@ export type PreparedCoverChange = {
 
 /**
  * The image could not be processed; nothing was stored. One over the pixel
- * budget says so, for the field's sentence (4al3quzt).
+ * budget says so, for the field's sentence.
  */
 export type CoverChangeFailure = {
   status: 'failed'

@@ -16,7 +16,7 @@ type IssueTileLabels = {
 /**
  * The two lines under an archive tile (design 14a): the name with the year and
  * the smaller order under it, or only the order without a name. A supplement
- * carries its own name and the issue it belongs to (wo02u3xq).
+ * carries its own name and the issue it belongs to.
  *
  * @param issue - A numbered issue: only those have a PDF to open.
  * @param mainIssueName - For a supplement, the name of its main issue, or

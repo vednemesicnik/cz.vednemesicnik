@@ -18,7 +18,7 @@ const getMissingPart = ({ year, order }: IssueTitleFields) => {
 /**
  * The issue's title, everywhere it is named (design 26a, 26c): the name with the
  * year, the order without a name. A supplement is named by its own name and the
- * issue it belongs to (wo02u3xq). A draft without the year or the order says
+ * issue it belongs to. A draft without the year or the order says
  * what it lacks (copy ey73zhul).
  *
  * @param issue - The issue's year, order, name (without the year) and supplement.

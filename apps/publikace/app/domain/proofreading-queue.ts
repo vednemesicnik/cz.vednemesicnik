@@ -2,7 +2,7 @@
  * The page Korektura (`15a`–`15e`): every article of every open issue before its final version,
  * in four parts, and the steps a proofreader takes on it, worded as the copywriter settled them
  * (`tlb36tk0`). A proofreader sees only what the work needs: the name, the issue, the authors by
- * name, the Doc and the state (`sh0zp1if`).
+ * name, the Doc and the state.
  */
 
 import {

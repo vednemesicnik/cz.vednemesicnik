@@ -13,7 +13,7 @@ const nameStyle = css({
 })
 
 /**
- * The name from Google, or the address in its place while none is known (`AccessAddress`), with
+ * The name from Google, or the address in its place while none is known (`EmailAddress`), with
  * `AccessYou` after it on the person's own row.
  */
 export function AccessName(handle: Handle<AccessNameProps>) {

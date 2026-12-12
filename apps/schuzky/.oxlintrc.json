@@ -16,9 +16,27 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "vdm/no-design-system-class": "error",
     "vdm/no-inline-svg": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": [
+        "app/actions/meetings/meeting-page.tsx",
+        "app/actions/meetings/public/invitee-picker.tsx",
+        "app/data/meetings.server.ts",
+        "app/fake-app.server.ts"
+      ],
+      "rules": { "max-lines": "off" }
+    }
+  ]
 }

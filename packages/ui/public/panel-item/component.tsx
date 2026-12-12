@@ -19,7 +19,7 @@ export type PanelItemProps = {
 
 /*
  * The design system's `.vdm-sidebar__item`, its `--active` read from `aria-current`, and the
- * menu's 44 px rows (`ds/components.css`). An item that counts is a row with the number at its
+ * menu's 44 px rows (`ds/components/bundle.css`). An item that counts is a row with the number at its
  * end, as `Panel.dc.html` draws it.
  */
 const itemStyle = css({

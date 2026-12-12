@@ -1,4 +1,4 @@
-/* The arrow never wraps away from the label (jnd2p832). */
+/* The arrow never wraps away from the label. */
 .link {
   @layer variant {
     white-space: nowrap;

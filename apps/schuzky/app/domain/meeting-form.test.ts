@@ -3,9 +3,12 @@ import { describe, it } from 'remix/test'
 
 import {
   characterCount,
+  checkAsked,
   checkMeetingForm,
   MESSAGES,
   type MeetingFormErrors,
+  readInvitees,
+  withTypedAsChips,
 } from './meeting-form.ts'
 
 /* Tuesday 1 December 2026, 9:00 in Prague. */
@@ -60,6 +63,8 @@ describe('checkMeetingForm (12a)', () => {
   it('says each of the table’s refusals at its field', () => {
     assert.equal(errorsOf({ title: '  ' }).title, MESSAGES.titleMissing)
     assert.equal(errorsOf({ invitee: [] }).invitees, MESSAGES.noInvitee)
+    /* With the open link the organiser alone is enough (`17a`). */
+    assert.equal(errorsOf({ invitee: [], open_link: 'on' }).invitees, undefined)
     assert.equal(errorsOf({ slot_day: [], slot_time: [] }).slots, MESSAGES.noSlot)
     assert.deepEqual(errorsOf({ slot_day: ['2026-11-30', '2026-12-08'] }).slotRows?.[0], {
       field: 'day',
@@ -186,5 +191,34 @@ describe('checkMeetingForm (12a)', () => {
       field: 'day',
       message: MESSAGES.slotDayMissing,
     })
+  })
+})
+
+describe('the people a form names', () => {
+  it('reads chips and typed addresses each once, and only a new meeting leaves its organiser out', () => {
+    let values = readInvitees(
+      form({
+        group: ['WEB@vednemesicnik.test', 'web@vednemesicnik.test'],
+        invitees_typed: `${ORGANISER}, ondra.cerny@external.test`,
+        invitee: ['Ondra.Cerny@external.test'],
+      }),
+    )
+    assert.deepEqual(checkAsked(values, ORGANISER), {
+      error: undefined,
+      groups: ['web@vednemesicnik.test'],
+      people: ['ondra.cerny@external.test'],
+    })
+    assert.ok(checkAsked(values).people.includes(ORGANISER))
+  })
+
+  it('makes chips of what was typed only when every address is one', () => {
+    let typed = (value: string) =>
+      withTypedAsChips({ groups: [], invitedTyped: value, invitees: [] })
+    assert.deepEqual(typed('ondra.cerny@external.test').invitees, ['ondra.cerny@external.test'])
+    assert.equal(
+      typed('ondra.cerny@external.test ondra').invitedTyped,
+      'ondra.cerny@external.test ondra',
+    )
+    assert.equal(checkAsked(typed('ondra')).error, MESSAGES.invalidAddress('ondra'))
   })
 })

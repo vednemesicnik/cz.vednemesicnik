@@ -1,13 +1,14 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { html } from 'remix/html-template'
+import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { signFormStamp } from './actions/request/form-stamp.server.ts'
 import {
   createFakeGoogle,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
-import { STAMP_FIELD } from './domain/request-form.ts'
+import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'
 import { routes } from './routes.ts'
@@ -247,6 +248,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           lastName: applicant.lastName,
           /* Drawn an hour ago, so the honeypot takes it for a person's. */
           [STAMP_FIELD]: signFormStamp(
+            FORM_STAMP_PURPOSE,
             sessionSecrets(environment),
             Temporal.Now.instant().subtract({ hours: 1 }),
           ),

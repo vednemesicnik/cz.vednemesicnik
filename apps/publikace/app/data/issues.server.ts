@@ -9,10 +9,10 @@ import { ensureArticleLinkIn } from './links.server.ts'
 import { newRowId } from './row-id.server.ts'
 
 /**
- * The issues in the app's database, the source of truth for them (`w4i6us5r`).
+ * The issues in the app's database, the source of truth for them.
  *
  * A row is written before Drive is asked for anything, and each folder's ID the moment Drive
- * returns it, so a stop halfway leaves an issue that knows what it has (`1jv85zum`).
+ * returns it, so a stop halfway leaves an issue that knows what it has.
  */
 
 export type NewIssue = {

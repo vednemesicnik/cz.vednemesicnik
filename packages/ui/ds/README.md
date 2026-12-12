@@ -1,10 +1,10 @@
 # The magazine's design system, copied
 
 These files are the design system of Vedneměsíčník, copied unchanged from the design system's
-artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.css`,
-`project/tokens/font-files/*.woff2` and `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
+artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
+`project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796722858-8738`** on 8 December 2026.
+**Copied from version `1797064535-c21e`** on 12 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -12,19 +12,26 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   copied again, all of them, and the version above is updated.
   `apps/publikace/docs/design-project.md` says why: the system is shared by the magazine,
   Fakturace and the Remix apps.
+- **`tokens.json` is the source of every value.** The design system's own `tokens.css` is
+  generated from it with a `[data-theme]` block per theme, which only a switch would set, so it
+  is not copied. `tokens/generate.ts` writes `public/tokens.css` from `tokens.json` and the
+  composites at the head of `components/bundle.css` instead, a value that differs by theme as
+  one `light-dark()`, so the pages follow the system's mode with no script (log 0100). After a
+  refresh run `pnpm ui:tokens`; `tokens/generate.test.ts` fails while the file is behind.
 - **Only the tokens and the fonts are served.** Each app's asset server mounts the package and
-  links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports `tokens/*.css`
-  in the order of this `styles.css` and carries the two rules of `components.css` that no
-  component owns; the server rewrites its `@import` and `url()` references to the app's
-  `/assets/ui/ds/…`, the two fonts included. `styles.css` and `components.css` are never linked,
-  nor served. A token file a refresh adds to `styles.css` is imported in `public/styles.css`.
+  links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports
+  `public/tokens.css` and carries the two rules of `components/bundle.css` that no component
+  owns; the server rewrites its `@import` and `url()` references to the app's `/assets/ui/…`, the
+  two fonts in `fonts/` included. `tokens.json` and `components/bundle.css` are never linked, nor
+  served.
 - **oxfmt leaves this folder alone** (`packages/ui/.oxfmtrc.json`), so a refresh stays a
   byte-for-byte copy and its diff shows only what the design system changed.
 - **The copy is the reference, and the components own their styles.** The design system's
-  components are React, which the Remix apps do not run. A component of this package carries its
-  block of `components.css` in a `css()` of its own and writes no `vdm-*` class (epic #1274;
-  Component API, § A package component styles itself).
-- **A refresh is ported, not only copied.** Its diff of `components.css` is the list of blocks
+  components are React, which the Remix apps do not run. `components/bundle.css` holds their
+  classes after the composites; a component of this package carries its block in a `css()` of
+  its own and writes no `vdm-*` class (epic #1274; Component API, § A package component styles
+  itself).
+- **A refresh is ported, not only copied.** Its diff of `components/bundle.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
   `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
@@ -69,14 +76,16 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
   `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
-  with, `__required` and `__optional` into `public/field-marks/`, `__input`, its `--error` and
-  `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
+  with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
+  `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
   `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
-  `.vdm-radio`, `__input`, `--tile` and the locked choice into `public/radio-tile/`; `.vdm-badge` and its five
+  `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
+  `--no` into `public/radio-tile/`; `.vdm-votecell`, `__icon` and its six tones into
+  `public/vote-cell/`; `.vdm-badge` and its five
   colour tones into `public/badge/`; `.vdm-queue` into `public/queue/`, `.vdm-queue-item` and
   `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
   and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`
@@ -101,11 +110,11 @@ artifact — `project/styles.css`, `project/components.css`, `project/tokens/*.c
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
-  `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`
-  and its address into `public/access-address/`, `__end` into `public/access-end/`, and the add
-  form under the list into `access-add-form/`. A block
+  `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
+  `__end` into `public/access-end/`, and the add form under the list into `access-add-form/`;
+  `.vdm-email-address` and its `__domain` into `public/email-address/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
-  without `--tile`, `.vdm-radio--yes`, `--maybe` and `--no`, `.vdm-field--grow`, `__hint--error`,
+  without `--tile`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,

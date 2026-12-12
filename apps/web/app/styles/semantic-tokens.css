@@ -2,7 +2,7 @@
  * Semantic Design Tokens
  *
  * The roles components consume — one map for the public web and the
- * administration, mirroring tokens/semantic.css of the design system role
+ * administration, mirroring the colour roles of the design system's tokens.json role
  * for role. Each role carries exactly the design system's light and dark
  * value as light-dark(<light>, <dark>) built from primitives (transparent and
  * the pre-redesign aliases aside); the active value follows color-scheme
@@ -56,8 +56,9 @@
       var(--color-charcoal-300),
       var(--color-charcoal-600)
     );
+    /* A control's border, ≥ 3 : 1 on the page in both schemes */
     --border-strong: light-dark(
-      var(--color-charcoal-400),
+      var(--color-charcoal-500),
       var(--color-charcoal-500)
     );
     /* A control's border on a tinted surface, ≥ 3 : 1 (jb81di02) */
@@ -87,19 +88,24 @@
       var(--color-charcoal-400)
     );
     --text-on-accent: light-dark(var(--color-white), var(--color-white));
+    /* Text on an amber fill: white on amber would be 2.2 : 1 */
+    --text-on-secondary: light-dark(
+      var(--color-charcoal-900),
+      var(--color-charcoal-950)
+    );
 
     /* ========================================
-       Primary (violet) — stays violet-500 in dark, so white button text
-       keeps its contrast
+       Primary (violet) — violet-600 in both schemes, so white text on it
+       holds 4.5 : 1; violet-500 stays in the gradient, borders and marks
        ======================================== */
-    --primary: light-dark(var(--color-violet-500), var(--color-violet-500));
+    --primary: light-dark(var(--color-violet-600), var(--color-violet-600));
     --primary-hover: light-dark(
-      var(--color-violet-600),
-      var(--color-violet-600)
-    );
-    --primary-active: light-dark(
       var(--color-violet-700),
       var(--color-violet-700)
+    );
+    --primary-active: light-dark(
+      var(--color-violet-800),
+      var(--color-violet-800)
     );
     --primary-light: light-dark(
       var(--color-violet-100),
@@ -107,15 +113,16 @@
     );
 
     /* ========================================
-       Secondary (amber)
+       Secondary (amber) — the same steps in both schemes, under
+       --text-on-secondary
        ======================================== */
-    --secondary: light-dark(var(--color-amber-500), var(--color-amber-400));
+    --secondary: light-dark(var(--color-amber-400), var(--color-amber-400));
     --secondary-hover: light-dark(
-      var(--color-amber-600),
+      var(--color-amber-500),
       var(--color-amber-500)
     );
     --secondary-active: light-dark(
-      var(--color-amber-700),
+      var(--color-amber-600),
       var(--color-amber-600)
     );
     --secondary-light: light-dark(
@@ -151,13 +158,15 @@
     --danger-text: light-dark(var(--color-white), var(--color-white));
 
     /* ========================================
-       Links — --link-strong is small accent text on tinted or grey grounds
+       Links — the steps mirror around violet-500 (600 / 400, hover 700 / 300,
+       visited 800 / 200); --link-strong is small accent text on tinted or
+       grey grounds, the hover step
        ======================================== */
-    --link: light-dark(var(--color-violet-500), var(--color-violet-400));
-    --link-hover: light-dark(var(--color-violet-600), var(--color-violet-300));
+    --link: light-dark(var(--color-violet-600), var(--color-violet-400));
+    --link-hover: light-dark(var(--color-violet-700), var(--color-violet-300));
     --link-visited: light-dark(
-      var(--color-violet-700),
-      var(--color-violet-400)
+      var(--color-violet-800),
+      var(--color-violet-200)
     );
     --link-strong: light-dark(var(--color-violet-700), var(--color-violet-300));
 

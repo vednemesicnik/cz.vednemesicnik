@@ -1,0 +1,1736 @@
+/* cz.vednemesicnik design system — component stylesheet.
+   Loaded after tokens.css, which declares every value of tokens.json (colours,
+   shadows, layout, radii, weights, line heights, tracking, timing, z-index, the
+   printed document). This file holds only what tokens.json cannot: the theme's
+   color-scheme, the composites built from tokens, the responsive type scale and
+   the two paddings that change at 768 px, then the components' own classes. */
+
+/* Each theme sets its color-scheme, so native controls and the light-dark()
+   that VdmLogo writes follow it. A frame drawn in one mode sets data-theme on
+   itself (data-theme="dark"), with its own background-color and color. */
+:root, [data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+/* Composites, declared on every themed element so a frame of the other theme
+   resolves them in its own colours. */
+:root, [data-theme] {
+  --font-family: var(--font-sans);
+  --doc-font-family: var(--font-doc);
+  /* The one brand gradient: violet → emerald (135°), clipped behind headlines
+     and on dividers, featured banners and content-thumbnail veils. */
+  --gradient-signature: linear-gradient(135deg, var(--gradient-signature-1) 0%, var(--gradient-signature-2) 25%, var(--gradient-signature-3) 75%, var(--gradient-signature-4) 100%);
+  /* Mirrored, for the mirrored letters of Wordmark. */
+  --gradient-signature-flip: linear-gradient(225deg, var(--gradient-signature-1) 0%, var(--gradient-signature-2) 25%, var(--gradient-signature-3) 75%, var(--gradient-signature-4) 100%);
+}
+
+:root {
+  --font-size: 16px;
+
+  /* Modular scale ratios */
+  --scale-ratio-major-second: 1.125;
+  --scale-ratio-major-third: 1.25;
+  --type-scale-ratio: var(--scale-ratio-major-second);
+
+  --font-size-xs:  0.75rem;   /* 12px */
+  --font-size-sm:  0.875rem;  /* 14px */
+  --font-size-md:  1rem;      /* 16px */
+  --font-size-lg:  calc(1rem * pow(var(--type-scale-ratio), 1));
+  --font-size-xl:  calc(1rem * pow(var(--type-scale-ratio), 2));
+  --font-size-2xl: calc(1rem * pow(var(--type-scale-ratio), 3));
+  --font-size-3xl: calc(1rem * pow(var(--type-scale-ratio), 4));
+  --font-size-4xl: calc(1rem * pow(var(--type-scale-ratio), 5));
+  --font-size-5xl: calc(1rem * pow(var(--type-scale-ratio), 6));
+
+  /* Page headline (Headline) — one set everywhere, both widths.
+     No negative tracking: Inter switches to its display cut at large sizes
+     (font-optical-sizing: auto), which is already tighter. */
+  --headline-font-size:      var(--font-size-5xl);   /* 61px ≥768px, 32.4px below */
+  --headline-line-height:    var(--line-height-5xl); /* 1.2 */
+  --headline-letter-spacing: var(--letter-spacing-normal);
+  /* Masthead — the magazine name on the home page only: one scale step
+     (×1.25) above the headline; line height and tracking stay the headline's. */
+  --masthead-font-size: calc(var(--font-size-5xl) * var(--scale-ratio-major-third)); /* 76.3px / 40.5px */
+  /* Subheadline under the headline or masthead (HeadlineGroup), one set on
+     every page; --text-secondary, regular. Rozhodnuto 3. 11. 2026. */
+  --subheadline-font-size:   var(--font-size-lg);   /* 20px ≥768px, 18px below */
+  --subheadline-line-height: var(--line-height-lg); /* 1.5 */
+  /* Page title (PageTitle) — the h1 of every administration working screen
+     (lists, details, forms, Nastavení, Přehled, admin error page). Not the
+     public Headline: no gradient. A scale step, so phones follow the scale;
+     no negative tracking, same rule as the headline. */
+  --page-title-font-size:      var(--font-size-2xl);      /* 31.25px ≥768px, 22.8px below */
+  --page-title-line-height:    var(--line-height-2xl);    /* 1.35 */
+  --page-title-font-weight:    var(--font-weight-semibold); /* 600 */
+  --page-title-letter-spacing: var(--letter-spacing-normal);
+
+  /* A photo that moves from place to place: the gallery viewer and list → page.
+     Spring, response 0.4 s, bounce 0.15, cut at --spring-duration.
+     Position, size and corners only; opacity stays ease-in-out. */
+  --spring-easing: linear(0, 0.0011 0.5%, 0.0057 1.2%, 0.0135 1.8%, 0.0243 2.5%, 0.0376 3.2%, 0.0532 3.8%, 0.0707 4.5%, 0.095 5.3%, 0.1326 6.5%, 0.1854 8%, 0.4131 14%, 0.4682 15.5%, 0.5209 17%, 0.5708 18.5%, 0.6177 20%, 0.6613 21.5%, 0.7017 23%, 0.7387 24.5%, 0.7724 26%, 0.803 27.5%, 0.8305 29%, 0.8551 30.5%, 0.8794 32.2%, 0.9006 33.8%, 0.9206 35.7%, 0.9376 37.5%, 0.9519 39.3%, 0.9647 41.3%, 0.9751 43.3%, 0.984 45.5%, 0.9913 47.8%, 1.0012 53%, 1.0052 57.8%, 1.0063 63.8%, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --type-scale-ratio: var(--scale-ratio-major-third);
+    --page-side-padding: 24px;
+    --page-top-padding: 40px;
+  }
+}
+
+/* ============================================================
+   Components
+   ============================================================ */
+
+/* ============================================================
+   Vedneměsíčník — Component styles
+   Global classes consumed by the React component library.
+   BEM-ish, flattened from the product's CSS modules.
+   ============================================================ */
+
+/* ---------- Button ---------- */
+.vdm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  /* Every variant carries the 2px border (transparent unless outline) and it is
+     taken out of the padding, so each size has one height for all variants: sm 30, md 40 px. */
+  padding-block: 10px;
+  padding-inline: 22px;
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  /* A button label never wraps; in a row it holds its width and the text beside it wraps instead. */
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+.vdm-btn:active:not(:disabled) { transform: scale(0.98); }
+.vdm-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.vdm-btn:focus-visible { outline: none; box-shadow: var(--vdm-btn-focus, var(--focus-shadow)); }
+
+.vdm-btn--sm { padding-block: 6px; padding-inline: 14px; font-size: var(--font-size-sm); }
+.vdm-btn--lg { padding-block: 14px; padding-inline: 30px; font-size: var(--font-size-lg); }
+/* Full width (fullWidth): the button spans its container, also when a form or another wrapper holds it.
+   For the one action that ends a single-column form or page, on every width; the label stays centred
+   and does not wrap. box-sizing keeps a link button (<a>) inside the column. Rozhodnuto 17. 11. 2026. */
+.vdm-btn--full-width { box-sizing: border-box; width: 100%; }
+
+/* Variant × tone. Two choices that do not depend on each other: the variant is how the button is
+   drawn (solid, outline, ghost), the tone is its colour (neutral, primary violet, secondary amber,
+   danger rose). Every variant takes every tone. Classes: the tone is .vdm-btn--neutral, --primary,
+   --secondary or --danger, the variant .vdm-btn--outline or --ghost; a solid has no class of its
+   own. Without a tone class a solid is primary and an outline or a ghost neutral, so the five
+   classes of before keep their look (vdm-btn--primary = solid primary, vdm-btn--outline =
+   neutral outline). The tone sets the colours below and the variant reads them:
+   - solid: the tone's fill with its hover and active step, text on the fill;
+   - outline: ink (text, >= 4.5 : 1 on the page and on the tint), a 2px line (>= 3 : 1 on the
+     page; neutral keeps --border, as before), hover = the tone's tint and a line one
+     step darker;
+   - ghost: ink (neutral the quieter --text-secondary), hover = --bg-tertiary in every tone, as
+     the rows of a menu (.vdm-menu__item--danger stays rose on grey too);
+   - focus: --focus-shadow, danger --focus-shadow-danger in every variant.
+   Rozhodnuto 6. 12. 2026. */
+.vdm-btn--outline, .vdm-btn--ghost, .vdm-btn--neutral {
+  --vdm-btn-fill: var(--neutral); --vdm-btn-fill-hover: var(--neutral-hover); --vdm-btn-fill-active: var(--neutral-active); --vdm-btn-on-fill: var(--text-primary);
+  --vdm-btn-ink: var(--text-primary); --vdm-btn-ink-quiet: var(--text-secondary);
+  --vdm-btn-line: var(--border); --vdm-btn-line-hover: var(--border-accent); --vdm-btn-tint: var(--bg-accent);
+}
+.vdm-btn--primary {
+  --vdm-btn-fill: var(--primary); --vdm-btn-fill-hover: var(--primary-hover); --vdm-btn-fill-active: var(--primary-active); --vdm-btn-on-fill: var(--text-on-accent);
+  --vdm-btn-ink: var(--link-strong); --vdm-btn-ink-quiet: var(--link-strong);
+  --vdm-btn-line: var(--primary); --vdm-btn-line-hover: var(--primary-hover); --vdm-btn-tint: var(--bg-accent);
+}
+/* Amber: dark text on the fill (text-on-secondary, the fill amber-400 → 500 → 600); ink amber-800
+   (7.1 : 1); line amber-600 (3.2 : 1), the fill's active step, and the ink under the pointer;
+   amber-500 would be 2.2 : 1. */
+.vdm-btn--secondary {
+  --vdm-btn-fill: var(--secondary); --vdm-btn-fill-hover: var(--secondary-hover); --vdm-btn-fill-active: var(--secondary-active); --vdm-btn-on-fill: var(--text-on-secondary);
+  --vdm-btn-ink: var(--state-pending-text); --vdm-btn-ink-quiet: var(--state-pending-text);
+  --vdm-btn-line: var(--secondary-active); --vdm-btn-line-hover: var(--state-pending-text); --vdm-btn-tint: var(--secondary-light);
+}
+.vdm-btn--danger {
+  --vdm-btn-fill: var(--danger); --vdm-btn-fill-hover: var(--danger-hover); --vdm-btn-fill-active: var(--danger-active); --vdm-btn-on-fill: var(--danger-text);
+  --vdm-btn-ink: var(--error-text); --vdm-btn-ink-quiet: var(--error-text);
+  --vdm-btn-line: var(--danger); --vdm-btn-line-hover: var(--danger-hover); --vdm-btn-tint: var(--error-bg);
+  --vdm-btn-focus: var(--focus-shadow-danger);
+}
+
+/* Solid: a tone class without a variant class (:where keeps the weight of one class, as before). */
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)) { background-color: var(--vdm-btn-fill); color: var(--vdm-btn-on-fill); }
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)):hover:not(:disabled):not(:focus-visible) { background-color: var(--vdm-btn-fill-hover); }
+:is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost)):active:not(:disabled) { background-color: var(--vdm-btn-fill-active); }
+
+.vdm-btn--outline { background-color: transparent; color: var(--vdm-btn-ink); border-color: var(--vdm-btn-line); }
+.vdm-btn--outline:hover:not(:disabled):not(:focus-visible) { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
+
+.vdm-btn--ghost { background-color: transparent; color: var(--vdm-btn-ink-quiet); }
+.vdm-btn--ghost:hover:not(:disabled):not(:focus-visible) { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
+
+/* ---------- Badge ---------- */
+.vdm-badge {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  /* One line is 1em + 12px tall and fully round, as before. A long label (a name a person typed)
+     wraps onto lines 1.3 apart inside a box with that same corner, never an oval whose lines
+     touch, and is never cut short; a word longer than the line breaks. */
+  line-height: 1.3;
+  padding: calc(6px - 0.15em) 14px;
+  border-radius: calc(0.5em + 6px);
+  overflow-wrap: break-word;
+}
+.vdm-badge--emerald { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); }
+.vdm-badge--violet  { background: var(--badge-violet-bg);  color: var(--badge-violet-text); }
+.vdm-badge--amber   { background: var(--badge-amber-bg);   color: var(--badge-amber-text); }
+.vdm-badge--rose    { background: var(--badge-rose-bg);    color: var(--badge-rose-text); }
+.vdm-badge--azure   { background: var(--badge-azure-bg);   color: var(--badge-azure-text); }
+
+/* ---------- Copy button ----------
+   With a value: the value as plain text, beside it Button outline sm with the copy icon and
+   Kopírovat; the button under the value when they do not fit, one rule at every width.
+   Rozhodnuto 8. 11. 2026, in the system since 10. 11. 2026. */
+.vdm-copybutton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; text-align: start; vertical-align: middle; }
+.vdm-copybutton__value { min-width: 0; user-select: text; }
+/* Drawings only (state="failed"): the selection the live component makes with a Range. */
+.vdm-copybutton__value--selected { background-color: Highlight; color: HighlightText; }
+/* The button keeps the site's type wherever the value's box sets its own (15d, 28e, 29c). */
+.vdm-copybutton__button { position: relative; flex: none; font-family: var(--font-family); font-variant-numeric: normal; letter-spacing: normal; word-break: normal; }
+/* Tap area 44 px high without moving anything; the 8 px gap keeps it off the value (17b). */
+.vdm-copybutton__button::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: 0; }
+.vdm-copybutton__button--hover { background-color: var(--bg-accent); border-color: var(--border-accent); }
+.vdm-copybutton__button--focus { box-shadow: var(--focus-shadow); }
+.vdm-copybutton__content { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+/* Two states in one cell: copy and check icon, Kopírovat and Zkopírováno; the cell is as wide as the longer. */
+.vdm-copybutton__cell { display: inline-grid; justify-items: center; }
+.vdm-copybutton__cell > * { grid-area: 1 / 1; }
+.vdm-copybutton__cell > svg { width: 16px; height: 16px; }
+.vdm-copybutton__off { opacity: 0; }
+/* Clipboard refused: grey, not an error, from the value's first character (17b). */
+.vdm-copybutton__failed { display: block; margin-block-start: 4px; color: var(--text-secondary); font-family: var(--font-family); font-size: var(--font-size-sm); font-variant-numeric: normal; font-weight: var(--font-weight-regular); letter-spacing: normal; line-height: 1.5; text-align: start; word-break: normal; }
+/* The icon alone: transparent, the icon in the line's size, Tooltip Kopírovat. */
+.vdm-copybutton-icon { position: relative; display: inline-grid; place-items: center; padding: 2px 4px; font: inherit; border-radius: 6px; background: transparent; color: var(--text-primary); border: none; cursor: pointer; vertical-align: middle; transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out; }
+.vdm-copybutton-icon::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: min(0px, calc((100% - 44px) / 2)); }
+.vdm-copybutton-icon:hover:not(:focus-visible),
+.vdm-copybutton-icon--hover { background-color: var(--bg-accent); color: var(--primary); }
+.vdm-copybutton-icon:active { transform: scale(0.97); }
+.vdm-copybutton-icon:focus-visible,
+.vdm-copybutton-icon--focus { background-color: var(--bg-accent); color: var(--primary); box-shadow: var(--focus-shadow); outline: none; }
+.vdm-copybutton-icon__glyph { grid-area: 1 / 1; width: 1em; height: 1em; opacity: 1; transition: opacity 200ms ease-out; }
+.vdm-copybutton-icon__glyph--hidden { opacity: 0; }
+.vdm-copybutton-icon.vdm-copybutton-icon--copied,
+.vdm-copybutton-icon.vdm-copybutton-icon--copied:hover:not(:focus-visible) { background-color: var(--bg-success); color: var(--text-success); }
+.vdm-copybutton-icon__anchor { vertical-align: middle; }
+
+/* ---------- Card ---------- */
+.vdm-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.vdm-card--pad { padding: 24px; }
+.vdm-card--hover { transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); }
+.vdm-card--hover:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
+
+/* ---------- Callout ----------
+   Built like the card and the state tag: tinted fill, 1px border in the tone, --radius-lg,
+   no leading bar, no shadow. Warning and error carry an icon (Lucide triangle-alert /
+   circle-alert, 16 px, centred on the first line) so the tone is not carried by colour alone;
+   info and success have none. One look for the web and the administration.
+   Rozhodnuto 22. 10. 2026 */
+.vdm-callout {
+  font-family: var(--font-family);
+  background: var(--callout-info-bg);
+  border: 1px solid var(--callout-info-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  overflow-wrap: anywhere;
+}
+/* A word with no space to break at (an e-mail address, a link, a key) breaks anywhere instead of
+   running out of the frame, in every part of Callout, Toast and Dialog: title, text, list, detail line.
+   Apps write their sentences whole, so the rule sits on the component's root, never on the value.
+   `anywhere`, not `break-word`: only it lets the word give up its width where the box is sized by its
+   content (an inline-flex toast, a flex item), so a 62-character address in a 358 px toast wraps
+   instead of widening it. No hyphen is added; text whose words fit does not change.
+   Rozhodnuto 24. 11. 2026 */
+.vdm-callout--success { background: var(--callout-success-bg); border-color: var(--callout-success-border); }
+.vdm-callout--warning { background: var(--callout-warning-bg); border-color: var(--callout-warning-border); }
+.vdm-callout--error   { background: var(--callout-error-bg);   border-color: var(--callout-error-border); }
+.vdm-callout--icon { display: flex; align-items: flex-start; gap: 8px; }
+.vdm-callout__icon { flex: none; width: 16px; height: 1lh; }
+.vdm-callout--warning .vdm-callout__icon { color: var(--callout-warning-icon); }
+.vdm-callout--error .vdm-callout__icon   { color: var(--callout-error-icon); }
+.vdm-callout__body { flex: 1; min-width: 0; }
+/* Outline button on a tinted callout: own fill and a 3:1 border (WCAG 1.4.11). Rozhodnuto 15. 10. 2026
+   A toned outline keeps its own line, >= 3 : 1 on the callouts' tints too. */
+.vdm-callout .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-callout .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
+
+/* ---------- Nav item ---------- */
+.vdm-navitem {
+  position: relative;
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  color: var(--nav-item-text);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  text-decoration: none;
+  padding-bottom: 4px;
+  transition: color var(--transition-fast);
+  cursor: pointer;
+}
+.vdm-navitem::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 100%; height: 2px;
+  background-color: var(--primary-hover);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--transition-base);
+}
+.vdm-navitem:hover { color: var(--nav-item-text-hover); }
+.vdm-navitem:hover::after { transform: scaleX(1); }
+.vdm-navitem--active { color: var(--nav-item-text-active); }
+.vdm-navitem--active::after { transform: scaleX(1); }
+
+/* ---------- Text field ---------- */
+.vdm-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-family); }
+.vdm-field__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-primary); }
+.vdm-field__input {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.vdm-field__input::placeholder { color: var(--text-tertiary); }
+.vdm-field__input:hover { border-color: var(--border-hover); }
+.vdm-field__input:focus-visible { outline: none; border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
+.vdm-field__input--error { border-color: var(--error); }
+.vdm-field__input--error:focus-visible { box-shadow: var(--focus-shadow-error); }
+.vdm-field__hint { font-size: var(--font-size-sm); color: var(--text-tertiary); }
+.vdm-field__hint--error { color: var(--error-text); }
+/* Grows into free space of a filter row; 240 px leaves 162 px of text */
+.vdm-field--grow { flex: 1 1 240px; min-width: 240px; max-width: 480px; }
+/* Search look */
+.vdm-field__search { position: relative; display: flex; }
+.vdm-field__search .vdm-field__input { flex: 1; min-width: 0; }
+.vdm-field__search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
+.vdm-field__input--search { padding-left: 36px; padding-right: 40px; appearance: none; -webkit-appearance: none; }
+.vdm-field__input--search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.vdm-field__input--search::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.vdm-field__clear { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--text-secondary); cursor: pointer; transition: background var(--transition-fast), box-shadow var(--transition-fast); }
+.vdm-field__clear:hover { background: var(--bg-hover); color: var(--text-primary); }
+.vdm-field__clear:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+@media (max-width: 767.98px) {
+  .vdm-field__input--search { min-height: 44px; padding-right: 48px; }
+  .vdm-field__clear { right: 0; width: 44px; height: 44px; }
+}
+
+/* ---------- PostContentLink (article row) ---------- */
+.vdm-postcontentlink {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title image" "details image";
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  font-family: var(--font-family);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+}
+.vdm-postcontentlink:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
+.vdm-postcontentlink:hover .vdm-postcontentlink__title { color: var(--primary-hover); }
+/* Keyboard focus: the ring is the card's, in place of its shadow; nothing else changes.
+   A preview keeps its dashed frame, so only a card without one drops the outline. */
+.vdm-postcontentlink:focus-visible { box-shadow: var(--focus-shadow); }
+.vdm-postcontentlink:focus-visible:not(.vdm-preview) { outline: none; }
+.vdm-postcontentlink__title {
+  grid-area: title;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  line-height: var(--line-height-xl);
+  margin: 0;
+  transition: color var(--transition-base);
+}
+.vdm-postcontentlink__footer {
+  grid-area: details;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-self: end;
+}
+.vdm-postcontentlink__author { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.vdm-postcontentlink__date { font-size: var(--font-size-sm); color: var(--text-tertiary); }
+.vdm-postcontentlink__image {
+  grid-area: image;
+  position: relative;
+  width: 192px; height: 108px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-tertiary);
+}
+.vdm-postcontentlink__image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vdm-postcontentlink__image::after {
+  content: "";
+  position: absolute; inset: 0;
+  background-image: var(--gradient-signature);
+  background-size: 200% 200%;
+  opacity: 0.45;
+  transition: opacity var(--transition-base);
+}
+.vdm-postcontentlink:hover .vdm-postcontentlink__image::after { opacity: 0.2; }
+/* Under 640px: stacked, left-aligned like every card on the page; title stays --font-size-xl;
+   the frame keeps 16:9 at every width, no height cap. */
+@media (max-width: 640px) {
+  .vdm-postcontentlink { grid-template-columns: 1fr; grid-template-areas: "image" "title" "details"; padding: 16px; }
+  .vdm-postcontentlink__image { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+}
+/* No image: no image area, full-width text, like the page the row opens. */
+.vdm-postcontentlink:not(:has(> .vdm-postcontentlink__image)) { grid-template-columns: 1fr; grid-template-areas: "title" "details"; }
+
+/* ---------- MediaContentLink (square cover) ----------
+   A written-down exception to PostContentLink (Principles): the square cover shows
+   whole, in its own shape, instead of inscribed in a 16:9 frame on the gradient.
+   The exception belongs to the shape: any content with a square cover gets this
+   card; today every episode list. No veil, like the show Tile. */
+.vdm-mediacontentlink {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "cover title" "cover details";
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  font-family: var(--font-family);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+}
+.vdm-mediacontentlink:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
+.vdm-mediacontentlink:hover .vdm-mediacontentlink__title { color: var(--primary-hover); }
+/* Keyboard focus as on PostContentLink; a preview keeps its dashed frame. */
+.vdm-mediacontentlink:focus-visible { box-shadow: var(--focus-shadow); }
+.vdm-mediacontentlink:focus-visible:not(.vdm-preview) { outline: none; }
+.vdm-mediacontentlink__cover { grid-area: cover; align-self: start; width: 108px; height: 108px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-tertiary); }
+.vdm-mediacontentlink__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vdm-mediacontentlink__title { grid-area: title; margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height-xl); color: var(--text-primary); text-wrap: pretty; transition: color var(--transition-base); }
+.vdm-mediacontentlink__number { color: var(--text-tertiary); }
+.vdm-mediacontentlink__footer { grid-area: details; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.vdm-mediacontentlink__show { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.vdm-mediacontentlink__date { font-size: var(--font-size-sm); color: var(--text-tertiary); }
+/* Under 640px the cover stays beside the text at 80 × 80 — the list stays a list. */
+@media (max-width: 640px) {
+  .vdm-mediacontentlink { grid-template-columns: 80px minmax(0, 1fr); padding: 16px; }
+  .vdm-mediacontentlink__cover { width: 80px; height: 80px; }
+}
+/* No cover: no cover area, text runs full width, like PostContentLink. */
+.vdm-mediacontentlink:not(:has(> .vdm-mediacontentlink__cover)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "title" "details"; }
+
+/* ---------- Tile (cover tile) ---------- */
+.vdm-tile { display: grid; grid-template-rows: max-content max-content; row-gap: 12px; font-family: var(--font-family); text-decoration: none; }
+.vdm-tile__card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; transition: box-shadow var(--transition-base); aspect-ratio: 1; }
+.vdm-tile:hover .vdm-tile__card { box-shadow: var(--shadow-lg); }
+/* Keyboard focus: one link round card and caption, the ring on the card alone, in place
+   of its shadow, where hover acts. A preview keeps its dashed frame. */
+.vdm-tile:focus-visible:not(.vdm-tile--preview) { outline: none; }
+.vdm-tile:focus-visible .vdm-tile__card { box-shadow: var(--focus-shadow); }
+.vdm-tile__card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vdm-tile__label { color: var(--text-primary); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); text-align: center; }
+
+/* ---------- Avatar ---------- */
+.vdm-avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); overflow: hidden; background: var(--gradient-signature); color: var(--color-white); font-family: var(--font-family); font-weight: var(--font-weight-semibold); flex: none; }
+.vdm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ============================================================
+   Additions 2026-10: candidates from the app screens,
+   variants of existing components, form set, dark map support.
+   ============================================================ */
+
+.vdm-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.vdm-preview { outline: 2px dashed var(--preview-outline); outline-offset: 4px; }
+/* Small pill with its own edge (badge, NavRow item): the line replaces the edge, no offset. */
+.vdm-badge--preview, .vdm-navrow__item--preview { outline: 2px dashed var(--preview-outline); outline-offset: -2px; }
+/* Text item in a line (tag index, link strip): frame on its own edge, 6px to the sides, nothing moves. */
+.vdm-preview--inline { outline: 2px dashed var(--preview-outline); outline-offset: 0; border-radius: var(--radius-sm); padding: 0 6px; margin: 0 -6px; }
+
+/* ---------- Badge — outline (tags) ---------- */
+.vdm-badge--outline { background: transparent; color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--badge-outline-border); }
+
+/* ---------- Status tag ---------- */
+.vdm-status { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-family); vertical-align: middle; }
+.vdm-status--inline { flex-direction: row; align-items: center; gap: 8px; }
+.vdm-status__tag { display: inline-flex; align-items: center; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); line-height: 16px; padding: 2px 9px; border-radius: var(--radius-full); border: 1px solid; white-space: nowrap; }
+.vdm-status__detail { font-size: var(--font-size-xs); line-height: 1.4; color: var(--text-secondary); }
+.vdm-status--draft .vdm-status__tag     { background: var(--state-draft-bg);     color: var(--state-draft-text);     border-color: var(--state-draft-border); }
+.vdm-status--pending .vdm-status__tag   { background: var(--state-pending-bg);   color: var(--state-pending-text);   border-color: var(--state-pending-border); }
+.vdm-status--approved .vdm-status__tag  { background: var(--state-approved-bg);  color: var(--state-approved-text);  border-color: var(--state-approved-border); }
+.vdm-status--published .vdm-status__tag { background: var(--state-published-bg); color: var(--state-published-text); border-color: var(--state-published-border); }
+.vdm-status--archived .vdm-status__tag  { background: var(--state-archived-bg);  color: var(--state-archived-text);  border-color: var(--state-archived-border); }
+.vdm-status--archived .vdm-status__detail { color: var(--text-tertiary); }
+.vdm-status--muted .vdm-status__tag { background: var(--state-draft-bg); color: var(--state-draft-text); border-color: var(--state-draft-border); }
+
+/* ---------- Chip ---------- */
+.vdm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); border: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); }
+.vdm-chip--muted { background: var(--bg-primary); border-style: dashed; border-color: var(--border-strong); color: var(--text-secondary); }
+.vdm-chip__note { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+.vdm-chip__remove { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; cursor: pointer; }
+.vdm-chip__remove:hover { background: var(--bg-hover); }
+.vdm-chip__remove:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+
+/* ---------- Chip input + listbox ---------- */
+.vdm-chipinput-wrap { position: relative; }
+.vdm-chipinput { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md); transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.vdm-chipinput:hover { border-color: var(--border-hover); }
+.vdm-chipinput:focus-within { border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
+.vdm-chipinput__input { flex: 1 1 120px; min-width: 120px; border: 0; outline: 0; background: transparent; padding: 3px 4px; font-family: inherit; font-size: var(--font-size-sm); color: var(--text-primary); }
+.vdm-chipinput__input::placeholder { color: var(--text-tertiary); }
+.vdm-listbox { list-style: none; margin: 4px 0 0; padding: 6px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); display: flex; flex-direction: column; }
+.vdm-listbox__option { padding: 9px 12px; border-radius: var(--radius-md); color: var(--text-primary); cursor: pointer; }
+.vdm-listbox__option:hover, .vdm-listbox__option--active { background: var(--bg-tertiary); }
+.vdm-listbox__option--create { color: var(--link-strong); }
+.vdm-listbox__empty { padding: 9px 12px; color: var(--text-tertiary); }
+
+/* ---------- Action menu "⋯" ---------- */
+.vdm-actionmenu { position: relative; display: inline-flex; vertical-align: middle; }
+.vdm-actionmenu__trigger { padding-inline: 0; width: 40px; flex-shrink: 0; font-weight: var(--font-weight-bold); letter-spacing: 0.05em; }
+.vdm-btn--sm.vdm-actionmenu__trigger { width: 30px; }
+.vdm-btn--lg.vdm-actionmenu__trigger { width: 50px; }
+.vdm-actionmenu__chip { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; border: 0; border-radius: var(--radius-md); background: var(--card-bg); color: var(--text-primary); font-family: var(--font-family); font-size: 13px; font-weight: var(--font-weight-semibold); cursor: pointer; }
+.vdm-actionmenu__chip:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-menu { position: absolute; top: calc(100% + 6px); z-index: var(--z-nav-dropdown); min-width: 200px; width: max-content; max-width: 300px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); text-align: left; }
+.vdm-menu--end { right: 0; }
+.vdm-menu--start { left: 0; }
+.vdm-menu__item { display: block; box-sizing: border-box; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.vdm-menu__item:hover, .vdm-menu__item:focus-visible, .vdm-menu__item--active { outline: none; background: var(--bg-tertiary); }
+.vdm-menu__item--danger { color: var(--error-text); }
+.vdm-menu__sep { height: 1px; background: var(--border); margin: 4px 6px; }
+
+/* ---------- Dialog ---------- */
+.vdm-dialog { box-sizing: border-box; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); font-family: var(--font-family); color: var(--text-primary); overflow-wrap: anywhere; }
+/* overflow-wrap: anywhere as in Callout. */
+.vdm-dialog__title { margin: 0; font-size: 18px; font-weight: var(--font-weight-semibold); line-height: 1.35; text-wrap: pretty; }
+.vdm-dialog__body { display: flex; flex-direction: column; gap: 12px; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
+.vdm-dialog__text { margin: 0; text-wrap: pretty; }
+/* 12 px between paragraphs in every dialog body. */
+.vdm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+/* A dialog taller than the window scrolls on the backdrop: a shorter one stays centred, a taller one starts at the top
+   and scrolls to its buttons; the page under it does not move (Rozhodnuto 24. 11. 2026).
+   16 px from the window's side edges, as a toast on a phone, and 24 px above and below, at every width: a 390 px phone
+   gets a 358 px dialog; in a window 32 px wider than the dialog's max-width the max-width alone decides (Rozhodnuto 27. 11. 2026). */
+.vdm-dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; justify-items: center; overflow-y: auto; overscroll-behavior: contain; padding: 24px 16px; background: var(--overlay); }
+.vdm-dialog-backdrop > .vdm-dialog { margin-block: auto; }
+
+/* ---------- Toast ---------- */
+/* A message that wraps keeps the icon on its first line, in a box one line
+   high as in Callout; the action stays at the end, centred on the toast's
+   height as a snackbar's short action does, and never wraps or shrinks: the
+   message wraps beside it. Rozhodnuto 22. 11. 2026. */
+.vdm-toast { display: inline-flex; align-items: flex-start; gap: 12px; max-width: 440px; box-sizing: border-box; padding: 12px 16px; background: var(--surface-inverse); color: var(--text-inverse); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; overflow-wrap: anywhere; }
+/* overflow-wrap: anywhere as in Callout, on every width: a 62-character address is about 430 px at 14 px, wider than the 408 px of text in a 440 px toast. */
+.vdm-toast__icon { flex: none; width: 16px; height: 1lh; color: var(--toast-error); }
+.vdm-toast__action { position: relative; flex: none; align-self: center; margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--toast-action); font: inherit; font-weight: var(--font-weight-semibold); white-space: nowrap; cursor: pointer; }
+/* Tap area 44 px high, centred on the action, out to the toast's end edge
+   (its 16 px padding) and half the 12 px gap toward the message, at every
+   width; the look does not change. A toast with an action takes every tap on
+   its surface, so one that misses the action lands on nothing, never on the
+   page under a stack that lets taps through. Rozhodnuto 22. 11. 2026. */
+.vdm-toast__action::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: -6px -16px; }
+.vdm-toast:has(.vdm-toast__action) { pointer-events: auto; }
+/* A toast that stays until the next load can be closed (closeLabel): a 16 px
+   Lucide x at the very end, after the action, centred on the toast's height
+   as the action is, in the message's colour. Its tap area is 44 x 44 px: out
+   to the toast's end edge (its 16 px padding) and 12 px toward what stands
+   before it. Beside an action the gap is 16 px and the action's area stops
+   4 px into it, so the two areas meet and never overlap. A toast with a close
+   button takes every tap on its surface, as one with an action does. A toast
+   that leaves by itself has none. Rozhodnuto 28. 11. 2026. */
+.vdm-toast__close { position: relative; flex: none; align-self: center; display: inline-flex; margin-left: auto; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.vdm-toast__close > svg { display: block; width: 16px; height: 16px; }
+.vdm-toast__close::after { content: ""; position: absolute; inset-block: min(0px, calc((100% - 44px) / 2)); inset-inline: -12px -16px; }
+.vdm-toast:has(.vdm-toast__action) .vdm-toast__close { margin-left: 4px; }
+.vdm-toast:has(.vdm-toast__close) .vdm-toast__action::after { inset-inline-end: -4px; }
+.vdm-toast:has(.vdm-toast__close) { pointer-events: auto; }
+/* Keyboard focus on the action and the close button: the system's ring, 3px
+   out (a 1px gap, a 2px band, no alpha), from --focus-shadow-inverse, whose
+   gap is the toast's own surface and whose band has >= 3:1 against it in both
+   modes (light 6.8:1, dark 5.2:1). --focus-shadow is built for the page: on
+   the toast its gap draws a frame in a colour the toast does not have and its
+   band falls to 2.46:1 on the light toast of the dark mode. The ring follows
+   the button's own box (the word, the 16 px icon) with --radius-sm, as on
+   .vdm-link; nothing moves and the tap areas stay. Keyboard only.
+   Rozhodnuto 28. 11. 2026. */
+.vdm-toast__action:focus-visible, .vdm-toast__close:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow-inverse); }
+/* Drawings only: the same ring without a keyboard. */
+.vdm-toast__action--focus, .vdm-toast__close--focus { border-radius: var(--radius-sm); box-shadow: var(--focus-shadow-inverse); }
+/* A second line under the message: who and when, as the detail line of a
+   StatusTag ("21. 11. v 9:40 · Jana Veselá"). Same colour and size as the
+   message, so it keeps the toast's contrast; it wraps on its own. Rozhodnuto
+   21. 11. 2026. */
+.vdm-toast__text { min-width: 0; text-wrap: pretty; }
+.vdm-toast__detail { display: block; font-variant-numeric: tabular-nums; }
+/* Two toasts at once: a column with 8 px between toasts, each with its own
+   corners and shadow, both as wide as the wider one (on a phone both are the
+   window less 2 x 16 px). The column's children are toasts or wrappers that
+   hold them (a live region); a wrapper that may hold two is a stack itself.
+   A child with no toast in sight (an empty live region, one whose toast is
+   `hidden`) takes the gap back, so it adds no room. A later toast stands
+   above the one in sight, which never moves; a toast that left or was
+   closed keeps its room while one stands above it and gives it up, `hidden`,
+   to a toast that comes after it. The column lets taps through; a toast with
+   an action or a close button takes them back, and the 8 px between two lets
+   them through as the edge of one toast does. Tap areas of two one-line
+   toasts stay 7.6 px apart. Rozhodnuto 30. 11. 2026. */
+.vdm-toast-stack { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.vdm-toast-stack > :not(.vdm-toast):not(:has(.vdm-toast:not([hidden]))) { margin-block-start: -8px; }
+/* The unlayered display: inline-flex above beats the user agent's [hidden] { display: none }, so hidden is restated here. */
+.vdm-toast[hidden] { display: none; }
+
+/* ---------- Preview bar ---------- */
+.vdm-previewbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; background: var(--bg-tertiary); border-bottom: 1px solid var(--border-hover); font-family: var(--font-family); font-size: 13px; line-height: 1.45; color: var(--text-primary); }
+.vdm-previewbar__msg { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vdm-previewbar__msg strong { font-weight: var(--font-weight-semibold); }
+.vdm-previewbar__marker { flex: none; width: 16px; height: 11px; border: 2px dashed var(--preview-outline); border-radius: 3px; }
+.vdm-previewbar__link { flex: none; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* ---------- Admin sidebar ---------- */
+.vdm-sidebar { box-sizing: border-box; width: 224px; min-height: 100%; padding: 20px 12px; display: flex; flex-direction: column; gap: 24px; background: var(--bg-secondary); border-right: 1px solid var(--border); font-family: var(--font-family); color: var(--text-primary); }
+/* Brand + public site link: the link is a row under the brand, text on the logo's left edge. */
+.vdm-sidebar__head { display: flex; flex-direction: column; gap: 8px; }
+.vdm-sidebar__brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+.vdm-sidebar__site { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 7px 8px; border-radius: var(--radius-lg); transition: background-color var(--transition-fast), color var(--transition-fast); }
+.vdm-sidebar__site:hover { background: var(--bg-tertiary); }
+.vdm-sidebar__site svg { flex: none; }
+.vdm-sidebar__brandtext { display: flex; flex-direction: column; gap: 1px; }
+.vdm-sidebar__product { font-size: var(--font-size-xs); color: var(--text-secondary); }
+.vdm-sidebar__nav { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-sm); }
+.vdm-sidebar__item { padding: 8px 10px; border-radius: var(--radius-lg); color: var(--text-secondary); text-decoration: none; transition: background-color var(--transition-fast), color var(--transition-fast); }
+.vdm-sidebar__item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.vdm-sidebar__item--active, .vdm-sidebar__item--active:hover { background: var(--primary-light); color: var(--link-strong); font-weight: var(--font-weight-semibold); }
+.vdm-sidebar__sep { height: 1px; background: var(--border); margin: 8px 10px; }
+.vdm-sidebar__foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 8px; }
+.vdm-sidebar__user { display: flex; align-items: center; gap: 10px; }
+.vdm-sidebar__usertext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+/* The signed-in person: a name or an address of any length stays inside the panel, by CSS alone, in the column
+   and in the menu alike. The name wraps at its spaces, a word without one breaks anywhere, and it takes at most two
+   lines, with an ellipsis where more would follow. The line under it (the address, or a role) keeps one line and ends in an ellipsis: an address is told apart by
+   its start, and its end is the domain every account that signs in shares. Truncation is visual only, the whole value
+   stays in the text for a screen reader, copying and find-in-page. Measured with Inter: the column has about 141 px of text,
+   20 to 23 characters of an address at 11 px; the menu 308 px at 390 px (about 54) and 238 px at 320 px (37 to 42). */
+.vdm-sidebar__username { font-size: 13px; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.vdm-sidebar__role { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vdm-sidebar__link { font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+.vdm-sidebar__link:hover { color: var(--text-primary); }
+/* Foot rows: Nastavení (accountLabel) and Odhlásit se are siblings under the name, so both get the same box,
+   hit area and hover as an item; the box is the same in every state so nothing moves, text lines up with
+   the name. Two rows sit 2px apart, like items. */
+.vdm-sidebar__row { margin: 0 -8px; padding: 7px 8px; border-radius: var(--radius-lg); transition: background-color var(--transition-fast), color var(--transition-fast); }
+.vdm-sidebar__row:hover { background: var(--bg-tertiary); }
+.vdm-sidebar__row + .vdm-sidebar__row { margin-top: -8px; }
+/* Odhlásit se posts a form, never a link: the form adds no box and the button inside takes the
+   row's look, so a button row and a link row are one box with one hover and line up the same way. */
+.vdm-sidebar__form { display: contents; }
+button.vdm-sidebar__row { appearance: none; border: 0; background: transparent; font-family: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+.vdm-sidebar__row + .vdm-sidebar__form > .vdm-sidebar__row { margin-top: -8px; }
+/* Nastavení is a page, so it has an active state like an item; Odhlásit se is an action and has none. */
+.vdm-sidebar__account--active, .vdm-sidebar__account--active:hover { background: var(--primary-light); color: var(--link-strong); font-weight: var(--font-weight-semibold); }
+/* App version (from Publikace): the last line of the foot, under Odhlásit se, in the column and in the menu, for
+   every signed-in role. Read a few times a month, so it is quieter than the rows above it: 12px in --text-tertiary, and the
+   foot's 10px gap parts it from the account rows. A link to the version's release notes opens in a new tab with the
+   external-link icon at the text's size and the hidden new-tab note, the shape of __site; with nothing to link to
+   (a development build) it is plain text in the same box, without hover. */
+.vdm-sidebar__version { box-sizing: border-box; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin: 0 -8px; padding: 7px 8px; border-radius: var(--radius-lg); font-size: 12px; line-height: 1.5; color: var(--text-tertiary); text-decoration: none; }
+a.vdm-sidebar__version { transition: background-color var(--transition-fast), color var(--transition-fast); }
+a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.vdm-sidebar__version svg { flex: none; }
+/* Below 768px: whole screen from Menu in AdminTopBar. */
+.vdm-sidebar--menu { width: 100%; min-height: 100dvh; padding: 0 12px 20px; gap: 16px; border-right: 0; }
+.vdm-sidebar--menu .vdm-sidebar__brand { margin: 0 -12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.vdm-sidebar__close { margin-left: auto; }
+.vdm-sidebar--menu .vdm-sidebar__item, .vdm-sidebar--menu .vdm-sidebar__row { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; }
+.vdm-sidebar--menu .vdm-sidebar__site { box-sizing: border-box; min-height: 44px; align-self: stretch; }
+.vdm-sidebar--menu .vdm-sidebar__version { min-height: 44px; align-self: stretch; }
+.vdm-topbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--bg-primary); border-bottom: 1px solid var(--border); }
+.vdm-topbar__title { min-width: 0; font-size: 15px; font-weight: var(--font-weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vdm-topbar__menu { margin-left: auto; }
+
+/* ---------- Brand head ----------
+   The row over a page without the panel (a shared link, a public form): the mark, Vedneměsíčník and under it the
+   app's name, a hairline under it. __name is the Wordmark, tone text, 14/600, letter-spacing 0, as in the panel's
+   head: the name stands alone as the brand there. The turned letters take the room of upright ones, so the row
+   keeps its width and height. It tells the reader where they are and whose page it is, nothing else, so it
+   carries no link and no action, and it scrolls away with the page at every width: on a 390 px phone with the
+   keyboard open a pinned row would take a fifth of what is left and could cover the focused field.
+   The mark is 30 px at every width: the two lines beside it are 31 px high, so a smaller mark saves no height. The
+   Wordmark gives the name to a screen reader once, so the mark is aria-hidden. Padding 16/20/12 below 768 px, 20/32/14 from 768 px, so the mark's
+   left edge stands on the left edge of a card whose body is inset 20 px on a phone and 32 px on a computer; across a
+   full-width page the same values hold. __end is an optional right part (who is signed in, say): 13 px, the value in
+   <strong>, it keeps beside the brand and an address breaks anywhere rather than being cut. */
+.vdm-brandhead { box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-brandhead__brand { flex: none; display: flex; align-items: center; gap: 10px; }
+.vdm-brandhead__brand > :first-child { flex: none; line-height: 0; }
+.vdm-brandhead__text { display: flex; flex-direction: column; }
+.vdm-brandhead__name { font-size: 14px; font-weight: var(--font-weight-semibold); line-height: 1.2; }
+.vdm-brandhead__app { font-size: var(--font-size-xs); line-height: 1.2; color: var(--text-secondary); }
+.vdm-brandhead__end { margin-inline-start: auto; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--text-secondary); text-align: end; overflow-wrap: anywhere; }
+.vdm-brandhead__end strong { display: block; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+@media (min-width: 768px) { .vdm-brandhead { padding: 20px 32px 14px; } }
+
+/* ---------- Tabs ---------- */
+.vdm-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); }
+.vdm-tabs__tab { padding: 8px 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-secondary); text-decoration: none; }
+.vdm-tabs__tab:hover { color: var(--text-primary); }
+.vdm-tabs__tab--active, .vdm-tabs__tab--active:hover { color: var(--link-strong); font-weight: var(--font-weight-semibold); border-bottom-color: var(--primary-hover); }
+
+/* ---------- Editor detail row (phone editor) ---------- */
+.vdm-editorrow { position: relative; display: grid; grid-template-columns: 90px minmax(0, 1fr) 20px; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 48px; margin: 0 -8px; padding: 8px; box-sizing: border-box; border: 0; border-radius: var(--radius-md); background: transparent; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); text-align: left; cursor: pointer; transition: background-color var(--transition-fast); }
+.vdm-editorrow::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 1px; background: var(--border); }
+.vdm-editorrow:hover, .vdm-editorrow:active { background: var(--bg-hover); }
+.vdm-editorrow:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-editorrow__label { color: var(--text-secondary); }
+.vdm-editorrow__value { min-width: 0; display: flex; align-items: center; gap: 8px; }
+.vdm-editorrow__thumbs { display: flex; gap: 4px; flex: none; }
+.vdm-editorrow__thumb { display: block; width: 32px; height: 32px; border-radius: var(--radius-sm); object-fit: cover; background: var(--placeholder-bg); }
+.vdm-editorrow__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdm-editorrow__chevron { color: var(--link-strong); }
+
+/* ---------- State filter (pills with counts) ---------- */
+.vdm-statefilter { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--bg-tertiary); border-radius: var(--radius-lg); font-family: var(--font-family); font-size: 13px; }
+.vdm-statefilter__item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
+.vdm-statefilter__item:hover { color: var(--text-primary); }
+.vdm-statefilter__item:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-statefilter__item--active { background: var(--card-bg); color: var(--text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-sm); }
+.vdm-statefilter__count { color: var(--text-tertiary); font-weight: var(--font-weight-regular); }
+
+/* ---------- Waiting count ----------
+   What waits for the person who looks at the screen: a count or a short phrase
+   in attention ink, 600, tabular digits, at the size of the text it stands in
+   (a table cell, a row's line under its value, a panel item, a StateFilter
+   pill). Weight and words or place carry it too, never colour alone. One part
+   in the system: StateFilter's --attention and the task card's __free are this
+   part under their own class names. Where it is written is each component's:
+   a panel item only above 0, StateFilter on every count but in this ink only
+   for the pill that waits. WaitingCount in code; a class for now, a component
+   comes with the next bundle build. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-waiting-count, .vdm-statefilter__count--attention, .vdm-taskcard__free { color: var(--state-attention-text); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+
+/* ---------- Table row ---------- */
+.vdm-row { display: grid; gap: 12px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-primary); }
+.vdm-row--head { padding: 0 8px 10px; font-size: var(--font-size-xs); color: var(--text-tertiary); }
+/* One scroll: the table never scrolls vertically; the head sticks to the window from 1024px, below that the wrapper scrolls sideways only. */
+.vdm-table { display: flex; flex-direction: column; min-width: 0; }
+@media (width >= 1024px) { .vdm-table { overflow: visible; } .vdm-table > .vdm-row--head { position: sticky; top: 0; z-index: 1; padding-top: 10px; background: var(--bg-primary); } }
+/* A band under a row (its open detail, a notice about it) is one cell across the table, with the row's hairline under it. */
+.vdm-table__band { padding: 0 20px 16px; border-bottom: 1px solid var(--border); }
+.vdm-table__band--selected { padding-top: 16px; padding-bottom: 20px; background: var(--bg-secondary); }
+.vdm-table__band--last { border-bottom: 0; }
+/* Scrolled sideways, it stays one table: the first track is the visible width, the second takes what the rows'
+   column minimums need beyond it, and every row and band spans both, so a hairline or a tint reaches the last column at
+   any scroll. A band's content keeps the first track and scrolls with the table, so its text never needs a sideways
+   scroll to be read. Its right inset is a margin on the content, not padding, because a subgrid's padding would widen
+   the second track and make a table that fits scroll by 20px. */
+@media (width < 1024px) {
+  .vdm-table { display: grid; grid-template-columns: 100% auto; overflow-x: auto; overflow-y: hidden; }
+  .vdm-table > * { grid-column: 1 / -1; }
+  .vdm-table__band { display: grid; grid-template-columns: subgrid; padding-right: 0; }
+  .vdm-table__band > * { grid-column: 1; min-width: 0; margin-right: 20px; }
+}
+.vdm-row--selected { background: var(--bg-secondary); border-radius: var(--radius-md); }
+.vdm-row--muted { color: var(--text-tertiary); }
+.vdm-row--last { border-bottom: 0; }
+.vdm-row__title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vdm-row__link { font-weight: var(--font-weight-medium); color: inherit; text-decoration: none; }
+.vdm-row__link:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+.vdm-row__sub { font-size: var(--font-size-xs); color: var(--text-secondary); }
+.vdm-row__more { color: var(--text-tertiary); }
+
+/* ---------- Pagination ---------- */
+.vdm-pagination { display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--font-family); }
+.vdm-pagination--inline { flex-direction: row-reverse; justify-content: space-between; width: 100%; gap: 16px; }
+.vdm-pagination__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-weight: var(--font-weight-medium); }
+.vdm-pagination__item { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 10px; box-sizing: border-box; border-radius: var(--radius-lg); color: var(--text-primary); text-decoration: none; white-space: nowrap; transition: background-color var(--transition-fast); }
+a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
+.vdm-pagination__item--current { background: var(--primary-hover); color: var(--text-on-accent); }
+.vdm-pagination__item--step { padding: 0 14px; color: var(--link-strong); }
+.vdm-pagination__item--disabled { color: var(--text-tertiary); }
+.vdm-pagination__ellipsis { padding: 0 6px; color: var(--text-tertiary); }
+.vdm-pagination__summary { margin: 0; font-size: var(--font-size-sm); color: var(--text-secondary); white-space: nowrap; }
+.vdm-pagination--sm .vdm-pagination__list { font-size: var(--font-size-sm); }
+.vdm-pagination--sm .vdm-pagination__item { min-width: 36px; height: 36px; padding: 0 8px; }
+.vdm-pagination--sm .vdm-pagination__summary { font-size: 13px; }
+
+/* ---------- PostContentLink — badges, number, preview ---------- */
+.vdm-postcontentlink__details { grid-area: details; display: flex; flex-direction: column; gap: 10px; align-self: end; }
+.vdm-postcontentlink__badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.vdm-postcontentlink__details .vdm-postcontentlink__footer { align-self: auto; }
+.vdm-postcontentlink__number { color: var(--text-tertiary); }
+
+/* ---------- Tile — cover ratio, sublabel, fallback, preview ---------- */
+.vdm-tile__card--cover { aspect-ratio: 3 / 4; }
+.vdm-tile__card--placeholder { background: var(--placeholder-bg); }
+.vdm-tile__fallback { display: flex; align-items: flex-end; padding: 14px; box-sizing: border-box; background-image: var(--gradient-signature); }
+.vdm-tile__fallbacktext { color: var(--color-white); font-size: 18px; font-weight: var(--font-weight-bold); line-height: 1.2; text-wrap: pretty; }
+.vdm-tile__label { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.vdm-tile__sublabel { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--text-secondary); }
+.vdm-tile--preview { outline: 2px dashed var(--preview-outline); outline-offset: 6px; border-radius: var(--radius-lg); }
+.vdm-tile--preview .vdm-tile__label { gap: 6px; }
+
+/* ---------- Link row ---------- */
+.vdm-linkrow { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 76px; box-sizing: border-box; padding: 10px 14px 10px 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); color: var(--text-primary); text-decoration: none; font-family: var(--font-family); transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); }
+.vdm-linkrow:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
+.vdm-linkrow:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-linkrow__thumb { width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--placeholder-bg); overflow: hidden; }
+.vdm-linkrow__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vdm-linkrow__thumb--gradient { background-image: var(--gradient-signature); opacity: 0.8; }
+.vdm-linkrow__thumb--cover { width: 42px; justify-self: center; border-radius: 3px; box-shadow: var(--shadow-xs); }
+.vdm-linkrow__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vdm-linkrow__kicker { font-size: 13px; color: var(--text-secondary); }
+.vdm-linkrow__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.35; text-wrap: pretty; }
+.vdm-linkrow__number { color: var(--text-tertiary); }
+.vdm-linkrow__chevron { color: var(--link-strong); }
+.vdm-linkrow__trail { font-size: 13px; font-weight: var(--font-weight-semibold); color: var(--link-strong); }
+.vdm-linkrow--sm { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; min-height: 66px; padding: 8px 12px 8px 8px; }
+.vdm-linkrow--sm .vdm-linkrow__thumb { width: 48px; height: 48px; }
+.vdm-linkrow--sm .vdm-linkrow__thumb--cover { width: 36px; }
+.vdm-linkrow--sm .vdm-linkrow__kicker { font-size: var(--font-size-xs); }
+.vdm-linkrow--sm .vdm-linkrow__title { font-size: 15px; }
+.vdm-linkrow--sm .vdm-linkrow__trail { font-size: var(--font-size-xs); }
+
+/* ---------- Image tile (editor gallery) ---------- */
+.vdm-imagetile { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; font-family: var(--font-family); }
+.vdm-imagetile__media { position: relative; aspect-ratio: 4 / 3; box-sizing: border-box; padding: 8px; display: flex; align-items: flex-start; gap: 6px; border-radius: var(--radius-md); background: var(--placeholder-bg); }
+.vdm-imagetile__media--empty { background-image: var(--gradient-signature); }
+.vdm-imagetile__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.vdm-imagetile--uploading .vdm-imagetile__media { opacity: 0.6; }
+.vdm-imagetile__pill { position: relative; font-size: 11px; font-weight: var(--font-weight-semibold); line-height: 18px; padding: 0 7px; border-radius: var(--radius-full); background: var(--card-bg); color: var(--text-primary); }
+.vdm-imagetile__pill--muted { font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.vdm-imagetile__menu { position: relative; margin-left: auto; }
+/* Order chip: number + drag grip, a mark, not a button; the whole preview drags */
+.vdm-imagetile__order { position: relative; flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; min-width: 20px; box-sizing: border-box; justify-content: center; padding: 0 6px; border-radius: var(--radius-md); background: var(--card-bg); color: var(--text-secondary); font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.vdm-imagetile__order--grip { padding-right: 2px; }
+.vdm-imagetile__order--gripOnly { padding: 0 2px; }
+.vdm-imagetile__grip { display: inline-flex; }
+.vdm-imagetile--grip .vdm-imagetile__media { cursor: grab; }
+.vdm-imagetile--lifted { margin: -9px; padding: 8px; background: var(--card-bg); border: 1px solid var(--border-accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.vdm-imagetile--lifted .vdm-imagetile__media { cursor: grabbing; }
+.vdm-imagetile--lifted .vdm-imagetile__grip { color: var(--link-strong); }
+.vdm-imagetile__field { display: flex; flex-direction: column; gap: 4px; }
+.vdm-imagetile__label { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--text-primary); }
+.vdm-imagetile__caption { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px 7px 10px; }
+.vdm-imagetile__captioninput { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; font: inherit; color: inherit; }
+.vdm-imagetile__captioninput::placeholder { color: var(--text-tertiary); }
+.vdm-imagetile__caption .vdm-tooltip-anchor { flex: none; display: inline-flex; }
+.vdm-imagetile__linkbtn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); cursor: pointer; }
+.vdm-imagetile__linkbtn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.vdm-imagetile__linkbtn:focus-visible { outline: 0; box-shadow: var(--focus-shadow); }
+@media (max-width: 767px) { .vdm-imagetile__linkbtn::after { content: ""; position: absolute; inset: -13px -11px; } }
+.vdm-imagetile__file { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+.vdm-imagetile--compact { gap: 5px; }
+.vdm-imagetile--compact .vdm-imagetile__media { padding: 6px; }
+.vdm-imagetile__altline { font-size: var(--font-size-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdm-imagetile__altline--missing { color: var(--text-tertiary); }
+.vdm-imagetile__media--failed { background: var(--callout-error-bg); border: 1px solid var(--error); }
+.vdm-imagetile__failtext { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); line-height: 1.5; color: var(--error-text); }
+.vdm-imagetile__replacefail { display: flex; flex-direction: column; gap: 4px; }
+.vdm-imagetile__failactions { display: flex; flex-wrap: wrap; gap: 12px; }
+.vdm-imagetile__failaction { padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vdm-imagetile__failaction--quiet { color: var(--text-secondary); }
+
+/* ---------- Upload status (one step for every file, indeterminate bar) ---------- */
+.vdm-upload { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--font-family); }
+.vdm-upload__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--font-size-xs); line-height: 1.5; color: var(--text-secondary); }
+.vdm-upload__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdm-upload__cancel { position: relative; flex: none; padding: 0; border: 0; background: none; font: inherit; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vdm-upload__cancel:focus-visible { outline: 0; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+@media (max-width: 767px) { .vdm-upload__cancel::after { content: ""; position: absolute; inset: -13px -10px; } }
+.vdm-upload__track { position: relative; height: 4px; border-radius: var(--radius-full); background: var(--bg-tertiary); overflow: hidden; }
+.vdm-upload__bar { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; border-radius: inherit; background: var(--primary); animation: vdm-upload-slide 1.6s ease-in-out infinite; }
+@keyframes vdm-upload-slide { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
+@media (prefers-reduced-motion: reduce) { .vdm-upload__bar { animation: none; left: 35%; } }
+.vdm-upload--compact { gap: 4px; }
+.vdm-upload--compact .vdm-upload__track { height: 3px; }
+.vdm-upload--compact .vdm-upload__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Stepper ---------- */
+.vdm-stepper { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--vdm-steps, 2), minmax(0, 1fr)); gap: 12px; font-family: var(--font-family); }
+.vdm-stepper__step { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; box-shadow: inset 0 -1px 0 var(--border-hover); }
+.vdm-stepper__step--done { box-shadow: inset 0 -1px 0 var(--primary-hover); }
+.vdm-stepper__step--current { box-shadow: inset 0 -3px 0 var(--primary-hover); }
+.vdm-stepper__num { flex: none; width: 26px; height: 26px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full); border: 1px solid var(--border-strong); color: var(--text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.vdm-stepper__step--done .vdm-stepper__num { border-color: var(--primary-hover); color: var(--link-strong); }
+.vdm-stepper__step--current .vdm-stepper__num { width: 28px; height: 28px; border: 0; background: var(--primary-hover); color: var(--text-on-accent); font-weight: var(--font-weight-bold); }
+.vdm-stepper__text { display: flex; flex-direction: column; font-size: 15px; line-height: 1.25; }
+.vdm-stepper__label { color: var(--text-secondary); }
+.vdm-stepper__step--done .vdm-stepper__label { color: var(--link-strong); font-weight: var(--font-weight-medium); }
+.vdm-stepper__step--current .vdm-stepper__label { color: var(--text-primary); font-weight: var(--font-weight-bold); }
+.vdm-stepper__note { font-size: var(--font-size-xs); color: var(--text-secondary); }
+
+/* ---------- Form set ---------- */
+/* Required = asterisk in the label's own colour and weight (not --error-text: nothing is wrong yet), aria-hidden;
+   optional = "(nepovinné)" in regular --text-tertiary. Legend line before the first field of every form with an asterisk.
+   Public web and administration; no marks only on sign-in and single-field dialogs. Rozhodnuto 3. 11. 2026. */
+.vdm-field__required { color: inherit; font-weight: inherit; }
+.vdm-field__optional { font-weight: var(--font-weight-regular); color: var(--text-tertiary); }
+.vdm-form__legend { margin: 0; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: var(--line-height-sm); color: var(--text-secondary); }
+.vdm-form__legend .vdm-field__required { color: var(--text-primary); font-weight: var(--font-weight-medium); }
+.vdm-field__error { display: flex; align-items: flex-start; gap: 4px; font-size: var(--font-size-sm); color: var(--error-text); }
+.vdm-field__erricon { flex: none; margin-top: 2px; }
+.vdm-field__textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+.vdm-field__input--sm { padding: 7px 10px; font-size: 13px; line-height: 1.4; }
+.vdm-field__input--focus { border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
+.vdm-fieldgroup { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-family); }
+.vdm-fieldgroup__legend { padding: 0; margin-bottom: 6px; }
+.vdm-radiogroup { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.vdm-radiogroup--tile { display: grid; grid-template-columns: repeat(var(--vdm-cols, 2), minmax(0, 1fr)); gap: 8px; }
+.vdm-radio { display: inline-flex; align-items: center; gap: 10px; width: fit-content; font-family: var(--font-family); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); color: var(--text-primary); cursor: pointer; }
+.vdm-radio__input { appearance: none; flex: none; position: relative; width: 20px; height: 20px; margin: 0; border: 2px solid var(--border-strong); border-radius: var(--radius-full); background: var(--bg-primary); cursor: pointer; transition: border-color var(--transition-fast); }
+.vdm-radio__input::before { content: ""; position: absolute; inset: 3px; border-radius: var(--radius-full); background: var(--primary); opacity: 0; transition: opacity var(--transition-fast); }
+.vdm-radio__input:checked { border-color: var(--primary); }
+.vdm-radio__input:checked::before { opacity: 1; }
+.vdm-radio__input:focus-visible { outline: none; border-color: var(--primary); box-shadow: var(--focus-shadow); }
+/* Tile: 6 px padding so a two-word label in a narrow tile wraps once, in balanced lines, not twice (a third of a 390 px phone is 99 px: Když to / bude nutné, 83 px in bold); a row of tiles takes its tallest tile's height. */
+.vdm-radio--tile { position: relative; width: auto; justify-content: center; min-height: 48px; padding: 6px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-size: 15px; line-height: 1.25; text-align: center; text-wrap: balance; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
+.vdm-radio--tile:hover { border-color: var(--border-hover); }
+.vdm-radio--tile .vdm-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vdm-radio--tile:has(:checked) { padding: 5px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
+.vdm-radio--tile:has(:focus-visible) { box-shadow: var(--focus-shadow); }
+/* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026. */
+.vdm-radio:has(.vdm-radio__input[aria-disabled="true"]), .vdm-radio__input[aria-disabled="true"] { cursor: not-allowed; }
+.vdm-radio:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { color: var(--text-secondary); }
+.vdm-radio__input[aria-disabled="true"]:not(:checked) { background: var(--bg-disabled); }
+.vdm-radio--tile:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { background: var(--bg-disabled); border-color: var(--border); }
+
+/* ---------- PartnerLogo ----------
+   Foreign logo (grant provider, partner) on a white plate in light and dark alike.
+   Logo 64px high; a logo wider than the plate (over 3.875 : 1 in a 320px frame)
+   is limited by the width and sits in the middle of the 64px. Plate height is
+   always 96px, so several plates line up in a wrapping row. */
+.vdm-partner-logo { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; max-width: 100%; height: calc(var(--partner-logo-height) + 2 * var(--partner-logo-padding)); padding: var(--partner-logo-padding); background: var(--partner-logo-bg); border-radius: var(--radius-md); }
+.vdm-partner-logo__img { display: block; min-width: 0; max-width: 100%; width: auto; height: var(--partner-logo-height); object-fit: contain; object-position: left center; }
+.vdm-partner-logos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+
+/* ---------- Wordmark ----------
+   The magazine's name wherever it stands alone as the brand: the panel's head and the brand head (14/600), the
+   sign-in card (28/700), in the text tone in the apps. Plain text wherever the name is part of written text (a
+   sentence, an inflected form, an e-mail's signature, the association's official name Vedneměsíčník, z. s.) or
+   the page does not draw it (the window title, a link preview, an e-mail's sender, a logo's alt). Rozhodnuto 7. 12. 2026. */
+.vdm-wordmark { display: inline-flex; margin: 0; font-family: var(--font-family); line-height: var(--headline-line-height); color: var(--text-primary); }
+.vdm-wordmark__letters { display: inline-flex; }
+.vdm-wordmark__l { display: inline-block; }
+.vdm-wordmark--gradient .vdm-wordmark__l { padding: 0.2em 0.1em 0; margin: -0.2em -0.1em 0; background-image: var(--gradient-signature); background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vdm-wordmark__l--flip { transition: transform var(--transition-slow); backface-visibility: visible; }
+.vdm-wordmark__l--turned { transform: rotateY(180deg); }
+
+/* ---------- ParentLink ---------- */
+.vdm-parentlink { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.25em; min-height: 44px; margin: -10px 0; box-sizing: border-box; font-family: var(--font-family); font-size: 15px; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: none; }
+/* The underline runs under the label only, the "‹" stays outside it. */
+.vdm-parentlink > :last-child { text-decoration: underline; text-underline-offset: 2px; }
+.vdm-parentlink:hover > :last-child { text-decoration-thickness: 2px; }
+.vdm-parentlink:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+
+/* ---------- NavRow: one shape at every width, scrolls only when it does not fit ---------- */
+.vdm-navrow { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: var(--font-family); font-size: 15px; line-height: 1.4; }
+.vdm-navrow__label { flex: none; color: var(--text-secondary); }
+.vdm-navrow__scroller { flex: 1 1 auto; min-width: 0; position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; white-space: nowrap; }
+.vdm-navrow__scroller::-webkit-scrollbar { display: none; }
+.vdm-navrow__scroller[data-end] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.vdm-navrow__scroller[data-start] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }
+.vdm-navrow__scroller[data-start][data-end] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.vdm-navrow__item { flex: none; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--link-strong); text-decoration: none; transition: background-color var(--transition-fast), border-color var(--transition-fast); }
+.vdm-navrow__item:hover { border-color: var(--border-hover); }
+.vdm-navrow__item--more { color: var(--text-secondary); }
+.vdm-navrow__item[aria-current], .vdm-navrow__item[aria-current]:hover { background: var(--primary-light); border-color: var(--primary-light); color: var(--link-strong); }
+.vdm-navrow__item:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-navrow__step { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--text-secondary); cursor: pointer; transition: background-color var(--transition-fast), color var(--transition-fast); }
+.vdm-navrow__step:hover { background: var(--bg-hover); color: var(--text-primary); }
+.vdm-navrow__step[aria-disabled="true"], .vdm-navrow__step[aria-disabled="true"]:hover { background: transparent; color: var(--text-tertiary); cursor: default; }
+.vdm-navrow__step:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+
+/* ---------- Admin detail page ----------
+   One layout for every detail page (settings, article, issue, podcast, episode,
+   author, user, category, tag). Container queries, not viewport: the sidebar
+   takes width above 768px and leaves it below.
+   - The columns narrow before they stack: full from a 900px
+     container (main 560–620 + --detail-column-gap 40 + --detail-aside-width 300),
+     narrow from 732px (main >= 440 + 32 + 260), one column below. The block
+     stands centred; every grid nested in the main column holds at 440px.
+   - A row keeps its name column only while it is >= 480px wide; narrower
+     (phone, the 300px right column) the name stands above the value.
+   - Named parts AdminDetailMain / AdminDetailAside.
+   - An empty aside is not drawn (:empty); the main column takes the width.
+   - Every child of a column is a section; after the first, a hairline. */
+.vdm-detail { container-type: inline-size; min-width: 0; }
+.vdm-detail__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--detail-column-gap); align-items: start; justify-content: center; }
+.vdm-detail__aside:empty { display: none; }
+@container (width >= 732px) { .vdm-detail__grid { grid-template-columns: minmax(var(--detail-main-min-width-narrow), var(--detail-main-width)) var(--detail-aside-width-narrow); column-gap: var(--detail-column-gap-narrow); } }
+@container (width >= 900px) { .vdm-detail__grid { grid-template-columns: minmax(var(--detail-main-min-width), var(--detail-main-width)) var(--detail-aside-width); column-gap: var(--detail-column-gap); } }
+.vdm-detail__grid--single, .vdm-detail__grid:has(> .vdm-detail__aside:empty), .vdm-detail__grid:not(:has(> .vdm-detail__aside)) { grid-template-columns: minmax(0, 1fr); }
+.vdm-detail__col { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
+.vdm-detail__block { min-width: 0; }
+.vdm-detail__col > * { min-width: 0; }
+.vdm-detail__col > * + * { padding-top: 24px; border-top: 1px solid var(--border); }
+.vdm-detail-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; font-family: var(--font-family); color: var(--text-primary); }
+/* Section of a working screen (a detail, Nastavení, a part of a queue): the
+   heading 16/600 at every width, with a HeadingCount after it where the section
+   lists rows. The head wraps: what stands beside the heading (a button,
+   StateFilter) goes under it, at the start and 8 px lower, when both do not fit,
+   and a StateFilter then wraps inside the width. On a 390 px phone (350 px of
+   column) a heading with an outline sm button mostly fits beside it; a heading
+   with a five-pill StateFilter never does. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-detail-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.vdm-detail-section__title { margin: 0; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
+.vdm-detail-section__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; max-width: 100%; }
+/* ---------- Heading count ----------
+   The number of rows a section holds, after its heading: one space in the text,
+   so a screen reader says "Články 5", then the count in regular weight,
+   --text-tertiary, tabular digits, at the heading's size. Written also at 0,
+   so the heading has the same parts in every state; the empty section's
+   sentence stands under it. A short phrase with a number ("hlasovalo 5 z 9")
+   takes the same look. The board column's __count is the same shape with a
+   margin in place of the space. HeadingCount in code; a class for now, a
+   component comes with the next bundle build. Rozhodnuto 8. 12. 2026, z Publikace. */
+.vdm-heading-count { font-weight: var(--font-weight-regular); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.vdm-detail-row { display: grid; grid-template-columns: var(--detail-label-width) minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: var(--font-size-sm); line-height: 1.5; }
+.vdm-detail-row--start { align-items: start; }
+.vdm-detail-row__label { font-weight: var(--font-weight-medium); }
+.vdm-detail-row__value { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vdm-detail-row__actions { display: flex; align-items: center; gap: 16px; }
+.vdm-detail-row__actions:empty { display: none; }
+.vdm-detail-row--list { grid-template-columns: var(--detail-label-width) minmax(0, 1fr); } /* no actions column */
+.vdm-detail-row__list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 10px; }
+.vdm-detail-list { margin: 0; display: grid; grid-template-columns: var(--detail-label-width) minmax(0, 1fr); gap: 10px 12px; font-size: 13px; line-height: 1.5; }
+.vdm-detail-list > dt { color: var(--text-secondary); }
+.vdm-detail-list > dd { margin: 0; min-width: 0; }
+@container (width < 480px) {
+  .vdm-detail-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .vdm-detail-row__label { grid-column: 1 / -1; }
+  .vdm-detail-row--list { grid-template-columns: minmax(0, 1fr); }
+  .vdm-detail-list { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .vdm-detail-list > dd + dt { margin-top: 10px; }
+}
+
+/* ---------- Checkbox ---------- */
+.vdm-check { display: flex; align-items: flex-start; gap: 8px; width: fit-content; font-family: var(--font-family); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); line-height: 1.4; color: var(--text-primary); cursor: pointer; }
+.vdm-check__input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--primary); cursor: inherit; }
+.vdm-check__input:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+.vdm-check__input:disabled { cursor: not-allowed; }
+.vdm-check:has(:disabled) { color: var(--text-tertiary); cursor: not-allowed; }
+/* Zamčené zaškrtávací pole (aria-disabled, dokud formulář čeká): políčko nese odeslanou hodnotu a zůstává, popisek jako text zamčeného pole. Rozhodnuto 5. 12. 2026. */
+.vdm-check:has(.vdm-check__input[aria-disabled="true"]) { color: var(--text-secondary); cursor: not-allowed; }
+.vdm-check__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
+.vdm-check__hint { font-size: var(--font-size-xs); color: var(--text-secondary); }
+
+/* ---------- Link ---------- */
+.vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+.vdm-link:hover { text-decoration-thickness: 2px; }
+.vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+/* A link inside heavier text keeps that text's weight, so a sentence does not thin out halfway: a Callout title (600), strong text, a heading.
+   In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026, z Publikace. */
+:where(.vdm-callout__title, strong, b, h1, h2, h3, h4) .vdm-link { font-weight: inherit; }
+
+/* ---------- List header ---------- */
+.vdm-list-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.vdm-list-header > .vdm-page-title { min-width: 0; }
+.vdm-list-header__action { flex: none; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Detail header ----------
+   One record's page title and its StatusTag on one row at every width, like
+   .vdm-list-header: the row never wraps, so the state stands in the same place
+   whatever the length of the title. The title takes the rest of the row and
+   wraps inside itself, a word without a space anywhere. The tag stays at the
+   end, level with the top of the title's first line, never under it; inside its
+   block the tag and its detail are flush to the end, so the row has one clean
+   end edge whichever of the two is wider. Elsewhere a StatusTag keeps them at
+   the start. Rozhodnuto 3. 12. 2026, z Účtů. */
+.vdm-detail-header { display: flex; align-items: flex-start; gap: 16px; }
+.vdm-detail-header > .vdm-page-title { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.vdm-detail-header > .vdm-status { flex: none; }
+.vdm-detail-header > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; }
+
+/* ---------- Page title ---------- */
+.vdm-page-title { margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
+
+/* ---------- Page lead ----------
+   One or two sentences right under PageTitle that say what the page is or what
+   to do on it, on every kind of page: a working screen with the panel, a shared
+   link's page with BrandHead and a public form. One look on all of them and at
+   every width: 16/1.5 (--font-size-md, --line-height-md), regular,
+   --text-secondary, at most the text measure (--detail-main-width, 620 px, about
+   77 characters a line) even where the content under it fills the page.
+   8 px under the title: the page keeps the two in one block with that gap, as
+   .vdm-detail-header keeps the title and its tag. Two sentences stay one
+   paragraph. A word with no space breaks anywhere, as in Callout. On a 390 px
+   phone (350 px of text) about 44 characters a line: 128 characters are three
+   or four lines. PageLead in code; a class for now, a component comes with the
+   next bundle build. Rozhodnuto 8. 12. 2026, z Publikace a Účtů. */
+.vdm-page-lead { margin: 0; max-width: var(--detail-main-width); font-family: var(--font-family); font-size: var(--font-size-md); line-height: var(--line-height-md); font-weight: var(--font-weight-regular); color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* ---------- Admin sign-in card ---------- */
+.vdm-signin { box-sizing: border-box; width: 100%; max-width: 400px; padding: 32px; display: flex; flex-direction: column; gap: 16px; font-family: var(--font-family); color: var(--text-primary); background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); overflow-wrap: anywhere; }
+/* overflow-wrap: anywhere as in Callout, on the root so it holds for the heading, every sentence, note and field message, with the card and without it: a word with no space (an applicant's address of up to 254 characters, a link) breaks anywhere instead of running out. `anywhere` also lets the card give up its min-content width as a flex item of a centring page. Buttons keep nowrap. Rozhodnuto 2. 12. 2026. */
+.vdm-signin__head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.vdm-signin__title { margin: 0; font-size: 24px; font-weight: var(--font-weight-semibold); line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
+.vdm-signin__names { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.vdm-signin--wordmark .vdm-signin__title { font-size: 17px; line-height: 1.4; }
+.vdm-signin__text { margin: 0; font-size: var(--font-size-sm); line-height: 1.55; color: var(--text-secondary); text-align: center; text-wrap: pretty; }
+.vdm-signin__note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-align: center; text-wrap: pretty; }
+.vdm-signin__note--quiet { color: var(--text-tertiary); }
+.vdm-signin .vdm-link { align-self: center; font-size: 13px; }
+/* Every button in sign-in content spans the card, also when a form or another wrapper holds it; one in a Callout keeps its width.
+   The heading, the sentences and the notes are centred, and a full-width button is centred with them. Rozhodnuto 17. 11. 2026. */
+.vdm-signin .vdm-btn:not(.vdm-callout .vdm-btn) { box-sizing: border-box; width: 100%; }
+.vdm-signin--page { max-width: none; padding: 24px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 767.98px) { .vdm-signin:not(.vdm-signin--card) { max-width: none; padding: 24px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; } }
+/* Standalone links in sign-in content: wherever there is no card, a 44 px touch target with the text in the middle; look unchanged. A link inside a sentence stays text height. */
+.vdm-signin--page a:not(:is(p, span) a) { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 767.98px) { .vdm-signin:not(.vdm-signin--card) a:not(:is(p, span) a) { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* ---------- Tooltip ---------- */
+/* Only for an action whose name is not visible (icon-only, truncated). Never the only
+   carrier of information; text = the trigger's aria-label. Rozhodnuto 15. 10. 2026
+   Live bubble in the top layer, anchored to the trigger, flips below when there is no room;
+   it can be hovered (6 px bridge). --static = drawn in place, for drawings (`open`). Rozhodnuto 16. 10. 2026 */
+.vdm-tooltip-anchor { position: relative; display: inline-flex; }
+.vdm-tooltip { width: max-content; max-width: 240px; box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: var(--radius-md); background: var(--tooltip-bg); color: var(--tooltip-text); box-shadow: var(--shadow-sm); font-family: var(--font-family); font-size: 12px; font-weight: var(--font-weight-medium); font-style: normal; line-height: 1.4; letter-spacing: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-tooltip[popover] { position: fixed; inset: auto; margin: 0 0 6px; overflow: visible; position-area: top; position-try-fallbacks: flip-block; opacity: 0; transition: opacity var(--transition-fast), display var(--transition-fast) allow-discrete, overlay var(--transition-fast) allow-discrete; }
+.vdm-tooltip--bottom[popover] { position-area: bottom; margin: 6px 0 0; }
+.vdm-tooltip[popover]::before { content: ""; position: absolute; inset: -6px 0; }
+.vdm-tooltip[popover]:popover-open { opacity: 1; }
+@starting-style { .vdm-tooltip[popover]:popover-open { opacity: 0; } }
+.vdm-tooltip--static { position: absolute; left: 50%; z-index: var(--z-tooltip); pointer-events: none; opacity: 0; transform: translateX(-50%); }
+.vdm-tooltip--static.vdm-tooltip--top { bottom: calc(100% + 6px); }
+.vdm-tooltip--static.vdm-tooltip--bottom { top: calc(100% + 6px); }
+.vdm-tooltip--static.vdm-tooltip--open { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .vdm-tooltip, .vdm-tooltip[popover] { transition: none; } }
+
+/* ============================================================
+   From Fakturace (14. 11. 2026)
+   What the invoicing administration needed and the system lacked,
+   shaped so the magazine's administration can use it too. Plain classes
+   on plain HTML; the React components for the ones that have behaviour
+   (Popover, SplitButton, SelectionBar, History) come with the next bundle
+   build. Where Fakturace and the system drew the same thing differently,
+   the system's look stayed and these classes only add what was missing.
+   ============================================================ */
+
+/* ---------- StatusTag: problem and running ----------
+   Six meanings, chosen by `tone`: neutral (nobody waits / out of play),
+   waiting (waits for you), done-outline, done, problem, running. */
+.vdm-status--problem .vdm-status__tag { background: var(--state-problem-bg); color: var(--state-problem-text); border-color: var(--state-problem-border); }
+.vdm-status--running .vdm-status__tag { background: var(--state-running-bg); color: var(--state-running-text); border-color: var(--state-running-border); }
+/* On a tinted row (selected, hovered with a fill) the tag keeps its outline on a page-colour fill. */
+.vdm-status--on-tint .vdm-status__tag { background: var(--bg-primary); }
+/* A state the page could not read (a foreign source did not answer): the tag dims, the detail says why. */
+.vdm-status--unknown .vdm-status__tag { opacity: 0.55; }
+
+/* ---------- Numbers and money ----------
+   Every figure that is compared in a column or a total: tabular digits,
+   right-aligned, never broken inside itself (the name beside it gives way).
+   Money always with hellers and the currency
+   (8 400,00 Kč), thin-space thousands as the locale prints them. */
+.vdm-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vdm-num--amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* ---------- Spinner (work in progress inside a control) ---------- */
+.vdm-spinner { display: inline-block; flex: none; width: 0.75em; height: 0.75em; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: vdm-spin 900ms linear infinite; }
+@keyframes vdm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vdm-spinner { animation-duration: 2.4s; } }
+
+/* ---------- Segmented choice ----------
+   Two to four short options in a form (and the language switch). The chosen
+   option is a page-colour plate with a hairline, not a coloured fill: colour
+   belongs to actions. A list filter is StateFilter, not this. */
+.vdm-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-lg); font-family: var(--font-family); }
+.vdm-seg__opt { position: relative; display: inline-flex; align-items: center; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.vdm-seg__opt input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.vdm-seg__opt:hover { color: var(--text-primary); }
+.vdm-seg__opt:has(input:checked) { background: var(--bg-primary); border-color: var(--border); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+.vdm-seg__opt:has(input:focus-visible) { box-shadow: var(--focus-shadow); }
+/* The result under the choice, set the way it will print; an error sentence takes the same slot. */
+.vdm-seg__result { margin-top: 8px; font-size: var(--font-size-sm); color: var(--text-secondary); }
+
+/* ---------- Field: locked, bare ----------
+   Locked = readable, never only greyed: the reason stands right under it as a Hint. */
+.vdm-field__input--locked { background: var(--bg-disabled); color: var(--text-secondary); border-color: var(--border); cursor: not-allowed; }
+.vdm-field__input--locked:hover { border-color: var(--border); }
+/* Bare = a field in a table row (invoice items): no frame until typing or a refused save. */
+.vdm-field__input--bare { width: 100%; box-sizing: border-box; padding: 6px 8px; border-color: transparent; background: transparent; font-size: var(--font-size-sm); }
+.vdm-field__input--bare:hover { border-color: transparent; }
+.vdm-field__input--bare:focus-visible { background: var(--bg-primary); }
+.vdm-field__input--bare.vdm-field__input--error { border-color: var(--error); }
+.vdm-field__input--bare::placeholder { font-style: italic; }
+/* A changed value before it is saved (a row edited in a locked document). */
+.vdm-changed { background: var(--bg-accent); }
+
+/* ---------- Drop zone (choosing a file) ----------
+   The zone is the file picker: a label over a hidden input, the zone draws the
+   focus ring. Fixed height, so no state moves what is under it. Uploading
+   itself is UploadStatus. */
+.vdm-dropzone { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; height: 96px; padding: 12px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-secondary); cursor: pointer; }
+.vdm-dropzone input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vdm-dropzone:has(input:focus-visible) { box-shadow: var(--focus-shadow); }
+.vdm-dropzone--over { border-style: solid; border-color: var(--border-accent); background: var(--bg-accent); color: var(--link-strong); }
+/* Výběr teď nejde: vstup má disabled (například dokud neběží skript, který soubory nahrává). Jako zakázané tlačítko; důvod stojí mimo plochu. */
+.vdm-dropzone:has(input:disabled) { cursor: not-allowed; opacity: 0.5; }
+.vdm-dropzone__thumb { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: var(--radius-sm); background: repeating-conic-gradient(var(--bg-tertiary) 0% 25%, var(--bg-primary) 0% 50%) 0 0 / 12px 12px; }
+.vdm-dropzone__actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* ---------- Layer ----------
+   The one surface for what stands above the page: popover (shadow-md), menu
+   and dialog (shadow-lg). A hairline, because a layer lies over any content
+   where a shadow alone loses its edge. Same surface as .vdm-menu. */
+.vdm-layer { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.vdm-layer--low { box-shadow: var(--shadow-md); }
+
+/* ---------- Popover ----------
+   Edits one thing that already has its place on the screen, reversibly; the
+   page behind stays valid and readable. A decision is a Dialog. Anchored to
+   the control that opened it, under it and aligned to its start edge, flips
+   above when there is no room, never covers its trigger. At most 300 px, one
+   field or a short choice. Below 640 px a sheet along the bottom edge. */
+.vdm-popover { box-sizing: border-box; width: 300px; max-width: calc(100vw - 32px); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-primary); }
+.vdm-popover__title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.vdm-popover textarea { height: calc(4lh + 22px); resize: none; overflow: auto; }
+.vdm-popover__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.vdm-popover[popover] { position: fixed; inset: auto; margin: 6px 0 0; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline; }
+@media (max-width: 639.98px) {
+  .vdm-popover[popover] { position-area: none; inset: auto 0 0 0; width: auto; max-width: none; margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Divider ----------
+   One line, 1 px --border, the air in its own margin (the column around it
+   sets no gap): tight 5 between groups of actions in a layer, row 11 between
+   siblings in a card. A block's foot draws the line as its own top edge,
+   14 above / 12 below. aria-hidden wherever the grouping is said in words. */
+.vdm-divider { height: 0; margin: 11px 0; border: 0; border-top: 1px solid var(--border); }
+.vdm-divider--tight { margin: 5px 0; }
+.vdm-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--font-size-xs); color: var(--text-tertiary); }
+
+/* ---------- Empty state ----------
+   Always offers the next step. An empty search is never an empty app: it
+   names the filter that hid the results and offers to drop it.
+   One shape at every width: it stands where the missing content would start
+   (the first row, card or line of a section), aligned to the start edge like
+   everything above it, with no frame and no padding of its own, so the
+   screen's own gap sets its distance from the title, header or filter. A
+   dashed line already means a drop zone or a preview. The sentence keeps a
+   measure of about 75 characters. An empty section of a page is the sentence
+   alone, under the section's own heading. Rozhodnuto 22. 11. 2026. */
+.vdm-empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; text-align: start; font-family: var(--font-family); }
+.vdm-empty__title { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--text-primary); text-wrap: pretty; }
+.vdm-empty__text { margin: 0 0 12px; max-width: 520px; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+/* Title and the next step with no sentence between: the step keeps the
+   12 px it has after a sentence. */
+.vdm-empty__title:not(:has(+ .vdm-empty__text)) { margin-bottom: 12px; }
+/* Nothing after the last part: a sentence without a step adds no space below. */
+.vdm-empty > :last-child { margin-bottom: 0; }
+
+/* ---------- Skeleton ----------
+   Only for data the app does not own (a table another tool fills): the exact
+   shape of the rows to come, three at most. */
+.vdm-skeleton { display: block; height: 12px; border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-hover) 37%, var(--bg-tertiary) 63%); background-size: 400% 100%; animation: vdm-shimmer 1.4s ease infinite; }
+@keyframes vdm-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .vdm-skeleton { animation: none; } }
+
+/* ---------- Waiting line ----------
+   The one mark for "waiting for the server, this part will change" after
+   300 ms: a 3 px top edge of whatever changes (a card, a frame, the window
+   when the whole page will redraw). Same travelling segment as UploadStatus.
+   --window marks a move to another page: from 300 ms after the first click
+   until the new page stands, fails or is stopped, never over a write that
+   shows its own mark, aria-hidden beside one role="status" sentence; it
+   takes no clicks. */
+.vdm-waitline { position: relative; display: block; height: 3px; overflow: hidden; background: var(--bg-tertiary); }
+.vdm-waitline::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--primary); animation: vdm-upload-slide 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vdm-waitline::after { animation: none; left: 35%; } }
+.vdm-waitline--window { position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-notification); pointer-events: none; }
+
+/* ---------- Callout: title, list, actions, close ----------
+   Error summary = Callout error with a title and a list whose every item is
+   a link to its field; it never appears without the error at the field. A
+   state strip under a record's header (waits for you / failed) = Callout
+   warning / error with a title, one sentence and the one action the state
+   needs. Only a callout that is a deferred message (a failed download) closes. */
+/* The title stands 4 px above the sentence under it, the step a semibold line and its text take in
+   .vdm-empty too. In 16/24 text 2 px set the title no further from the sentence than a list sets
+   its items (26 px), so a long title (14 lines on a phone) ran on into it. Before a list, a group
+   or the actions their own larger top margin wins. A title with nothing under it ends on the
+   callout's padding. No app gives a part of Callout a margin of its own.
+   Rozhodnuto 7. 12. 2026 (z Publikace) */
+.vdm-callout__title { display: block; margin: 0 0 4px; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+.vdm-callout__title:last-child { margin-bottom: 0; }
+.vdm-callout__list { margin: 6px 0 0; padding-left: 18px; }
+.vdm-callout__list li + li { margin-top: 2px; }
+.vdm-callout__list a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* A list of things in several places (folders): a lead line names each place once, in the words a
+   sentence of up to three would use, and its things follow in their own list. Lead 6 px under the
+   title like a list, its list 2 px under it so the lead keeps the items' step, 10 px between places.
+   Rozhodnuto 25. 11. 2026 (z Publikace) */
+.vdm-callout__group { margin: 6px 0 0; }
+.vdm-callout__group + .vdm-callout__list { margin-top: 2px; }
+.vdm-callout__list + .vdm-callout__group { margin-top: 10px; }
+/* The same parts list what an outcome message is about when nothing in the app mends or opens it
+   (e-mails nobody confirmed were sent): plain items, not links; a lead line per recipient, in the
+   words the title counts (E-mail pro ‹adresa›:), its things under it, also for a single recipient.
+   It stands under the text, which says what happens next. Nothing is shortened or collapsed.
+   Rozhodnuto 26. 11. 2026 (z Publikace) */
+.vdm-callout__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.vdm-callout__close { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -6px auto; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.vdm-callout__close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.vdm-callout__close:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+
+/* ---------- Split button ----------
+   An act with one-off variants: the left half acts, the right half opens
+   the variants (a menu whose highlighted row is the selected one). Each half
+   lights up on its own; the arrow half stays one step darker while its panel
+   is open. */
+.vdm-split { display: inline-flex; align-items: stretch; }
+.vdm-split > .vdm-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.vdm-split > .vdm-btn + .vdm-btn { margin-left: 1px; padding-inline: 10px; border-start-start-radius: 0; border-end-start-radius: 0; }
+.vdm-split > :is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost))[aria-expanded="true"] { background-color: var(--vdm-btn-fill-active); }
+
+/* ---------- Open trigger ----------
+   A button that opens a menu or a popover holds its hover look while its
+   panel stands; hover does not add a third, darker step. In every tone. */
+.vdm-btn--outline[aria-expanded="true"] { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
+.vdm-btn--ghost[aria-expanded="true"] { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
+
+/* ---------- Selection bar ----------
+   Takes the place of the filter row while rows are selected, at the filter
+   row's height (42 px), so the table does not move. The count, then an
+   optional sum of what is selected, then only the actions valid for every
+   selected row, Zrušit výběr at the end. */
+.vdm-selectionbar { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 42px; padding: 2px 2px 2px 16px; background: var(--primary-light); border-radius: var(--radius-lg); font-family: var(--font-family); font-size: var(--font-size-sm); }
+.vdm-selectionbar__count { font-weight: var(--font-weight-semibold); color: var(--link-strong); white-space: nowrap; }
+.vdm-selectionbar__sum { font-variant-numeric: tabular-nums; color: var(--link-strong); white-space: nowrap; }
+.vdm-selectionbar__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border-accent); }
+.vdm-selectionbar__end { margin-left: auto; }
+.vdm-selectionbar .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-selectionbar .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
+
+/* ---------- Metric ----------
+   A figure on an overview: no card and no frame, at most two side by side,
+   no percentage changes. */
+.vdm-metrics { display: flex; flex-wrap: wrap; gap: 16px 44px; }
+.vdm-metric { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-family); }
+.vdm-metric__label { font-size: var(--font-size-xs); color: var(--text-secondary); }
+.vdm-metric__value { font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary); }
+.vdm-metric__meta { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+
+/* ---------- History ----------
+   What happened to a record: newest on top, one line one event, the verb
+   first, a change as old → new, the person after a middle dot. Time in a
+   fixed 170 px column; under 480 px of width the time goes above the event.
+   The foot says the history cannot be deleted. */
+.vdm-history { margin: 0; padding: 0; list-style: none; container-type: inline-size; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.5; }
+.vdm-history__item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
+.vdm-history__time { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-tertiary); }
+.vdm-history__event { min-width: 0; color: var(--text-primary); text-wrap: pretty; overflow-wrap: anywhere; }
+/* overflow-wrap: anywhere as in Callout: a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026. */
+.vdm-history__who { color: var(--text-secondary); }
+@container (max-width: 479.98px) { .vdm-history__item { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* ---------- Queue item ----------
+   One incoming message that waits for a person's decision: what it is about,
+   who sent it and when, the message itself, the actions, and what the app has
+   already answered. Publikace's Ke kontrole draws it; the same shape serves any
+   queue of replies or submissions in the magazine's administration or in
+   Fakturace. A card surface (--card-bg, --card-border, --radius-lg,
+   --shadow-sm) without overflow: hidden, so the "⋯" menu is never clipped.
+   __head decides by its own width, the same for every card on a screen: from 438 px (280 px of text, the 16 px gap and 142 px, the
+   widest tag) the StatusTag stands at the end beside the text, level with
+   its top, and the tag and its detail are flush to the end, as in
+   .vdm-detail-header; the block takes at most what 280 px of text leave and
+   a longer detail wraps inside it. Below 438 px it stands under the text at
+   the start, both flush to the start, as a StatusTag does elsewhere.
+   __quote keeps the sender's line breaks and
+   breaks anywhere inside a long address; --clamp cuts it at 12 lines and
+   __more opens the rest. __sent holds the replies the app already sent,
+   closed, newest first. __compose is the reply form and stands in place of
+   __actions. --settled = the decision is made and the card stays where it was
+   until the next load, so the queue does not move under the hand. */
+.vdm-queue { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.vdm-queue-item { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-queue-item--settled { background: var(--bg-accent); border-color: var(--border-accent); box-shadow: none; }
+.vdm-queue-item__head { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.vdm-queue-item__about { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+@container (width >= 438px) { .vdm-queue-item__about { flex-basis: 0; } .vdm-queue-item__head > .vdm-status { flex: 0 1 auto; max-width: calc(100% - 296px); } .vdm-queue-item__head > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; } }
+.vdm-queue-item__kind { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+.vdm-queue-item--settled .vdm-queue-item__kind { color: var(--text-secondary); }
+.vdm-queue-item__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.35; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; text-wrap: pretty; }
+a.vdm-queue-item__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-queue-item__meta { font-size: 13px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+.vdm-queue-item__quote { margin: 0; padding: 12px 16px; background: var(--bg-secondary); border-radius: var(--radius-md); font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.vdm-queue-item--settled .vdm-queue-item__quote { background: var(--bg-primary); }
+.vdm-queue-item__quote--clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; line-clamp: 12; overflow: hidden; }
+.vdm-queue-item__more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vdm-queue-item__more:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-queue-item__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vdm-queue-item__sent { padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--font-size-sm); }
+.vdm-queue-item__sent > summary { width: fit-content; padding-block: 6px; cursor: pointer; color: var(--text-secondary); font-weight: var(--font-weight-medium); }
+.vdm-queue-item__sent > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-queue-item__reply { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; }
+.vdm-queue-item__reply + .vdm-queue-item__reply { padding-top: 10px; border-top: 1px solid var(--border); }
+.vdm-queue-item__reply-meta { font-size: var(--font-size-xs); color: var(--text-secondary); }
+.vdm-queue-item__reply-text { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: var(--text-primary); }
+.vdm-queue-item__compose { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.vdm-queue-item__compose .vdm-field__textarea { min-height: 144px; }
+@media (max-width: 767.98px) { .vdm-queue-item__sent > summary { padding-block: 12px; } }
+
+/* ---------- Board, task card, avatar stack (z Úkolů) ----------
+   A board is a row of columns of cards: the work moves left to right
+   (Zásobník → K řešení → Rozpracováno → Hotovo in Úkoly; any app with a few
+   states that people move by hand can use it). One shape at every width:
+   while every column keeps 216 px the columns share the board's width;
+   on a narrower board each column is min(300 px, the board − 52 px), the
+   row scrolls sideways with snap and the next column peeks in by 40 px
+   (a 390 px phone: 298 px columns). Each column scrolls its own list, so
+   every column head and the top of every list stay in view (a long first
+   column never pushes the others away, and a dragged card sees its target);
+   the board takes the height the page gives it and needs no script.
+   __head is 44 px: the title with the count, at most one tool link
+   (Seřadit) at the end. __empty is the sentence of an empty column, __foot
+   a line under the list (where the older cards went). Dragging, when a
+   script adds it: --target on the column that takes the card, __drop the
+   2 px line where it lands, __refuse at the top of the list of a column that
+   will not take it, saying why in words; the dragged card is
+   .vdm-taskcard--lifted, the place it left --away. A board that moves by
+   drag keeps a way without it (WCAG 2.5.7): the order mode, each card with
+   __order: three __step icon buttons (Lucide arrow-up-to-line, arrow-up,
+   arrow-down at 16 px, each with aria-label and Tooltip: Na začátek, Výš,
+   Níž) and the move across in words (outline sm). Rozhodnuto 1. 12. 2026. */
+.vdm-board { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-family: var(--font-family); color: var(--text-primary); }
+.vdm-board__cols { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+.vdm-board__col { box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+@container (width < 900px) { .vdm-board__col { flex: 0 0 min(300px, calc(100% - 52px)); } }
+.vdm-board__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; }
+.vdm-board__title { margin: 0; min-width: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; }
+.vdm-board__count { margin-left: 6px; font-weight: var(--font-weight-regular); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.vdm-board__tool { flex: none; padding: 6px 4px; border-radius: var(--radius-sm); font-size: 13px; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.vdm-board__tool:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-board__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0 8px 8px; list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior-y: contain; }
+.vdm-board__empty { margin: 0; padding: 2px 12px 14px; font-size: 13px; line-height: 1.45; color: var(--text-tertiary); text-wrap: pretty; }
+.vdm-board__foot { padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-board__col--target { background: var(--bg-accent); border-color: var(--border-accent); }
+.vdm-board__drop { flex: none; height: 0; margin: -5px 2px; border-top: 2px solid var(--primary); border-radius: 1px; }
+.vdm-board__refuse { margin: 0 8px 8px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 13px; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+
+/* Task card: what a card on a board says at a glance. __title is the link to
+   the task (14/600, wraps whole: a 120-character title is five lines at
+   216 px, never cut); __meta the facts in one wrapping line (number, due day,
+   the free mark), __people the people on it, __actions at most one button,
+   the viewer's next step (outline sm). A passed due day is --late: problem
+   ink, weight 600 and its own word, never colour alone. __free (attention
+   ink) marks a card that waits for somebody to take it. */
+.vdm-taskcard { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); overflow-wrap: anywhere; }
+.vdm-taskcard__title { font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
+a.vdm-taskcard__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-taskcard__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-taskcard__num { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.vdm-taskcard__due--late { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
+.vdm-taskcard__people { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.vdm-taskcard__people > span:last-child { min-width: 0; }
+.vdm-taskcard__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vdm-taskcard__order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.vdm-taskcard__step { width: 30px; padding-inline: 0; }
+.vdm-taskcard__step svg { width: 16px; height: 16px; flex: none; }
+.vdm-taskcard--lifted { border-color: var(--border-accent); box-shadow: var(--shadow-lg); cursor: grabbing; }
+.vdm-taskcard--away { opacity: 0.4; box-shadow: none; }
+/* Below 768 px every button on a card takes a 44 px tap area without moving anything, as CopyButton. */
+@media (max-width: 767.98px) {
+  .vdm-taskcard__actions .vdm-btn, .vdm-taskcard__order .vdm-btn { position: relative; }
+  .vdm-taskcard__actions .vdm-btn::after, .vdm-taskcard__order .vdm-btn::after { content: ""; position: absolute; inset: -7px 0; }
+}
+
+/* Avatar stack: the people on a record, overlapping by 6 px, each ringed in
+   the card's colour; at most three, then __more (+2). The names are said in
+   words beside it or in its aria-label: the faces are a help, never the only
+   carrier. */
+.vdm-avatars { display: inline-flex; align-items: center; flex: none; }
+.vdm-avatars > .vdm-avatar, .vdm-avatars__more { box-shadow: 0 0 0 2px var(--card-bg); }
+.vdm-avatars > * + * { margin-left: -6px; }
+.vdm-avatars__more { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); font-family: var(--font-family); font-size: 11px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+
+/* ---------- Overview card (z Portálu) ----------
+   One figure another tool owns, on an overview: how many things wait for the
+   person (or how something stands), since when, and the way to where the work
+   is done. Portál draws it for its sources; any app's overview can use it.
+   The card is wholly one link (as PostContentLink): hover lifts it, keyboard
+   focus is the ring on its shape. Order inside: __source (where it comes from,
+   12 px), __count (the figure, 2xl/600, tabular), __label (what is counted,
+   15/600, with "→" in an aria-hidden __go), __meta (since when or the nearest
+   due day, at the card's foot), __age (when a cached answer was taken).
+   The label is a fixed noun phrase, never a sentence agreeing with the number.
+   --zero = the source answered and nothing waits: the figure in tertiary ink,
+   the meta says so, the card keeps its place and its link. --unavailable = the
+   source did not answer and nothing fresh is cached: a dash in place of the
+   figure (aria-hidden, the meta says why), never an old number. __meta--late =
+   a due day that has passed: problem ink, 600 and its own word, as
+   .vdm-taskcard__due--late. A progress card adds __unit after the figure
+   (an invariant word: schváleno), __bar (the share done, decorative: the
+   figure carries it) and __parts (the rest by state, one wrapping line;
+   __problem in problem ink). __wide spans two tracks once the grid has two.
+   .vdm-dashcards is the grid: tracks of at least 160 px, so a 390 px phone
+   (350 px of content) shows two cards a row and a 912 px column five; every
+   card in a row is as tall as the tallest. Rozhodnuto 2. 12. 2026. */
+.vdm-dashcards { container-type: inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; font-family: var(--font-family); }
+.vdm-dashcards > * { min-width: 0; display: flex; }
+@container (width >= 332px) { .vdm-dashcards > .vdm-dashcards__wide { grid-column: span 2; } }
+.vdm-dashcard { position: relative; box-sizing: border-box; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 16px 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); font-family: var(--font-family); color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); }
+a.vdm-dashcard:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--border-hover); }
+a.vdm-dashcard:hover .vdm-dashcard__label { color: var(--link-strong); }
+a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-dashcard__source { font-size: var(--font-size-xs); line-height: 1.4; color: var(--text-tertiary); }
+.vdm-dashcard__count { margin-top: 4px; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary); }
+.vdm-dashcard__unit { margin-left: 6px; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--text-secondary); }
+.vdm-dashcard__label { font-size: 15px; font-weight: var(--font-weight-semibold); line-height: 1.35; text-wrap: pretty; }
+.vdm-dashcard__go { display: inline-block; margin-left: 0.25em; color: var(--link-strong); }
+.vdm-dashcard__meta { margin-top: auto; padding-top: 6px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+.vdm-dashcard__meta--late { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
+.vdm-dashcard__age { font-size: var(--font-size-xs); line-height: 1.4; color: var(--text-tertiary); }
+.vdm-dashcard--zero .vdm-dashcard__count, .vdm-dashcard--unavailable .vdm-dashcard__count { color: var(--text-tertiary); }
+.vdm-dashcard__bar { display: block; height: 6px; margin-top: 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); overflow: hidden; }
+.vdm-dashcard__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--text-success); }
+.vdm-dashcard__parts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: auto; padding-top: 8px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-dashcard__parts b { font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.vdm-dashcard__problem, .vdm-dashcard__problem b { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
+
+/* ---------- Prose (z Portálu) ----------
+   Text a person wrote to be read: a guide, a page of rules. Headings (h2, h3),
+   paragraphs, lists, strong and em, links and tables; no images, no code.
+   16 px at 1.65 in text ink, a measure of 680 px, 16 px between blocks, more
+   above a heading than under it. Links as .vdm-link. A table sits in
+   .vdm-prose__table, which scrolls sideways on its own when its columns do not
+   fit, so the page never does; cells wrap, the head row is set apart by a
+   stronger hairline. The same class reads the text behind a sign-in and on a
+   public page. Rozhodnuto 2. 12. 2026. */
+.vdm-prose { max-width: 680px; font-family: var(--font-family); font-size: var(--font-size-md); line-height: 1.65; color: var(--text-primary); overflow-wrap: break-word; }
+.vdm-prose > * { margin: 0; }
+.vdm-prose > * + * { margin-top: 16px; }
+.vdm-prose p, .vdm-prose li { text-wrap: pretty; }
+.vdm-prose h2 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 1.35; text-wrap: pretty; }
+.vdm-prose h3 { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
+.vdm-prose > * + h2 { margin-top: 36px; }
+.vdm-prose > * + h3 { margin-top: 28px; }
+.vdm-prose > h2 + *, .vdm-prose > h3 + * { margin-top: 8px; }
+.vdm-prose ul, .vdm-prose ol { padding-left: 1.5em; }
+.vdm-prose li + li { margin-top: 6px; }
+.vdm-prose strong { font-weight: var(--font-weight-semibold); }
+.vdm-prose a { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+.vdm-prose a:hover { text-decoration-thickness: 2px; }
+.vdm-prose a:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+.vdm-prose :where(strong, b, h2, h3) a { font-weight: inherit; }
+.vdm-prose__table { overflow-x: auto; overscroll-behavior-x: contain; }
+.vdm-prose table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); line-height: 1.5; }
+.vdm-prose th, .vdm-prose td { padding: 8px 12px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--border); }
+.vdm-prose th:first-child, .vdm-prose td:first-child { padding-left: 0; }
+.vdm-prose th { font-weight: var(--font-weight-semibold); color: var(--text-secondary); border-bottom-color: var(--border-hover); }
+
+/* ---------- Printed document ----------
+   Parts of a sheet that is printed or filed (an invoice, a confirmation):
+   header with the two parties, the data strip, the QR block, the signature
+   strip and the stamp. Arial and pt, tokens/document.css; never on a screen
+   surface except a preview of the sheet. */
+.vdm-doc { box-sizing: border-box; background: var(--doc-bg); color: var(--doc-ink); font-family: var(--doc-font-family); font-size: var(--doc-font-size-body); line-height: var(--doc-line-height-body); letter-spacing: var(--doc-tracking-normal); }
+.vdm-doc .vdm-num, .vdm-doc-num { font-variant-numeric: tabular-nums; }
+.vdm-doc-title { margin: 0; font-size: var(--doc-font-size-title); line-height: var(--doc-line-height-title); font-weight: 700; letter-spacing: var(--doc-tracking-tight); }
+.vdm-doc-subtitle { margin-top: 2pt; font-size: var(--doc-font-size-meta); line-height: var(--doc-line-height-meta); color: var(--doc-ink-soft); }
+.vdm-doc-label { display: block; margin-bottom: 4pt; font-size: var(--doc-font-size-label); line-height: var(--doc-line-height-label); color: var(--doc-ink-soft); }
+/* Two parties side by side at the same size, supplier left, customer right. */
+.vdm-doc-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 18pt; font-size: var(--doc-font-size-party); line-height: var(--doc-line-height-party); }
+/* Data strip: two columns of three rows, label: value, on a fixed auto / 1fr grid so a value starts
+   at the same place on every sheet. Bold only where a wrong copy costs money: account, VS, due date. */
+.vdm-doc-panel { display: grid; grid-template-columns: auto minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: baseline; gap: 4pt 11pt; padding: 9pt 12pt; white-space: nowrap; background: var(--doc-panel); border: 1px solid var(--doc-line-soft); border-radius: var(--doc-radius); font-size: var(--doc-font-size-meta); line-height: var(--doc-line-height-meta); }
+.vdm-doc-panel__label { color: var(--doc-ink-soft); }
+.vdm-doc-panel__key { font-weight: 700; }
+/* QR block: a square without rounding or padding, on the QR plate. Before the number exists it stays and says when it comes. */
+.vdm-doc-qr { display: flex; flex-direction: column; gap: 4pt; }
+.vdm-doc-qr__code { display: block; width: 66pt; height: 66pt; background: var(--qr-bg); }
+.vdm-doc-qr__pending { display: grid; place-items: center; width: 66pt; height: 66pt; box-sizing: border-box; padding: 4pt; border: 1px solid var(--doc-line-soft); text-align: center; font-size: var(--doc-font-size-fine); line-height: var(--doc-line-height-fine); color: var(--doc-ink-soft); }
+/* Signature strip: one strip, the only variable is an uploaded signature above the name. No line, no second column. */
+.vdm-doc-sign { display: flex; flex-direction: column; align-items: flex-start; gap: 2pt; }
+.vdm-doc-sign__image { display: block; height: 36pt; width: auto; }
+.vdm-doc-sign__line { display: flex; align-items: baseline; gap: 5pt; font-size: var(--doc-font-size-meta); }
+.vdm-doc-sign__label { color: var(--doc-ink-soft); }
+.vdm-doc-sign__name { font-weight: 700; }
+/* Stamp: the only capitals on the sheet, because it is a stamp, not a label. */
+.vdm-doc-stamp { display: inline-block; padding: 2pt 8pt; border: 1.5pt solid var(--doc-mark); border-radius: 3pt; background: var(--doc-mark-fill); color: var(--doc-mark); font-weight: 700; letter-spacing: 1pt; text-transform: uppercase; }
+
+/* ---------- Keyboard focus in forced colours ----------
+   Windows high contrast does not draw box-shadow, and every component sets
+   outline: none, so the ring would vanish. There keyboard focus is a 2px outline
+   in the system's Highlight colour on the focused element, one rule for all. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
+}
+
+/* ---------- Waiting marks in forced colours ----------
+   Windows high contrast drops background colours, so the waiting line and the
+   upload bar would vanish, and the spinner's open quarter would close into a
+   still ring. There they keep their own colours from the system's: the
+   travelling segment in CanvasText on a Canvas track, the spinner in the text
+   colour of its control. Reduced motion still stops the segment. */
+@media (forced-colors: active) {
+  .vdm-waitline, .vdm-upload__track { forced-color-adjust: none; background: Canvas; }
+  .vdm-waitline::after, .vdm-upload__bar { background: CanvasText; }
+  .vdm-spinner { forced-color-adjust: none; }
+}
+
+/* ---------- E-mail address (z Publikace, Účtů a Schůzek) ----------
+   An address drawn as text, in a list, a table cell or a sentence. It is read in
+   two parts, who and where, so it breaks where a person would split it:
+   1. before the @; everything from the @ on (__domain) stays together, so when
+      the whole address does not fit the line, the whole domain moves to the next;
+   2. only when the domain alone is wider than the line, it breaks, before its
+      last dot;
+   3. the ending with its dot (.test, .cz) is never split by those two;
+   4. only when even that does not fit (a 64-character local part, a very long
+      label) it breaks anywhere, as before.
+   Nothing is shortened and no character is inserted: the address stays one
+   string to select and copy. In Chrome's accessibility tree each <wbr> and the
+   inline-block read as a space, so an element named by its content (a button, a
+   link, a row header) is named "petra.dvorakova @external .test"; where the
+   address is the whole name and must be exact, the consumer gives an aria-label.
+   Markup: local<wbr><span class="vdm-email-address__domain">@host<wbr>.tld</span>,
+   split at the last @ and the domain at its last dot; a domain with no dot has no
+   <wbr>, text with no @ is written as it is. The inline-block is what keeps the
+   domain whole: with <wbr> before the @ and before the ending alone, a browser
+   fills the first line first (petra.dvorakova@external / .test in 182 px). A
+   break after a hyphen is a chance every browser has anyway and stays; it comes
+   before rule 4. Not for an input's value, a Chip, or the head of .vdm-account,
+   which splits at the @ always. Rozhodnuto 12. 12. 2026. */
+.vdm-email-address { overflow-wrap: anywhere; }
+.vdm-email-address__domain { display: inline-block; max-width: 100%; }
+
+/* ---------- Access list and app account card (z Publikace a Schůzek) ----------
+   Who may do what in an app's Settings, and the Google account the app works
+   under. Publikace drew and built both (its 14a, 14b, 14c, 14g, 14h); Schůzky
+   is the second app to need them, so the shape lives here.
+   .vdm-access is a list of Google accounts and groups, one __row each: __who
+   (Avatar 32 px for an account; __icon, the Lucide users icon 16 px in a
+   32 px circle, for a group) and __text with __name (14/500) over __meta
+   (13, secondary); the row's one action or tag in __end, centred on the row,
+   never wrapping. An account shows its name from Google and under it the
+   address with one fact (poslední přihlášení včera, or účet přidán 10. 11. 2026
+   · zatím bez přihlášení); before the first sign-in the address takes the
+   name's place. A group shows its name from Google Workspace with the address
+   under it; without a name, the address alone, never "bez názvu". The
+   person's own row carries __you ((vy)) and no action, and so does the last
+   administrator: nobody locks themselves or the app out. Nothing is
+   shortened: a 96-character name wraps to four lines in a 390 px phone column
+   (about 216 px of text beside the icon and Odebrat), an address is a
+   .vdm-email-address and breaks by its rule. __heading names a sub-list (14/600),
+   __lead is its one sentence. Adding is a form under the list (.vdm-seg Účet /
+   Skupinu when both kinds go in, one TextField, Přidat), no dialog, a Toast
+   after it; removing what takes access away asks in a Dialog with a red
+   button, title without the name, body with the name over the address.
+   .vdm-accounts and .vdm-account: the Google accounts an app works under, one
+   card each, side by side from 2 x 240 px, stacked below. __head holds the
+   address split at @ (__name strong over __domain) and a StatusTag:
+   Nepřipojeno (waiting), Připojeno (done), Odpojeno (problem); a mailbox the
+   app does not connect has no tag. __text says what the account does, or the
+   step that brings it back; a refused return from Google is a Callout error in
+   the card above the button (info under the head when somebody connected it
+   meanwhile); the button in __act (Připojit účet, Připojit znovu, none when
+   connected) and __hint under it say which account to pick in Google. The same state
+   stands as a Callout over every screen of those who can act, warning while
+   never connected and error when disconnected, with one action to the card
+   (#accounts). Rozhodnuto 5. 12. 2026. */
+.vdm-access { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; min-width: 0; font-family: var(--font-family); }
+.vdm-access__heading { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; color: var(--text-primary); }
+.vdm-access__lead { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.vdm-access__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.vdm-access__who { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.vdm-access__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); }
+.vdm-access__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-access__name { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: 1.4; color: var(--text-primary); }
+.vdm-access__you { font-weight: var(--font-weight-regular); color: var(--text-secondary); }
+.vdm-access__meta { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-access__end { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.vdm-accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.vdm-account { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-account__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vdm-account__name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.vdm-account__name strong { font-size: 15px; font-weight: var(--font-weight-semibold); line-height: 1.35; }
+.vdm-account__domain { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.vdm-account__text, .vdm-account__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-account__act { display: flex; }
+
+/* ---------- Vote choice and vote cell (ze Schůzek) ----------
+   A person's answer to one option, where many people answer the same
+   options and the answers are read side by side (Schůzky: Můžu · Když to
+   bude nutné · Nemůžu for each proposed date; any yes / maybe / no poll can
+   use it).
+   The choice is the tile radio (RadioOption tile in a tile RadioOptionGroup,
+   --vdm-cols 3 for three answers, 2 for yes / no) with a tone on each tile:
+   --yes, --maybe, --no. Only the chosen tile takes the tone, in the colour the
+   same answer has in the overview, so the person sees their answer as the
+   others will read it; the unchosen tiles stay plain. The tone never stands
+   alone: every tile says its answer in words, and the chosen one keeps the
+   tile's 2 px border and bold. A tone is the answer's meaning, not an
+   action's emphasis, which is why .vdm-seg (no colour on purpose) is not
+   used here. The tiles share the width equally at every width: beside the
+   option while the row leaves the option about 140 px next to the tiles
+   (three tiles with the full Když to bude nutné take about 490 px, so a row
+   of about 700 px), under it otherwise; decide by the row's own width, not
+   the viewport, because a panel beside the list takes 224 px of it. A label
+   is never shortened: in a narrow tile it wraps in balanced lines (a third
+   of a 390 px phone is 99 px: Když to / bude nutné) and every tile of the
+   row takes the tallest one's height. Rozhodnuto 5. 12. 2026.
+   Locked after the answers close: aria-disabled on each input, as every
+   locked choice; the chosen tile keeps its tone, the others take the locked
+   fill.
+   .vdm-votecell is one answer in the overview of people × options, filling
+   its cell: --yes, --maybe, --no for an answer; --free and --busy for what
+   the person's calendar says before they answered (an estimate, never
+   counted), on the page's fill with __icon (Lucide calendar, 12 px) so it
+   never reads as an answer; --unknown when nothing is known (a guest who has
+   not answered, or a person whose calendar the viewer may not see). The word
+   in the cell is the app's (Můžu, Když to bude nutné, Nemůžu, volno,
+   obsazeno, nevíme, bez hlasu) and is never shortened: a long one wraps in
+   balanced lines (Když to / bude nutné in a 132 px column) and the cell
+   stretches to its row's height, so every cell of a row is as tall as the
+   tallest. Rozhodnuto 5. 12. 2026. */
+.vdm-radio--tile.vdm-radio--yes:has(:checked) { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border-color: var(--state-published-border); }
+.vdm-radio--tile.vdm-radio--maybe:has(:checked) { background: var(--badge-amber-bg); color: var(--badge-amber-text); border-color: var(--state-pending-border); }
+.vdm-radio--tile.vdm-radio--no:has(:checked) { background: var(--bg-tertiary); color: var(--text-primary); border-color: var(--border-strong); }
+.vdm-votecell { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); font-family: var(--font-family); font-size: 13px; font-weight: var(--font-weight-medium); line-height: 1.2; text-align: center; text-wrap: balance; align-self: stretch; }
+.vdm-votecell__icon { width: 12px; height: 12px; flex: none; }
+.vdm-votecell--yes { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border-color: var(--state-published-border); }
+.vdm-votecell--maybe { background: var(--badge-amber-bg); color: var(--badge-amber-text); border-color: var(--state-pending-border); }
+.vdm-votecell--no { background: var(--bg-tertiary); color: var(--text-secondary); border-color: var(--border); }
+.vdm-votecell--free { background: var(--bg-primary); color: var(--badge-emerald-text); border-color: var(--border-hover); }
+.vdm-votecell--busy { background: var(--bg-primary); color: var(--text-secondary); border-color: var(--border-hover); }
+.vdm-votecell--unknown { background: transparent; color: var(--text-tertiary); border-color: var(--border); }

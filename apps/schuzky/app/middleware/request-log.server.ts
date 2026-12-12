@@ -5,39 +5,48 @@ import {
   withoutQueryOf,
 } from '@vednemesicnik/server-kit/middleware/request-log.ts'
 
-import { GUEST_LINK_PATH } from '../meetings/links.ts'
+import { GUEST_LINK_PATH, SHARED_LINK_PATH } from '../meetings/links.ts'
 import { routes } from '../routes.ts'
 
 /*
  * The queries left out: Google's callback, whose `code` and `state` are the sign-in in progress
- * and whose refusal the controller's own `[auth]` line tells, and the invitee search, whose text
- * is a name somebody typed.
+ * and whose refusal the controller's own `[auth]` line tells; the invitee search, whose text is
+ * a name somebody typed; and the sign-in's two pages, whose `redirectTo` carries an open link
+ * through the sign-in.
  */
 const withoutQuery = withoutQueryOf([
   routes.google.callback.href(),
   routes.meetings.directory.href(),
+  routes.signIn.href(),
+  routes.google.start.href(),
 ])
 
-/** A guest's personal link loses its token: `/m/{key}/i/…`, whatever follows. */
-const withoutGuestToken: LogRedaction = ({ pathname }) => {
-  let match = GUEST_LINK_PATH.exec(pathname)
-  if (match === null) return null
-  let [whole, kept = ''] = match
-  return (message) => message.replaceAll(whole, `${kept}…`)
+/** A link's path loses its token: `/m/{key}/i/…` or `/m/{key}/o/…`, whatever follows. */
+function withoutToken(path: RegExp): LogRedaction {
+  return ({ pathname }) => {
+    let match = path.exec(pathname)
+    if (match === null) return null
+    let [whole, kept = ''] = match
+    return (message) => message.replaceAll(whole, `${kept}…`)
+  }
 }
 
-/** Both redactions, one after the other, for a request either applies to. */
+const REDACTIONS: readonly LogRedaction[] = [
+  withoutQuery,
+  withoutToken(GUEST_LINK_PATH),
+  withoutToken(SHARED_LINK_PATH),
+]
+
+/** Every redaction that applies to a request, one after the other. */
 function redaction(url: URL): ((message: string) => string) | null {
-  let first = withoutQuery(url)
-  let second = withoutGuestToken(url)
-  if (first === null) return second
-  if (second === null) return first
-  return (message) => second(first(message))
+  let applied = REDACTIONS.map((each) => each(url)).filter((each) => each !== null)
+  if (applied.length === 0) return null
+  return (message) => applied.reduce((text, each) => each(text), message)
 }
 
 /**
  * The kit's request log (`@vednemesicnik/server-kit/middleware/request-log.ts`) with what must
- * never reach a log left out: the queries above and a guest's token.
+ * never reach a log left out: the queries above and the tokens of a guest's and an open link.
  */
 export function logRequests(options: LoggerOptions = {}): ReturnType<typeof logger> {
   return logRedacted(redaction, options)

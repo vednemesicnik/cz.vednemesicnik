@@ -81,12 +81,15 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
  * on, or the page above an action a refused form was drawn at, when the kit's `formPagePath`
  * vouches for it; otherwise `/`.
  */
-function returnPath(context: RequestContext, origin: string): string {
+function returnPath(context: SignInContext, origin: string): string {
   if (context.method === 'GET' || context.method === 'HEAD') {
     return context.url.pathname + context.url.search
   }
   return formPagePath(context.request, origin, PAGES) ?? routes.home.href()
 }
+
+/** What the sign-in's answers read of a request's context, whatever its params and entries. */
+type SignInContext = Pick<RequestContext, 'get' | 'method' | 'request' | 'url'>
 
 /**
  * The answer to a request that needs a signed-in user and has none: the sign-in page, with where
@@ -95,12 +98,15 @@ function returnPath(context: RequestContext, origin: string): string {
  *
  * A marker still ahead means the session ended early: nothing is said, and the marker goes too,
  * so its time passing later is not taken for an expiry. Either way it is said or kept quiet once.
+ *
+ * @param returnTo Where to come back to instead of the request's own path: a path that carries a
+ *   token (a confirmation link, `17f`) must not reach the sign-in's query.
  */
-export async function signInRedirect(context: RequestContext): Promise<Response> {
+export async function signInRedirect(context: SignInContext, returnTo?: string): Promise<Response> {
   let setup = context.get(SignIn)
   if (setup === undefined) throw new Error('signInRedirect() runs behind loadUser()')
   let { origin, signedInUntil } = setup
-  let params = new URLSearchParams({ redirectTo: returnPath(context, origin) })
+  let params = new URLSearchParams({ redirectTo: returnTo ?? returnPath(context, origin) })
 
   let end = await readSignInEnd(signedInUntil, context.request, now())
   if (end === 'expired') params.set('error', 'expired')
@@ -110,9 +116,16 @@ export async function signInRedirect(context: RequestContext): Promise<Response>
   return response
 }
 
+/** Whether this browser's sign-in ran out on its own, which `signInRedirect` then says once. */
+export async function hasSignInExpired(context: SignInContext): Promise<boolean> {
+  let setup = context.get(SignIn)
+  if (setup === undefined) return false
+  return (await readSignInEnd(setup.signedInUntil, context.request, now())) === 'expired'
+}
+
 /** Protects a page of the signed-in: anybody else goes to the sign-in page. */
 export function requireUser() {
-  return requireAuth<SignedInUser>({ onFailure: signInRedirect })
+  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context) })
 }
 
 /**

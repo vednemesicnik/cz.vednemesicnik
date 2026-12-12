@@ -2,10 +2,15 @@ import { Session } from 'remix/session'
 import type { ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
 
 /**
- * The one-line report a request leaves for the page after it: a neutral one leaves by itself, an
- * error one stays with its close button until the next load.
+ * The report a request leaves for the page after it: a neutral one leaves by itself, an error one
+ * stays with its close button until the next load.
  */
-export type PageToast = { message: string; tone: ToastTone }
+export type PageToast = {
+  /** A second, quieter line, as how many people an e-mail went to (`14g`). */
+  detail?: string
+  message: string
+  tone: ToastTone
+}
 
 const TOAST_SESSION_KEY = 'toast'
 
@@ -24,8 +29,7 @@ export function takeToast(context: WithSession): PageToast | undefined {
   let toast: unknown = session.get(TOAST_SESSION_KEY)
   if (toast !== undefined) session.unset(TOAST_SESSION_KEY)
   if (typeof toast !== 'object' || toast === null) return undefined
-  let { message, tone } = toast as Record<string, unknown>
-  return typeof message === 'string' && (tone === 'error' || tone === 'neutral')
-    ? { message, tone }
-    : undefined
+  let { detail, message, tone } = toast as Record<string, unknown>
+  if (typeof message !== 'string' || (tone !== 'error' && tone !== 'neutral')) return undefined
+  return typeof detail === 'string' ? { detail, message, tone } : { message, tone }
 }

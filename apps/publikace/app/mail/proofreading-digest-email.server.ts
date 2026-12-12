@@ -36,7 +36,7 @@ export type DigestDetails = {
   today: Temporal.Instant
 }
 
-/** The same every morning but for the date, so the group can filter it (`12n`, `satqkmyq`). */
+/** The same every morning but for the date, so the group can filter it (`12n`). */
 export function digestSubject(today: Temporal.Instant): string {
   return `Ke korektuře – ${formatDate(today)}`
 }
@@ -58,7 +58,7 @@ export const DIGEST_REASON_LINE =
 /**
  * The page _Korektura_ with the article's card (`15a`). The article goes as a query, not as an
  * anchor: an anchor would be lost on the way through Google's sign-in, a query survives in
- * `redirectTo` (`sh0zp1if`).
+ * `redirectTo`.
  */
 export function articleCardUrl(origin: string, articleId: string): string {
   return `${origin}/proofreading?article=${articleId}`

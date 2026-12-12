@@ -1,7 +1,7 @@
 /**
  * The queue _Ke kontrole_ (`13a`–`13c`): the replies that are not exactly „Souhlasím“, and the
  * archives that failed after a consent, of artworks and of articles' final versions alike. The
- * words are the drawing's, settled by the copywriter (`satqkmyq`, `kj20mhjv`, `bn9dbz05`,
+ * words are the drawing's, settled by the copywriter (`kj20mhjv`, `bn9dbz05`,
  * `ey9bfcxx`).
  */
 
@@ -32,7 +32,7 @@ export function articleKindLine(issueName: string): string {
   return `Finální verze článku · ${issueName}`
 }
 
-/** `Klára Šimková · klara.simkova@external.test · přijato 14. 11. v 7:12` (`13a`, `satqkmyq`). */
+/** `Klára Šimková · klara.simkova@external.test · přijato 14. 11. v 7:12` (`13a`). */
 export function receivedLine(
   name: string,
   email: string,
@@ -61,7 +61,7 @@ export const UNDO_LABEL = 'Vrátit'
 export const SHOW_ARTWORKS_LABEL = 'Zobrazit díla'
 export const SHOW_WHOLE_REPLY_LABEL = 'Zobrazit celou odpověď'
 
-/** The name in brackets in its first case: the app does not decline a name (`zoy6ixjt`). */
+/** The name in brackets in its first case: the app does not decline a name. */
 export function replyMenuLabel(name: string): string {
   return `Další akce pro odpověď (${name})`
 }

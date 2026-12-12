@@ -8,8 +8,10 @@ import { get, post, route } from 'remix/routes'
  * nothing here names `/assets`.
  */
 export const routes = route({
-  /* A placeholder in the page shell until the meetings' overview (`11a`) takes its place. */
+  /* The overview of one's meetings (`11a`–`11c`), where a sign-in lands. */
   home: get('/'),
+  /* _Proběhlé a zrušené_ (`11d`), read only; `?page=` from 2 on. */
+  archive: get('/past'),
 
   signIn: get('/sign-in'),
   /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
@@ -27,8 +29,56 @@ export const routes = route({
     /* The invitee picker's suggestions (`12b`): `?q=` searches, `?group=` lists a group's
        members. JSON, never cached, and its query never reaches the request log. */
     directory: get('/new/directory'),
-    /* A meeting's page, for its organiser and invitees; anybody else on the domain gets `10c`. */
+    /* A meeting's page, for its organiser and invitees, a guest by the meeting cookie included;
+       anybody else gets `10c`: the not-invited card on the domain, the choice card without a
+       sign-in. */
     show: get('/m/:key'),
+    /* _Upravit schůzku_ (`14f`) and its save, while the meeting votes; its organiser's only. */
+    edit: get('/m/:key/edit'),
+    saveEdit: post('/m/:key/edit'),
+    /* _Pozvat další_ (`14l`) and its send, while the meeting votes; its organiser's only. */
+    invite: get('/m/:key/invite'),
+    sendInvite: post('/m/:key/invite'),
+    /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
+    vote: post('/m/:key/vote'),
+    /* The organiser's vote form (`14a`): the page with the form in place of the folded line.
+       Anybody else is sent to the meeting, where the form always stands. */
+    editVote: get('/m/:key/vote'),
+    /* A guest's personal link (`10b`): it leaves the meeting cookie and redirects to the meeting,
+       so the token is in the address for one redirect only. The request log writes it as
+       `/m/{key}/i/…`. */
+    openLink: get('/m/:key/i/:token'),
+    /* _Poslat odkaz znovu_ (`10c`): the same answer for any address. */
+    requestLink: post('/m/:key/link'),
+    /* The meeting's open link (`17g`), made to be posted in chats; every name here is `shared…`,
+       so none reads like the personal `openLink`. The request log writes it as `/m/{key}/o/…`. */
+    sharedForm: get('/m/:key/o/:token'),
+    /* The visitor's form (`17c`) and the card's two buttons after it (`17e`), by `intent`:
+       `send`, `resend` and `edit`. Logged as `/m/{key}/o/…` like the link itself. */
+    sharedSend: post('/m/:key/o/:token'),
+    /* The organiser's dialogs at their own addresses (`17a`, `17b`), and their writes. */
+    askSharedOn: get('/m/:key/shared/on'),
+    sharedOn: post('/m/:key/shared/on'),
+    askSharedNew: get('/m/:key/shared/new'),
+    sharedNew: post('/m/:key/shared/new'),
+    askSharedOff: get('/m/:key/shared/off'),
+    sharedOff: post('/m/:key/shared/off'),
+    /* _Připomenout_ (`14a`): a reminder to everybody without a vote but the organiser. */
+    remind: post('/m/:key/remind'),
+    /* _Prodloužit hlasování_ (`14i`), while the meeting waits for its date. */
+    askExtend: get('/m/:key/extend'),
+    extend: post('/m/:key/extend'),
+    /* _Zrušit schůzku?_ (`14q`), while the meeting votes or waits for its date. */
+    askCancel: get('/m/:key/cancel'),
+    cancel: post('/m/:key/cancel'),
+    /* _Vybrat_ under a date (`14a`, `14b`): `14c` at its own address and its confirmation, the
+       date named by its slot's id. */
+    askConfirm: get('/m/:key/confirm/:slot'),
+    confirm: post('/m/:key/confirm/:slot'),
+    /* _Odebrat z pozvaných?_ (`17h`) for somebody who came through the open link, named by the
+       invitee's id, so no address reaches a URL. */
+    askRemoveInvitee: get('/m/:key/invitees/:id/remove'),
+    removeInvitee: post('/m/:key/invitees/:id/remove'),
   },
 
   settings: {

@@ -16,8 +16,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   and module that a browser can load: anything that imports nothing server-only lives here, an
   island or not (log 0118). The page frames are here, `public/card-page/` (`CardPage`, one card in
   the middle of the window) and `public/brand-head/` (`BrandHead`, the mark and the two names
-  above a hairline), and the page shell of the administrators' screens: `public/app-shell/` (the
-  panel beside the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
+  above a hairline) with `public/brand-head-end/` (`BrandHeadEnd`, whose page it is, at the row's
+  end), and the page shell of the administrators' screens: `public/app-shell/` (the panel beside
+  the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
   `public/panel-brand/`, `public/panel-nav/`, `public/panel-item/`, `public/panel-separator/`,
   `public/panel-foot/`, `public/panel-user/`, `public/panel-version/`),
   `public/page-column.ts`, the page's padding and width, and the toast's place at the page's end:
@@ -28,10 +29,16 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
   threshold, the mark and the end of a write's own wait, which every app's islands share.
-  `public/styles.css` is the one stylesheet every page links: the tokens and fonts of `ds/`, and
-  `vdm-sr-only` and the keyboard ring in forced colours, the two rules no component owns. An
-  app's asset server allows `public/**`, `ds/tokens/**` and `ds/assets/**` of the package and
-  denies its tests.
+  `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
+  form's honeypot, which the server kit's `form-stamp.server.ts` checks.
+  `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
+  fonts of `ds/`, and `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
+  component owns. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
+  the package and denies its tests.
+- **`tokens/`** — `generate.ts`, which writes `public/tokens.css` from `ds/tokens.json` and the
+  composites of `ds/components/bundle.css`, each value that differs by theme as one
+  `light-dark()` (`pnpm ui:tokens`), and its test, which fails while the file is behind the copy.
+  It is never served.
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
@@ -83,7 +90,7 @@ package component styles itself). Ported so far: `Button`; `public/status-tag/` 
 `data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
 and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
-(`data-brand-head`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
+(`data-brand-head`) and its `BrandHeadEnd` (`data-brand-head-end`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
 sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
 `data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
 (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
@@ -99,7 +106,8 @@ context, `DetailSectionHead` and `DetailSectionActions`, the counts
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
-`StateFilter` (an item's `aria-current`, a count's `data-attention`), the table: `Table` (`data-table`, which its
+`StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
+(`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
 rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
 `data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
@@ -124,7 +132,9 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
-`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`), and
+`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
+`data-tone`, `yes`, `maybe` or `no`, on the chosen tile), the overview's `VoteCell`
+(`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
 with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
@@ -135,9 +145,9 @@ combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputLis
 types too; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
-`AccessMeta`, `AccessAddress` (an address that breaks before its `@`) and `AccessEnd`, and at the
-top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
-`data-kind`); the wait for the server, `WaitLine` (`data-wait-line`, its
+`AccessMeta` and `AccessEnd`, and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
+`data-kind`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
@@ -149,7 +159,9 @@ selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clam
 (`data-queue-item-reply`), `QueueItemActions` (`data-queue-item-actions`) and the reply form in
 their place, `QueueItemCompose` (`data-queue-item-compose`). The field's hint
 and error are props of `Field`, since its control names them before they render, and its id is
-the component's own unless the page reaches the control by a key of its own. **The error never
+the component's own unless the page reaches the control by a key of its own. Two
+inputs that a message can appear above take such an `id` each: it is the field's `data-rmx-key` too,
+without which the runtime, updating the page in place, leaves what was typed in one to the other. **The error never
 replaces the hint**, as the design system decided on 7 Dec 2026: a field draws its label, the
 control, the error and then the hint, which a caller passes whether there is an error or not; a
 group draws its legend, its hint, its error and then its fields or choices, so the error stands
@@ -162,6 +174,7 @@ Here in `packages/ui`, or from the root as `pnpm ui:<name>`:
 ```sh
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
+pnpm tokens           # public/tokens.css from ds/tokens.json (tokens/generate.ts)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
@@ -179,6 +192,7 @@ is checked by the pages that draw it.
 Publikace's rules bind this package too; read the one that applies before acting:
 
 - **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `apps/publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Component Files** — `apps/publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `apps/publikace/.agents/rules/component-api/RULE.md`.
 - **Layout Mechanism** — `apps/publikace/.agents/rules/layout/RULE.md`.

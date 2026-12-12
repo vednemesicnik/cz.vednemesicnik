@@ -21,6 +21,7 @@ import type { UserStore } from '../../data/users.server.ts'
 import { now, stamp } from '../../domain/time.ts'
 import type { GoogleCredentials } from '../../environment.server.ts'
 import type { AppContext } from '../../router.ts'
+import { SHARED_FORM_PATH } from '../../meetings/links.ts'
 import { routes } from '../../routes.ts'
 
 export type GoogleSignIn = {
@@ -37,6 +38,11 @@ export type GoogleSignIn = {
 }
 
 function refuse(error: SignInRefusal, redirectTo: string | undefined): Response {
+  /* An account off the domain, from the open link's form, goes back to the form, which says why
+     (`17g`): the visitor still has the form's way to vote. */
+  if (error === 'domain' && redirectTo !== undefined && SHARED_FORM_PATH.test(redirectTo)) {
+    return redirect(`${redirectTo}?${new URLSearchParams({ error })}`, 303)
+  }
   let params = new URLSearchParams({ error })
   if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
   return redirect(`${routes.signIn.href()}?${params}`, 303)
@@ -58,7 +64,6 @@ async function completeGoogleSignIn(
 
   let at = now()
   await users.recordSignIn(decision.email, decision.displayName, at)
-  let user = await users.find(decision.email)
 
   // Rotates the session id, so a session somebody fixed before the sign-in is worthless.
   let session = completeAuth(context)
@@ -68,11 +73,7 @@ async function completeGoogleSignIn(
   } satisfies StoredUser)
   await askOrganiser(organising, session, decision.email)
 
-  /* Until the overview exists, an administrator has nothing to do on `/` but go on to Settings,
-     even when `/` is where the sign-in started. */
-  let landing = user?.isAdmin === true ? routes.settings.index.href() : routes.home.href()
-  let target = redirectTo === undefined || redirectTo === routes.home.href() ? landing : redirectTo
-  let response = redirect(target, 303)
+  let response = redirect(redirectTo ?? routes.home.href(), 303)
   response.headers.append(
     'Set-Cookie',
     await signedInUntil.serialize(stamp(at.add(SESSION_LIFETIME))),

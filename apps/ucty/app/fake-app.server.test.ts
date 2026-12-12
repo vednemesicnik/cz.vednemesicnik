@@ -1,8 +1,9 @@
 import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { signFormStamp } from './actions/request/form-stamp.server.ts'
-import { STAMP_FIELD } from './domain/request-form.ts'
+import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
 
@@ -49,6 +50,7 @@ describe('the fake app', () => {
       lastName: 'Malý',
       /* Drawn an hour ago, so the honeypot takes it for a person's. */
       [STAMP_FIELD]: signFormStamp(
+        FORM_STAMP_PURPOSE,
         sessionSecrets(ENVIRONMENT),
         Temporal.Now.instant().subtract({ hours: 1 }),
       ),

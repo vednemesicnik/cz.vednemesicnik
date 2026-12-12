@@ -1,4 +1,4 @@
-/* The design system's TextField (`.vdm-field`, components.css). */
+/* The design system's TextField (`.vdm-field`, components/bundle.css). */
 .field {
   @layer component {
     display: flex;

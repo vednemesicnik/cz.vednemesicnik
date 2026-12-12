@@ -39,7 +39,7 @@ export type JobHistoryItem = { event: string; time: string; who: string }
 export type JobCallout = {
   action?: { href: string; label: string }
   error: string | null
-  /** Whom a failed run was about, a line a recipient over its things (`14e`, `ezhxaz35`). */
+  /** Whom a failed run was about, a line a recipient over its things (`14e`). */
   groups?: readonly { articles: readonly string[]; lead: string }[]
   text: string
   title: string | null
@@ -156,7 +156,7 @@ export function JobPage(handle: Handle<JobPageProps>) {
                   {callout.text}
                 </p>
                 {/* Under the text, which says what the next run does: with twenty addresses it
-                    would otherwise stand screens away from the title (`ezhxaz35`). */}
+                    would otherwise stand screens away from the title. */}
                 {callout.groups?.map((group) => (
                   <>
                     <CalloutGroup>{group.lead}</CalloutGroup>

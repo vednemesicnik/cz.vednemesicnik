@@ -32,6 +32,21 @@ describe('Field', () => {
     assert.match(html, /<input[^>]* id="author-2-email"/)
   })
 
+  it('is matched by the caller’s key when the page is updated in place, never by its own id', async () => {
+    let keyed = await renderToString(
+      <Field id="email">
+        <FieldInput name="email" />
+      </Field>,
+    )
+    assert.match(keyed, /<div data-rmx-key="email" data-field=""/)
+    let unkeyed = await renderToString(
+      <Field>
+        <FieldInput name="email" />
+      </Field>,
+    )
+    assert.doesNotMatch(unkeyed, /data-rmx-key/)
+  })
+
   it('writes the error, then the hint, and describes the control by both in that order', async () => {
     let html = await renderToString(
       <Field error="Zadejte e-mail." hint="Pošleme na něj kód." id="email">

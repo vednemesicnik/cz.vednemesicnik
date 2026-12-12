@@ -115,10 +115,20 @@ anchor's code, and update whatever the canvas finds its files by — its map of 
 - **A component or a token goes in the design-system source and in the canvas's copy of it** in the
   same pass, where the design-project document says the copy sits. The two have drifted apart in
   both directions before, so read both first and splice the change rather than copying files over.
-  In each `_ds_bundle.js` replace only that component's block and its hash in the `@ds-bundle`
-  header (the first 12 hex characters of the source file's SHA-256), as the design-project
-  document § The designer gives it. A whole rebuild has not been tried: if the change needs more
-  than that, say so in the answer and don't improvise.
+- **The design system follows its type's format;** read its `SKILL.md` (`read` on the system's
+  url) before changing it, and keep to it. A token is an entry of `project/tokens.json`, a value
+  that differs by theme as `{"light", "dark"}`, and `tokens.css` and `api/tokens.md` are edited to
+  match in the same call. A component is its source in `components/src/<group>/<Comp>.jsx`, its
+  block in `components/bundle.js`, its classes in `components/bundle.css`, its guidelines in
+  `components/<Comp>/README.md` and its live preview in `components/<Comp>/preview.html`. The
+  index, `project/design-system.json`, goes last with its `lastChange`.
+- **A canvas's copy keeps the layout it was made with:** `_ds_bundle.js`, `components.css` and
+  `tokens/*.css`, where a value that differs by theme is one `light-dark()`. Splice the same
+  change there in that form.
+- In each bundle, `components/bundle.js` and every `_ds_bundle.js`, replace only that component's
+  block and its hash in the `@ds-bundle` header (the first 12 hex characters of the source file's
+  SHA-256), as the design-project document § The designer gives it. A whole rebuild has not been
+  tried: if the change needs more than that, say so in the answer and don't improvise.
 - **Never write to another app's canvas.** The design system is the one artifact besides your
   canvas that you change.
 - Commit nothing and change nothing in any git repository.

@@ -7,7 +7,7 @@ export type ParentLinkProps = {
   href: string
 }
 
-/* The design system's `.vdm-parentlink` (`ds/components.css`). The negative margin pulls the
+/* The design system's `.vdm-parentlink` (`ds/components/bundle.css`). The negative margin pulls the
    44 px tap area back into the line, so the link takes no more room than its text. */
 const parentLinkStyle = css({
   alignItems: 'center',
@@ -34,7 +34,7 @@ const parentLinkStyle = css({
 
 /**
  * The design system's `ParentLink`: the way one level up, above a page's title. The `‹` stays
- * outside the underline, which runs under the name only (jnd2p832).
+ * outside the underline, which runs under the name only.
  */
 export function ParentLink(handle: Handle<ParentLinkProps>) {
   return () => (

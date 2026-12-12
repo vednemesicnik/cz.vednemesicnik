@@ -13,7 +13,7 @@ export type SoloCardProps = {
 }
 
 /*
- * The design system's `.vdm-signin` (`ds/components.css`, 0zgyl1ao), with `layout="auto"`: below
+ * The design system's `.vdm-signin` (`ds/components/bundle.css`, 0zgyl1ao), with `layout="auto"`: below
  * 768 px the frame goes. `overflow-wrap: anywhere` on the root holds for every line of the card
  * (v1y9ogzg). With the wordmark the title is smaller, which the title reads from the root. What
  * the card sets on a link or a button in it is in `public/link/` and `public/button-style.ts`,

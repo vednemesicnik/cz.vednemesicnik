@@ -9,7 +9,7 @@ type Props = {
 /**
  * The row's categories: a {@link BadgeList} on its own line between the title and
  * the author with the date. Pass `Badge`s without `to`, since the whole row is the
- * link (design 2u868pc9).
+ * link.
  */
 export const ContentLinkCategories = ({ children }: Props) => {
   return <BadgeList className={styles.list}>{children}</BadgeList>

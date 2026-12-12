@@ -8,6 +8,7 @@ import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
+import { redirect } from 'remix/response/redirect'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
@@ -26,17 +27,24 @@ import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
 import type { Assets } from './assets.ts'
+import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
 import {
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import { createGuestLinkStore } from './data/guest-links.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
+import { createLimitStore } from './data/limits.server.ts'
+import { createCalendarEventStore } from './data/calendar-events.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
+import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
+import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
+import type { Calendar } from './calendar/calendar.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
@@ -48,7 +56,28 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
+import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
+
+/* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
+const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
+
+/**
+ * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
+ * anybody else the open link's form when it was that form, the meeting's page when the form was a
+ * meeting's, since a guest has no sign-in to go back to, and the sign-in page otherwise.
+ */
+function refusedForm(context: RequestContext): Response | Promise<Response> {
+  if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
+  /* A visitor's form goes back to the link, which draws it again with a token. */
+  if (SHARED_FORM_PATH.test(context.url.pathname)) return redirect(context.url.pathname, 303)
+  let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
+  if (meeting !== null) {
+    return redirect(routes.meetings.show.href({ key: meeting[1] ?? '' }), 303)
+  }
+  return signInRedirect(context)
+}
 
 /** The context every controller sees. */
 export type AppContext = MiddlewareContext<
@@ -58,6 +87,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof formData>,
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
+    ReturnType<typeof loadCurrentMeetings>,
   ]
 >
 
@@ -70,6 +100,8 @@ declare module 'remix' {
 
 export type AppDependencies = {
   assets: Assets
+  /** The association's calendar as `schuzky.app@` writes it, or its fake. */
+  calendar: Calendar
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
   checkMembership: MembershipCheck
   database: Database
@@ -91,6 +123,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let signedInUntil = createSignedInUntilCookie(environment)
   let users = createUserStore(database)
   let groups = createOrganiserGroupStore(database)
+  let meetings = createMeetingStore(database)
   /* Wherever the service is asked, a listed group's name is kept current with its answer. */
   let checkMembership = rememberGroupNames(
     dependencies.checkMembership,
@@ -121,10 +154,12 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `formData()` before `csrf()`, which reads the token from the submitted body,
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
-     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
+     *   - `loadCurrentMeetings()` after `csrf()`, so a refused token costs no read, and after
+     *     `loadUser()`, whose user it reads the meetings of,
      *
-     * Every page runs with the session. The guest's personal link (#1352) decides how its paths
-     * stand to it.
+     * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
+     * live in an anonymous session beside the meeting cookie, which alone says who they are.
      */
     middleware: [
       logRequests(),
@@ -143,17 +178,15 @@ export function createAppRouter(dependencies: AppDependencies) {
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
         origin,
-        /* A form sent after the sign-in ended has lost its token with it: somebody no longer
-           signed in is sent to sign in again rather than shown a bare 403. */
-        onError: (_reason, context) =>
-          context.get(Auth)?.ok === true
-            ? new Response('Forbidden', { status: 403 })
-            : signInRedirect(context as RequestContext),
+        /* A form sent after the session ended has lost its token with it: somebody not signed
+           in is sent back where they can start again rather than shown a bare 403. */
+        onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
+      loadCurrentMeetings(meetings),
     ],
   })
 
-  router.map(routes, createHomeController({ domain, signedInUntil }))
+  router.map(routes, createHomeController({ domain, meetings, signedInUntil }))
   router.map(
     routes.google,
     createGoogleController({
@@ -169,12 +202,20 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.meetings,
     createMeetingsController({
+      calendar: dependencies.calendar,
+      calendarEvents: createCalendarEventStore(database),
       directory: dependencies.directory,
       domain,
+      environment,
+      guestCookie: createGuestCookie(environment),
+      guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),
-      meetings: createMeetingStore(database),
+      limits: createLimitStore(database),
+      meetings,
       notices: createNoticeStore(database),
+      openLinks: createOpenLinkStore(database),
       origin,
+      pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
       users,

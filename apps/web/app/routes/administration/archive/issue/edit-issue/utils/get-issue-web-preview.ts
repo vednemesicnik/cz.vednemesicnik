@@ -9,7 +9,7 @@ type Options = {
   order: number | null
   name: string | null
   supplement: string | null
-  /** The published main issue's name, which a supplement names (wo02u3xq). */
+  /** The published main issue's name, which a supplement names. */
   publishedMainIssueName: string | null
   /** Whether another issue holds the number as published (log 0039). */
   isNumberTaken: boolean
@@ -47,7 +47,7 @@ const TAKEN_NUMBER_NOTE =
 const PROVISIONAL_SUFFIX = ' · předběžná adresa'
 
 /**
- * *Na webu jako* in the issue editor (design 26c, 26j, wo02u3xq, copy ey73zhul
+ * *Na webu jako* in the issue editor (design 26c, 26j, copy ey73zhul
  * and d288tkdf): the title as a reader sees it, with the order beside a named
  * issue, and the PDF's address. Publish names the PDF (log 0039), so until
  * then the address is provisional; the number the issue holds keeps its

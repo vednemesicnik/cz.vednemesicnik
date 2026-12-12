@@ -7,7 +7,7 @@ import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-attributes.ts'
  * `ToastActionForm`'s button: at the toast's end, centred on its height, never wrapping or
  * shrinking (mndtjoni). Its tap area is 44 px high, out to the toast's end edge and half the gap
  * toward the message; beside a close button it stops 4 px into the 16 px between them, so the two
- * areas meet and never overlap (zulb5phd, vl3galcr). The keyboard ring is the one built for the
+ * areas meet and never overlap (vl3galcr). The keyboard ring is the one built for the
  * toast's surface (1pvb5o8r).
  */
 export const toastActionStyle = css({

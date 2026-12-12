@@ -120,7 +120,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
 
   const [otherIssues, authors, numberConflict] = await Promise.all([
     // The other issues' numbers: the free order follows them (26c) and a
-    // supplement is named after its main issue (wo02u3xq).
+    // supplement is named after its main issue.
     prisma.issue.findMany({
       select: {
         authorId: true,
@@ -158,8 +158,8 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
     if (year === null || order === null) continue
     takenOrdersByYear[year] = [...(takenOrdersByYear[year] ?? []), order]
   }
-  // A supplement names its main issue as far as its viewer sees it
-  // (wo02u3xq): the editor by permission, a reader on the web only a
+  // A supplement names its main issue as far as its viewer sees it:
+  // the editor by permission, a reader on the web only a
   // published one. Of drafts sharing the number, the issue holding it names
   // it, a nameless one too, then a named one, as `resolveIssueTitles` does
   // (log 0039).

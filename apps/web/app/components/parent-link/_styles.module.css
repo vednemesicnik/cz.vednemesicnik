@@ -14,7 +14,7 @@
     text-decoration: none;
 
     /* Only the parent's name is underlined; the "‹" stays outside the line,
-       like the "→" after a link that leads on (jnd2p832). */
+       like the "→" after a link that leads on. */
     & > :last-child {
       text-decoration: underline;
       text-underline-offset: 2px;
