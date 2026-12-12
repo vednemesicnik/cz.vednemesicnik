@@ -33,7 +33,6 @@
       "files": [
         "app/actions/issues/artwork-group-fixes.test.ts",
         "app/actions/issues/artwork-groups.test.ts",
-        "app/actions/issues/controller.tsx",
         "app/actions/issues/detail-page.tsx",
         "app/actions/issues/overview-page.tsx",
         "app/actions/links/artworks/controller.tsx",
