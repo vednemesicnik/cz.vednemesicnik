@@ -148,17 +148,19 @@ try again or the meeting ends. A confirmation without an answer that turns out t
 event is cancelled the same way.
 
 **Changing a confirmed date**: the organiser moves a confirmed meeting from ⋯ at `/m/{key}/date` to
-another of its proposed dates still to come, until its event ends. A date that was not proposed means
-cancelling and starting again. The same event moves in the calendar first and the meeting second, so
-Google Calendar tells everybody the event invites, and the app sends nothing. A change that failed
-moves neither, and the dialog says so. When its answer was lost, the dialog says that it is not known
-yet; the change can be sent again at once, and the next visit takes the date the calendar holds. The
-dialog carries the date the organiser saw: when the event has moved since, nothing is sent and the
-dialog comes back with the date that holds now. With no other date ahead, or while a cancellation
-waits for the calendar's answer, ⋯ does not offer it. An event that stands exactly on a proposed date
-has that date for the chosen one (_Vybraný termín_), whoever moved it; at any other time the page says
-_změněno v kalendáři_. The votes and the dates stay as they were, and the guests' personal links end
-with the new date.
+another of its proposed dates still to come, until its event ends (`14w`). A date that was not
+proposed means cancelling and starting again. The same event moves in the calendar first and the
+meeting second, so Google Calendar tells everybody the event invites, and the app sends nothing. A
+change that failed moves neither, and the dialog says so (`14x`). When its answer was lost, the app
+looks at the event once: on the new date the change is done, otherwise the dialog says that it is
+not known yet. The change can be sent again at once, and the next visit takes the date the calendar
+holds. The dialog carries the date the organiser saw: when the event has moved since, nothing is
+sent and the dialog comes back with the date that holds now and nothing chosen. Nothing is chosen on
+arrival either, since sending writes to everybody invited. With no other date ahead, or while a
+cancellation waits for the calendar's answer, ⋯ does not offer it. An event that stands exactly on a
+proposed date has that date for the chosen one (_Vybraný termín_), whoever moved it; at any other
+time the page says _změněno v kalendáři_. The votes and the dates stay as they were, and the guests'
+personal links end with the new date.
 
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá

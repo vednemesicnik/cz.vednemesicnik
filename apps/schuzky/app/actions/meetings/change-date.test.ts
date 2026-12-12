@@ -86,9 +86,14 @@ function send(drawn: Record<string, string[]>, slot?: number): Promise<Response>
 let windowIn = (days: number, time = '18:00–19:30') =>
   `${longDay(Temporal.PlainDate.from(inDays(days)))}, ${time}`
 
-/** The dialog in `html` as a reader gets it, with `title` as its heading. */
+/** The markup of the dialog in `html`. */
 function dialogOf(html: string): string {
   return html.slice(html.indexOf('role="dialog"'))
+}
+
+/** The words of the dialog in `html`. */
+function dialogText(html: string): string {
+  return dialogOf(html).replaceAll(/<[^>]+>/g, '')
 }
 
 /** Whether the choice of the date `slot` is drawn chosen. */
@@ -117,8 +122,9 @@ describe('Changing a confirmed date (14w–14y)', () => {
 
   it('offers the other dates with their votes, none of them chosen (14w)', async () => {
     assert.ok((await textOf(jakub.get(show))).includes(`href="${ask}"`))
-    let dialog = dialogOf(await textOf(jakub.get(ask)))
-    let text = dialog.replaceAll(/<[^>]+>/g, '')
+    let html = await textOf(jakub.get(ask))
+    let dialog = dialogOf(html)
+    let text = dialogText(html)
     assertSays(text, `${CHANGE_DATE_TEXT.current} ${windowIn(7)}`)
     assertSays(text, votersText(1, 3))
     assert.match(
@@ -167,7 +173,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
       assert.ok(!drawn.includes(plain(CONFIRMED_TEXT.moved)))
     }
     /* The date it stood on is on offer again. */
-    assertSays(await textOf(jakub.get(ask)), windowIn(7))
+    assertSays(dialogText(await textOf(jakub.get(ask))), windowIn(7))
   })
 
   it('asks for a date when none was chosen, and sends nothing', async () => {
@@ -222,7 +228,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
     let html = await textOf(answer)
     let dialog = dialogOf(html)
     assertSays(dialog, CHANGE_DATE_TEXT.elsewhere)
-    assertSays(dialog.replaceAll(/<[^>]+>/g, ''), windowIn(7, '19:00–20:30'))
+    assertSays(dialogText(html), windowIn(7, '19:00–20:30'))
     assertSays(dialog, CONFIRMED_TEXT.moved)
     assert.ok(!isChosen(html, third))
     assert.equal(testApp.calendar.events[0]!.changes, 0)
@@ -241,7 +247,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
     let html = await textOf(jakub.get(ask))
     let dialog = dialogOf(html)
     assert.doesNotMatch(dialog, /type="radio"/)
-    assertSays(dialog, windowIn(8))
+    assertSays(dialogText(html), windowIn(8))
     assertSays(dialog, votersText(0, 3))
     assert.doesNotMatch(plain(dialog), /Můžu ·/)
     assert.match(dialog, /<a(?=[^>]*autofocus)[^>]*>Zpět</)

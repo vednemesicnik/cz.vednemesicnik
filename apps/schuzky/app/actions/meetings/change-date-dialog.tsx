@@ -16,11 +16,11 @@ import { RadioRowGroup } from '@vednemesicnik/ui/public/radio-row-group/componen
 import { RadioRowTag } from '@vednemesicnik/ui/public/radio-row-tag/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { longDay, wallTime } from '../../domain/time.ts'
 import type { SlotTotals } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { CHANGE_DATE_TEXT, votersText } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
-import { dateWindow } from './date-window.ts'
 import { eventGuestsText } from './event-guests-text.ts'
 import { messageStyle } from './form-style.ts'
 import { totalsText } from './totals-text.ts'
@@ -97,6 +97,26 @@ const lastDateStyle = css({
   gap: '2px',
 })
 
+/* A narrow row breaks between the day and the time, never inside the time. */
+const timeStyle = css({ whiteSpace: 'nowrap' })
+
+/** `středa 2. prosince, 18:00–19:30`, one part of a row. */
+function DateName(
+  handle: Handle<{ endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime }>,
+) {
+  return () => {
+    let { endsAt, startsAt } = handle.props
+    return (
+      <span>
+        {longDay(startsAt.toPlainDate())},{' '}
+        <span mix={timeStyle}>
+          {wallTime(startsAt)}–{wallTime(endsAt)}
+        </span>
+      </span>
+    )
+  }
+}
+
 function votesText({ isWithoutVotes, totals }: ChangeDateOption): string {
   return isWithoutVotes ? CHANGE_DATE_TEXT.noVotes : totalsText(totals)
 }
@@ -139,7 +159,8 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
             <DialogText mix={meetingStyle}>
               <span>{question.title}</span>
               <span mix={currentStyle}>
-                {CHANGE_DATE_TEXT.current} {dateWindow(current.startsAt, current.endsAt)}
+                {CHANGE_DATE_TEXT.current}{' '}
+                <DateName endsAt={current.endsAt} startsAt={current.startsAt} />
               </span>
               {current.isMoved ? <span mix={noteStyle}>{CONFIRMED_TEXT.moved}</span> : null}
             </DialogText>
@@ -157,7 +178,7 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
                       name={SLOT_FIELD}
                       value={String(date.id)}
                     >
-                      {dateWindow(date.startsAt, date.endsAt)}
+                      <DateName endsAt={date.endsAt} startsAt={date.startsAt} />
                       {date.isLeading ? <RadioRowTag>Nejvíc Můžu</RadioRowTag> : null}
                       {/* With no vote at all the hint says it once for every date. */}
                       {question.voted === 0 ? null : (
@@ -169,7 +190,7 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
               ) : (
                 <div mix={lastDateStyle}>
                   <input name={SLOT_FIELD} type="hidden" value={String(lastDate.id)} />
-                  <span>{dateWindow(lastDate.startsAt, lastDate.endsAt)}</span>
+                  <DateName endsAt={lastDate.endsAt} startsAt={lastDate.startsAt} />
                   {question.voted === 0 ? null : <span mix={noteStyle}>{votesText(lastDate)}</span>}
                 </div>
               )}
