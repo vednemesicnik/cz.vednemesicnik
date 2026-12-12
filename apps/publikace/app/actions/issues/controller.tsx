@@ -1,22 +1,43 @@
 import { redirect } from 'remix/response/redirect'
-import { isFormKey, isKey, newKey } from '../../data/key.server.ts'
+import { createController } from 'remix/router'
+import { Session } from 'remix/session'
+
+import type { SignedInUntilCookie } from '../../auth/session.server.ts'
+import type { Article, HandoverOutcome, ReplaceFinalOutcome } from '../../data/articles.server.ts'
+import type { GroupRow } from '../../data/artwork-groups.server.ts'
+import type { ListedBatch } from '../../data/artworks.server.ts'
+import { isFormKey, newKey } from '../../data/key.server.ts'
+import { isRowId } from '../../data/row-id.server.ts'
+import {
+  APPROVAL_SEND_JOB,
+  RESEND_NOTHING_TOAST,
+  resendClosedToast,
+  resentClausesToast,
+} from '../../domain/approvals.ts'
 import {
   AGREED_AUTHOR_TAG,
   agreedMeanwhileToast,
+  ARTICLE_REMOVED_TOAST,
   ARTICLE_RENAMED_MEANWHILE_TOAST,
   ARTICLE_RENAMED_TOAST,
+  articleForeignFilesCallout,
+  articleRenameClosedToast,
   AUTHORS_DISCONNECTED,
   AUTHORS_FOLDER_MISSING,
-  authorsMetaBinned,
   AUTHORS_SAVED_TOAST,
   AUTHORS_UNAVAILABLE,
+  authorsClosedToast,
+  authorsMetaBinned,
   authorsSavedToast,
-  ARTICLE_REMOVED_TOAST,
-  articleForeignFilesCallout,
   canEditAuthors,
   canRemoveArticle,
   canRenameArticle,
   CLAUSES_CORRECTED_TOAST,
+  editAuthorsLead,
+  editAuthorsNote,
+  FINAL_VERSION_CANCELLED_TOAST,
+  FINAL_VERSION_MEANWHILE_TOAST,
+  isAgreed,
   movedArticleFolderCallout,
   REMOVE_ARTICLE_ARTWORKS_TOAST,
   REMOVE_ARTICLE_DISCONNECTED,
@@ -24,41 +45,55 @@ import {
   removeArticleClosedToast,
   removeArticleDialogText,
   removeArticleTakenToast,
-  editAuthorsLead,
-  editAuthorsNote,
-  FINAL_VERSION_CANCELLED_TOAST,
-  FINAL_VERSION_MEANWHILE_TOAST,
-  authorsClosedToast,
-  articleRenameClosedToast,
-  isAgreed,
   RENAME_ARTICLE_DISCONNECTED,
   RENAME_ARTICLE_DOC_MISSING,
   RENAME_ARTICLE_FOLDER_MISSING,
-  renameArticleMetaBinned,
   RENAME_ARTICLE_UNAVAILABLE,
+  renameArticleMetaBinned,
   renameTooLateToast,
   SAVE_AUTHORS_LABEL,
   SAVE_AUTHORS_PENDING_LABEL,
 } from '../../domain/article-fixes.ts'
 import {
-  checkArticleName,
-  checkAuthors,
-  type FieldError,
-} from '../../domain/public/article-form.ts'
+  CHECK_UNAVAILABLE_TOAST,
+  checkedToast,
+  missingFoldersHeading,
+  RESEND_FOLDER_GONE_TOAST,
+} from '../../domain/article-folders.ts'
+import { articleState } from '../../domain/article.ts'
+import { GROUP_CREATED_TOAST } from '../../domain/artwork-group.ts'
 import {
-  type ArticleFixSetup,
-  editAuthors,
-  type EditAuthorsFixOutcome,
-  removeArticle,
-  renameArticle,
-} from '../../drive/article-fixes.server.ts'
+  type ArtworkFilter,
+  canDiscardBatch,
+  DISCARD_APPROVED_TOAST,
+  DISCARD_VERIFIED_TOAST,
+  discardedToast,
+  driveFileUrl,
+  isRequestSent,
+  NO_ARTWORKS,
+  RESEND_DAILY_CAP_TOAST,
+  RESEND_DISCONNECTED_TOAST,
+  RESEND_PDF_GONE_TOAST,
+  RESEND_REFUSED_TOAST,
+  RESEND_UNAVAILABLE_TOAST,
+  resentToast,
+  totalOf,
+} from '../../domain/artwork.ts'
 import {
-  AUTHOR_EMAIL_FIELD,
-  AUTHOR_NAME_FIELD,
-  type AuthorCardView,
-} from '../../ui/public/author-cards/component.tsx'
-import type { ArticleFixView } from './article-fix-dialogs.tsx'
-import type { GroupRow } from '../../data/artwork-groups.server.ts'
+  ALL_APPROVED_TOAST,
+  alreadyReplacedToast,
+  NEW_FINAL_SAVED_TOAST,
+  REPLACE_DIALOG_MAIL,
+  REPLACE_FINAL_CONFIRM_LABEL,
+  REPLACE_FINAL_DIALOG_TITLE,
+  replaceDialogCancel,
+  replaceDialogEarlier,
+  restoredToast,
+  REVISED_DIALOG_CANCEL,
+  REVISED_DIALOG_MAIL,
+  revisedDialogConsents,
+  revisedRestoredToast,
+} from '../../domain/final-version-replacement.ts'
 import {
   canEditGroup,
   canRemoveGroup,
@@ -81,40 +116,6 @@ import {
   RENAME_GROUP_UNAVAILABLE,
   renameGroupMetaBinned,
 } from '../../domain/group-fixes.ts'
-import { editGroup, type GroupFixSetup, removeGroup } from '../../drive/group-fixes.server.ts'
-import type { GroupFixView, NewGroupDialogView } from './group-fix-dialogs.tsx'
-import { createController } from 'remix/router'
-import { Session } from 'remix/session'
-
-import type { SignedInUntilCookie } from '../../auth/session.server.ts'
-import { disconnectedBanner } from '../../domain/drive-account.ts'
-import {
-  checkIssueName,
-  closedToast,
-  closeWarningText,
-  createdToast,
-  duplicateNameMessage,
-  FINISH_UNAVAILABLE_TOAST,
-  finishedToast,
-  type IssueFilter,
-  issueFilterSearch,
-  notConnectedToast,
-  parseIssueFilter,
-  reopenedToast,
-  suggestNextName,
-} from '../../domain/issue.ts'
-import {
-  type ArticleState,
-  articleState,
-  articleStateTag,
-  authorsLine,
-  documentUrl,
-  type FinalVersion,
-  lacksConsent,
-  type ReplacedVersion,
-  STATE_ORDER,
-  whoOf,
-} from '../../domain/article.ts'
 import {
   ALREADY_CANCELLED_TOAST,
   alreadyHandedOverToast,
@@ -126,156 +127,18 @@ import {
   HAND_OVER_FAILED_TOAST,
   HANDED_OVER_TOAST,
   HANDOVER_CANCELLED_TOAST,
-  MISSING_ADDRESS_ARTICLES_TEXT,
-  missingAddressTitle,
   type RaceToast,
-  TO_SETTINGS_LABEL,
 } from '../../domain/handover.ts'
+import type { FixCallout } from '../../domain/issue-fixes.ts'
+import { folderUrl, type Issue, type IssueFilter, issueState } from '../../domain/issue.ts'
+import { jobHealth } from '../../domain/job-run.ts'
 import {
-  APPROVAL_SEND_JOB,
-  CLAUSE_JOB_LINK_LABEL,
-  CLAUSE_REVIEW_LINK_LABEL,
-  clauseRowTag,
-  isResendable as isClauseResendable,
-  RESEND_NOTHING_TOAST,
-  resendClosedToast,
-  resendLabel,
-  resentClausesToast,
-} from '../../domain/approvals.ts'
-import { type JobHealth, jobHealth, jobState } from '../../domain/job-run.ts'
-import { PRINT_HANDOFF_JOB, printLine } from '../../domain/print-handoff.ts'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { UNDO_LABEL } from '../../domain/review.ts'
-import {
-  articleArtworksLine,
-  type ArtworkFilter,
-  artworkFilterOf,
-  type ArtworkState,
-  batchState,
-  batchStateDetail,
-  canDiscardBatch,
-  compareArtworks,
-  DISCARD_APPROVED_TOAST,
-  DISCARD_VERIFIED_TOAST,
-  discardedToast,
-  driveFileUrl,
-  isAwaitingConsent,
-  isMailError,
-  isRequestSent,
-  NO_ARTWORKS,
-  RESEND_DAILY_CAP_TOAST,
-  RESEND_DISCONNECTED_TOAST,
-  RESEND_PDF_GONE_TOAST,
-  RESEND_REFUSED_TOAST,
-  RESEND_UNAVAILABLE_TOAST,
-  resentToast,
-  shownSource,
-  totalOf,
-} from '../../domain/artwork.ts'
-import {
-  type ArticleFolderKind,
-  canDiscard,
-  canResend,
-  CHECK_UNAVAILABLE_TOAST,
-  checkedToast,
-  missingFoldersHeading,
-  missingFoldersLines,
-  RESEND_FOLDER_GONE_TOAST,
-  type SubfolderKind,
-} from '../../domain/article-folders.ts'
-import { folderUrl, type Issue, issueState } from '../../domain/issue.ts'
-import {
-  binnedFilesCallout,
-  canRemove,
-  canRename,
-  type FixCallout,
-  type ForeignFile,
-  type IssueContents,
-  foreignFilesCallout,
-  missingFoldersCallout,
-  movedFolderCallout,
-  REMOVE_DISCONNECTED,
-  REMOVE_RACE_ARTICLE_TOAST,
-  REMOVE_RACE_GROUP_TOAST,
-  REMOVE_UNAVAILABLE,
-  removedToast,
-  REMOVED_ALREADY_TOAST,
-  RENAME_DISCONNECTED,
-  RENAME_ISSUE_FOLDER_MISSING,
-  RENAME_UNAVAILABLE,
-  renameArticlesFolderMissing,
-  renameClosedToast,
-  RENAMED_MEANWHILE_TOAST,
-  RENAMED_TOAST,
-} from '../../domain/issue-fixes.ts'
-import { issueFolderHeading, issueFolderText, shownIssueMark } from '../../domain/issue-folders.ts'
-import {
-  absoluteUrl,
-  articleLinkPath,
-  artworksLinkPath,
   GROUP_LINK_GROUP_REMOVED_TOAST,
   GROUP_LINK_RENEWED_TOAST,
   groupLinkChangedMeanwhileToast,
-  LINK_CHANGED_MEANWHILE_TOAST,
   renewGroupLinkTitle,
   renewLinkClosedToast,
-  RENEWED_TOAST,
-  shareText,
-  shownUrl,
-  usageLine,
 } from '../../domain/link.ts'
-import { clockTime, formatMoment, now, parseStamp, stamp } from '../../domain/time.ts'
-import type {
-  Article,
-  ArticleRow,
-  HandoverOutcome,
-  MissingFolders,
-  ReplaceFinalOutcome,
-} from '../../data/articles.server.ts'
-import type { BatchRow, ListedBatch } from '../../data/artworks.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
-import type { DriveAccessToken } from '../../drive/access-token.server.ts'
-import {
-  type ArticleFolderIds,
-  checkArticleFolders,
-  recordedMissing,
-} from '../../drive/article-folders.server.ts'
-import { checkIssueFolders, recordedIssueMissing } from '../../drive/issue-folders.server.ts'
-import { discardBatch, holderOf, resendBatch } from '../../drive/artworks-setup.server.ts'
-import { checkAllDocRevisions, type DocChecks } from '../../drive/doc-revisions.server.ts'
-import type { ForeignChild } from '../../drive/own-folder-bin.server.ts'
-import {
-  cancelFinalVersion,
-  replaceFinalVersion,
-  type ReplaceFinalStepOutcome,
-} from '../../drive/final-version.server.ts'
-import {
-  agreedWithLine,
-  ALL_APPROVED_TOAST,
-  alreadyReplacedToast,
-  isReplaceable,
-  MARK_REVISED_LABEL,
-  markRevisedButtonLabel,
-  NEW_FINAL_SAVED_TOAST,
-  REPLACE_DIALOG_MAIL,
-  REPLACE_FINAL_CONFIRM_LABEL,
-  REPLACE_FINAL_DIALOG_TITLE,
-  REPLACED_CLAUSES_LABEL,
-  replaceDialogCancel,
-  replaceDialogEarlier,
-  replacedClauseTag,
-  replacedMarkedLine,
-  replacedPdfHint,
-  replacedSummary,
-  restoredToast,
-  REVISED_CALLOUT_TITLE,
-  REVISED_DIALOG_CANCEL,
-  REVISED_DIALOG_MAIL,
-  revisedAnnouncement,
-  revisedCalloutText,
-  revisedDialogConsents,
-  revisedRestoredToast,
-} from '../../domain/final-version-replacement.ts'
 import {
   CANCEL_FINAL_FAILED_TOAST,
   cancelFinalRefusalToast,
@@ -288,928 +151,77 @@ import {
   MARKING_FINAL_LABEL,
   signaturesLabel,
 } from '../../domain/proofreading-queue.ts'
-import type { FinalVersionDialogProps } from '../../ui/final-version-dialog/component.tsx'
 import {
-  createIssue,
-  finishIssue,
-  removeIssue,
-  renameIssue,
-} from '../../drive/issue-setup.server.ts'
+  checkArticleName,
+  checkAuthors,
+  type FieldError,
+} from '../../domain/public/article-form.ts'
+import { UNDO_LABEL } from '../../domain/review.ts'
+import { clockTime, formatMoment, now, parseStamp, stamp } from '../../domain/time.ts'
+import {
+  type ArticleFixSetup,
+  editAuthors,
+  type EditAuthorsFixOutcome,
+  removeArticle,
+  renameArticle,
+} from '../../drive/article-fixes.server.ts'
+import { checkArticleFolders, recordedMissing } from '../../drive/article-folders.server.ts'
+import { discardBatch, holderOf, resendBatch } from '../../drive/artworks-setup.server.ts'
+import {
+  cancelFinalVersion,
+  type ReplaceFinalStepOutcome,
+  replaceFinalVersion,
+} from '../../drive/final-version.server.ts'
+import { editGroup, type GroupFixSetup, removeGroup } from '../../drive/group-fixes.server.ts'
 import { createGroup, groupSetupOf } from '../../drive/group-setup.server.ts'
-import { GROUP_CREATED_TOAST, groupCountText, groupNoteLine } from '../../domain/artwork-group.ts'
-import { Articles, type ArticlesContext } from '../../middleware/articles.server.ts'
 import { type Person, requireEditor } from '../../middleware/auth.server.ts'
 import { DriveAccount } from '../../middleware/drive-account.server.ts'
-import { flashToast, keepToasts, keptToasts, Toasts } from '../../middleware/toasts.server.ts'
+import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
-import { CHECK_RELOAD_COOKIE, TOAST_CLOSED_COOKIE } from '../../ui/public/detail-checks.ts'
-import type { ToastMessage } from '../../ui/toast/component.tsx'
+import type { FinalVersionDialogProps } from '../../ui/final-version-dialog/component.tsx'
 import {
-  type ArrivalCheckView,
-  type ArticleRowView,
-  type ArtworkRowView,
-  type ArtworksView,
-  type ClausesView,
-  DetailPage,
-  type DiscardView,
-  type DocCheckView,
-  type GroupsView,
-  type IssueMissingView,
-  type LinkBlockView,
-  type MissingAddressView,
-  type MissingFoldersView,
-  type PrintSectionView,
-  type ReplacedVersionView,
-} from './detail-page.tsx'
+  AUTHOR_EMAIL_FIELD,
+  AUTHOR_NAME_FIELD,
+  type AuthorCardView,
+} from '../../ui/public/author-cards/component.tsx'
+import type { ArticleFixView } from './article-fix-dialogs.tsx'
+import { answeredFrom, askedFrom } from './asked-from.ts'
+import { checkDocRevisionsAction } from './check-doc-revisions.ts'
+import { checkIssueFoldersAction } from './check-issue-folders.ts'
+import { checkMarkedFoldersAction } from './check-marked-folders.ts'
+import { askCloseIssueAction, closeIssueAction } from './close-issue.ts'
+import { detailHref, filterOf, withFilter } from './detail-href.ts'
+import { flashGroupChanged, flashSettled } from './detail-marks.ts'
+import type { DiscardView } from './detail-page.tsx'
+import { finishIssueAction } from './finish-issue.ts'
+import { foreignFilesOf } from './foreign-files.ts'
+import type { GroupFixView, NewGroupDialogView } from './group-fix-dialogs.tsx'
+import { type ReturnTo, stepBackHref } from './issue-parts.tsx'
+import { subfolderUrls } from './missing-folders-view.ts'
+import { createIssueAction, newIssueAction } from './new-issue.ts'
+import { notFound } from './not-found.ts'
+import { articlesOf, formText } from './page-context.ts'
+import { askRemoveIssueAction, removeIssueAction } from './remove-issue.ts'
+import { askRenameIssueAction, renameIssueAction } from './rename-issue.ts'
+import { renderDetail } from './render-detail.tsx'
 import {
-  type IssueStepDialogView,
-  newGroupHref,
-  type ReturnTo,
-  stepBackHref,
-} from './issue-parts.tsx'
-import type { NewIssueDialog } from './overview-page.tsx'
-import {
-  driveView,
   flashIssueFixed,
   IN_THE_WAY,
   issuesOf,
   type PageContext,
   REFUSED,
   renderOverview,
-  takeIssueFixed,
 } from './render.tsx'
-
-function formText(context: PageContext, name: string): string {
-  let value = (context.get(FormData) as FormData).get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-/*
- * Which issue's folder _Dokončit vydání_ found gone, for the Callout of the detail it redirects
- * to (`12i`). Kept by name, so it is shown on that issue's detail only, and taken once.
- */
-const FOLDER_GONE_SESSION_KEY = 'issueFolderGone'
-
-function flashFolderGone(session: Session | undefined, name: string): void {
-  session?.flash(FOLDER_GONE_SESSION_KEY, name)
-}
-
-function takeFolderGone(session: Session | undefined, name: string): boolean {
-  let value = session?.get(FOLDER_GONE_SESSION_KEY)
-  if (value === undefined) return false
-  session?.unset(FOLDER_GONE_SESSION_KEY)
-  return value === name
-}
-
-/*
- * Which issue's link is fresh or renewed, so the detail it redirects to highlights the block and
- * focuses _Kopírovat_ until the next load (`12c`, `02d`). By name, and taken once.
- */
-const LINK_CHANGED_SESSION_KEY = 'issueLinkChanged'
-
-/*
- * The artwork group just created, so the detail it redirects to puts it first, highlighted, with
- * focus on its _Kopírovat_ until the next load (`12e`). By its ID, and taken once.
- */
-const GROUP_CHANGED_SESSION_KEY = 'artworkGroupChanged'
-
-function flashGroupChanged(session: Session | undefined, groupId: string): void {
-  session?.flash(GROUP_CHANGED_SESSION_KEY, String(groupId))
-}
-
-function takeGroupChanged(session: Session | undefined): string | null {
-  let value = session?.get(GROUP_CHANGED_SESSION_KEY)
-  if (value === undefined) return null
-  session?.unset(GROUP_CHANGED_SESSION_KEY)
-  return isRowId(value) ? value : null
-}
-
-function flashLinkChanged(session: Session | undefined, name: string): void {
-  session?.flash(LINK_CHANGED_SESSION_KEY, name)
-}
-
-function takeLinkChanged(session: Session | undefined, name: string): boolean {
-  let value = session?.get(LINK_CHANGED_SESSION_KEY)
-  if (value === undefined) return false
-  session?.unset(LINK_CHANGED_SESSION_KEY)
-  return value === name
-}
-
-/*
- * The article just handed over or back, kept for one load at the place its previous state gave
- * it, so the next row's button does not move under the hand (`12l`, as `13b`'s settled card). By
- * the article's ID, with that state and its handover's time, and taken once.
- */
-const SETTLED_SESSION_KEY = 'handoverSettled'
-
-type SettledArticle = { at: string | null; id: string; state: ArticleState }
-
-function flashSettled(context: PageContext, settled: SettledArticle): void {
-  ;(context.get(Session) as Session | undefined)?.flash(SETTLED_SESSION_KEY, settled)
-}
-
-/*
- * What the detail's own checks just changed, for the reload they start (`12q`, `12j`): the load
- * that asked, the issue, so it counts on that detail only, and the articles that turned
- * _Upraveno po schválení_, which that one reload keeps in place, tinted, with the sentence for a
- * screen reader. A plain value rather than a flash: a flash is gone after the next request that
- * reads the session, and the other check of the same load is one. The page asks its checks in turn
- * (`app/ui/public/detail-checks.ts`), so the second adds to what the first wrote.
- */
-const DETAIL_CHECKED_SESSION_KEY = 'issueDetailChecked'
-
-type DetailChecked = { load: string; name: string; revised: readonly string[] }
-
-function readDetailChecked(session: Session | undefined, name: string): DetailChecked | null {
-  let value = session?.get(DETAIL_CHECKED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return null
-  let { load, name: checkedName, revised } = value as Record<string, unknown>
-  if (checkedName !== name || typeof load !== 'string' || !Array.isArray(revised)) return null
-  return { load, name, revised: revised.filter((id): id is string => isRowId(id)) }
-}
-
-/** Records a change one of the checks of `load` found, beside what another one found before. */
-function recordDetailChecked(context: PageContext, name: string, revised: readonly string[]): void {
-  let session = context.get(Session) as Session | undefined
-  let load = formText(context, 'load')
-  if (session === undefined || !isKey(load)) return
-  let earlier = readDetailChecked(session, name)
-  let kept = earlier?.load === load ? earlier.revised : []
-  session.set(DETAIL_CHECKED_SESSION_KEY, { load, name, revised: [...kept, ...revised] })
-}
-
-/**
- * The load a cookie the page set just before this request names: `CHECK_RELOAD_COOKIE`, the one
- * this request reloads, or `TOAST_CLOSED_COOKIE`, the one whose toast the person closed.
- */
-function loadInCookie(request: Request, cookie: string): string | null {
-  for (let pair of (request.headers.get('Cookie') ?? '').split(';')) {
-    let [name, value] = pair.trim().split('=')
-    if (name === cookie && value !== undefined && isKey(value)) return value
-  }
-  return null
-}
-
-/**
- * Whether this load of the detail is the reload its own checks started, and what they found: only
- * when the page names the load whose checks recorded it, so a record whose reload never came,
- * left by a check that answered while the person acted or went elsewhere, counts for nothing. It
- * draws the toasts that load kept (`keepToasts`), or none when another load of the detail has
- * kept its own since, and draws them closed when the page says the person closed them (`11g`).
- * Read once either way.
- */
-function takeCheckReload(
-  named: string | null,
-  closed: string | null,
-  session: Session | undefined,
-  name: string,
-): { revised: readonly string[]; toasts: readonly ToastMessage[] } | null {
-  let checked = readDetailChecked(session, name)
-  if (session?.get(DETAIL_CHECKED_SESSION_KEY) !== undefined) {
-    session.unset(DETAIL_CHECKED_SESSION_KEY)
-  }
-  if (checked === null || named !== checked.load) return null
-  let toasts = keptToasts(session, checked.load) ?? []
-  return {
-    revised: checked.revised,
-    toasts:
-      closed === checked.load ? toasts.map((toast) => ({ ...toast, isClosed: true })) : toasts,
-  }
-}
-
-function takeSettled(session: Session | undefined): SettledArticle | null {
-  let value = session?.get(SETTLED_SESSION_KEY)
-  if (value === undefined) return null
-  session?.unset(SETTLED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return null
-  let { at, id, state } = value as Record<string, unknown>
-  if (!isRowId(id) || (state !== 'writing' && state !== 'handedOver')) return null
-  return { at: typeof at === 'string' ? at : null, id, state }
-}
-
-function articlesOf(context: PageContext): ArticlesContext {
-  return context.get(Articles) as ArticlesContext
-}
-
-/** A person's files as the removals' Callout names them: each one and its folder a link (`12w`). */
-function foreignFilesOf(files: readonly ForeignChild[]): ForeignFile[] {
-  return files.map((file) => ({
-    folderHref: folderUrl(file.folderId),
-    folderId: file.folderId,
-    folderName: file.folderName,
-    href: file.isFolder ? folderUrl(file.id) : driveFileUrl(file.id),
-    name: file.name,
-  }))
-}
-
-/** The subfolders' addresses on Drive, for the names in a missing folder's step (`12j`). */
-function subfolderUrls(
-  article: Pick<ArticleRow, 'artworksFolderId' | 'licencesFolderId'>,
-): MissingFoldersView['urls'] {
-  let urls: Partial<Record<SubfolderKind, string>> = {}
-  if (article.artworksFolderId !== null) urls.artworks = folderUrl(article.artworksFolderId)
-  if (article.licencesFolderId !== null) urls.licences = folderUrl(article.licencesFolderId)
-  return urls
-}
-
-/** A batch in _Chyba_ that _Poslat žádost znovu_ would send, were its folders there. */
-function isResendable(batch: BatchRow): boolean {
-  return isMailError(batch) && batch.mailRefusedAt === null
-}
-
-/** An article or a group, as far as its missing folders and its Callout go (`12j`). */
-type FoldersHolder = ArticleFolderIds & { missing: MissingFolders }
-
-/**
- * The Callout under an article's row or in a group's, or `null` while all three folders are there
- * (`12j`).
- */
-function missingView(
-  issue: Issue,
-  holder: FoldersHolder,
-  batches: readonly BatchRow[],
-  arrival: ArrivalCheckView | null,
-): MissingFoldersView | null {
-  /* With the issue folder in the bin, its one Callout stands for every folder in it (`12j`). */
-  if (issue.missing.issue !== null) return null
-  let missing = recordedMissing(holder)
-  if (missing.length === 0) return null
-  let foundAt = missing
-    .map((kind) => holder.missing[kind])
-    .filter((at): at is Temporal.Instant => at !== null)
-    .reduce((first, at) => (Temporal.Instant.compare(at, first) < 0 ? at : first))
-  let ofHolder = batches.filter((batch) =>
-    holder.kind === 'group' ? batch.groupId === holder.id : batch.articleId === holder.id,
-  )
-  let hasBatchToResend = ofHolder.some(isResendable)
-  /* A closed issue's replies are read by nobody (`12h`), so nothing records its consents. */
-  let hasBatchAwaitingConsent = issue.closedAt === null && ofHolder.some(isAwaitingConsent)
-  let ids = { id: String(holder.id), name: issue.name }
-  return {
-    arrivalCheck: arrival,
-    /* A closed issue's detail is for reading (`12h`); its records stand as they are. */
-    checkAction:
-      issue.closedAt !== null
-        ? null
-        : holder.kind === 'group'
-          ? routes.issues.checkGroupFolders.href(ids)
-          : routes.issues.checkArticleFolders.href(ids),
-    heading: missingFoldersHeading(missing, holder.kind),
-    text: missingFoldersLines({
-      foundAt,
-      hasBatchAwaitingConsent,
-      hasBatchToResend,
-      holder: holder.kind,
-      missing,
-    }).join(' '),
-    urls: subfolderUrls(holder),
-  }
-}
-
-/**
- * The issue, its articles and its groups that have a folder on record as missing, asked again
- * after the detail stands: the record goes for a folder that is back (`12j`). An article's or a
- * group's mark asks after the issue's folders too, because its folder is missing also when the
- * whole issue folder is in the bin, and the bin shows only that one, which the detail then names
- * instead. Without an account or an answer from Drive, the records stand as they are.
- */
-async function recheckMissing(context: PageContext, issue: Issue): Promise<boolean> {
-  let { articles, artworks } = articlesOf(context)
-  let isMarked = (holder: Pick<FoldersHolder, 'missing'>) => recordedMissing(holder).length > 0
-  let marked: (ArticleFolderIds & Pick<FoldersHolder, 'missing'>)[] = [
-    ...(await articles.listCreated(issue.id))
-      .filter(isMarked)
-      .map((article) => ({ ...article, kind: 'article' as const })),
-    ...(await artworks.groups.listByIssue(issue.id))
-      .filter(isMarked)
-      .map((group) => ({ ...group, kind: 'group' as const })),
-  ]
-  let issueMarks = recordedIssueMissing(issue)
-  if (marked.length === 0 && issueMarks.length === 0) return false
-  let token = await artworks.token()
-  if (!token.ok) return false
-  let folders = artworks.folders(token.accessToken)
-  let issueCheck = await checkIssueFolders({ folders, issues: issuesOf(context).store, now }, issue)
-  let isChanged = issueCheck !== 'unavailable' && !isSameKinds(issueMarks, issueCheck.missing)
-  let deps = { articles, folders, groups: artworks.groups, now }
-  for (let holder of marked) {
-    let check = await checkArticleFolders(deps, holder)
-    if (check !== 'unavailable' && !isSameKinds(recordedMissing(holder), check.missing)) {
-      isChanged = true
-    }
-  }
-  return isChanged
-}
-
-function isSameKinds(recorded: readonly string[], found: readonly string[]): boolean {
-  return recorded.length === found.length && recorded.every((kind) => found.includes(kind))
-}
-
-/**
- * The toast of a _Zkontrolovat znovu_ that got no token for Drive (`12j`): the account's own step
- * where it is not connected or was disconnected, the check's where Drive did not answer.
- */
-function flashTokenFailure(
-  context: Parameters<typeof flashToast>[0],
-  token: Extract<DriveAccessToken, { ok: false }>,
-  expectedEmail: string,
-): void {
-  if (token.reason === 'not-connected')
-    flashToast(context, notConnectedToast(expectedEmail), 'error')
-  else if (token.reason === 'disconnected')
-    flashToast(context, disconnectedBanner(expectedEmail), 'error')
-  else flashToast(context, CHECK_UNAVAILABLE_TOAST, 'error')
-}
-
-/** The Callout under the header while the issue's `Články` or its own folder is missing. */
-function issueMissingView(issue: Issue, arrival: ArrivalCheckView | null): IssueMissingView | null {
-  let mark = shownIssueMark(issue)
-  if (mark === null) return null
-  return {
-    arrivalCheck: arrival,
-    checkAction:
-      issue.closedAt === null ? routes.issues.checkIssueFolders.href({ name: issue.name }) : null,
-    heading: issueFolderHeading(mark.kind, issue.name),
-    text: issueFolderText(mark.kind, mark.at),
-  }
-}
-
-/**
- * The Docs of the issue's approved articles, asked whether they were edited after their PDF
- * (cz.vednemesicnik.publikace#101, `01a`), once the detail stands (`12q`): what Drive said is recorded and the rows read it.
- * Only an open issue, and only the Docs not asked about a few minutes ago (#1122); without an
- * account or an answer the records stand as they are.
- */
-async function recheckDocRevisions(context: PageContext, issue: Issue): Promise<DocChecks> {
-  let nothing: DocChecks = { moved: [], revised: [] }
-  if (issue.closedAt !== null) return nothing
-  let { articles, artworks } = articlesOf(context)
-  let { trust } = artworks
-  let targets = (await articles.listDocCheckTargets(issue.id)).filter(
-    (target) => !trust.isDocFresh(target.articleId, target.markedAt),
-  )
-  if (targets.length === 0) return nothing
-  let token = await artworks.token()
-  if (!token.ok) return nothing
-  return checkAllDocRevisions(
-    {
-      articles,
-      asked: (target) => trust.askedDoc(target.articleId, target.markedAt),
-      files: artworks.files(token.accessToken),
-    },
-    targets,
-  )
-}
-
-/** The block for the link and the rows of _Články_, from what the database has (`12a`). */
-/**
- * The open row of an article with a final version (`12b`, `12q`): each author's clause, who
- * marked the version and when, the names the clauses carry, and _Poslat žádost znovu_ while a
- * clause is one it would send again and the issue is open.
- */
-function clausesView(
-  issue: Issue,
-  article: Article & { finalVersion: FinalVersion },
-  replaced: readonly ReplacedVersion[],
-  health: JobHealth,
-  filter: ArtworkFilter,
-  today: Temporal.Instant,
-): ClausesView {
-  let { finalVersion } = article
-  let ids = { id: String(article.id), name: issue.name }
-  let recipients = finalVersion.authors.filter((clause) => isClauseResendable(clause.state)).length
-  let marked = encodeURIComponent(stamp(finalVersion.at))
-  let revisedAt = articleState(article) === 'revised' ? finalVersion.docRevisedAt : null
-  return {
-    authors: finalVersion.authors.map((clause) => {
-      let rowTag = clauseRowTag(clause, health, today)
-      /* Under _Upraveno po schválení_ a consent names its version, not its time (`12b`). */
-      let tag =
-        revisedAt !== null && clause.state === 'approved'
-          ? { ...rowTag, detail: agreedWithLine(finalVersion.at, today) }
-          : rowTag
-      return {
-        email: clause.authorEmail,
-        error: tag.error,
-        link:
-          tag.link === 'review'
-            ? {
-                href: `${routes.review.index.href()}#reply-clause-${clause.id}`,
-                label: CLAUSE_REVIEW_LINK_LABEL,
-              }
-            : tag.link === 'jobs'
-              ? {
-                  href: routes.settings.jobs.show.href({ job: APPROVAL_SEND_JOB }),
-                  label: CLAUSE_JOB_LINK_LABEL,
-                }
-              : null,
-        name: clause.authorName,
-        quote: tag.quote,
-        tag: { detail: tag.detail ?? undefined, label: tag.label, tone: tag.tone },
-      }
-    }),
-    documentUrl: documentUrl(article.docId),
-    markedLine: tied`Finální verze z ${formatMoment(finalVersion.at, today)} · Označení: ${whoOf(finalVersion)}`,
-    names: finalVersion.authors.map((clause) => clause.signature),
-    namesLabel: signaturesLabel(finalVersion.authors.length),
-    pdfUrl: driveFileUrl(finalVersion.pdfFileId),
-    replaced: replaced.map((version) => replacedVersionView(version, today)),
-    revised:
-      revisedAt === null
-        ? null
-        : {
-            text: revisedCalloutText(revisedAt, finalVersion.at, today),
-            title: REVISED_CALLOUT_TITLE,
-          },
-    resend:
-      issue.closedAt === null && recipients > 0
-        ? {
-            action: `${routes.issues.resendClauses.href(ids)}?marked=${marked}${filter === 'all' ? '' : `&artworks=${filter}`}`,
-            label: resendLabel(recipients, finalVersion.authors.length),
-          }
-        : null,
-  }
-}
-
-/** A replaced marking under the one that stands (`12s`): a record, with its own PDF. */
-function replacedVersionView(
-  version: ReplacedVersion,
-  today: Temporal.Instant,
-): ReplacedVersionView {
-  return {
-    authors: version.authors.map((clause) => {
-      let tag = replacedClauseTag(clause, today)
-      return {
-        detail: tag.detail,
-        email: clause.authorEmail,
-        label: tag.label,
-        name: clause.authorName,
-        quote: tag.quote,
-      }
-    }),
-    clausesLabel: REPLACED_CLAUSES_LABEL,
-    markedLine: replacedMarkedLine(version, today),
-    pdfHint: replacedPdfHint(version.at, today),
-    pdfUrl: driveFileUrl(version.pdfFileId),
-    summary: replacedSummary(version.at, today),
-  }
-}
-
-async function linkAndArticles(
-  context: PageContext,
-  issue: Issue,
-  isChanged: boolean,
-  settled: SettledArticle | null,
-  justRevised: ReadonlySet<string>,
-  arrival: ArrivalCheckView | null,
-): Promise<{ articles: ArticleRowView[]; link: LinkBlockView | undefined }> {
-  let { articles, artworks, links, origin } = articlesOf(context)
-  let isOpen = issue.closedAt === null
-  let today = now()
-  let created = await articles.listCreated(issue.id)
-  let counts = await artworks.artworks.countsByArticle(issue.id)
-  let artworksLinks = await links.artworksLinksOf(issue.id)
-  let batches = await artworks.artworks.listByIssue(issue.id)
-  let filter = filterOf(context)
-  let openId = context.url.searchParams.get('article')
-  let health = jobHealth(await articlesOf(context).runs.latestScheduled(APPROVAL_SEND_JOB), today)
-  /* Only the open row shows the replaced versions, so only its are read. */
-  let replaced = isRowId(openId) ? await articles.replacedVersions(openId) : []
-  let rows = created.map((article) => {
-    let articleCounts = counts.get(article.id) ?? NO_ARTWORKS
-    let artworksLink = artworksLinks.get(article.id)
-    let state = articleState(article)
-    let ids = { id: String(article.id), name: issue.name }
-    /* A settled row stands where its previous state put it until the next load (`12l`), and
-       so does a row the detail's own check just found revised, tinted (`12q`). */
-    let isSettled = settled?.id === article.id
-    let isJustRevised = justRevised.has(article.id) && state === 'revised'
-    let sortState =
-      isSettled && settled !== null ? settled.state : isJustRevised ? 'approved' : state
-    let sortAt =
-      isSettled && settled !== null
-        ? parseStamp(settled.at)
-        : state === 'handedOver'
-          ? (article.handover?.at ?? null)
-          : null
-    let finalVersion = article.finalVersion
-    /* The tag opens the row and closes it again, through the address, so it works with no
-       script and survives the redirect of _Poslat žádost znovu_; one row is open at a time. */
-    let isRowOpen = finalVersion !== null && openId === article.id
-    return {
-      clauses:
-        isRowOpen && finalVersion !== null
-          ? clausesView(issue, { ...article, finalVersion }, replaced, health, filter, today)
-          : null,
-      isOpen: isRowOpen,
-      showReplyHref:
-        finalVersion !== null && state === 'review' && !isRowOpen
-          ? detailHref(issue, filter, article.id)
-          : null,
-      stateHref:
-        finalVersion === null
-          ? null
-          : isRowOpen
-            ? detailHref(issue, filter)
-            : detailHref(issue, filter, article.id),
-      cancelFinalAction:
-        isOpen && finalVersion !== null && finalVersion.isCancellable
-          ? `${routes.issues.cancelFinalVersion.href(ids)}?marked=${encodeURIComponent(stamp(finalVersion.at))}`
-          : null,
-      /* `12q`: the row's one step out of _Upraveno po schválení_, the dialog of `12r`. */
-      markRevised:
-        isOpen && finalVersion !== null && state === 'revised'
-          ? {
-              accessibleLabel: markRevisedButtonLabel(article.name),
-              href: `${routes.issues.askReplaceFinalVersion.href(ids)}?marked=${encodeURIComponent(stamp(finalVersion.at))}${filter === 'all' ? '' : `&artworks=${filter}`}`,
-              label: MARK_REVISED_LABEL,
-            }
-          : null,
-      replaceFinalAction:
-        isOpen && finalVersion !== null && isReplaceable(finalVersion)
-          ? `${routes.issues.askReplaceFinalVersion.href(ids)}?marked=${encodeURIComponent(stamp(finalVersion.at))}${filter === 'all' ? '' : `&artworks=${filter}`}`
-          : null,
-      cancelHandoverAction:
-        isOpen && state === 'handedOver' ? routes.issues.cancelHandover.href(ids) : null,
-      fixes: {
-        editAuthorsHref: canEditAuthors(article, isOpen)
-          ? withFilter(routes.issues.askEditAuthors.href(ids), filter)
-          : null,
-        removeHref: canRemoveArticle(state, totalOf(articleCounts), isOpen)
-          ? withFilter(routes.issues.askRemoveArticle.href(ids), filter)
-          : null,
-        renameHref: canRenameArticle(article, isOpen)
-          ? withFilter(routes.issues.askRenameArticle.href(ids), filter)
-          : null,
-      },
-      handOverAction: isOpen && state === 'writing' ? routes.issues.handOver.href(ids) : null,
-      isChanged: isJustRevised,
-      sortAt,
-      sortState,
-      artworks: { count: totalOf(articleCounts), line: articleArtworksLine(articleCounts) },
-      /* A closed issue's link answers `02f`, so it is not handed out (`12h`). */
-      artworksUrl:
-        artworksLink === undefined || !isOpen
-          ? null
-          : absoluteUrl(origin, artworksLinkPath(artworksLink.key)),
-      authors: authorsLine(article.authors),
-      documentUrl: documentUrl(article.docId),
-      id: article.id,
-      missing: missingView(issue, { ...article, kind: 'article' }, batches, arrival),
-      name: article.name,
-      pdfUrl: finalVersion === null ? null : driveFileUrl(finalVersion.pdfFileId),
-      state: articleStateTag(article),
-    }
-  })
-  /* An article with something waiting, among its artworks or a missing folder, stands with what
-     waits (`12a`, `12j`); then by state, the oldest handover first among the handed over, so the
-     one waiting since Monday leads them on Friday (`12k`). The sort is stable, so the rest keep
-     the newest first. */
-  let isWaitingRow = (row: ArticleRowView) =>
-    Number(
-      (row.artworks.line?.isWaiting ?? false) ||
-        row.missing !== null ||
-        (!row.isChanged && (row.state.tone === 'problem' || row.state.tone === 'waiting')),
-    )
-  rows.sort(
-    (a, b) =>
-      isWaitingRow(b) - isWaitingRow(a) ||
-      STATE_ORDER[a.sortState] - STATE_ORDER[b.sortState] ||
-      (a.sortAt !== null && b.sortAt !== null ? Temporal.Instant.compare(a.sortAt, b.sortAt) : 0),
-  )
-
-  let link = issue.completedAt === null ? null : await links.articleLinkOf(issue.id)
-  if (link === null) return { articles: rows, link: undefined }
-  let url = absoluteUrl(origin, articleLinkPath(link.key))
-  return {
-    articles: rows,
-    link: {
-      isChanged,
-      isClosed: !isOpen,
-      openHref: articleLinkPath(link.key),
-      renewHref: routes.issues.askRenewLink.href({ name: issue.name }),
-      shareText: shareText(issue.name, url),
-      shown: shownUrl(url),
-      url,
-      usage: usageLine(await links.usage(link.id), today),
-    },
-  }
-}
-
-/**
- * The address of the detail with the artworks' filter, as `12a` keeps it, and the article whose
- * row is open (`12b`), scrolled to.
- */
-function detailHref(issue: Issue, filter: ArtworkFilter, openArticle?: string): string {
-  let query = new URLSearchParams()
-  if (filter !== 'all') query.set('artworks', filter)
-  if (openArticle !== undefined) query.set('article', String(openArticle))
-  let href = routes.issues.show.href({ name: issue.name })
-  let search = query.size === 0 ? '' : `?${query}`
-  return openArticle === undefined ? `${href}${search}` : `${href}${search}#article-${openArticle}`
-}
-
-/** _Obrazová díla_ of the issue: every artwork of its live batches, filtered and in order. */
-async function artworksOf(
-  context: PageContext,
-  issue: Issue,
-  filter: ArtworkFilter,
-): Promise<ArtworksView> {
-  let { articles, artworks } = articlesOf(context)
-  let batches = await artworks.artworks.listByIssue(issue.id)
-  let missingOf = new Map<string, ArticleFolderKind[]>([
-    ...(await articles.listCreated(issue.id)).map(
-      (article) => [`article:${article.id}`, recordedMissing(article)] as const,
-    ),
-    ...(await artworks.groups.listByIssue(issue.id)).map(
-      (group) => [`group:${group.id}`, recordedMissing(group)] as const,
-    ),
-  ])
-  let isOpen = issue.closedAt === null
-  let all: (ArtworkRowView & { uploadedAt: Temporal.Instant })[] = batches.flatMap((batch) => {
-    let state: ArtworkState = batchState(batch)
-    let missing = missingOf.get(`${batch.holder.kind}:${batch.holder.id}`) ?? []
-    let query = filter === 'all' ? '' : `?artworks=${filter}`
-    let ids = { id: String(batch.id), name: issue.name }
-    /* _Poslat žádost znovu_ only while the request never went; _Zahodit dávku_ also once it did,
-       until the batch is approved or its consent recorded (`12u`). */
-    let discardHref =
-      isOpen && canDiscardBatch(batch) && canDiscard(missing)
-        ? `${routes.issues.askDiscardBatch.href(ids)}${query}`
-        : null
-    let resendAction =
-      isOpen && isMailError(batch) && canResend(missing)
-        ? `${routes.issues.resendBatch.href(ids)}${query}`
-        : null
-    let actions =
-      discardHref === null && resendAction === null
-        ? null
-        : { count: batch.artworks.length, discardHref, resendAction }
-    return batch.artworks.map((artwork) => ({
-      author: artwork.author ?? 'neuveden',
-      batchActions: actions,
-      driveUrl: driveFileUrl(artwork.driveFileId),
-      holderName: batch.holder.name,
-      id: artwork.id,
-      name: artwork.originalName,
-      providerEmail: batch.providerEmail,
-      providerName: batch.providerName,
-      source:
-        artwork.source === null
-          ? null
-          : { href: artwork.source, shown: shownSource(artwork.source) },
-      state,
-      stateDetail: batchStateDetail(batch),
-      uploadedAt: artwork.uploadedAt,
-    }))
-  })
-  all.sort(compareArtworks)
-  let counts: Record<ArtworkFilter, number> = {
-    all: all.length,
-    approved: 0,
-    error: 0,
-    provider: 0,
-    review: 0,
-  }
-  for (let row of all) counts[row.state] += 1
-  return {
-    counts,
-    filter,
-    hrefOf: (value) => detailHref(issue, value),
-    rows: filter === 'all' ? all : all.filter((row) => row.state === filter),
-  }
-}
-
-function filterOf(context: PageContext): ArtworkFilter {
-  return artworkFilterOf(context.url.searchParams.get('artworks'))
-}
-
-/** The overview's filter, which `/issues/new` carries in its address as `/` does (`11a`). */
-function overviewFilterOf(context: PageContext): IssueFilter {
-  return parseIssueFilter(context.url.searchParams.get('state'))
-}
-
-/**
- * _Skupiny obrazových děl_ (`12a`, `12c`, `12h`): every group of a complete issue, the newest
- * first, with _Nová skupina_ while the issue is active. An unfinished issue has none (`01a`).
- */
-async function groupsOf(
-  context: PageContext,
-  issue: Issue,
-  changed: { id: string | null; isHeadingFocused: boolean },
-  arrival: ArrivalCheckView | null,
-): Promise<GroupsView | undefined> {
-  let state = issueState(issue)
-  if (state === 'unfinished') return undefined
-  let { artworks, origin } = articlesOf(context)
-  let groups = await artworks.groups.listByIssue(issue.id)
-  let batches = await artworks.artworks.listByIssue(issue.id)
-  let filter = filterOf(context)
-  let isOpen = issue.closedAt === null
-  return {
-    isHeadingFocused: changed.isHeadingFocused,
-    newHref: state === 'active' ? newGroupHref(issue, 'detail') : null,
-    rows: groups.map((group) => {
-      let url = group.link === null ? null : absoluteUrl(origin, artworksLinkPath(group.link.key))
-      let ids = { id: String(group.id), name: issue.name }
-      return {
-        count: groupCountText(group.artworks),
-        renewHref:
-          isOpen && group.link !== null
-            ? withFilter(routes.issues.askRenewGroupLink.href(ids), filter)
-            : null,
-        fixes: {
-          editHref: canEditGroup(isOpen)
-            ? withFilter(routes.issues.askEditGroup.href(ids), filter)
-            : null,
-          removeHref: canRemoveGroup(group.artworks, isOpen)
-            ? withFilter(routes.issues.askRemoveGroup.href(ids), filter)
-            : null,
-        },
-        /* A missing folder has nothing to open (`12j`); a missing `Obrazová díla` or `Licence`
-           leaves the group's own folder where it is. */
-        folderHref:
-          group.folderId === null || group.missing.article !== null
-            ? null
-            : folderUrl(group.folderId),
-        id: group.id,
-        isChanged: group.id === changed.id,
-        isClosed: state === 'closed',
-        isCopyFocused: group.id === changed.id && !changed.isHeadingFocused,
-        missing: missingView(issue, { ...group, kind: 'group' }, batches, arrival),
-        name: group.name,
-        noteLine: group.note === '' ? null : groupNoteLine(group.note),
-        shown: url === null ? null : shownUrl(url),
-        url,
-      }
-    }),
-  }
-}
-
-async function renderDetail(
-  context: PageContext & { auth: { identity: Person } },
-  issue: Issue,
-  options: {
-    discarding?: DiscardView
-    fixing?: ArticleFixView
-    groupFixing?: GroupFixView
-    isFolderGone?: boolean
-    /** `02d` over the detail, with the key of the link it shows. */
-    renewing?: { shownKey: string }
-    /**
-     * The detail itself, which asks Drive about approved texts (`12q`) and the folders on record
-     * as missing (`12j`) once it stands.
-     */
-    isShown?: boolean
-    newGroup?: NewGroupDialogView
-    replacing?: FinalVersionDialogProps
-    status?: number
-    step?: IssueStepDialogView
-  } = {},
-): Promise<Response> {
-  let session = context.get(Session) as Session | undefined
-  let fixed = takeIssueFixed(context)
-  /* The reload a check started asks nothing again, and draws again the toasts of the load that
-     asked: the flash was used up by that load, and the same toast drawn where it stands neither
-     fades in again nor is announced twice. */
-  let named = loadInCookie(context.request, CHECK_RELOAD_COOKIE)
-  let closed = loadInCookie(context.request, TOAST_CLOSED_COOKIE)
-  let reload = takeCheckReload(named, closed, session, issue.name)
-  let load = options.isShown === true && reload === null ? newKey() : null
-  let arrival =
-    load === null
-      ? null
-      : { href: routes.issues.checkMarkedFolders.href({ name: issue.name }), load }
-  let toasts = reload?.toasts ?? (context.get(Toasts) as readonly ToastMessage[])
-  if (load !== null) keepToasts(session, load, toasts)
-  let { articles, link } = await linkAndArticles(
-    context,
-    issue,
-    takeLinkChanged(session, issue.name),
-    takeSettled(session),
-    new Set(reload?.revised ?? []),
-    arrival,
-  )
-  let response = await context.render(
-    <DetailPage
-      articles={articles}
-      missingAddress={await missingAddressOf(context, articles)}
-      artworks={await artworksOf(context, issue, filterOf(context))}
-      discarding={options.discarding}
-      docCheck={await docCheckOf(context, issue, articles, load)}
-      fixing={options.fixing}
-      driveAccount={await driveView(context)}
-      groupFixing={options.groupFixing}
-      groups={await groupsOf(
-        context,
-        issue,
-        {
-          id: takeGroupChanged(session),
-          isHeadingFocused: fixed?.focus === 'groups' && fixed.issueId === issue.id,
-        },
-        arrival,
-      )}
-      isFolderGone={options.isFolderGone}
-      renewing={options.renewing}
-      isTitleFocused={fixed?.focus === 'title' && fixed.issueId === issue.id}
-      isArticlesFocused={fixed?.focus === 'articles' && fixed.issueId === issue.id}
-      issue={issue}
-      issueMissing={issueMissingView(issue, arrival)}
-      link={link}
-      newGroup={options.newGroup}
-      person={context.auth.identity}
-      print={await printOf(context, issue)}
-      replacing={options.replacing}
-      step={options.step}
-      toasts={toasts}
-    />,
-    options.status === undefined ? undefined : { status: options.status },
-  )
-  /* The answer clears the cookies, so a load after it is an ordinary one even when the page never
-     got to clear them; that the record is read once is what makes the reload count once. */
-  for (let [cookie, value] of [
-    [CHECK_RELOAD_COOKIE, named],
-    [TOAST_CLOSED_COOKIE, closed],
-  ] as const) {
-    if (value !== null) {
-      response.headers.append('Set-Cookie', `${cookie}=; Path=/issues; Max-Age=0; SameSite=Strict`)
-    }
-  }
-  return response
-}
-
-/**
- * The detail's own revision check (`12q`) on an open issue: the sentence for a screen reader on
- * the load that shows what it found, and the check itself on a load that asks (`load`), never
- * with no approved text. A dialog's page and a check's own reload ask nothing.
- */
-async function docCheckOf(
-  context: PageContext,
-  issue: Issue,
-  rows: readonly ArticleRowView[],
-  load: string | null,
-): Promise<DocCheckView | null> {
-  if (issue.closedAt !== null) return null
-  let revised = rows.filter((row) => row.isChanged).length
-  let hasTargets =
-    load !== null && (await articlesOf(context).articles.listDocCheckTargets(issue.id)).length > 0
-  return {
-    announcement: revised === 0 ? null : revisedAnnouncement(revised),
-    check:
-      load === null || !hasTargets
-        ? null
-        : { href: routes.issues.checkDocRevisions.href({ name: issue.name }), load },
-  }
-}
-
-/**
- * _Podklady pro tisk_ (`12t`), on an active issue with a print folder: unfinished and closed issues
- * have none, the job skips a closed one, so its count would stand still (`12h`).
- */
-async function printOf(context: PageContext, issue: Issue): Promise<PrintSectionView | undefined> {
-  let folderId = issue.folderIds.print
-  if (issueState(issue) !== 'active' || folderId === null) return undefined
-  let { printHandoffs, runs } = articlesOf(context)
-  let today = now()
-  let snapshot = await runs.snapshot(PRINT_HANDOFF_JOB, today)
-  let state = jobState(snapshot.latest, today, undefined, snapshot)
-  return {
-    folderHref: folderUrl(folderId),
-    jobHref: routes.settings.jobs.show.href({ job: PRINT_HANDOFF_JOB }),
-    line: printLine(await printHandoffs.summaryOf(issue.id), state, today),
-  }
-}
-
-/**
- * The warning over _Články_ while the proofreaders have no address and something here waits for
- * them (`12l`): before the first handover it would warn of nothing.
- */
-async function missingAddressOf(
-  context: PageContext & { auth: { identity: Person } },
-  rows: readonly ArticleRowView[],
-): Promise<MissingAddressView | undefined> {
-  if (!rows.some((row) => row.cancelHandoverAction !== null)) return undefined
-  if ((await articlesOf(context).proofreaders.find()) !== null) return undefined
-  let isAdmin = context.auth.identity.isAdmin
-  return {
-    action: isAdmin
-      ? { href: `${routes.settings.index.href()}#proofreading`, label: TO_SETTINGS_LABEL }
-      : undefined,
-    text: MISSING_ADDRESS_ARTICLES_TEXT,
-    title: missingAddressTitle(isAdmin),
-  }
-}
+import { askRenewLinkAction, renewLinkAction } from './renew-link.ts'
+import { askReopenIssueAction, reopenIssueAction } from './reopen-issue.ts'
+import { showIssueAction } from './show-issue.ts'
+import { flashTokenFailure } from './token-failure-toast.ts'
 
 /** A created article of this issue, or `null`: an ID from another issue answers as unknown. */
 async function articleOf(context: PageContext, issue: Issue, id: string): Promise<Article | null> {
   if (!isRowId(id)) return null
   let created = await articlesOf(context).articles.listCreated(issue.id)
   return created.find((each) => each.id === id) ?? null
-}
-
-/** `?artworks=` kept on the address of a dialog over the detail. */
-function withFilter(href: string, filter: ArtworkFilter): string {
-  return filter === 'all' ? href : `${href}?artworks=${filter}`
 }
 
 /** A committed group of this issue that is not removed, by the ID in the address. */
@@ -1534,72 +546,6 @@ function replaceRefusalToast(
 }
 
 /**
- * What the warning of _Uzavřít vydání_ counts (`12g`): the articles whose authors have not all
- * agreed, and the artworks of the batches still without consent, discarded ones aside.
- */
-async function missingConsentOf(
-  context: PageContext,
-  issue: Issue,
-): Promise<{ articles: number; artworks: number }> {
-  let { articles, artworks } = articlesOf(context)
-  let [created, batches] = await Promise.all([
-    articles.listCreated(issue.id),
-    artworks.artworks.listByIssue(issue.id),
-  ])
-  return {
-    articles: created.filter((article) => lacksConsent(articleState(article))).length,
-    artworks: batches
-      .filter((batch) => batchState(batch) !== 'approved')
-      .reduce((sum, batch) => sum + batch.artworks.length, 0),
-  }
-}
-
-/** Where a dialog of `12g`, `12h` was asked from: `?from=overview` and its filter, or the detail. */
-function askedFrom(context: PageContext): { filter: IssueFilter; returnTo: ReturnTo } {
-  let isOverview = context.url.searchParams.get('from') === 'overview'
-  return {
-    filter: isOverview ? overviewFilterOf(context) : 'all',
-    returnTo: isOverview ? 'overview' : 'detail',
-  }
-}
-
-/** The same, from the dialog's form. */
-function answeredFrom(context: PageContext): { filter: IssueFilter; returnTo: ReturnTo } {
-  let isOverview = formText(context, 'returnTo') === 'overview'
-  return {
-    filter: isOverview ? parseIssueFilter(formText(context, 'state')) : 'all',
-    returnTo: isOverview ? 'overview' : 'detail',
-  }
-}
-
-/** The dialog over the page it was asked from; a refused answer with its status. */
-function renderStep(
-  context: PageContext & { auth: { identity: Person } },
-  step: IssueStepDialogView,
-  status?: number,
-): Promise<Response> {
-  return step.returnTo === 'overview'
-    ? renderOverview(
-        context,
-        context.auth.identity,
-        step.filter,
-        step,
-        status === undefined ? undefined : { status },
-      )
-    : renderDetail(context, step.issue, { status, step })
-}
-
-/** What the issue holds, as its row counts it: created articles and created groups (`12u`). */
-async function contentsOf(context: PageContext, issue: Issue): Promise<IssueContents> {
-  let { articles, artworks } = articlesOf(context)
-  let [created, groups] = await Promise.all([
-    articles.listCreated(issue.id),
-    artworks.groups.listByIssue(issue.id),
-  ])
-  return { articles: created.length, groups: groups.length }
-}
-
-/**
  * The dialog _Nová skupina obrazových děl_ with what it was sent (`12e`), over the page it was
  * asked from: the detail, or the overview and its filter from a row's „⋯“ (`11a`).
  */
@@ -1634,108 +580,16 @@ function renderNewGroup(
     : renderDetail(context, issue, { newGroup: group, status })
 }
 
-function notFound(): Response {
-  return new Response('Not Found', { status: 404 })
-}
-
 /** `/issues/…`: the dialog _Nové vydání_ (`11d`), the detail (`12a`, `12c`, `12i`), finishing. */
 export default function createIssuesController(signedInUntil: SignedInUntilCookie) {
   return createController(routes.issues, {
     middleware: [requireEditor(signedInUntil)],
     actions: {
-      async new(context) {
-        let names = (await issuesOf(context).store.list()).map((issue) => issue.name)
-        return renderOverview(context, context.auth.identity, overviewFilterOf(context), {
-          kind: 'form',
-          name: suggestNextName(names, now()),
-        })
-      },
-
-      async create(context) {
-        let editor = context.auth.identity
-        let filter = overviewFilterOf(context)
-        let typed = formText(context, 'name')
-        let form = (extra: Partial<Extract<NewIssueDialog, { kind: 'form' }>>) =>
-          ({ kind: 'form', name: typed, ...extra }) as const
-
-        let checked = checkIssueName(typed)
-        if (!checked.ok) {
-          return renderOverview(context, editor, filter, form({ fieldError: checked.message }), {
-            status: REFUSED,
-          })
-        }
-
-        let outcome = await createIssue(issuesOf(context).setup, checked.name, editor)
-        switch (outcome.kind) {
-          case 'created':
-            flashToast(context, createdToast(outcome.issue.name))
-            flashLinkChanged(context.get(Session), outcome.issue.name)
-            return redirect(routes.issues.show.href({ name: outcome.issue.name }), 303)
-          case 'duplicate':
-            return renderOverview(
-              context,
-              editor,
-              filter,
-              form({ fieldError: duplicateNameMessage(outcome.existingName) }),
-              { status: REFUSED },
-            )
-          case 'unfinished':
-            return renderOverview(
-              context,
-              editor,
-              filter,
-              { issue: outcome.issue, kind: 'unfinished' },
-              { status: IN_THE_WAY },
-            )
-          case 'unavailable':
-            return renderOverview(context, editor, filter, form({ isDriveUnavailable: true }), {
-              status: IN_THE_WAY,
-            })
-          /* The dialog already says it from the moment it opens; the answer says it again with
-             the field kept (`14g`). */
-          case 'not-connected':
-          case 'disconnected':
-            return renderOverview(context, editor, filter, form({}), { status: IN_THE_WAY })
-        }
-      },
-
-      async show(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null) return notFound()
-
-        /* No Drive call before the page: the folders on record as missing and the approved
-           texts are asked once it stands, by `checkMarkedFolders` (`12j`) and
-           `checkDocRevisions` (`12q`). Only this page asks, never one with a dialog over it. */
-        return renderDetail(context, issue, {
-          isFolderGone: takeFolderGone(context.get(Session), issue.name),
-          isShown: true,
-        })
-      },
-
-      /* `12q`: what the detail asks once it stands. What changed is recorded, and kept for the
-         reload the page's island starts, and the answer lists the articles whose rows change, so
-         the island knows what to wait for. No toast and no redirect, as `checkMarkedFolders`. */
-      async checkDocRevisions(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null) return notFound()
-        let found = await recheckDocRevisions(context, issue)
-        let changed = [...found.revised, ...found.moved]
-        if (changed.length > 0) recordDetailChecked(context, issue.name, found.revised)
-        return Response.json({ changed })
-      },
-
-      /* `12j`: what the detail's Callouts ask once the page stands. The records change and the
-         Callouts read them on the page's next render, so this says only whether a record
-         changed, which is when the page's island reloads it: no toast, whether Drive answered or
-         not, and never a redirect. That a record changed is kept for that reload, which asks
-         nothing again. */
-      async checkMarkedFolders(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null) return notFound()
-        let changed = await recheckMissing(context, issue)
-        if (changed) recordDetailChecked(context, issue.name, [])
-        return Response.json({ changed })
-      },
+      new: newIssueAction,
+      create: createIssueAction,
+      show: showIssueAction,
+      checkDocRevisions: checkDocRevisionsAction,
+      checkMarkedFolders: checkMarkedFoldersAction,
 
       /* `12j`: every folder of the article asked again, then back to the detail with what came
          of it. */
@@ -1802,252 +656,15 @@ export default function createIssuesController(signedInUntil: SignedInUntilCooki
         return back()
       },
 
-      /* `12j`: the issue's folders asked again, then back to the detail with what came of it.
-         The detail's own check then takes the marks of the articles' folders that came back with
-         the issue folder. */
-      async checkIssueFolders(context) {
-        let { store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null) return notFound()
-        let back = () => redirect(detailHref(issue, filterOf(context)), 303)
-
-        let token = await articlesOf(context).artworks.token()
-        if (!token.ok) {
-          flashTokenFailure(context, token, context.get(DriveAccount).expectedEmail)
-          return back()
-        }
-        /* The toast speaks of the folder the Callout named, never of one it kept quiet about. */
-        let shown = shownIssueMark(issue)
-        let checked = shown === null ? [] : [shown.kind]
-        let check = await checkIssueFolders(
-          { folders: articlesOf(context).artworks.folders(token.accessToken), issues: store, now },
-          issue,
-        )
-        if (check === 'unavailable') {
-          flashToast(context, CHECK_UNAVAILABLE_TOAST, 'error')
-          return back()
-        }
-        let toast = checkedToast(checked, check.missing)
-        flashToast(context, toast.text, toast.tone === 'error' ? 'error' : undefined)
-        return back()
-      },
-
-      /*
-       * `12g`: the dialog, with the warning while something still lacks consent. An issue closed
-       * meanwhile goes back to the page, which shows it closed; an unfinished one cannot be.
-       */
-      async askClose(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null) return notFound()
-        let from = askedFrom(context)
-        if (issue.closedAt !== null) {
-          return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-        }
-        let counts = await missingConsentOf(context, issue)
-        return renderStep(context, {
-          ...from,
-          issue,
-          kind: 'close',
-          warning: closeWarningText(counts.articles, counts.artworks),
-        })
-      },
-
-      /*
-       * The state alone: the links and the jobs read it (`12g`). Nothing on Drive, the print
-       * folder's sharing included (`03` row 8), and the Registr follows through the record queue.
-       * A second answer to a dialog drawn twice changes nothing and says nothing.
-       */
-      async close(context) {
-        let { store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null) return notFound()
-        let from = answeredFrom(context)
-        if (await store.close(issue.id, now())) flashToast(context, closedToast(issue.name))
-        return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-      },
-
-      async askReopen(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null) return notFound()
-        let from = askedFrom(context)
-        if (issue.closedAt === null) {
-          return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-        }
-        return renderStep(context, { ...from, issue, kind: 'reopen', warning: null })
-      },
-
-      /* `12h`: the same keys work again, so the links in the newsroom's conversations do too. */
-      async reopen(context) {
-        let { store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null) return notFound()
-        let from = answeredFrom(context)
-        if (await store.reopen(issue.id)) flashToast(context, reopenedToast(issue.name))
-        return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-      },
-
-      /* `12v`: the dialog with the name in the field, for an issue that is not closed. */
-      async askRename(context) {
-        let { hasRegistry, store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null) return notFound()
-        let from = askedFrom(context)
-        if (!canRename(issue)) return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-        return renderStep(context, {
-          ...from,
-          hasRegistry,
-          issue,
-          kind: 'rename',
-          name: issue.name,
-          warning: null,
-        })
-      },
-
-      /*
-       * `12v`: by the ID the form carries, so somebody else's rename meanwhile is answered with
-       * what holds now rather than with a 404. A refusal the editor can mend comes back in the
-       * dialog with the name as typed; a race closes it with a toast.
-       */
-      async rename(context) {
-        let { hasRegistry, setup, store } = issuesOf(context)
-        let id = formText(context, 'id')
-        let issue = isRowId(id) ? await store.findById(id) : null
-        if (issue === null) return notFound()
-        let from = answeredFrom(context)
-        let back = (current: Issue) => stepBackHref(current, from.returnTo, from.filter)
-        if (issue.removedAt !== null) {
-          flashToast(context, REMOVED_ALREADY_TOAST)
-          return redirect(stepBackHref(issue, 'overview', from.filter), 303)
-        }
-        let shownName = formText(context, 'shownName')
-        if (issue.name !== shownName) {
-          flashToast(context, RENAMED_MEANWHILE_TOAST)
-          return redirect(routes.issues.show.href({ name: issue.name }), 303)
-        }
-
-        let typed = formText(context, 'name')
-        let dialog = (extra: { callout?: FixCallout; fieldError?: string }, status: number) =>
-          renderStep(
-            context,
-            { ...from, ...extra, hasRegistry, issue, kind: 'rename', name: typed, warning: null },
-            status,
-          )
-        let checked = checkIssueName(typed)
-        if (!checked.ok) return dialog({ fieldError: checked.message }, REFUSED)
-
-        let outcome = await renameIssue(setup, { id, name: checked.name, shownName })
-        switch (outcome.kind) {
-          case 'renamed':
-            flashToast(context, RENAMED_TOAST)
-            if (from.returnTo === 'overview') {
-              flashIssueFixed(context, { focus: 'row', issueId: outcome.issue.id })
-            } else {
-              flashIssueFixed(context, { focus: 'title', issueId: outcome.issue.id })
-            }
-            return redirect(back(outcome.issue), 303)
-          case 'unchanged':
-            return redirect(back(issue), 303)
-          case 'duplicate':
-            return dialog({ fieldError: duplicateNameMessage(outcome.existingName) }, REFUSED)
-          case 'closed':
-            flashToast(context, renameClosedToast(outcome.issue.name))
-            return redirect(back(outcome.issue), 303)
-          case 'renamed-meanwhile':
-            flashToast(context, RENAMED_MEANWHILE_TOAST)
-            return redirect(routes.issues.show.href({ name: outcome.issue.name }), 303)
-          case 'removed':
-            flashToast(context, REMOVED_ALREADY_TOAST)
-            return redirect(stepBackHref(issue, 'overview', from.filter), 303)
-          case 'issue-folder-missing':
-            return dialog({ callout: RENAME_ISSUE_FOLDER_MISSING }, IN_THE_WAY)
-          case 'articles-folder-missing':
-            return dialog({ callout: renameArticlesFolderMissing(outcome.name) }, IN_THE_WAY)
-          case 'folders-missing': {
-            let named = (each: { fileId: string; name: string }) => ({
-              href: folderUrl(each.fileId),
-              name: each.name,
-            })
-            let callout = missingFoldersCallout(
-              outcome.articles.map(named),
-              outcome.groups.map(named),
-            )
-            return dialog({ callout }, IN_THE_WAY)
-          }
-          case 'files-binned': {
-            let callout = binnedFilesCallout(
-              outcome.files.map((file) => ({
-                href: driveFileUrl(file.fileId),
-                kind: file.holder,
-                name: file.name,
-              })),
-            )
-            return dialog({ callout }, IN_THE_WAY)
-          }
-          case 'not-connected':
-          case 'disconnected':
-            return dialog({ callout: RENAME_DISCONNECTED }, IN_THE_WAY)
-          case 'unavailable':
-            return dialog({ callout: RENAME_UNAVAILABLE }, IN_THE_WAY)
-        }
-      },
-
-      /* `12w`: the dialog, for an issue with no article and no group. */
-      async askRemove(context) {
-        let { hasRegistry, store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null) return notFound()
-        let from = askedFrom(context)
-        if (!canRemove(await contentsOf(context, issue))) {
-          return redirect(stepBackHref(issue, from.returnTo, from.filter), 303)
-        }
-        return renderStep(context, { ...from, hasRegistry, issue, kind: 'remove', warning: null })
-      },
-
-      /*
-       * `12w`: always back to the overview, since the detail is gone with the issue. An article or
-       * a group that came meanwhile leaves the issue as it was and opens its detail.
-       */
-      async remove(context) {
-        let { hasRegistry, setup, store } = issuesOf(context)
-        let id = formText(context, 'id')
-        let issue = isRowId(id) ? await store.findById(id) : null
-        if (issue === null) return notFound()
-        let from = answeredFrom(context)
-        let overview = stepBackHref(issue, 'overview', from.filter)
-        let dialog = (callout: FixCallout) =>
-          renderStep(
-            context,
-            { ...from, callout, hasRegistry, issue, kind: 'remove', warning: null },
-            IN_THE_WAY,
-          )
-
-        let outcome = await removeIssue(setup, { id })
-        switch (outcome.kind) {
-          case 'removed':
-            flashToast(context, removedToast(outcome.issue.name))
-            flashIssueFixed(context, { focus: 'heading' })
-            return redirect(overview, 303)
-          case 'already-removed':
-            flashToast(context, REMOVED_ALREADY_TOAST)
-            return redirect(overview, 303)
-          case 'has-article':
-          case 'has-group':
-            flashToast(
-              context,
-              outcome.kind === 'has-article' ? REMOVE_RACE_ARTICLE_TOAST : REMOVE_RACE_GROUP_TOAST,
-            )
-            return redirect(routes.issues.show.href({ name: outcome.issue.name }), 303)
-          case 'moved':
-            return dialog(movedFolderCallout(folderUrl(outcome.folderId)))
-          case 'foreign':
-            return dialog(foreignFilesCallout(foreignFilesOf(outcome.files)))
-          case 'not-connected':
-          case 'disconnected':
-            return dialog(REMOVE_DISCONNECTED)
-          case 'unavailable':
-            return dialog(REMOVE_UNAVAILABLE)
-        }
-      },
+      checkIssueFolders: checkIssueFoldersAction,
+      askClose: askCloseIssueAction,
+      close: closeIssueAction,
+      askReopen: askReopenIssueAction,
+      reopen: reopenIssueAction,
+      askRename: askRenameIssueAction,
+      rename: renameIssueAction,
+      askRemove: askRemoveIssueAction,
+      remove: removeIssueAction,
 
       async newGroup(context) {
         let issue = await issuesOf(context).store.findByName(context.params.name)
@@ -2107,16 +724,8 @@ export default function createIssuesController(signedInUntil: SignedInUntilCooki
         }
       },
 
-      async askRenewLink(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null || issue.closedAt !== null)
-          return notFound()
-        let link = await articlesOf(context).links.articleLinkOf(issue.id)
-        if (link === null) return notFound()
-        return renderDetail(context, issue, { renewing: { shownKey: link.key } })
-      },
+      askRenewLink: askRenewLinkAction,
 
-      /* `02d`: the old key answers `02e` from this moment, and the new one starts from nothing. */
       /*
        * `12q`: _Zrušit finální verzi_ from the row's „⋯“, of the marking the row showed
        * (`?marked=`), while no run of the job has taken a clause. Without a _Vrátit_, as in the
@@ -2740,26 +1349,7 @@ export default function createIssuesController(signedInUntil: SignedInUntilCooki
         }
       },
 
-      async renewLink(context) {
-        let issue = await issuesOf(context).store.findByName(context.params.name)
-        if (issue === null || issue.completedAt === null) return notFound()
-        /* Closed while the dialog was open: the detail says so, as for a group's link (`02g`). */
-        if (issue.closedAt !== null) {
-          flashToast(context, renewLinkClosedToast(issue.name))
-          return redirect(routes.issues.show.href({ name: issue.name }), 303)
-        }
-        let outcome = await articlesOf(context).links.renew(
-          issue.id,
-          formText(context, 'shownKey'),
-          now(),
-        )
-        flashToast(
-          context,
-          outcome.kind === 'renewed' ? RENEWED_TOAST : LINK_CHANGED_MEANWHILE_TOAST,
-        )
-        flashLinkChanged(context.get(Session), issue.name)
-        return redirect(routes.issues.show.href({ name: issue.name }), 303)
-      },
+      renewLink: renewLinkAction,
 
       /*
        * `12k`, `12l`: the handover at once, then back to the detail with a toast whose _Vrátit_
@@ -2975,51 +1565,7 @@ export default function createIssuesController(signedInUntil: SignedInUntilCooki
         }
       },
 
-      /*
-       * _Dokončit vydání_ acts without a question (`12i`), so every answer but one is a toast on
-       * the page it was clicked on: the row of the overview, or the detail. A gone issue folder
-       * is the exception, a Callout in the detail that says how to bring it back, because it
-       * holds until somebody does; it goes there by a redirect too, so the address stays one a
-       * reload can open.
-       */
-      async finish(context) {
-        let { setup, store } = issuesOf(context)
-        let issue = await store.findByName(context.params.name)
-        if (issue === null) return notFound()
-
-        let isFromOverview = formText(context, 'returnTo') === 'overview'
-        let filter = parseIssueFilter(formText(context, 'state'))
-        let back = () =>
-          redirect(
-            isFromOverview
-              ? `${routes.home.href()}${issueFilterSearch(filter)}`
-              : routes.issues.show.href({ name: issue.name }),
-            303,
-          )
-        let { expectedEmail } = context.get(DriveAccount)
-
-        let outcome = await finishIssue(setup, issue)
-        switch (outcome.kind) {
-          case 'finished':
-            flashToast(context, finishedToast(issue.name))
-            flashLinkChanged(context.get(Session), issue.name)
-            return back()
-          case 'folder-gone':
-            flashFolderGone(context.get(Session), issue.name)
-            return redirect(routes.issues.show.href({ name: issue.name }), 303)
-          case 'not-found':
-            return notFound()
-          case 'unavailable':
-            flashToast(context, FINISH_UNAVAILABLE_TOAST, 'error')
-            return back()
-          case 'not-connected':
-            flashToast(context, notConnectedToast(expectedEmail), 'error')
-            return back()
-          case 'disconnected':
-            flashToast(context, disconnectedBanner(expectedEmail), 'error')
-            return back()
-        }
-      },
+      finish: finishIssueAction,
     },
   })
 }
