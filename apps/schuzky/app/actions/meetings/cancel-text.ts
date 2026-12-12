@@ -1,17 +1,21 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of cancelling a meeting (`14q`, `14r`, `14t`, `14v`). */
+import { atTime, calendarDate } from '../../domain/time.ts'
+
+/* The words of cancelling a meeting (`14q`–`14t`, `14v`; copy thread `rmgt4g21`). */
 
 export const CANCEL_TEXT = {
   action: 'Zrušit schůzku',
   already: tied`Schůzka je už zrušená.`,
-  confirmed: tied`Schůzka se nezrušila. Mezitím se potvrdil její termín.`,
+  byCalendar: tied`O zrušení dá pozvaným vědět Kalendář Google.`,
   done: tied`Schůzka je zrušená.`,
   final: tied`Zrušenou schůzku nejde obnovit. Termíny a hlasy uvidíte ještě 12 měsíců.`,
   notHeld: tied`Schůzka se nekoná.`,
   over: tied`Schůzku už nelze zrušit. Mezitím proběhla.`,
   pending: tied`Schůzka se ruší…`,
+  refused: tied`Zkuste schůzku zrušit znovu. Schůzka i událost v kalendáři dál platí a nikomu nic neodešlo.`,
   title: 'Zrušit schůzku?',
+  unavailable: tied`Obraťte se na správce Schůzek. Událost v kalendáři spolku teď nelze smazat. Schůzka dál platí a nikomu nic neodešlo.`,
 }
 
 /**
@@ -47,6 +51,26 @@ export function cancellingWaitsText(isCalendarAnswering: boolean): string {
   return isCalendarAnswering
     ? tied`Zkuste schůzku zrušit znovu za 5 minut. Zatím není jasné, jestli se termín schůzky potvrdil. Schůzka se nezrušila.`
     : tied`Zkuste schůzku zrušit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se termín schůzky potvrdil. Schůzka se nezrušila.`
+}
+
+/**
+ * After a delete of the event that lost its answer: in the dialog (`14r`) and on the meeting's page
+ * until it is known (`14s`).
+ */
+export function cancelUnknownText(isCalendarAnswering: boolean): string {
+  return isCalendarAnswering
+    ? tied`Zkuste schůzku zrušit znovu. Zatím není jasné, jestli se událost smazala a zrušení odešlo.`
+    : tied`Zkuste schůzku zrušit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se událost smazala a zrušení odešlo.`
+}
+
+/** When the organiser sent the attempt nobody knows the end of (`14s`). */
+export function cancelAttemptText(sentAt: Temporal.Instant): string {
+  return tied`Pokus o zrušení ${calendarDate(sentAt)} ${atTime(sentAt)}.`
+}
+
+/** On the meeting's page once the event turned out to be there still (`14s`). */
+export function cancelAttemptFailedText(sentAt: Temporal.Instant): string {
+  return tied`Zkuste schůzku zrušit znovu. Pokus o zrušení ${calendarDate(sentAt)} ${atTime(sentAt)} se nezdařil. Schůzka dál platí a nikomu nic neodešlo.`
 }
 
 /** The toast's second line: how many cancellation e-mails left (`14t`). */

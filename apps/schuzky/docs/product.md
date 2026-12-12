@@ -125,16 +125,27 @@ reminder included, only while voting runs, and to all of them or nobody: when th
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
 of which no e-mail was confirmed does not start the 24 hours.
 
-**Cancelling** (`14q`–`14v`): the organiser cancels the meeting from ⋯ at `/m/{key}/cancel`, while it
-votes or waits for its date. Nothing asks for a reason, and a cancelled meeting cannot be brought
-back. Its dates and votes stay to read, as does the date it had when its event was deleted in the
-calendar. Everybody invited but the organiser gets one e-mail, whether they voted or not, naming the
-dates they may free: the date the meeting had, or every proposed date still to come. A failed e-mail
-does not stop the cancellation; the organiser sees the addresses once, right after it. The page then
-says _Schůzka se nekoná._ to everybody alike and asks nobody for anything. An edit or an invitation
-sent from a page drawn before saves and sends nothing, and says the meeting is cancelled. While a
-confirmation has no answer (`14k`), the meeting is not cancelled, since its event could outlive it.
-Cancelling a confirmed meeting is still to come (#1383).
+**Cancelling** (`14q`–`14v`): the organiser cancels the meeting from ⋯ at `/m/{key}/cancel`, while
+it votes or waits for its date, and once confirmed until its event ends. Nothing asks for a reason,
+and a cancelled meeting cannot be brought back. Its dates and votes stay to read, as does the date
+it had once one was confirmed. Before a date is confirmed, everybody invited but the organiser gets
+one e-mail, whether they voted or not, naming the dates they may free: the date the meeting had, or
+every proposed date still to come. A failed e-mail does not stop the cancellation; the organiser
+sees the addresses once, right after it. The page then says _Schůzka se nekoná._ to everybody alike
+and asks nobody for anything. An edit or an invitation sent from a page drawn before saves and sends
+nothing, and says the meeting is cancelled. While a confirmation has no answer (`14k`), the meeting
+is not cancelled, since its event could outlive it.
+
+**Cancelling a confirmed meeting** deletes its event from the calendar first and changes the meeting
+second. Google Calendar tells everybody the event invites, so the app sends nothing; only when
+somebody had already deleted the event in the calendar, maybe without telling anybody, does the app
+send its own e-mail. A delete that failed changes nothing, and the dialog says so and can be sent
+again (`14r`). When its answer was lost, nobody knows yet whether the event is gone: the meeting
+stays confirmed, and the organiser alone reads that on its page (`14s`). The next visit that finds
+the event deleted finishes the cancellation, also after the date has passed; an event still there
+5 minutes after the attempt means the attempt failed, and the organiser's page says so until they
+try again or the meeting ends. A confirmation without an answer that turns out to have made its
+event is cancelled the same way.
 
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
@@ -201,18 +212,18 @@ Nothing is marked while no date has a single _Můžu_.
 
 ## Notifications
 
-| Event                                                         | To                               | Channel                                            | Sender                                                       |
-| ------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| Meeting created                                               | every invitee but the organiser  | e-mail from the app (`10b`)                        | meeting notice script → mail service, Reply-To the organiser |
-| Invitee added later                                           | that invitee                     | e-mail from the app                                | same                                                         |
-| Date added or removed while voting                            | invitees who already voted       | e-mail from the app                                | same                                                         |
-| One day before the voting deadline                            | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| _Připomenout_ by the organiser (once in 24 hours, `14j`)      | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| Voting deadline passed, no date chosen                        | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
-| Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
-| Meeting cancelled before confirmation                         | every invitee but the organiser  | e-mail from the app                                | same                                                         |
-| Personal link requested again (`10c`)                         | that address, if invited         | e-mail from the app                                | same                                                         |
-| A visitor sends the open link's form (`17c`, `17f`)           | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
+| Event                                                           | To                               | Channel                                            | Sender                                                       |
+| --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| Meeting created                                                 | every invitee but the organiser  | e-mail from the app (`10b`)                        | meeting notice script → mail service, Reply-To the organiser |
+| Invitee added later                                             | that invitee                     | e-mail from the app                                | same                                                         |
+| Date added or removed while voting                              | invitees who already voted       | e-mail from the app                                | same                                                         |
+| One day before the voting deadline                              | invitees who have not voted      | e-mail from the app                                | same                                                         |
+| _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                         |
+| Voting deadline passed, no date chosen                          | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
+| Date confirmed, changed, meeting cancelled after confirmation   | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
+| Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                         |
+| Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                         |
+| A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody

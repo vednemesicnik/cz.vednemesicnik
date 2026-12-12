@@ -205,6 +205,8 @@ erDiagram
     instant attempted_at
     instant created_at
     instant deleted_at
+    instant delete_sent_at "the organiser's cancellation"
+    instant delete_failed_at
   }
   ORGANISER_GRANT {
     text email FK
@@ -255,10 +257,12 @@ an import cycle.
 same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
 MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
 holds the date the calendar holds, which is what the overview, the archive's order and the guests'
-links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
-the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
-confirmation or an extension removes it. A cancellation keeps it for good: the meeting's page, its
-e-mail and the archive read the date the meeting had from it.
+links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in
+the calendar leaves its row as a tombstone (`deleted_at`) beside the next attempt, so the organiser
+is told even when somebody else's visit noticed it; the next confirmation or an extension removes
+it. A cancellation keeps it for good, and leaves one behind a confirmed meeting too: the meeting's
+page, its e-mail and the archive read the date the meeting had from it. `delete_sent_at` and
+`delete_failed_at` carry the last attempt to delete the event (§ Cancelling a confirmed meeting).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -435,11 +439,58 @@ the button inserts. The dialog's errors are drawn with a 4xx status, since the b
 drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
-Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar about a pending attempt
-(log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
-calendar, or still missing five minutes after the attempt, lets the write through, which drops the
-attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
-with the form as typed, or the cancellation in its dialog. The transaction checks once more that no other attempt began in between.
+Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar
+about a pending attempt (log 0135). An event that exists confirms the meeting and nothing is saved,
+while a cancellation goes on as that of a confirmed meeting; one deleted in the calendar, or still
+missing five minutes after the attempt, lets the write through, which drops the attempt in its own
+transaction; a younger one, or a calendar that does not answer, refuses the save with the form as
+typed, or the cancellation in its dialog. The transaction checks once more that no other attempt
+began in between.
+
+### Cancelling a confirmed meeting
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Zrušit schůzku (14q)
+  A->>C: events.get, as any visit does
+  A->>A: delete_sent_at (the intent, before the call)
+  A->>C: events.delete, sendUpdates=all
+  alt deleted
+    A->>A: meeting → cancelled, the event's row a tombstone
+    A-->>O: 14v, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else failed
+    A->>A: the attempt before it put back
+    A-->>O: 14r in the dialog
+  else answer lost
+    A-->>O: 14r in the dialog, then 14s on the page
+  end
+```
+
+The event goes first and the state second, the mirror of a confirmation
+(`app/calendar/cancel-meeting.server.ts`, log 0137). The intent is written before the call, so whoever
+reads the event later knows whose deletion they see. `cancelled_at` is the time the delete was sent.
+
+| The calendar says                       | No delete of the app's unanswered                                  | The app's delete unanswered                                      |
+| --------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| read: deleted                           | _Vyberte termín_ (§ Keeping the event honest)                      | cancelled, also past the stored end; Google has told the guests  |
+| read: there                             | nothing                                                            | failed once 5 minutes (`ATTEMPT_SETTLES_AFTER`) have passed      |
+| read: missing, or no answer             | nothing                                                            | still unknown                                                    |
+| delete: done                            | cancelled; Google tells the guests                                 | the same                                                         |
+| delete: gone already (410)              | cancelled; the app sends its own e-mail, since Google may have not | cancelled; the earlier delete did it, and Google told the guests |
+| delete: refused, unavailable, not found | nothing changes, and the dialog says so                            | still unknown: the earlier one may have deleted the event        |
+| delete: no answer                       | unknown until the next read                                        | unknown until the next read                                      |
+
+A 404 is never taken for a deleted event: the app may have lost the calendar. Two tabs may both send
+the delete; each sending has a `delete_sent_at` of its own, so a refusal puts back only what it
+replaced, and the e-mails of a 410 are written by the last one sent alone. A visit may finish the
+cancellation while the request still waits for Google: the request then answers as if it had done it.
+
+**Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
+(`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.
 
 ### Keeping the event honest
 
@@ -452,7 +503,8 @@ _ended_ card without a read; the nightly check catches that move for them:
 - moved in the calendar → the app takes the new start and end, not the title, description or
   place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new
   time;
-- deleted in the calendar → the meeting goes back to _Vyberte termín_, the event row stays as a
+- deleted in the calendar, unless by the organiser's cancellation (§ Cancelling a confirmed meeting) →
+  the meeting goes back to _Vyberte termín_, the event row stays as a
   tombstone, and the organiser's page says so until a date is confirmed again or voting is
   extended; once the stored end has passed, the meeting keeps the date it took place on;
 - the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
@@ -486,7 +538,8 @@ the added starts, the removed ones with how the recipient had voted there and wh
 have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
 in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
 that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
-meeting is cancelled once; it alone is written past the organiser's 300 (`security.md` § The app as
+meeting is cancelled once; a confirmed meeting has none, unless its event was gone before the
+cancellation; it alone is written past the organiser's 300 (`security.md` § The app as
 a mailer). The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like

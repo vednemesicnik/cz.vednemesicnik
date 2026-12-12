@@ -5,6 +5,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import type { StoredEvent } from '../calendar/calendar.server.ts'
 import { parseStamp, pragueDate, pragueInstant, stamp } from '../domain/time.ts'
+import { type CancelAttempt, cancelAttemptOf, DELETE_PENDING } from './event-delete.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 
 /**
@@ -55,6 +56,8 @@ export type Attempt = {
 
 /** A confirmed meeting's event as the page draws it (`14e`). */
 export type ConfirmedEvent = {
+  /** The last attempt to cancel the meeting by deleting the event (`14s`); `null` for none. */
+  cancelAttempt: CancelAttempt | null
   confirmedAt: Temporal.Instant
   endsAt: Temporal.PlainDateTime
   etag: string | null
@@ -135,7 +138,8 @@ export type CalendarEventStore = {
   takeFound(found: { event: StoredEvent; key: string; previousEtag: string | null }): Promise<void>
   /**
    * Marks the confirmed event deleted in the calendar and moves the meeting back to _Vyberte
-   * termín_, in one transaction. `false` when another reader did it first.
+   * termín_, in one transaction. `false` when another reader did it first, or while the
+   * organiser's own delete of the event waits for its answer: such an event ends the meeting.
    */
   tombstone(gone: { at: Temporal.Instant; eventId: string; key: string }): Promise<boolean>
 }
@@ -186,6 +190,7 @@ export async function eventsOf(
       deleted ??= { deletedAt, endsAt, slotId, startsAt }
     } else {
       event = {
+        cancelAttempt: cancelAttemptOf(row),
         confirmedAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
         endsAt,
         etag: typeof row['etag'] === 'string' ? row['etag'] : null,
@@ -389,7 +394,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
         let marked = await db.exec(
           sql`UPDATE calendar_events SET deleted_at = ${stamp(at)}
               WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'
-                AND deleted_at IS NULL`,
+                AND deleted_at IS NULL AND NOT ${DELETE_PENDING}`,
         )
         if ((marked.affectedRows ?? 0) === 0) throw NOT_MOVED
         let isMoved = await move(db, key, 'pick', at)

@@ -22,7 +22,14 @@ import {
   eventsOf,
   hasLiveEvent,
 } from './calendar-events.server.ts'
-import { type CancelChange, cancelMeeting, type CancelResult } from './cancel-meeting.server.ts'
+import {
+  type CancelChange,
+  type CancellationFinish,
+  cancelMeeting,
+  type CancelResult,
+  finishCancellation,
+  type FinishResult,
+} from './cancel-meeting.server.ts'
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
@@ -246,6 +253,8 @@ export type MeetingStore = {
   ): Promise<{ rows: MeetingSummary[]; total: number }>
   /** Cancels a meeting before its date is confirmed, for good (`cancel-meeting.server.ts`). */
   cancel(change: CancelChange): Promise<CancelResult>
+  /** Cancels a confirmed meeting whose event is gone, for good (`cancel-meeting.server.ts`). */
+  finishCancellation(finish: CancellationFinish): Promise<FinishResult>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
    * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
@@ -673,6 +682,10 @@ export function createMeetingStore(database: Database): MeetingStore {
 
     cancel(change) {
       return cancelMeeting(database, change, writeNotice)
+    },
+
+    finishCancellation(finish) {
+      return finishCancellation(database, finish, writeNotice)
     },
 
     create(meeting) {

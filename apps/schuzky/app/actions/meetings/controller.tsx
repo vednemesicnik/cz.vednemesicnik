@@ -3,8 +3,10 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
+import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
 import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
+import type { EventDeleteStore } from '../../data/event-delete.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { LimitStore } from '../../data/limits.server.ts'
@@ -14,6 +16,7 @@ import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import type { PendingVoteStore } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
+import { now } from '../../domain/time.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type { SendNotice } from '../../mail/send-notice.server.ts'
 import { routes } from '../../routes.ts'
@@ -55,6 +58,7 @@ export type MeetingsDependencies = {
   domain: string
   /** Which client a request comes from, for the limit per IP address. */
   environment: Environment
+  eventDeletes: EventDeleteStore
   guestCookie: GuestCookie
   guestLinks: GuestLinkStore
   invitableGroups: InvitableGroupStore
@@ -80,6 +84,7 @@ export default function createMeetingsController({
   directory,
   domain,
   environment,
+  eventDeletes,
   guestCookie,
   guestLinks,
   invitableGroups,
@@ -95,9 +100,17 @@ export default function createMeetingsController({
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
     calendar,
+    eventDeletes,
     events: calendarEvents,
     meetings,
     origin,
+  })
+  let cancellation = createMeetingCancellation({
+    calendar,
+    confirmation,
+    eventDeletes,
+    meetings,
+    now,
   })
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)
@@ -128,7 +141,7 @@ export default function createMeetingsController({
   let renderChoice = createRenderChoice({ domain })
 
   let { askCancel, cancel } = createCancelActions({
-    confirmation,
+    cancellation,
     deliver,
     meetings,
     organisedAt,

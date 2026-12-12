@@ -14,6 +14,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { longDay, wallTime } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
+import { eventGuestsText } from './event-guests-text.ts'
 
 /** The field of `14c`'s Meet box. */
 export const MEET_FIELD = 'meet'
@@ -41,13 +42,6 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 /** `Potvrdit úterý 1. prosince, 18:00–19:30?` (`14c`). */
 export function confirmTitle(startsAt: Temporal.PlainDateTime, endsAt: Temporal.PlainDateTime) {
   return `Potvrdit ${longDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}?`
-}
-
-/** `všem 9 pozvaným včetně 3 hostů` (`14c`; copy `qid6ne56`). */
-function whoText(invited: number, guests: number): string {
-  let all = `všem ${invited} pozvaným`
-  if (guests === 0) return all
-  return `${all} včetně ${guests} ${guests === 1 ? 'hosta' : 'hostů'}`
 }
 
 /**
@@ -83,7 +77,7 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
               Přidat odkaz na Google Meet
             </Check>
             <DialogText>
-              {tied`Kalendář Google pošle pozvánku ${whoText(question.invited, question.guests)}. Na pozvánku odpovídají v kalendáři.`}
+              {tied`Kalendář Google pošle pozvánku ${eventGuestsText(question)}. Na pozvánku odpovídají v kalendáři.`}
             </DialogText>
           </DialogBody>
           <DialogActions>

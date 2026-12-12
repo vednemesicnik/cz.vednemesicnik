@@ -83,6 +83,10 @@ Three APIs, three different permission models:
   `0–9`), 5 to 1024 characters, unique in the calendar, and a second insert under it is refused
   with 409, deleted events included. That is the retry key after a lost answer: the app reads the
   id with `events.get` before it inserts again. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
+  scope; a success has no body. A deleted event answers 410, and Google does not say who deleted it
+  nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
+  it counts as a failure. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
   creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.

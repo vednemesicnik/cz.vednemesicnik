@@ -43,8 +43,15 @@ describe('canMove', () => {
 })
 
 describe('canCancel', () => {
-  it('holds while the meeting votes or waits for its date', () => {
-    assert.deepEqual(STATES.filter(canCancel), ['voting', 'pick'])
+  let end = Temporal.PlainDateTime.from('2026-12-02T19:30')
+  let canCancelAt = (time: string) => {
+    let at = end.toPlainDate().toPlainDateTime(time).toZonedDateTime('Europe/Prague').toInstant()
+    return STATES.filter((state) => canCancel({ confirmedEvent: { endsAt: end }, state }, at))
+  }
+
+  it('holds while the meeting votes, waits for its date, or its event has not ended', () => {
+    assert.deepEqual(canCancelAt('19:29:59'), ['voting', 'pick', 'confirmed'])
+    assert.deepEqual(canCancelAt('19:30'), ['voting', 'pick'])
   })
 })
 

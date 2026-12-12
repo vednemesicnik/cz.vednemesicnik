@@ -28,7 +28,7 @@ sent again (#1352); the organiser can share one open link, through which a signe
 (#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375); the
 organiser reads every vote, reminds who has not voted and extends voting once its deadline has
 passed, edits the meeting and invites more people while it votes (#1356), cancels it before its date
-is confirmed (#1383), and a meeting moves
+is confirmed (#1383) or after, together with its event (#1396), and a meeting moves
 between its states through one transition table (#1354); the organiser confirms a date, which creates the event in the association's calendar first and
 confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
 there (#1355). The core is built on
@@ -100,8 +100,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, which of them may be invited,
   `unavailable`), the mail line (its outbox, or every e-mail failing) and the calendar (its
-  events with _an hour later_, _a day later_ and _delete_, and an insert that is refused, loses
-  its answer or finds the calendar unavailable). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  events with _an hour later_, _a day later_ and _delete_, and an insert or a delete that is refused,
+  loses its answer, never arrives or finds the calendar unavailable). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
   as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.

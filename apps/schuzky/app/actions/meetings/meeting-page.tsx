@@ -23,6 +23,7 @@ import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
 import {
@@ -50,9 +51,11 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { CancelAttemptCallout } from './cancel-attempt-callout.tsx'
 import { CancelDialog, type CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancelledDateText } from './cancel-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
+import { dateWindow } from './date-window.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -110,8 +113,10 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
-  /** ⋯ _Zrušit schůzku_: while the meeting votes or waits for its date (`14q`). */
+  /** ⋯ _Zrušit schůzku_: until the meeting is cancelled or its event ends (`14q`). */
   canCancel: boolean
+  /** The last attempt to cancel the confirmed meeting, which did not end it (`14s`). */
+  cancelAttempt: (CancelAttempt & { isCalendarAnswering: boolean }) | null
   /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
@@ -183,11 +188,6 @@ function placeText(place: string, hasMeet: boolean): string | null {
 function invitedText(count: number): string {
   if (count === 1) return '1 pozvaný'
   return `${count} ${count >= 2 && count <= 4 ? 'pozvaní' : 'pozvaných'}`
-}
-
-/** `úterý 1. prosince, 18:00–19:30`: a date with its window, as a sentence names it. */
-function dateWindow(start: Temporal.PlainDateTime, end: Temporal.PlainDateTime): string {
-  return `${longDay(start.toPlainDate())}, ${wallTime(start)}–${wallTime(end)}`
 }
 
 /** `úterý 1. prosince 2026, 18:00–19:30`: the meeting's one date under its title (`14e`, `14v`). */
@@ -665,6 +665,13 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               .filter((fact) => fact !== null)
               .join(' · ')}
           </p>
+        )}
+        {organiserParts?.cancelAttempt == null ? null : (
+          <CancelAttemptCallout
+            attempt={organiserParts.cancelAttempt}
+            isCalendarAnswering={organiserParts.cancelAttempt.isCalendarAnswering}
+            meetingKey={meeting.key}
+          />
         )}
         {event === null ? null : (
           <div mix={headStyle}>
