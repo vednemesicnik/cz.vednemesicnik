@@ -25,8 +25,13 @@ was sent, and somebody may have rewritten it since.
   answer, the read after a lost one, anybody's later visit and the nightly check all pass through it.
 - **Only the fields the organiser changed are sent.** The form carries the texts it was drawn with. A
   hand edit of another field stays, a field the organiser typed over is overwritten.
-- **A form that comes back unsaved forgets the drawn text of the changed fields.** The change just sent
-  may still land, and the old text put back has to be sent then.
+- **A stored change is one that may still land.** Its row goes once its texts are the meeting's, with
+  the earlier ones, or once the calendar refused it.
+- **A form that comes back unsaved forgets the drawn text of the changed fields.** While a stored change
+  may still land, the old text put back is sent even where the meeting says it already: the event's new
+  `etag` then keeps the late change out.
+- **Google's e-mails about a changed text are not counted or limited.** They reach only people the app
+  has already invited within its own limits, so a loop repeats to the same people and finds no new ones.
 
 ## What follows
 
@@ -45,5 +50,7 @@ details.
   link and may be longer than the form allows.
 - **Comparing the event's texts with those sent**, to know the change after a lost answer.
 - **Storing nothing and only sending again.** It heals only when the organiser comes back.
+- **A daily limit of changes per meeting.** It would refuse an organiser correcting a place, for a
+  sender the organiser groups already vouch for.
 - **Columns for the last change on `calendar_events`.** After two lost answers the first could not be
   recognised.

@@ -273,8 +273,8 @@ it. A cancellation keeps it for good, and leaves one behind a confirmed meeting 
 page, its e-mail and the archive read the date the meeting had from it. `delete_sent_at` and
 `delete_failed_at` carry the last attempt to delete the event (§ Cancelling a confirmed meeting). A
 change of the meeting's texts is a row of `event_detail_changes` under a random id, written before
-the event is changed and only ever added; it goes with the event's row (§ Changing a confirmed
-meeting's details).
+the event is changed and deleted once it is known how the change ended; one nobody knows the end of
+goes with the event's row (§ Changing a confirmed meeting's details).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -594,8 +594,13 @@ later, knows that the change landed.
   does not put an older text over a newer one.
 - **Only what the organiser changed is sent.** The form carries the texts it was drawn with. A field
   goes out when it was changed and differs from what the meeting says now. A form that comes back
-  unsaved leaves out the drawn text of the fields that were changed, so the old text put back after a
-  lost answer is sent too.
+  unsaved leaves out the drawn text of the fields that were changed. While a change without an answer
+  may still land, such a field is sent even where the meeting says the same: the old text put back
+  gives the event a new `etag`, and the late change gets 412.
+- **A row of `event_detail_changes` is a change that may still land.** It goes when its texts are
+  written into the meeting, together with the earlier ones of the event, and when the calendar answered
+  that it changed nothing. After a lost answer the change landed when its row is gone, whatever the
+  texts say.
 - **The description in the event ends with the link back to the meeting**, which the meeting's own does
   not have.
 
