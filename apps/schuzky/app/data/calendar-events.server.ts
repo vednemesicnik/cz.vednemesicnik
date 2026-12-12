@@ -7,6 +7,7 @@ import type { StoredEvent } from '../calendar/calendar.server.ts'
 import { isOnProposedDate } from '../domain/date-change.ts'
 import { parseStamp, pragueDate, pragueInstant, stamp } from '../domain/time.ts'
 import { type CancelAttempt, cancelAttemptOf, DELETE_PENDING } from './event-delete.server.ts'
+import { applyDetailChange } from './event-detail-changes.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 
 /**
@@ -139,7 +140,8 @@ export type CalendarEventStore = {
    * Takes the event as the calendar holds it, read or just changed: its times, links and `etag`,
    * written only over the `etag` it was read or changed with, so two readers write once. An event
    * exactly on a proposed date has that date chosen, whoever moved it there; at any other time than
-   * stored it is moved, and the date it last stood on stays the chosen one.
+   * stored it is moved, and the date it last stood on stays the chosen one. The organiser's last
+   * change of the texts that the event carries is written into the meeting with it.
    */
   takeFound(found: { event: StoredEvent; key: string; previousEtag: string | null }): Promise<void>
   /**
@@ -401,13 +403,17 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             ? sql`slot_id = ${Number(date!['id'])}, is_moved = 0`
             : sql`is_moved = CASE WHEN starts_at <> ${start} OR ends_at <> ${end}
                 THEN 1 ELSE is_moved END`
-          await db.exec(
+          let updated = await db.exec(
             sql`UPDATE calendar_events SET ${chosen},
                 starts_at = ${start}, ends_at = ${end}, etag = ${event.etag},
                 html_link = ${event.htmlLink}, meet_link = ${event.meetLink}
               WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'created'
                 AND deleted_at IS NULL AND etag IS ${previousEtag}`,
           )
+          /* With the `etag`, which answers `unchanged` from now on: the texts cannot come later. */
+          if ((updated.affectedRows ?? 0) > 0 && event.changeId !== null) {
+            await applyDetailChange(db, { changeId: event.changeId, eventId: event.eventId, key })
+          }
         }),
       )
     },
