@@ -1,66 +1,22 @@
-import { createAction } from 'remix/router'
 import { redirect } from 'remix/response/redirect'
+import { createAction } from 'remix/router'
 
 import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
-import type {
-  Meeting,
-  MeetingInvitee,
-  MeetingStore,
-  PendingEmail,
-} from '../../data/meetings.server.ts'
+import type { Meeting, MeetingStore, PendingEmail } from '../../data/meetings.server.ts'
 import { cancelledDates } from '../../domain/cancellation.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
 import { now, pragueInstant } from '../../domain/time.ts'
 import { withoutVote } from '../../domain/votes.ts'
-import type { Notice, NoticeMeeting } from '../../mail/send-notice.server.ts'
-import type { signInRedirect } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
-
 import type { CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancellationsSentText, cancellingWaitsText } from './cancel-text.ts'
-import type { PageContext } from './controller.tsx'
-import type { Viewer } from './meeting-page.tsx'
-import type { UnreachedAbout } from './unreached-text.ts'
-
-/** A meeting as its organiser opened it. */
-type FoundMeeting = {
-  invitee: MeetingInvitee
-  meeting: Meeting
-  organiserName: string
-  viewer: Viewer
-}
-
-type CancelDependencies = {
-  confirmation: Pick<DateConfirmation, 'settle'>
-  /** Sends e-mails one by one, records how the line answered each, and never throws. */
-  deliver(
-    key: string,
-    name: string,
-    emails: readonly PendingEmail[],
-    noticeOf: (email: PendingEmail, link: string) => Notice,
-  ): Promise<{ failed: number[]; sent: number }>
-  /** Keeps who was not reached for the page the cancelling redirects to. */
-  flashUnreached(
-    context: PageContext,
-    key: string,
-    unreached: { about: UnreachedAbout; noticeIds: number[] },
-  ): void
-  meetings: Pick<MeetingStore, 'cancel' | 'find'>
-  noticeMeetingOf(meeting: Meeting): NoticeMeeting
-  /** The meeting for its organiser alone, or the answer anybody else gets. */
-  organisedAt(
-    context: PageContext & Parameters<typeof signInRedirect>[0],
-    key: string,
-  ): Promise<FoundMeeting | Response>
-  /** The meeting's page with the dialog open over it. */
-  renderQuestion(
-    context: PageContext,
-    found: FoundMeeting,
-    question: CancelQuestion,
-    init?: ResponseInit,
-  ): Promise<Response>
-}
+import type { EmailSending } from './email-sending.ts'
+import type { MeetingAccess } from './meeting-access.tsx'
+import { noticeMeetingOf } from './notice-meeting.ts'
+import type { PageContext } from './page-context.ts'
+import type { RenderMeeting } from './render-meeting.tsx'
+import { flashUnreached } from './unreached.ts'
 
 /** `14q`'s question: who the app writes to, and whether an open link will show it. */
 function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
@@ -97,12 +53,16 @@ function cancelRefused(context: PageContext, meeting: Meeting, at: Temporal.Inst
 export function createCancelActions({
   confirmation,
   deliver,
-  flashUnreached,
   meetings,
-  noticeMeetingOf,
   organisedAt,
-  renderQuestion,
-}: CancelDependencies) {
+  renderMeeting,
+}: {
+  confirmation: Pick<DateConfirmation, 'settle'>
+  deliver: EmailSending['deliver']
+  meetings: Pick<MeetingStore, 'cancel' | 'find'>
+  organisedAt: MeetingAccess['organisedAt']
+  renderMeeting: RenderMeeting
+}) {
   /** Tells everybody invited but the organiser that the meeting is cancelled (`14u`). */
   function sendCancellations(
     meeting: Meeting,
@@ -136,7 +96,7 @@ export function createCancelActions({
         if (!canCancel(meeting.state)) {
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         }
-        return renderQuestion(context, found, cancelQuestion(meeting))
+        return renderMeeting(context, found, undefined, undefined, cancelQuestion(meeting))
       },
     }),
 
@@ -151,11 +111,12 @@ export function createCancelActions({
 
         /* Under 500, or the browser's runtime drops the page and its sentence with it. */
         let refuse = (isCalendarAnswering: boolean) =>
-          renderQuestion(
+          renderMeeting(
             context,
             found,
-            cancelQuestion(meeting, cancellingWaitsText(isCalendarAnswering)),
+            undefined,
             { status: 409 },
+            cancelQuestion(meeting, cancellingWaitsText(isCalendarAnswering)),
           )
         /* An attempt to confirm may still make its event, which would outlive the meeting. */
         let settlement = await confirmation.settle(key, at)

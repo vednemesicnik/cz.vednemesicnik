@@ -14,19 +14,13 @@ import { routes } from '../../routes.ts'
 import { ENVIRONMENT, EVA, JAKUB, MARIE, PETR, textOf } from '../../test-app.server.ts'
 
 import { CHOSEN_LABELS, MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
-import {
-  changedMessage,
-  CONFIRM_MESSAGES,
-  CREATED_MESSAGE,
-  DATES_GONE_MESSAGE,
-  linkClientLimitMessage,
-  linkLimitMessage,
-  noticeCapMessage,
-  OPEN_LINK_MESSAGES,
-  VISITOR_FORM_PURPOSE,
-  VOTE_STANDS_MESSAGE,
-  votedMessage,
-} from './controller.tsx'
+import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import { linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
+import { CREATED_MESSAGE, noticeCapMessage } from './new-meeting-text.ts'
+import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
+import { VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
+import { DATES_GONE_MESSAGE, VOTE_STANDS_MESSAGE } from './vote-arrival.ts'
+import { changedMessage, votedMessage } from './vote-text.ts'
 import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,

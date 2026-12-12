@@ -1,7 +1,6 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { NOTICES_PER_DAY } from '../../data/meetings.server.ts'
-import type { VotingTomorrow } from '../../domain/meeting-form.ts'
 import {
   counted,
   emailsText,
@@ -9,6 +8,7 @@ import {
   peopleDative,
 } from '../../domain/public/counts.ts'
 import { emptyGroupsText } from '../../domain/public/invitees.ts'
+import type { VotingTomorrow } from '../../domain/voting-extension.ts'
 
 /* The words about invitations sent, from _Nová schůzka_ (`12a`) and _Pozvat další_ (`14m`). */
 
@@ -34,6 +34,11 @@ export function partlySentMessage(sent: number, failed: number): string {
 
 /** The second line of a toast about unsent invitations: the way that reaches those people. */
 export const REMIND_UNREACHED = tied`Tlačítkem „Připomenout“ pošlete odkaz všem bez hlasu kromě sebe.`
+
+/** At the field, where the group is off the allow-list. */
+export function groupRefusedMessage(email: string): string {
+  return tied`Odeberte z pozvaných skupinu „${email}“. Tuto skupinu nelze pozvat.`
+}
 
 export const INVITE_TEXT = {
   alreadyCancelled: tied`Schůzka je už zrušená. Žádná pozvánka neodešla.`,

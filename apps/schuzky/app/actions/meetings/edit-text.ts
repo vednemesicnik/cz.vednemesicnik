@@ -2,9 +2,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { NOTICES_PER_DAY } from '../../data/meetings.server.ts'
 import type { LockChange } from '../../domain/meeting-edit.ts'
-import type { VotingTomorrow } from '../../domain/meeting-form.ts'
 import { emailsText } from '../../domain/public/counts.ts'
 import type { SlotTotals } from '../../domain/votes.ts'
+import type { VotingTomorrow } from '../../domain/voting-extension.ts'
 
 /* The words of _Upravit schůzku_ (`14f`, `14g`, `14n`–`14p`). */
 

@@ -7,7 +7,7 @@ import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 
 import { CHOSEN_LABELS } from '../../domain/votes.ts'
-import { CONFIRM_MESSAGES } from './controller.tsx'
+import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import {
   CANCEL_TEXT,
   cancellationsSentText,
