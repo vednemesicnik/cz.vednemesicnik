@@ -90,7 +90,8 @@ v Publikaci).
 - **E-maily aplikace** odcházejí ze schránky `schuzky@vednemesicnik.cz` jako _Schůzky
   Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To). Hostovi nesou osobní
   odkaz, uživateli domény odkaz, kde se přihlásí.
-- **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše.
+- **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše. Změnu
+  potvrzeného termínu tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
 
 ## Hlas
 

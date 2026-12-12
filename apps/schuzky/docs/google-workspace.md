@@ -87,6 +87,11 @@ Three APIs, three different permission models:
   scope; a success has no body. A deleted event answers 410, and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
   it counts as a failure. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
+- **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
+  stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
+  `etag`, Google answers 412 when the event has changed since. The guide names updates and deletes; that
+  `patch` obeys it, and what a new time does to the guests' answers, is to be checked with the real
+  adapter (#1300). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
   creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.
