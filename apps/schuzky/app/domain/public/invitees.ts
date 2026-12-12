@@ -162,10 +162,10 @@ export function roomText(invited: number): string {
   return `Přidat můžete ještě ${room} ${counted(room, 'člověka', 'lidi', 'lidí')}.`
 }
 
-/** At the field: the selection brings more new people than fit. */
-export function tooManyText(invited: number): string {
-  let has = `${invited} ${counted(invited, 'pozvaného', 'pozvané', 'pozvaných')}`
-  return `Vyberte nejvýš ${newPeopleText(MAX_INVITEES - invited)}. Schůzka má ${has} a může jich mít nejvýš ${MAX_INVITEES}.`
+/** At the field: the selection brings more new people than fit; a group is never invited in part. */
+export function tooManyText(invited: number, isGroupChosen: boolean): string {
+  let limit = `Přidejte nejvýš ${newPeopleText(MAX_INVITEES - invited)}. Schůzka může mít nejvýš ${MAX_INVITEES} pozvaných.`
+  return isGroupChosen ? `${limit} Místo skupiny můžete zadat jednotlivé e-mailové adresy.` : limit
 }
 
 export const FULL_MESSAGE = `Schůzka už má ${MAX_INVITEES} pozvaných a víc jich mít nemůže.`
@@ -182,8 +182,8 @@ export type InvitePreview = {
   remainingEmails: number
 }
 
-/** The box while a group's members are not known: the server tells who is new. */
-export const PREVIEW_UNKNOWN = 'Pozvánka odejde těm, kdo mezi pozvanými ještě nejsou.'
+/** The box while a group's members are not known. */
+export const PREVIEW_UNKNOWN = 'Počet nově pozvaných teď nelze určit'
 
 /** The box under the field: whom the invitation goes to, and what is worth knowing about it. */
 export function previewText({ already, fresh, invited, remainingEmails }: InvitePreview): {
@@ -194,23 +194,19 @@ export function previewText({ already, fresh, invited, remainingEmails }: Invite
     return { note: 'Všichni z výběru už mezi pozvanými jsou.', title: 'Pozvánka neodejde nikomu' }
   }
   let isTooMany = invited + fresh > MAX_INVITEES
-  let areAlready =
-    already === 0
-      ? ''
-      : `${already} z vybraných už mezi pozvanými ${counted(already, 'je', 'jsou', 'je')}`
-  let skipped =
-    already === 0 || isTooMany
-      ? areAlready
-      : `${areAlready} a nic ${counted(already, 'nedostane', 'nedostanou', 'nedostane')}`
+  let isOverCap = fresh > remainingEmails
   let outcome = isTooMany
     ? roomText(invited)
-    : fresh > remainingEmails
+    : isOverCap
       ? `Dnes můžete poslat ještě ${emailsText(remainingEmails)}.`
       : `Pozvaných pak bude ${invited + fresh} včetně vás.`
+  let areAlready = `Mezi pozvanými už ${counted(already, 'je', 'jsou', 'je')} ${peopleText(already)} z výběru.`
   return {
-    note: skipped === '' ? outcome : `${skipped}. ${outcome}`,
-    title: isTooMany
-      ? `${counted(fresh, 'Vybrán je', 'Vybráni jsou', 'Vybráno je')} ${fresh} ${counted(fresh, 'nový člověk', 'noví lidé', 'nových lidí')}`
-      : `Pozvánka odejde ${peopleDative(fresh)}`,
+    note: already === 0 ? outcome : `${areAlready} ${outcome}`,
+    /* Past either limit nothing leaves, not even a part, so the title promises no e-mail. */
+    title:
+      isTooMany || isOverCap
+        ? `${counted(fresh, 'Vybrán je', 'Vybráni jsou', 'Vybráno je')} ${fresh} ${counted(fresh, 'nový člověk', 'noví lidé', 'nových lidí')}`
+        : `Pozvánka odejde ${peopleDative(fresh)}`,
   }
 }

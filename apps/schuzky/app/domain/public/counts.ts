@@ -17,6 +17,11 @@ export function invitationsText(count: number): string {
   return `${count} ${counted(count, 'pozvánku', 'pozvánky', 'pozvánek')}`
 }
 
+/** `1 pozvánky`, `2 pozvánek`: a count of invitations after _u_. */
+export function invitationsGenitive(count: number): string {
+  return `${count} ${count === 1 ? 'pozvánky' : 'pozvánek'}`
+}
+
 /** `jednomu člověku`, `4 lidem`: whom an e-mail goes to. */
 export function peopleDative(count: number): string {
   return count === 1 ? 'jednomu člověku' : `${count} lidem`

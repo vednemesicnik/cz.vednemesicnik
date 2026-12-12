@@ -185,6 +185,22 @@ export function redrawnForm(
   }
 }
 
+/** Whether a form drawn with the dates as fields gave one of them another start. */
+export function hasRewrittenDate(current: EditableMeeting, form: EditFormValues): boolean {
+  if (form.drawn.hasVotes) return false
+  let starts = form.slots.map(rowStart).filter((start) => start !== null)
+  let isStored = (start: Temporal.PlainDateTime) =>
+    current.slots.some((slot) => slot.startsAt.equals(start))
+  return (
+    starts.some((start) => !isStored(start)) &&
+    current.slots.some(
+      (slot) =>
+        form.drawn.slotIds.includes(slot.id) &&
+        !starts.some((start) => start.equals(slot.startsAt)),
+    )
+  )
+}
+
 /** What was typed and not stored, for a form that can be saved no more (`14n`). */
 export type UnsavedTexts = {
   description?: string

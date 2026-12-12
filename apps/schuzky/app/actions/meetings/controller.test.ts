@@ -389,7 +389,7 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.equal(response.status, 303)
     let key = keyOf(response)
     let page = await textOf(jakub.get(`/m/${key}`))
-    assert.match(page, /Schůzka je založená\. Žádnou pozvánku se nepodařilo odeslat\./)
+    assert.match(page, /Schůzka je založená\. Odeslání žádné z pozvánek se nepodařilo potvrdit\./)
 
     let opened = openDatabase(testApp.databaseFile)
     try {
@@ -662,16 +662,16 @@ describe('the words of saving (pstomi96)', () => {
     assert.equal(sentMessage(1), 'Pozvánka odešla jednomu člověku.')
     assert.equal(sentMessage(8), 'Pozvánky odešly 8 lidem.')
     assert.equal(
-      partlySentMessage(6, 2),
-      '2 pozvánky se nepodařilo odeslat. Pozvánky odešly 6 lidem.',
+      plain(partlySentMessage(6, 2)),
+      'U 2 pozvánek se nepodařilo potvrdit odeslání. Pozvánky odešly 6 lidem.',
     )
     assert.equal(
-      partlySentMessage(1, 1),
-      '1 pozvánku se nepodařilo odeslat. Pozvánka odešla jednomu člověku.',
+      plain(partlySentMessage(1, 1)),
+      'U 1 pozvánky se nepodařilo potvrdit odeslání. Pozvánka odešla jednomu člověku.',
     )
     assert.equal(
-      partlySentMessage(0, 3),
-      'Schůzka je založená. Žádnou pozvánku se nepodařilo odeslat.',
+      plain(partlySentMessage(0, 3)),
+      'Schůzka je založená. Odeslání žádné z pozvánek se nepodařilo potvrdit.',
     )
   })
 

@@ -38,6 +38,7 @@ import {
   type EditFormErrors,
   type EditFormValues,
   editableOf,
+  hasRewrittenDate,
   readEditForm,
   redrawnForm,
   storedForm,
@@ -137,6 +138,7 @@ import {
   invitingWaitsText,
   partlyInvitedMessage,
   partlySentMessage,
+  REMIND_UNREACHED,
   sentMessage,
   skippedText,
 } from './invitation-text.ts'
@@ -200,7 +202,7 @@ export const CONFIRM_MESSAGES = {
   inFlight: tied`Počkejte prosím na odpověď Kalendáře Google. Potvrzení už probíhá. Pokud se termín do minuty nepotvrdí, zkuste to znovu.`,
   lost: tied`Zkuste termín potvrdit znovu za minutu. Zatím není jasné, jestli událost vznikla a pozvánky odešly. Pokud událost vznikla, platí původní termín, i když vyberete jiný. Druhá událost nevznikne.`,
   notOpen: tied`Termín už nelze potvrdit.`,
-  removed: tied`Vyberte jiný termín. Vybraný termín už schůzka nenabízí.`,
+  removed: tied`Vyberte jiný termín. Vybraný termín byl mezitím odebrán.`,
   refused: tied`Zkuste termín potvrdit znovu. Událost nevznikla a žádná pozvánka neodešla.`,
   unavailable: tied`Obraťte se na správce Schůzek. Do kalendáře spolku teď nelze zapisovat.`,
 }
@@ -386,10 +388,10 @@ export const VISITOR_MESSAGES = {
 export const VOTE_CONFIRMED_MESSAGE = 'Hlas je zaznamenaný.'
 
 /** After one whose every date the organiser removed in the meantime: no vote was written. */
-export const DATES_GONE_MESSAGE = tied`Hlasujte prosím o nových termínech. Termíny z formuláře už u schůzky nejsou a hlas se nezaznamenal.`
+export const DATES_GONE_MESSAGE = tied`Hlasujte prosím o nových termínech. Všechny termíny, o kterých jste hlasovali, už byly odebrány. Hlas se nezaznamenal.`
 
 /** The same for somebody whose earlier vote still stands. */
-export const VOTE_STANDS_MESSAGE = tied`Zkontrolujte prosím svůj hlas. Termíny z formuláře už u schůzky nejsou. Platí hlas, který jste odeslali dřív.`
+export const VOTE_STANDS_MESSAGE = tied`Zkontrolujte prosím svůj hlas. Termíny, kterých se týkalo toto potvrzení, už nejsou v nabídce. Váš dřívější hlas dál platí.`
 
 /** What a confirmation link's first opening came to, as the meeting says it. */
 const ARRIVAL_TOASTS = {
@@ -1115,7 +1117,7 @@ export default function createMeetingsController({
         spent={
           /* A refusal about the voting itself goes first: the selection stays with it. */
           remaining === 0 && meeting.state === 'voting'
-            ? inviteSpentText(votingTomorrow(meeting, pragueDate(at)))
+            ? inviteSpentText(votingTomorrow(meeting, pragueDate(at)), refused !== undefined)
             : undefined
         }
         toast={takeToast(context)}
@@ -1131,7 +1133,7 @@ export default function createMeetingsController({
     if (sent + failed === 0) return { message: INVITE_TEXT.everybodyInvited, tone: 'neutral' }
     if (failed > 0) {
       return {
-        detail: INVITE_TEXT.remindUnreached,
+        detail: REMIND_UNREACHED,
         message: partlyInvitedMessage(sent, failed),
         tone: 'error',
       }
@@ -1516,7 +1518,11 @@ export default function createMeetingsController({
           flashToast(
             context,
             failed.length > 0
-              ? { message: partlySentMessage(sent, failed.length), tone: 'error' }
+              ? {
+                  detail: REMIND_UNREACHED,
+                  message: partlySentMessage(sent, failed.length),
+                  tone: 'error',
+                }
               : { message: sent === 0 ? CREATED_MESSAGE : sentMessage(sent), tone: 'neutral' },
           )
           if (draft.hasOpenLink) flashOpenLinkFresh(context, result.key)
@@ -1606,7 +1612,10 @@ export default function createMeetingsController({
                 errors: result.errors,
                 form,
                 formCallout: {
-                  message: locksChangedText(result.change, form.removedSlots.length > 0),
+                  message: locksChangedText(result.change, {
+                    hasRemoved: form.removedSlots.length > 0,
+                    hasRewritten: hasRewrittenDate(editableOf(meeting), form),
+                  }),
                   tone: 'error',
                 },
                 status: 409,
@@ -1615,11 +1624,13 @@ export default function createMeetingsController({
               return renderEdit(context, user, meeting, {
                 form,
                 formCallout: {
-                  message: changesCapText(
-                    result.recipients,
-                    result.remaining,
-                    votingTomorrow(meeting, pragueDate(at)),
-                  ),
+                  message: changesCapText({
+                    hasAdded: form.slots.length > 0,
+                    hasRemoved: form.removedSlots.length > 0,
+                    recipients: result.recipients,
+                    remaining: result.remaining,
+                    tomorrow: votingTomorrow(meeting, pragueDate(at)),
+                  }),
                   tone: 'warning',
                 },
                 status: 429,
@@ -1691,7 +1702,7 @@ export default function createMeetingsController({
              people than a meeting holds. */
           let invited = new Set(found.meeting.invitees.map((invitee) => invitee.email))
           if (invited.size + people.filter((email) => !invited.has(email)).length > MAX_INVITEES) {
-            return refuse({ error: tied`${tooManyText(invited.size)}` })
+            return refuse({ error: tied`${tooManyText(invited.size, groups.length > 0)}` })
           }
 
           let resolved = await inviteeResolver.resolve(people, groups, values)
@@ -1727,7 +1738,9 @@ export default function createMeetingsController({
                 409,
               )
             case 'too-many':
-              return refuse({ error: tied`${tooManyText(MAX_INVITEES - result.room)}` })
+              return refuse({
+                error: tied`${tooManyText(MAX_INVITEES - result.room, values.groups.length > 0)}`,
+              })
             case 'notice-cap': {
               let tomorrow = votingTomorrow(await current(), pragueDate(at))
               let message = inviteCapText(result.recipients, result.remaining, tomorrow)
