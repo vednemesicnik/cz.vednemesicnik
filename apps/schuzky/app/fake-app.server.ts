@@ -30,6 +30,7 @@ import {
   type FakeNotices,
   type FakeNoticesMode,
 } from './mail/fake-notices.server.ts'
+import type { Notice } from './mail/send-notice.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
@@ -186,6 +187,13 @@ function directorySection(directory: FakeDirectory) {
   </section>`
 }
 
+/** What an e-mail about changed dates says of them, which no screen shows: `+` added, `−` removed. */
+function datesOf(notice: Notice): string {
+  if (notice.kind !== 'dates-changed') return ''
+  let removed = notice.removed.map(({ start, vote }) => `−${start} (${vote ?? 'no vote'})`)
+  return [...notice.added.map((start) => `+${start}`), ...removed].join(', ')
+}
+
 function mailSection(notices: FakeNotices) {
   let sent = [...notices.outbox].reverse().map(
     (notice) =>
@@ -194,6 +202,7 @@ function mailSection(notices: FakeNotices) {
         <td><code>${notice.to}</code>${'isGuest' in notice && notice.isGuest ? ' (guest)' : ''}</td>
         <td><code>${notice.organiser.email}</code></td>
         <td>${notice.meeting.title}</td>
+        <td>${datesOf(notice)}</td>
         <td><code>${notice.link}</code></td>
       </tr>`,
   )
@@ -217,6 +226,7 @@ function mailSection(notices: FakeNotices) {
                 <th>To</th>
                 <th>Reply-To</th>
                 <th>Meeting</th>
+                <th>Dates</th>
                 <th>Link</th>
               </tr>
             </thead>

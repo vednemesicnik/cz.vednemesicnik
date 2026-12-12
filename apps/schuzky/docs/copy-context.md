@@ -41,6 +41,8 @@ k pozvání neobjevují.
 - **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
   (pozvánka k hlasování, připomínka, odkaz znovu, zrušení, změna termínů, potvrzení hlasu
   z otevřeného odkazu).
+- **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
+  odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
 - **Účet nezakládá.** O účet se žádá v Účtech; Schůzky jen ukážou, že žádost čeká, a od kdy.
 - **Skupina se rozbalí při pozvání.** Kdo do skupiny přibude později, pozvánku nedostane.
 - **Co je odebrané, je pryč.** Odebraný termín zmizí i s hlasy; aplikace si ho nepamatuje.
