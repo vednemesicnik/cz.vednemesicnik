@@ -15,7 +15,8 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
   /**
    * The control's id, where the page reaches it by a key of its own: the key of a server's error
    * that a link page focuses. Without it the id is the component's own. A field's `name` is no
-   * key, since two forms on one page, or two cards in one form, share one.
+   * key, since two forms on one page, or two cards in one form, share one. It also keeps what a
+   * person typed with this field, so two inputs that a message can appear above need one each.
    */
   id?: string
   /**
@@ -83,8 +84,12 @@ export function Field(handle: Handle<FieldProps, FieldContext>) {
       isRequired: isRequired === true,
     })
 
+    /* The runtime updates a page in place and pairs siblings without `data-rmx-key` by their order,
+       leaving what was typed in the input it reuses: a `Callout` that appears above two fields
+       would move the second one's value into the first. The component's own id is no key, since it
+       counts the components before it and the same message moves it. */
     return (
-      <div {...attributes} data-field="" mix={[fieldStyle, mix]}>
+      <div data-rmx-key={id} {...attributes} data-field="" mix={[fieldStyle, mix]}>
         {children}
         {error === undefined ? null : (
           <FieldError id={errorId} isReplacedByNoAnswer={isErrorReplacedByNoAnswer}>

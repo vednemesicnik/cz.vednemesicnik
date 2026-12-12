@@ -190,8 +190,9 @@ export function NoticeCard(handle: Handle<NoticeCardProps, NoticeCardContext>) {
 ```
 
 Where a natural key exists, take it as an optional prop instead: a key the page already reaches
-the element by, such as the key of a server's error that the page focuses. A form field's `name`
-is no such key, since two forms on one page, or two repeated groups in one form, share it.
+the element by, such as the key of a server's error that the page focuses, or the one the runtime
+pairs a server-drawn field by when a message appears above it (`Field`'s `id`, written as
+`data-rmx-key` too). A form field's `name` is no such key, since two forms on one page, or two repeated groups in one form, share it.
 
 This is what decides compound against a `title` prop. A `<section>` is `generic` in the
 accessibility tree until something names it, so two elements have to agree on one string for the

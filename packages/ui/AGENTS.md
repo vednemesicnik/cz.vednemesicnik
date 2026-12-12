@@ -159,7 +159,9 @@ selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clam
 (`data-queue-item-reply`), `QueueItemActions` (`data-queue-item-actions`) and the reply form in
 their place, `QueueItemCompose` (`data-queue-item-compose`). The field's hint
 and error are props of `Field`, since its control names them before they render, and its id is
-the component's own unless the page reaches the control by a key of its own. **The error never
+the component's own unless the page reaches the control by a key of its own. Two
+inputs that a message can appear above take such an `id` each: it is the field's `data-rmx-key` too,
+without which the runtime, updating the page in place, leaves what was typed in one to the other. **The error never
 replaces the hint**, as the design system decided on 7 Dec 2026: a field draws its label, the
 control, the error and then the hint, which a caller passes whether there is an error or not; a
 group draws its legend, its hint, its error and then its fields or choices, so the error stands

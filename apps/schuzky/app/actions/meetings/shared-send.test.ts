@@ -133,6 +133,9 @@ describe('A visitor through the open link (17c–17g)', () => {
     let html = await textOf(again)
     assert.match(html, /Zkuste si odkaz poslat za 5 minut — limit odesílání byl vyčerpán\./)
     assert.match(html, /value="Klára Benešová"/)
+    /* The message above the fields moves nothing typed between them in the browser. */
+    assert.match(html, /data-rmx-key="name"/)
+    assert.match(html, /data-rmx-key="email"/)
   })
 
   it('refuses the 21st send from one client within an hour', async () => {
