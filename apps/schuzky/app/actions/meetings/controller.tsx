@@ -5,10 +5,12 @@ import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
 import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
 import { createDateChange } from '../../calendar/change-date.server.ts'
+import { createDetailsChange } from '../../calendar/change-details.server.ts'
 import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
 import { createMeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../../data/event-delete.server.ts'
+import type { EventDetailChangeStore } from '../../data/event-detail-changes.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { LimitStore } from '../../data/limits.server.ts'
@@ -26,6 +28,7 @@ import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
 import { createChangeDateActions } from './change-date.ts'
 import { createConfirmActions } from './confirm-date.ts'
+import { createEditDetailsActions } from './edit-details.tsx'
 import { createEditActions } from './edit-meeting.tsx'
 import { createEmailSending } from './email-sending.ts'
 import { createExtendActions } from './extend-voting.ts'
@@ -56,6 +59,7 @@ export type MeetingsDependencies = {
   /** The association's calendar, where a confirmed date becomes an event (`14c`). */
   calendar: Calendar
   calendarEvents: CalendarEventStore
+  detailChanges: EventDetailChangeStore
   directory: Directory
   /** Without the `@`. */
   domain: string
@@ -84,6 +88,7 @@ export type MeetingsDependencies = {
 export default function createMeetingsController({
   calendar,
   calendarEvents,
+  detailChanges,
   directory,
   domain,
   environment,
@@ -124,6 +129,17 @@ export default function createMeetingsController({
     events: calendarEvents,
     meetings,
     now,
+    queue,
+  })
+  let detailsChange = createDetailsChange({
+    calendar,
+    confirmation,
+    detailChanges,
+    eventDeletes,
+    events: calendarEvents,
+    meetings,
+    now,
+    origin,
     queue,
   })
   let formSecrets = sessionSecrets(environment)
@@ -170,6 +186,12 @@ export default function createMeetingsController({
     organisedAt,
     pastVoting,
     votingOrganisedAt,
+  })
+  let { editDetails, saveDetails } = createEditDetailsActions({
+    detailsChange,
+    meetings,
+    organisedAt,
+    readCalendar,
   })
   let { invite, sendInvite } = createInviteActions({
     confirmation,
@@ -225,6 +247,8 @@ export default function createMeetingsController({
       show: createShowAction({ readCalendar, renderChoice, renderMeeting, viewerFor }),
       edit,
       saveEdit,
+      editDetails,
+      saveDetails,
       invite,
       sendInvite,
       vote,

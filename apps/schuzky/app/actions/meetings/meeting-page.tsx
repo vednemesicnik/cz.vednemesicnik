@@ -26,14 +26,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
-import {
-  atTime,
-  calendarDate,
-  longDay,
-  pragueInstant,
-  timeRange,
-  wallTime,
-} from '../../domain/time.ts'
+import { atTime, calendarDate, longDay, pragueInstant, timeRange } from '../../domain/time.ts'
 import {
   czechList,
   isTieBroken,
@@ -58,7 +51,7 @@ import { ChangeDateDialog, type ChangeDateQuestion } from './change-date-dialog.
 import { CHANGE_DATE_TEXT } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
-import { dateWindow } from './date-window.ts'
+import { datedWindow, dateWindow } from './date-window.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -124,6 +117,8 @@ export type OrganiserParts = {
   canChangeDate: boolean
   /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
+  /** ⋯ _Upravit schůzku_: once confirmed, until the event ends (`14e`). */
+  canEditDetails: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
   canExtend: boolean
   /** ⋯ _Pozvat další_: while voting, for somebody who may still create meetings (`14a`). */
@@ -194,17 +189,6 @@ function placeText(place: string, hasMeet: boolean): string | null {
 function invitedText(count: number): string {
   if (count === 1) return '1 pozvaný'
   return `${count} ${count >= 2 && count <= 4 ? 'pozvaní' : 'pozvaných'}`
-}
-
-/** `úterý 1. prosince 2026, 18:00–19:30`: the meeting's one date under its title (`14e`, `14v`). */
-function datedWindow({
-  endsAt,
-  startsAt,
-}: {
-  endsAt: Temporal.PlainDateTime
-  startsAt: Temporal.PlainDateTime
-}): string {
-  return `${longDay(startsAt.toPlainDate())} ${startsAt.year}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
 }
 
 /* Every block at the editor's width at the page's left edge, but the overview of votes, which is
@@ -586,6 +570,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             },
           ]
         : []),
+      ...(organiserParts?.canEditDetails === true
+        ? [
+            {
+              href: routes.meetings.editDetails.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: 'Upravit schůzku',
+            },
+          ]
+        : []),
       ...(organiserParts?.canChangeDate === true
         ? [
             {
@@ -703,7 +697,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 </ButtonLink>
               )}
             </div>
-            {isOrganiser ? <p mix={metaStyle}>{CONFIRMED_TEXT.organiser}</p> : null}
             {viewer.kind === 'guest' && !isEventOver ? (
               <p mix={metaStyle}>{CONFIRMED_TEXT.guest}</p>
             ) : null}

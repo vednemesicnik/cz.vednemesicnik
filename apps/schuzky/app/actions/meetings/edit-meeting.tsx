@@ -13,6 +13,7 @@ import {
   storedForm,
   unsavedTexts,
 } from '../../domain/meeting-edit.ts'
+import { canChangeEvent } from '../../domain/event-change.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { now, pragueDate, shortDay, stamp, wallTime } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
@@ -25,7 +26,7 @@ import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
-  CONFIRMED_MEANWHILE_MESSAGE,
+  confirmedMeanwhileText,
   confirmingText,
   EDIT_TEXT,
   locksChangedText,
@@ -34,6 +35,7 @@ import {
   votingOverText,
 } from './edit-text.ts'
 import type { EmailSending } from './email-sending.ts'
+import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import { noticeMeetingOf } from './notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
@@ -110,16 +112,14 @@ export function createEditActions({
     }
     let isConfirmed = meeting.state === 'confirmed'
     let isCancelled = meeting.state === 'cancelled'
-    let { description, place, starts, title } = unsavedTexts(editableOf(meeting), form)
+    let { starts, ...texts } = unsavedTexts(editableOf(meeting), form)
     let dates = isConfirmed
       ? undefined
       : starts.map((start) => `${shortDay(start.toPlainDate())}, ${wallTime(start)}`).join('\n')
     let unsaved = [
-      { label: 'Název', text: title },
-      { label: 'Popis', text: description },
-      { label: 'Místo', text: place },
-      { label: 'Nové termíny', text: dates },
-    ].flatMap(({ label, text }) => (text === undefined || text === '' ? [] : [{ label, text }]))
+      ...labelledTexts(texts),
+      ...(dates === undefined || dates === '' ? [] : [{ label: 'Nové termíny', text: dates }]),
+    ]
     if (unsaved.length === 0) {
       let message = VOTING_OVER_MESSAGE
       if (isConfirmed) message = ALREADY_CONFIRMED_MESSAGE
@@ -130,7 +130,7 @@ export function createEditActions({
     let at = now()
     let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
     let message = votingOverText(hasDateAhead)
-    if (isConfirmed) message = CONFIRMED_MEANWHILE_MESSAGE
+    if (isConfirmed) message = confirmedMeanwhileText(canChangeEvent(meeting, at))
     if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
     return context.render(
       <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
