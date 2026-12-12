@@ -1,6 +1,7 @@
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { MeetingStore, VoteValue } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
+import { canChangeDate } from '../../domain/date-change.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, slotsWithoutVote, withoutVote } from '../../domain/votes.ts'
@@ -68,6 +69,7 @@ export function createRenderMeeting({
         attempt === null
           ? null
           : { ...attempt, isCalendarAnswering: found.isCalendarSilent !== true },
+      canChangeDate: canChangeDate(meeting, at),
       canEdit: isVoting,
       canExtend: canExtend(meeting),
       canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),

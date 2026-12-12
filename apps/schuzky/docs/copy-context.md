@@ -68,7 +68,7 @@ k pozvání neobjevují.
 | **volno**, **obsazeno**, **nevíme**          | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                                                                                                                                                                                                                                                                                  |
 | **bez hlasu**                                | Pozvaný, který hlas neodeslal. Ne „nehlasoval“: nese rod.                                                                                                                                                                                                                                                                                                   |
 | **konec hlasování**                          | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.                                                                                                                                                                                                                                                                 |
-| **kalendář spolku**                          | Sdílený kalendář _Schůzky spolku_, do kterého zapisuje jen aplikace. Druhá možnost je _Můj kalendář_ organizátora.                                                                                                                                                                                                                                          |
+| **kalendář spolku**                          | Sdílený kalendář _Schůzky spolku_. Lidé na doméně ho jen vidí, zapisuje do něj aplikace; jeho správce v něm ale událost může posunout nebo smazat a aplikace to převezme. _Můj kalendář_ organizátora je druhá možnost do budoucna, aplikace ho zatím nenabízí.                                                                                             |
 | **správce**                                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                                                                                                                                                                                                                                     |
 | **úlohy na pozadí**                          | Co aplikace dělá sama každou noc nebo každé ráno (připomínky, úklid). Jména úloh jsou štítky v Nastavení.                                                                                                                                                                                                                                                   |
 
@@ -90,7 +90,8 @@ v Publikaci).
 - **E-maily aplikace** odcházejí ze schránky `schuzky@vednemesicnik.cz` jako _Schůzky
   Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To). Hostovi nesou osobní
   odkaz, uživateli domény odkaz, kde se přihlásí.
-- **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše.
+- **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše. Změnu
+  potvrzeného termínu tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
 
 ## Hlas
 

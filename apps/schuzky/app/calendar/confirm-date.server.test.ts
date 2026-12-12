@@ -417,6 +417,50 @@ describe('confirming a date', () => {
     )
   })
 
+  it('takes the proposed date an event was moved to in the calendar for the chosen one', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let moved = async (by: Temporal.DurationLike) => {
+      let meeting = (await meetings.find(key, AT))!
+      fake.move(meeting.confirmedEvent!.eventId, by)
+      await confirmation.keepHonest(meeting, AT)
+      let { isMoved, slotId } = (await meetings.find(key, AT))!.confirmedEvent!
+      return { isMoved, slotId }
+    }
+    assert.deepEqual(await moved({ days: 1 }), { isMoved: false, slotId: slots[1] })
+    assert.deepEqual(await moved({ minutes: 15 }), { isMoved: true, slotId: slots[1] })
+    assert.deepEqual(await moved({ minutes: -15 }), { isMoved: false, slotId: slots[1] })
+    assert.deepEqual(await moved({ days: -1 }), { isMoved: false, slotId: slots[0] })
+  })
+
+  it('keeps an event moved when only its times are the same as before, or its length is not', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let id = (await meetings.find(key, AT))!.confirmedEvent!.eventId
+    let visit = async () => {
+      await confirmation.keepHonest((await meetings.find(key, AT))!, AT)
+      let { isMoved, slotId } = (await meetings.find(key, AT))!.confirmedEvent!
+      return { isMoved, slotId }
+    }
+    fake.answer(id)
+    assert.deepEqual(await visit(), { isMoved: false, slotId: slots[0] })
+
+    fake.move(id, { hours: 1 })
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+    fake.answer(id)
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+
+    /* On the second date, an hour longer than the meeting. */
+    let { stored } = fake.events[0]!
+    let start = Temporal.PlainDateTime.from('2026-12-11T18:00')
+    await fake.calendar.change(
+      { eventId: id },
+      { end: start.add({ hours: 2 }), start },
+      stored.etag,
+    )
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+  })
+
   it('leaves a tombstone for an event deleted in the calendar, until a date is confirmed again', async () => {
     let { key, slots } = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })

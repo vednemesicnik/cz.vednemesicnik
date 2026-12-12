@@ -83,7 +83,7 @@ describe('the fake app', () => {
     )
     assert.match(
       await (await fetchPath(CONTROLS_PATH)).text(),
-      /Creates or deletes the event and loses the answer<\/button>\s*<strong>/,
+      /Creates, changes or deletes the event and loses the answer<\/button>\s*<strong>/,
     )
   })
 

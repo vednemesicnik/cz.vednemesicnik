@@ -13,7 +13,7 @@ import {
   cancelledDateText,
   cancelUnknownText,
 } from './cancel-text.ts'
-import { CONFIRMED_TEXT } from './meeting-page.tsx'
+import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import {
   assertSays,
   type Browser,

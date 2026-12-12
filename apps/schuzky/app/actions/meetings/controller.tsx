@@ -4,7 +4,9 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
 import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
+import { createDateChange } from '../../calendar/change-date.server.ts'
 import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import { createMeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../../data/event-delete.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
@@ -22,6 +24,7 @@ import type { SendNotice } from '../../mail/send-notice.server.ts'
 import { routes } from '../../routes.ts'
 import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
+import { createChangeDateActions } from './change-date.ts'
 import { createConfirmActions } from './confirm-date.ts'
 import { createEditActions } from './edit-meeting.tsx'
 import { createEmailSending } from './email-sending.ts'
@@ -105,12 +108,23 @@ export default function createMeetingsController({
     meetings,
     origin,
   })
+  let queue = createMeetingQueue()
   let cancellation = createMeetingCancellation({
     calendar,
     confirmation,
     eventDeletes,
     meetings,
     now,
+    queue,
+  })
+  let dateChange = createDateChange({
+    calendar,
+    confirmation,
+    eventDeletes,
+    events: calendarEvents,
+    meetings,
+    now,
+    queue,
   })
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)
@@ -189,6 +203,12 @@ export default function createMeetingsController({
     organisedAt,
     renderMeeting,
   })
+  let { askChangeDate, changeDate } = createChangeDateActions({
+    dateChange,
+    meetings,
+    organisedAt,
+    renderMeeting,
+  })
   let { askRemoveInvitee, removeInvitee } = createRemoveInviteeActions({
     meetings,
     organisedAt,
@@ -259,6 +279,8 @@ export default function createMeetingsController({
       extend,
       askCancel,
       cancel,
+      askChangeDate,
+      changeDate,
       askConfirm,
       confirm,
       askRemoveInvitee,

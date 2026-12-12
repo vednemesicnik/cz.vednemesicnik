@@ -30,6 +30,11 @@ export type EventDeleteStore = {
    * `sentAt` is later than any earlier attempt's, so it tells two sendings apart.
    */
   begin(begun: EventOf & { at: Temporal.Instant }): Promise<DeleteSent | null>
+  /**
+   * Forgets an attempt that failed, once the organiser has gone on with the meeting; one whose
+   * answer is not known stays.
+   */
+  forgetFailed(event: EventOf): Promise<void>
   /** Marks an attempt failed, unless the delete has been sent again since. */
   markFailed(failed: EventOf & { at: Temporal.Instant; sentAt: Temporal.Instant }): Promise<void>
   /** Puts the earlier attempt back after a refusal, unless the delete has been sent again since. */
@@ -76,6 +81,16 @@ export function createEventDeleteStore(database: Database): EventDeleteStore {
           return { earlier, sentAt }
         }),
       )
+    },
+
+    forgetFailed({ eventId, key }) {
+      return oneAtATime(database, async () => {
+        await database.exec(
+          sql`UPDATE calendar_events SET delete_sent_at = NULL, delete_failed_at = NULL
+            WHERE meeting_key = ${key} AND event_id = ${eventId} AND deleted_at IS NULL
+              AND delete_failed_at IS NOT NULL`,
+        )
+      })
     },
 
     markFailed({ at, eventId, key, sentAt }) {

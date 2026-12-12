@@ -68,9 +68,12 @@ export const routes = route({
     /* _Prodloužit hlasování_ (`14i`), while the meeting waits for its date. */
     askExtend: get('/m/:key/extend'),
     extend: post('/m/:key/extend'),
-    /* _Zrušit schůzku?_ (`14q`), while the meeting votes or waits for its date. */
+    /* _Zrušit schůzku?_ (`14q`), until the meeting is cancelled or its event ends. */
     askCancel: get('/m/:key/cancel'),
     cancel: post('/m/:key/cancel'),
+    /* _Změnit termín_ of a confirmed meeting (`14w`): another of its proposed dates. */
+    askChangeDate: get('/m/:key/date'),
+    changeDate: post('/m/:key/date'),
     /* _Vybrat_ under a date (`14a`, `14b`): `14c` at its own address and its confirmation, the
        date named by its slot's id. */
     askConfirm: get('/m/:key/confirm/:slot'),

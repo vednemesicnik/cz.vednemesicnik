@@ -3,6 +3,7 @@ import type { MeetingStore, PendingEmail } from '../data/meetings.server.ts'
 import { canCancel } from '../domain/meeting-state.ts'
 import type { Calendar } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
+import type { MeetingQueue } from './meeting-queue.server.ts'
 
 /**
  * Cancelling a meeting in whatever state it is (`architecture.md` § Cancelling a confirmed
@@ -49,12 +50,15 @@ export function createMeetingCancellation({
   eventDeletes,
   meetings,
   now,
+  queue,
 }: {
   calendar: Pick<Calendar, 'delete'>
   confirmation: Pick<DateConfirmation, 'keepHonest' | 'settle'>
   eventDeletes: EventDeleteStore
   meetings: Pick<MeetingStore, 'cancel' | 'find' | 'finishCancellation'>
   now: () => Temporal.Instant
+  /** The one the date's change waits in too. */
+  queue: MeetingQueue
 }): MeetingCancellation {
   /** Before a date is confirmed: an earlier confirmation is settled, and the app writes e-mails. */
   async function cancelUnconfirmed(key: string): Promise<CancellationResult | MovedOn> {
@@ -131,22 +135,5 @@ export function createMeetingCancellation({
     return { isCalendarAnswering: true, status: 'confirming' }
   }
 
-  /** The last cancellation sent of each meeting, while it runs. */
-  let running = new Map<string, Promise<CancellationResult>>()
-
-  return {
-    async cancel(key) {
-      let earlier = running.get(key)
-      let current = (earlier ?? Promise.resolve()).then(
-        () => cancelOnce(key),
-        () => cancelOnce(key),
-      )
-      running.set(key, current)
-      try {
-        return await current
-      } finally {
-        if (running.get(key) === current) running.delete(key)
-      }
-    },
-  }
+  return { cancel: (key) => queue(key, () => cancelOnce(key)) }
 }

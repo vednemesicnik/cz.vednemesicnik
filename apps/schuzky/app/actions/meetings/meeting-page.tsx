@@ -54,6 +54,9 @@ import { Document } from '../document.tsx'
 import { CancelAttemptCallout } from './cancel-attempt-callout.tsx'
 import { CancelDialog, type CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancelledDateText } from './cancel-text.ts'
+import { ChangeDateDialog, type ChangeDateQuestion } from './change-date-dialog.tsx'
+import { CHANGE_DATE_TEXT } from './change-date-text.ts'
+import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { dateWindow } from './date-window.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
@@ -117,6 +120,8 @@ export type OrganiserParts = {
   canCancel: boolean
   /** The last attempt to cancel the confirmed meeting, which did not end it (`14s`). */
   cancelAttempt: (CancelAttempt & { isCalendarAnswering: boolean }) | null
+  /** ⋯ _Změnit termín_: once confirmed, while another proposed date is ahead (`14e`). */
+  canChangeDate: boolean
   /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
@@ -146,6 +151,7 @@ export type OrganiserParts = {
 /** The organiser's questions over the meeting's page. */
 export type MeetingQuestion =
   | CancelQuestion
+  | ChangeDateQuestion
   | ConfirmQuestion
   | ExtendQuestion
   | OpenLinkQuestion
@@ -199,24 +205,6 @@ function datedWindow({
   startsAt: Temporal.PlainDateTime
 }): string {
   return `${longDay(startsAt.toPlainDate())} ${startsAt.year}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
-}
-
-/* The words of a confirmed meeting and of its event deleted in the calendar (`14b`, `14e`, `13g`,
-   `13h`; copy thread `qid6ne56`). */
-export const CONFIRMED_TEXT = {
-  begunSkipped: tied`O štítku „Nejvíc Můžu“ rozhodují jen budoucí termíny.`,
-  calendar: tied`v kalendáři spolku`,
-  deleted: tied`V kalendáři spolku byla smazána událost na tento termín.`,
-  deletedAgain: tied`Vyberte termín znovu.`,
-  guest: tied`Na pozvánku od Kalendáře Google odpovězte přímo v pozvánce.`,
-  meetPending: tied`Odkaz na Meet se ještě připravuje.`,
-  moved: tied`změněno v kalendáři`,
-  noDateLeft: tied`Žádný další termín nezbývá.`,
-  openCalendar: tied`Otevřít v Kalendáři Google`,
-  openMeet: tied`Připojit se přes Meet`,
-  organiser: tied`Název, popis a místo se po potvrzení mění v Kalendáři Google.`,
-  organiserPicks: tied`Termín vybírá organizátor.`,
-  void: tied`Původní termín už neplatí.`,
 }
 
 /* Every block at the editor's width at the page's left edge, but the overview of votes, which is
@@ -513,6 +501,8 @@ function questionDialog(meetingKey: string, question: MeetingQuestion | undefine
   switch (question.kind) {
     case 'cancel':
       return <CancelDialog meetingKey={meetingKey} question={question} />
+    case 'change-date':
+      return <ChangeDateDialog meetingKey={meetingKey} question={question} />
     case 'confirm':
       return <ConfirmDialog meetingKey={meetingKey} question={question} />
     case 'extend':
@@ -593,6 +583,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               isDocument: true,
               isSameTab: true,
               label: 'Prodloužit hlasování',
+            },
+          ]
+        : []),
+      ...(organiserParts?.canChangeDate === true
+        ? [
+            {
+              href: routes.meetings.askChangeDate.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: CHANGE_DATE_TEXT.action,
             },
           ]
         : []),

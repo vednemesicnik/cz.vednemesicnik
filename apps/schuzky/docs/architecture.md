@@ -499,6 +499,50 @@ own, and nobody is told if it was not.
 **Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
 (`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.
 
+### Changing a confirmed date
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Změnit termín: the new date, the date seen
+  A->>C: events.get, as any visit does
+  A->>C: events.patch, sendUpdates=all, If-Match: etag
+  alt changed
+    A->>A: the event's row takes the new date
+    A-->>O: the meeting, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else changed or deleted since the read (412, 410)
+    A->>C: events.get, and the whole is decided again
+  else failed
+    A-->>O: the dialog says so
+  else answer lost
+    A->>C: events.get, once
+    A-->>O: the meeting when the event moved, else the dialog: not known yet
+  end
+```
+
+The event goes first and the date second (`app/calendar/change-date.server.ts`, log 0138). The
+meeting's state does not move. The change carries the `etag` of the event the app has just read, so
+Google refuses it once the event has changed since: a late change or a second one never overwrites a
+newer one, and no intent is written down first.
+
+| The calendar says      | What the app does                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| changed                | takes the event's times and `etag`, forgets a cancellation that had failed                                                                                            |
+| changed since (412)    | reads the event and decides again, three times at most                                                                                                                |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_                                                                                                            |
+| refused                | changes nothing; the same change can be sent again. While the event cannot be read, the dialog does not say which date holds, since an earlier change may have landed |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                    |
+| no answer              | reads the event once; on the new date it is changed, on the old one still unknown, since the change may be on its way                                                 |
+
+Nothing is sent when the event stands at another time than the form says the organiser saw, which is
+also how a second tab drawn before the first one's change ends. An event that already stands on the
+date asked for counts as changed. The changes of the date and the cancellations of one meeting wait
+for each other in the process (`app/calendar/meeting-queue.server.ts`). A change without an answer
+does not hold a cancellation back: once the event is deleted, the change gets 410 or 412.
+
 ### Keeping the event honest
 
 After confirmation Google Calendar is the source of the date. When an invitee or the organiser
@@ -508,8 +552,9 @@ may have gone unnoticed. A guest whose personal link the stored end has already 
 _ended_ card without a read; the nightly check catches that move for them:
 
 - moved in the calendar → the app takes the new start and end, not the title, description or
-  place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new
-  time;
+  place; guests' personal links then end with the new time. An event that stands exactly on a
+  proposed date, start and length, has that date for the chosen one (`slot_id`), whoever moved it;
+  at any other time the page says _změněno v kalendáři_ (`is_moved`, `14e`);
 - deleted in the calendar, unless by the organiser's cancellation (§ Cancelling a confirmed meeting) →
   the meeting goes back to _Vyberte termín_, the event row stays as a
   tombstone, and the organiser's page says so until a date is confirmed again or voting is
@@ -519,14 +564,14 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                             |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                                         |
-| Event check        | every night    | the read above for every confirmed, future meeting and every one whose cancellation waits for the calendar, before _Past and abandoned_ moves it |
-| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before)                        |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                  |
-| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                              |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                                       |
+| Job                | When           | Does                                                                                                                                                       |
+| ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                                                   |
+| Event check        | every night    | the read above for every confirmed meeting, also after its stored end, before _Past and abandoned_ moves it, since the event may have moved to a later day |
+| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before)                                  |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                            |
+| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                                        |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                                                 |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
