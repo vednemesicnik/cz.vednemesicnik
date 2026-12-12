@@ -94,6 +94,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
   cookies keep it.
 
+- **`assert.ts`** — `remix/assert` for tests whose values hold a `Temporal` one: its `deepEqual`,
+  `partialDeepEqual` and `notDeepEqual` compare the times, which the originals take as equal, since
+  a `Temporal` value has no own properties. Only tests import it, the package's own as `./assert.ts`.
+
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child

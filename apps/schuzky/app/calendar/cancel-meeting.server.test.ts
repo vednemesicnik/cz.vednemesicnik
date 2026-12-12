@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -76,14 +76,9 @@ async function assertStands(): Promise<Meeting> {
   return meeting
 }
 
-/**
- * Asserts the last attempt to delete the event, its times as text: `deepEqual` takes any two
- * `Temporal.Instant` for equal.
- */
+/** Asserts the last attempt to delete the event. */
 function assertAttempt(meeting: Meeting, expected: CancelAttempt): void {
-  let textOf = (attempt: CancelAttempt | null | undefined) =>
-    attempt && [attempt.sentAt.toString(), attempt.failedAt?.toString() ?? null]
-  assert.deepEqual(textOf(meeting.confirmedEvent?.cancelAttempt), textOf(expected))
+  assert.deepEqual(meeting.confirmedEvent?.cancelAttempt, expected)
 }
 
 const BY_CALENDAR = { cancellations: [], status: 'cancelled', toldBy: 'calendar' }
