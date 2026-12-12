@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -24,6 +24,7 @@ import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
+import { dateHad } from '../../domain/cancellation.ts'
 import {
   atTime,
   calendarDate,
@@ -49,13 +50,15 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { CancelDialog, type CancelQuestion } from './cancel-dialog.tsx'
+import { CANCEL_TEXT, cancelledDateText } from './cancel-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
-import { CHANGES_FAILED_TEXT } from './edit-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
+import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
@@ -107,6 +110,8 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
+  /** ⋯ _Zrušit schůzku_: while the meeting votes or waits for its date (`14q`). */
+  canCancel: boolean
   /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
@@ -129,12 +134,13 @@ export type OrganiserParts = {
   question?: MeetingQuestion
   /** What stands in place of _Připomenout_ while it cannot go (`14j`); `null` for the button. */
   reminderRefusal: string | null
-  /** Whom the e-mail about changed dates did not reach, right after the save (`14g`). */
-  unreached: string[]
+  /** Whom an e-mail did not reach, right after what sent it (`14o`, `14t`); `null` for nobody. */
+  unreached: { about: UnreachedAbout; addresses: string[] } | null
 }
 
 /** The organiser's questions over the meeting's page. */
 export type MeetingQuestion =
+  | CancelQuestion
   | ConfirmQuestion
   | ExtendQuestion
   | OpenLinkQuestion
@@ -184,6 +190,17 @@ function dateWindow(start: Temporal.PlainDateTime, end: Temporal.PlainDateTime):
   return `${longDay(start.toPlainDate())}, ${wallTime(start)}–${wallTime(end)}`
 }
 
+/** `úterý 1. prosince 2026, 18:00–19:30`: the meeting's one date under its title (`14e`, `14v`). */
+function datedWindow({
+  endsAt,
+  startsAt,
+}: {
+  endsAt: Temporal.PlainDateTime
+  startsAt: Temporal.PlainDateTime
+}): string {
+  return `${longDay(startsAt.toPlainDate())} ${startsAt.year}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
+}
+
 /* The words of a confirmed meeting and of its event deleted in the calendar (`14b`, `14e`, `13g`,
    `13h`; copy thread `qid6ne56`). */
 export const CONFIRMED_TEXT = {
@@ -222,6 +239,15 @@ const dateStyle = css({
   fontSize: 'var(--font-size-xl)',
   fontWeight: 'var(--font-weight-semibold)',
   lineHeight: 1.3,
+  margin: 0,
+})
+
+/* The date a cancelled meeting had, in the quiet ink, so nobody takes it for one that holds (`14v`). */
+const formerDateStyle = css({
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-md)',
+  lineHeight: 1.5,
   margin: 0,
 })
 
@@ -316,10 +342,19 @@ const hiddenStyle = css({
   margin: 0,
 })
 
-/** `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them alone (`14a`). */
-function votedCount(overview: Extract<Overview, { kind: 'table' }>): string {
-  let count = tied`hlasovalo ${overview.voted} z ${overview.invited}`
-  return overview.isOnlyOrganiserSees ? `${count} · hlasy ostatních vidíte jen vy` : count
+/**
+ * Beside the votes' title: `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them
+ * alone (`14a`). A meeting cancelled after its date was confirmed has no count (`14v`).
+ */
+function votesNote(
+  overview: Extract<Overview, { kind: 'table' }>,
+  hadDate: boolean,
+): string | null {
+  let parts = [
+    hadDate ? null : tied`hlasovalo ${overview.voted} z ${overview.invited}`,
+    overview.isOnlyOrganiserSees ? 'hlasy ostatních vidíte jen vy' : null,
+  ].filter((part) => part !== null)
+  return parts.length === 0 ? null : parts.join(' · ')
 }
 
 /* The folded _Váš hlas_ line (`14a`, `13g`): it breaks only between dates, each date with its
@@ -476,6 +511,8 @@ function visitorFields(meeting: Meeting, visitor: Extract<Viewer, { kind: 'visit
 function questionDialog(meetingKey: string, question: MeetingQuestion | undefined): RemixNode {
   if (question === undefined) return null
   switch (question.kind) {
+    case 'cancel':
+      return <CancelDialog meetingKey={meetingKey} question={question} />
     case 'confirm':
       return <ConfirmDialog meetingKey={meetingKey} question={question} />
     case 'extend':
@@ -491,7 +528,8 @@ function questionDialog(meetingKey: string, question: MeetingQuestion | undefine
  * A meeting's page for its invitees (`13a`): its title and what it is for the viewer, who organises
  * it, where, how long, what it is about, the viewer's vote (`13d`, `13f`) and the others' votes
  * below it, or `13e`'s sentences where the organiser hid them. A guest's (`13b`) stands without the
- * panel under the brand row, and asks their name with the vote.
+ * panel under the brand row, and asks their name with the vote. A cancelled meeting (`14v`) says so
+ * where its date would stand, names the date it had, and asks nobody for anything.
  */
 export function MeetingPage(handle: Handle<MeetingPageProps>) {
   return () => {
@@ -500,6 +538,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let where = placeText(meeting.place, meeting.hasMeet)
     let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
     let deleted = meeting.state === 'pick' ? meeting.deletedEvent : null
+    let isCancelled = meeting.state === 'cancelled'
+    let formerDate = isCancelled ? dateHad(meeting) : null
+    let votesHeading = overview.kind === 'table' ? votesNote(overview, formerDate !== null) : null
     let hasDateAhead = meeting.slots.some(
       (slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) > 0,
     )
@@ -514,7 +555,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let isFormShown = isVoting && (!isOrganiser || organiserParts?.isVoteFormOpen === true)
     let isLineShown =
       !isFormShown && viewer.kind !== 'visitor' && (isVoting || meeting.state === 'pick')
-    let menuItems = [
+    let changeItems: ActionMenuItem[] = [
       ...(organiserParts?.canEdit === true
         ? [
             {
@@ -556,6 +597,21 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           ]
         : []),
     ]
+    /* The end of the meeting last, parted from what keeps it going where anything does (`14q`). */
+    let menuItems: ActionMenuItem[] =
+      organiserParts?.canCancel === true
+        ? [
+            ...changeItems,
+            ...(changeItems.length === 0 ? [] : [{ isSeparator: true } as const]),
+            {
+              href: routes.meetings.askCancel.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: CANCEL_TEXT.action,
+              tone: 'danger',
+            },
+          ]
+        : changeItems
     let waiting = withoutVote(meeting)
     let hasWaiting = waiting.domain.length + waiting.guests.length > 0
     let ownId = ballot.inviteeId
@@ -577,14 +633,20 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           </div>
           {event === null ? null : (
             <div>
-              <p mix={dateStyle}>
-                {`${longDay(event.startsAt.toPlainDate())} ${event.startsAt.year}, ${wallTime(event.startsAt)}–${wallTime(event.endsAt)}`}
-              </p>
+              <p mix={dateStyle}>{datedWindow(event)}</p>
               {event.isMoved ? <p mix={metaStyle}>{CONFIRMED_TEXT.moved}</p> : null}
             </div>
           )}
+          {!isCancelled ? null : (
+            <div>
+              <p mix={dateStyle}>{CANCEL_TEXT.notHeld}</p>
+              {formerDate === null ? null : (
+                <p mix={formerDateStyle}>{cancelledDateText(datedWindow(formerDate))}</p>
+              )}
+            </div>
+          )}
         </div>
-        {event === null ? (
+        {event === null && formerDate === null ? (
           <p mix={factsStyle}>
             <span>
               {organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'}
@@ -597,7 +659,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             {[
               organiserParts === undefined ? tied`Organizuje ${organiserName}` : null,
               meeting.place === '' ? null : meeting.place,
-              viewer.kind === 'domain' ? CONFIRMED_TEXT.calendar : null,
+              viewer.kind === 'domain' && event !== null ? CONFIRMED_TEXT.calendar : null,
               invitedText(meeting.invitees.length),
             ]
               .filter((fact) => fact !== null)
@@ -648,16 +710,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             <span mix={lineStyle}>{dateWindow(deleted.startsAt, deleted.endsAt)}</span>
           </Callout>
         ) : null}
-        {organiserParts === undefined || organiserParts.unreached.length === 0 ? null : (
+        {organiserParts?.unreached == null ? null : (
           <Callout tone="error">
-            {CHANGES_FAILED_TEXT.lead}
+            {UNREACHED_TEXT[organiserParts.unreached.about]}
             <span mix={addressesStyle}>
               <CopyButton
-                shown={organiserParts.unreached.join(', ')}
-                value={organiserParts.unreached.join(', ')}
+                shown={organiserParts.unreached.addresses.join(', ')}
+                value={organiserParts.unreached.addresses.join(', ')}
               />
             </span>
-            <span mix={onceStyle}>{CHANGES_FAILED_TEXT.once}</span>
+            <span mix={onceStyle}>{UNREACHED_TEXT.once}</span>
           </Callout>
         )}
         {organiserParts?.openLink == null ? null : (
@@ -785,7 +847,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         <DetailSection data-overview-section="">
           <DetailSectionTitle>
             {isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
-            {overview.kind === 'table' ? <HeadingCount>{votedCount(overview)}</HeadingCount> : null}
+            {votesHeading === null ? null : <HeadingCount>{votesHeading}</HeadingCount>}
           </DetailSectionTitle>
           {overview.kind === 'table' ? (
             <VoteOverview
@@ -816,7 +878,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               {tied`Při shodě rozhoduje méně Nemůžu, pak více Když to bude nutné.`}
             </p>
           ) : null}
-          {isOrganiser && hasWaiting ? (
+          {isOrganiser && hasWaiting && !isCancelled ? (
             <div mix={withoutRowStyle}>
               <p mix={hiddenStyle}>{tied`Bez hlasu: ${withoutVoteText(waiting)}.`}</p>
               {!isVoting ? null : organiserParts?.reminderRefusal == null ? (

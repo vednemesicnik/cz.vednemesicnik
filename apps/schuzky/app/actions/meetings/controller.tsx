@@ -70,7 +70,7 @@ import {
   type SuggestionsAnswer,
   tooManyText,
 } from '../../domain/public/invitees.ts'
-import { canConfirm } from '../../domain/meeting-state.ts'
+import { canCancel, canConfirm } from '../../domain/meeting-state.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
 import {
   now,
@@ -119,7 +119,9 @@ import {
   sharedEndSentence,
 } from './guest-card-page.tsx'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
+import { createCancelActions } from './cancel-meeting.tsx'
 import {
+  ALREADY_CANCELLED_MESSAGE,
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
@@ -165,6 +167,7 @@ import {
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
+import type { UnreachedAbout } from './unreached-text.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'
 
 export type MeetingsDependencies = {
@@ -330,19 +333,29 @@ export function removedMessage(who: string): string {
 }
 
 /*
- * The changed-dates e-mails that did not leave after a save, by their notices' ids, for the page
- * the save redirects to; the addresses are read from the database, never kept in the session.
+ * The e-mails about changed dates or a cancellation that did not leave, by their notices' ids, for
+ * the page their write redirects to; the addresses are read from the database, never kept in the
+ * session.
  */
-const CHANGES_FAILED_SESSION_KEY = 'changesFailed'
+const UNREACHED_SESSION_KEY = 'unreached'
 
-function takeChangesFailed(context: PageContext, key: string): number[] {
+type Unreached = { about: UnreachedAbout; noticeIds: number[] }
+
+function flashUnreached(context: PageContext, key: string, { about, noticeIds }: Unreached): void {
+  if (noticeIds.length === 0) return
   let session = context.get(Session) as Session
-  let value: unknown = session.get(CHANGES_FAILED_SESSION_KEY)
-  if (value !== undefined) session.unset(CHANGES_FAILED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return []
-  let { meetingKey, noticeIds } = value as Record<string, unknown>
-  if (meetingKey !== key || !Array.isArray(noticeIds)) return []
-  return noticeIds.filter((id): id is number => typeof id === 'number')
+  session.flash(UNREACHED_SESSION_KEY, { about, meetingKey: key, noticeIds })
+}
+
+function takeUnreached(context: PageContext, key: string): Unreached | null {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(UNREACHED_SESSION_KEY)
+  if (value !== undefined) session.unset(UNREACHED_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return null
+  let { about, meetingKey, noticeIds } = value as Record<string, unknown>
+  if (meetingKey !== key || !Array.isArray(noticeIds)) return null
+  if (about !== 'cancellation' && about !== 'dates-changed') return null
+  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
 }
 
 /*
@@ -522,7 +535,7 @@ export function requireOrganiser() {
 }
 
 /* What the page's helpers read of an action's context, loose as Settings' is. */
-type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
+export type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
 
 /**
  * _Nová schůzka_ (`12a`–`12c`), its directory, its save, and the meeting's page (`/m/{key}`) as
@@ -970,7 +983,9 @@ export default function createMeetingsController({
     let isVoting = meeting.state === 'voting'
     let link = isVoting ? meeting.openLink : null
     let isFresh = takeOpenLinkFresh(context, meeting.key)
-    let changesFailed = takeChangesFailed(context, meeting.key)
+    let unreached = takeUnreached(context, meeting.key)
+    let addresses =
+      unreached === null ? [] : await notices.failedAddresses(meeting.key, unreached.noticeIds)
     let waiting = withoutVote(meeting)
     let recipients = waiting.domain.length + waiting.guests.length
     let reminder =
@@ -983,6 +998,7 @@ export default function createMeetingsController({
           )
         : null
     return {
+      canCancel: canCancel(meeting.state),
       canEdit: isVoting,
       canExtend: canExtend(meeting),
       canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),
@@ -1000,7 +1016,7 @@ export default function createMeetingsController({
             },
       question,
       unreached:
-        changesFailed.length === 0 ? [] : await notices.failedAddresses(meeting.key, changesFailed),
+        unreached === null || addresses.length === 0 ? null : { about: unreached.about, addresses },
     }
   }
 
@@ -1069,6 +1085,7 @@ export default function createMeetingsController({
       return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
     }
     let isConfirmed = meeting.state === 'confirmed'
+    let isCancelled = meeting.state === 'cancelled'
     let { description, place, starts, title } = unsavedTexts(editableOf(meeting), form)
     let dates = isConfirmed
       ? undefined
@@ -1080,19 +1097,19 @@ export default function createMeetingsController({
       { label: 'Nové termíny', text: dates },
     ].flatMap(({ label, text }) => (text === undefined || text === '' ? [] : [{ label, text }]))
     if (unsaved.length === 0) {
-      let message = isConfirmed ? ALREADY_CONFIRMED_MESSAGE : VOTING_OVER_MESSAGE
+      let message = VOTING_OVER_MESSAGE
+      if (isConfirmed) message = ALREADY_CONFIRMED_MESSAGE
+      if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
       flashToast(context, { message, tone: 'error' })
       return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
     }
     let at = now()
     let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
+    let message = votingOverText(hasDateAhead)
+    if (isConfirmed) message = CONFIRMED_MEANWHILE_MESSAGE
+    if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
     return context.render(
-      <UnsavedEditPage
-        meeting={meeting}
-        message={isConfirmed ? CONFIRMED_MEANWHILE_MESSAGE : votingOverText(hasDateAhead)}
-        unsaved={unsaved}
-        user={user}
-      />,
+      <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
       { status: 409 },
     )
   }
@@ -1389,6 +1406,17 @@ export default function createMeetingsController({
     return response
   }
 
+  let cancelling = createCancelActions({
+    confirmation,
+    deliver,
+    flashUnreached,
+    meetings,
+    noticeMeetingOf,
+    organisedAt,
+    renderQuestion: (context, found, question, init) =>
+      renderMeeting(context, found, undefined, init, question),
+  })
+
   return createController(routes.meetings, {
     actions: {
       new: {
@@ -1657,10 +1685,7 @@ export default function createMeetingsController({
 
           let organiser = { email: user.email, name: user.displayName }
           let { failed, sent } = await sendChanges(meeting, organiser, result, at)
-          if (failed.length > 0) {
-            let session = context.get(Session) as Session
-            session.flash(CHANGES_FAILED_SESSION_KEY, { meetingKey: key, noticeIds: failed })
-          }
+          flashUnreached(context, key, { about: 'dates-changed', noticeIds: failed })
           flashToast(context, {
             detail: sent > 0 ? changesSentText(sent) : undefined,
             message: EDIT_TEXT.saved,
@@ -1706,8 +1731,9 @@ export default function createMeetingsController({
                 409,
               )
             }
-            let message =
-              meeting.state === 'confirmed' ? INVITE_TEXT.alreadyConfirmed : INVITE_TEXT.votingOver
+            let message = INVITE_TEXT.votingOver
+            if (meeting.state === 'confirmed') message = INVITE_TEXT.alreadyConfirmed
+            if (meeting.state === 'cancelled') message = INVITE_TEXT.alreadyCancelled
             flashToast(context, { message, tone: 'error' })
             return redirect(routes.meetings.show.href({ key }), 303)
           }
@@ -1830,11 +1856,8 @@ export default function createMeetingsController({
             key: meeting.key,
             name: name?.ok === true ? name.value : undefined,
           })
-          if (result === 'not-voting') {
-            return renderMeeting(context, found, undefined, { status: 409 })
-          }
-          if (result === 'unknown-invitee' || result === 'unknown-slot') {
-            /* The dates or the invitees changed while the page stood: drawn again as they are
+          if (result !== 'saved') {
+            /* The meeting changed or stopped voting while the page stood: drawn again as it is
                now, or refused if the voter is no longer invited. */
             let current = await viewerFor(context, meeting.key)
             if (current instanceof Response) return current
@@ -2496,6 +2519,10 @@ export default function createMeetingsController({
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         },
       },
+
+      askCancel: cancelling.askCancel,
+
+      cancel: cancelling.cancel,
 
       askConfirm: {
         async handler(context) {

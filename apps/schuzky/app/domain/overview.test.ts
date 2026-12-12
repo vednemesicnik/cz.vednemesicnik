@@ -12,6 +12,7 @@ const AT = Temporal.Instant.from('2026-11-20T10:00:00Z')
 function summary(overrides: Partial<MeetingSummary> = {}): MeetingSummary {
   return {
     areVotesVisible: true,
+    cancelledAt: null,
     confirmed: null,
     createdAt: AT,
     /* A Friday. */
@@ -129,6 +130,17 @@ describe('overviewEntry', () => {
     assert.equal(cancelled.group, 'archive')
     assert.equal(cancelled.status.label, 'Zrušeno')
     assert.equal(plain(cancelled.line), '4 navržené termíny · Jakub Novák')
+  })
+
+  it('lists a cancelled meeting by the day it was cancelled and the date it had (11d)', () => {
+    let confirmed = {
+      endsAt: Temporal.PlainDateTime.from('2026-11-18T18:00'),
+      startsAt: Temporal.PlainDateTime.from('2026-11-18T17:00'),
+    }
+    let row = overviewEntry(summary({ cancelledAt: AT, confirmed, state: 'cancelled' }), EVA)
+    assert.equal(row.status.detail, '20. 11. 2026')
+    assert.equal(plain(row.line), 'středa 18. listopadu, 17:00–18:00 · Jakub Novák')
+    assert.equal(plain(row.phoneLine), 'st 18. 11. 17:00–18:00 · Jakub Novák')
   })
 
   it('carries the confirmed date and the calendar on a confirmed and a past row (11a, 11d)', () => {

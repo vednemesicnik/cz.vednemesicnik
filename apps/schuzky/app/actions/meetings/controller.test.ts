@@ -5,22 +5,13 @@ import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
-import { hashToken, NOTICES_PER_DAY } from '../../data/meetings.server.ts'
+import { hashToken } from '../../data/meetings.server.ts'
 import { MESSAGES } from '../../domain/meeting-form.ts'
 import { FULL_MESSAGE, tooManyText } from '../../domain/public/invitees.ts'
-import { now, pragueDate, stamp } from '../../domain/time.ts'
+import { now, stamp } from '../../domain/time.ts'
 import { sessionSecrets } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
-import {
-  ENVIRONMENT,
-  EVA,
-  JAKUB,
-  MARIE,
-  PETR,
-  startTestApp,
-  type TestApp,
-  textOf,
-} from '../../test-app.server.ts'
+import { ENVIRONMENT, EVA, JAKUB, MARIE, PETR, textOf } from '../../test-app.server.ts'
 
 import { CHOSEN_LABELS, MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import {
@@ -39,7 +30,6 @@ import {
 import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
-  CHANGES_FAILED_TEXT,
   changesSentText,
   CONFIRMED_MEANWHILE_MESSAGE,
   confirmingText,
@@ -59,17 +49,42 @@ import {
 } from './invitation-text.ts'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
+import {
+  assertSays,
+  type Browser,
+  confirmDate,
+  create,
+  drawnFields,
+  GUEST,
+  guestBrowser,
+  guestLinkPath,
+  inDays,
+  invite,
+  inviteeEmails,
+  KAREL,
+  keyOf,
+  leaveEmails,
+  openEdit,
+  organiser,
+  plain,
+  RADA,
+  saveEdit,
+  setDeadline,
+  signedIn,
+  slotIdsOf,
+  startMeetings,
+  stateOf,
+  testApp,
+  vote,
+  votesOf,
+  write,
+  yesterday,
+} from './meeting-steps.server.ts'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
 import { partlyRemindedMessage } from './reminder-text.ts'
+import { UNREACHED_TEXT } from './unreached-text.ts'
 import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 
-let testApp: TestApp
-
-type Browser = ReturnType<TestApp['browser']>
-
-const RADA = 'redakcni-rada@vednemesicnik.test'
-const GUEST = 'ondra.cerny@external.test'
-const KAREL = 'karel.cerny@vednemesicnik.test'
 const WEB = 'web@vednemesicnik.test'
 
 /** `count` members on the domain, none of them the organiser. */
@@ -81,75 +96,9 @@ function addressOf(name: string): string {
   return `${name}@external.test`
 }
 
-/** Days from today in Prague, as a date field sends them. */
-function inDays(days: number): string {
-  return pragueDate(now()).add({ days }).toString()
-}
-
-/** Jakub, a member of Výbor spolku, which Marie lists as an organiser group first. */
-async function organiser(): Promise<Browser> {
-  let marie = testApp.browser()
-  await marie.signIn(MARIE)
-  let token = await marie.csrfToken(routes.settings.index.href())
-  await marie.post(routes.settings.addAccess.href(), {
-    _csrf: token,
-    email: 'vybor@vednemesicnik.test',
-    kind: 'group',
-  })
-  let jakub = testApp.browser()
-  await jakub.signIn(JAKUB)
-  return jakub
-}
-
-async function signedIn(account = EVA): Promise<Browser> {
-  let browser = testApp.browser()
-  await browser.signIn(account)
-  return browser
-}
-
-/** Sends _Nová schůzka_ as the page draws it, with whatever `fields` change. */
-async function create(
-  browser: Browser,
-  fields: Record<string, string | string[]> = {},
-): Promise<Response> {
-  let html = await (await browser.get(routes.meetings.new.href())).text()
-  let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  let submission = /name="submission" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  return browser.post(routes.meetings.create.href(), {
-    _csrf: csrf,
-    deadline: inDays(5),
-    duration: '90',
-    group: RADA,
-    invitee: [KAREL, GUEST],
-    slot_day: [inDays(7), inDays(14)],
-    slot_time: ['18:00', '18:00'],
-    submission,
-    title: 'Redakční rada · prosinec',
-    votes_visible: 'on',
-    ...fields,
-  })
-}
-
-function keyOf(response: Response): string {
-  let location = response.headers.get('Location') ?? ''
-  return /^\/m\/([A-Za-z0-9_-]+)$/.exec(location)?.[1] ?? ''
-}
-
-async function inviteeEmails(key: string): Promise<string[]> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT email FROM invitees WHERE meeting_key = ${key} ORDER BY id`,
-    )
-    return (result.rows ?? []).map((row) => String(row['email']))
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('Nová schůzka (12a–12c)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('meetings')
+    await startMeetings('meetings')
   })
 
   afterEach(async () => {
@@ -453,7 +402,7 @@ describe('Nová schůzka (12a–12c)', () => {
 
 describe('A meeting’s page (/m/{key})', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('meeting-page')
+    await startMeetings('meeting-page')
   })
 
   afterEach(async () => {
@@ -493,48 +442,9 @@ const EVA_KRALOVA = {
   name: 'Eva Králová',
 }
 
-/** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
-async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
-  for (let href of [routes.meetings.show.href({ key }), routes.meetings.editVote.href({ key })]) {
-    let html = await (await browser.get(href)).text()
-    let ids = [
-      ...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1]))),
-    ]
-    if (ids.length > 0) return ids
-  }
-  return []
-}
-
-/** Sends a vote as the page draws it: a choice per date in `values`, by the dates' order. */
-async function vote(browser: Browser, key: string, values: (string | null)[]): Promise<Response> {
-  let ids = await slotIdsOf(browser, key)
-  let token = await browser.csrfToken(routes.meetings.show.href({ key }))
-  let fields: Record<string, string> = { _csrf: token }
-  ids.forEach((id, index) => {
-    let value = values[index]
-    if (value !== null && value !== undefined) fields[`slot-${id}`] = value
-  })
-  return browser.post(routes.meetings.vote.href({ key }), fields)
-}
-
-async function votesOf(key: string): Promise<Record<string, unknown>[]> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT invitees.email, slots.starts_at, votes.value
-        FROM votes JOIN invitees ON invitees.id = votes.invitee_id
-        JOIN slots ON slots.id = votes.slot_id
-        WHERE invitees.meeting_key = ${key} ORDER BY invitees.email, slots.starts_at`,
-    )
-    return result.rows ?? []
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('Voting (13a, 13d, 13e, 13f)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('voting')
+    await startMeetings('voting')
   })
 
   afterEach(async () => {
@@ -762,23 +672,6 @@ describe('the words of saving (pstomi96)', () => {
   })
 })
 
-/** The path of the guest's newest link to the meeting `key`. */
-function guestLinkPath(key: string): string {
-  let notice = [...testApp.notices.outbox]
-    .reverse()
-    .find((each) => each.to === GUEST && each.meeting.key === key)
-  return notice === undefined ? '' : new URL(notice.link).pathname
-}
-
-/** A browser that opened the guest's link and keeps the meeting cookie. */
-async function guestBrowser(key: string): Promise<Browser> {
-  let guest = testApp.browser()
-  let opened = await guest.get(guestLinkPath(key))
-  assert.equal(opened.status, 303)
-  assert.equal(opened.headers.get('Location'), `/m/${key}`)
-  return guest
-}
-
 /** A guest's vote as the page draws it, with the name field. */
 async function guestVote(
   browser: Browser,
@@ -814,7 +707,7 @@ async function setState(key: string, state: string): Promise<void> {
 
 describe('A guest’s personal link (10b, 10c, 13b)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('guest')
+    await startMeetings('guest')
   })
 
   afterEach(async () => {
@@ -1109,7 +1002,7 @@ async function openLinkCount(key: string): Promise<number> {
 
 describe('The open link (17a, 17b, 17g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('open-link')
+    await startMeetings('open-link')
   })
 
   afterEach(async () => {
@@ -1504,7 +1397,7 @@ const VISITOR = 'klara.benesova@external.test'
 
 describe('A visitor through the open link (17c–17g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('visitor')
+    await startMeetings('visitor')
   })
 
   afterEach(async () => {
@@ -1898,18 +1791,9 @@ describe('the open link’s cards from the e-mail (17g)', () => {
   })
 })
 
-async function setDeadline(key: string, deadline: string): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(sql`UPDATE meetings SET deadline = ${deadline} WHERE key = ${key}`)
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('results')
+    await startMeetings('results')
   })
 
   afterEach(async () => {
@@ -2017,11 +1901,6 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
   })
 })
 
-/** A sentence as the page writes it, with `tied`'s non-breaking spaces as plain ones. */
-function plain(sentence: string): string {
-  return sentence.replaceAll('\u00a0', ' ')
-}
-
 async function eventRowOf(key: string): Promise<Record<string, unknown> | undefined> {
   let opened = openDatabase(testApp.databaseFile)
   try {
@@ -2034,55 +1913,12 @@ async function eventRowOf(key: string): Promise<Record<string, unknown> | undefi
   }
 }
 
-/** Runs one statement on the test app's database: a date moved into the past, a link removed. */
-async function write(statement: ReturnType<typeof sql>): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(statement)
-  } finally {
-    await opened.close()
-  }
-}
-
-/** Yesterday at 18:00 on the association's clock, as a slot or an event stores it. */
-function yesterday(hour = '18:00'): string {
-  return `${pragueDate(now()).subtract({ days: 1 })}T${hour}`
-}
-
-async function stateOf(key: string): Promise<string> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
-    return String(result.rows?.[0]?.['state'])
-  } finally {
-    await opened.close()
-  }
-}
-
 /** The Meet box of `14c`, checked. */
 const meetChecked = new RegExp(`<input(?=[^>]*name="${MEET_FIELD}")(?=[^>]*checked)[^>]*>`)
 
-/**
- * Sends `14c` for the date `slot` of the meeting, with Meet unless told otherwise, from the
- * dialog: the meeting's page would first finish a confirmation still pending.
- */
-async function confirmDate(
-  browser: Browser,
-  key: string,
-  slot: number,
-  hasMeet = true,
-  from = routes.meetings.askConfirm.href({ key, slot: String(slot) }),
-): Promise<Response> {
-  let csrf = await browser.csrfToken(from)
-  return browser.post(routes.meetings.confirm.href({ key, slot: String(slot) }), {
-    _csrf: csrf,
-    ...(hasMeet ? { [MEET_FIELD]: 'on' } : {}),
-  })
-}
-
 describe('Confirming a date into the association’s calendar (14c–14e)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('confirm')
+    await startMeetings('confirm')
   })
 
   afterEach(async () => {
@@ -2368,72 +2204,9 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
   })
 })
 
-/** What the form that posts to `action` would send untouched, read from the page. */
-function drawnFields(html: string, action: string): Record<string, string[]> {
-  let form = html.slice(html.indexOf(`action="${action}"`))
-  form = form.slice(0, form.indexOf('</form>'))
-  let fields: Record<string, string[]> = {}
-  let attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1]
-  for (let [tag] of form.matchAll(/<input[^>]*>/g)) {
-    let name = attribute(tag, 'name')
-    let type = attribute(tag, 'type')
-    if (name === undefined || / disabled[ />]/.test(tag)) continue
-    if ((type === 'checkbox' || type === 'radio') && !/ checked[ />]/.test(tag)) continue
-    ;(fields[name] ??= []).push(attribute(tag, 'value') ?? (type === 'checkbox' ? 'on' : ''))
-  }
-  for (let [, attributes = '', text = ''] of form.matchAll(/<textarea([^>]*)>([^<]*)</g)) {
-    let name = / name="([^"]*)"/.exec(attributes)?.[1]
-    if (name !== undefined) fields[name] = [text.replace(/^\n/, '')]
-  }
-  return fields
-}
-
-/** _Upravit schůzku_ as it is drawn now. */
-async function openEdit(browser: Browser, key: string): Promise<Record<string, string[]>> {
-  let html = await (await browser.get(routes.meetings.edit.href({ key }))).text()
-  return drawnFields(html, routes.meetings.saveEdit.href({ key }))
-}
-
-/** Sends the edit form `drawn` with `changes` in it. */
-function saveEdit(
-  browser: Browser,
-  key: string,
-  drawn: Record<string, string[]>,
-  changes: Record<string, string | string[]> = {},
-): Promise<Response> {
-  return browser.post(routes.meetings.saveEdit.href({ key }), { ...drawn, ...changes })
-}
-
-/** Sends _Pozvat další_ with `fields`. */
-async function invite(
-  browser: Browser,
-  key: string,
-  fields: Record<string, string | string[]>,
-): Promise<Response> {
-  let csrf = await browser.csrfToken(routes.home.href())
-  return browser.post(routes.meetings.sendInvite.href({ key }), { _csrf: csrf, ...fields })
-}
-
-/** Fills the organiser's day with e-mails until `left` remain. */
-async function leaveEmails(key: string, left: number): Promise<void> {
-  let count = NOTICES_PER_DAY - left - testApp.notices.outbox.length
-  await write(
-    sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-      INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-      SELECT ${key}, (SELECT MIN(id) FROM invitees WHERE meeting_key = ${key}), ${JAKUB.email},
-        'invitation', 'sent', ${stamp(now())}
-      FROM counter`,
-  )
-}
-
-/** Whether `html` has `sentence`, its non-breaking spaces as plain ones. */
-function assertSays(html: string, sentence: string): void {
-  assert.ok(html.includes(plain(sentence)), `the page says: ${plain(sentence)}`)
-}
-
 describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('edit')
+    await startMeetings('edit')
   })
 
   afterEach(async () => {
@@ -2792,15 +2565,15 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assertSays(page, 'Schůzka je uložená.')
-    assertSays(page, CHANGES_FAILED_TEXT.lead)
-    let callout = page.slice(page.indexOf(plain(CHANGES_FAILED_TEXT.lead)))
+    assertSays(page, UNREACHED_TEXT['dates-changed'])
+    let callout = page.slice(page.indexOf(plain(UNREACHED_TEXT['dates-changed'])))
     assert.ok(callout.slice(0, 2000).includes(EVA.email))
     assert.ok(!callout.slice(0, 2000).includes(KAREL))
     let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
     assert.ok(!reported.includes(EVA.email))
     assert.ok(
       !(await textOf(jakub.get(routes.meetings.show.href({ key })))).includes(
-        plain(CHANGES_FAILED_TEXT.lead),
+        plain(UNREACHED_TEXT['dates-changed']),
       ),
     )
   })
@@ -2830,7 +2603,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
 describe('Inviting more people while it votes (14l, 14m)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('invite')
+    await startMeetings('invite')
   })
 
   afterEach(async () => {

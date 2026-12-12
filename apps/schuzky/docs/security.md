@@ -71,8 +71,8 @@ flowchart TB
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
-  moved dates change it with nothing to keep in step. Until the time of a cancellation (#1383) is
-  stored, a cancelled meeting's links end at once.
+  moved dates change it with nothing to keep in step. A cancelled meeting counts its 14 days from
+  the stored time of the cancellation.
 
 ### The open link
 
@@ -192,6 +192,10 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   sends either form, and inviting also takes the right to create a meeting as it stands then:
   somebody who left every organiser group edits and confirms their meeting, and invites nobody
   new.
+- **A cancellation goes past the 300.** Refusing it would leave people coming to a meeting that does
+  not take place. It is bounded by the meeting instead: cancelling is final, so a meeting sends it
+  once, to at most 59 people, and only to people already invited. Its e-mails count in the day's
+  300, so everything else the organiser sends stops sooner.
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
@@ -199,7 +203,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   recipient knows who wrote it.
 - The meeting notice script accepts only Schůzky's six templates (invitation, reminder, link
   again, cancellation, change of dates, the open link's vote confirmation) and renders them itself, as Users Notice does; the app sends data, not
-  HTML, and the script enforces the per-meeting and per-day limits a second time.
+  HTML, and the script enforces the per-meeting and per-day limits a second time. It counts a
+  cancellation in the day like the app does, and never refuses it.
 
 ### Calendar data
 

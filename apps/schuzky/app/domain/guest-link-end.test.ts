@@ -57,11 +57,20 @@ describe('guestLinkEnd', () => {
     })
   })
 
-  it('ends a cancelled or past meeting’s links at once', () => {
-    assert.deepEqual(guestLinkEnd(meeting('cancelled', ['2026-12-01T18:00']), BEFORE), {
-      ending: { reason: 'cancelled' },
-      status: 'ended',
-    })
+  it('holds a cancelled meeting’s links 14 days after the cancellation, whatever its dates', () => {
+    let cancelled = { ...meeting('cancelled', ['2027-02-01T18:00']), cancelledAt: BEFORE }
+    let endsAt = Temporal.Instant.from('2026-12-04T08:00:00Z')
+    let day = (count: number) => BEFORE.add({ hours: 24 * count })
+    assert.deepEqual(guestLinkEnd(cancelled, day(13)), { endsAt, status: 'open' })
+    for (let at of [endsAt, day(15)]) {
+      assert.deepEqual(guestLinkEnd(cancelled, at), {
+        ending: { reason: 'cancelled' },
+        status: 'ended',
+      })
+    }
+  })
+
+  it('ends a past meeting’s links at once', () => {
     assert.deepEqual(guestLinkEnd(meeting('past', ['2026-12-01T18:00']), BEFORE), {
       ending: { day: Temporal.PlainDate.from('2026-12-01'), reason: 'past' },
       status: 'ended',

@@ -121,6 +121,7 @@ erDiagram
     plain_date deadline "Europe/Prague"
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
+    instant cancelled_at "null in every other state"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -254,9 +255,10 @@ an import cycle.
 same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
 MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
 holds the date the calendar holds, which is what the overview, the archive's order and the guests'
-links read. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
+links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
 the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
-confirmation or an extension removes it.
+confirmation or an extension removes it. A cancellation keeps it for good: the meeting's page, its
+e-mail and the archive read the date the meeting had from it.
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -270,7 +272,7 @@ vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (w
 votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
 made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
 the pending notices are written together, and the e-mails leave after the commit. The addresses an
-e-mail about changed dates may not have reached are shown to the organiser once: the session keeps
+e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
 the notices' ids, never an address.
 
 ## Flows
@@ -433,11 +435,11 @@ the button inserts. The dialog's errors are drawn with a 4xx status, since the b
 drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
-Before an edit or an invitation is saved, `settle()` asks the calendar about a pending attempt
+Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar about a pending attempt
 (log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
 calendar, or still missing five minutes after the attempt, lets the write through, which drops the
 attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
-with the form as typed. The transaction checks once more that no other attempt began in between.
+with the form as typed, or the cancellation in its dialog. The transaction checks once more that no other attempt began in between.
 
 ### Keeping the event honest
 
@@ -482,7 +484,10 @@ recipient, whether they are a guest, the organiser, the meeting and the link, un
 `{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
 the added starts, the removed ones with how the recipient had voted there and whether they still
 have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
-in it is a new personal one beside the invitation's. The open link's vote
+in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
+that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
+meeting is cancelled once; it alone is written past the organiser's 300 (`security.md` § The app as
+a mailer). The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
 `SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,
@@ -490,7 +495,8 @@ reminder, link again, cancellation, change of dates, vote confirmation) and dele
 sending mailbox. The split follows the estate's rule that only the mail service sends and that a
 web app has one set of callers and recipients: this one is the only script whose recipients may
 be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser, and the open link's own 100 a day per meeting) rather than widening Users Notice.
+organiser, which a cancellation counts in and is never refused by, and the open link's own 100 a
+day per meeting) rather than widening Users Notice.
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own

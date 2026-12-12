@@ -60,8 +60,9 @@ export type DateConfirmation = {
    */
   resolve(key: string, at: Temporal.Instant): Promise<boolean>
   /**
-   * Finds out what became of a pending attempt, before meeting `key` is edited or more people are
-   * invited: its retry would otherwise invite everybody to a date the edit has just removed.
+   * Finds out what became of a pending attempt, before meeting `key` is edited, cancelled or
+   * more people are invited: its retry would otherwise invite everybody to a date the edit has just
+   * removed, or to a meeting that is off.
    */
   settle(key: string, at: Temporal.Instant): Promise<Settlement>
 }

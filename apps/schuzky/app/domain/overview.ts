@@ -67,6 +67,16 @@ function line(...parts: (string | null)[]): string {
   return parts.filter((part) => part !== null).join(' · ')
 }
 
+/** `středa 18. listopadu, 17:00–18:00`, and `st 18. 11. 17:00–18:00` on a phone (`11f`). */
+function dateTexts({ endsAt, startsAt }: NonNullable<MeetingSummary['confirmed']>): {
+  phoneWhen: string
+  when: string
+} {
+  let day = startsAt.toPlainDate()
+  let window = `${wallTime(startsAt)}–${wallTime(endsAt)}`
+  return { phoneWhen: `${shortDay(day)} ${window}`, when: `${longDay(day)}, ${window}` }
+}
+
 /**
  * One meeting as the overview or the archive lists it for `viewerEmail`, every form of its line
  * as `11f` tabulates them. The tag is the one the
@@ -147,11 +157,8 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
     }
     case 'confirmed':
     case 'past': {
-      let confirmed = summary.confirmed
-      if (confirmed === null) return { ...entry, line: who, phoneLine: phoneWho }
-      let { endsAt, startsAt } = confirmed
-      let when = `${longDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
-      let phoneWhen = `${shortDay(startsAt.toPlainDate())} ${wallTime(startsAt)}–${wallTime(endsAt)}`
+      if (summary.confirmed === null) return { ...entry, line: who, phoneLine: phoneWho }
+      let { phoneWhen, when } = dateTexts(summary.confirmed)
       return {
         ...entry,
         line: line(when, who, CALENDAR_NAME),
@@ -159,6 +166,11 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
       }
     }
     case 'cancelled': {
+      /* By the date it had, as people remember it; the tag says it was cancelled (`11d`). */
+      if (summary.confirmed !== null) {
+        let { phoneWhen, when } = dateTexts(summary.confirmed)
+        return { ...entry, line: line(when, who), phoneLine: line(phoneWhen, phoneWho) }
+      }
       let proposed = proposedCount(summary.slots)
       return {
         ...entry,

@@ -187,8 +187,14 @@ function directorySection(directory: FakeDirectory) {
   </section>`
 }
 
-/** What an e-mail about changed dates says of them, which no screen shows: `+` added, `−` removed. */
+/**
+ * What an e-mail says of the dates, which no screen shows: `+` added and `−` removed ones, and the
+ * ones a cancellation names.
+ */
 function datesOf(notice: Notice): string {
+  if (notice.kind === 'cancellation') {
+    return notice.dates.map(({ end, start }) => `${start}–${end.slice(11)}`).join(', ')
+  }
   if (notice.kind !== 'dates-changed') return ''
   let removed = notice.removed.map(({ start, vote }) => `−${start} (${vote ?? 'no vote'})`)
   return [...notice.added.map((start) => `+${start}`), ...removed].join(', ')

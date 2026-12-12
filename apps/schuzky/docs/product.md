@@ -125,12 +125,23 @@ reminder included, only while voting runs, and to all of them or nobody: when th
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
 of which no e-mail was confirmed does not start the 24 hours.
 
+**Cancelling** (`14q`–`14v`): the organiser cancels the meeting from ⋯ at `/m/{key}/cancel`, while it
+votes or waits for its date. Nothing asks for a reason, and a cancelled meeting cannot be brought
+back. Its dates and votes stay to read, as does the date it had when its event was deleted in the
+calendar. Everybody invited but the organiser gets one e-mail, whether they voted or not, naming the
+dates they may free: the date the meeting had, or every proposed date still to come. A failed e-mail
+does not stop the cancellation; the organiser sees the addresses once, right after it. The page then
+says _Schůzka se nekoná._ to everybody alike and asks nobody for anything. An edit or an invitation
+sent from a page drawn before saves and sends nothing, and says the meeting is cancelled. While a
+confirmation has no answer (`14k`), the meeting is not cancelled, since its event could outlive it.
+Cancelling a confirmed meeting is still to come (#1383).
+
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
 se termín_ while the meeting is voting or its date is being picked, and _Potvrzené_ once
 confirmed; within a group, meetings still voting come before those whose voting ended, each by
 the soonest deadline. The panel counts _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
-(`11d`) only, the latest first, twenty to a page. A guest's meetings do not show there (`15d`).
+(`11d`) only, the latest first by the day they took place or were cancelled, twenty to a page. A guest's meetings do not show there (`15d`).
 
 ## Votes and what stands in for one
 
@@ -199,7 +210,7 @@ Nothing is marked while no date has a single _Můžu_.
 | _Připomenout_ by the organiser (once in 24 hours, `14j`)      | invitees who have not voted      | e-mail from the app                                | same                                                         |
 | Voting deadline passed, no date chosen                        | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
 | Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
-| Meeting cancelled before confirmation                         | every invitee                    | e-mail from the app                                | same                                                         |
+| Meeting cancelled before confirmation                         | every invitee but the organiser  | e-mail from the app                                | same                                                         |
 | Personal link requested again (`10c`)                         | that address, if invited         | e-mail from the app                                | same                                                         |
 | A visitor sends the open link's form (`17c`, `17f`)           | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
 
