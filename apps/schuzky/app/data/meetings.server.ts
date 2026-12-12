@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
@@ -26,7 +26,6 @@ import { type CancelChange, cancelMeeting, type CancelResult } from './cancel-me
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
-import { type PendingEmail, writeNotice } from './write-notice.server.ts'
 
 /**
  * The meetings, their proposed dates and their invitees (`architecture.md` § Data model).
@@ -78,6 +77,19 @@ export type NewMeeting = {
   slots: readonly Temporal.PlainDateTime[]
   submissionKey: string
   title: string
+}
+
+/** One e-mail to send after the transaction that wrote its notice. */
+export type PendingEmail = {
+  email: string
+  inviteeId: number
+  isGuest: boolean
+  noticeId: number
+  /**
+   * A guest's new personal link token, which exists only here and in their e-mail; the links they
+   * have keep holding.
+   */
+  token: string | null
 }
 
 export type CreateResult =
@@ -315,6 +327,16 @@ function newKey(): string {
   return randomBytes(12).toString('base64url')
 }
 
+/** A guest's personal link token: 32 random bytes. */
+export function newToken(): string {
+  return randomBytes(32).toString('base64url')
+}
+
+/** What the database keeps of a token: its SHA-256, so the database alone opens nothing. */
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
 /**
  * The id of a new proposed date, random so that none is ever used again: an open page, a vote
  * waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it, and would
@@ -337,6 +359,42 @@ async function insertSlots(
     )
   }
 }
+
+/**
+ * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
+ * transaction, which has counted it in the daily cap where the cap holds it back.
+ */
+async function writeNotice(
+  db: Database,
+  notice: {
+    at: Temporal.Instant
+    email: string
+    inviteeId: number
+    isGuest: boolean
+    key: string
+    kind: 'cancellation' | 'dates-changed' | 'invitation' | 'reminder'
+    organiser: string
+  },
+): Promise<PendingEmail> {
+  let { email, inviteeId, isGuest } = notice
+  let at = stamp(notice.at)
+  let token: string | null = null
+  if (isGuest) {
+    token = newToken()
+    await db.exec(
+      sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
+        VALUES (${inviteeId}, ${hashToken(token)}, ${at})`,
+    )
+  }
+  let inserted = await db.exec(
+    sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
+      VALUES (${notice.key}, ${inviteeId}, ${notice.organiser}, ${notice.kind}, 'pending', ${at})
+      RETURNING id`,
+  )
+  return { email, inviteeId, isGuest, noticeId: Number(inserted.rows?.[0]?.['id']), token }
+}
+
+export type WriteNotice = typeof writeNotice
 
 /**
  * Adds people to a meeting inside the caller's transaction, which has checked that none is in it
@@ -614,7 +672,7 @@ export function createMeetingStore(database: Database): MeetingStore {
     },
 
     cancel(change) {
-      return cancelMeeting(database, change)
+      return cancelMeeting(database, change, writeNotice)
     },
 
     create(meeting) {

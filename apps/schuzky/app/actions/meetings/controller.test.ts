@@ -5,7 +5,7 @@ import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
-import { hashToken } from '../../data/guest-token.server.ts'
+import { hashToken } from '../../data/meetings.server.ts'
 import { MESSAGES } from '../../domain/meeting-form.ts'
 import { FULL_MESSAGE, tooManyText } from '../../domain/public/invitees.ts'
 import { now, stamp } from '../../domain/time.ts'

@@ -22,6 +22,7 @@ import type {
   MeetingInvitee,
   MeetingStore,
   NewInvitee,
+  PendingEmail,
   VoteValue,
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
@@ -32,7 +33,6 @@ import {
   type SubmitResult,
 } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
-import type { PendingEmail } from '../../data/write-notice.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
   type EditFormErrors,
@@ -104,7 +104,7 @@ import {
   type SignedInUser,
   signInRedirect,
 } from '../../middleware/auth.server.ts'
-import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
+import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
 import { domainRefusal } from '../sign-in-page.tsx'
@@ -164,11 +164,10 @@ import {
   reminderBlock,
   reminderCapSentence,
 } from './reminder-text.ts'
-import type { FoundMeeting, PageContext } from './meeting-request.ts'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
-import { flashUnreached, takeUnreached } from './unreached-emails.ts'
+import type { UnreachedAbout } from './unreached-text.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'
 
 export type MeetingsDependencies = {
@@ -288,6 +287,21 @@ export function checkGuestName(
   return { ok: true, value: name }
 }
 
+/** A meeting as an e-mail carries it. */
+function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
+  return {
+    deadline: meeting.deadline.toString(),
+    description: meeting.description,
+    durationMinutes: meeting.durationMinutes,
+    hasMeet: meeting.hasMeet,
+    key: meeting.key,
+    place: meeting.place,
+    slots: meeting.slots.map((slot) => slot.startsAt.toString({ smallestUnit: 'minute' })),
+    timeZone: 'Europe/Prague',
+    title: meeting.title,
+  }
+}
+
 /**
  * What a limit key is made of never reaches the database: an address or an IP, as an HMAC under
  * a key of its own derived from the session secret, so that a copy of the database cannot be
@@ -316,6 +330,32 @@ export const OPEN_LINK_MESSAGES = {
 /** `17h`'s toast after the removal (copy `uc6129by`). */
 export function removedMessage(who: string): string {
   return tied`Odebráno z pozvaných: ${who}.`
+}
+
+/*
+ * The e-mails about changed dates or a cancellation that did not leave, by their notices' ids, for
+ * the page their write redirects to; the addresses are read from the database, never kept in the
+ * session.
+ */
+const UNREACHED_SESSION_KEY = 'unreached'
+
+type Unreached = { about: UnreachedAbout; noticeIds: number[] }
+
+function flashUnreached(context: PageContext, key: string, { about, noticeIds }: Unreached): void {
+  if (noticeIds.length === 0) return
+  let session = context.get(Session) as Session
+  session.flash(UNREACHED_SESSION_KEY, { about, meetingKey: key, noticeIds })
+}
+
+function takeUnreached(context: PageContext, key: string): Unreached | null {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(UNREACHED_SESSION_KEY)
+  if (value !== undefined) session.unset(UNREACHED_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return null
+  let { about, meetingKey, noticeIds } = value as Record<string, unknown>
+  if (meetingKey !== key || !Array.isArray(noticeIds)) return null
+  if (about !== 'cancellation' && about !== 'dates-changed') return null
+  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
 }
 
 /*
@@ -494,6 +534,9 @@ export function requireOrganiser() {
   return middleware
 }
 
+/* What the page's helpers read of an action's context, loose as Settings' is. */
+export type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
+
 /**
  * _Nová schůzka_ (`12a`–`12c`), its directory, its save, and the meeting's page (`/m/{key}`) as
  * far as voting needs it, for a domain invitee and a guest by the personal link (`10b`, `13b`),
@@ -607,6 +650,8 @@ export default function createMeetingsController({
     }))
   }
 
+  type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
+
   /** The meeting at the address, if the address can name one. */
   async function meetingAt(key: string): Promise<Meeting | null> {
     return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key, now()) : null
@@ -634,7 +679,7 @@ export default function createMeetingsController({
   /** Who is at a meeting's address, before anything is answered. */
   type Presence =
     /** An invitee: signed in, or a guest by the meeting cookie. */
-    | { found: FoundMeeting; kind: 'invitee' }
+    | { found: Found & { viewer: Viewer }; kind: 'invitee' }
     /** A meeting cookie whose link no longer holds, and who is signed in, if anybody. */
     | { ended: EndedLink; kind: 'ended-cookie'; user: SignedInUser | null }
     /** A signed-in user who is not invited. */
@@ -689,7 +734,7 @@ export default function createMeetingsController({
   async function viewerFor(
     context: PageContext & { request: Request },
     key: string,
-  ): Promise<FoundMeeting | { meeting: Meeting; viewer: null } | Response> {
+  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
     let meeting = await meetingAt(key)
     if (meeting === null) return new Response('Not Found', { status: 404 })
     let presence = await whoIsAt(context, meeting)
@@ -720,7 +765,7 @@ export default function createMeetingsController({
   async function organisedAt(
     context: PageContext & Parameters<typeof signInRedirect>[0],
     key: string,
-  ): Promise<FoundMeeting | Response> {
+  ): Promise<(Found & { viewer: Viewer }) | Response> {
     let found = await viewerFor(context, key)
     if (found instanceof Response) return found
     if (found.viewer === null) return signInRedirect(context)
@@ -928,7 +973,7 @@ export default function createMeetingsController({
   /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
   async function organiserPartsOf(
     context: PageContext,
-    found: FoundMeeting,
+    found: Found & { viewer: Viewer },
     question?: MeetingQuestion,
     isVoteFormOpen = false,
   ): Promise<OrganiserParts | undefined> {
@@ -1161,7 +1206,7 @@ export default function createMeetingsController({
    */
   async function renderMeeting(
     context: PageContext,
-    found: FoundMeeting,
+    found: Found & { viewer: Viewer },
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
     question?: MeetingQuestion,
@@ -1364,7 +1409,9 @@ export default function createMeetingsController({
   let cancelling = createCancelActions({
     confirmation,
     deliver,
+    flashUnreached,
     meetings,
+    noticeMeetingOf,
     organisedAt,
     renderQuestion: (context, found, question, init) =>
       renderMeeting(context, found, undefined, init, question),

@@ -6,7 +6,7 @@ import { canCancel } from '../domain/meeting-state.ts'
 import { stamp } from '../domain/time.ts'
 import { type AttemptSent, dropAttempt, hasLiveEvent } from './calendar-events.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
-import { type PendingEmail, writeNotice } from './write-notice.server.ts'
+import type { PendingEmail, WriteNotice } from './meetings.server.ts'
 
 export type CancelResult =
   /** `cancellations` is empty when the meeting invites nobody but its organiser. */
@@ -33,6 +33,7 @@ export type CancelChange = {
 export function cancelMeeting(
   database: Database,
   { at, dropping, key }: CancelChange,
+  writeNotice: WriteNotice,
 ): Promise<CancelResult> {
   return oneAtATime(database, () =>
     database.transaction(async (db): Promise<CancelResult> => {

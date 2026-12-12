@@ -2,22 +2,34 @@ import { createAction } from 'remix/router'
 import { redirect } from 'remix/response/redirect'
 
 import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
-import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
-import type { PendingEmail } from '../../data/write-notice.server.ts'
+import type {
+  Meeting,
+  MeetingInvitee,
+  MeetingStore,
+  PendingEmail,
+} from '../../data/meetings.server.ts'
 import { cancelledDates } from '../../domain/cancellation.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
 import { now, pragueInstant } from '../../domain/time.ts'
 import { withoutVote } from '../../domain/votes.ts'
-import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
-import type { Notice } from '../../mail/send-notice.server.ts'
+import type { Notice, NoticeMeeting } from '../../mail/send-notice.server.ts'
 import type { signInRedirect } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
 
 import type { CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancellationsSentText, cancellingWaitsText } from './cancel-text.ts'
-import type { FoundMeeting, PageContext } from './meeting-request.ts'
-import { flashUnreached } from './unreached-emails.ts'
+import type { PageContext } from './controller.tsx'
+import type { Viewer } from './meeting-page.tsx'
+import type { UnreachedAbout } from './unreached-text.ts'
+
+/** A meeting as its organiser opened it. */
+type FoundMeeting = {
+  invitee: MeetingInvitee
+  meeting: Meeting
+  organiserName: string
+  viewer: Viewer
+}
 
 type CancelDependencies = {
   confirmation: Pick<DateConfirmation, 'settle'>
@@ -28,7 +40,14 @@ type CancelDependencies = {
     emails: readonly PendingEmail[],
     noticeOf: (email: PendingEmail, link: string) => Notice,
   ): Promise<{ failed: number[]; sent: number }>
+  /** Keeps who was not reached for the page the cancelling redirects to. */
+  flashUnreached(
+    context: PageContext,
+    key: string,
+    unreached: { about: UnreachedAbout; noticeIds: number[] },
+  ): void
   meetings: Pick<MeetingStore, 'cancel' | 'find'>
+  noticeMeetingOf(meeting: Meeting): NoticeMeeting
   /** The meeting for its organiser alone, or the answer anybody else gets. */
   organisedAt(
     context: PageContext & Parameters<typeof signInRedirect>[0],
@@ -78,7 +97,9 @@ function cancelRefused(context: PageContext, meeting: Meeting, at: Temporal.Inst
 export function createCancelActions({
   confirmation,
   deliver,
+  flashUnreached,
   meetings,
+  noticeMeetingOf,
   organisedAt,
   renderQuestion,
 }: CancelDependencies) {
