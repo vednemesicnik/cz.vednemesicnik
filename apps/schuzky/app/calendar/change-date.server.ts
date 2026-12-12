@@ -1,11 +1,12 @@
-import type { CalendarEventStore, ConfirmedEvent } from '../data/calendar-events.server.ts'
+import type { CalendarEventStore } from '../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../data/event-delete.server.ts'
-import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
+import type { MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import { isOnProposedDate } from '../domain/date-change.ts'
 import { pragueInstant } from '../domain/time.ts'
 import type { Calendar } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
+import { createReadConfirmed } from './confirmed-now.server.ts'
 import type { MeetingQueue } from './meeting-queue.server.ts'
 
 /**
@@ -84,22 +85,7 @@ export function createDateChange({
   /** The one a cancellation waits in too. */
   queue: MeetingQueue
 }): DateChange {
-  /**
-   * Meeting `key` and its event as the calendar holds it now, or as last read while the calendar
-   * does not answer; `null` once the meeting is not confirmed or the event has ended.
-   */
-  async function confirmedNow(
-    key: string,
-  ): Promise<{ event: ConfirmedEvent; isCalendarAnswering: boolean; meeting: Meeting } | null> {
-    let meeting = await meetings.find(key, now())
-    if (meeting === null) return null
-    let kept = await confirmation.keepHonest(meeting, now())
-    if (kept === 'cancelled' || kept === 'changed') meeting = await meetings.find(key, now())
-    let event = meeting?.state === 'confirmed' ? meeting.confirmedEvent : null
-    if (meeting === null || event === null) return null
-    if (Temporal.Instant.compare(pragueInstant(event.endsAt), now()) <= 0) return null
-    return { event, isCalendarAnswering: kept !== 'silent', meeting }
-  }
+  let confirmedNow = createReadConfirmed({ confirmation, meetings, now })
 
   /** The organiser goes on with the meeting, so an earlier cancellation that failed is forgotten. */
   async function changed(key: string, eventId: string, isSent: boolean): Promise<DateChangeResult> {
