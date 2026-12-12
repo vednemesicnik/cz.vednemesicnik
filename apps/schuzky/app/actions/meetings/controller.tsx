@@ -41,33 +41,45 @@ import {
   readEditForm,
   redrawnForm,
   storedForm,
+  unsavedTexts,
 } from '../../domain/meeting-edit.ts'
 import {
+  checkAsked,
   checkExtension,
   checkMeetingForm,
   FIELDS,
+  type InviteeValues,
   lastExtensionDay,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
-  typedAddresses,
+  readInvitees,
+  votingTomorrow,
+  withTypedAsChips,
 } from '../../domain/meeting-form.ts'
+import { invitationsText } from '../../domain/public/counts.ts'
 import {
-  everyoneInvited,
   type InvitedPerson,
-  type InviteeChoice,
   isAddressShaped,
-  isOnDomainOf,
   MAX_INVITEES,
   MAX_SUGGESTED_PEOPLE,
   type MembersAnswer,
   MIN_QUERY,
   normalizeAddress,
   type SuggestionsAnswer,
+  tooManyText,
 } from '../../domain/public/invitees.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
-import { now, parseStamp, pragueDate, stamp, untilDay } from '../../domain/time.ts'
+import {
+  now,
+  parseStamp,
+  pragueDate,
+  shortDay,
+  stamp,
+  untilDay,
+  wallTime,
+} from '../../domain/time.ts'
 import {
   meetingStatusFor,
   overviewFor,
@@ -107,15 +119,28 @@ import {
 } from './guest-card-page.tsx'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
 import {
+  ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
   CONFIRMED_MEANWHILE_MESSAGE,
   confirmingText,
   EDIT_TEXT,
-  LOCKS_CHANGED_MESSAGE,
+  locksChangedText,
   VOTING_ENDED_MESSAGE,
   VOTING_OVER_MESSAGE,
+  votingOverText,
 } from './edit-text.ts'
+import {
+  INVITE_TEXT,
+  inviteCapText,
+  inviteSpentText,
+  invitingWaitsText,
+  partlyInvitedMessage,
+  partlySentMessage,
+  sentMessage,
+  skippedText,
+} from './invitation-text.ts'
+import { type InviteCallout, InvitePage } from './invite-page.tsx'
 import {
   MeetingPage,
   type MeetingQuestion,
@@ -136,6 +161,8 @@ import {
 } from './reminder-text.ts'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
+import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
+import { UnsavedEditPage } from './unsaved-edit-page.tsx'
 
 export type MeetingsDependencies = {
   /** The association's calendar, where a confirmed date becomes an event (`14c`). */
@@ -178,36 +205,16 @@ export const CONFIRM_MESSAGES = {
   unavailable: tied`Obraťte se na správce Schůzek. Do kalendáře spolku teď nelze zapisovat.`,
 }
 
-/** `1 pozvánku`, `3 pozvánky`, `14 pozvánek`, `22 pozvánek`: a count of invitations as an object. */
-function invitationsCount(count: number): string {
-  if (count === 1) return '1 pozvánku'
-  return `${count} ${count >= 2 && count <= 4 ? 'pozvánky' : 'pozvánek'}`
-}
-
 export function noticeCapMessage(remaining: number): string {
   return remaining === 0
     ? tied`Schůzku založte zítra. Dnes už za vás aplikace odeslala 300 e-mailů.`
-    : tied`Pozvěte méně lidí nebo schůzku založte zítra. Dnes můžete poslat ještě ${invitationsCount(remaining)}.`
+    : tied`Pozvěte méně lidí nebo schůzku založte zítra. Dnes můžete poslat ještě ${invitationsText(remaining)}.`
 }
 
 export const GROUPS_UNAVAILABLE_MESSAGE = tied`Zkuste schůzku založit později nebo místo skupiny zadejte e-mailové adresy jednotlivých lidí. Adresář spolku teď není dostupný.`
 
 export function groupRefusedMessage(email: string): string {
   return tied`Odeberte z pozvaných skupinu „${email}“. Tuto skupinu nelze pozvat.`
-}
-
-/** `Pozvánky odešly 8 lidem.`: the invitations that left, the organiser's own never among them. */
-export function sentMessage(sent: number): string {
-  return sent === 1 ? 'Pozvánka odešla jednomu člověku.' : `Pozvánky odešly ${sent} lidem.`
-}
-
-/**
- * Some invitations did not leave: the meeting stands, and the toast says first what failed, so a
- * reader who stops after one sentence knows why it is red.
- */
-export function partlySentMessage(sent: number, failed: number): string {
-  if (sent === 0) return 'Schůzka je založená. Žádnou pozvánku se nepodařilo odeslat.'
-  return `${invitationsCount(failed)} se nepodařilo odeslat. ${sentMessage(sent)}`
 }
 
 /** The toast after the first vote is sent (`13d`). */
@@ -379,12 +386,16 @@ export const VISITOR_MESSAGES = {
 export const VOTE_CONFIRMED_MESSAGE = 'Hlas je zaznamenaný.'
 
 /** After one whose every date the organiser removed in the meantime: no vote was written. */
-export const DATES_GONE_MESSAGE = tied`Hlasujte prosím znovu. Termíny, pro které jste hlasovali, organizátor mezitím odebral a hlas se nezaznamenal.`
+export const DATES_GONE_MESSAGE = tied`Hlasujte prosím o nových termínech. Termíny z formuláře už u schůzky nejsou a hlas se nezaznamenal.`
+
+/** The same for somebody whose earlier vote still stands. */
+export const VOTE_STANDS_MESSAGE = tied`Zkontrolujte prosím svůj hlas. Termíny z formuláře už u schůzky nejsou. Platí hlas, který jste odeslali dřív.`
 
 /** What a confirmation link's first opening came to, as the meeting says it. */
 const ARRIVAL_TOASTS = {
   'dates-gone': { message: DATES_GONE_MESSAGE, tone: 'error' },
   recorded: { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' },
+  'vote-stands': { message: VOTE_STANDS_MESSAGE, tone: 'error' },
 } as const satisfies Record<string, PageToast>
 
 /** The longest address a mail server accepts in a path (RFC 5321). */
@@ -459,7 +470,9 @@ function takeVoteConfirmed(context: PageContext, meetingKey: string): PageToast 
   let recordedAt = typeof at === 'string' ? parseStamp(at) : null
   if (recordedAt === null) return undefined
   if (Temporal.Instant.compare(now(), recordedAt.add(VOTE_CONFIRMED_WAIT)) > 0) return undefined
-  return ARRIVAL_TOASTS[outcome === 'dates-gone' ? 'dates-gone' : 'recorded']
+  return ARRIVAL_TOASTS[
+    outcome === 'dates-gone' || outcome === 'vote-stands' ? outcome : 'recorded'
+  ]
 }
 
 /** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
@@ -543,55 +556,10 @@ export default function createMeetingsController({
     .update('schuzky:limit-keys')
     .digest()
 
+  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups })
+
   function organiserOf(user: SignedInUser): InvitedPerson {
     return { email: user.email, name: user.displayName }
-  }
-
-  /**
-   * The chips a refused form comes back with: people by the names the directory gives, groups
-   * with their members where the save already listed them.
-   */
-  async function choicesOf(
-    values: MeetingFormValues,
-    members: Map<string, { members: InvitedPerson[]; name: string | null }>,
-  ): Promise<InviteeChoice[]> {
-    let people = [...new Set(values.invitees.map(normalizeAddress))].filter(isAddressShaped)
-    let names =
-      (await directory.lookup(people.filter((email) => isOnDomainOf(email, domain)))) ?? new Map()
-    let groups = [...new Set(values.groups.map(normalizeAddress))].filter(isAddressShaped)
-    /* A refused form keeps its groups' counts: those on the allow-list are listed again, as the
-       directory endpoint lists them, and the rest stay without one. */
-    let allowed = await invitableGroups.emails()
-    let groupChoices: InviteeChoice[] = []
-    for (let email of groups) {
-      let known = members.get(email)
-      if (known === undefined && allowed.has(email)) {
-        let answer = await directory.members(email)
-        if (answer.status === 'ok') {
-          known = {
-            members: answer.members.map((member) => ({
-              email: normalizeAddress(member.email),
-              name: member.name,
-            })),
-            name: answer.name,
-          }
-        }
-      }
-      groupChoices.push({
-        email,
-        kind: 'group',
-        members: known?.members ?? null,
-        name: known?.name ?? null,
-      })
-    }
-    return [
-      ...people.map((email): InviteeChoice => ({
-        email,
-        kind: 'person',
-        name: names.get(email) ?? null,
-      })),
-      ...groupChoices,
-    ]
   }
 
   async function renderForm(
@@ -600,7 +568,7 @@ export default function createMeetingsController({
     state: {
       errors?: MeetingFormErrors
       formCallout?: FormCallout
-      members?: Map<string, { members: InvitedPerson[]; name: string | null }>
+      listed?: ListedGroups
       values: MeetingFormValues
     },
     init?: ResponseInit,
@@ -609,7 +577,7 @@ export default function createMeetingsController({
     /* What was typed and not yet a chip stays typed, the addresses the form read included. */
     return context.render(
       <NewMeetingPage
-        choices={await choicesOf(values, state.members ?? new Map())}
+        choices={await inviteeResolver.choicesOf(values, state.listed ?? new Map())}
         domain={domain}
         errors={state.errors ?? {}}
         formCallout={state.formCallout}
@@ -789,6 +757,27 @@ export default function createMeetingsController({
       return new Response('Forbidden', { status: 403 })
     }
     return found
+  }
+
+  /**
+   * The meeting for a page that changes it while it votes, once the calendar has been read; its
+   * organiser is sent to the meeting when voting is over.
+   */
+  async function votingOrganisedAt(
+    context: PageContext & Parameters<typeof signInRedirect>[0],
+    key: string,
+  ): Promise<{ meeting: Meeting; user: SignedInUser } | Response> {
+    let found = await organisedAt(context, key)
+    if (found instanceof Response) return found
+    let read = await readCalendar(found.meeting.key)
+    let meeting = read.isChanged ? await meetings.find(found.meeting.key, now()) : found.meeting
+    if (found.viewer.kind !== 'domain' || meeting?.state !== 'voting') {
+      if (read.isResolved) {
+        flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+      }
+      return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
+    }
+    return { meeting, user: found.viewer.user }
   }
 
   /** `14i`'s refusal when the meeting moved on meanwhile: the page shows how it stands now. */
@@ -992,8 +981,7 @@ export default function createMeetingsController({
         : null
     return {
       canEdit: isVoting,
-      canExtend:
-        meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(at)) !== null,
+      canExtend: canExtend(meeting),
       canTurnOnLink: isVoting && meeting.openLink === null,
       isVoteFormOpen: isVoting && isVoteFormOpen,
       reminderRefusal: reminder,
@@ -1013,7 +1001,7 @@ export default function createMeetingsController({
   }
 
   /** `14f`'s form over the meeting as it is now, as it was sent where it was refused. */
-  function renderEdit(
+  async function renderEdit(
     context: PageContext,
     user: SignedInUser,
     meeting: Meeting,
@@ -1024,18 +1012,22 @@ export default function createMeetingsController({
       formCallout?: EditCallout
       status: number
     },
-  ): Response {
+  ): Promise<Response> {
+    let at = now()
     let current = editableOf(meeting)
+    let { remaining } = await meetings.reminderState({ at, key: meeting.key })
     let { errors, values } =
       refused === undefined
         ? { errors: {}, values: storedForm(current) }
         : redrawnForm(current, refused.form, refused.errors ?? {}, refused.areDatesKept ?? true)
     return context.render(
       <EditMeetingPage
+        at={at}
         errors={errors}
         formCallout={refused?.formCallout}
         meeting={meeting}
-        minDay={pragueDate(now()).toString()}
+        minDay={pragueDate(at).toString()}
+        remainingEmails={remaining}
         toast={takeToast(context)}
         user={user}
         values={values}
@@ -1044,14 +1036,111 @@ export default function createMeetingsController({
     )
   }
 
-  /** Why a form sent for a meeting that no longer votes was not saved (`14g`). */
-  function notVotingCallout(meeting: Meeting): EditCallout {
-    if (meeting.state === 'confirmed') {
-      return { message: CONFIRMED_MEANWHILE_MESSAGE, tone: 'error' }
+  function canExtend(meeting: Meeting): boolean {
+    return meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(now())) !== null
+  }
+
+  /**
+   * An edit sent for a meeting that no longer votes: the form again while voting can be extended
+   * (`14g`), else what was typed as text, or only a toast when nothing typed is worth keeping
+   * (`14n`).
+   */
+  function editTooLate(
+    context: PageContext,
+    user: SignedInUser,
+    meeting: Meeting,
+    form: EditFormValues,
+  ): Promise<Response> | Response {
+    if (canExtend(meeting)) {
+      let formCallout: EditCallout = { message: VOTING_ENDED_MESSAGE, tone: 'error' }
+      return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
     }
-    let canExtend =
-      meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(now())) !== null
-    return { message: canExtend ? VOTING_ENDED_MESSAGE : VOTING_OVER_MESSAGE, tone: 'error' }
+    let isConfirmed = meeting.state === 'confirmed'
+    let { description, place, starts, title } = unsavedTexts(editableOf(meeting), form)
+    let dates = isConfirmed
+      ? undefined
+      : starts.map((start) => `${shortDay(start.toPlainDate())}, ${wallTime(start)}`).join('\n')
+    let unsaved = [
+      { label: 'Název', text: title },
+      { label: 'Popis', text: description },
+      { label: 'Místo', text: place },
+      { label: 'Nové termíny', text: dates },
+    ].flatMap(({ label, text }) => (text === undefined || text === '' ? [] : [{ label, text }]))
+    if (unsaved.length === 0) {
+      let message = isConfirmed ? ALREADY_CONFIRMED_MESSAGE : VOTING_OVER_MESSAGE
+      flashToast(context, { message, tone: 'error' })
+      return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
+    }
+    let at = now()
+    let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
+    return context.render(
+      <UnsavedEditPage
+        meeting={meeting}
+        message={isConfirmed ? CONFIRMED_MEANWHILE_MESSAGE : votingOverText(hasDateAhead)}
+        unsaved={unsaved}
+        user={user}
+      />,
+      { status: 409 },
+    )
+  }
+
+  /** `14l`'s page over the meeting as it is now, with the selection a refused send brought back. */
+  async function renderInvite(
+    context: PageContext,
+    user: SignedInUser,
+    meeting: Meeting,
+    refused?: {
+      error?: string
+      formCallout?: InviteCallout
+      listed?: ListedGroups
+      status: number
+      values: InviteeValues
+    },
+  ): Promise<Response> {
+    let at = now()
+    let { remaining } = await meetings.reminderState({ at, key: meeting.key })
+    let values = refused?.values
+    return context.render(
+      <InvitePage
+        choices={
+          values === undefined
+            ? []
+            : await inviteeResolver.choicesOf(values, refused?.listed ?? new Map())
+        }
+        domain={domain}
+        error={refused?.error}
+        formCallout={refused?.formCallout}
+        meeting={meeting}
+        remainingEmails={remaining}
+        spent={
+          /* A refusal about the voting itself goes first: the selection stays with it. */
+          remaining === 0 && meeting.state === 'voting'
+            ? inviteSpentText(votingTomorrow(meeting, pragueDate(at)))
+            : undefined
+        }
+        toast={takeToast(context)}
+        typed={values?.invitedTyped ?? ''}
+        user={user}
+      />,
+      { status: refused?.status ?? 200 },
+    )
+  }
+
+  /** What the toast says after _Pozvat_ (`14m`). */
+  function invitedToast(sent: number, failed: number, skipped: number): PageToast {
+    if (sent + failed === 0) return { message: INVITE_TEXT.everybodyInvited, tone: 'neutral' }
+    if (failed > 0) {
+      return {
+        detail: INVITE_TEXT.remindUnreached,
+        message: partlyInvitedMessage(sent, failed),
+        tone: 'error',
+      }
+    }
+    return {
+      detail: skipped === 0 ? undefined : skippedText(skipped),
+      message: sentMessage(sent),
+      tone: 'neutral',
+    }
   }
 
   /** Tells everybody who had voted how the dates changed (`14h`), and how many it reached. */
@@ -1343,11 +1432,8 @@ export default function createMeetingsController({
           let values = check.values
           if (!isSubmissionKey(values.submission)) values.submission = newSubmissionKey()
           /* The addresses the box read become chips; what it held is spent. */
-          let typed = typedAddresses(values.invitedTyped)
-          if (typed.every(isAddressShaped)) {
-            values.invitees = [...values.invitees, ...typed].filter((email) => email !== user.email)
-            values.invitedTyped = ''
-          }
+          values = withTypedAsChips(values)
+          values.invitees = values.invitees.filter((email) => email !== user.email)
 
           let refuse = (state: Omit<Parameters<typeof renderForm>[2], 'values'>, status = 400) =>
             renderForm(context, user, { ...state, values }, { status })
@@ -1355,87 +1441,33 @@ export default function createMeetingsController({
           if (!check.ok) return refuse({ errors: check.errors })
           let draft = check.draft
 
-          /* A group's address typed or pasted as a person is still a group: an address on the
-             domain the directory names as nobody is asked for as a group, and one it lists goes
-             with the groups, to the allow-list and the expansion. While the directory does not
-             answer, typed addresses are saved as they are. */
-          let people = draft.people
-          let groups = draft.groups
-          let domainPeople = people.filter((email) => isOnDomainOf(email, domain))
-          let known = domainPeople.length === 0 ? null : await directory.lookup(domainPeople)
-          if (known !== null) {
-            for (let email of domainPeople) {
-              if (known.has(email) || email === user.email) continue
-              let answer = await directory.members(email)
-              if (answer.status !== 'ok') continue
-              people = people.filter((person) => person !== email)
-              if (!groups.includes(email)) groups = [...groups, email]
-              /* A refused form draws it back as the group it is, counted. */
-              values.invitees = values.invitees.filter((value) => normalizeAddress(value) !== email)
-              if (!values.groups.some((value) => normalizeAddress(value) === email)) {
-                values.groups = [...values.groups, email]
-              }
-            }
+          let { asked, listed, outcome } = await inviteeResolver.resolve(
+            draft.people,
+            draft.groups,
+            values,
+          )
+          /* A group typed as a person is drawn back as the group it is, counted. */
+          values.groups = asked.groups
+          values.invitees = asked.invitees
+          if (outcome.status === 'refused') {
+            return refuse({ errors: { invitees: groupRefusedMessage(outcome.group) }, listed })
           }
-
-          /* The groups: only the allow-list's, each expanded once, now. */
-          let allowed = await invitableGroups.emails()
-          let members = new Map<string, { members: InvitedPerson[]; name: string | null }>()
-          for (let group of groups) {
-            if (!allowed.has(group)) {
-              return refuse({ errors: { invitees: groupRefusedMessage(group) }, members })
-            }
-            let answer = await directory.members(group)
-            if (answer.status === 'unknown-group') {
-              return refuse({ errors: { invitees: groupRefusedMessage(group) }, members })
-            }
-            if (answer.status === 'unavailable') {
-              return refuse({
-                formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE },
-                members,
-              })
-            }
-            members.set(group, { members: answer.members, name: answer.name })
+          if (outcome.status === 'unavailable') {
+            return refuse({ formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE }, listed })
           }
-
-          let organiser = organiserOf(user)
-          let choices: InviteeChoice[] = [
-            ...people.map((email): InviteeChoice => ({ email, kind: 'person', name: null })),
-            ...groups.map((email): InviteeChoice => ({
-              email,
-              kind: 'group',
-              members: members.get(email)?.members ?? [],
-              name: members.get(email)?.name ?? null,
-            })),
-          ]
-          let everyone = everyoneInvited(organiser, choices)
+          let others = outcome.people.filter((person) => person.email !== user.email)
           /* A group of nobody but the organiser invites nobody (`12a`, _Nikdo pozvaný_), unless
              the open link brings the rest (`17a`). */
-          if (everyone.length === 1 && !draft.hasOpenLink) {
-            return refuse({ errors: { invitees: MESSAGES.noInvitee }, members })
+          if (others.length === 0 && !draft.hasOpenLink) {
+            return refuse({ errors: { invitees: MESSAGES.noInvitee }, listed })
           }
-          if (everyone.length > MAX_INVITEES) {
-            return refuse({ errors: { invitees: MESSAGES.tooManyInvitees }, members })
+          if (others.length + 1 > MAX_INVITEES) {
+            return refuse({ errors: { invitees: MESSAGES.tooManyInvitees }, listed })
           }
-
-          /* A domain name from the directory; a guest stays nameless until they give one. */
-          let onDomain = everyone
-            .map((person) => person.email)
-            .filter((email) => isOnDomainOf(email, domain))
-          let names = (await directory.lookup(onDomain)) ?? new Map<string, string>()
-          let invitees: NewInvitee[] = everyone.map((person) => {
-            let isDomain = isOnDomainOf(person.email, domain)
-            return {
-              email: person.email,
-              kind: isDomain ? 'domain' : 'guest',
-              name: isDomain
-                ? person.email === user.email
-                  ? user.displayName
-                  : (names.get(person.email) ?? person.name)
-                : null,
-              viaGroup: person.viaGroup,
-            }
-          })
+          let invitees: NewInvitee[] = [
+            { email: user.email, kind: 'domain', name: user.displayName, viaGroup: null },
+            ...(await inviteeResolver.named(others)),
+          ]
 
           let result = await meetings.create({
             areVotesVisible: draft.areVotesVisible,
@@ -1454,11 +1486,11 @@ export default function createMeetingsController({
           })
 
           if (result.status === 'meeting-cap') {
-            return refuse({ formCallout: { message: MEETING_CAP_MESSAGE }, members }, 429)
+            return refuse({ formCallout: { message: MEETING_CAP_MESSAGE }, listed }, 429)
           }
           if (result.status === 'notice-cap') {
             return refuse(
-              { formCallout: { message: noticeCapMessage(result.remaining) }, members },
+              { formCallout: { message: noticeCapMessage(result.remaining) }, listed },
               429,
             )
           }
@@ -1525,18 +1557,9 @@ export default function createMeetingsController({
 
       edit: {
         async handler(context) {
-          let found = await organisedAt(context, context.params.key)
+          let found = await votingOrganisedAt(context, context.params.key)
           if (found instanceof Response) return found
-          let { key } = found.meeting
-          let read = await readCalendar(key)
-          let meeting = read.isChanged ? await meetings.find(key, now()) : found.meeting
-          if (found.viewer.kind !== 'domain' || meeting?.state !== 'voting') {
-            if (read.isResolved) {
-              flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
-            }
-            return redirect(routes.meetings.show.href({ key }), 303)
-          }
-          return renderEdit(context, found.viewer.user, meeting)
+          return renderEdit(context, found.user, found.meeting)
         },
       },
 
@@ -1554,8 +1577,8 @@ export default function createMeetingsController({
           let settlement = await confirmation.settle(key, at)
           if (settlement.status === 'waiting') {
             let formCallout: EditCallout = {
-              message: confirmingText(settlement.knownBy),
-              tone: 'warning',
+              message: confirmingText(settlement.isCalendarAnswering),
+              tone: 'error',
             }
             return renderEdit(context, user, await current(), { form, formCallout, status: 409 })
           }
@@ -1570,29 +1593,33 @@ export default function createMeetingsController({
                 status: 400,
               })
             case 'not-voting':
-              return renderEdit(context, user, meeting, {
-                form,
-                formCallout: notVotingCallout(meeting),
-                status: 409,
-              })
+              return editTooLate(context, user, meeting, form)
             case 'confirming':
               return renderEdit(context, user, meeting, {
                 form,
-                formCallout: { message: confirmingText(null), tone: 'warning' },
+                formCallout: { message: confirmingText(true), tone: 'error' },
                 status: 409,
               })
             case 'locks-changed':
               return renderEdit(context, user, meeting, {
                 areDatesKept: false,
+                errors: result.errors,
                 form,
-                formCallout: { message: LOCKS_CHANGED_MESSAGE, tone: 'warning' },
+                formCallout: {
+                  message: locksChangedText(result.change, form.removedSlots.length > 0),
+                  tone: 'error',
+                },
                 status: 409,
               })
             case 'notice-cap':
               return renderEdit(context, user, meeting, {
                 form,
                 formCallout: {
-                  message: changesCapText(result.recipients, result.remaining),
+                  message: changesCapText(
+                    result.recipients,
+                    result.remaining,
+                    votingTomorrow(meeting, pragueDate(at)),
+                  ),
                   tone: 'warning',
                 },
                 status: 429,
@@ -1612,6 +1639,110 @@ export default function createMeetingsController({
             message: EDIT_TEXT.saved,
             tone: 'neutral',
           })
+          return redirect(routes.meetings.show.href({ key }), 303)
+        },
+      },
+
+      invite: {
+        async handler(context) {
+          let found = await votingOrganisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          return renderInvite(context, found.user, found.meeting)
+        },
+      },
+
+      sendInvite: {
+        async handler(context) {
+          let found = await organisedAt(context, context.params.key)
+          if (found instanceof Response) return found
+          if (found.viewer.kind !== 'domain') return new Response('Forbidden', { status: 403 })
+          let { user } = found.viewer
+          let { key } = found.meeting
+          let at = now()
+          let current = async () => (await meetings.find(key, at)) ?? found.meeting
+          let values = withTypedAsChips(readInvitees(context.get(FormData)))
+          let listed: ListedGroups = new Map()
+          let refuse = async (
+            state: { error?: string; formCallout?: InviteCallout },
+            status = 400,
+          ): Promise<Response> =>
+            renderInvite(context, user, await current(), { ...state, listed, status, values })
+          /* Voting is over: the selection waits only while voting can be extended (`14m`). */
+          let tooLate = (meeting: Meeting): Promise<Response> | Response => {
+            if (canExtend(meeting)) {
+              return refuse(
+                { formCallout: { message: INVITE_TEXT.votingEnded, tone: 'error' } },
+                409,
+              )
+            }
+            let message =
+              meeting.state === 'confirmed' ? INVITE_TEXT.alreadyConfirmed : INVITE_TEXT.votingOver
+            flashToast(context, { message, tone: 'error' })
+            return redirect(routes.meetings.show.href({ key }), 303)
+          }
+
+          if (found.meeting.state !== 'voting') return tooLate(found.meeting)
+          let { error, groups, people } = checkAsked(values)
+          if (error !== undefined) return refuse({ error })
+          if (people.length === 0 && groups.length === 0) {
+            return refuse({ error: INVITE_TEXT.nobodyChosen })
+          }
+          /* Checked before the directory is asked for names, so a form cannot make it look up more
+             people than a meeting holds. */
+          let invited = new Set(found.meeting.invitees.map((invitee) => invitee.email))
+          if (invited.size + people.filter((email) => !invited.has(email)).length > MAX_INVITEES) {
+            return refuse({ error: tied`${tooManyText(invited.size)}` })
+          }
+
+          let resolved = await inviteeResolver.resolve(people, groups, values)
+          /* A group typed as a person is drawn back as the group it is, counted. */
+          values = { ...values, ...resolved.asked }
+          listed = resolved.listed
+          if (resolved.outcome.status === 'refused') {
+            return refuse({ error: groupRefusedMessage(resolved.outcome.group) })
+          }
+          if (resolved.outcome.status === 'unavailable') {
+            return refuse({
+              formCallout: { message: INVITE_TEXT.groupUnavailable, tone: 'warning' },
+            })
+          }
+
+          let settlement = await confirmation.settle(key, at)
+          if (settlement.status === 'waiting') {
+            let message = invitingWaitsText(settlement.isCalendarAnswering)
+            return refuse({ formCallout: { message, tone: 'error' } }, 409)
+          }
+          let result = await meetings.invite({
+            at,
+            dropping: settlement.status === 'clear' ? settlement.dropping : null,
+            invitees: await inviteeResolver.named(resolved.outcome.people),
+            key,
+          })
+          switch (result.status) {
+            case 'not-voting':
+              return tooLate(await current())
+            case 'confirming':
+              return refuse(
+                { formCallout: { message: invitingWaitsText(true), tone: 'error' } },
+                409,
+              )
+            case 'too-many':
+              return refuse({ error: tied`${tooManyText(MAX_INVITEES - result.room)}` })
+            case 'notice-cap': {
+              let tomorrow = votingTomorrow(await current(), pragueDate(at))
+              let message = inviteCapText(result.recipients, result.remaining, tomorrow)
+              return refuse({ formCallout: { message, tone: 'warning' } }, 429)
+            }
+            case 'invited':
+              break
+          }
+
+          let { failed, sent } = await sendInvitations(
+            { email: user.email, name: user.displayName },
+            noticeMeetingOf(await current()),
+            result.invitations,
+          )
+          flashToast(context, invitedToast(sent, failed.length, result.skipped))
           return redirect(routes.meetings.show.href({ key }), 303)
         },
       },
@@ -1705,6 +1836,7 @@ export default function createMeetingsController({
           switch (confirmation.status) {
             case 'dates-gone':
             case 'recorded':
+            case 'vote-stands':
               if (confirmation.kind === 'domain') {
                 return domainArrival(context, meeting, confirmation.email, confirmation.status)
               }

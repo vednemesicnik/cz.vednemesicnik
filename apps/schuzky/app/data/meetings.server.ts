@@ -8,6 +8,7 @@ import {
   type EditFormErrors,
   type EditFormValues,
   planEdit,
+  type LockChange,
 } from '../domain/meeting-edit.ts'
 import type { MeetingState } from '../domain/meeting-state.ts'
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
@@ -110,8 +111,9 @@ export type EditResult =
   /** `changes` is empty when the dates stayed or nobody but the organiser had voted. */
   | { added: Temporal.PlainDateTime[]; changes: PendingChange[]; status: 'saved' }
   | { errors: EditFormErrors; status: 'refused' }
+  | { change: LockChange; errors: EditFormErrors; status: 'locks-changed' }
   /** An attempt to confirm stands that the caller has not settled. */
-  | { status: 'confirming' | 'locks-changed' | 'not-voting' }
+  | { status: 'confirming' | 'not-voting' }
   /** Telling all `recipients` would send more e-mails today than the cap's `remaining`. */
   | { recipients: number; remaining: number; status: 'notice-cap' }
 

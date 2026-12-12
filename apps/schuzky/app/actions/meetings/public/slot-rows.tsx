@@ -24,9 +24,11 @@ export type SlotRowsProps = {
   rows: SlotRow[]
   /**
    * The dates the meeting has, as rows. With them the table carries `data-dates-changed` while
-   * its rows hold others, for the form's CSS to say what saving sends.
+   * its rows hold others, for the form's CSS to say what saving sends. A
+   * `note`, as that the date has begun (`14p`), stands beside its row until the row is given
+   * another start.
    */
-  storedRows?: SlotRow[]
+  storedRows?: (SlotRow & { note?: string })[]
 }
 
 /* Den and Začátek side by side and the cross at the end, every row on the same tracks (`12a`).
@@ -56,12 +58,33 @@ const headStyle = css({
   fontWeight: 'var(--font-weight-medium)',
 })
 
+/* With a note it takes a column of its own, under its row on a phone; every
+   row starts on the first track, whether it has a note or not. */
+const notedTableStyle = css({
+  gridTemplateColumns: 'minmax(0, 11rem) minmax(0, 8rem) auto auto',
+  '& > div > :first-child': { gridColumnStart: 1 },
+  '@media (max-width: 767px)': {
+    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 7rem) auto',
+  },
+})
+
+/* Level with the input's text; hidden in place once the row holds another start, so no row
+   moves. */
+const rowNoteStyle = css({
+  alignSelf: 'center',
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: 'var(--font-size-sm)',
+  '&[data-off]': { visibility: 'hidden' },
+  '@media (max-width: 767px)': { gridColumn: '1 / -1' },
+})
+
 /* The cross stands level with the inputs, whose box is 44 px tall. */
 const removeStyle = css({ marginTop: '4px' })
 
 const addStyle = css({ alignSelf: 'flex-start', marginTop: '8px' })
 
-type Row = SlotRow & { error?: SlotRowError; key: number }
+type Row = SlotRow & { error?: SlotRowError; key: number; note?: string }
 
 /**
  * The day a week after `day`, or `''` for a day that is not one. Counted on UTC midnights, which
@@ -104,8 +127,16 @@ export const SlotRows = clientEntry(
       error: handle.props.rowErrors[index],
       key: index,
     }))
+    for (let row of rows) row.note = noteOf(row)
     let nextKey = rows.length
     let addId = `slot-add-${handle.id}`
+
+    /** What the meeting's date the row holds says beside it. */
+    function noteOf(row: SlotRow): string | undefined {
+      return handle.props.storedRows?.find(
+        (stored) => stored.day === row.day && stored.time === row.time,
+      )?.note
+    }
 
     function add(): void {
       let last = rows.at(-1)
@@ -149,7 +180,11 @@ export const SlotRows = clientEntry(
               storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
             }
             hidden={rows.length === 0}
-            mix={tableStyle}
+            mix={
+              rows.some((row) => row.note !== undefined)
+                ? [tableStyle, notedTableStyle]
+                : tableStyle
+            }
           >
             <span aria-hidden="true" mix={headStyle}>
               Den
@@ -198,6 +233,11 @@ export const SlotRows = clientEntry(
                 >
                   <IconX />
                 </Button>
+                {row.note === undefined ? null : (
+                  <span data-off={noteOf(row) === undefined ? '' : undefined} mix={rowNoteStyle}>
+                    {row.note}
+                  </span>
+                )}
               </div>
             ))}
           </div>

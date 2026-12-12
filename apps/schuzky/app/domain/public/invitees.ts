@@ -4,6 +4,8 @@
  * same sentences in the browser as the server does before it hydrates.
  */
 
+import { counted, emailsText, peopleDative } from './counts.ts'
+
 /** At most this many invitees a meeting, the organiser included (`security.md` § The app as a mailer). */
 export const MAX_INVITEES = 60
 
@@ -46,13 +48,6 @@ export function isOnDomainOf(email: string, domain: string): boolean {
   return domain !== '' && email.endsWith(`@${domain}`)
 }
 
-/** The Czech form of a noun after a count: one, two to four, five and more. */
-function counted(count: number, one: string, few: string, many: string): string {
-  if (count === 1) return one
-  if (count >= 2 && count <= 4) return few
-  return many
-}
-
 /** `9 pozvaných včetně vás`, under the field (`12a`). */
 export function invitedCountText(count: number): string {
   return `${count} ${counted(count, 'pozvaný', 'pozvaní', 'pozvaných')} včetně vás`
@@ -87,19 +82,19 @@ export function groupMembersText(count: number): string {
 /** The note under somebody without an account in the expanded list (`12b`). */
 export const GUEST_NOTE = 'bez účtu na doméně · hlasuje přes osobní odkaz'
 
+/** Somebody the choices bring, and the group they come with. */
+export type ChosenPerson = InvitedPerson & { viaGroup: string | null }
+
 /**
- * Everybody the choices invite, each once, the organiser first: people by their address, groups
- * by the members known so far. The first group that brings somebody is the one named.
+ * Everybody the choices bring, each once: people by their address, groups by the members known so
+ * far. The first group that brings somebody is the one named.
  */
-export function everyoneInvited(
-  organiser: InvitedPerson,
-  choices: readonly InviteeChoice[],
-): { email: string; name: string | null; viaGroup: string | null }[] {
-  let seen = new Map<string, { email: string; name: string | null; viaGroup: string | null }>()
-  seen.set(organiser.email, { ...organiser, viaGroup: null })
+export function everyoneChosen(choices: readonly InviteeChoice[]): ChosenPerson[] {
+  let seen = new Map<string, ChosenPerson>()
   for (let choice of choices) {
     if (choice.kind === 'person') {
-      if (!seen.has(choice.email)) seen.set(choice.email, { ...choice, viaGroup: null })
+      let { email, name } = choice
+      if (!seen.has(email)) seen.set(email, { email, name, viaGroup: null })
       continue
     }
     for (let member of choice.members ?? []) {
@@ -108,6 +103,15 @@ export function everyoneInvited(
     }
   }
   return [...seen.values()]
+}
+
+/** Everybody a new meeting invites, the organiser first (`12a`). */
+export function everyoneInvited(
+  organiser: InvitedPerson,
+  choices: readonly InviteeChoice[],
+): ChosenPerson[] {
+  let others = everyoneChosen(choices).filter((person) => person.email !== organiser.email)
+  return [{ ...organiser, viaGroup: null }, ...others]
 }
 
 /** A group among the suggestions, with how many members it has now. */
@@ -132,3 +136,81 @@ export const MAX_SUGGESTED_PEOPLE = 10
 /** The warning over the field while the directory does not answer (`12a`). */
 export const DIRECTORY_DOWN_MESSAGE =
   'Zadejte e-mailovou adresu ručně. Adresář spolku teď není dostupný.'
+
+/*
+ * _Pozvat další_ (`14l`, `14m`): who of the selection is new to the meeting and who is invited
+ * already, which anybody may be without it being an error.
+ */
+
+/** Beside a person and on their chip. */
+export const INVITED_NOTE = 'už mezi pozvanými'
+
+/** `4 lidé · 1 už mezi pozvanými` on a group's chip. */
+export function groupChipText(members: number, already: number): string {
+  if (already === 0) return peopleText(members)
+  return `${peopleText(members)} · ${already === members ? 'všichni' : already} ${INVITED_NOTE}`
+}
+
+/** `1 nového člověka`, `3 nové lidi`, `5 nových lidí`, as an object. */
+function newPeopleText(count: number): string {
+  return `${count} ${counted(count, 'nového člověka', 'nové lidi', 'nových lidí')}`
+}
+
+/** How many people still fit into a meeting that has `invited`. */
+export function roomText(invited: number): string {
+  let room = MAX_INVITEES - invited
+  return `Přidat můžete ještě ${room} ${counted(room, 'člověka', 'lidi', 'lidí')}.`
+}
+
+/** At the field: the selection brings more new people than fit. */
+export function tooManyText(invited: number): string {
+  let has = `${invited} ${counted(invited, 'pozvaného', 'pozvané', 'pozvaných')}`
+  return `Vyberte nejvýš ${newPeopleText(MAX_INVITEES - invited)}. Schůzka má ${has} a může jich mít nejvýš ${MAX_INVITEES}.`
+}
+
+export const FULL_MESSAGE = `Schůzka už má ${MAX_INVITEES} pozvaných a víc jich mít nemůže.`
+
+/** What sending the selection would do, for the box under the field. */
+export type InvitePreview = {
+  /** Chosen people the meeting invites already. */
+  already: number
+  /** Chosen people new to it. */
+  fresh: number
+  /** Everybody it invites now, the organiser included. */
+  invited: number
+  /** E-mails the organiser may still send today. */
+  remainingEmails: number
+}
+
+/** The box while a group's members are not known: the server tells who is new. */
+export const PREVIEW_UNKNOWN = 'Pozvánka odejde těm, kdo mezi pozvanými ještě nejsou.'
+
+/** The box under the field: whom the invitation goes to, and what is worth knowing about it. */
+export function previewText({ already, fresh, invited, remainingEmails }: InvitePreview): {
+  note: string
+  title: string
+} {
+  if (fresh === 0) {
+    return { note: 'Všichni z výběru už mezi pozvanými jsou.', title: 'Pozvánka neodejde nikomu' }
+  }
+  let isTooMany = invited + fresh > MAX_INVITEES
+  let areAlready =
+    already === 0
+      ? ''
+      : `${already} z vybraných už mezi pozvanými ${counted(already, 'je', 'jsou', 'je')}`
+  let skipped =
+    already === 0 || isTooMany
+      ? areAlready
+      : `${areAlready} a nic ${counted(already, 'nedostane', 'nedostanou', 'nedostane')}`
+  let outcome = isTooMany
+    ? roomText(invited)
+    : fresh > remainingEmails
+      ? `Dnes můžete poslat ještě ${emailsText(remainingEmails)}.`
+      : `Pozvaných pak bude ${invited + fresh} včetně vás.`
+  return {
+    note: skipped === '' ? outcome : `${skipped}. ${outcome}`,
+    title: isTooMany
+      ? `${counted(fresh, 'Vybrán je', 'Vybráni jsou', 'Vybráno je')} ${fresh} ${counted(fresh, 'nový člověk', 'noví lidé', 'nových lidí')}`
+      : `Pozvánka odejde ${peopleDative(fresh)}`,
+  }
+}

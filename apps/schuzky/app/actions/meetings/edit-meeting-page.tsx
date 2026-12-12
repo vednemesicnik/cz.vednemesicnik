@@ -16,6 +16,7 @@ import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
 import {
@@ -27,12 +28,13 @@ import {
   storedForm,
 } from '../../domain/meeting-edit.ts'
 import { FIELDS } from '../../domain/meeting-form.ts'
-import { shortDay, timeRange } from '../../domain/time.ts'
+import { pragueInstant, shortDay, timeRange } from '../../domain/time.ts'
 import { slotTotals } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
+import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'
@@ -49,6 +51,7 @@ import {
   actionsStyle,
   columnStyle,
   headStyle,
+  messageStyle,
   noteStyle,
   partStyle,
   shortInputStyle,
@@ -65,6 +68,10 @@ export type EditMeetingPageProps = {
   formCallout?: EditCallout
   /** The meeting as it is now, which decides what the form locks. */
   meeting: Meeting
+  /** The moment the page is drawn for: which dates have begun. */
+  at: Temporal.Instant
+  /** E-mails the organiser may still send today. */
+  remainingEmails: number
   /** Today in Prague, the first day a date may be. */
   minDay: string
   toast?: PageToast
@@ -106,8 +113,16 @@ const FOCUS_ORDER = [
   'deadline',
 ] as const
 
+function hasBegun(start: Temporal.PlainDateTime, at: Temporal.Instant): boolean {
+  return Temporal.Instant.compare(pragueInstant(start), at) <= 0
+}
+
 /** The dates of a meeting somebody has voted on, as `14f` lists them. */
-function proposedDates(meeting: Meeting, values: EditFormValues): ProposedDate[] {
+function proposedDates(
+  meeting: Meeting,
+  values: EditFormValues,
+  at: Temporal.Instant,
+): ProposedDate[] {
   let totals = slotTotals(meeting)
   return meeting.slots.map((slot, index) => {
     let votes = totals[index]!
@@ -116,7 +131,9 @@ function proposedDates(meeting: Meeting, values: EditFormValues): ProposedDate[]
       isRemoved: values.removedSlots.includes(slot.id),
       label: `${shortDay(slot.startsAt.toPlainDate())}, ${timeRange(slot.startsAt, meeting.durationMinutes)}`,
       removal: removalText(votes.yes + votes.maybe + votes.no),
-      votes: totalsText(votes),
+      votes: hasBegun(slot.startsAt, at)
+        ? `${tied`${BEGUN_LABEL}`} · ${totalsText(votes)}`
+        : totalsText(votes),
     }
   })
 }
@@ -128,12 +145,15 @@ function proposedDates(meeting: Meeting, values: EditFormValues): ProposedDate[]
  */
 export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
   return () => {
-    let { errors, formCallout, meeting, minDay, toast, user, values } = handle.props
+    let { at, errors, formCallout, meeting, minDay, remainingEmails, toast, user, values } =
+      handle.props
     let current = editableOf(meeting)
     let isVotesLocked = areVotesLockedHidden(current)
     let voters = meeting.invitees.filter((invitee) => invitee.votedAt !== null)
     let others = voters.filter((voter) => voter.email !== meeting.organiser)
-    let firstInError = FOCUS_ORDER.find((key) => errors[key] !== undefined)
+    /* The message over the form is read first; the fields' own errors stand where they are. */
+    let firstInError =
+      formCallout !== undefined ? undefined : FOCUS_ORDER.find((key) => errors[key] !== undefined)
     let back = routes.meetings.show.href({ key: meeting.key })
 
     return (
@@ -150,7 +170,9 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
             </div>
 
             {formCallout === undefined ? null : (
-              <Callout tone={formCallout.tone}>{formCallout.message}</Callout>
+              <div autofocus mix={messageStyle} tabIndex={-1}>
+                <Callout tone={formCallout.tone}>{formCallout.message}</Callout>
+              </div>
             )}
 
             {/* A whole page loads (`data-rmx-document`), as _Nová schůzka_'s: within the page the
@@ -201,7 +223,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                     >
                       <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
                       <ProposedDates
-                        dates={proposedDates(meeting, values)}
+                        dates={proposedDates(meeting, values, at)}
                         name={EDIT_FIELDS.removeSlot}
                       />
                     </FieldGroup>
@@ -241,7 +263,12 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                         minDay={minDay}
                         rowErrors={errors.slotRows ?? {}}
                         rows={values.slots}
-                        storedRows={storedForm(current).slots}
+                        storedRows={storedForm(current).slots.map((row, index) => ({
+                          ...row,
+                          note: hasBegun(current.slots[index]!.startsAt, at)
+                            ? tied`${BEGUN_LABEL}`
+                            : undefined,
+                        }))}
                       />
                     </FieldGroup>
                   </>
@@ -276,7 +303,11 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                 <div mix={[mailStyle, noteStyle]} role="status">
                   <span data-mail="unchanged">{EDIT_TEXT.datesUnchanged}</span>
                   <span data-mail="changed">
-                    {datesChangedText(others.length, voters.length > others.length)}
+                    {datesChangedText(
+                      others.length,
+                      voters.length > others.length,
+                      remainingEmails,
+                    )}
                   </span>
                 </div>
                 <div mix={actionsStyle}>

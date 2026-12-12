@@ -26,13 +26,13 @@ export type ConfirmResult =
 
 /**
  * What is known of an attempt to confirm before a write that would contradict it. `clear` lets
- * the write go on and drop the attempt in its own transaction; `waiting` refuses it, until
- * `knownBy` at the latest, or `null` while the calendar does not answer.
+ * the write go on and drop the attempt in its own transaction; `waiting` refuses it, for
+ * `ATTEMPT_SETTLES_AFTER` at most, or for as long as the calendar does not answer.
  */
 export type Settlement =
   | { dropping: AttemptSent | null; status: 'clear' }
   | { status: 'confirmed' }
-  | { knownBy: Temporal.Instant | null; status: 'waiting' }
+  | { isCalendarAnswering: boolean; status: 'waiting' }
 
 /** The line the event's description ends with, pointing back to the meeting. */
 export function eventDescription(meeting: Meeting, origin: string): string {
@@ -191,12 +191,12 @@ export function createDateConfirmation(dependencies: {
         case 'missing': {
           let knownBy = attempt.attemptedAt.add(ATTEMPT_SETTLES_AFTER)
           return Temporal.Instant.compare(at, knownBy) < 0
-            ? { knownBy, status: 'waiting' }
+            ? { isCalendarAnswering: true, status: 'waiting' }
             : { dropping, status: 'clear' }
         }
         case 'unavailable':
         case 'unchanged':
-          return { knownBy: null, status: 'waiting' }
+          return { isCalendarAnswering: false, status: 'waiting' }
       }
     },
   }

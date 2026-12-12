@@ -544,7 +544,7 @@ describe('settling a confirmation before an edit', () => {
     fake.forget(first)
     let knownBy = AT.add(ATTEMPT_SETTLES_AFTER)
     assert.deepEqual(await confirmation.settle(key, knownBy.subtract({ seconds: 1 })), {
-      knownBy,
+      isCalendarAnswering: true,
       status: 'waiting',
     })
     assert.deepEqual(await confirmation.settle(key, knownBy), {
@@ -556,7 +556,7 @@ describe('settling a confirmation before an edit', () => {
   it('waits while the calendar does not answer', async () => {
     fake.setMode('unavailable')
     assert.deepEqual(await confirmation.settle(key, AT.add({ hours: 5 })), {
-      knownBy: null,
+      isCalendarAnswering: false,
       status: 'waiting',
     })
   })

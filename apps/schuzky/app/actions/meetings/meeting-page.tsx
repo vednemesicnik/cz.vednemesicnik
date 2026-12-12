@@ -5,7 +5,7 @@ import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
@@ -50,7 +50,7 @@ import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
-import { CHANGES_FAILED_MESSAGE } from './edit-text.ts'
+import { CHANGES_FAILED_TEXT } from './edit-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
@@ -107,7 +107,7 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
-  /** ⋯ _Upravit schůzku_: while voting (`14a`). */
+  /** ⋯ _Upravit schůzku_ and _Pozvat další_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
   canExtend: boolean
@@ -228,6 +228,11 @@ const linksStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap'
 
 /* A sentence's own line inside a block of them, as the date of a deleted event (`14b`, `13g`). */
 const lineStyle = css({ display: 'block' })
+
+/* `14o`: every address in one value to copy, and that it is here only now. */
+const addressesStyle = css({ display: 'block', marginTop: '8px' })
+
+const onceStyle = css({ display: 'block', fontSize: 'var(--font-size-sm)', marginTop: '8px' })
 
 /* The state beside the title while both fit, under it otherwise (`13a`, `13c`): a long title and
    the tag with its detail never share a phone's line. */
@@ -516,6 +521,12 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               isSameTab: true,
               label: 'Upravit schůzku',
             },
+            {
+              href: routes.meetings.invite.href({ key: meeting.key }),
+              isDocument: true,
+              isSameTab: true,
+              label: 'Pozvat další',
+            },
           ]
         : []),
       ...(organiserParts?.canTurnOnLink === true
@@ -567,16 +578,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             </div>
           )}
         </div>
-        {organiserParts === undefined || organiserParts.unreached.length === 0 ? null : (
-          <Callout tone="error">
-            {CHANGES_FAILED_MESSAGE}
-            <CalloutList>
-              {organiserParts.unreached.map((address) => (
-                <li>{address}</li>
-              ))}
-            </CalloutList>
-          </Callout>
-        )}
         {event === null ? (
           <p mix={factsStyle}>
             <span>
@@ -641,6 +642,18 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             <span mix={lineStyle}>{dateWindow(deleted.startsAt, deleted.endsAt)}</span>
           </Callout>
         ) : null}
+        {organiserParts === undefined || organiserParts.unreached.length === 0 ? null : (
+          <Callout tone="error">
+            {CHANGES_FAILED_TEXT.lead}
+            <span mix={addressesStyle}>
+              <CopyButton
+                shown={organiserParts.unreached.join(', ')}
+                value={organiserParts.unreached.join(', ')}
+              />
+            </span>
+            <span mix={onceStyle}>{CHANGES_FAILED_TEXT.once}</span>
+          </Callout>
+        )}
         {organiserParts?.openLink == null ? null : (
           <OpenLinkBlock
             createdAt={organiserParts.openLink.createdAt}

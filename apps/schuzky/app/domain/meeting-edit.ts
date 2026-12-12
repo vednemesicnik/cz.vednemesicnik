@@ -77,11 +77,17 @@ export type EditPlan = {
   title: string
 }
 
+/**
+ * What changed under an open form that this save depends on (`14n`): somebody voted first, nobody
+ * has a vote any more, or the votes were hidden and cannot be shown again.
+ */
+export type LockChange = 'first-vote' | 'no-vote' | 'votes-hidden'
+
 export type EditCheck =
   | { plan: EditPlan; status: 'planned' }
   | { errors: EditFormErrors; status: 'refused' }
-  /** What is locked changed while the form stood open, and this save depends on it. */
-  | { status: 'locks-changed' }
+  /** `errors` are those of the fields that come back as they were typed. */
+  | { change: LockChange; errors: EditFormErrors; status: 'locks-changed' }
 
 /** A meeting as its page reads it, as the form is drawn from it. */
 export function editableOf(
@@ -179,6 +185,32 @@ export function redrawnForm(
   }
 }
 
+/** What was typed and not stored, for a form that can be saved no more (`14n`). */
+export type UnsavedTexts = {
+  description?: string
+  place?: string
+  /** The dates the meeting does not have, in time order. */
+  starts: Temporal.PlainDateTime[]
+  title?: string
+}
+
+/** The texts and dates of `form` that differ from `current`, an emptied text left out. */
+export function unsavedTexts(current: EditableMeeting, form: EditFormValues): UnsavedTexts {
+  let { description, place, title } = checkTexts(form)
+  let keep = (typed: string, stored: string) =>
+    typed === '' || typed === stored ? undefined : typed
+  let starts = form.slots
+    .map(rowStart)
+    .filter((start) => start !== null)
+    .filter((start) => !current.slots.some((slot) => slot.startsAt.equals(start)))
+  return {
+    description: keep(description, current.description),
+    place: keep(place, current.place),
+    starts: starts.sort(Temporal.PlainDateTime.compare),
+    title: keep(title, current.title),
+  }
+}
+
 function slotIds(data: FormData, name: string): number[] {
   return [
     ...new Set(
@@ -268,7 +300,7 @@ function checkDates(
   if (Object.keys(slotRows).length > 0) {
     errors.slotRows = slotRows
   } else if (!remaining.some((start) => Temporal.Instant.compare(pragueInstant(start), at) > 0)) {
-    errors.slots = MESSAGES.noSlot
+    errors.slots = remaining.length === 0 ? MESSAGES.noSlot : MESSAGES.noSlotAhead
   }
   return {
     added: remaining.filter((start) => !kept.some((slot) => slot.startsAt.equals(start))),
@@ -320,15 +352,21 @@ export function planEdit(
     dates.removed.length > 0 ||
     dates.errors.slotRows !== undefined ||
     durationMinutes === null
+  let isLockedHidden = areVotesLockedHidden(current)
+  /* The errors that hold over the form drawn again: its dates and length are the meeting's. */
+  let locksChanged = (change: LockChange): EditCheck => {
+    let { slotRows } = dates.errors
+    let errors = slotRows === undefined ? textErrors : { ...textErrors, slotRows }
+    return { change, errors, status: 'locks-changed' }
+  }
   if (form.drawn.hasVotes !== current.hasVotes && isChangingDates) {
-    return { status: 'locks-changed' }
+    return locksChanged(current.hasVotes ? 'first-vote' : 'no-vote')
   }
   /* A locked choice sends nothing, so a form drawn with one asks for no change. */
-  let isLockedHidden = areVotesLockedHidden(current)
   let areVotesVisible = areVotesLockedHidden(form.drawn)
     ? current.areVotesVisible
     : form.areVotesVisible
-  if (isLockedHidden && areVotesVisible) return { status: 'locks-changed' }
+  if (isLockedHidden && areVotesVisible) return locksChanged('votes-hidden')
 
   let deadline = checkDeadline(form.deadline, dates.remaining, at)
   let errors: EditFormErrors = { ...textErrors, ...dates.errors }

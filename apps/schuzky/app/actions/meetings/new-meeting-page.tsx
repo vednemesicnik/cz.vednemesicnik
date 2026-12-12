@@ -168,8 +168,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   domain={domain}
                   error={errors.invitees}
                   hasFocus={firstInError === 'invitees'}
-                  openLinkName={FIELDS.openLink}
-                  organiser={organiser}
+                  meeting={{ kind: 'new', openLinkName: FIELDS.openLink, organiser }}
                   typed={values.invitedTyped}
                 />
                 <OpenLinkCheck

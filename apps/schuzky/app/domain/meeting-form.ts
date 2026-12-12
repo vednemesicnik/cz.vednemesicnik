@@ -112,6 +112,8 @@ export const MESSAGES = {
   invalidAddress: (value: string) => tied`Opravte e-mailovou adresu „${value}“.`,
   noInvitee: tied`Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu.`,
   noSlot: tied`Přidejte aspoň jeden termín.`,
+  /* The dates left have all begun, which an extension allows (`14p`). */
+  noSlotAhead: tied`Přidejte aspoň jeden termín, který ještě nezačal.`,
   pastSlot: tied`Zvolte budoucí termín.`,
   placeLong: tied`Zkraťte údaj o místě na nejvýš ${MAX_PLACE} znaků.`,
   slotDayMissing: tied`Zvolte den.`,
@@ -155,6 +157,46 @@ export function typedAddresses(typed: string): string[] {
     .filter((value) => value !== '')
 }
 
+/** The fields of the people and groups a form invites, as they were sent. */
+export type InviteeValues = Pick<MeetingFormValues, 'groups' | 'invitedTyped' | 'invitees'>
+
+export function readInvitees(data: FormData): InviteeValues {
+  return {
+    groups: texts(data, FIELDS.group),
+    invitedTyped: text(data, FIELDS.invitedTyped),
+    invitees: texts(data, FIELDS.invitee),
+  }
+}
+
+/**
+ * The people and groups `values` name, each once, without `organiser`, who is invited anyway; and
+ * the first address that is not one.
+ */
+export function checkAsked(
+  values: InviteeValues,
+  organiser?: string,
+): { error?: string; groups: string[]; people: string[] } {
+  let error: string | undefined
+  let people: string[] = []
+  for (let value of [
+    ...values.invitees.map(normalizeAddress),
+    ...typedAddresses(values.invitedTyped),
+  ]) {
+    if (value === '' || value === organiser || people.includes(value)) continue
+    if (isAddressShaped(value)) people.push(value)
+    else error ??= MESSAGES.invalidAddress(value)
+  }
+  let groups = [...new Set(values.groups.map(normalizeAddress).filter((value) => value !== ''))]
+  return { error, groups, people }
+}
+
+/** The addresses the box read become chips and the box is spent, once all of them are addresses. */
+export function withTypedAsChips<Values extends InviteeValues>(values: Values): Values {
+  let typed = typedAddresses(values.invitedTyped)
+  if (!typed.every(isAddressShaped)) return values
+  return { ...values, invitedTyped: '', invitees: [...values.invitees, ...typed] }
+}
+
 /** The date rows as they were typed, the empty ones left out. */
 export function readSlotRows(data: FormData): MeetingFormValues['slots'] {
   let days = texts(data, FIELDS.slotDay)
@@ -174,11 +216,9 @@ export function readMeetingForm(data: FormData): MeetingFormValues {
     description: text(data, FIELDS.description),
     duration: text(data, FIELDS.duration),
     durationOther: text(data, FIELDS.durationOther).trim(),
-    groups: texts(data, FIELDS.group),
+    ...readInvitees(data),
     hasMeet: data.has(FIELDS.hasMeet),
     hasOpenLink: data.has(FIELDS.openLink),
-    invitees: texts(data, FIELDS.invitee),
-    invitedTyped: text(data, FIELDS.invitedTyped),
     place: text(data, FIELDS.place),
     slots: readSlotRows(data),
     submission: text(data, FIELDS.submission),
@@ -313,19 +353,8 @@ export function checkMeetingForm(
   if (durationMinutes === null) errors.duration = MESSAGES.durationOther
 
   /* People and guests, each once, the organiser left out; a malformed one refuses the field. */
-  let people: string[] = []
-  for (let value of [
-    ...values.invitees.map(normalizeAddress),
-    ...typedAddresses(values.invitedTyped),
-  ]) {
-    if (value === '' || value === organiser || people.includes(value)) continue
-    if (!isAddressShaped(value)) {
-      errors.invitees ??= MESSAGES.invalidAddress(value)
-      continue
-    }
-    people.push(value)
-  }
-  let groups = [...new Set(values.groups.map(normalizeAddress).filter((value) => value !== ''))]
+  let { error: askedError, groups, people } = checkAsked(values, organiser)
+  if (askedError !== undefined) errors.invitees = askedError
   if (errors.invitees === undefined) {
     /* With the open link the organiser alone is enough: the rest come through it (`17a`). */
     if (people.length === 0 && groups.length === 0 && !values.hasOpenLink) {
@@ -404,6 +433,24 @@ export function lastExtensionDay(
   if (limit === null) return null
   let last = limit.subtract({ days: 1 })
   return Temporal.PlainDate.compare(last, today) < 0 ? null : last
+}
+
+/**
+ * Whether voting still runs tomorrow: as it is, only once its end is moved, or no more. What an
+ * e-mail the day's cap stopped can wait for.
+ */
+export type VotingTomorrow = 'extendable' | 'over' | 'runs'
+
+export function votingTomorrow(
+  meeting: {
+    deadline: Temporal.PlainDate
+    slots: readonly { startsAt: Temporal.PlainDateTime }[]
+  },
+  today: Temporal.PlainDate,
+): VotingTomorrow {
+  if (Temporal.PlainDate.compare(meeting.deadline, today) > 0) return 'runs'
+  let last = lastExtensionDay(meeting.slots, today)
+  return last !== null && Temporal.PlainDate.compare(last, today) > 0 ? 'extendable' : 'over'
 }
 
 export type ExtensionCheck =

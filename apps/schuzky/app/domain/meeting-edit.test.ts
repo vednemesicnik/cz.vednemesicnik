@@ -220,7 +220,7 @@ describe('planEdit after the first vote (14f)', () => {
     let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let withBegun = meeting({ hasVotes: true, slots: [begun, FIRST] })
     let check = edit({ remove_slot: String(FIRST.id) }, { current: withBegun })
-    assert.equal(errorsOf(check).slots, MESSAGES.noSlot)
+    assert.equal(errorsOf(check).slots, MESSAGES.noSlotAhead)
     assert.deepEqual(
       planOf(edit({ remove_slot: String(begun.id) }, { current: withBegun })).removed,
       [begun.id],

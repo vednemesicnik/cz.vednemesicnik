@@ -29,11 +29,10 @@ import {
   linkLimitMessage,
   noticeCapMessage,
   OPEN_LINK_MESSAGES,
-  partlySentMessage,
-  sentMessage,
   VISITOR_FORM_PURPOSE,
   votedMessage,
 } from './controller.tsx'
+import { partlySentMessage, sentMessage } from './invitation-text.ts'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'

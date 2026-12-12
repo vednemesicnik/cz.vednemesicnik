@@ -508,7 +508,7 @@ describe('confirming a pending vote (17f)', () => {
 
     let later = AT.add({ hours: 1 })
     let opening = { at: later, domain: DOMAIN, meeting, token: result.token }
-    assert.equal((await links.confirm(opening)).status, 'dates-gone')
+    assert.equal((await links.confirm(opening)).status, 'vote-stands')
     assert.deepEqual(await votesOf(meeting.key, GUEST), ['maybe'])
     let found = (await meetings.find(meeting.key, AT))!
     assert.equal(
