@@ -576,7 +576,8 @@ sequenceDiagram
     A-->>O: the form as typed says so
   else answer lost
     A->>C: events.get, once
-    A-->>O: the meeting when the event carries the id, else the form: not known yet
+    A-->>O: the meeting when the event carries the id, the form (not known yet) when it has not changed
+    Note over A: changed without it: the whole is decided again
   end
 ```
 
@@ -605,14 +606,14 @@ later, knows that the change landed.
 - **The description in the event ends with the link back to the meeting**, which the meeting's own does
   not have.
 
-| The calendar says      | What the app does                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| changed                | takes the `etag` and the texts, forgets a cancellation that had failed                                                         |
-| changed since (412)    | reads the event and decides again, three times at most; an answer to the invitation is such a change                           |
-| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_, and what was typed is shown as text                                |
-| refused                | changes nothing; the same texts can be sent again                                                                              |
-| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                             |
-| no answer              | reads the event once; with the change's id on it the meeting is saved, also when the event has ended meanwhile, else not known |
+| The calendar says      | What the app does                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| changed                | takes the `etag` and the texts, forgets a cancellation that had failed                                                                                                                       |
+| changed since (412)    | reads the event and decides again, three times at most; an answer to the invitation is such a change                                                                                         |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_, and what was typed is shown as text                                                                                              |
+| refused                | changes nothing; the same texts can be sent again                                                                                                                                            |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                                           |
+| no answer              | reads the event once; with the change's id on it the meeting is saved, also when the event has ended meanwhile; an event changed without it is decided again, as after a 412; else not known |
 
 ### Keeping the event honest
 

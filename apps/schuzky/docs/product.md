@@ -210,7 +210,8 @@ organiser changed are sent. A save without a change leaves the calendar alone an
 a text that another tab saved, or that somebody who manages the calendar rewrote there, stays unless
 the organiser typed over it. A save that failed changes neither, and the form comes back as typed and
 can be sent again. When its answer was lost, the app looks at the event once: with the change in it
-the meeting is saved, otherwise the form says that it is not known yet, and the next visit that finds
+the meeting is saved, with another change in it the app tries again, otherwise the form says that it is
+not known yet, and the next visit that finds
 the change in the event takes it. While a cancellation waits for the calendar's answer, ⋯ does not
 offer the form and a save is refused with everything typed kept. Once the event was deleted, or the
 meeting cancelled or over, nothing is saved and the page shows what was typed as text, or,
