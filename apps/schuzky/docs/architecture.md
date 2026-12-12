@@ -121,6 +121,7 @@ erDiagram
     plain_date deadline "Europe/Prague"
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
+    instant cancelled_at "null in every other state"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -433,11 +434,11 @@ the button inserts. The dialog's errors are drawn with a 4xx status, since the b
 drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
-Before an edit or an invitation is saved, `settle()` asks the calendar about a pending attempt
+Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar about a pending attempt
 (log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
 calendar, or still missing five minutes after the attempt, lets the write through, which drops the
 attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
-with the form as typed. The transaction checks once more that no other attempt began in between.
+with the form as typed, or the cancellation in its dialog. The transaction checks once more that no other attempt began in between.
 
 ### Keeping the event honest
 
@@ -482,7 +483,10 @@ recipient, whether they are a guest, the organiser, the meeting and the link, un
 `{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
 the added starts, the removed ones with how the recipient had voted there and whether they still
 have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
-in it is a new personal one beside the invitation's. The open link's vote
+in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
+that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
+meeting is cancelled once; it alone is written past the organiser's 300 (`security.md` § The app as
+a mailer). The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
 `SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,

@@ -27,7 +27,8 @@ opens it through the personal link from the invitation, votes under a name and c
 sent again (#1352); the organiser can share one open link, through which a signed-in member joins
 (#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375); the
 organiser reads every vote, reminds who has not voted and extends voting once its deadline has
-passed, edits the meeting and invites more people while it votes (#1356), and a meeting moves
+passed, edits the meeting and invites more people while it votes (#1356), cancels it before its date
+is confirmed (#1383), and a meeting moves
 between its states through one transition table (#1354); the organiser confirms a date, which creates the event in the association's calendar first and
 confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
 there (#1355). The core is built on

@@ -10,7 +10,7 @@ import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 
 import { routes } from '../../routes.ts'
-import { CANCEL_TEXT, cancelRecipientsText } from './cancel-text.ts'
+import { CANCEL_TEXT, cancelOpenLinkText, cancelRecipientsText } from './cancel-text.ts'
 
 /** `14q`: what cancelling the meeting does, with `14r`'s sentence after one that did not go through. */
 export type CancelQuestion = {
@@ -57,7 +57,9 @@ export function CancelDialog(handle: Handle<CancelDialogProps>) {
             <DialogText>
               {cancelRecipientsText(question.recipients, question.withoutVote)}
             </DialogText>
-            {question.hasOpenLink ? <DialogText>{CANCEL_TEXT.openLink}</DialogText> : null}
+            {question.hasOpenLink ? (
+              <DialogText>{cancelOpenLinkText(question.recipients)}</DialogText>
+            ) : null}
             <DialogText>{CANCEL_TEXT.final}</DialogText>
           </DialogBody>
           <DialogActions>

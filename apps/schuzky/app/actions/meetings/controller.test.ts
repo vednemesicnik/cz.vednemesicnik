@@ -41,6 +41,7 @@ import {
   cancellationsSentText,
   cancelledDateText,
   cancellingWaitsText,
+  cancelOpenLinkText,
   cancelRecipientsText,
 } from './cancel-text.ts'
 import {
@@ -3064,7 +3065,7 @@ describe('the words of cancelling (14q, 14t)', () => {
       [
         'Kromě vás není nikdo pozvaný. E-mail o zrušení proto neodejde.',
         'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému.',
-        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému, i když nehlasoval.',
+        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému bez hlasu.',
         'Aplikace pošle e-mail o zrušení 8 dalším pozvaným.',
         'Aplikace pošle e-mail o zrušení 8 dalším pozvaným, i těm, kteří nehlasovali.',
         'E-mail o zrušení odešel 1 člověku.',
@@ -3097,7 +3098,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let dialog = await textOf(jakub.get(ask))
     assertSays(dialog, CANCEL_TEXT.title)
     assertSays(dialog, cancelRecipientsText(3, 2))
-    assertSays(dialog, CANCEL_TEXT.openLink)
+    assertSays(dialog, cancelOpenLinkText(3))
     assertSays(dialog, CANCEL_TEXT.final)
 
     let eva = await signedIn(EVA)
@@ -3108,7 +3109,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
 
     /* After the deadline the open link holds no more, so the dialog does not speak of it. */
     await setDeadline(key, inDays(-1))
-    assert.ok(!(await textOf(jakub.get(ask))).includes(plain(CANCEL_TEXT.openLink)))
+    assert.ok(!(await textOf(jakub.get(ask))).includes('Otevřený odkaz ukáže'))
   })
 
   it('tells every invitee but the organiser, with the dates to free (14t, 14u)', async () => {

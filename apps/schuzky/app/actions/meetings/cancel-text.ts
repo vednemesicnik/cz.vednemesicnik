@@ -7,9 +7,8 @@ export const CANCEL_TEXT = {
   already: tied`Schůzka je už zrušená.`,
   confirmed: tied`Schůzka se nezrušila. Mezitím se potvrdil její termín.`,
   done: tied`Schůzka je zrušená.`,
-  final: tied`Zrušenou schůzku nejde obnovit. Termíny a hlasy zůstanou ke čtení 12 měsíců.`,
+  final: tied`Zrušenou schůzku nejde obnovit. Termíny a hlasy uvidíte ještě 12 měsíců.`,
   notHeld: tied`Schůzka se nekoná.`,
-  openLink: tied`Otevřený odkaz přestane platit. Kdo se přes něj nepřidal, e-mail nedostane.`,
   over: tied`Schůzku už nelze zrušit. Mezitím proběhla.`,
   pending: tied`Schůzka se ruší…`,
   title: 'Zrušit schůzku?',
@@ -26,11 +25,21 @@ export function cancelRecipientsText(recipients: number, withoutVote: number): s
   if (recipients === 1) {
     return withoutVote === 0
       ? tied`Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému.`
-      : tied`Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému, i když nehlasoval.`
+      : tied`Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému bez hlasu.`
   }
   return withoutVote === 0
     ? tied`Aplikace pošle e-mail o zrušení ${recipients} dalším pozvaným.`
     : tied`Aplikace pošle e-mail o zrušení ${recipients} dalším pozvaným, i těm, kteří nehlasovali.`
+}
+
+/**
+ * While voting with the open link on: the organiser posted it where nobody hears of the
+ * cancellation, since who holds only the link gets no e-mail.
+ */
+export function cancelOpenLinkText(recipients: number): string {
+  return recipients === 0
+    ? tied`Otevřený odkaz ukáže, že je schůzka zrušená.`
+    : tied`Otevřený odkaz ukáže, že je schůzka zrušená. Kdo má jen odkaz a není mezi pozvanými, e-mail nedostane.`
 }
 
 /** At the top of the dialog while a confirmation without an answer stands (`14r`). */

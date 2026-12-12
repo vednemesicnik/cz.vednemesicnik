@@ -166,3 +166,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0133](0133-schuzky-reads-the-end-of-voting-from-the-deadline-and-moves-a-meeting-only-through-one-table.md) | Schůzky reads the end of voting from the deadline and moves a meeting only through one table | 2026-12-11 |  |
 | [0134](0134-schuzky-confirms-a-date-by-creating-the-event-first-under-an-id-it-chose.md) | Schůzky confirms a date by creating the event first, under an id it chose | 2026-12-11 |  |
 | [0135](0135-schuzky-settles-an-unanswered-confirmation-before-it-edits-a-meeting-and-never-reuses-a-dates-id.md) | Schůzky settles an unanswered confirmation before it edits a meeting, and never reuses a date's id | 2026-12-12 |  |
+| [0136](0136-schuzky-cancels-a-meeting-past-the-daily-e-mails-and-keeps-the-date-it-had.md) | Schůzky cancels a meeting past the daily e-mails, and keeps the date it had | 2026-12-12 |  |
