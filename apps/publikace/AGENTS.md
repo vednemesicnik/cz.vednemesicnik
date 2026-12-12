@@ -462,9 +462,9 @@ element the class wins whatever the order. Put the mix on a wrapper, or the valu
 render. An island's inputs take `defaultValue`.
 
 **A test imports `assert` from `@vednemesicnik/server-kit/assert.ts`.** The lint refuses
-`remix/assert` in a `*.test.ts`, since its `deepEqual` takes any two `Temporal` values of one type as
-equal. It does not see `node:assert` or a test's helper file, which have the same trap, and
-`expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay blind to times everywhere.
+`remix/assert` in a `*.test.ts` or `*.test.tsx`, since its `deepEqual` takes any two `Temporal` values
+of one type as equal. It does not see `node:assert`, which has the same trap, or a test's helper file,
+and `expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay blind to times everywhere.
 
 **The API is public, so every call proves who made it.** A call from a script carries a Google
 ID token, checked for its signature, its audience and the e-mail of `publikace.app@`. A call from the app to a script's `doPost` or to the Mailer is signed

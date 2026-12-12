@@ -38,7 +38,7 @@
       }
     },
     {
-      "files": ["assert.test.ts"],
+      "files": ["./assert.test.ts"],
       "rules": { "no-restricted-imports": "off" }
     }
   ]
