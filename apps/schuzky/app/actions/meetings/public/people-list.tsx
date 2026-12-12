@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 
 import { GUEST_NOTE, type InvitedPerson, isOnDomainOf } from '../../../domain/public/invitees.ts'
 
@@ -48,17 +49,22 @@ export function PeopleList(handle: Handle<PeopleListProps>) {
     return (
       <ul mix={listStyle} role="list">
         {people.map(({ email, name, note }) => {
-          let meta = [
-            name === null ? undefined : email,
-            note,
-            isOnDomainOf(email, domain) ? undefined : GUEST_NOTE,
-          ].filter((part) => part !== undefined)
+          let notes = [note, isOnDomainOf(email, domain) ? undefined : GUEST_NOTE]
+            .filter((part) => part !== undefined)
+            .join(' · ')
+          let address = <EmailAddress email={email} />
           return (
             <li key={email} mix={rowStyle}>
               <Avatar name={name ?? email} size={28} />
               <span mix={textStyle}>
-                <span>{name ?? email}</span>
-                {meta.length === 0 ? null : <span mix={metaStyle}>{meta.join(' · ')}</span>}
+                <span>{name ?? address}</span>
+                {name === null && notes === '' ? null : (
+                  <span mix={metaStyle}>
+                    {name === null ? null : address}
+                    {name === null || notes === '' ? null : ' · '}
+                    {notes}
+                  </span>
+                )}
               </span>
             </li>
           )
