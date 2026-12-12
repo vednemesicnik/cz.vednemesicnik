@@ -2,10 +2,11 @@
 -- `architecture.md` § Changing a confirmed meeting's details), each written before `events.patch` is
 -- called. `id` travels with the change as a private property of the event, so whoever reads the
 -- event with it knows the change landed and writes its texts into the meeting, however long after
--- its answer was lost. A row whose id never shows on the event changes nothing.
+-- its answer was lost. Its row is then deleted with the earlier ones of the event, as is one the
+-- calendar refused, so a row is a change that may still land; what is left goes with the event.
 --
 -- A text is the meeting's own as the organiser wrote it, NULL where they left it as it was; `sent_at`
--- is UTC as ISO 8601 text with milliseconds. Rows are only added, and go with their event.
+-- is UTC as ISO 8601 text with milliseconds.
 CREATE TABLE event_detail_changes (
   id TEXT PRIMARY KEY,
   calendar_event_id INTEGER NOT NULL REFERENCES calendar_events (id) ON DELETE CASCADE,

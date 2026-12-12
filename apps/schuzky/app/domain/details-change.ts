@@ -59,13 +59,19 @@ function typedDetails(form: DetailsForm): DetailTexts {
   return changed
 }
 
-/** What saving `form` changes in the meeting as it is now: what was typed there wins. */
-export function changedDetails(current: Details, form: DetailsForm): DetailTexts {
+/**
+ * What saving `form` changes in the meeting as it is now: what was typed there wins. While an earlier
+ * change `mayLand`, a field that comes back from an unsaved form counts as changed even where the
+ * meeting says the same: sent again, it keeps the earlier change from landing after it.
+ */
+export function changedDetails(current: Details, form: DetailsForm, mayLand = false): DetailTexts {
   let typed = typedDetails(form)
   let changed: DetailTexts = {}
   for (let name of DETAILS) {
     let text = typed[name]
-    if (text !== undefined && text !== current[name]) changed[name] = text
+    if (text === undefined) continue
+    let isSentAgain = mayLand && form.drawn[name] === undefined
+    if (isSentAgain || text !== current[name]) changed[name] = text
   }
   return changed
 }

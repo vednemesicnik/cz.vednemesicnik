@@ -82,7 +82,7 @@ export function createDateChange({
   events: Pick<CalendarEventStore, 'takeFound'>
   meetings: Pick<MeetingStore, 'find'>
   now: () => Temporal.Instant
-  /** The one a cancellation waits in too. */
+  /** The one the texts' change and a cancellation wait in too. */
   queue: MeetingQueue
 }): DateChange {
   let confirmedNow = createReadConfirmed({ confirmation, meetings, now })

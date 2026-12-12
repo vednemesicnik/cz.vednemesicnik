@@ -3,7 +3,7 @@ import type { EventDeleteStore } from '../data/event-delete.server.ts'
 import type { EventDetailChangeStore } from '../data/event-detail-changes.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
-import { type DetailTexts, hasTexts } from '../domain/detail-texts.ts'
+import type { DetailTexts } from '../domain/detail-texts.ts'
 import { changedDetails, type DetailsForm } from '../domain/details-change.ts'
 import type { Calendar, EventTextChange } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
@@ -40,7 +40,7 @@ export type DetailsChangeResult =
   | { status: 'not-open' }
 
 /** The event or the meeting changed between its read and the change: look at it again. */
-type MovedOn = { status: 'moved-on' }
+type MovedOn = { isCalendarAnswering: boolean; status: 'moved-on' }
 
 /* An event found changed more often than this is left to the organiser's next attempt. */
 const ROUNDS = 3
@@ -97,14 +97,14 @@ export function createDetailsChange({
     let { event, isCalendarAnswering, meeting } = confirmed
     if (isCancellationPending(meeting)) return { isCalendarAnswering, status: 'cancelling' }
 
-    let texts = changedDetails(meeting, form)
+    let { etag, eventId } = event
+    let texts = changedDetails(meeting, form, await detailChanges.isAnyUnknown({ eventId, key }))
     if (Object.keys(texts).length === 0) return { isSent: false, status: 'saved' }
 
-    let { etag, eventId } = event
     /* An event never read whole has nothing to guard the change with. */
     if (etag === null) return { isCalendarAnswering, reason: 'unavailable', status: 'failed' }
     let changeId = await detailChanges.begin({ at: now(), eventId, key, texts })
-    if (changeId === null) return { status: 'moved-on' }
+    if (changeId === null) return { isCalendarAnswering, status: 'moved-on' }
     let result = await calendar.change({ eventId }, eventChange(key, changeId, texts), etag)
     switch (result.status) {
       case 'changed':
@@ -112,14 +112,16 @@ export function createDetailsChange({
         return saved(key, eventId)
       case 'conflict':
       case 'gone':
-        return { status: 'moved-on' }
+        await detailChanges.forget(changeId)
+        return { isCalendarAnswering, status: 'moved-on' }
       case 'failed':
+        await detailChanges.forget(changeId)
         return { ...result, isCalendarAnswering }
       case 'lost': {
         let after = await confirmedNow(key)
         if (after === null) return { status: 'not-open' }
         /* Past the event's end too: what landed before it is saved. */
-        return hasTexts(after.meeting, texts)
+        return (await detailChanges.hasLanded(changeId))
           ? saved(key, eventId)
           : { isCalendarAnswering: after.isCalendarAnswering, status: 'lost' }
       }
@@ -129,11 +131,13 @@ export function createDetailsChange({
   return {
     change: ({ form, key }) =>
       queue(key, async () => {
+        let isCalendarAnswering = true
         for (let round = 0; round < ROUNDS; round += 1) {
           let result = await changeOnce(key, form)
           if (result.status !== 'moved-on') return result
+          isCalendarAnswering = result.isCalendarAnswering
         }
-        return { isCalendarAnswering: true, reason: 'refused', status: 'failed' }
+        return { isCalendarAnswering, reason: 'refused', status: 'failed' }
       }),
   }
 }

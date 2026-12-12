@@ -11,7 +11,9 @@ import { stateIn } from './meeting-moves.server.ts'
 /**
  * The organiser's changes of a confirmed meeting's texts, each written before Google is called
  * (`architecture.md` § Changing a confirmed meeting's details). The event carries the id of the
- * last one that landed, and whoever stores the event as read with it stores its texts too.
+ * last one that landed, and whoever stores the event as read with it stores its texts too. A row is
+ * a change nobody knows the end of yet: it goes once its texts are the meeting's, once a later one
+ * landed, and once the calendar said that it changed nothing.
  */
 
 type EventOf = { eventId: string; key: string }
@@ -23,19 +25,27 @@ export type EventDetailChangeStore = {
    * holds no more.
    */
   begin(begun: EventOf & { at: Temporal.Instant; texts: DetailTexts }): Promise<string | null>
+  /** Takes out the change `changeId`, which the calendar answered it did not make. */
+  forget(changeId: string): Promise<void>
+  /** Whether the begun change `changeId` has reached the event and the meeting. */
+  hasLanded(changeId: string): Promise<boolean>
+  /** Whether a change of the event was sent that nobody knows the end of: it may land yet. */
+  isAnyUnknown(event: EventOf): Promise<boolean>
 }
 
 /**
  * Writes the texts of the change `changeId` into meeting `key`, inside the transaction that stores
- * its event as read with that id. An id of another event, or of no change of the app's, writes
- * nothing.
+ * its event as read with that id, and takes it out with those begun before it, which the event's new
+ * `etag` keeps from landing. An id of another event, of no change of the app's or of one written
+ * before writes nothing.
  */
 export async function applyDetailChange(
   db: Database,
   { changeId, eventId, key }: EventOf & { changeId: string },
 ): Promise<void> {
   let found = await db.exec(
-    sql`SELECT event_detail_changes.title, event_detail_changes.description,
+    sql`SELECT event_detail_changes.rowid AS position, event_detail_changes.calendar_event_id,
+        event_detail_changes.title, event_detail_changes.description,
         event_detail_changes.place
       FROM event_detail_changes
       JOIN calendar_events ON calendar_events.id = event_detail_changes.calendar_event_id
@@ -50,6 +60,11 @@ export async function applyDetailChange(
         description = COALESCE(${text('description')}, description),
         place = COALESCE(${text('place')}, place)
       WHERE key = ${key}`,
+  )
+  await db.exec(
+    sql`DELETE FROM event_detail_changes
+      WHERE calendar_event_id = ${Number(change['calendar_event_id'])}
+        AND rowid <= ${Number(change['position'])}`,
   )
 }
 
@@ -79,6 +94,29 @@ export function createEventDetailChangeStore(database: Database): EventDetailCha
           return id
         }),
       )
+    },
+
+    async forget(changeId) {
+      await oneAtATime(database, () =>
+        database.exec(sql`DELETE FROM event_detail_changes WHERE id = ${changeId}`),
+      )
+    },
+
+    async hasLanded(changeId) {
+      let found = await database.exec(
+        sql`SELECT 1 FROM event_detail_changes WHERE id = ${changeId}`,
+      )
+      return (found.rows ?? []).length === 0
+    },
+
+    async isAnyUnknown({ eventId, key }) {
+      let found = await database.exec(
+        sql`SELECT 1 FROM event_detail_changes
+          JOIN calendar_events ON calendar_events.id = event_detail_changes.calendar_event_id
+          WHERE calendar_events.meeting_key = ${key} AND calendar_events.event_id = ${eventId}
+          LIMIT 1`,
+      )
+      return (found.rows ?? []).length > 0
     },
   }
 }

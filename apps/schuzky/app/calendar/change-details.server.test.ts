@@ -339,6 +339,53 @@ describe('a change of the texts whose answer was lost', () => {
     await assertSays(2)
   })
 
+  it('cannot land after the old text put back', async () => {
+    let { land, through } = late()
+    let form: DetailsForm = { ...storedDetails(TEXTS), place: 'Kavárna' }
+    await through.change({ form, key })
+    let again = { ...redrawnDetails(await found(), form), place: TEXTS.place }
+    assert.equal((await detailsChange.change({ form: again, key })).status, 'saved')
+    assert.deepEqual(await land(), { status: 'conflict' })
+    await assertSays(1)
+  })
+
+  it('is not taken for the old text put back while the calendar cannot be read', async () => {
+    let form: DetailsForm = { ...storedDetails(TEXTS), place: 'Kavárna' }
+    let through = over(async (...sent) => {
+      await fake.calendar.change(...sent)
+      fake.setMode('unavailable')
+      return { status: 'lost' }
+    })
+    await through.change({ form, key })
+    let again = { ...redrawnDetails(await found(), form), place: TEXTS.place }
+    let refusing = over(async () => ({ status: 'conflict' }))
+    assert.deepEqual(await refusing.change({ form: again, key }), {
+      isCalendarAnswering: false,
+      reason: 'refused',
+      status: 'failed',
+    })
+    /* An answer lost for the old text as well does not make it saved: the meeting says it anyway. */
+    let losing = over(async () => ({ status: 'lost' }))
+    assert.equal((await losing.change({ form: again, key })).status, 'lost')
+
+    fake.setMode('answers')
+    assert.equal((await detailsChange.change({ form: again, key })).status, 'saved')
+    await assertSays(2)
+  })
+
+  it('is not sent again once it landed', async () => {
+    let { land, through } = late()
+    let form: DetailsForm = { ...storedDetails(TEXTS), place: 'Kavárna' }
+    await through.change({ form, key })
+    let again = redrawnDetails(await found(), form)
+    await land()
+    assert.deepEqual(await detailsChange.change({ form: again, key }), {
+      isSent: false,
+      status: 'saved',
+    })
+    await assertSays(1, { place: 'Kavárna' })
+  })
+
   it('is saved although the event ended while the calendar was asked', async () => {
     let through = over(async (...sent) => {
       await fake.calendar.change(...sent)
@@ -481,10 +528,24 @@ describe('the texts a stored event brings with it', () => {
     assert.equal(await begin(), null)
   })
 
-  it('go with the event', async () => {
+  it('are kept only while they may land, and go with the event', async () => {
+    let kept = async () => {
+      let rows = await opened!.database.exec(sql`SELECT id FROM event_detail_changes`)
+      return (rows.rows ?? []).map((row) => row['id'])
+    }
     await begin()
+    let landed = await begin()
+    let later = await begin()
+    let { stored } = fake.events[0]!
+    let event = { ...stored, changeId: landed, etag: '"next"' }
+    await events.takeFound({ event, key, previousEtag: stored.etag })
+    assert.deepEqual(await kept(), [later])
+
+    fake.setMode('refuses')
+    await save({ title: 'Porada' })
+    assert.deepEqual(await kept(), [later])
+
     await opened!.database.exec(sql`DELETE FROM meetings WHERE key = ${key}`)
-    let left = await opened!.database.exec(sql`SELECT COUNT(*) AS count FROM event_detail_changes`)
-    assert.deepEqual(left.rows, [{ count: 0 }])
+    assert.deepEqual(await kept(), [])
   })
 })
