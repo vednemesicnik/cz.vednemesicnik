@@ -211,7 +211,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
   events. Nothing from it is stored.
 - **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
-  their time, `etag` and links. It reads them when an invitee or the organiser opens the meeting,
+  their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
   and to invitees on the domain; a guest never sees it (review finding P-04).
@@ -240,6 +240,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
 | Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                           |
+| Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | with their event, at most 12 months after the meeting ended                                                                                                                 |
 | Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                                                   | with their meeting                                                                                                                                                          |
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |

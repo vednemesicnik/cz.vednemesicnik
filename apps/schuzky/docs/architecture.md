@@ -79,6 +79,7 @@ erDiagram
   SLOT ||--o{ VOTE : receives
   INVITEE |o--o| GUEST_LINK : "guest only"
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
+  CALENDAR_EVENT ||--o{ EVENT_DETAIL_CHANGE : "asked for"
   MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
@@ -208,6 +209,14 @@ erDiagram
     instant delete_sent_at "the organiser's cancellation"
     instant delete_failed_at
   }
+  EVENT_DETAIL_CHANGE {
+    text id PK "random, carried by the event"
+    int calendar_event_id FK
+    text title "null when not changed"
+    text description "null when not changed"
+    text place "null when not changed"
+    instant sent_at
+  }
   ORGANISER_GRANT {
     text email FK
     blob refresh_token_encrypted
@@ -262,7 +271,10 @@ the calendar leaves its row as a tombstone (`deleted_at`) beside the next attemp
 is told even when somebody else's visit noticed it; the next confirmation or an extension removes
 it. A cancellation keeps it for good, and leaves one behind a confirmed meeting too: the meeting's
 page, its e-mail and the archive read the date the meeting had from it. `delete_sent_at` and
-`delete_failed_at` carry the last attempt to delete the event (§ Cancelling a confirmed meeting).
+`delete_failed_at` carry the last attempt to delete the event (§ Cancelling a confirmed meeting). A
+change of the meeting's texts is a row of `event_detail_changes` under a random id, written before
+the event is changed and only ever added; it goes with the event's row (§ Changing a confirmed
+meeting's details).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
@@ -543,6 +555,59 @@ date asked for counts as changed. The changes of the date and the cancellations 
 for each other in the process (`app/calendar/meeting-queue.server.ts`). A change without an answer
 does not hold a cancellation back: once the event is deleted, the change gets 410 or 412.
 
+### Changing a confirmed meeting's details
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Upravit schůzku: the texts typed, the texts drawn
+  A->>C: events.get, as any visit does
+  A->>A: event_detail_changes: a random id, the changed texts
+  A->>C: events.patch with the id, sendUpdates=all, If-Match: etag
+  alt changed
+    A->>A: the event's new etag, the meeting's texts
+    A-->>O: the meeting, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else changed or deleted since the read (412, 410)
+    A->>C: events.get, and the whole is decided again
+  else failed
+    A-->>O: the form as typed says so
+  else answer lost
+    A->>C: events.get, once
+    A-->>O: the meeting when the event carries the id, else the form: not known yet
+  end
+```
+
+The event goes first and the title, description and place second
+(`app/calendar/change-details.server.ts`, log 0139). The guard by `etag`, the three rounds after a 412
+or a 410 and the queue are those of a changed date; what differs is how the app knows its own change.
+A date shows on the event; a text does not say who wrote it, and the calendar is free to return it in
+another shape. So every change gets a random id, stored with the texts before the call and sent as a
+private property of the event. Whoever reads the event with that id, this request or a visit a week
+later, knows that the change landed.
+
+- **One place writes the texts.** `takeFound()` in `data/calendar-events.server.ts` applies them in the
+  transaction that stores the event's new `etag`, and only when that update changed a row. An `etag`
+  is never stored without the texts that came with it, so a later 304 hides nothing, and a slow read
+  does not put an older text over a newer one.
+- **Only what the organiser changed is sent.** The form carries the texts it was drawn with. A field
+  goes out when it was changed and differs from what the meeting says now. A form that comes back
+  unsaved leaves out the drawn text of the fields that were changed, so the old text put back after a
+  lost answer is sent too.
+- **The description in the event ends with the link back to the meeting**, which the meeting's own does
+  not have.
+
+| The calendar says      | What the app does                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| changed                | takes the `etag` and the texts, forgets a cancellation that had failed                                                         |
+| changed since (412)    | reads the event and decides again, three times at most; an answer to the invitation is such a change                           |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_, and what was typed is shown as text                                |
+| refused                | changes nothing; the same texts can be sent again                                                                              |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                             |
+| no answer              | reads the event once; with the change's id on it the meeting is saved, also when the event has ended meanwhile, else not known |
+
 ### Keeping the event honest
 
 After confirmation Google Calendar is the source of the date. When an invitee or the organiser
@@ -552,7 +617,9 @@ may have gone unnoticed. A guest whose personal link the stored end has already 
 _ended_ card without a read; the nightly check catches that move for them:
 
 - moved in the calendar → the app takes the new start and end, not the title, description or
-  place; guests' personal links then end with the new time. An event that stands exactly on a
+  place: those are Schůzky's, and a description may come back as HTML, with the app's own link in
+  it. Only a change of the app's own, known by its id, brings its texts (§ Changing a confirmed
+  meeting's details). Guests' personal links then end with the new time. An event that stands exactly on a
   proposed date, start and length, has that date for the chosen one (`slot_id`), whoever moved it;
   at any other time the page says _změněno v kalendáři_ (`is_moved`, `14e`);
 - deleted in the calendar, unless by the organiser's cancellation (§ Cancelling a confirmed meeting) →

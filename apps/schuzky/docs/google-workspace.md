@@ -91,7 +91,14 @@ Three APIs, three different permission models:
   stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
   `etag`, Google answers 412 when the event has changed since. The guide names updates and deletes; that
   `patch` obeys it, and what a new time does to the guests' answers, is to be checked with the real
-  adapter (#1300). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+  adapter (#1300). An empty `location` should clear the place. ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+- **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
+  up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
+  without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
+  carry. A change of the texts carries its id there, which is how the app knows it after a
+  lost answer. The guide does not say more: that a `patch` stores it, that `events.get` returns it, and that it survives an edit by a
+  manager of the calendar is to be checked with the real adapter (#1300).
+  ([22](https://developers.google.com/workspace/calendar/api/guides/extended-properties))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
   creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.

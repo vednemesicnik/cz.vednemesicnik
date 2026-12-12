@@ -32,7 +32,8 @@ is confirmed (#1383) or after, together with its event (#1396), and a meeting mo
 between its states through one transition table (#1354); the organiser confirms a date, which creates the event in the association's calendar first and
 confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
 there (#1355); the organiser moves a confirmed meeting, and the same event with it, to another of its
-proposed dates (#1381). The core is built on
+proposed dates (#1381), and changes its title, description and place in the event and the meeting
+alike (#1386). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
@@ -101,7 +102,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, which of them may be invited,
   `unavailable`), the mail line (its outbox, or every e-mail failing) and the calendar (its
-  events with _an hour later_, _a day later_ and _delete_, and an insert, a change or a delete that is refused,
+  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
   as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
