@@ -15,9 +15,9 @@ export type PageToastsProps = {
   toast?: PageToast
 }
 
-/* Room for the tallest toast: the role-lost error, two lines with its close button on a phone,
-   as Účty's error toasts take. The room may be more than the toast, never less. */
-const TALLEST_TOAST = 83
+/* Room for the tallest toast: new people invited while no e-mail is confirmed, with its second
+   sentence, on a screen 320 px wide. The room may be more than the toast, never less. */
+const TALLEST_TOAST = 162
 
 /**
  * The toast at the end of a page's column: an error stays with its close button, a neutral one

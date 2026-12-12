@@ -73,6 +73,7 @@ const noteStyle = css({
 /* The button's face, with the checkbox inside it out of sight. */
 const faceStyle = css({
   position: 'relative',
+  textAlign: 'center',
   '&:has(:focus-visible)': { boxShadow: 'var(--focus-shadow)' },
 })
 
