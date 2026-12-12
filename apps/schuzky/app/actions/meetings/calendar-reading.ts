@@ -1,8 +1,41 @@
 import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
-import type { MeetingStore } from '../../data/meetings.server.ts'
+import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
 import { now } from '../../domain/time.ts'
+import { flashToast } from '../../ui/toast.server.ts'
+import { flashCancelled } from './cancelled-toast.ts'
+import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import type { PageContext } from './page-context.ts'
 
 export type ReadCalendar = ReturnType<typeof createReadCalendar>
+
+/** What reading the calendar came to. */
+export type CalendarReading = {
+  /** The organiser's cancellation was finished: its delete had lost its answer (`14s`). */
+  isCancelled: boolean
+  /** Anything was written, so the meeting is to be found again. */
+  isChanged: boolean
+  /** A pending confirmation was finished. */
+  isResolved: boolean
+  /** The calendar did not say how the confirmed meeting's event stands. */
+  isSilent: boolean
+}
+
+/**
+ * Tells the organiser what the reading finished of what they had sent. Whether it finished
+ * anything.
+ */
+export function flashFinished(
+  context: PageContext,
+  meeting: Meeting,
+  read: CalendarReading,
+): boolean {
+  if (read.isCancelled) {
+    flashCancelled(context, meeting, { by: 'calendar' })
+  } else if (read.isResolved) {
+    flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+  }
+  return read.isCancelled || read.isResolved
+}
 
 /** The reading of the calendar that stands in front of a meeting's pages. */
 export function createReadCalendar({
@@ -15,15 +48,19 @@ export function createReadCalendar({
   /**
    * What the calendar says of meeting `key` before its page is drawn for an invitee or its
    * organiser: a pending confirmation whose event exists is finished, and a confirmed meeting's
-   * event read for a move or a deletion (`14e`). Whether a pending confirmation was finished, and
-   * whether anything was written.
+   * event read for a move, a deletion (`14e`) and the end of a cancellation (`14s`).
    */
-  async function readCalendar(key: string): Promise<{ isChanged: boolean; isResolved: boolean }> {
+  async function readCalendar(key: string): Promise<CalendarReading> {
     let at = now()
     let isResolved = await confirmation.resolve(key, at)
     let meeting = await meetings.find(key, at)
-    let isTaken = meeting !== null && (await confirmation.keepHonest(meeting, at))
-    return { isChanged: isResolved || isTaken, isResolved }
+    let kept = meeting === null ? 'unchanged' : await confirmation.keepHonest(meeting, at)
+    return {
+      isCancelled: kept === 'cancelled',
+      isChanged: isResolved || kept === 'cancelled' || kept === 'changed',
+      isResolved,
+      isSilent: kept === 'silent',
+    }
   }
 
   return readCalendar

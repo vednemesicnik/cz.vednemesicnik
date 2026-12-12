@@ -1,16 +1,21 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
-import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
+import type {
+  CancellationResult,
+  MeetingCancellation,
+} from '../../calendar/cancel-meeting.server.ts'
 import type { Meeting, MeetingStore, PendingEmail } from '../../data/meetings.server.ts'
 import { cancelledDates } from '../../domain/cancellation.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
-import { now, pragueInstant } from '../../domain/time.ts'
+import { now } from '../../domain/time.ts'
 import { withoutVote } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
 import type { CancelQuestion } from './cancel-dialog.tsx'
-import { CANCEL_TEXT, cancellationsSentText, cancellingWaitsText } from './cancel-text.ts'
+import { CANCEL_TEXT, cancellingWaitsText, cancelUnknownText } from './cancel-text.ts'
+import { flashCancelled } from './cancelled-toast.ts'
+import { dateWindow } from './date-window.ts'
 import type { EmailSending } from './email-sending.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import { noticeMeetingOf } from './notice-meeting.ts'
@@ -18,11 +23,20 @@ import type { PageContext } from './page-context.ts'
 import type { RenderMeeting } from './render-meeting.tsx'
 import { flashUnreached } from './unreached.ts'
 
-/** `14q`'s question: who the app writes to, and whether an open link will show it. */
+/** `14q`'s question: who tells people, whom, and whether an open link will show it. */
 function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
   let waiting = withoutVote(meeting)
+  let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
   return {
     error,
+    event:
+      event === null
+        ? null
+        : {
+            guests: meeting.invitees.filter((each) => each.kind === 'guest').length,
+            invited: meeting.invitees.length,
+            window: dateWindow(event.startsAt, event.endsAt),
+          },
     hasOpenLink: meeting.state === 'voting' && meeting.openLink !== null,
     kind: 'cancel',
     recipients: meeting.invitees.filter((each) => each.email !== meeting.organiser).length,
@@ -31,35 +45,44 @@ function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
   }
 }
 
+/** What `14r` says in the dialog after a cancellation that did not go through. */
+function cancelError(
+  result: Extract<CancellationResult, { status: 'confirming' | 'failed' | 'lost' }>,
+): string {
+  switch (result.status) {
+    case 'confirming':
+      return cancellingWaitsText(result.isCalendarAnswering)
+    case 'failed':
+      return CANCEL_TEXT[result.reason]
+    case 'lost':
+      return cancelUnknownText(true)
+  }
+}
+
 /**
  * A cancellation of a meeting that can be cancelled no more: the page shows how it stands now,
  * and why (`14r`). Cancelled already is what the organiser wanted, so that toast is quiet.
  */
-function cancelRefused(context: PageContext, meeting: Meeting, at: Temporal.Instant): Response {
-  let event = meeting.confirmedEvent
-  let isOver =
-    meeting.state === 'past' ||
-    (event !== null && Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0)
-  if (meeting.state === 'cancelled') {
-    flashToast(context, { message: CANCEL_TEXT.already, tone: 'neutral' })
-  } else {
-    let message = isOver ? CANCEL_TEXT.over : CANCEL_TEXT.confirmed
-    flashToast(context, { message, tone: 'error' })
-  }
+function cancelRefused(context: PageContext, meeting: Meeting): Response {
+  let isCancelled = meeting.state === 'cancelled'
+  flashToast(context, {
+    message: isCancelled ? CANCEL_TEXT.already : CANCEL_TEXT.over,
+    tone: isCancelled ? 'neutral' : 'error',
+  })
   return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
 }
 
-/** _Zrušit schůzku_ before its date is confirmed: the dialog (`14q`) and what it sends. */
+/** _Zrušit schůzku_: the dialog (`14q`) and what it sends. */
 export function createCancelActions({
-  confirmation,
+  cancellation,
   deliver,
   meetings,
   organisedAt,
   renderMeeting,
 }: {
-  confirmation: Pick<DateConfirmation, 'settle'>
+  cancellation: MeetingCancellation
   deliver: EmailSending['deliver']
-  meetings: Pick<MeetingStore, 'cancel' | 'find'>
+  meetings: Pick<MeetingStore, 'find'>
   organisedAt: MeetingAccess['organisedAt']
   renderMeeting: RenderMeeting
 }) {
@@ -93,7 +116,7 @@ export function createCancelActions({
         let found = await organisedAt(context, context.params.key)
         if (found instanceof Response) return found
         let { meeting } = found
-        if (!canCancel(meeting.state)) {
+        if (!canCancel(meeting, now())) {
           return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
         }
         return renderMeeting(context, found, undefined, undefined, cancelQuestion(meeting))
@@ -104,38 +127,37 @@ export function createCancelActions({
       async handler(context) {
         let found = await organisedAt(context, context.params.key)
         if (found instanceof Response) return found
-        let { meeting, organiserName } = found
-        let { key } = meeting
+        let { key, organiser } = found.meeting
+        let result = await cancellation.cancel(key)
+        /* As the cancellation left it: the event may have moved since the dialog was drawn. */
         let at = now()
-        if (!canCancel(meeting.state)) return cancelRefused(context, meeting, at)
-
-        /* Under 500, or the browser's runtime drops the page and its sentence with it. */
-        let refuse = (isCalendarAnswering: boolean) =>
-          renderMeeting(
+        let meeting = (await meetings.find(key, at)) ?? found.meeting
+        if (result.status !== 'cancelled') {
+          if (result.status === 'not-open' || !canCancel(meeting, at)) {
+            return cancelRefused(context, meeting)
+          }
+          /* Under 500, or the browser's runtime drops the page and its sentence with it. */
+          return renderMeeting(
             context,
-            found,
+            { ...found, meeting },
             undefined,
-            { status: 409 },
-            cancelQuestion(meeting, cancellingWaitsText(isCalendarAnswering)),
+            { status: result.status === 'confirming' ? 409 : 400 },
+            cancelQuestion(meeting, cancelError(result)),
           )
-        /* An attempt to confirm may still make its event, which would outlive the meeting. */
-        let settlement = await confirmation.settle(key, at)
-        if (settlement.status === 'waiting') return refuse(settlement.isCalendarAnswering)
-        let dropping = settlement.status === 'clear' ? settlement.dropping : null
-        let result = await meetings.cancel({ at, dropping, key })
-        if (result.status === 'confirming') return refuse(true)
-        let current = (await meetings.find(key, at)) ?? meeting
-        if (result.status === 'not-open') return cancelRefused(context, current, at)
+        }
 
-        let organiser = { email: meeting.organiser, name: organiserName }
-        let { cancellations } = result
-        let { failed, sent } = await sendCancellations(current, organiser, cancellations, at)
-        flashUnreached(context, key, { about: 'cancellation', noticeIds: failed })
-        flashToast(context, {
-          detail: sent > 0 ? cancellationsSentText(sent) : undefined,
-          message: CANCEL_TEXT.done,
-          tone: 'neutral',
-        })
+        if (result.toldBy === 'calendar') {
+          flashCancelled(context, meeting, { by: 'calendar' })
+        } else {
+          let { failed, sent } = await sendCancellations(
+            meeting,
+            { email: organiser, name: found.organiserName },
+            result.cancellations,
+            at,
+          )
+          flashUnreached(context, key, { about: 'cancellation', noticeIds: failed })
+          flashCancelled(context, meeting, { by: 'app', sent })
+        }
         return redirect(routes.meetings.show.href({ key }), 303)
       },
     }),

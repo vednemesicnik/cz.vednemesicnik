@@ -14,7 +14,11 @@ import type { PageContext } from './page-context.ts'
 export type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
 
 /** A meeting as somebody it lets in opened it. */
-export type FoundMeeting = Found & { viewer: Viewer }
+export type FoundMeeting = Found & {
+  /** The calendar was asked about the meeting's event for this page and did not answer (`14s`). */
+  isCalendarSilent?: boolean
+  viewer: Viewer
+}
 
 /** Who is at a meeting's address, before anything is answered. */
 type Presence =

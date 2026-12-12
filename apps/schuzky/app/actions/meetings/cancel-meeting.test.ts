@@ -278,29 +278,6 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assert.equal(cancellations().length, 1)
   })
 
-  it('cancels nothing once the calendar says the pending confirmation made its event', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let [first] = await slotIdsOf(jakub, key)
-    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
-    testApp.calendar.setMode('loses')
-    await confirmDate(jakub, key, first!)
-
-    let answer = await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
-    assert.equal(answer.status, 303)
-    assert.equal(await stateOf(key), 'confirmed')
-    assert.equal(cancellations().length, 0)
-    let show = routes.meetings.show.href({ key })
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.confirmed)
-
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
-    await cancelMeeting(jakub, key, show)
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.over)
-  })
-
   it('tells everybody even with no e-mail of the day left', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))

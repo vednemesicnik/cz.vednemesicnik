@@ -38,6 +38,7 @@ import { createGuestLinkStore } from './data/guest-links.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createCalendarEventStore } from './data/calendar-events.server.ts'
+import { createEventDeleteStore } from './data/event-delete.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
@@ -207,6 +208,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       directory: dependencies.directory,
       domain,
       environment,
+      eventDeletes: createEventDeleteStore(database),
       guestCookie: createGuestCookie(environment),
       guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),

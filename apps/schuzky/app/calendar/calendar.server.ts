@@ -1,6 +1,6 @@
 /*
- * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created and read as
- * `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
+ * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created, read and
+ * deleted as `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
  * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers
  * `calendarUnavailable` until the real adapter arrives (#1300).
  *
@@ -55,7 +55,7 @@ export type InsertResult =
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'lost' }
 
-/** Which event to read: the one under the id the app chose. */
+/** Which event to read or delete: the one under the id the app chose. */
 export type EventReference = { eventId: string }
 
 /**
@@ -69,7 +69,18 @@ export type ReadResult =
   | { event: StoredEvent; status: 'found' }
   | { status: 'deleted' | 'missing' | 'unavailable' | 'unchanged' }
 
+/**
+ * What a delete came to. `gone` is an event deleted before this call (410), of which Google tells
+ * nobody again. A 404 is `unavailable` like any other failure to write: an app that lost the
+ * calendar gets it for an event that is still there. `lost` means the event may or may not be gone.
+ */
+export type DeleteResult =
+  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { status: 'deleted' | 'gone' | 'lost' }
+
 export type Calendar = {
+  /** `events.delete` with `sendUpdates=all`: Google tells every guest of the event. */
+  delete(reference: EventReference): Promise<DeleteResult>
   /** `events.insert` with `sendUpdates=all` and, for Meet, `conferenceDataVersion=1`. */
   insert(event: CalendarEvent): Promise<InsertResult>
   /** `events.get`, with `If-None-Match: etag` when one is given. */
@@ -78,6 +89,7 @@ export type Calendar = {
 
 /** The calendar while the app has no account to write it with: it never answers. */
 export const calendarUnavailable: Calendar = {
+  delete: async () => ({ reason: 'unavailable', status: 'failed' }),
   insert: async () => ({ reason: 'unavailable', status: 'failed' }),
   read: async () => ({ status: 'unavailable' }),
 }

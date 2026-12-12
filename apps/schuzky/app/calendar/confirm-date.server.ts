@@ -3,7 +3,9 @@ import {
   type AttemptSent,
   type CalendarEventStore,
 } from '../data/calendar-events.server.ts'
+import type { EventDeleteStore } from '../data/event-delete.server.ts'
 import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
+import { isCancellationPending } from '../domain/cancellation.ts'
 import { pragueInstant } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
@@ -34,6 +36,13 @@ export type Settlement =
   | { status: 'confirmed' }
   | { isCalendarAnswering: boolean; status: 'waiting' }
 
+/**
+ * What reading a confirmed meeting's event came to. `cancelled` finished the organiser's
+ * cancellation, whose delete had lost its answer; `changed` wrote something else; `silent` got no
+ * answer from the calendar.
+ */
+export type KeptHonest = 'cancelled' | 'changed' | 'silent' | 'unchanged'
+
 /** The line the event's description ends with, pointing back to the meeting. */
 export function eventDescription(meeting: Meeting, origin: string): string {
   let link = new URL(routes.meetings.show.href({ key: meeting.key }), origin).href
@@ -51,9 +60,9 @@ export type DateConfirmation = {
   }): Promise<ConfirmResult>
   /**
    * Reads a confirmed meeting's event and takes what changed there: the new time of a moved
-   * event, the tombstone of a deleted one. Whether anything was written.
+   * event, the tombstone of a deleted one, and what became of a delete that lost its answer.
    */
-  keepHonest(meeting: Meeting, at: Temporal.Instant): Promise<boolean>
+  keepHonest(meeting: Meeting, at: Temporal.Instant): Promise<KeptHonest>
   /**
    * Finishes a pending attempt whose event turned out to exist, as the organiser opens the
    * meeting. Whether it confirmed the meeting.
@@ -68,12 +77,13 @@ export type DateConfirmation = {
 }
 
 export function createDateConfirmation(dependencies: {
-  calendar: Calendar
+  calendar: Pick<Calendar, 'insert' | 'read'>
+  eventDeletes: Pick<EventDeleteStore, 'markFailed'>
   events: CalendarEventStore
   meetings: MeetingStore
   origin: string
 }): DateConfirmation {
-  let { calendar, events, meetings, origin } = dependencies
+  let { calendar, eventDeletes, events, meetings, origin } = dependencies
 
   async function finished(
     key: string,
@@ -89,6 +99,19 @@ export function createDateConfirmation(dependencies: {
       if (!isSame) return { status: 'not-open' }
     }
     return { endsAt: event.end, startsAt: event.start, status: 'confirmed' }
+  }
+
+  /**
+   * The event `eventId` is there although its delete was sent at `sentAt`: once
+   * `ATTEMPT_SETTLES_AFTER` has passed, the delete never reached it. Whether that was written.
+   */
+  async function failOverdueDelete(
+    sent: { eventId: string; key: string; sentAt: Temporal.Instant },
+    at: Temporal.Instant,
+  ): Promise<boolean> {
+    if (Temporal.Instant.compare(at, sent.sentAt.add(ATTEMPT_SETTLES_AFTER)) < 0) return false
+    await eventDeletes.markFailed({ ...sent, at })
+    return true
   }
 
   return {
@@ -147,22 +170,34 @@ export function createDateConfirmation(dependencies: {
     },
 
     async keepHonest(meeting, at) {
-      let event = meeting.confirmedEvent
-      if (meeting.state !== 'confirmed' || event === null) return false
+      let { confirmedEvent: event, key } = meeting
+      if (meeting.state !== 'confirmed' || event === null) return 'unchanged'
+      let { eventId } = event
+      let attempt = isCancellationPending(meeting) ? event.cancelAttempt : null
+      let sent = attempt === null ? null : { eventId, key, sentAt: attempt.sentAt }
       /* Read even after the stored end: the event may have been moved before it, unnoticed. */
-      let read = await calendar.read({ eventId: event.eventId }, event.etag)
+      let read = await calendar.read({ eventId }, event.etag)
       switch (read.status) {
         case 'found':
-          await events.takeFound({ event: read.event, key: meeting.key, previousEtag: event.etag })
-          return true
-        case 'deleted':
+          await events.takeFound({ event: read.event, key, previousEtag: event.etag })
+          if (sent !== null) await failOverdueDelete(sent, at)
+          return 'changed'
+        case 'deleted': {
+          if (sent !== null) {
+            /* Past the stored end too: the organiser cancelled it before. */
+            let { status } = await meetings.finishCancellation({ ...sent, at, known: 'read' })
+            return status === 'cancelled' ? 'cancelled' : 'changed'
+          }
           /* A meeting that has taken place keeps the date it took place on. */
-          if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return false
-          return events.tombstone({ at, eventId: event.eventId, key: meeting.key })
-        case 'missing':
-        case 'unavailable':
+          if (Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0) return 'unchanged'
+          return (await events.tombstone({ at, eventId, key })) ? 'changed' : 'unchanged'
+        }
         case 'unchanged':
-          return false
+          return sent !== null && (await failOverdueDelete(sent, at)) ? 'changed' : 'unchanged'
+        case 'missing':
+          return 'unchanged'
+        case 'unavailable':
+          return 'silent'
       }
     },
 

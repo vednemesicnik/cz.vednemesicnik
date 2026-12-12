@@ -33,7 +33,7 @@ export function createRenderMeeting({
   /** Where the app is reached, which the open link starts with. */
   origin: string
 }) {
-  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
+  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `14s`, `17b`). */
   async function organiserPartsOf(
     context: PageContext,
     found: FoundMeeting,
@@ -60,8 +60,14 @@ export function createRenderMeeting({
             at,
           )
         : null
+    let isCancellable = canCancel(meeting, at)
+    let attempt = isCancellable ? (meeting.confirmedEvent?.cancelAttempt ?? null) : null
     return {
-      canCancel: canCancel(meeting.state),
+      canCancel: isCancellable,
+      cancelAttempt:
+        attempt === null
+          ? null
+          : { ...attempt, isCalendarAnswering: found.isCalendarSilent !== true },
       canEdit: isVoting,
       canExtend: canExtend(meeting),
       canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),

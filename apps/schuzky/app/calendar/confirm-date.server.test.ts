@@ -10,6 +10,7 @@ import {
   newEventId,
 } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
 import { createOpenLinkStore } from '../data/open-links.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
@@ -26,6 +27,7 @@ const ORIGIN = 'https://schuzky.vednemesicnik.test'
 let opened: OpenDatabase | undefined
 let meetings: MeetingStore
 let events: CalendarEventStore
+let eventDeletes: EventDeleteStore
 let fake: FakeCalendar
 let confirmation: DateConfirmation
 let counter = 0
@@ -82,9 +84,11 @@ describe('confirming a date', () => {
     await migrateDatabase(opened.database)
     meetings = createMeetingStore(opened.database)
     events = createCalendarEventStore(opened.database)
+    eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -230,6 +234,7 @@ describe('confirming a date', () => {
         },
         read: fake.calendar.read,
       },
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -271,6 +276,7 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     let visited = createDateConfirmation({
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -285,6 +291,7 @@ describe('confirming a date', () => {
         },
         read: fake.calendar.read,
       },
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -332,6 +339,7 @@ describe('confirming a date', () => {
     /* The organiser's other tab saves just before the attempt is written. */
     let raced = createDateConfirmation({
       calendar: fake.calendar,
+      eventDeletes,
       events: {
         ...events,
         async begin(attempt) {
@@ -391,10 +399,10 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
     let meeting = (await meetings.find(key, AT))!
-    assert.equal(await confirmation.keepHonest(meeting, AT), false)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'unchanged')
 
     fake.move(meeting.confirmedEvent!.eventId, { hours: 1 })
-    assert.equal(await confirmation.keepHonest(meeting, AT), true)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'changed')
     let moved = (await meetings.find(key, AT))!
     assert.equal(moved.confirmedEvent?.startsAt.toString(), '2026-12-10T19:00:00')
     assert.equal(moved.confirmedEvent?.endsAt.toString(), '2026-12-10T20:30:00')
@@ -415,13 +423,13 @@ describe('confirming a date', () => {
     let meeting = (await meetings.find(key, AT))!
     fake.remove(meeting.confirmedEvent!.eventId)
 
-    assert.equal(await confirmation.keepHonest(meeting, AT), true)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'changed')
     let back = (await meetings.find(key, AT))!
     assert.equal(back.state, 'pick')
     assert.equal(back.confirmedEvent, null)
     assert.equal(back.deletedEvent?.startsAt.toString(), '2026-12-10T18:00:00')
     /* A second reader finds the work done. */
-    assert.equal(await confirmation.keepHonest(meeting, AT), false)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'unchanged')
 
     let again = await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[1]! })
     assert.equal(again.status, 'confirmed')
@@ -455,13 +463,13 @@ describe('confirming a date', () => {
 
     /* Postponed by a week before it began, and nobody opened the meeting until after. */
     fake.move(id, { days: 7 })
-    assert.equal(await confirmation.keepHonest(meeting, over), true)
+    assert.equal(await confirmation.keepHonest(meeting, over), 'changed')
     let moved = (await meetings.find(key, over))!
     assert.equal(moved.confirmedEvent?.startsAt.toString(), '2026-12-17T18:00:00')
 
     let afterward = Temporal.Instant.from('2026-12-17T18:30:00Z')
     fake.remove(id)
-    assert.equal(await confirmation.keepHonest(moved, afterward), false)
+    assert.equal(await confirmation.keepHonest(moved, afterward), 'unchanged')
     assert.equal((await stored(key)).state, 'confirmed')
   })
 
@@ -501,9 +509,11 @@ describe('settling a confirmation before an edit', () => {
     await migrateDatabase(opened.database)
     meetings = createMeetingStore(opened.database)
     events = createCalendarEventStore(opened.database)
+    eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,

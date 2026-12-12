@@ -1,11 +1,11 @@
 import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
 
 /**
- * How the fake calendar answers an insert, switched on `/_fake`: it makes the event, refuses it,
- * makes it and loses the answer, or does not answer at all. A read answers in every mode but
- * `unavailable`.
+ * How the fake calendar answers an insert or a delete, switched on `/_fake`: it does what it is
+ * asked, refuses it, does it and loses the answer (`loses`), loses the request before anything is
+ * done (`drops`), or cannot be reached at all. A read answers in every mode but `unavailable`.
  */
-export type FakeCalendarMode = 'answers' | 'loses' | 'refuses' | 'unavailable'
+export type FakeCalendarMode = 'answers' | 'drops' | 'loses' | 'refuses' | 'unavailable'
 
 /** One event the fake holds: what the app asked for, and the event as it stands now. */
 export type FakeCalendarEntry = {
@@ -19,7 +19,7 @@ export const FAKE_CALENDAR_ID = 'schuzky-spolku@group.calendar.vednemesicnik.tes
 
 /**
  * The calendar for the suite and the fake app: every event inserted, newest last, a switch for
- * how inserts are answered, and what an organiser can do in Google Calendar by hand: move an
+ * how inserts and deletes are answered, and what an organiser can do in Google Calendar by hand: move an
  * event or delete it.
  */
 export function createFakeCalendar() {
@@ -30,9 +30,23 @@ export function createFakeCalendar() {
   let nextEtag = () => `"${++version}"`
 
   let calendar: Calendar = {
+    async delete(reference) {
+      if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
+      if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
+      if (mode === 'drops') return { status: 'lost' }
+      let entry = entries.get(reference.eventId)
+      /* Google's 404. */
+      if (entry === undefined) return { reason: 'unavailable', status: 'failed' }
+      let wasDeleted = entry.isDeleted
+      entry.isDeleted = true
+      if (mode === 'loses') return { status: 'lost' }
+      return { status: wasDeleted ? 'gone' : 'deleted' }
+    },
+
     async insert(event) {
       if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
+      if (mode === 'drops') return { status: 'lost' }
       /* Google's 409 for an id it holds, deleted or not. */
       if (entries.has(event.id)) return { status: 'lost' }
       let stored: StoredEvent = {

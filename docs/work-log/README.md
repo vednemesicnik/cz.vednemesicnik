@@ -167,3 +167,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0134](0134-schuzky-confirms-a-date-by-creating-the-event-first-under-an-id-it-chose.md) | Schůzky confirms a date by creating the event first, under an id it chose | 2026-12-11 |  |
 | [0135](0135-schuzky-settles-an-unanswered-confirmation-before-it-edits-a-meeting-and-never-reuses-a-dates-id.md) | Schůzky settles an unanswered confirmation before it edits a meeting, and never reuses a date's id | 2026-12-12 |  |
 | [0136](0136-schuzky-cancels-a-meeting-past-the-daily-e-mails-and-keeps-the-date-it-had.md) | Schůzky cancels a meeting past the daily e-mails, and keeps the date it had | 2026-12-12 |  |
+| [0137](0137-schuzky-writes-that-it-deletes-an-event-before-it-does-and-lets-google-tell-of-a-confirmed-meetings-end.md) | Schůzky writes that it deletes an event before it does, and lets Google tell of a confirmed meeting's end | 2026-12-12 |  |
