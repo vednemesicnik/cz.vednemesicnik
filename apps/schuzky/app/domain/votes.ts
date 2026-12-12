@@ -173,6 +173,8 @@ export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
 export type OverviewRow = {
   cells: OverviewCell[]
   inviteeId: number
+  /** The name is the person's address, since no name is known and the viewer may see it. */
+  isAddress: boolean
   /** ⋯ _Odebrat…_ (`17h`): the organiser's, while voting, for who came through the open link. */
   isRemovable: boolean
   isViewer: boolean
@@ -307,12 +309,14 @@ export function overviewFor(
     let isUnnamedGuest =
       !isOrganiser && !isViewer && invitee.kind === 'guest' && invitee.name === null
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
+    let name = invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback)
     return {
       cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
       inviteeId: invitee.id,
+      isAddress: name === invitee.email,
       isRemovable: isOrganiser && meeting.state === 'voting' && invitee.arrivedVia === 'open-link',
       isViewer,
-      name: invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback),
+      name,
       note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest),
     }
   })

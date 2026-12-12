@@ -1,4 +1,4 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
@@ -52,7 +52,6 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { AccessAddress } from '@vednemesicnik/ui/public/access-address/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
@@ -64,6 +63,7 @@ import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
 import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
 import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
@@ -239,13 +239,18 @@ function AccountRow(handle: Handle<AccountRowProps>) {
     let { account, administratorCount, isSelf, today } = handle.props
     let name = accountName(account)
 
-    let meta: string | null
+    let meta: RemixNode
     if (account.displayName === null) {
       meta = `účet přidán ${formatDate(account.addedAt)} · zatím bez přihlášení`
     } else if (!isSelf && account.lastSignedInAt !== null) {
-      meta = `${account.email} · poslední přihlášení ${formatDay(account.lastSignedInAt, today)}`
+      meta = (
+        <>
+          <EmailAddress email={account.email} /> · poslední přihlášení{' '}
+          {formatDay(account.lastSignedInAt, today)}
+        </>
+      )
     } else {
-      meta = account.email
+      meta = <EmailAddress email={account.email} />
     }
 
     // Nobody changes their own row, and the last administrator keeps the role (`14a`).
@@ -257,7 +262,7 @@ function AccountRow(handle: Handle<AccountRowProps>) {
           <Avatar name={name} size={32} />
           <AccessText>
             <AccessName>
-              {account.displayName === null ? <AccessAddress email={account.email} /> : name}
+              {account.displayName === null ? <EmailAddress email={account.email} /> : name}
               {isSelf ? <AccessYou /> : null}
             </AccessName>
             <AccessMeta>{meta}</AccessMeta>
@@ -305,11 +310,11 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
           <AccessGroupIcon />
           <AccessText>
             <AccessName>
-              {group.name === null ? <AccessAddress email={group.email} /> : group.name}
+              {group.name === null ? <EmailAddress email={group.email} /> : group.name}
             </AccessName>
             {group.name === null ? null : (
               <AccessMeta>
-                <AccessAddress email={group.email} />
+                <EmailAddress email={group.email} />
               </AccessMeta>
             )}
           </AccessText>
@@ -357,10 +362,13 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
               <strong style={{ fontWeight: 600 }}>Skupiny</strong>
               {groups.map((group) =>
                 group.name === null ? (
-                  <span>{group.email}</span>
+                  <EmailAddress email={group.email} />
                 ) : (
                   <span>
-                    {group.name} <span mix={metaStyle}>· {group.email}</span>
+                    {group.name}{' '}
+                    <span mix={metaStyle}>
+                      · <EmailAddress email={group.email} />
+                    </span>
                   </span>
                 ),
               )}
@@ -376,7 +384,7 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
 }
 
 /* `14b`: who is removed, the name over the address as they are, in the ink of the dialog's
-   title; a long address breaks anywhere, as everything in a dialog does. */
+   title. */
 const removalNameStyle = css({
   color: 'var(--text-primary)',
   display: 'block',
@@ -403,9 +411,11 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           {question.kind === 'account' ? (
             <>
               <DialogText>
-                <strong mix={removalNameStyle}>{accountName(question.account)}</strong>
+                <strong mix={removalNameStyle}>
+                  {question.account.displayName ?? <EmailAddress email={question.account.email} />}
+                </strong>
                 {question.account.displayName === null ? null : (
-                  <span mix={removalAddressStyle}>{question.account.email}</span>
+                  <EmailAddress email={question.account.email} mix={removalAddressStyle} />
                 )}
               </DialogText>
               <DialogText>
@@ -416,10 +426,10 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
             <>
               <DialogText>
                 <strong mix={removalNameStyle}>
-                  {question.group.name ?? question.group.email}
+                  {question.group.name ?? <EmailAddress email={question.group.email} />}
                 </strong>
                 {question.group.name === null ? null : (
-                  <span mix={removalAddressStyle}>{question.group.email}</span>
+                  <EmailAddress email={question.group.email} mix={removalAddressStyle} />
                 )}
               </DialogText>
               <DialogText>

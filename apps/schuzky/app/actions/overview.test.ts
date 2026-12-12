@@ -6,7 +6,7 @@ import { openDatabase } from '../data/database.server.ts'
 import { ARCHIVE_PAGE_SIZE, createMeetingStore } from '../data/meetings.server.ts'
 import { now, pragueDate } from '../domain/time.ts'
 import { routes } from '../routes.ts'
-import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../test-app.server.ts'
+import { EVA, JAKUB, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
 
 let testApp: TestApp
 
@@ -16,11 +16,6 @@ const GUEST = 'ondra.cerny@external.test'
 
 function inDays(days: number): string {
   return pragueDate(now()).add({ days }).toString()
-}
-
-/** The page's text with `tied`'s non-breaking spaces as plain ones. */
-async function textOf(response: Response | Promise<Response>): Promise<string> {
-  return (await (await response).text()).replaceAll(' ', ' ')
 }
 
 async function signedIn(account = EVA): Promise<Browser> {

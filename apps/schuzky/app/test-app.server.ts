@@ -174,3 +174,13 @@ export function browserOf(app: Schuzky, google: ReturnType<typeof createFakeGoog
     },
   }
 }
+
+/**
+ * The page with `tied`'s non-breaking spaces as plain ones and every `EmailAddress` whole, so
+ * that a test finds an address, or proves it is not there, by its text.
+ */
+export async function textOf(response: Response | Promise<Response>): Promise<string> {
+  return (await (await response).text())
+    .replaceAll('\u00a0', ' ')
+    .replace(/<wbr\s*\/?>(?:<span[^>]*>(?=@))?/g, '')
+}

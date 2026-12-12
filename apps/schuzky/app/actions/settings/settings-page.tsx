@@ -1,8 +1,7 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AccessAddForm, type AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
-import { AccessAddress } from '@vednemesicnik/ui/public/access-address/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
@@ -24,6 +23,7 @@ import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -123,13 +123,17 @@ function AdministratorRow(handle: Handle<AdministratorRowProps>) {
     let { displayName, email, lastSignedInAt } = administrator
     let name = displayName ?? email
 
-    let meta: string
+    let meta: RemixNode
     if (lastSignedInAt === null) {
       meta = `účet přidán ${calendarDate(administrator.adminSince)} · zatím bez přihlášení`
     } else if (isSelf) {
-      meta = email
+      meta = <EmailAddress email={email} />
     } else {
-      meta = `${email} · poslední přihlášení ${dayOf(lastSignedInAt, today)}`
+      meta = (
+        <>
+          <EmailAddress email={email} /> · poslední přihlášení {dayOf(lastSignedInAt, today)}
+        </>
+      )
     }
 
     return (
@@ -138,7 +142,7 @@ function AdministratorRow(handle: Handle<AdministratorRowProps>) {
           <Avatar name={name} size={32} />
           <AccessText>
             <AccessName>
-              {displayName === null ? <AccessAddress email={email} /> : name}
+              {displayName === null ? <EmailAddress email={email} /> : name}
               {isSelf ? <AccessYou /> : null}
             </AccessName>
             <AccessMeta>{meta}</AccessMeta>
@@ -167,11 +171,11 @@ function GroupRow(handle: Handle<{ group: OrganiserGroup }>) {
           <AccessGroupIcon />
           <AccessText>
             <AccessName>
-              {group.name === null ? <AccessAddress email={group.email} /> : group.name}
+              {group.name === null ? <EmailAddress email={group.email} /> : group.name}
             </AccessName>
             {group.name === null ? null : (
               <AccessMeta>
-                <AccessAddress email={group.email} />
+                <EmailAddress email={group.email} />
               </AccessMeta>
             )}
           </AccessText>
@@ -219,8 +223,8 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogTitle>{isAdministrator ? 'Odebrat správce?' : 'Odebrat skupinu?'}</DialogTitle>
         <DialogBody>
           <DialogText>
-            <strong mix={removalNameStyle}>{name ?? email}</strong>
-            {name === null ? null : <span mix={removalAddressStyle}>{email}</span>}
+            <strong mix={removalNameStyle}>{name ?? <EmailAddress email={email} />}</strong>
+            {name === null ? null : <EmailAddress email={email} mix={removalAddressStyle} />}
           </DialogText>
           <DialogText>
             {isAdministrator
