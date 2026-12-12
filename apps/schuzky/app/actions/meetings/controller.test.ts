@@ -2350,9 +2350,9 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
     let show = routes.meetings.show.href({ key })
     await jakub.get(show)
-    /* Every date yesterday, each at its own hour. */
+    /* The dates in 7 and 14 days are over, and stay a week apart. */
     await write(
-      sql`UPDATE slots SET starts_at = ${yesterday('')} || substr('0' || (id % 24), -2) || ':00'
+      sql`UPDATE slots SET starts_at = strftime('%Y-%m-%dT%H:%M', starts_at, '-15 days')
         WHERE meeting_key = ${key}`,
     )
 
