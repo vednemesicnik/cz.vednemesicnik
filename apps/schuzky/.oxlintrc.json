@@ -31,8 +31,6 @@
     },
     {
       "files": [
-        "app/actions/meetings/controller.test.ts",
-        "app/actions/meetings/controller.tsx",
         "app/actions/meetings/meeting-page.tsx",
         "app/actions/meetings/public/invitee-picker.tsx",
         "app/data/meetings.server.ts",
