@@ -54,6 +54,20 @@ describe('deepEqual with times', () => {
     fails(() => assert.deepEqual({ at }, { at: Temporal.PlainDate.from('2026-12-01') }))
   })
 
+  it('keeps two equal times in a set or a map as two', () => {
+    let at = () => instant('2026-12-01T08:00:00Z')
+    fails(() => assert.deepEqual(new Set([at(), at()]), new Set([at()])))
+    fails(() =>
+      assert.deepEqual(
+        new Map([
+          [at(), 1],
+          [at(), 2],
+        ]),
+        new Map([[at(), 2]]),
+      ),
+    )
+  })
+
   it('reports both times as text', () => {
     remix.throws(
       () =>
@@ -62,8 +76,8 @@ describe('deepEqual with times', () => {
           { at: instant('2027-12-01T08:00:00Z') },
         ),
       {
-        actual: { at: 'Temporal.Instant 2026-12-01T08:00:00Z' },
-        expected: { at: 'Temporal.Instant 2027-12-01T08:00:00Z' },
+        actual: { at: { 'Temporal.Instant': '2026-12-01T08:00:00Z' } },
+        expected: { at: { 'Temporal.Instant': '2027-12-01T08:00:00Z' } },
       },
     )
   })
@@ -74,6 +88,9 @@ describe('deepEqual without times', () => {
     class Entry {
       id = 1
     }
+    class Entries extends Map {}
+    class Names extends Set {}
+    class List extends Array {}
     let pairs: [actual: unknown, expected: unknown][] = [
       [{ id: 1 }, { id: '1' }],
       [{ id: 1, note: undefined }, { id: 1 }],
@@ -82,6 +99,10 @@ describe('deepEqual without times', () => {
       [Object.assign([], { length: 1 }), [undefined]],
       [Object.assign([1], { index: 0 }), [1]],
       [{ [Symbol.for('id')]: 1 }, { [Symbol.for('id')]: 2 }],
+      [new Entries(), new Map()],
+      [new Names(), new Set()],
+      [new List(), []],
+      [Object.assign(new Set([1]), { note: 'a' }), new Set([1])],
       [new Date(0), new Date(1)],
       [new Error('one'), new Error('two')],
       [new Uint8Array([1]), new Uint8Array([2])],

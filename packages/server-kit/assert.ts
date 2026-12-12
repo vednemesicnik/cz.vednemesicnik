@@ -2,7 +2,8 @@
  * `remix/assert` for a test whose values hold a `Temporal` one. A `Temporal` value has no own
  * properties, so the deep comparisons of `remix/assert` and `node:assert` take any two of one type
  * as equal: `{ at: 2026-01-01 }` equals `{ at: 2027-01-01 }`. The three below compare each as its
- * type and text; everything else is `remix/assert` itself.
+ * type and text. Everything else is `remix/assert` itself, so `expect(…).toEqual(…)` and an object
+ * given to `throws` or `rejects` still take two times of one type as equal.
  */
 
 import * as assert from 'remix/assert'
@@ -27,40 +28,49 @@ export function notDeepEqual(actual: unknown, expected: unknown, message?: Messa
 }
 
 /**
- * A copy of the value with every `Temporal` one as text with its type, so an instant never equals
- * the string it prints as. Only arrays, maps, sets and objects without a class tag of their own are
- * copied; any other value is handed over as it is.
+ * A copy of the value with an object in place of every `Temporal` one, which says its type and
+ * text. An object and not the text alone, so a set keeps two equal times as two. Arrays, maps, sets
+ * and objects without a class tag of their own are copied; any other value is handed over as it is,
+ * and a time inside it (an error's property) stays uncompared.
  */
-function withReadableTimes(value: unknown, copies = new Map<object, unknown>()): unknown {
+function withReadableTimes(value: unknown, copies = new Map<object, object>()): unknown {
   if (typeof value !== 'object' || value === null) return value
-  if (copies.has(value)) return copies.get(value)
+  let copied = copies.get(value)
+  if (copied !== undefined) return copied
 
   let tag = Object.prototype.toString.call(value).slice('[object '.length, -1)
-  if (tag.startsWith('Temporal.')) return `${tag} ${String(value)}`
+  let copy = tag.startsWith('Temporal.') ? { [tag]: String(value) } : emptyCopy(value, tag)
+  if (copy === null) return value
+  copies.set(value, copy)
 
-  if (value instanceof Map) {
-    let copy = new Map()
-    copies.set(value, copy)
+  if (value instanceof Map && copy instanceof Map) {
     for (let [key, item] of value) {
       copy.set(withReadableTimes(key, copies), withReadableTimes(item, copies))
     }
-    return copy
   }
-  if (value instanceof Set) {
-    let copy = new Set()
-    copies.set(value, copy)
+  if (value instanceof Set && copy instanceof Set) {
     for (let item of value) copy.add(withReadableTimes(item, copies))
-    return copy
   }
-  if (!Array.isArray(value) && tag !== 'Object') return value
-
-  /* The prototype is part of a strict comparison, and a hole in an array is not `undefined`. */
-  let copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value))
-  if (Array.isArray(value)) copy.length = value.length
-  copies.set(value, copy)
   for (let key of Reflect.ownKeys(value)) {
     if (!Object.prototype.propertyIsEnumerable.call(value, key)) continue
-    copy[key] = withReadableTimes(Reflect.get(value, key), copies)
+    Object.defineProperty(copy, key, {
+      configurable: true,
+      enumerable: true,
+      value: withReadableTimes(Reflect.get(value, key), copies),
+      writable: true,
+    })
   }
   return copy
+}
+
+/** An empty value of the same kind, prototype and length, or `null` for a kind not copied. */
+function emptyCopy(value: object, tag: string): object | null {
+  let prototype = Object.getPrototypeOf(value)
+  if (Array.isArray(value)) {
+    /* By its length alone, so a hole stays a hole and not `undefined`. */
+    return Object.setPrototypeOf(Object.assign([], { length: value.length }), prototype)
+  }
+  if (value instanceof Map) return Object.setPrototypeOf(new Map(), prototype)
+  if (value instanceof Set) return Object.setPrototypeOf(new Set(), prototype)
+  return tag === 'Object' ? Object.create(prototype) : null
 }
