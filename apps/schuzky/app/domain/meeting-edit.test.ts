@@ -4,9 +4,14 @@ import { describe, it } from 'remix/test'
 import {
   type EditableMeeting,
   type EditFormErrors,
+  type EditFormValues,
   type EditPlan,
+  hasRewrittenDate,
   planEdit,
   readEditForm,
+  redrawnForm,
+  storedForm,
+  unsavedTexts,
 } from './meeting-edit.ts'
 import { MESSAGES } from './meeting-form.ts'
 
@@ -55,17 +60,22 @@ function fieldsOf(drawn: EditableMeeting): Fields {
   }
 }
 
-function edit(
-  fields: Fields,
-  { current, drawn = current }: { current: EditableMeeting; drawn?: EditableMeeting },
-  at = AT,
-) {
+/* What a form drawn from `drawn` sends with `fields` changed. */
+function sent(fields: Fields, drawn: EditableMeeting): EditFormValues {
   let data = new FormData()
   for (let [name, value] of Object.entries({ ...fieldsOf(drawn), ...fields })) {
     if (value === null) continue
     for (let one of Array.isArray(value) ? value : [value]) data.append(name, one)
   }
-  return planEdit(current, readEditForm(data), at)
+  return readEditForm(data)
+}
+
+function edit(
+  fields: Fields,
+  { current, drawn = current }: { current: EditableMeeting; drawn?: EditableMeeting },
+  at = AT,
+) {
+  return planEdit(current, sent(fields, drawn), at)
 }
 
 function planOf(check: ReturnType<typeof planEdit>): EditPlan {
@@ -287,5 +297,115 @@ describe('planEdit when the locks changed meanwhile', () => {
       'locks-changed',
     )
     assert.equal(edit({ votes_visible: null }, { current: hidden, drawn: voted }).status, 'planned')
+  })
+})
+
+describe('the form drawn from the store', () => {
+  it('comes back as it was drawn, with and without votes', () => {
+    for (let current of [meeting(), meeting({ hasVotes: true })]) {
+      let drawn = storedForm(current)
+      let same = sent({}, current)
+      assert.deepEqual([same.drawn, same.slots], [drawn.drawn, drawn.slots])
+    }
+  })
+
+  it('puts an unusual length into the minutes', () => {
+    let { duration, durationOther } = storedForm(meeting({ durationMinutes: 45 }))
+    assert.deepEqual([duration, durationOther], ['other', '45'])
+  })
+})
+
+describe('a form drawn again', () => {
+  let before = meeting()
+  let voted = meeting({ hasVotes: true })
+  let added = { slot_day: '2026-12-10', slot_time: '19:00' }
+
+  it('keeps the rows, the length and the errors of an ordinary refusal', () => {
+    let form = sent({ duration: '60', slot_time: ['19:00', '18:00'], title: '' }, before)
+    let errors = { slotRows: { 1: { field: 'day' as const, message: 'x' } }, title: 'y' }
+    let again = redrawnForm(before, form, errors, true)
+    assert.deepEqual(again.values.slots, form.slots.slice(0, 2))
+    assert.equal(again.values.duration, '60')
+    assert.equal(again.errors.title, 'y')
+  })
+
+  it('brings the dates and the length back after the first vote and keeps what was typed', () => {
+    let form = sent(
+      { duration: '60', slot_time: ['19:30', '18:00'], title: 'Porada redakce' },
+      before,
+    )
+    let { values } = redrawnForm(voted, form, {}, false)
+    assert.equal(values.duration, '90')
+    assert.equal(values.title, 'Porada redakce')
+    assert.deepEqual(values.removedSlots, [])
+    /* The proposed dates are lines again, so the rows hold only the rewritten time. */
+    assert.deepEqual(values.slots, [{ day: '2026-12-08', time: '19:30' }])
+    assert.equal(values.drawn.hasVotes, true)
+    assert.equal(hasRewrittenDate(voted, form), true)
+  })
+
+  it('lists every date as a row again once nobody has a vote, the marks gone', () => {
+    let form = sent({ ...added, remove_slot: String(FIRST.id) }, voted)
+    let { values } = redrawnForm(before, form, {}, false)
+    assert.deepEqual(values.removedSlots, [])
+    assert.deepEqual(
+      values.slots.map((row) => row.day),
+      ['2026-12-08', '2026-12-15', '2026-12-10'],
+    )
+    assert.equal(hasRewrittenDate(before, form), false)
+  })
+
+  it('keeps the marks while the locks are the same, but not of a date that is gone', () => {
+    let form = sent({ remove_slot: [String(FIRST.id), '999'] }, voted)
+    assert.deepEqual(redrawnForm(voted, form, {}, true).values.removedSlots, [FIRST.id])
+  })
+
+  it('moves the error of a row with its row', () => {
+    let form = sent({ ...added, slot_time: '' }, voted)
+    let error = { field: 'time' as const, message: 'x' }
+    let { errors } = redrawnForm(before, form, { slotRows: { 0: error } }, false)
+    assert.deepEqual(errors.slotRows, { 2: error })
+  })
+
+  it('never draws the votes visible again once they are locked hidden', () => {
+    let hidden = meeting({ areVotesVisible: false, hasVotes: true })
+    assert.equal(redrawnForm(hidden, sent({}, voted), {}, false).values.areVotesVisible, false)
+  })
+
+  it('calls only a date given another start rewritten', () => {
+    assert.equal(hasRewrittenDate(voted, sent({ duration: '60' }, before)), false)
+    let more = {
+      slot_day: ['2026-12-08', '2026-12-15', '2026-12-10'],
+      slot_time: ['18:00', '18:00', '19:00'],
+    }
+    assert.equal(hasRewrittenDate(voted, sent(more, before)), false)
+  })
+})
+
+describe('what an edit that can be saved no more had typed (14n)', () => {
+  it('lists the changed texts and the new dates in time order', () => {
+    let form = sent(
+      {
+        place: 'Kavárna',
+        slot_day: ['2026-12-20', '2026-12-10'],
+        slot_time: ['18:00', '19:00'],
+        title: 'Porada',
+      },
+      meeting({ hasVotes: true }),
+    )
+    let unsaved = unsavedTexts(meeting({ hasVotes: true }), form)
+    assert.deepEqual(
+      [unsaved.title, unsaved.place, unsaved.description],
+      ['Porada', 'Kavárna', undefined],
+    )
+    assert.deepEqual(unsaved.starts.map(String), ['2026-12-10T19:00:00', '2026-12-20T18:00:00'])
+  })
+
+  it('has nothing to keep from an untouched form or an emptied text', () => {
+    let unsaved = unsavedTexts(meeting(), sent({ place: '' }, meeting()))
+    assert.deepEqual(
+      [unsaved.title, unsaved.place, unsaved.description, unsaved.starts],
+      [undefined, undefined, undefined, []],
+    )
   })
 })
