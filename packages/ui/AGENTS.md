@@ -133,7 +133,10 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
-`data-tone`, `yes`, `maybe` or `no`, on the chosen tile), the overview's `VoteCell`
+`data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
+(`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`
+(`data-radio-row-tag`) and `RadioRowDetail` (`data-radio-row-detail`), for a choice made by what
+stands under its name, the overview's `VoteCell`
 (`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox

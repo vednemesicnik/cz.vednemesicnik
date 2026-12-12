@@ -924,11 +924,25 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-radio--tile .vdm-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .vdm-radio--tile:has(:checked) { padding: 5px; border: 2px solid var(--primary); background: var(--bg-accent); color: var(--link-strong); font-weight: var(--font-weight-bold); }
 .vdm-radio--tile:has(:focus-visible) { box-shadow: var(--focus-shadow); }
+/* A choice with a second line (a date and how people voted, a place and what it means, who may read):
+   a framed row the whole width of its group, the dial on show. __body holds the name, an end tag after
+   it that wraps under the name when it does not fit, and the detail on a line of its own. The weight of
+   the name stays, so a chosen row never wraps anew; chosen = the frame, the dial and the surface. */
+.vdm-radiogroup--row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.vdm-radio--row { display: flex; align-items: flex-start; width: auto; min-height: 48px; padding: 11px 14px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-size: 15px; line-height: 1.35; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
+.vdm-radio--row:hover { border-color: var(--border-hover); }
+.vdm-radio--row:has(:checked) { padding: 10px 13px; border: 2px solid var(--primary); background: var(--bg-accent); }
+.vdm-radio--row:has(:focus-visible) { box-shadow: var(--focus-shadow); }
+.vdm-radio--row .vdm-radio__input:focus-visible { box-shadow: none; }
+.vdm-radio__body { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.vdm-radio--row .vdm-radio__label { min-width: 0; overflow-wrap: anywhere; }
+.vdm-radio__tag { font-size: 12px; font-weight: var(--font-weight-semibold); color: var(--link-strong); }
+.vdm-radio__detail { flex-basis: 100%; min-width: 0; font-size: 13px; font-weight: var(--font-weight-regular); line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
 /* Zamčená volba: aria-disabled na vstupu, dokud formulář čeká na odpověď (společný kód zamyká volby jako pole jen ke čtení). Zvolená volba zůstane, jak byla, protože nese odeslanou hodnotu; nezvolené dostanou plochu a text zamčeného pole (.vdm-field__input--locked). Jen barvy a kurzor, rozměry se nemění; fokus zůstává. Rozhodnuto 5. 12. 2026. */
 .vdm-radio:has(.vdm-radio__input[aria-disabled="true"]), .vdm-radio__input[aria-disabled="true"] { cursor: not-allowed; }
 .vdm-radio:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { color: var(--text-secondary); }
 .vdm-radio__input[aria-disabled="true"]:not(:checked) { background: var(--bg-disabled); }
-.vdm-radio--tile:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { background: var(--bg-disabled); border-color: var(--border); }
+.vdm-radio--tile:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)), .vdm-radio--row:has(.vdm-radio__input[aria-disabled="true"]:not(:checked)) { background: var(--bg-disabled); border-color: var(--border); }
 
 /* ---------- PartnerLogo ----------
    Foreign logo (grant provider, partner) on a white plate in light and dark alike.
