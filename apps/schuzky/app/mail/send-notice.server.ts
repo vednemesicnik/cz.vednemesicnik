@@ -119,8 +119,38 @@ export type DatesChanged = {
   to: string
 }
 
+/**
+ * The organiser cancelled the meeting before its date was confirmed (`14u`), to everybody invited
+ * but them, whether they voted or not. It counts against the organiser's e-mails of the day, and
+ * leaves even when none is left.
+ */
+export type Cancellation = {
+  /**
+   * What falls through: the date the meeting had, or every proposed date still to come, each with
+   * its own end, since an event moved in the calendar may last longer or shorter than the meeting
+   * was to. Empty once every date has begun.
+   */
+  dates: { end: string; start: string }[]
+  /** `{key}:cancellation:{invitee}`: a meeting is cancelled once. */
+  idempotencyKey: string
+  isGuest: boolean
+  kind: 'cancellation'
+  /** The meeting's page, or a guest's new personal link to it, which holds 14 days. */
+  link: string
+  meeting: NoticeMeeting
+  /** Who cancels: the name the e-mail is signed with, and the address replies go to. */
+  organiser: { email: string; name: string }
+  to: string
+}
+
 /** Every e-mail the app hands the line. */
-export type Notice = DatesChanged | Invitation | LinkAgain | Reminder | VoteConfirmation
+export type Notice =
+  | Cancellation
+  | DatesChanged
+  | Invitation
+  | LinkAgain
+  | Reminder
+  | VoteConfirmation
 
 export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavailable' }
 

@@ -36,6 +36,7 @@ export function partlySentMessage(sent: number, failed: number): string {
 export const REMIND_UNREACHED = tied`Tlačítkem „Připomenout“ pošlete odkaz všem bez hlasu kromě sebe.`
 
 export const INVITE_TEXT = {
+  alreadyCancelled: tied`Schůzka je už zrušená. Žádná pozvánka neodešla.`,
   alreadyConfirmed: tied`Schůzka je už potvrzená. Žádná pozvánka k hlasování neodešla.`,
   everybodyInvited: tied`Žádná pozvánka neodešla. Všichni z výběru už mezi pozvanými jsou.`,
   groupUnavailable: tied`Zkuste skupinu pozvat později nebo místo ní zadejte e-mailové adresy jednotlivých lidí. Adresář spolku teď není dostupný.`,

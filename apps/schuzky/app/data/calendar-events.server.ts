@@ -73,6 +73,8 @@ export type ConfirmedEvent = {
 export type DeletedEvent = {
   deletedAt: Temporal.Instant
   endsAt: Temporal.PlainDateTime
+  /** The proposed date it was confirmed from; `null` once that date is gone. */
+  slotId: number | null
   startsAt: Temporal.PlainDateTime
 }
 
@@ -176,8 +178,9 @@ export async function eventsOf(
     let startsAt = Temporal.PlainDateTime.from(String(row['starts_at']))
     let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
     let deletedAt = parseStamp(row['deleted_at'])
+    let slotId = typeof row['slot_id'] === 'number' ? row['slot_id'] : null
     if (deletedAt !== null) {
-      deleted ??= { deletedAt, endsAt, startsAt }
+      deleted ??= { deletedAt, endsAt, slotId, startsAt }
     } else {
       event = {
         confirmedAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
@@ -188,7 +191,7 @@ export async function eventsOf(
         htmlLink: typeof row['html_link'] === 'string' ? row['html_link'] : null,
         isMoved: row['is_moved'] === 1,
         meetLink: typeof row['meet_link'] === 'string' ? row['meet_link'] : null,
-        slotId: typeof row['slot_id'] === 'number' ? row['slot_id'] : null,
+        slotId,
         startsAt,
       }
     }
@@ -228,10 +231,14 @@ export async function dropAttempt(db: Database, key: string, sent: AttemptSent):
   )
 }
 
-/** The live row's join condition for a meeting's confirmed event, as the overview reads it. */
+/**
+ * The join condition for a meeting's confirmed event, as the overview reads it. A cancelled
+ * meeting's may be a tombstone too (`dateHad`); a meeting never keeps a tombstone beside an event
+ * created after it (`finish`), so the join finds one row at most.
+ */
 export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
   ON confirmed.meeting_key = meetings.key AND confirmed.status = 'created'
-    AND confirmed.deleted_at IS NULL`
+    AND (confirmed.deleted_at IS NULL OR meetings.state = 'cancelled')`
 
 export function createCalendarEventStore(database: Database): CalendarEventStore {
   return {

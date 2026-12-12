@@ -7,8 +7,6 @@ import { pragueInstant } from './time.ts'
  * the confirmed date as the calendar holds it, moved or not, or 14 days after a cancellation or
  * after the last proposed date. Nothing of it is stored; it follows from the meeting each time a
  * link is opened.
- *
- * Until the time of a cancellation is stored (#1383), a cancelled meeting's links end at once.
  */
 
 /** Why a link no longer holds, as `10c`'s card says it. */
@@ -27,6 +25,7 @@ export type GuestLinkEnd =
 const DAYS_AFTER = 14
 
 type EndingMeeting = Pick<Meeting, 'deadline' | 'durationMinutes' | 'slots' | 'state'> & {
+  cancelledAt?: Temporal.Instant | null
   confirmedEvent?: Pick<ConfirmedEvent, 'endsAt'> | null
 }
 
@@ -49,8 +48,12 @@ export function guestLinkEnd(meeting: EndingMeeting, at: Temporal.Instant): Gues
   let end = (isSettled ? meeting.confirmedEvent?.endsAt : null) ?? lastEnd(meeting)
   let day = end.toPlainDate()
   switch (meeting.state) {
-    case 'cancelled':
-      return { ending: { reason: 'cancelled' }, status: 'ended' }
+    case 'cancelled': {
+      let endsAt = meeting.cancelledAt?.add({ hours: DAYS_AFTER * 24 })
+      return endsAt !== undefined && Temporal.Instant.compare(at, endsAt) < 0
+        ? { endsAt, status: 'open' }
+        : { ending: { reason: 'cancelled' }, status: 'ended' }
+    }
     case 'past':
       return { ending: { day, reason: 'past' }, status: 'ended' }
     case 'confirmed': {

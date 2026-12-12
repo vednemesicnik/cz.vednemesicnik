@@ -92,6 +92,12 @@ export const CONFIRMED_MEANWHILE_MESSAGE = tied`Schůzka je už potvrzená. Změ
 /** The toast when nothing that was changed has a place in the calendar's event. */
 export const ALREADY_CONFIRMED_MESSAGE = tied`Schůzka je už potvrzená. Změny se neuložily.`
 
+/**
+ * In place of the form, and the toast when nothing typed is worth keeping, once the organiser has
+ * cancelled the meeting from another tab (`14n`). No step: who cancelled it knows what comes next.
+ */
+export const ALREADY_CANCELLED_MESSAGE = tied`Schůzka je už zrušená. Změny se neuložily.`
+
 /** The toast when voting ended for good and nothing was typed that is worth keeping. */
 export const VOTING_OVER_MESSAGE = tied`Hlasování skončilo a prodloužit už nejde. Změny se neuložily.`
 
@@ -176,10 +182,4 @@ export function changesCapText({
     runs: tied`Ostatní úpravy můžete uložit hned. Termíny změňte zítra.`,
   }[tomorrow]
   return sentences(undo, step, tied`Změny se neuložily.`, changesCapReason(recipients, remaining))
-}
-
-/* The callout on the meeting's page with the addresses a changed-dates e-mail did not reach. */
-export const CHANGES_FAILED_TEXT = {
-  lead: tied`Dejte těmto lidem vědět o změně termínů. Odeslání e-mailu se nepodařilo potvrdit.`,
-  once: tied`Adresy si zkopírujte teď. Až stránku otevřete znovu, už tu nebudou.`,
 }

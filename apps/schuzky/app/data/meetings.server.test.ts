@@ -444,6 +444,26 @@ describe("one person's meetings", () => {
     assert.equal(archive.total, 2)
   })
 
+  it('sorts the archive by the day of the cancellation, not by the dates it had', async () => {
+    let cancelled = await created({ slots: [Temporal.PlainDateTime.from('2027-03-01T18:00')] })
+    let past = await created({ slots: [Temporal.PlainDateTime.from('2026-12-20T18:00')] })
+    let earlier = await created({ slots: [Temporal.PlainDateTime.from('2026-11-02T18:00')] })
+    let result = await meetings.cancel({ at: AT, dropping: null, key: cancelled })
+    assert.equal(result.status, 'cancelled')
+    await moveTo(past, 'past')
+    await moveTo(earlier, 'past')
+
+    let { rows } = await meetings.archive(EVA, { page: 1 }, AT)
+    assert.deepEqual(
+      rows.map((summary) => [summary.key, summary.cancelledAt?.toString() ?? null]),
+      [
+        [past, null],
+        [cancelled, AT.toString()],
+        [earlier, null],
+      ],
+    )
+  })
+
   it('pages the archive by twenty', async () => {
     for (let day = 1; day <= ARCHIVE_PAGE_SIZE + 1; day += 1) {
       /* A day apart, under the daily cap of new meetings. */

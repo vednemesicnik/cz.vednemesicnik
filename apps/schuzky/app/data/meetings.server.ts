@@ -10,7 +10,7 @@ import {
   planEdit,
   type LockChange,
 } from '../domain/meeting-edit.ts'
-import type { MeetingState } from '../domain/meeting-state.ts'
+import { canCancel, type MeetingState } from '../domain/meeting-state.ts'
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
 import {
@@ -135,6 +135,14 @@ export type RemindResult =
   /** Reminding all `recipients` would send more e-mails today than the cap's `remaining`. */
   | { recipients: number; remaining: number; status: 'notice-cap' }
 
+export type CancelResult =
+  /** `cancellations` is empty when the meeting invites nobody but its organiser. */
+  | { cancellations: PendingEmail[]; status: 'cancelled' }
+  /** An attempt to confirm stands that the caller has not settled. */
+  | { status: 'confirming' }
+  /** The meeting neither votes nor waits for its date. */
+  | { status: 'not-open' }
+
 /** What the organiser's _Bez hlasu_ needs to tell whether _Připomenout_ can go (`14j`). */
 export type ReminderState = {
   /** The last reminder that was not lost whole; `null` before the first. */
@@ -174,6 +182,8 @@ export type MeetingInvitee = {
 
 export type Meeting = {
   areVotesVisible: boolean
+  /** When the meeting was cancelled; `null` for any other state. */
+  cancelledAt: Temporal.Instant | null
   createdAt: Temporal.Instant
   deadline: Temporal.PlainDate
   /** The event in the calendar since a date was confirmed (`14e`); `null` before. */
@@ -199,7 +209,12 @@ export type Meeting = {
 /** A meeting as one person's overview (`11a`) or archive (`11d`) lists it. */
 export type MeetingSummary = {
   areVotesVisible: boolean
-  /** The confirmed date as the calendar holds it, `null` before a date is confirmed (`11a`). */
+  /** When the meeting was cancelled; `null` for any other state. */
+  cancelledAt: Temporal.Instant | null
+  /**
+   * The confirmed date as the calendar holds it, `null` before a date is confirmed (`11a`); of a
+   * cancelled meeting the date it had (`11d`).
+   */
   confirmed: { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime } | null
   createdAt: Temporal.Instant
   deadline: Temporal.PlainDate
@@ -236,6 +251,20 @@ export type MeetingStore = {
     options: { page: number },
     at: Temporal.Instant,
   ): Promise<{ rows: MeetingSummary[]; total: number }>
+  /**
+   * Cancels a meeting that votes or waits for its date, for good (`14q`): the dates, the votes and
+   * a deleted event's date stay. Everybody invited but the organiser gets one cancellation e-mail,
+   * a guest with a new personal link beside those they have. The daily cap does not hold it back,
+   * since people would otherwise come to a meeting that does not take place; its e-mails count in
+   * the cap like any other.
+   *
+   * @param change.dropping The attempt to confirm that `settle` found to have come to nothing.
+   */
+  cancel(change: {
+    at: Temporal.Instant
+    dropping: AttemptSent | null
+    key: string
+  }): Promise<CancelResult>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
    * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
@@ -352,7 +381,7 @@ async function insertSlots(
 
 /**
  * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
- * transaction, which has counted it in the daily cap.
+ * transaction, which has counted it in the daily cap where the cap holds it back.
  */
 async function writeNotice(
   db: Database,
@@ -362,7 +391,7 @@ async function writeNotice(
     inviteeId: number
     isGuest: boolean
     key: string
-    kind: 'dates-changed' | 'invitation' | 'reminder'
+    kind: 'cancellation' | 'dates-changed' | 'invitation' | 'reminder'
     organiser: string
   },
 ): Promise<PendingEmail> {
@@ -557,7 +586,8 @@ function summaries(
 ): ReturnType<typeof sql> {
   let limit = page === undefined ? sql`` : sql`LIMIT ${page.limit} OFFSET ${page.offset}`
   return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
-      meetings.are_votes_visible, meetings.organiser_email, meetings.created_at, me.voted_at,
+      meetings.are_votes_visible, meetings.organiser_email, meetings.created_at,
+      meetings.cancelled_at, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
       confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
       EXISTS (SELECT 1 FROM calendar_events AS deleted
@@ -588,6 +618,7 @@ function toSummary(row: Record<string, unknown>): MeetingSummary {
   let endsAt = row['confirmed_ends_at']
   return {
     areVotesVisible: row['are_votes_visible'] === 1,
+    cancelledAt: parseStamp(row['cancelled_at']),
     confirmed:
       typeof startsAt === 'string' && typeof endsAt === 'string'
         ? {
@@ -628,8 +659,9 @@ export function createMeetingStore(database: Database): MeetingStore {
       return (found.rows ?? []).map(toSummary)
     },
 
-    /* Newest by the confirmed date; a meeting without one by its latest proposed date, which
-       stands in for the time of the cancellation until it is stored (#1383). */
+    /* Newest by the day the meeting was cancelled or took place. `cancelled_at` is UTC and the
+       dates are the Prague clock, so a cancelled meeting and one that took place within two hours
+       of it may swap: the rows show the day alone, and nothing else rests on their order. */
     async archive(email, { page }, at) {
       let today = pragueDate(at)
       let [found, counted] = await Promise.all([
@@ -638,8 +670,8 @@ export function createMeetingStore(database: Database): MeetingStore {
             email,
             ARCHIVED_STATES,
             today,
-            sql`COALESCE(confirmed.starts_at, last_slot) DESC, meetings.created_at DESC,
-              meetings.key`,
+            sql`COALESCE(meetings.cancelled_at, confirmed.starts_at, last_slot) DESC,
+              meetings.created_at DESC, meetings.key`,
             { limit: ARCHIVE_PAGE_SIZE, offset: (page - 1) * ARCHIVE_PAGE_SIZE },
           ),
         ),
@@ -654,6 +686,43 @@ export function createMeetingStore(database: Database): MeetingStore {
         rows: (found.rows ?? []).map(toSummary),
         total: Number(counted.rows?.[0]?.['n'] ?? 0),
       }
+    },
+
+    cancel({ at, dropping, key }) {
+      return oneAtATime(database, () =>
+        database.transaction(async (db): Promise<CancelResult> => {
+          /* Asked before the move, which would take a confirmed meeting too and leave its event in
+             the calendar. */
+          let state = await stateIn(db, key, at)
+          if (state === null || !canCancel(state)) return { status: 'not-open' }
+          if (await hasLiveEvent(db, key, dropping)) return { status: 'confirming' }
+
+          if (dropping !== null) await dropAttempt(db, key, dropping)
+          await move(db, key, 'cancelled', at, sql`, cancelled_at = ${stamp(at)}`)
+          let organiser = await organiserOf(db, key)
+          let found = await db.exec(
+            sql`SELECT invitees.id, invitees.email, people.kind
+              FROM invitees JOIN people ON people.email = invitees.email
+              WHERE invitees.meeting_key = ${key} AND invitees.email <> ${organiser}
+              ORDER BY invitees.id`,
+          )
+          let cancellations: PendingEmail[] = []
+          for (let row of found.rows ?? []) {
+            cancellations.push(
+              await writeNotice(db, {
+                at,
+                email: String(row['email']),
+                inviteeId: Number(row['id']),
+                isGuest: row['kind'] === 'guest',
+                key,
+                kind: 'cancellation',
+                organiser,
+              }),
+            )
+          }
+          return { cancellations, status: 'cancelled' }
+        }),
+      )
     },
 
     create(meeting) {
@@ -933,6 +1002,7 @@ export function createMeetingStore(database: Database): MeetingStore {
 
       return {
         areVotesVisible: row['are_votes_visible'] === 1,
+        cancelledAt: parseStamp(row['cancelled_at']),
         confirmedEvent: events.event,
         createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
         deadline: Temporal.PlainDate.from(String(row['deadline'])),

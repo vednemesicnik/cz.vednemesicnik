@@ -3,8 +3,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
+import { dateHad } from './cancellation.ts'
 import type { MeetingState } from './meeting-state.ts'
-import { calendarDay, pragueInstant, shortDay, untilDay, wallTime } from './time.ts'
+import { calendarDate, calendarDay, pragueInstant, shortDay, untilDay, wallTime } from './time.ts'
 
 /**
  * What a vote is and what each viewer may see of the votes (`product.md` § Votes and what stands
@@ -115,7 +116,11 @@ export type StatusViewer = {
  * here, so a meeting has one tag wherever it is listed.
  */
 export function statusFor(
-  meeting: { deadline: Temporal.PlainDate; state: MeetingState },
+  meeting: {
+    cancelledAt: Temporal.Instant | null
+    deadline: Temporal.PlainDate
+    state: MeetingState
+  },
   viewer: StatusViewer,
 ): MeetingStatus {
   let isOrganiser = viewer.isOrganiser
@@ -146,7 +151,11 @@ export function statusFor(
     case 'past':
       return { label: 'Proběhlo', tone: 'neutral' }
     case 'cancelled':
-      return { label: 'Zrušeno', tone: 'neutral' }
+      return {
+        detail: meeting.cancelledAt === null ? undefined : calendarDate(meeting.cancelledAt),
+        label: 'Zrušeno',
+        tone: 'neutral',
+      }
   }
 }
 
@@ -195,7 +204,10 @@ export type OverviewColumn = SlotTotals & {
   startsAt: Temporal.PlainDateTime
 }
 
-/** The confirmed date's column (`14e`): the date it was confirmed from, until moved there. */
+/**
+ * The confirmed date's column (`14e`): the date it was confirmed from, until moved there or until
+ * the meeting is cancelled (`14v`).
+ */
 export const CHOSEN_LABELS = { chosen: 'Vybraný termín', moved: 'Původně vybraný' }
 
 export type Overview =
@@ -259,7 +271,8 @@ export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boo
 /**
  * What the viewer may see of the others' votes (`13a`, `13e`). _Nejvíc Můžu_ marks only dates
  * that have not begun, and a confirmed meeting tints the date it was confirmed from instead
- * (`14b`, `14e`). With the votes hidden, nobody but
+ * (`14b`, `14e`). A cancelled meeting has nothing to pick, so it tints only the date it had, if
+ * any (`14v`). With the votes hidden, nobody but
  * the organiser gets a single vote from here: the page draws only what this returns. Who came
  * through the open link stands last, in the order they joined (`17h`).
  *
@@ -284,20 +297,20 @@ export function overviewFor(
       .filter((slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) <= 0)
       .map((slot) => slot.id),
   )
-  let chosen = meeting.confirmedEvent
-  let isChoosing = chosen === null || (meeting.state !== 'confirmed' && meeting.state !== 'past')
+  let isCancelled = meeting.state === 'cancelled'
+  let confirmed = meeting.confirmedEvent
+  let isSettled = confirmed !== null && (meeting.state === 'confirmed' || meeting.state === 'past')
+  let isChoosing = !isCancelled && !isSettled
+  let chosenSlot = isCancelled ? dateHad(meeting)?.slotId : isSettled ? confirmed?.slotId : null
+  let chosenLabel =
+    isCancelled || confirmed?.isMoved === true ? CHOSEN_LABELS.moved : CHOSEN_LABELS.chosen
   let leading = isChoosing
     ? leadingSlots(totals.filter((total) => !begun.has(total.slotId)))
     : new Set<number>()
   let leadingOfAll = leadingSlots(totals)
   let columns = meeting.slots.map((slot, index) => ({
     ...totals[index]!,
-    chosenLabel:
-      !isChoosing && chosen?.slotId === slot.id
-        ? chosen.isMoved
-          ? CHOSEN_LABELS.moved
-          : CHOSEN_LABELS.chosen
-        : null,
+    chosenLabel: chosenSlot === slot.id ? chosenLabel : null,
     hasBegun: begun.has(slot.id),
     isLeading: leading.has(slot.id),
     startsAt: slot.startsAt,

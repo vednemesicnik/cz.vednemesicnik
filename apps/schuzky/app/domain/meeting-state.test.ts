@@ -1,7 +1,14 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { canMove, MEETING_MOVES, type MeetingState, movesInto, stateOn } from './meeting-state.ts'
+import {
+  canCancel,
+  canMove,
+  MEETING_MOVES,
+  type MeetingState,
+  movesInto,
+  stateOn,
+} from './meeting-state.ts'
 
 /* `product.md` § Meeting states, its arrows without the self-loops, written out apart from the
    table so a change to one of them fails here. */
@@ -32,6 +39,12 @@ describe('canMove', () => {
   it('moves nothing out of Past or Cancelled', () => {
     assert.deepEqual(MEETING_MOVES.past, [])
     assert.deepEqual(MEETING_MOVES.cancelled, [])
+  })
+})
+
+describe('canCancel', () => {
+  it('holds while the meeting votes or waits for its date', () => {
+    assert.deepEqual(STATES.filter(canCancel), ['voting', 'pick'])
   })
 })
 

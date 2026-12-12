@@ -45,6 +45,7 @@ function invitee(
 function meeting(overrides: Partial<Meeting> = {}): Meeting {
   return {
     areVotesVisible: true,
+    cancelledAt: null,
     confirmedEvent: null,
     createdAt: AT,
     deadline: Temporal.PlainDate.from('2026-11-27'),
@@ -168,7 +169,11 @@ describe('meetingStatusFor', () => {
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).label, 'Hlasování skončilo')
     assert.equal(meetingStatusFor(meeting({ state: 'pick' }), EVA).detail, '27. 11. 2026')
     assert.equal(meetingStatusFor(meeting({ state: 'confirmed' }), EVA).tone, 'done')
-    assert.equal(meetingStatusFor(meeting({ state: 'cancelled' }), EVA).label, 'Zrušeno')
+    assert.deepEqual(meetingStatusFor(meeting({ cancelledAt: AT, state: 'cancelled' }), EVA), {
+      detail: '1. 12. 2026',
+      label: 'Zrušeno',
+      tone: 'neutral',
+    })
   })
 })
 
@@ -295,6 +300,29 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
 
     let before = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', BEFORE)
     assert.equal(before.kind === 'table' && before.isBegunSkipped, false)
+  })
+
+  it('leads to no date of a cancelled meeting, and marks only the one it had (14v)', () => {
+    let marks = (cancelled: Meeting) => {
+      let overview = overviewFor(cancelled, JAKUB, 'Jakub Novák', AT)
+      if (overview.kind !== 'table') return assert.fail('a table')
+      assert.equal(overview.isBegunSkipped, false)
+      return overview.columns.map((column) => [column.isLeading, column.chosenLabel])
+    }
+    assert.deepEqual(marks(meeting({ cancelledAt: AT, state: 'cancelled', votes })), [
+      [false, null],
+      [false, null],
+    ])
+    let deletedEvent = {
+      deletedAt: BEFORE,
+      endsAt: Temporal.PlainDateTime.from('2026-12-02T19:30'),
+      slotId: 11,
+      startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00'),
+    }
+    assert.deepEqual(marks(meeting({ cancelledAt: AT, deletedEvent, state: 'cancelled', votes })), [
+      [false, null],
+      [false, CHOSEN_LABELS.moved],
+    ])
   })
 
   it('tints the confirmed date in place of the leading one, as moved once moved', () => {

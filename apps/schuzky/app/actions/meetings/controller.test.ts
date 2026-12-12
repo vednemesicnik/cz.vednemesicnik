@@ -37,9 +37,16 @@ import {
   votedMessage,
 } from './controller.tsx'
 import {
+  CANCEL_TEXT,
+  cancellationsSentText,
+  cancelledDateText,
+  cancellingWaitsText,
+  cancelRecipientsText,
+} from './cancel-text.ts'
+import {
+  ALREADY_CANCELLED_MESSAGE,
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
-  CHANGES_FAILED_TEXT,
   changesSentText,
   CONFIRMED_MEANWHILE_MESSAGE,
   confirmingText,
@@ -61,6 +68,7 @@ import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
 import { partlyRemindedMessage } from './reminder-text.ts'
+import { UNREACHED_TEXT } from './unreached-text.ts'
 import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 
 let testApp: TestApp
@@ -2792,15 +2800,15 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assertSays(page, 'Schůzka je uložená.')
-    assertSays(page, CHANGES_FAILED_TEXT.lead)
-    let callout = page.slice(page.indexOf(plain(CHANGES_FAILED_TEXT.lead)))
+    assertSays(page, UNREACHED_TEXT['dates-changed'])
+    let callout = page.slice(page.indexOf(plain(UNREACHED_TEXT['dates-changed'])))
     assert.ok(callout.slice(0, 2000).includes(EVA.email))
     assert.ok(!callout.slice(0, 2000).includes(KAREL))
     let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
     assert.ok(!reported.includes(EVA.email))
     assert.ok(
       !(await textOf(jakub.get(routes.meetings.show.href({ key })))).includes(
-        plain(CHANGES_FAILED_TEXT.lead),
+        plain(UNREACHED_TEXT['dates-changed']),
       ),
     )
   })
@@ -3023,5 +3031,330 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
     assertSays(page, REMIND_UNREACHED)
     assert.match(page, />Připomenout</)
     assert.equal((await inviteeEmails(key)).length, 4)
+  })
+})
+
+/** Sends _Zrušit schůzku_ from its dialog, or from `from` when the dialog is drawn no more. */
+async function cancelMeeting(
+  browser: Browser,
+  key: string,
+  from = routes.meetings.askCancel.href({ key }),
+): Promise<Response> {
+  let csrf = await browser.csrfToken(from)
+  return browser.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
+}
+
+/** The cancellation e-mails in the outbox, in the order they left. */
+function cancellations() {
+  return testApp.notices.outbox.filter((notice) => notice.kind === 'cancellation')
+}
+
+describe('the words of cancelling (14q, 14t)', () => {
+  it('counts the recipients, and says those without a vote are among them', () => {
+    assert.deepEqual(
+      [
+        cancelRecipientsText(0, 0),
+        cancelRecipientsText(1, 0),
+        cancelRecipientsText(1, 1),
+        cancelRecipientsText(8, 0),
+        cancelRecipientsText(8, 3),
+        cancellationsSentText(1),
+        cancellationsSentText(2),
+      ].map(plain),
+      [
+        'Kromě vás není nikdo pozvaný. E-mail o zrušení proto neodejde.',
+        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému.',
+        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému, i když nehlasoval.',
+        'Aplikace pošle e-mail o zrušení 8 dalším pozvaným.',
+        'Aplikace pošle e-mail o zrušení 8 dalším pozvaným, i těm, kteří nehlasovali.',
+        'E-mail o zrušení odešel 1 člověku.',
+        'E-mail o zrušení odešel 2 lidem.',
+      ],
+    )
+  })
+})
+
+describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => {
+  beforeEach(async () => {
+    testApp = await startTestApp('cancel')
+  })
+
+  afterEach(async () => {
+    await testApp.close()
+  })
+
+  it('asks the organiser alone, last in ⋯, and says who is told (14q)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(
+      await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST], open_link: 'on' }),
+    )
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+    let ask = routes.meetings.askCancel.href({ key })
+    let show = routes.meetings.show.href({ key })
+    let page = await textOf(jakub.get(show))
+    assert.ok(page.lastIndexOf(`href="${ask}"`) > page.indexOf('Upravit schůzku'))
+
+    let dialog = await textOf(jakub.get(ask))
+    assertSays(dialog, CANCEL_TEXT.title)
+    assertSays(dialog, cancelRecipientsText(3, 2))
+    assertSays(dialog, CANCEL_TEXT.openLink)
+    assertSays(dialog, CANCEL_TEXT.final)
+
+    let eva = await signedIn(EVA)
+    assert.ok(!(await textOf(eva.get(show))).includes(ask))
+    assert.equal((await eva.get(ask)).status, 403)
+    assert.equal((await cancelMeeting(eva, key, show)).status, 403)
+    assert.equal(await stateOf(key), 'voting')
+
+    /* After the deadline the open link holds no more, so the dialog does not speak of it. */
+    await setDeadline(key, inDays(-1))
+    assert.ok(!(await textOf(jakub.get(ask))).includes(plain(CANCEL_TEXT.openLink)))
+  })
+
+  it('tells every invitee but the organiser, with the dates to free (14t, 14u)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await vote(jakub, key, ['yes', 'yes'])
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first!}`)
+
+    let answer = await cancelMeeting(jakub, key)
+    assert.equal(answer.status, 303)
+    assert.equal(answer.headers.get('Location'), `/m/${key}`)
+    let sent = cancellations()
+    assert.deepEqual(sent.map((notice) => notice.to).sort(), [EVA.email, KAREL, GUEST].sort())
+    for (let notice of sent) {
+      assert.deepEqual(notice.dates, [{ end: `${inDays(14)}T19:30`, start: `${inDays(14)}T18:00` }])
+      assert.equal(notice.organiser.email, JAKUB.email)
+      assert.match(notice.idempotencyKey, new RegExp(`^${key}:cancellation:\\d+$`))
+      assert.equal(notice.isGuest, notice.to === GUEST)
+      assert.equal(/\/i\//.test(notice.link), notice.to === GUEST)
+    }
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assertSays(page, CANCEL_TEXT.done)
+    assertSays(page, cancellationsSentText(3))
+  })
+
+  it('shows everybody the meeting is not held, its dates and votes to read (14v)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+    await cancelMeeting(jakub, key)
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+
+    for (let browser of [jakub, await signedIn(EVA), await guestBrowser(key)]) {
+      let page = await textOf(browser.get(show))
+      assertSays(page, CANCEL_TEXT.notHeld)
+      assert.match(page, />Zrušeno</)
+      assert.match(page, />Můžu</)
+      assert.doesNotMatch(page, /Zrušený termín/)
+      assert.doesNotMatch(page, /name="slot-|Bez hlasu: |>Připomenout<|>Vybrat<|Upravit schůzku/)
+      assert.ok(!page.includes(routes.meetings.askCancel.href({ key })))
+    }
+    /* A guest's brand row names them. */
+    assert.match(await textOf((await guestBrowser(key)).get(show)), /Host · /)
+    let archive = await textOf(jakub.get(routes.archive.href()))
+    assert.match(archive, new RegExp(`/m/${key}"`))
+  })
+
+  it('names the date of a meeting whose event was deleted in the calendar', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+    assert.equal(await stateOf(key), 'pick')
+
+    assert.equal((await cancelMeeting(jakub, key)).status, 303)
+    let dates = [{ end: `${inDays(7)}T19:30`, start: `${inDays(7)}T18:00` }]
+    assert.deepEqual(
+      cancellations().map((notice) => notice.dates),
+      [dates, dates],
+    )
+    let page = await textOf(jakub.get(show))
+    assertSays(page, cancelledDateText(''))
+    assert.match(page, new RegExp(CHOSEN_LABELS.moved))
+    assert.doesNotMatch(page, /v kalendáři spolku/)
+  })
+
+  it('cancels once for two tabs, and the second only says so (14r)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
+    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
+    let post = () => jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
+    let answers = await Promise.all([post(), post()])
+    assert.deepEqual(
+      answers.map(({ status }) => status),
+      [303, 303],
+    )
+    assert.equal(cancellations().length, 2)
+
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+    assert.equal((await post()).status, 303)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, CANCEL_TEXT.already)
+    assert.equal(cancellations().length, 2)
+    assert.equal((await jakub.get(routes.meetings.askCancel.href({ key }))).status, 303)
+  })
+
+  it('waits for a confirmation the calendar has not settled (14r)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.setMode('unavailable')
+
+    let answer = await cancelMeeting(jakub, key)
+    assert.equal(answer.status, 409)
+    let html = await textOf(answer)
+    assertSays(html, cancellingWaitsText(false))
+    assertSays(html, CANCEL_TEXT.title)
+    assert.equal(await stateOf(key), 'voting')
+    assert.equal(cancellations().length, 0)
+  })
+
+  it('cancels nothing once the calendar says the pending confirmation made its event', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+
+    let answer = await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
+    assert.equal(answer.status, 303)
+    assert.equal(await stateOf(key), 'confirmed')
+    assert.equal(cancellations().length, 0)
+    let show = routes.meetings.show.href({ key })
+    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.confirmed)
+
+    await write(
+      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
+        WHERE meeting_key = ${key}`,
+    )
+    await cancelMeeting(jakub, key, show)
+    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.over)
+  })
+
+  it('tells everybody even with no e-mail of the day left', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
+    await leaveEmails(key, 0)
+    assert.equal((await cancelMeeting(jakub, key)).status, 303)
+    assert.equal(cancellations().length, 2)
+  })
+
+  it('cancels all the same when no e-mail leaves, and gives the addresses once (14t)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
+    testApp.notices.setMode('fails')
+    assert.equal((await cancelMeeting(jakub, key)).status, 303)
+    assert.equal(await stateOf(key), 'cancelled')
+
+    let show = routes.meetings.show.href({ key })
+    let page = await textOf(jakub.get(show))
+    assertSays(page, CANCEL_TEXT.done)
+    assert.doesNotMatch(page, /E-mail o zrušení odešel/)
+    let callout = page.slice(page.indexOf(plain(UNREACHED_TEXT.cancellation))).slice(0, 2000)
+    assert.ok(callout.includes(EVA.email) && callout.includes(KAREL))
+    assert.ok(!(await textOf(jakub.get(show))).includes(plain(UNREACHED_TEXT.cancellation)))
+    let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
+    assert.ok(!reported.includes(EVA.email))
+  })
+
+  it('keeps what was typed in an edit, and says the meeting is cancelled (14n)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let drawn = await openEdit(jakub, key)
+    await cancelMeeting(jakub, key)
+    let sent = testApp.notices.outbox.length
+
+    let answer = await saveEdit(jakub, key, drawn, {
+      description: 'Rozpočet a tábor',
+      slot_day: inDays(20),
+      slot_time: '17:00',
+    })
+    assert.equal(answer.status, 409)
+    let html = await textOf(answer)
+    assertSays(html, ALREADY_CANCELLED_MESSAGE)
+    assert.match(html, /Rozpočet a tábor/)
+    assert.match(html, /17:00/)
+
+    /* Nothing typed is worth keeping: the page says it alone. */
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+    assert.equal((await saveEdit(jakub, key, drawn, {})).status, 303)
+    assertSays(await textOf(jakub.get(show)), ALREADY_CANCELLED_MESSAGE)
+    assert.equal(testApp.notices.outbox.length, sent)
+  })
+
+  it('invites nobody to a cancelled meeting, and says why (14m)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    await cancelMeeting(jakub, key)
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+    let sent = testApp.notices.outbox.length
+
+    assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
+    assertSays(await textOf(jakub.get(show)), INVITE_TEXT.alreadyCancelled)
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
+    assert.equal(testApp.notices.outbox.length, sent)
+  })
+
+  it('takes no vote, reminder, extension nor confirmation after the cancellation', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let eva = await signedIn(EVA)
+    let show = routes.meetings.show.href({ key })
+    let slots = await slotIdsOf(eva, key)
+    let ballot: Record<string, string> = { _csrf: await eva.csrfToken(show) }
+    for (let id of slots) ballot[`slot-${id}`] = 'yes'
+    await cancelMeeting(jakub, key)
+    let sent = testApp.notices.outbox.length
+
+    let voted = await eva.post(routes.meetings.vote.href({ key }), ballot)
+    assert.equal(voted.status, 409)
+    assertSays(await textOf(voted), CANCEL_TEXT.notHeld)
+    assert.deepEqual(await votesOf(key), [])
+
+    let csrf = await jakub.csrfToken(show)
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
+    await jakub.post(routes.meetings.extend.href({ key }), { _csrf: csrf, deadline: inDays(3) })
+    await confirmDate(jakub, key, slots[0]!, true, show)
+    assertSays(await textOf(jakub.get(show)), CONFIRM_MESSAGES.notOpen)
+    assert.equal(testApp.notices.outbox.length, sent)
+    assert.equal(testApp.calendar.events.length, 0)
+    assert.equal(await stateOf(key), 'cancelled')
+  })
+
+  it('opens the guest’s links for 14 days after the cancellation, then says why not', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [GUEST] }))
+    let invitation = guestLinkPath(key)
+    await cancelMeeting(jakub, key)
+    let cancelledDaysAgo = (days: number) =>
+      write(
+        sql`UPDATE meetings SET cancelled_at = ${stamp(now().subtract({ hours: 24 * days }))}
+          WHERE key = ${key}`,
+      )
+
+    for (let path of [invitation, guestLinkPath(key)]) {
+      await cancelledDaysAgo(13)
+      let guest = testApp.browser()
+      assert.equal((await guest.get(path)).status, 303)
+      assertSays(await textOf(guest.get(`/m/${key}`)), CANCEL_TEXT.notHeld)
+
+      await cancelledDaysAgo(15)
+      let ended = await testApp.browser().get(path)
+      assert.equal(ended.status, 410)
+      assert.match(await textOf(ended), /Schůzka Redakční rada · prosinec je zrušená\./)
+    }
   })
 })

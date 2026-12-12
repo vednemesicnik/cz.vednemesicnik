@@ -61,3 +61,11 @@ export function canConfirm(
   if (state !== 'voting' && state !== 'pick') return false
   return Temporal.Instant.compare(pragueInstant(start), at) > 0
 }
+
+/**
+ * Whether the organiser can cancel a meeting in `state` (`14q`): while it votes or waits for its
+ * date. A cancellation is final, so nothing leads back.
+ */
+export function canCancel(state: MeetingState): boolean {
+  return state === 'voting' || state === 'pick'
+}
