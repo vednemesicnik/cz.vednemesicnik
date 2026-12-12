@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { VoteCell } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
 import {
@@ -223,7 +224,7 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
                   <span mix={personStyle}>
                     <Avatar name={row.name} size={28} />
                     <span mix={personTextStyle}>
-                      {row.name}
+                      {row.isAddress ? <EmailAddress email={row.name} /> : row.name}
                       {row.note === '' ? null : <span mix={noteStyle}>{row.note}</span>}
                     </span>
                     {row.isRemovable ? (

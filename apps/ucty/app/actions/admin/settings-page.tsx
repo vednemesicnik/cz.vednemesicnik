@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -107,22 +108,6 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
   return () => <small>{handle.props.children}</small>
 }
 
-/** Breaks a long address before the `@` first, as `20f` asks; one span, one flex item. */
-function Address(handle: Handle<{ email: string }>) {
-  return () => {
-    let { email } = handle.props
-    let at = email.indexOf('@')
-    return at === -1 ? (
-      <span>{email}</span>
-    ) : (
-      <span>
-        {email.slice(0, at)}
-        <wbr />@{email.slice(at + 1)}
-      </span>
-    )
-  }
-}
-
 /**
  * `20f`, read only: who administers the app and where the notices go, both `ADMIN_EMAIL`, which
  * only a deploy changes and the page never names. _Napojení_ joins with the entry from other apps
@@ -142,7 +127,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <SettingsRow>
                 <SettingsRowLabel>Správce</SettingsRowLabel>
                 <SettingsRowValue>
-                  <Address email={adminEmail} />
+                  <EmailAddress email={adminEmail} />
                   <SettingsRowNote>{tied`Přístup do správy má jen tento účet.`}</SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>
@@ -152,7 +137,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <SettingsRow>
                 <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
                 <SettingsRowValue>
-                  <Address email={adminEmail} />
+                  <EmailAddress email={adminEmail} />
                   <SettingsRowNote>
                     {tied`Sem chodí upozornění na nové ověřené žádosti a odpovědi žadatelů na e-maily o vyřízení.`}
                   </SettingsRowNote>

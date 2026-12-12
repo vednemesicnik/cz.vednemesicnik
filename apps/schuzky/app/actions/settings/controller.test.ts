@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
-import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
+import { EVA, JAKUB, MARIE, startTestApp, type TestApp, textOf } from '../../test-app.server.ts'
 
 let testApp: TestApp
 
@@ -20,18 +20,13 @@ async function add(browser: Browser, kind: 'account' | 'group', email: string): 
   return browser.post(routes.settings.addAccess.href(), { _csrf: token, email, kind })
 }
 
-/** The page's text with `tied`'s non-breaking spaces as plain ones, for matching sentences. */
-async function textOf(response: Response | Promise<Response>): Promise<string> {
-  return (await (await response).text()).replaceAll('\u00a0', ' ')
-}
-
 async function settingsHtml(browser: Browser): Promise<string> {
   return textOf(browser.get(routes.settings.index.href()))
 }
 
 /** A row's way to its removal, found by a name or an address in the row; `''` without one. */
 function removalPath(html: string, kind: 'admins' | 'organiser-groups', who: string): string {
-  let rows = html.replaceAll('<wbr />', '').split('<li')
+  let rows = html.split('<li')
   let row = rows.find((candidate) => candidate.includes(who)) ?? ''
   let pattern = new RegExp(`/settings/${kind}/(\\d+)/remove`)
   return pattern.exec(row)?.[0] ?? ''

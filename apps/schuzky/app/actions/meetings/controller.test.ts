@@ -17,6 +17,7 @@ import {
   PETR,
   startTestApp,
   type TestApp,
+  textOf,
 } from '../../test-app.server.ts'
 
 import { CHOSEN_LABELS, MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
@@ -55,11 +56,6 @@ function members(count: number): string[] {
 /** Days from today in Prague, as a date field sends them. */
 function inDays(days: number): string {
   return pragueDate(now()).add({ days }).toString()
-}
-
-/** The page's text with `tied`'s non-breaking spaces as plain ones, for matching sentences. */
-async function textOf(response: Response | Promise<Response>): Promise<string> {
-  return (await (await response).text()).replaceAll(' ', ' ')
 }
 
 /** Jakub, a member of Výbor spolku, which Marie lists as an organiser group first. */

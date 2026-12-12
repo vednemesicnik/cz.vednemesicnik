@@ -1608,6 +1608,32 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
   .vdm-spinner { forced-color-adjust: none; }
 }
 
+/* ---------- E-mail address (z Publikace, Účtů a Schůzek) ----------
+   An address drawn as text, in a list, a table cell or a sentence. It is read in
+   two parts, who and where, so it breaks where a person would split it:
+   1. before the @; everything from the @ on (__domain) stays together, so when
+      the whole address does not fit the line, the whole domain moves to the next;
+   2. only when the domain alone is wider than the line, it breaks, before its
+      last dot;
+   3. the ending with its dot (.test, .cz) is never split by those two;
+   4. only when even that does not fit (a 64-character local part, a very long
+      label) it breaks anywhere, as before.
+   Nothing is shortened and no character is inserted: the address stays one
+   string to select and copy. In Chrome's accessibility tree each <wbr> and the
+   inline-block read as a space, so an element named by its content (a button, a
+   link, a row header) is named "petra.dvorakova @external .test"; where the
+   address is the whole name and must be exact, the consumer gives an aria-label.
+   Markup: local<wbr><span class="vdm-email-address__domain">@host<wbr>.tld</span>,
+   split at the last @ and the domain at its last dot; a domain with no dot has no
+   <wbr>, text with no @ is written as it is. The inline-block is what keeps the
+   domain whole: with <wbr> before the @ and before the ending alone, a browser
+   fills the first line first (petra.dvorakova@external / .test in 182 px). A
+   break after a hyphen is a chance every browser has anyway and stays; it comes
+   before rule 4. Not for an input's value, a Chip, or the head of .vdm-account,
+   which splits at the @ always. Rozhodnuto 12. 12. 2026. */
+.vdm-email-address { overflow-wrap: anywhere; }
+.vdm-email-address__domain { display: inline-block; max-width: 100%; }
+
 /* ---------- Access list and app account card (z Publikace a Schůzek) ----------
    Who may do what in an app's Settings, and the Google account the app works
    under. Publikace drew and built both (its 14a, 14b, 14c, 14g, 14h); Schůzky
@@ -1624,8 +1650,8 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    person's own row carries __you ((vy)) and no action, and so does the last
    administrator: nobody locks themselves or the app out. Nothing is
    shortened: a 96-character name wraps to four lines in a 390 px phone column
-   (about 216 px of text beside the icon and Odebrat), an address wraps before
-   @ (<wbr>) and anywhere after that. __heading names a sub-list (14/600),
+   (about 216 px of text beside the icon and Odebrat), an address is a
+   .vdm-email-address and breaks by its rule. __heading names a sub-list (14/600),
    __lead is its one sentence. Adding is a form under the list (.vdm-seg Účet /
    Skupinu when both kinds go in, one TextField, Přidat), no dialog, a Toast
    after it; removing what takes access away asks in a Dialog with a red

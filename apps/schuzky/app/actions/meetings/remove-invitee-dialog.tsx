@@ -7,6 +7,7 @@ import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../routes.ts'
@@ -22,13 +23,8 @@ export type RemoveInviteeQuestion = {
 
 export type RemoveInviteeDialogProps = { meetingKey: string; question: RemoveInviteeQuestion }
 
-/* The name and the address on a line of their own; a long address breaks anywhere (`17h`). */
+/* `Filip Horák · filip.horak@external.test`, or the address alone, on a line of its own (`17h`). */
 const whoStyle = css({ fontWeight: 'var(--font-weight-semibold)', overflowWrap: 'anywhere' })
-
-/** `Filip Horák · filip.horak@external.test`, or the address alone. */
-export function removedWho(question: Pick<RemoveInviteeQuestion, 'email' | 'name'>): string {
-  return question.name === null ? question.email : `${question.name} · ${question.email}`
-}
 
 /**
  * _Odebrat z pozvaných?_ (`17h`; copy `uc6129by`). The title names nobody, so no name has to be
@@ -42,7 +38,10 @@ export function RemoveInviteeDialog(handle: Handle<RemoveInviteeDialogProps>) {
         <DialogTitle>Odebrat z pozvaných?</DialogTitle>
         <DialogBody>
           <DialogText>
-            <span mix={whoStyle}>{removedWho(question)}</span>
+            <span mix={whoStyle}>
+              {question.name === null ? null : `${question.name} · `}
+              <EmailAddress email={question.email} />
+            </span>
           </DialogText>
           <DialogText>
             {tied`Po odebrání se smaže i případný hlas. Na tuto adresu už nepůjdou připomínky ani pozvánka do kalendáře.`}

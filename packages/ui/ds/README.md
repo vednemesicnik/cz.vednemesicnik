@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1796990002-8544`** on 11 December 2026.
+**Copied from version `1797064535-c21e`** on 12 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -110,9 +110,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
-  `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`
-  and its address into `public/access-address/`, `__end` into `public/access-end/`, and the add
-  form under the list into `access-add-form/`. A block
+  `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
+  `__end` into `public/access-end/`, and the add form under the list into `access-add-form/`;
+  `.vdm-email-address` and its `__domain` into `public/email-address/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
