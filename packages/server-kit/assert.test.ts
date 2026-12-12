@@ -68,6 +68,15 @@ describe('deepEqual with times', () => {
     )
   })
 
+  it('tells one instance used twice from another used twice', () => {
+    let at = instant('2026-12-01T08:00:00Z')
+    let later = instant('2026-12-01T09:00:00Z')
+    fails(() => assert.partialDeepEqual([at, at], [later]))
+    fails(() =>
+      assert.deepEqual(new Set([{ at }, { at }]), new Set([{ at: later }, { at: later }])),
+    )
+  })
+
   it('reports both times as text', () => {
     remix.throws(
       () =>

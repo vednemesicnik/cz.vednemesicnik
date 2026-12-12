@@ -39,17 +39,22 @@ function withReadableTimes(value: unknown, copies = new Map<object, object>()): 
   if (copied !== undefined) return copied
 
   let tag = Object.prototype.toString.call(value).slice('[object '.length, -1)
-  let copy = tag.startsWith('Temporal.') ? { [tag]: String(value) } : emptyCopy(value, tag)
+  /* Never kept in `copies`: `remix/assert` takes a pair of objects it meets again as equal, even
+     after they differed, so each place a time stands in gets an object of its own. */
+  if (tag.startsWith('Temporal.')) return { [tag]: String(value) }
+
+  let copy = emptyCopy(value, tag)
   if (copy === null) return value
   copies.set(value, copy)
 
-  if (value instanceof Map && copy instanceof Map) {
+  /* The built-in methods, since a subclass may change what its own ones store. */
+  if (value instanceof Map) {
     for (let [key, item] of value) {
-      copy.set(withReadableTimes(key, copies), withReadableTimes(item, copies))
+      Map.prototype.set.call(copy, withReadableTimes(key, copies), withReadableTimes(item, copies))
     }
   }
-  if (value instanceof Set && copy instanceof Set) {
-    for (let item of value) copy.add(withReadableTimes(item, copies))
+  if (value instanceof Set) {
+    for (let item of value) Set.prototype.add.call(copy, withReadableTimes(item, copies))
   }
   for (let key of Reflect.ownKeys(value)) {
     if (!Object.prototype.propertyIsEnumerable.call(value, key)) continue
