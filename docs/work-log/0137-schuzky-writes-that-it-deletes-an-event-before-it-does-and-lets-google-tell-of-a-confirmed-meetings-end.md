@@ -31,6 +31,8 @@ event deleted in the calendar by hand may have gone silently, and Google does no
 - **A reader does not wait for the request that sent the delete.** It finishes the cancellation as soon
   as it sees the event gone, and the request, when it learns that the event was gone before it, still
   writes the app's e-mails.
+- **The cancellations of one meeting wait for each other in the process.** Two overlapping deletes that
+  Google both refuses would otherwise leave an attempt on record as unanswered that was not.
 
 ## What follows
 

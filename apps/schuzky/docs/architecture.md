@@ -484,10 +484,16 @@ reads the event later knows whose deletion they see. `cancelled_at` is the time 
 | delete: refused, unavailable, not found | nothing changes, and the dialog says so                            | still unknown: the earlier one may have deleted the event        |
 | delete: no answer                       | unknown until the next read                                        | unknown until the next read                                      |
 
-A 404 is never taken for a deleted event: the app may have lost the calendar. Two tabs may both send
-the delete; each sending has a `delete_sent_at` of its own, so a refusal puts back only what it
-replaced, and the e-mails of a 410 are written by the last one sent alone. A visit may finish the
-cancellation while the request still waits for Google: the request then answers as if it had done it.
+A 404 is never taken for a deleted event: the app may have lost the calendar. The cancellations of
+one meeting go one after another in the process, so a second tab's knows how the first one ended. A
+delete still on its way from a process that died is the one that can overlap with another: each
+sending has a `delete_sent_at` of its own, so a refusal puts back only what it replaced, and a 410
+after it counts as that delete's work.
+
+A visit may finish the cancellation while the request still waits for Google. Whatever the request
+then learns, it answers that the meeting is cancelled; only a 410 makes it write the app's e-mails.
+So nobody is told when the event is deleted by hand while the app's delete is on its way, a visit
+notices it first and the delete is then refused or lost: nothing tells the two deletions apart.
 
 **Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
 (`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.
@@ -512,14 +518,14 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                      |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
-| Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
-| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
-| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                |
+| Job                | When           | Does                                                                                                                                             |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                                         |
+| Event check        | every night    | the read above for every confirmed, future meeting and every one whose cancellation waits for the calendar, before _Past and abandoned_ moves it |
+| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before)                        |
+| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                  |
+| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                              |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                                       |
 
 Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
 Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the

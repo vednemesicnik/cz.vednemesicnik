@@ -30,7 +30,10 @@ let cancellation: MeetingCancellation
 let clock: Temporal.Instant
 let key: string
 
-/** The cancellation over the fake calendar, its delete answered by `remove` instead where given. */
+/**
+ * The cancellation over the fake calendar, its delete answered by `remove` instead where given.
+ * Each stands for a process of its own: one process sends a meeting's deletes one after another.
+ */
 function cancellationOver(remove: Calendar['delete'] = fake.calendar.delete): MeetingCancellation {
   return createMeetingCancellation({
     calendar: { delete: remove },
@@ -185,6 +188,35 @@ describe('cancelling a confirmed meeting', () => {
     await assertStands()
   })
 
+  it('cancels a meeting whose event moved past its stored end unnoticed', async () => {
+    fake.move(fake.events[0]!.asked.id, { days: 7 })
+    clock = AFTER_THE_END
+    assert.deepEqual(await cancellation.cancel(key), BY_CALENDAR)
+    assert.equal((await found()).deletedEvent?.startsAt.toString(), '2026-12-17T18:00:00')
+  })
+
+  it('deletes nothing when the event moved so that it has ended unnoticed', async () => {
+    fake.move(fake.events[0]!.asked.id, { days: -10 })
+    assert.deepEqual(await cancellation.cancel(key), { status: 'not-open' })
+    await assertStands()
+  })
+
+  it('begins no delete of an event that has ended', async () => {
+    let { eventId } = (await found()).confirmedEvent!
+    assert.equal(await eventDeletes.begin({ at: AFTER_THE_END, eventId, key }), null)
+    assert.equal((await found()).confirmedEvent?.cancelAttempt, null)
+  })
+
+  it('says the meeting is cancelled when a visit saw so before its answer was lost', async () => {
+    let raced = cancellationOver(async (reference) => {
+      await fake.calendar.delete(reference)
+      assert.equal(await visit(), 'cancelled')
+      return { status: 'lost' }
+    })
+    assert.deepEqual(await raced.cancel(key), BY_CALENDAR)
+    assert.equal(await emails(), 0)
+  })
+
   it('cancels a meeting whose pending confirmation made its event as a confirmed one', async () => {
     await opened!.database.exec(sql`UPDATE meetings SET state = 'voting' WHERE key = ${key}`)
     await opened!.database.exec(
@@ -286,22 +318,123 @@ describe('a delete whose answer was lost', () => {
     assert.equal(await emails(), 0)
   })
 
-  it('can be sent again after it failed', async () => {
+  describe('and which then failed', () => {
+    beforeEach(async () => {
+      fake.setMode('drops')
+      await cancellation.cancel(key)
+      clock = AT.add({ minutes: 6 })
+      await visit()
+    })
+
+    it('can be sent again', async () => {
+      fake.setMode('answers')
+      assert.deepEqual(await cancellation.cancel(key), BY_CALENDAR)
+      assert.equal((await found()).cancelledAt?.toString(), clock.toString())
+    })
+
+    it('is pending again once its next sending lost its answer too', async () => {
+      fake.setMode('loses')
+      assert.deepEqual(await cancellation.cancel(key), { status: 'lost' })
+      assert.equal(isCancellationPending(await found()), true)
+      assert.equal(await visit(), 'cancelled')
+      assert.equal((await found()).state, 'cancelled')
+    })
+
+    it('stays failed when its next sending is refused', async () => {
+      let failedAt = clock
+      fake.setMode('refuses')
+      clock = AT.add({ minutes: 7 })
+      assert.deepEqual(await cancellation.cancel(key), { reason: 'refused', status: 'failed' })
+      let { confirmedEvent } = await assertStands()
+      assert.deepEqual(confirmedEvent?.cancelAttempt, { failedAt, sentAt: AT })
+    })
+
+    it('keeps when it failed, whoever asks to mark it later', async () => {
+      let failedAt = clock
+      let { eventId } = (await found()).confirmedEvent!
+      await eventDeletes.markFailed({ at: AT.add({ hours: 1 }), eventId, key, sentAt: AT })
+      assert.deepEqual((await found()).confirmedEvent?.cancelAttempt, { failedAt, sentAt: AT })
+    })
+  })
+
+  it('is not failed nor finished by a visit that knows only an earlier sending', async () => {
     fake.setMode('drops')
     await cancellation.cancel(key)
+    let early = await found()
+    clock = AT.add({ minutes: 4 })
+    await cancellation.cancel(key)
+    let sentAt = clock
+
     clock = AT.add({ minutes: 6 })
-    await visit()
-    fake.setMode('answers')
-    assert.deepEqual(await cancellation.cancel(key), BY_CALENDAR)
-    assert.equal((await found()).cancelledAt?.toString(), clock.toString())
+    await visit(early)
+    assert.deepEqual((await found()).confirmedEvent?.cancelAttempt, { failedAt: null, sentAt })
+    fake.remove(fake.events[0]!.asked.id)
+    assert.equal(await visit(early), 'changed')
+    assert.equal((await found()).state, 'confirmed')
+    assert.equal(await visit(), 'cancelled')
   })
 })
 
 describe('cancelling from two tabs', () => {
+  it('sends the second delete only once the first one is answered', async () => {
+    fake.setMode('refuses')
+    let inFlight = 0
+    let slow = cancellationOver(async (reference) => {
+      inFlight += 1
+      assert.equal(inFlight, 1)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      inFlight -= 1
+      return fake.calendar.delete(reference)
+    })
+    let refused = { reason: 'refused', status: 'failed' }
+    assert.deepEqual(await Promise.all([slow.cancel(key), slow.cancel(key)]), [refused, refused])
+    assert.equal((await assertStands()).confirmedEvent?.cancelAttempt, null)
+  })
+
+  it('cancels once, and tells the second tab so', async () => {
+    let results = await Promise.all([cancellation.cancel(key), cancellation.cancel(key)])
+    assert.deepEqual(results, [BY_CALENDAR, { status: 'not-open' }])
+    assert.equal(await emails(), 0)
+  })
+
+  it('writes to nobody twice when the event was deleted by hand', async () => {
+    fake.remove(fake.events[0]!.asked.id)
+    let results = await Promise.all([cancellation.cancel(key), cancellation.cancel(key)])
+    assert.deepEqual(results.map(({ status }) => status).sort(), ['cancelled', 'not-open'])
+    assert.equal(await emails(), 2)
+  })
+
+  it('tells people once when the event goes by hand while the first delete is sent', async () => {
+    let raced = cancellationOver(async (reference) => {
+      fake.remove(reference.eventId)
+      return fake.calendar.delete(reference)
+    })
+    let results = await Promise.all([raced.cancel(key), raced.cancel(key)])
+    assert.deepEqual(
+      results.map(({ status }) => status),
+      ['cancelled', 'not-open'],
+    )
+    assert.equal(await emails(), 2)
+  })
+
+  it('goes on after a first attempt that threw', async () => {
+    let calls = 0
+    let failing = cancellationOver(async (reference) => {
+      calls += 1
+      if (calls === 1) throw new Error('the adapter broke')
+      return fake.calendar.delete(reference)
+    })
+    let [first, second] = await Promise.allSettled([failing.cancel(key), failing.cancel(key)])
+    assert.equal(first.status, 'rejected')
+    assert.deepEqual(second.status === 'fulfilled' && second.value, BY_CALENDAR)
+  })
+})
+
+describe('a delete still on its way from a process that has ended', () => {
   /** Two deletes sent one right after the other, answered when the test says so. */
   async function bothSent() {
     let waiting: { answer: () => Promise<void>; result: Promise<DeleteResult> }[] = []
-    let slow = cancellationOver((reference) => {
+    let hold: Calendar['delete'] = (reference) => {
       let { promise, resolve } = Promise.withResolvers<DeleteResult>()
       waiting.push({
         async answer() {
@@ -310,13 +443,13 @@ describe('cancelling from two tabs', () => {
         result: promise,
       })
       return promise
-    })
+    }
     let sent = async (count: number) => {
       while (waiting.length < count) await new Promise((resolve) => setTimeout(resolve, 1))
     }
-    let first = slow.cancel(key)
+    let first = cancellationOver(hold).cancel(key)
     await sent(1)
-    let second = slow.cancel(key)
+    let second = cancellationOver(hold).cancel(key)
     await sent(2)
     return { answer: (index: 0 | 1) => waiting[index]!.answer(), first, second }
   }
@@ -334,13 +467,6 @@ describe('cancelling from two tabs', () => {
       assert.equal(await emails(), 0)
     })
   }
-
-  it('writes to nobody twice when the event was deleted by hand', async () => {
-    fake.remove(fake.events[0]!.asked.id)
-    let results = await Promise.all([cancellation.cancel(key), cancellation.cancel(key)])
-    assert.deepEqual(results.map(({ status }) => status).sort(), ['cancelled', 'not-open'])
-    assert.equal(await emails(), 2)
-  })
 
   it('leaves the later attempt as it stands when the earlier one is refused', async () => {
     let refuse: (() => void) | undefined

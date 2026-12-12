@@ -1,5 +1,5 @@
 import type { EventDeleteStore } from '../data/event-delete.server.ts'
-import type { Meeting, MeetingStore, PendingEmail } from '../data/meetings.server.ts'
+import type { MeetingStore, PendingEmail } from '../data/meetings.server.ts'
 import { canCancel } from '../domain/meeting-state.ts'
 import type { Calendar } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
@@ -26,11 +26,20 @@ export type CancellationResult =
 /** The meeting moved between voting and confirmed under the request: look at it again. */
 type MovedOn = { status: 'moved-on' }
 
+const TOLD_BY_CALENDAR: CancellationResult = {
+  cancellations: [],
+  status: 'cancelled',
+  toldBy: 'calendar',
+}
+
 /* A meeting found moved more often than this is left to the organiser's next attempt. */
 const ROUNDS = 3
 
 export type MeetingCancellation = {
-  /** Cancels meeting `key` for its organiser, who the caller has checked. */
+  /**
+   * Cancels meeting `key` for its organiser, who the caller has checked. One at a time for each
+   * meeting, so a second tab's delete knows how the first one ended.
+   */
   cancel(key: string): Promise<CancellationResult>
 }
 
@@ -65,16 +74,19 @@ export function createMeetingCancellation({
     }
   }
 
+  /** A delete that did not say the event is gone, unless a visit has seen so in the meantime. */
+  async function unlessFinished(
+    key: string,
+    result: CancellationResult,
+  ): Promise<CancellationResult> {
+    let meeting = await meetings.find(key, now())
+    return meeting?.state === 'cancelled' ? TOLD_BY_CALENDAR : result
+  }
+
   async function cancelConfirmed(
-    meeting: Meeting,
+    key: string,
     eventId: string,
   ): Promise<CancellationResult | MovedOn> {
-    let { key } = meeting
-    /* The event may have moved, or be gone: deleted by hand, it sends the meeting back to waiting
-       for its date, and one an earlier delete took ends it here. */
-    let kept = await confirmation.keepHonest(meeting, now())
-    if (kept === 'cancelled') return { cancellations: [], status: 'cancelled', toldBy: 'calendar' }
-
     let sent = await eventDeletes.begin({ at: now(), eventId, key })
     if (sent === null) return { status: 'moved-on' }
     let { earlier, sentAt } = sent
@@ -91,25 +103,47 @@ export function createMeetingCancellation({
       case 'failed':
         await eventDeletes.restore({ earlier, eventId, key, sentAt })
         /* This one did nothing, but the earlier one still may have. */
-        return isEarlierUnknown ? { status: 'lost' } : deleted
+        return unlessFinished(key, isEarlierUnknown ? { status: 'lost' } : deleted)
       case 'lost':
-        return { status: 'lost' }
+        return unlessFinished(key, { status: 'lost' })
     }
   }
 
+  async function cancelOnce(key: string): Promise<CancellationResult> {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      let meeting = await meetings.find(key, now())
+      if (meeting?.state === 'confirmed') {
+        /* The event may have moved, its end with it, or be gone: deleted by hand, it sends the
+           meeting back to waiting for its date, and one an earlier delete took ends it here. */
+        let kept = await confirmation.keepHonest(meeting, now())
+        if (kept === 'cancelled') return TOLD_BY_CALENDAR
+        if (kept === 'changed') meeting = await meetings.find(key, now())
+      }
+      if (meeting === null || !canCancel(meeting, now())) return { status: 'not-open' }
+      let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
+      let result =
+        event === null ? await cancelUnconfirmed(key) : await cancelConfirmed(key, event.eventId)
+      if (result.status !== 'moved-on') return result
+    }
+    return { isCalendarAnswering: true, status: 'confirming' }
+  }
+
+  /** The last cancellation sent of each meeting, while it runs. */
+  let running = new Map<string, Promise<CancellationResult>>()
+
   return {
     async cancel(key) {
-      for (let round = 0; round < ROUNDS; round += 1) {
-        let meeting = await meetings.find(key, now())
-        if (meeting === null || !canCancel(meeting, now())) return { status: 'not-open' }
-        let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
-        let result =
-          event === null
-            ? await cancelUnconfirmed(key)
-            : await cancelConfirmed(meeting, event.eventId)
-        if (result.status !== 'moved-on') return result
+      let earlier = running.get(key)
+      let current = (earlier ?? Promise.resolve()).then(
+        () => cancelOnce(key),
+        () => cancelOnce(key),
+      )
+      running.set(key, current)
+      try {
+        return await current
+      } finally {
+        if (running.get(key) === current) running.delete(key)
       }
-      return { isCalendarAnswering: true, status: 'confirming' }
     },
   }
 }

@@ -65,7 +65,8 @@ export function createEventDeleteStore(database: Database): EventDeleteStore {
           if (Temporal.Instant.compare(pragueInstant(endsAt), at) <= 0) return null
 
           let earlier = cancelAttemptOf(row)
-          let isLater = earlier === null || Temporal.Instant.compare(at, earlier.sentAt) > 0
+          /* Compared as stored, to the millisecond. */
+          let isLater = earlier === null || stamp(at) > stamp(earlier.sentAt)
           let sentAt = isLater ? at : earlier!.sentAt.add({ milliseconds: 1 })
           await db.exec(
             sql`UPDATE calendar_events
