@@ -110,6 +110,9 @@ export const MESSAGES = {
   duplicateSlot: tied`Zvolte jiný termín. Tento už v seznamu je.`,
   durationOther: tied`Zadejte celé číslo od ${MIN_OTHER_DURATION} do ${MAX_OTHER_DURATION}.`,
   invalidAddress: (value: string) => tied`Opravte e-mailovou adresu „${value}“.`,
+  /* The groups chosen have no members, or only the organiser. */
+  nobodyInGroups: (groups: number) =>
+    tied`Pozvěte kromě sebe aspoň jednoho člověka. ${groups === 1 ? 'Z vybrané skupiny' : 'Z vybraných skupin'} není koho dalšího pozvat.`,
   noInvitee: tied`Pozvěte kromě sebe aspoň jednoho člověka nebo skupinu.`,
   noSlot: tied`Přidejte aspoň jeden termín.`,
   /* The dates left have all begun, which an extension allows (`14p`). */

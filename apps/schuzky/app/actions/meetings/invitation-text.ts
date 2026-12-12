@@ -8,6 +8,7 @@ import {
   invitationsGenitive,
   peopleDative,
 } from '../../domain/public/counts.ts'
+import { emptyGroupsText } from '../../domain/public/invitees.ts'
 
 /* The words about invitations sent, from _Nová schůzka_ (`12a`) and _Pozvat další_ (`14m`). */
 
@@ -42,6 +43,11 @@ export const INVITE_TEXT = {
   note: tied`Pozvánka se pošle jen nově pozvaným. Bude v ní aktuální seznam termínů i konec hlasování.`,
   votingEnded: tied`Prodlužte hlasování v nabídce „⋯“ u schůzky a pozvěte lidi znovu. Hlasování mezitím skončilo a žádná pozvánka neodešla.`,
   votingOver: tied`Hlasování skončilo a prodloužit už nejde. Žádná pozvánka neodešla.`,
+}
+
+/** At the field: the groups chosen are all empty, and nobody else is. */
+export function onlyEmptyGroupsText(groups: number): string {
+  return tied`Vyberte člověka nebo jinou skupinu. ${emptyGroupsText(groups)}`
 }
 
 /** The toast when some of the people invited later got no e-mail: they are invited all the same. */

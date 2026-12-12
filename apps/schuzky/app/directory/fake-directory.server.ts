@@ -20,7 +20,8 @@ export type FakeDirectoryData = {
 
 /*
  * The association as the suite and the fake app know it. One group has a member outside the
- * domain, and one is not on the allow-list the fake app seeds, so the search must leave it out.
+ * domain, one is not on the allow-list the fake app seeds, so the search must leave it out, and
+ * one has no members.
  */
 export const FAKE_DIRECTORY: FakeDirectoryData = {
   groups: {
@@ -49,6 +50,7 @@ export const FAKE_DIRECTORY: FakeDirectoryData = {
       members: ['marie.horakova@vednemesicnik.test'],
       name: 'Šéfredakce',
     },
+    'korektury@vednemesicnik.test': { members: [], name: 'Korektury' },
   },
   people: [
     { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáková' },
@@ -67,6 +69,7 @@ export const FAKE_DIRECTORY: FakeDirectoryData = {
 export const FAKE_INVITABLE_GROUPS: readonly string[] = [
   'redakcni-rada@vednemesicnik.test',
   'web@vednemesicnik.test',
+  'korektury@vednemesicnik.test',
 ]
 
 /** Folds diacritics and case, so `redl` finds _Redl_ and `kral` finds _Králová_. */

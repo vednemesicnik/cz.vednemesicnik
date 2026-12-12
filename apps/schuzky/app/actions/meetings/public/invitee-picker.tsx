@@ -379,6 +379,7 @@ export const InviteePicker = clientEntry(
       let { note, title } = previewText({
         already: already.length,
         fresh: fresh.length,
+        groups: choices.filter((choice) => choice.kind === 'group').length,
         invited: meeting.invited.length,
         remainingEmails: meeting.remainingEmails,
       })

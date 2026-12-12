@@ -10,8 +10,18 @@ import {
 } from './invitees.ts'
 
 describe('the words of inviting more people (14l, 14m)', () => {
-  let preview = (already: number, fresh: number, more: { invited?: number; left?: number } = {}) =>
-    previewText({ already, fresh, invited: more.invited ?? 9, remainingEmails: more.left ?? 300 })
+  let preview = (
+    already: number,
+    fresh: number,
+    more: { groups?: number; invited?: number; left?: number } = {},
+  ) =>
+    previewText({
+      already,
+      fresh,
+      groups: more.groups ?? 0,
+      invited: more.invited ?? 9,
+      remainingEmails: more.left ?? 300,
+    })
 
   it('says whom the invitation goes to and who of the selection has it already', () => {
     assert.deepEqual(preview(0, 1), {
@@ -26,8 +36,16 @@ describe('the words of inviting more people (14l, 14m)', () => {
       note: 'Všichni z výběru už mezi pozvanými jsou.',
       title: 'Pozvánka neodejde nikomu',
     })
-    /* A group without a member: nobody to be invited already. */
-    assert.deepEqual(preview(0, 0), { title: 'Pozvánka neodejde nikomu' })
+  })
+
+  it('says that a group has no members, never that they are invited already', () => {
+    assert.deepEqual(preview(0, 0, { groups: 1 }), {
+      note: 'Vybraná skupina je prázdná.',
+      title: 'Pozvánka neodejde nikomu',
+    })
+    assert.equal(preview(0, 0, { groups: 2 }).note, 'Vybrané skupiny jsou prázdné.')
+    /* Beside an empty group, somebody invited already is all the selection brings. */
+    assert.equal(preview(1, 0, { groups: 1 }).note, 'Všichni z výběru už mezi pozvanými jsou.')
   })
 
   it('promises no e-mail past the sixty or the day', () => {

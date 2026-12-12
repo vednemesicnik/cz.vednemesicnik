@@ -123,7 +123,7 @@ never the organiser, one e-mail with the meeting's link, a guest's a new persona
 invitation's, which keeps holding (`14j`). It goes at most once in 24 hours, the automatic
 reminder included, only while voting runs, and to all of them or nobody: when the organiser's 300
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
-that reached nobody does not start the 24 hours.
+of which no e-mail was confirmed does not start the 24 hours.
 
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
@@ -166,8 +166,9 @@ typed is worth keeping. A confirmed meeting is changed in Google Calendar, not i
 **Inviting more people** (`14l`, `14m`): while voting, the organiser invites people and groups at
 `/m/{key}/invite`, up to the meeting's 60, as long as they may still create meetings. Only those new
 to the meeting get an invitation, with the dates and the deadline as they are now; whoever is
-invited already is skipped, which is no error. A selection that does not fit into the 60, or into
-the organiser's e-mails of the day, is refused whole, a group never invited in part.
+invited already is skipped, which is no error. A selection of nothing but empty groups is refused at
+the field. A selection that does not fit into the 60, or into the organiser's e-mails of the day, is
+refused whole, a group never invited in part.
 
 **While a confirmation has no answer** (`14k`), neither an edit nor an invitation is saved: the
 event may exist, and its retry would otherwise invite people to a date the edit had removed. The app

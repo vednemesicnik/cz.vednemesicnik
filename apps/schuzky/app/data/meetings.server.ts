@@ -147,8 +147,8 @@ export type ReminderState = {
 export const REMINDER_INTERVAL = Temporal.Duration.from({ hours: 24 })
 
 /**
- * When `key` was last reminded (`14j`). A reminder whose every e-mail failed does not count: it
- * reached nobody, so the window does not start.
+ * When `key` was last reminded (`14j`). A reminder of which no e-mail was confirmed does not count,
+ * so the window does not start, even if somebody may then be reminded twice.
  */
 async function lastReminderAt(db: Database, key: string): Promise<Temporal.Instant | null> {
   let found = await db.exec(

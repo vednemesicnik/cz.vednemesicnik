@@ -170,12 +170,19 @@ export function tooManyText(invited: number, isGroupChosen: boolean): string {
 
 export const FULL_MESSAGE = `Schůzka už má ${MAX_INVITEES} pozvaných a víc jich mít nemůže.`
 
+/** Why a selection of nothing but empty groups invites nobody. */
+export function emptyGroupsText(groups: number): string {
+  return groups === 1 ? 'Vybraná skupina je prázdná.' : 'Vybrané skupiny jsou prázdné.'
+}
+
 /** What sending the selection would do, for the box under the field. */
 export type InvitePreview = {
   /** Chosen people the meeting invites already. */
   already: number
   /** Chosen people new to it. */
   fresh: number
+  /** Chosen groups, empty ones included. */
+  groups: number
   /** Everybody it invites now, the organiser included. */
   invited: number
   /** E-mails the organiser may still send today. */
@@ -186,14 +193,15 @@ export type InvitePreview = {
 export const PREVIEW_UNKNOWN = 'Počet nově pozvaných teď nelze určit'
 
 /** The box under the field: whom the invitation goes to, and what is worth knowing about it. */
-export function previewText({ already, fresh, invited, remainingEmails }: InvitePreview): {
+export function previewText({ already, fresh, groups, invited, remainingEmails }: InvitePreview): {
   note?: string
   title: string
 } {
   if (fresh === 0) {
-    let title = 'Pozvánka neodejde nikomu'
-    /* A group may have no members at all. */
-    return already === 0 ? { title } : { note: 'Všichni z výběru už mezi pozvanými jsou.', title }
+    return {
+      note: already === 0 ? emptyGroupsText(groups) : 'Všichni z výběru už mezi pozvanými jsou.',
+      title: 'Pozvánka neodejde nikomu',
+    }
   }
   let isTooMany = invited + fresh > MAX_INVITEES
   let isOverCap = fresh > remainingEmails
