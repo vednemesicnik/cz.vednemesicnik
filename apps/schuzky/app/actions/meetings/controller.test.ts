@@ -2480,6 +2480,27 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     )
   })
 
+  it('says which proposed date has begun, before and after the first vote', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    await write(
+      sql`UPDATE slots SET starts_at = ${yesterday()}
+        WHERE id = (SELECT MIN(id) FROM slots WHERE meeting_key = ${key})`,
+    )
+    let edit = routes.meetings.edit.href({ key })
+    /* The form as it is drawn, without the props its islands hydrate from. */
+    let drawn = async () => {
+      let html = await textOf(jakub.get(edit))
+      let form = html.slice(html.indexOf(`action="${routes.meetings.saveEdit.href({ key })}"`))
+      return form.slice(0, form.indexOf('</form>'))
+    }
+    assert.ok((await drawn()).includes(`>${plain(BEGUN_LABEL)}<`))
+    /* A begun date stays through a save that does not touch it. */
+    assert.equal((await saveEdit(jakub, key, await openEdit(jakub, key))).status, 303)
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+    assert.ok((await drawn()).includes(`${plain(BEGUN_LABEL)} · 1 Můžu`))
+  })
+
   it('draws the form again over the locks the first vote brought, and saves nothing', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
