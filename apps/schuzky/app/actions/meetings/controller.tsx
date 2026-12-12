@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { Auth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
@@ -6,23 +5,15 @@ import { Session } from 'remix/session'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import { isPersonsSend } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
-import { canOrganise } from '../../auth/organiser.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
-import { type ConfirmResult, createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { Limit, LimitStore } from '../../data/limits.server.ts'
-import type {
-  EditResult,
-  Meeting,
-  MeetingInvitee,
-  MeetingStore,
-  NewInvitee,
-} from '../../data/meetings.server.ts'
+import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
 import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import {
@@ -32,43 +23,10 @@ import {
 } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
-import {
-  editableOf,
-  type EditFormErrors,
-  type EditFormValues,
-  hasRewrittenDate,
-  readEditForm,
-  redrawnForm,
-  storedForm,
-  unsavedTexts,
-} from '../../domain/meeting-edit.ts'
-import {
-  checkAsked,
-  checkMeetingForm,
-  FIELDS,
-  type InviteeValues,
-  type MeetingFormErrors,
-  type MeetingFormValues,
-  MESSAGES,
-  readInvitees,
-  withTypedAsChips,
-} from '../../domain/meeting-form.ts'
-import { canConfirm } from '../../domain/meeting-state.ts'
-import {
-  type InvitedPerson,
-  isAddressShaped,
-  MAX_INVITEES,
-  MAX_SUGGESTED_PEOPLE,
-  type MembersAnswer,
-  MIN_QUERY,
-  normalizeAddress,
-  type SuggestionsAnswer,
-  tooManyText,
-} from '../../domain/public/invitees.ts'
+import { isAddressShaped, MAX_INVITEES, normalizeAddress } from '../../domain/public/invitees.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
-import { now, pragueDate, shortDay, stamp, untilDay, wallTime } from '../../domain/time.ts'
+import { now, stamp } from '../../domain/time.ts'
 import { readBallot } from '../../domain/votes.ts'
-import { checkExtension, lastExtensionDay, votingTomorrow } from '../../domain/voting-extension.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type { LinkAgain, SendNotice, VoteConfirmation } from '../../mail/send-notice.server.ts'
 import { guestLink } from '../../meetings/links.ts'
@@ -78,83 +36,46 @@ import {
   signInRedirect,
 } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
+import { flashToast } from '../../ui/toast.server.ts'
 import { domainRefusal } from '../sign-in-page.tsx'
 import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
-import { type ConfirmQuestion, MEET_FIELD } from './confirm-dialog.tsx'
+import { createConfirmActions } from './confirm-date.ts'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
-import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
-import {
-  ALREADY_CANCELLED_MESSAGE,
-  ALREADY_CONFIRMED_MESSAGE,
-  changesCapText,
-  changesSentText,
-  CONFIRMED_MEANWHILE_MESSAGE,
-  confirmingText,
-  EDIT_TEXT,
-  locksChangedText,
-  VOTING_ENDED_MESSAGE,
-  VOTING_OVER_MESSAGE,
-  votingOverText,
-} from './edit-text.ts'
+import { createEditActions } from './edit-meeting.tsx'
 import { createEmailSending } from './email-sending.ts'
+import { createExtendActions } from './extend-voting.ts'
 import { LinkSentPage, sharedEndSentence } from './guest-card-page.tsx'
 import { LINK_EMAIL_MESSAGES, linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
 import { checkGuestName } from './guest-name.ts'
-import {
-  groupRefusedMessage,
-  INVITE_TEXT,
-  inviteCapText,
-  inviteSpentText,
-  invitingWaitsText,
-  onlyEmptyGroupsText,
-  partlyInvitedMessage,
-  partlySentMessage,
-  REMIND_UNREACHED,
-  sentMessage,
-  skippedText,
-} from './invitation-text.ts'
-import { type InviteCallout, InvitePage } from './invite-page.tsx'
+import { createInviteActions } from './invite-people.tsx'
 import { limitKey, limitSecretOf } from './limit-key.ts'
 import { LINK_SENT_SESSION_KEY, takeLinkSent } from './link-sent.ts'
 import { createMeetingAccess } from './meeting-access.tsx'
 import type { Viewer } from './meeting-page.tsx'
-import { emptyMeetingForm, type FormCallout, NewMeetingPage } from './new-meeting-page.tsx'
-import {
-  CREATED_MESSAGE,
-  GROUPS_UNAVAILABLE_MESSAGE,
-  MEETING_CAP_MESSAGE,
-  noticeCapMessage,
-} from './new-meeting-text.ts'
+import { createNewMeetingActions } from './new-meeting.tsx'
 import { noticeMeetingOf } from './notice-meeting.ts'
-import { afterChange, backToMeeting, replacingOf } from './open-link-change.ts'
-import { flashOpenLinkFresh } from './open-link-fresh.ts'
-import { OPEN_LINK_MESSAGES, removedMessage } from './open-link-text.ts'
+import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
 import { keepOpenVote, OPEN_VOTE_SESSION_KEY, openVoteOf, takeOpenVoteView } from './open-vote.ts'
 import { createOrganiserNameOf } from './organiser-name.ts'
 import type { PageContext } from './page-context.ts'
-import {
-  partlyRemindedMessage,
-  REMIND_MESSAGES,
-  remindedAtSentence,
-  remindedMessage,
-  reminderCapSentence,
-} from './reminder-text.ts'
+import { createRemindAction } from './remind.ts'
+import { createRemoveInviteeActions } from './remove-invitee.ts'
 import { createRenderChoice } from './render-choice.tsx'
 import { createRenderMeeting } from './render-meeting.tsx'
 import { renderSent } from './render-sent.tsx'
 import { createRenderVisitor, VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
-import { requireOrganiser } from './require-organiser.ts'
-import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
+import { createRenewOpenLinkActions } from './renew-open-link.ts'
+import { createInviteeResolver } from './resolve-invitees.server.ts'
+import { createDirectoryAction } from './search-directory.ts'
 import { sharedEnded } from './shared-ended.tsx'
 import { sharedHeaders } from './shared-headers.ts'
-import { flashUnreached } from './unreached.ts'
-import { UnsavedEditPage } from './unsaved-edit-page.tsx'
+import { createTurnOffOpenLinkActions } from './turn-off-open-link.ts'
+import { createTurnOnOpenLinkActions } from './turn-on-open-link.ts'
 import { VISITOR_MESSAGES } from './visitor-text.ts'
 import { ARRIVAL_TOASTS, VOTE_CONFIRMED_SESSION_KEY } from './vote-arrival.ts'
 import { changedMessage, votedMessage } from './vote-text.ts'
-import { canExtend, createWhileVoting } from './while-voting.ts'
+import { createWhileVoting } from './while-voting.ts'
 
 export type MeetingsDependencies = {
   /** The association's calendar, where a confirmed date becomes an event (`14c`). */
@@ -200,22 +121,6 @@ function checkVisitorEmail(
     return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
   }
   return { ok: true, value: email }
-}
-
-/** The form's own key, which a second send of the same form is told by. */
-function newSubmissionKey(): string {
-  return randomBytes(16).toString('base64url')
-}
-
-function isSubmissionKey(value: string): boolean {
-  return /^[A-Za-z0-9_-]{16,64}$/.test(value)
-}
-
-function json(body: SuggestionsAnswer | MembersAnswer, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' },
-    status,
-  })
 }
 
 /**
@@ -283,290 +188,6 @@ export default function createMeetingsController({
     organisedAt,
     renderMeeting,
   })
-
-  function organiserOf(user: SignedInUser): InvitedPerson {
-    return { email: user.email, name: user.displayName }
-  }
-
-  async function renderForm(
-    context: PageContext,
-    user: SignedInUser,
-    state: {
-      errors?: MeetingFormErrors
-      formCallout?: FormCallout
-      listed?: ListedGroups
-      values: MeetingFormValues
-    },
-    init?: ResponseInit,
-  ): Promise<Response> {
-    let values = state.values
-    /* What was typed and not yet a chip stays typed, the addresses the form read included. */
-    return context.render(
-      <NewMeetingPage
-        choices={await inviteeResolver.choicesOf(values, state.listed ?? new Map())}
-        domain={domain}
-        errors={state.errors ?? {}}
-        formCallout={state.formCallout}
-        minDay={pragueDate(now()).toString()}
-        organiser={organiserOf(user)}
-        toast={takeToast(context)}
-        user={user}
-        values={values}
-      />,
-      init,
-    )
-  }
-
-  /** `14i`'s refusal when the meeting moved on meanwhile: the page shows how it stands now. */
-  function extendRefused(context: PageContext, meeting: Meeting): Response {
-    let message =
-      meeting.state === 'voting'
-        ? tied`Hlasování už běží do ${untilDay(meeting.deadline)}. Prodloužení se neuložilo.`
-        : tied`Schůzka už nečeká na výběr termínu. Prodloužení se neuložilo.`
-    flashToast(context, { message, tone: 'error' })
-    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-  }
-
-  /**
-   * `14c`'s question for the date `slot` names, with the Meet box as the meeting asked for it;
-   * `null` when the meeting does not propose it, when it neither votes nor waits for its date, or
-   * when the date has begun (`14a`).
-   */
-  function confirmQuestion(
-    meeting: Meeting,
-    slot: string,
-    at: Temporal.Instant,
-  ): ConfirmQuestion | null {
-    let found = meeting.slots.find((each) => String(each.id) === slot)
-    if (found === undefined || !canConfirm(meeting.state, found.startsAt, at)) return null
-    return {
-      endsAt: found.startsAt.add({ minutes: meeting.durationMinutes }),
-      hasMeet: meeting.hasMeet,
-      invited: meeting.invitees.length,
-      kind: 'confirm',
-      guests: meeting.invitees.filter((invitee) => invitee.kind === 'guest').length,
-      slotId: found.id,
-      startsAt: found.startsAt,
-    }
-  }
-
-  /** What `14k` says in the dialog after a confirmation that did not go through. */
-  function confirmError(result: ConfirmResult): ConfirmQuestion['error'] | null {
-    switch (result.status) {
-      case 'failed':
-        return {
-          message:
-            result.reason === 'unavailable'
-              ? CONFIRM_MESSAGES.unavailable
-              : CONFIRM_MESSAGES.refused,
-          tone: 'error',
-        }
-      case 'lost':
-        return { message: CONFIRM_MESSAGES.lost, tone: 'error' }
-      case 'in-flight':
-        return { message: CONFIRM_MESSAGES.inFlight, tone: 'info' }
-      default:
-        return null
-    }
-  }
-
-  /**
-   * A confirmation refused before Google was called: the page shows how the meeting stands now,
-   * and why (`14k`), a date the organiser has removed since included.
-   */
-  function confirmRefused(context: PageContext, meeting: Meeting, slot: string): Response {
-    let date = meeting.slots.find((each) => String(each.id) === slot)
-    let isOpen = meeting.state === 'voting' || meeting.state === 'pick'
-    if (meeting.state === 'confirmed') {
-      flashToast(context, { message: CONFIRM_MESSAGES.already, tone: 'neutral' })
-    } else if (!isOpen) {
-      flashToast(context, { message: CONFIRM_MESSAGES.notOpen, tone: 'error' })
-    } else if (date !== undefined) {
-      let at = now()
-      let isAnyAhead = meeting.slots.some((each) => canConfirm(meeting.state, each.startsAt, at))
-      flashToast(context, {
-        message: isAnyAhead ? CONFIRM_MESSAGES.begun : CONFIRM_MESSAGES.allBegun,
-        tone: 'error',
-      })
-    } else {
-      flashToast(context, { message: CONFIRM_MESSAGES.removed, tone: 'error' })
-    }
-    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-  }
-
-  /** Somebody who came through the open link, by the id in the address (`17h`). */
-  function joinedAt(meeting: Meeting, id: string): MeetingInvitee | undefined {
-    return meeting.invitees.find(
-      (invitee) => String(invitee.id) === id && invitee.arrivedVia === 'open-link',
-    )
-  }
-
-  /** `14f`'s form over the meeting as it is now, as it was sent where it was refused. */
-  async function renderEdit(
-    context: PageContext,
-    user: SignedInUser,
-    meeting: Meeting,
-    refused?: {
-      areDatesKept?: boolean
-      errors?: EditFormErrors
-      form: EditFormValues
-      formCallout?: EditCallout
-      status: number
-    },
-  ): Promise<Response> {
-    let at = now()
-    let current = editableOf(meeting)
-    let { remaining } = await meetings.reminderState({ at, key: meeting.key })
-    let { errors, values } =
-      refused === undefined
-        ? { errors: {}, values: storedForm(current) }
-        : redrawnForm(current, refused.form, refused.errors ?? {}, refused.areDatesKept ?? true)
-    return context.render(
-      <EditMeetingPage
-        at={at}
-        errors={errors}
-        formCallout={refused?.formCallout}
-        meeting={meeting}
-        minDay={pragueDate(at).toString()}
-        remainingEmails={remaining}
-        toast={takeToast(context)}
-        user={user}
-        values={values}
-      />,
-      { status: refused?.status ?? 200 },
-    )
-  }
-
-  /**
-   * An edit sent for a meeting that no longer votes: the form again while voting can be extended
-   * (`14g`), else what was typed as text, or only a toast when nothing typed is worth keeping
-   * (`14n`).
-   */
-  function editTooLate(
-    context: PageContext,
-    user: SignedInUser,
-    meeting: Meeting,
-    form: EditFormValues,
-  ): Promise<Response> | Response {
-    if (canExtend(meeting)) {
-      let formCallout: EditCallout = { message: VOTING_ENDED_MESSAGE, tone: 'error' }
-      return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
-    }
-    let isConfirmed = meeting.state === 'confirmed'
-    let isCancelled = meeting.state === 'cancelled'
-    let { description, place, starts, title } = unsavedTexts(editableOf(meeting), form)
-    let dates = isConfirmed
-      ? undefined
-      : starts.map((start) => `${shortDay(start.toPlainDate())}, ${wallTime(start)}`).join('\n')
-    let unsaved = [
-      { label: 'Název', text: title },
-      { label: 'Popis', text: description },
-      { label: 'Místo', text: place },
-      { label: 'Nové termíny', text: dates },
-    ].flatMap(({ label, text }) => (text === undefined || text === '' ? [] : [{ label, text }]))
-    if (unsaved.length === 0) {
-      let message = VOTING_OVER_MESSAGE
-      if (isConfirmed) message = ALREADY_CONFIRMED_MESSAGE
-      if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
-      flashToast(context, { message, tone: 'error' })
-      return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-    }
-    let at = now()
-    let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
-    let message = votingOverText(hasDateAhead)
-    if (isConfirmed) message = CONFIRMED_MEANWHILE_MESSAGE
-    if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
-    return context.render(
-      <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
-      { status: 409 },
-    )
-  }
-
-  /** `14l`'s page over the meeting as it is now, with the selection a refused send brought back. */
-  async function renderInvite(
-    context: PageContext,
-    user: SignedInUser,
-    meeting: Meeting,
-    refused?: {
-      error?: string
-      formCallout?: InviteCallout
-      listed?: ListedGroups
-      status: number
-      values: InviteeValues
-    },
-  ): Promise<Response> {
-    let at = now()
-    let { remaining } = await meetings.reminderState({ at, key: meeting.key })
-    let values = refused?.values
-    return context.render(
-      <InvitePage
-        choices={
-          values === undefined
-            ? []
-            : await inviteeResolver.choicesOf(values, refused?.listed ?? new Map())
-        }
-        domain={domain}
-        error={refused?.error}
-        formCallout={refused?.formCallout}
-        isAfterSend={refused !== undefined}
-        meeting={meeting}
-        remainingEmails={remaining}
-        spent={
-          /* A refusal about the voting itself goes first: the selection stays with it. */
-          remaining === 0 && meeting.state === 'voting'
-            ? inviteSpentText(votingTomorrow(meeting, pragueDate(at)), refused !== undefined)
-            : undefined
-        }
-        toast={takeToast(context)}
-        typed={values?.invitedTyped ?? ''}
-        user={user}
-      />,
-      { status: refused?.status ?? 200 },
-    )
-  }
-
-  /** What the toast says after _Pozvat_ (`14m`). */
-  function invitedToast(sent: number, failed: number, skipped: number): PageToast {
-    if (sent + failed === 0) return { message: INVITE_TEXT.everybodyInvited, tone: 'neutral' }
-    if (failed > 0) {
-      return {
-        detail: REMIND_UNREACHED,
-        message: partlyInvitedMessage(sent, failed),
-        tone: 'error',
-      }
-    }
-    return {
-      detail: skipped === 0 ? undefined : skippedText(skipped),
-      message: sentMessage(sent),
-      tone: 'neutral',
-    }
-  }
-
-  /** Tells everybody who had voted how the dates changed (`14h`), and how many it reached. */
-  function sendChanges(
-    meeting: Meeting,
-    organiser: { email: string; name: string },
-    saved: Extract<EditResult, { status: 'saved' }>,
-    at: Temporal.Instant,
-  ): Promise<{ failed: number[]; sent: number }> {
-    let carried = noticeMeetingOf(meeting)
-    let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
-    return deliver(meeting.key, 'Changed dates', saved.changes, (change, link) => ({
-      added,
-      idempotencyKey: `${meeting.key}:dates-changed:${change.inviteeId}:${stamp(at)}`,
-      isGuest: change.isGuest,
-      keepsVote: change.keepsVote,
-      kind: 'dates-changed',
-      link,
-      meeting: carried,
-      organiser,
-      removed: change.removed.map(({ startsAt, vote }) => ({
-        start: startsAt.toString({ smallestUnit: 'minute' }),
-        vote,
-      })),
-      to: change.email,
-    }))
-  }
 
   /** The sentence of a refused send of the open link's form (`17c`, `17e`). */
   function refusalOf(
@@ -662,158 +283,58 @@ export default function createMeetingsController({
     return response
   }
 
+  let newMeeting = createNewMeetingActions({ domain, inviteeResolver, meetings, sendInvitations })
+  let { edit, saveEdit } = createEditActions({
+    confirmation,
+    deliver,
+    meetings,
+    organisedAt,
+    pastVoting,
+    votingOrganisedAt,
+  })
+  let { invite, sendInvite } = createInviteActions({
+    confirmation,
+    domain,
+    inviteeResolver,
+    meetings,
+    organisedAt,
+    pastVoting,
+    sendInvitations,
+    votingOrganisedAt,
+  })
+  let { askSharedOn, sharedOn } = createTurnOnOpenLinkActions({
+    openLinks,
+    organisedAt,
+    renderMeeting,
+  })
+  let { askSharedNew, sharedNew } = createRenewOpenLinkActions({
+    openLinks,
+    organisedAt,
+    renderMeeting,
+  })
+  let { askSharedOff, sharedOff } = createTurnOffOpenLinkActions({
+    openLinks,
+    organisedAt,
+    renderMeeting,
+  })
+  let { askExtend, extend } = createExtendActions({ meetings, organisedAt, renderMeeting })
+  let { askConfirm, confirm } = createConfirmActions({
+    confirmation,
+    meetings,
+    organisedAt,
+    renderMeeting,
+  })
+  let { askRemoveInvitee, removeInvitee } = createRemoveInviteeActions({
+    meetings,
+    organisedAt,
+    renderMeeting,
+  })
+
   return createController(routes.meetings, {
     actions: {
-      new: {
-        middleware: [requireOrganiser()],
-        async handler(context) {
-          let user = context.auth.identity
-          return renderForm(context, user, { values: emptyMeetingForm(newSubmissionKey()) })
-        },
-      },
-
-      directory: {
-        middleware: [requireOrganiser()],
-        async handler(context) {
-          let params = context.url.searchParams
-          let allowed = await invitableGroups.emails()
-          let organiser = context.auth.identity.email
-
-          let group = params.get('group')
-          if (group !== null) {
-            let email = normalizeAddress(group)
-            if (!allowed.has(email)) return json({ status: 'unknown-group' })
-            let answer = await directory.members(email)
-            if (answer.status !== 'ok') return json({ status: answer.status })
-            return json({
-              members: answer.members.map((member) => ({
-                email: normalizeAddress(member.email),
-                name: member.name,
-              })),
-              name: answer.name,
-              status: 'ok',
-            })
-          }
-
-          let query = (params.get('q') ?? '').trim()
-          if (query.length < MIN_QUERY) return json({ groups: [], people: [], status: 'ok' })
-          let answer = await directory.search(query)
-          if (answer.status !== 'ok') return json({ status: 'unavailable' })
-          return json({
-            groups: answer.groups.filter((found) => allowed.has(normalizeAddress(found.email))),
-            people: answer.people
-              .filter((person) => normalizeAddress(person.email) !== organiser)
-              .slice(0, MAX_SUGGESTED_PEOPLE),
-            status: 'ok',
-          })
-        },
-      },
-
-      create: {
-        middleware: [requireOrganiser()],
-        async handler(context) {
-          let user = context.auth.identity
-          let at = now()
-          let data = context.get(FormData)
-          let check = checkMeetingForm(data, user.email, at)
-          let values = check.values
-          if (!isSubmissionKey(values.submission)) values.submission = newSubmissionKey()
-          /* The addresses the box read become chips; what it held is spent. */
-          values = withTypedAsChips(values)
-          values.invitees = values.invitees.filter((email) => email !== user.email)
-
-          let refuse = (state: Omit<Parameters<typeof renderForm>[2], 'values'>, status = 400) =>
-            renderForm(context, user, { ...state, values }, { status })
-
-          if (!check.ok) return refuse({ errors: check.errors })
-          let draft = check.draft
-
-          let { asked, listed, outcome } = await inviteeResolver.resolve(
-            draft.people,
-            draft.groups,
-            values,
-          )
-          /* A group typed as a person is drawn back as the group it is, counted. */
-          values.groups = asked.groups
-          values.invitees = asked.invitees
-          if (outcome.status === 'refused') {
-            return refuse({ errors: { invitees: groupRefusedMessage(outcome.group) }, listed })
-          }
-          if (outcome.status === 'unavailable') {
-            return refuse({ formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE }, listed })
-          }
-          let others = outcome.people.filter((person) => person.email !== user.email)
-          /* An empty group, or one of nobody but the organiser, invites nobody (`12a`), unless the
-             open link brings the rest (`17a`). */
-          if (others.length === 0 && !draft.hasOpenLink) {
-            return refuse({ errors: { invitees: MESSAGES.nobodyInGroups(listed.size) }, listed })
-          }
-          if (others.length + 1 > MAX_INVITEES) {
-            return refuse({ errors: { invitees: MESSAGES.tooManyInvitees }, listed })
-          }
-          let invitees: NewInvitee[] = [
-            { email: user.email, kind: 'domain', name: user.displayName, viaGroup: null },
-            ...(await inviteeResolver.named(others)),
-          ]
-
-          let result = await meetings.create({
-            areVotesVisible: draft.areVotesVisible,
-            at,
-            deadline: draft.deadline,
-            description: draft.description,
-            durationMinutes: draft.durationMinutes,
-            hasMeet: draft.hasMeet,
-            hasOpenLink: draft.hasOpenLink,
-            invitees,
-            organiser: user.email,
-            place: draft.place,
-            slots: draft.slots,
-            submissionKey: values.submission,
-            title: draft.title,
-          })
-
-          if (result.status === 'meeting-cap') {
-            return refuse({ formCallout: { message: MEETING_CAP_MESSAGE }, listed }, 429)
-          }
-          if (result.status === 'notice-cap') {
-            return refuse(
-              { formCallout: { message: noticeCapMessage(result.remaining) }, listed },
-              429,
-            )
-          }
-          if (result.status === 'existing') {
-            return redirect(routes.meetings.show.href({ key: result.key }), 303)
-          }
-
-          let { failed, sent } = await sendInvitations(
-            { email: user.email, name: user.displayName },
-            {
-              deadline: draft.deadline.toString(),
-              description: draft.description,
-              durationMinutes: draft.durationMinutes,
-              hasMeet: draft.hasMeet,
-              key: result.key,
-              place: draft.place,
-              slots: draft.slots.map((start) => start.toString({ smallestUnit: 'minute' })),
-              timeZone: 'Europe/Prague',
-              title: draft.title,
-            },
-            result.invitations,
-          )
-          flashToast(
-            context,
-            failed.length > 0
-              ? {
-                  detail: REMIND_UNREACHED,
-                  message: partlySentMessage(sent, failed.length),
-                  tone: 'error',
-                }
-              : { message: sent === 0 ? CREATED_MESSAGE : sentMessage(sent), tone: 'neutral' },
-          )
-          if (draft.hasOpenLink) flashOpenLinkFresh(context, result.key)
-          return redirect(routes.meetings.show.href({ key: result.key }), 303)
-        },
-      },
+      new: newMeeting.new,
+      directory: createDirectoryAction({ directory, invitableGroups }),
+      create: newMeeting.create,
 
       show: {
         async handler(context) {
@@ -846,221 +367,10 @@ export default function createMeetingsController({
         },
       },
 
-      edit: {
-        async handler(context) {
-          let found = await votingOrganisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          return renderEdit(context, found.user, found.meeting)
-        },
-      },
-
-      saveEdit: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          if (found.viewer.kind !== 'domain') return new Response('Forbidden', { status: 403 })
-          let { user } = found.viewer
-          let { key } = found.meeting
-          let form = readEditForm(context.get(FormData))
-          let at = now()
-          let current = async () => (await meetings.find(key, at)) ?? found.meeting
-          if (found.meeting.state !== 'voting') {
-            return editTooLate(context, user, await pastVoting(found.meeting, at), form)
-          }
-
-          let settlement = await confirmation.settle(key, at)
-          if (settlement.status === 'waiting') {
-            let formCallout: EditCallout = {
-              message: confirmingText(settlement.isCalendarAnswering),
-              tone: 'error',
-            }
-            return renderEdit(context, user, await current(), { form, formCallout, status: 409 })
-          }
-          let dropping = settlement.status === 'clear' ? settlement.dropping : null
-          let result = await meetings.edit({ at, dropping, form, key })
-          let meeting = await current()
-          switch (result.status) {
-            case 'refused':
-              return renderEdit(context, user, meeting, {
-                errors: result.errors,
-                form,
-                status: 400,
-              })
-            case 'not-voting':
-              return editTooLate(context, user, meeting, form)
-            case 'confirming':
-              return renderEdit(context, user, meeting, {
-                form,
-                formCallout: { message: confirmingText(true), tone: 'error' },
-                status: 409,
-              })
-            case 'locks-changed':
-              return renderEdit(context, user, meeting, {
-                /* Hidden votes lock no date, so the marks and the new dates stay. */
-                areDatesKept: result.change === 'votes-hidden',
-                errors: result.errors,
-                form,
-                formCallout: {
-                  message: locksChangedText(result.change, {
-                    hasRemoved: form.removedSlots.length > 0,
-                    hasRewritten: hasRewrittenDate(editableOf(meeting), form),
-                  }),
-                  tone: 'error',
-                },
-                status: 409,
-              })
-            case 'notice-cap':
-              return renderEdit(context, user, meeting, {
-                form,
-                formCallout: {
-                  message: changesCapText({
-                    hasAdded: form.slots.length > 0,
-                    hasRemoved: form.removedSlots.length > 0,
-                    recipients: result.recipients,
-                    remaining: result.remaining,
-                    tomorrow: votingTomorrow(meeting, pragueDate(at)),
-                  }),
-                  tone: 'warning',
-                },
-                status: 429,
-              })
-            case 'saved':
-              break
-          }
-
-          let organiser = { email: user.email, name: user.displayName }
-          let { failed, sent } = await sendChanges(meeting, organiser, result, at)
-          flashUnreached(context, key, { about: 'dates-changed', noticeIds: failed })
-          flashToast(context, {
-            detail: sent > 0 ? changesSentText(sent) : undefined,
-            message: EDIT_TEXT.saved,
-            tone: 'neutral',
-          })
-          return redirect(routes.meetings.show.href({ key }), 303)
-        },
-      },
-
-      invite: {
-        async handler(context) {
-          let found = await votingOrganisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          /* New addresses get what the meeting says, so it takes the right to create one. */
-          if (!(await canOrganise(context))) return new Response('Forbidden', { status: 403 })
-          return renderInvite(context, found.user, found.meeting)
-        },
-      },
-
-      sendInvite: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          if (found.viewer.kind !== 'domain' || !(await canOrganise(context))) {
-            return new Response('Forbidden', { status: 403 })
-          }
-          let { user } = found.viewer
-          let { key } = found.meeting
-          let at = now()
-          let current = async () => (await meetings.find(key, at)) ?? found.meeting
-          let values = withTypedAsChips(readInvitees(context.get(FormData)))
-          let listed: ListedGroups = new Map()
-          let refuse = async (
-            state: { error?: string; formCallout?: InviteCallout },
-            status = 400,
-          ): Promise<Response> =>
-            renderInvite(context, user, await current(), { ...state, listed, status, values })
-          /* Voting is over: the selection waits only while voting can be extended (`14m`). */
-          let tooLate = (meeting: Meeting): Promise<Response> | Response => {
-            if (canExtend(meeting)) {
-              return refuse(
-                { formCallout: { message: INVITE_TEXT.votingEnded, tone: 'error' } },
-                409,
-              )
-            }
-            let message = INVITE_TEXT.votingOver
-            if (meeting.state === 'confirmed') message = INVITE_TEXT.alreadyConfirmed
-            if (meeting.state === 'cancelled') message = INVITE_TEXT.alreadyCancelled
-            flashToast(context, { message, tone: 'error' })
-            return redirect(routes.meetings.show.href({ key }), 303)
-          }
-
-          if (found.meeting.state !== 'voting') {
-            return tooLate(await pastVoting(found.meeting, at))
-          }
-          let { error, groups, people } = checkAsked(values)
-          if (error !== undefined) return refuse({ error })
-          if (people.length === 0 && groups.length === 0) {
-            return refuse({ error: INVITE_TEXT.nobodyChosen })
-          }
-          /* Checked before the directory is asked for names, the groups' members once they are
-             listed too, so a form cannot make it look up more people than a meeting holds. */
-          let invited = new Set(found.meeting.invitees.map((invitee) => invitee.email))
-          let isTooMany = (emails: readonly string[]) =>
-            invited.size + emails.filter((email) => !invited.has(email)).length > MAX_INVITEES
-          let refuseTooMany = () =>
-            refuse({ error: tied`${tooManyText(invited.size, values.groups.length > 0)}` })
-          if (isTooMany(people)) return refuseTooMany()
-
-          let resolved = await inviteeResolver.resolve(people, groups, values)
-          /* A group typed as a person is drawn back as the group it is, counted. */
-          values = { ...values, ...resolved.asked }
-          listed = resolved.listed
-          if (resolved.outcome.status === 'refused') {
-            return refuse({ error: groupRefusedMessage(resolved.outcome.group) })
-          }
-          if (resolved.outcome.status === 'unavailable') {
-            return refuse({
-              formCallout: { message: INVITE_TEXT.groupUnavailable, tone: 'warning' },
-            })
-          }
-          /* Not the toast of a selection invited already: here somebody is still to be chosen. */
-          if (resolved.outcome.people.length === 0) {
-            return refuse({ error: onlyEmptyGroupsText(listed.size) })
-          }
-          if (isTooMany(resolved.outcome.people.map((person) => person.email))) {
-            return refuseTooMany()
-          }
-
-          let settlement = await confirmation.settle(key, at)
-          if (settlement.status === 'waiting') {
-            let message = invitingWaitsText(settlement.isCalendarAnswering)
-            return refuse({ formCallout: { message, tone: 'error' } }, 409)
-          }
-          let result = await meetings.invite({
-            at,
-            dropping: settlement.status === 'clear' ? settlement.dropping : null,
-            invitees: await inviteeResolver.named(resolved.outcome.people),
-            key,
-          })
-          switch (result.status) {
-            case 'not-voting':
-              return tooLate(await current())
-            case 'confirming':
-              return refuse(
-                { formCallout: { message: invitingWaitsText(true), tone: 'error' } },
-                409,
-              )
-            case 'too-many':
-              return refuse({
-                error: tied`${tooManyText(MAX_INVITEES - result.room, values.groups.length > 0)}`,
-              })
-            case 'notice-cap': {
-              let tomorrow = votingTomorrow(await current(), pragueDate(at))
-              let message = inviteCapText(result.recipients, result.remaining, tomorrow)
-              return refuse({ formCallout: { message, tone: 'warning' } }, 429)
-            }
-            case 'invited':
-              break
-          }
-
-          let { failed, sent } = await sendInvitations(
-            { email: user.email, name: user.displayName },
-            noticeMeetingOf(await current()),
-            result.invitations,
-          )
-          flashToast(context, invitedToast(sent, failed.length, result.skipped))
-          return redirect(routes.meetings.show.href({ key }), 303)
-        },
-      },
+      edit,
+      saveEdit,
+      invite,
+      sendInvite,
 
       vote: {
         async handler(context) {
@@ -1539,337 +849,21 @@ export default function createMeetingsController({
         },
       },
 
-      askSharedOn: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting' || meeting.openLink !== null) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, {
-            areVotesVisible: meeting.areVotesVisible,
-            hasVotes: meeting.invitees.some((each) => each.votedAt !== null),
-            kind: 'on',
-          })
-        },
-      },
-
-      sharedOn: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting') {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          /* The dialog offers the votes' choice only while they are visible (`17a`). */
-          let data = context.get(FormData)
-          let result = await openLinks.open({
-            areVotesVisible: meeting.areVotesVisible ? data.has(FIELDS.areVotesVisible) : undefined,
-            at: now(),
-            meetingKey: meeting.key,
-          })
-          return backToMeeting(
-            context,
-            meeting.key,
-            OPEN_LINK_MESSAGES.on,
-            result.status === 'opened',
-          )
-        },
-      },
-
-      askSharedNew: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting' || meeting.openLink === null) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, {
-            kind: 'new',
-            replacing: meeting.openLink.id,
-          })
-        },
-      },
-
-      sharedNew: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting') {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          let result = await openLinks.reissue({
-            at: now(),
-            meetingKey: meeting.key,
-            replacing: replacingOf(context.get(FormData)),
-          })
-          return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.reissued, true)
-        },
-      },
-
-      askSharedOff: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting' || meeting.openLink === null) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, {
-            kind: 'off',
-            replacing: meeting.openLink.id,
-          })
-        },
-      },
-
-      sharedOff: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (meeting.state !== 'voting') {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          let result = await openLinks.turnOff({
-            at: now(),
-            meetingKey: meeting.key,
-            replacing: replacingOf(context.get(FormData)),
-          })
-          return afterChange(context, meeting.key, result, OPEN_LINK_MESSAGES.off, false)
-        },
-      },
-
-      remind: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting, organiserName } = found
-          let back = redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          let result = await meetings.remind({ at: now(), key: meeting.key })
-          switch (result.status) {
-            case 'nobody':
-              flashToast(context, { message: REMIND_MESSAGES.nobody, tone: 'neutral' })
-              return back
-            case 'not-voting':
-              flashToast(context, { message: REMIND_MESSAGES.notVoting, tone: 'error' })
-              return back
-            case 'notice-cap':
-              flashToast(context, {
-                message: reminderCapSentence(
-                  result.recipients,
-                  result.remaining,
-                  meeting.deadline,
-                  pragueDate(now()),
-                ),
-                tone: 'error',
-              })
-              return back
-            case 'too-soon':
-              flashToast(context, {
-                message: remindedAtSentence(result.lastAt, meeting.deadline, true),
-                tone: 'error',
-              })
-              return back
-            case 'written':
-              break
-          }
-
-          let organiser = { email: meeting.organiser, name: organiserName }
-          let carried = noticeMeetingOf(meeting)
-          let { failed, sent } = await deliver(
-            meeting.key,
-            'Reminder',
-            result.reminders,
-            (reminder, link) => ({
-              idempotencyKey: `${meeting.key}:reminder:${reminder.noticeId}`,
-              isGuest: reminder.isGuest,
-              kind: 'reminder',
-              link,
-              meeting: carried,
-              organiser,
-              to: reminder.email,
-            }),
-          )
-          flashToast(
-            context,
-            failed.length > 0
-              ? { message: partlyRemindedMessage(sent, failed.length), tone: 'error' }
-              : { message: remindedMessage(sent), tone: 'neutral' },
-          )
-          return back
-        },
-      },
-
-      askExtend: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          let today = pragueDate(now())
-          let lastDay = lastExtensionDay(meeting.slots, today)
-          if (meeting.state !== 'pick' || lastDay === null) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, {
-            kind: 'extend',
-            lastDay,
-            today,
-            value: '',
-          })
-        },
-      },
-
-      extend: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          let at = now()
-          let today = pragueDate(at)
-          let lastDay = lastExtensionDay(meeting.slots, today)
-          if (meeting.state === 'pick' && lastDay === null) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          if (meeting.state !== 'pick' || lastDay === null) return extendRefused(context, meeting)
-          let value = context.get(FormData).get(FIELDS.deadline)
-          let checked = checkExtension(typeof value === 'string' ? value : '', meeting.slots, today)
-          if (!checked.ok) {
-            return renderMeeting(
-              context,
-              found,
-              undefined,
-              { status: 400 },
-              {
-                error: checked.error,
-                kind: 'extend',
-                lastDay,
-                today,
-                value: typeof value === 'string' ? value : '',
-              },
-            )
-          }
-          let result = await meetings.extend({ at, deadline: checked.deadline, key: meeting.key })
-          if (result !== 'extended') {
-            let current = await meetings.find(meeting.key, at)
-            return extendRefused(context, current ?? meeting)
-          }
-          flashToast(context, {
-            message: tied`Hlasování je prodloužené do ${untilDay(checked.deadline)}.`,
-            tone: 'neutral',
-          })
-          return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-        },
-      },
-
+      askSharedOn,
+      sharedOn,
+      askSharedNew,
+      sharedNew,
+      askSharedOff,
+      sharedOff,
+      remind: createRemindAction({ deliver, meetings, organisedAt }),
+      askExtend,
+      extend,
       askCancel,
       cancel,
-
-      askConfirm: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let question = confirmQuestion(found.meeting, context.params.slot, now())
-          if (question === null) {
-            let { slots, state } = found.meeting
-            /* _Vybrat_ on a page older than an edit that removed its date. */
-            if (
-              (state === 'voting' || state === 'pick') &&
-              !slots.some((slot) => String(slot.id) === context.params.slot)
-            ) {
-              return confirmRefused(context, found.meeting, context.params.slot)
-            }
-            return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, question)
-        },
-      },
-
-      confirm: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          let at = now()
-          let question = confirmQuestion(meeting, context.params.slot, at)
-          if (question === null) return confirmRefused(context, meeting, context.params.slot)
-          let hasMeet = context.get(FormData).get(MEET_FIELD) === 'on'
-          let result = await confirmation.confirm({
-            at,
-            hasMeet,
-            key: meeting.key,
-            slotId: question.slotId,
-          })
-          if (result.status === 'confirmed') {
-            /* An earlier attempt's event, found now, confirms the date that attempt asked for. */
-            let isAsked = result.startsAt.equals(question.startsAt)
-            flashToast(context, {
-              message: isAsked ? CONFIRM_MESSAGES.confirmed : CONFIRM_MESSAGES.already,
-              tone: 'neutral',
-            })
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          let error = confirmError(result)
-          if (error === null) {
-            let current = await meetings.find(meeting.key, now())
-            return confirmRefused(context, current ?? meeting, context.params.slot)
-          }
-          /* Under 500, or the browser's runtime drops the page and its sentence with it. */
-          return renderMeeting(
-            context,
-            found,
-            undefined,
-            { status: result.status === 'in-flight' ? 409 : 400 },
-            { ...question, error, hasMeet },
-          )
-        },
-      },
-
-      askRemoveInvitee: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          let removable = joinedAt(meeting, context.params.id)
-          if (meeting.state !== 'voting' || removable === undefined) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, {
-            email: removable.email,
-            inviteeId: removable.id,
-            kind: 'remove',
-            name: removable.name,
-          })
-        },
-      },
-
-      removeInvitee: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          let removable = joinedAt(meeting, context.params.id)
-          if (removable === undefined) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          let result = await meetings.removeJoined({
-            at: now(),
-            inviteeId: removable.id,
-            key: meeting.key,
-          })
-          if (result !== 'removed') {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return backToMeeting(
-            context,
-            meeting.key,
-            removedMessage(removable.name ?? removable.email),
-          )
-        },
-      },
+      askConfirm,
+      confirm,
+      askRemoveInvitee,
+      removeInvitee,
     },
   })
 }
