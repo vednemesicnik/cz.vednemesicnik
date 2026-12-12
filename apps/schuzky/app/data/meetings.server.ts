@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
@@ -10,7 +10,7 @@ import {
   planEdit,
   type LockChange,
 } from '../domain/meeting-edit.ts'
-import { canCancel, type MeetingState } from '../domain/meeting-state.ts'
+import type { MeetingState } from '../domain/meeting-state.ts'
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
 import {
@@ -22,9 +22,11 @@ import {
   eventsOf,
   hasLiveEvent,
 } from './calendar-events.server.ts'
+import { type CancelChange, cancelMeeting, type CancelResult } from './cancel-meeting.server.ts'
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
+import { type PendingEmail, writeNotice } from './write-notice.server.ts'
 
 /**
  * The meetings, their proposed dates and their invitees (`architecture.md` § Data model).
@@ -78,19 +80,6 @@ export type NewMeeting = {
   title: string
 }
 
-/** One e-mail to send after the transaction that wrote its notice. */
-export type PendingEmail = {
-  email: string
-  inviteeId: number
-  isGuest: boolean
-  noticeId: number
-  /**
-   * A guest's new personal link token, which exists only here and in their e-mail; the links they
-   * have keep holding.
-   */
-  token: string | null
-}
-
 export type CreateResult =
   | { invitations: PendingEmail[]; key: string; status: 'created' }
   /** The same form sent again: the meeting the first send saved. */
@@ -134,14 +123,6 @@ export type RemindResult =
   | { lastAt: Temporal.Instant; status: 'too-soon' }
   /** Reminding all `recipients` would send more e-mails today than the cap's `remaining`. */
   | { recipients: number; remaining: number; status: 'notice-cap' }
-
-export type CancelResult =
-  /** `cancellations` is empty when the meeting invites nobody but its organiser. */
-  | { cancellations: PendingEmail[]; status: 'cancelled' }
-  /** An attempt to confirm stands that the caller has not settled. */
-  | { status: 'confirming' }
-  /** The meeting neither votes nor waits for its date. */
-  | { status: 'not-open' }
 
 /** What the organiser's _Bez hlasu_ needs to tell whether _Připomenout_ can go (`14j`). */
 export type ReminderState = {
@@ -251,20 +232,8 @@ export type MeetingStore = {
     options: { page: number },
     at: Temporal.Instant,
   ): Promise<{ rows: MeetingSummary[]; total: number }>
-  /**
-   * Cancels a meeting that votes or waits for its date, for good (`14q`): the dates, the votes and
-   * a deleted event's date stay. Everybody invited but the organiser gets one cancellation e-mail,
-   * a guest with a new personal link beside those they have. The daily cap does not hold it back,
-   * since people would otherwise come to a meeting that does not take place; its e-mails count in
-   * the cap like any other.
-   *
-   * @param change.dropping The attempt to confirm that `settle` found to have come to nothing.
-   */
-  cancel(change: {
-    at: Temporal.Instant
-    dropping: AttemptSent | null
-    key: string
-  }): Promise<CancelResult>
+  /** Cancels a meeting before its date is confirmed, for good (`cancel-meeting.server.ts`). */
+  cancel(change: CancelChange): Promise<CancelResult>
   create(meeting: NewMeeting): Promise<CreateResult>
   /**
    * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
@@ -346,16 +315,6 @@ function newKey(): string {
   return randomBytes(12).toString('base64url')
 }
 
-/** A guest's personal link token: 32 random bytes. */
-export function newToken(): string {
-  return randomBytes(32).toString('base64url')
-}
-
-/** What the database keeps of a token: its SHA-256, so the database alone opens nothing. */
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
-}
-
 /**
  * The id of a new proposed date, random so that none is ever used again: an open page, a vote
  * waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it, and would
@@ -377,40 +336,6 @@ async function insertSlots(
         VALUES (${newSlotId()}, ${key}, ${wallClock(start)})`,
     )
   }
-}
-
-/**
- * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
- * transaction, which has counted it in the daily cap where the cap holds it back.
- */
-async function writeNotice(
-  db: Database,
-  notice: {
-    at: Temporal.Instant
-    email: string
-    inviteeId: number
-    isGuest: boolean
-    key: string
-    kind: 'cancellation' | 'dates-changed' | 'invitation' | 'reminder'
-    organiser: string
-  },
-): Promise<PendingEmail> {
-  let { email, inviteeId, isGuest } = notice
-  let at = stamp(notice.at)
-  let token: string | null = null
-  if (isGuest) {
-    token = newToken()
-    await db.exec(
-      sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-        VALUES (${inviteeId}, ${hashToken(token)}, ${at})`,
-    )
-  }
-  let inserted = await db.exec(
-    sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-      VALUES (${notice.key}, ${inviteeId}, ${notice.organiser}, ${notice.kind}, 'pending', ${at})
-      RETURNING id`,
-  )
-  return { email, inviteeId, isGuest, noticeId: Number(inserted.rows?.[0]?.['id']), token }
 }
 
 /**
@@ -688,41 +613,8 @@ export function createMeetingStore(database: Database): MeetingStore {
       }
     },
 
-    cancel({ at, dropping, key }) {
-      return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<CancelResult> => {
-          /* Asked before the move, which would take a confirmed meeting too and leave its event in
-             the calendar. */
-          let state = await stateIn(db, key, at)
-          if (state === null || !canCancel(state)) return { status: 'not-open' }
-          if (await hasLiveEvent(db, key, dropping)) return { status: 'confirming' }
-
-          if (dropping !== null) await dropAttempt(db, key, dropping)
-          await move(db, key, 'cancelled', at, sql`, cancelled_at = ${stamp(at)}`)
-          let organiser = await organiserOf(db, key)
-          let found = await db.exec(
-            sql`SELECT invitees.id, invitees.email, people.kind
-              FROM invitees JOIN people ON people.email = invitees.email
-              WHERE invitees.meeting_key = ${key} AND invitees.email <> ${organiser}
-              ORDER BY invitees.id`,
-          )
-          let cancellations: PendingEmail[] = []
-          for (let row of found.rows ?? []) {
-            cancellations.push(
-              await writeNotice(db, {
-                at,
-                email: String(row['email']),
-                inviteeId: Number(row['id']),
-                isGuest: row['kind'] === 'guest',
-                key,
-                kind: 'cancellation',
-                organiser,
-              }),
-            )
-          }
-          return { cancellations, status: 'cancelled' }
-        }),
-      )
+    cancel(change) {
+      return cancelMeeting(database, change)
     },
 
     create(meeting) {

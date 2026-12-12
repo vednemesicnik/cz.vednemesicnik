@@ -5,22 +5,13 @@ import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
-import { hashToken, NOTICES_PER_DAY } from '../../data/meetings.server.ts'
+import { hashToken } from '../../data/guest-token.server.ts'
 import { MESSAGES } from '../../domain/meeting-form.ts'
 import { FULL_MESSAGE, tooManyText } from '../../domain/public/invitees.ts'
-import { now, pragueDate, stamp } from '../../domain/time.ts'
+import { now, stamp } from '../../domain/time.ts'
 import { sessionSecrets } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
-import {
-  ENVIRONMENT,
-  EVA,
-  JAKUB,
-  MARIE,
-  PETR,
-  startTestApp,
-  type TestApp,
-  textOf,
-} from '../../test-app.server.ts'
+import { ENVIRONMENT, EVA, JAKUB, MARIE, PETR, textOf } from '../../test-app.server.ts'
 
 import { CHOSEN_LABELS, MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import {
@@ -37,15 +28,6 @@ import {
   votedMessage,
 } from './controller.tsx'
 import {
-  CANCEL_TEXT,
-  cancellationsSentText,
-  cancelledDateText,
-  cancellingWaitsText,
-  cancelOpenLinkText,
-  cancelRecipientsText,
-} from './cancel-text.ts'
-import {
-  ALREADY_CANCELLED_MESSAGE,
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
@@ -67,18 +49,42 @@ import {
 } from './invitation-text.ts'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
+import {
+  assertSays,
+  type Browser,
+  confirmDate,
+  create,
+  drawnFields,
+  GUEST,
+  guestBrowser,
+  guestLinkPath,
+  inDays,
+  invite,
+  inviteeEmails,
+  KAREL,
+  keyOf,
+  leaveEmails,
+  openEdit,
+  organiser,
+  plain,
+  RADA,
+  saveEdit,
+  setDeadline,
+  signedIn,
+  slotIdsOf,
+  startMeetings,
+  stateOf,
+  testApp,
+  vote,
+  votesOf,
+  write,
+  yesterday,
+} from './meeting-steps.server.ts'
 import { CONFIRMED_TEXT, durationText } from './meeting-page.tsx'
 import { partlyRemindedMessage } from './reminder-text.ts'
 import { UNREACHED_TEXT } from './unreached-text.ts'
 import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 
-let testApp: TestApp
-
-type Browser = ReturnType<TestApp['browser']>
-
-const RADA = 'redakcni-rada@vednemesicnik.test'
-const GUEST = 'ondra.cerny@external.test'
-const KAREL = 'karel.cerny@vednemesicnik.test'
 const WEB = 'web@vednemesicnik.test'
 
 /** `count` members on the domain, none of them the organiser. */
@@ -90,75 +96,9 @@ function addressOf(name: string): string {
   return `${name}@external.test`
 }
 
-/** Days from today in Prague, as a date field sends them. */
-function inDays(days: number): string {
-  return pragueDate(now()).add({ days }).toString()
-}
-
-/** Jakub, a member of Výbor spolku, which Marie lists as an organiser group first. */
-async function organiser(): Promise<Browser> {
-  let marie = testApp.browser()
-  await marie.signIn(MARIE)
-  let token = await marie.csrfToken(routes.settings.index.href())
-  await marie.post(routes.settings.addAccess.href(), {
-    _csrf: token,
-    email: 'vybor@vednemesicnik.test',
-    kind: 'group',
-  })
-  let jakub = testApp.browser()
-  await jakub.signIn(JAKUB)
-  return jakub
-}
-
-async function signedIn(account = EVA): Promise<Browser> {
-  let browser = testApp.browser()
-  await browser.signIn(account)
-  return browser
-}
-
-/** Sends _Nová schůzka_ as the page draws it, with whatever `fields` change. */
-async function create(
-  browser: Browser,
-  fields: Record<string, string | string[]> = {},
-): Promise<Response> {
-  let html = await (await browser.get(routes.meetings.new.href())).text()
-  let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  let submission = /name="submission" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  return browser.post(routes.meetings.create.href(), {
-    _csrf: csrf,
-    deadline: inDays(5),
-    duration: '90',
-    group: RADA,
-    invitee: [KAREL, GUEST],
-    slot_day: [inDays(7), inDays(14)],
-    slot_time: ['18:00', '18:00'],
-    submission,
-    title: 'Redakční rada · prosinec',
-    votes_visible: 'on',
-    ...fields,
-  })
-}
-
-function keyOf(response: Response): string {
-  let location = response.headers.get('Location') ?? ''
-  return /^\/m\/([A-Za-z0-9_-]+)$/.exec(location)?.[1] ?? ''
-}
-
-async function inviteeEmails(key: string): Promise<string[]> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT email FROM invitees WHERE meeting_key = ${key} ORDER BY id`,
-    )
-    return (result.rows ?? []).map((row) => String(row['email']))
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('Nová schůzka (12a–12c)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('meetings')
+    await startMeetings('meetings')
   })
 
   afterEach(async () => {
@@ -462,7 +402,7 @@ describe('Nová schůzka (12a–12c)', () => {
 
 describe('A meeting’s page (/m/{key})', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('meeting-page')
+    await startMeetings('meeting-page')
   })
 
   afterEach(async () => {
@@ -502,48 +442,9 @@ const EVA_KRALOVA = {
   name: 'Eva Králová',
 }
 
-/** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
-async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
-  for (let href of [routes.meetings.show.href({ key }), routes.meetings.editVote.href({ key })]) {
-    let html = await (await browser.get(href)).text()
-    let ids = [
-      ...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1]))),
-    ]
-    if (ids.length > 0) return ids
-  }
-  return []
-}
-
-/** Sends a vote as the page draws it: a choice per date in `values`, by the dates' order. */
-async function vote(browser: Browser, key: string, values: (string | null)[]): Promise<Response> {
-  let ids = await slotIdsOf(browser, key)
-  let token = await browser.csrfToken(routes.meetings.show.href({ key }))
-  let fields: Record<string, string> = { _csrf: token }
-  ids.forEach((id, index) => {
-    let value = values[index]
-    if (value !== null && value !== undefined) fields[`slot-${id}`] = value
-  })
-  return browser.post(routes.meetings.vote.href({ key }), fields)
-}
-
-async function votesOf(key: string): Promise<Record<string, unknown>[]> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT invitees.email, slots.starts_at, votes.value
-        FROM votes JOIN invitees ON invitees.id = votes.invitee_id
-        JOIN slots ON slots.id = votes.slot_id
-        WHERE invitees.meeting_key = ${key} ORDER BY invitees.email, slots.starts_at`,
-    )
-    return result.rows ?? []
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('Voting (13a, 13d, 13e, 13f)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('voting')
+    await startMeetings('voting')
   })
 
   afterEach(async () => {
@@ -771,23 +672,6 @@ describe('the words of saving (pstomi96)', () => {
   })
 })
 
-/** The path of the guest's newest link to the meeting `key`. */
-function guestLinkPath(key: string): string {
-  let notice = [...testApp.notices.outbox]
-    .reverse()
-    .find((each) => each.to === GUEST && each.meeting.key === key)
-  return notice === undefined ? '' : new URL(notice.link).pathname
-}
-
-/** A browser that opened the guest's link and keeps the meeting cookie. */
-async function guestBrowser(key: string): Promise<Browser> {
-  let guest = testApp.browser()
-  let opened = await guest.get(guestLinkPath(key))
-  assert.equal(opened.status, 303)
-  assert.equal(opened.headers.get('Location'), `/m/${key}`)
-  return guest
-}
-
 /** A guest's vote as the page draws it, with the name field. */
 async function guestVote(
   browser: Browser,
@@ -823,7 +707,7 @@ async function setState(key: string, state: string): Promise<void> {
 
 describe('A guest’s personal link (10b, 10c, 13b)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('guest')
+    await startMeetings('guest')
   })
 
   afterEach(async () => {
@@ -1118,7 +1002,7 @@ async function openLinkCount(key: string): Promise<number> {
 
 describe('The open link (17a, 17b, 17g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('open-link')
+    await startMeetings('open-link')
   })
 
   afterEach(async () => {
@@ -1513,7 +1397,7 @@ const VISITOR = 'klara.benesova@external.test'
 
 describe('A visitor through the open link (17c–17g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('visitor')
+    await startMeetings('visitor')
   })
 
   afterEach(async () => {
@@ -1907,18 +1791,9 @@ describe('the open link’s cards from the e-mail (17g)', () => {
   })
 })
 
-async function setDeadline(key: string, deadline: string): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(sql`UPDATE meetings SET deadline = ${deadline} WHERE key = ${key}`)
-  } finally {
-    await opened.close()
-  }
-}
-
 describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('results')
+    await startMeetings('results')
   })
 
   afterEach(async () => {
@@ -2026,11 +1901,6 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
   })
 })
 
-/** A sentence as the page writes it, with `tied`'s non-breaking spaces as plain ones. */
-function plain(sentence: string): string {
-  return sentence.replaceAll('\u00a0', ' ')
-}
-
 async function eventRowOf(key: string): Promise<Record<string, unknown> | undefined> {
   let opened = openDatabase(testApp.databaseFile)
   try {
@@ -2043,55 +1913,12 @@ async function eventRowOf(key: string): Promise<Record<string, unknown> | undefi
   }
 }
 
-/** Runs one statement on the test app's database: a date moved into the past, a link removed. */
-async function write(statement: ReturnType<typeof sql>): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(statement)
-  } finally {
-    await opened.close()
-  }
-}
-
-/** Yesterday at 18:00 on the association's clock, as a slot or an event stores it. */
-function yesterday(hour = '18:00'): string {
-  return `${pragueDate(now()).subtract({ days: 1 })}T${hour}`
-}
-
-async function stateOf(key: string): Promise<string> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
-    return String(result.rows?.[0]?.['state'])
-  } finally {
-    await opened.close()
-  }
-}
-
 /** The Meet box of `14c`, checked. */
 const meetChecked = new RegExp(`<input(?=[^>]*name="${MEET_FIELD}")(?=[^>]*checked)[^>]*>`)
 
-/**
- * Sends `14c` for the date `slot` of the meeting, with Meet unless told otherwise, from the
- * dialog: the meeting's page would first finish a confirmation still pending.
- */
-async function confirmDate(
-  browser: Browser,
-  key: string,
-  slot: number,
-  hasMeet = true,
-  from = routes.meetings.askConfirm.href({ key, slot: String(slot) }),
-): Promise<Response> {
-  let csrf = await browser.csrfToken(from)
-  return browser.post(routes.meetings.confirm.href({ key, slot: String(slot) }), {
-    _csrf: csrf,
-    ...(hasMeet ? { [MEET_FIELD]: 'on' } : {}),
-  })
-}
-
 describe('Confirming a date into the association’s calendar (14c–14e)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('confirm')
+    await startMeetings('confirm')
   })
 
   afterEach(async () => {
@@ -2377,72 +2204,9 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
   })
 })
 
-/** What the form that posts to `action` would send untouched, read from the page. */
-function drawnFields(html: string, action: string): Record<string, string[]> {
-  let form = html.slice(html.indexOf(`action="${action}"`))
-  form = form.slice(0, form.indexOf('</form>'))
-  let fields: Record<string, string[]> = {}
-  let attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1]
-  for (let [tag] of form.matchAll(/<input[^>]*>/g)) {
-    let name = attribute(tag, 'name')
-    let type = attribute(tag, 'type')
-    if (name === undefined || / disabled[ />]/.test(tag)) continue
-    if ((type === 'checkbox' || type === 'radio') && !/ checked[ />]/.test(tag)) continue
-    ;(fields[name] ??= []).push(attribute(tag, 'value') ?? (type === 'checkbox' ? 'on' : ''))
-  }
-  for (let [, attributes = '', text = ''] of form.matchAll(/<textarea([^>]*)>([^<]*)</g)) {
-    let name = / name="([^"]*)"/.exec(attributes)?.[1]
-    if (name !== undefined) fields[name] = [text.replace(/^\n/, '')]
-  }
-  return fields
-}
-
-/** _Upravit schůzku_ as it is drawn now. */
-async function openEdit(browser: Browser, key: string): Promise<Record<string, string[]>> {
-  let html = await (await browser.get(routes.meetings.edit.href({ key }))).text()
-  return drawnFields(html, routes.meetings.saveEdit.href({ key }))
-}
-
-/** Sends the edit form `drawn` with `changes` in it. */
-function saveEdit(
-  browser: Browser,
-  key: string,
-  drawn: Record<string, string[]>,
-  changes: Record<string, string | string[]> = {},
-): Promise<Response> {
-  return browser.post(routes.meetings.saveEdit.href({ key }), { ...drawn, ...changes })
-}
-
-/** Sends _Pozvat další_ with `fields`. */
-async function invite(
-  browser: Browser,
-  key: string,
-  fields: Record<string, string | string[]>,
-): Promise<Response> {
-  let csrf = await browser.csrfToken(routes.home.href())
-  return browser.post(routes.meetings.sendInvite.href({ key }), { _csrf: csrf, ...fields })
-}
-
-/** Fills the organiser's day with e-mails until `left` remain. */
-async function leaveEmails(key: string, left: number): Promise<void> {
-  let count = NOTICES_PER_DAY - left - testApp.notices.outbox.length
-  await write(
-    sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-      INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-      SELECT ${key}, (SELECT MIN(id) FROM invitees WHERE meeting_key = ${key}), ${JAKUB.email},
-        'invitation', 'sent', ${stamp(now())}
-      FROM counter`,
-  )
-}
-
-/** Whether `html` has `sentence`, its non-breaking spaces as plain ones. */
-function assertSays(html: string, sentence: string): void {
-  assert.ok(html.includes(plain(sentence)), `the page says: ${plain(sentence)}`)
-}
-
 describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('edit')
+    await startMeetings('edit')
   })
 
   afterEach(async () => {
@@ -2839,7 +2603,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
 describe('Inviting more people while it votes (14l, 14m)', () => {
   beforeEach(async () => {
-    testApp = await startTestApp('invite')
+    await startMeetings('invite')
   })
 
   afterEach(async () => {
@@ -3032,330 +2796,5 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
     assertSays(page, REMIND_UNREACHED)
     assert.match(page, />Připomenout</)
     assert.equal((await inviteeEmails(key)).length, 4)
-  })
-})
-
-/** Sends _Zrušit schůzku_ from its dialog, or from `from` when the dialog is drawn no more. */
-async function cancelMeeting(
-  browser: Browser,
-  key: string,
-  from = routes.meetings.askCancel.href({ key }),
-): Promise<Response> {
-  let csrf = await browser.csrfToken(from)
-  return browser.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
-}
-
-/** The cancellation e-mails in the outbox, in the order they left. */
-function cancellations() {
-  return testApp.notices.outbox.filter((notice) => notice.kind === 'cancellation')
-}
-
-describe('the words of cancelling (14q, 14t)', () => {
-  it('counts the recipients, and says those without a vote are among them', () => {
-    assert.deepEqual(
-      [
-        cancelRecipientsText(0, 0),
-        cancelRecipientsText(1, 0),
-        cancelRecipientsText(1, 1),
-        cancelRecipientsText(8, 0),
-        cancelRecipientsText(8, 3),
-        cancellationsSentText(1),
-        cancellationsSentText(2),
-      ].map(plain),
-      [
-        'Kromě vás není nikdo pozvaný. E-mail o zrušení proto neodejde.',
-        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému.',
-        'Aplikace pošle e-mail o zrušení 1 dalšímu pozvanému bez hlasu.',
-        'Aplikace pošle e-mail o zrušení 8 dalším pozvaným.',
-        'Aplikace pošle e-mail o zrušení 8 dalším pozvaným, i těm, kteří nehlasovali.',
-        'E-mail o zrušení odešel 1 člověku.',
-        'E-mail o zrušení odešel 2 lidem.',
-      ],
-    )
-  })
-})
-
-describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => {
-  beforeEach(async () => {
-    testApp = await startTestApp('cancel')
-  })
-
-  afterEach(async () => {
-    await testApp.close()
-  })
-
-  it('asks the organiser alone, last in ⋯, and says who is told (14q)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(
-      await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST], open_link: 'on' }),
-    )
-    await vote(await signedIn(EVA), key, ['yes', 'no'])
-    let ask = routes.meetings.askCancel.href({ key })
-    let show = routes.meetings.show.href({ key })
-    let page = await textOf(jakub.get(show))
-    assert.ok(page.lastIndexOf(`href="${ask}"`) > page.indexOf('Upravit schůzku'))
-
-    let dialog = await textOf(jakub.get(ask))
-    assertSays(dialog, CANCEL_TEXT.title)
-    assertSays(dialog, cancelRecipientsText(3, 2))
-    assertSays(dialog, cancelOpenLinkText(3))
-    assertSays(dialog, CANCEL_TEXT.final)
-
-    let eva = await signedIn(EVA)
-    assert.ok(!(await textOf(eva.get(show))).includes(ask))
-    assert.equal((await eva.get(ask)).status, 403)
-    assert.equal((await cancelMeeting(eva, key, show)).status, 403)
-    assert.equal(await stateOf(key), 'voting')
-
-    /* After the deadline the open link holds no more, so the dialog does not speak of it. */
-    await setDeadline(key, inDays(-1))
-    assert.ok(!(await textOf(jakub.get(ask))).includes('Otevřený odkaz ukáže'))
-  })
-
-  it('tells every invitee but the organiser, with the dates to free (14t, 14u)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
-    let [first] = await slotIdsOf(jakub, key)
-    await vote(jakub, key, ['yes', 'yes'])
-    await vote(await signedIn(EVA), key, ['yes', 'no'])
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first!}`)
-
-    let answer = await cancelMeeting(jakub, key)
-    assert.equal(answer.status, 303)
-    assert.equal(answer.headers.get('Location'), `/m/${key}`)
-    let sent = cancellations()
-    assert.deepEqual(sent.map((notice) => notice.to).sort(), [EVA.email, KAREL, GUEST].sort())
-    for (let notice of sent) {
-      assert.deepEqual(notice.dates, [{ end: `${inDays(14)}T19:30`, start: `${inDays(14)}T18:00` }])
-      assert.equal(notice.organiser.email, JAKUB.email)
-      assert.match(notice.idempotencyKey, new RegExp(`^${key}:cancellation:\\d+$`))
-      assert.equal(notice.isGuest, notice.to === GUEST)
-      assert.equal(/\/i\//.test(notice.link), notice.to === GUEST)
-    }
-    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
-    assertSays(page, CANCEL_TEXT.done)
-    assertSays(page, cancellationsSentText(3))
-  })
-
-  it('shows everybody the meeting is not held, its dates and votes to read (14v)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL, GUEST] }))
-    await vote(await signedIn(EVA), key, ['yes', 'no'])
-    await cancelMeeting(jakub, key)
-    let show = routes.meetings.show.href({ key })
-    await jakub.get(show)
-
-    for (let browser of [jakub, await signedIn(EVA), await guestBrowser(key)]) {
-      let page = await textOf(browser.get(show))
-      assertSays(page, CANCEL_TEXT.notHeld)
-      assert.match(page, />Zrušeno</)
-      assert.match(page, />Můžu</)
-      assert.doesNotMatch(page, /Zrušený termín/)
-      assert.doesNotMatch(page, /name="slot-|Bez hlasu: |>Připomenout<|>Vybrat<|Upravit schůzku/)
-      assert.ok(!page.includes(routes.meetings.askCancel.href({ key })))
-    }
-    /* A guest's brand row names them. */
-    assert.match(await textOf((await guestBrowser(key)).get(show)), /Host · /)
-    let archive = await textOf(jakub.get(routes.archive.href()))
-    assert.match(archive, new RegExp(`/m/${key}"`))
-  })
-
-  it('names the date of a meeting whose event was deleted in the calendar', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
-    let [first] = await slotIdsOf(jakub, key)
-    await confirmDate(jakub, key, first!)
-    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
-    let show = routes.meetings.show.href({ key })
-    await jakub.get(show)
-    assert.equal(await stateOf(key), 'pick')
-
-    assert.equal((await cancelMeeting(jakub, key)).status, 303)
-    let dates = [{ end: `${inDays(7)}T19:30`, start: `${inDays(7)}T18:00` }]
-    assert.deepEqual(
-      cancellations().map((notice) => notice.dates),
-      [dates, dates],
-    )
-    let page = await textOf(jakub.get(show))
-    assertSays(page, cancelledDateText(''))
-    assert.match(page, new RegExp(CHOSEN_LABELS.moved))
-    assert.doesNotMatch(page, /v kalendáři spolku/)
-  })
-
-  it('cancels once for two tabs, and the second only says so (14r)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
-    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
-    let post = () => jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
-    let answers = await Promise.all([post(), post()])
-    assert.deepEqual(
-      answers.map(({ status }) => status),
-      [303, 303],
-    )
-    assert.equal(cancellations().length, 2)
-
-    let show = routes.meetings.show.href({ key })
-    await jakub.get(show)
-    assert.equal((await post()).status, 303)
-    let page = await textOf(jakub.get(show))
-    assertSays(page, CANCEL_TEXT.already)
-    assert.equal(cancellations().length, 2)
-    assert.equal((await jakub.get(routes.meetings.askCancel.href({ key }))).status, 303)
-  })
-
-  it('waits for a confirmation the calendar has not settled (14r)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let [first] = await slotIdsOf(jakub, key)
-    testApp.calendar.setMode('loses')
-    await confirmDate(jakub, key, first!)
-    testApp.calendar.setMode('unavailable')
-
-    let answer = await cancelMeeting(jakub, key)
-    assert.equal(answer.status, 409)
-    let html = await textOf(answer)
-    assertSays(html, cancellingWaitsText(false))
-    assertSays(html, CANCEL_TEXT.title)
-    assert.equal(await stateOf(key), 'voting')
-    assert.equal(cancellations().length, 0)
-  })
-
-  it('cancels nothing once the calendar says the pending confirmation made its event', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let [first] = await slotIdsOf(jakub, key)
-    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
-    testApp.calendar.setMode('loses')
-    await confirmDate(jakub, key, first!)
-
-    let answer = await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
-    assert.equal(answer.status, 303)
-    assert.equal(await stateOf(key), 'confirmed')
-    assert.equal(cancellations().length, 0)
-    let show = routes.meetings.show.href({ key })
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.confirmed)
-
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
-    await cancelMeeting(jakub, key, show)
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.over)
-  })
-
-  it('tells everybody even with no e-mail of the day left', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
-    await leaveEmails(key, 0)
-    assert.equal((await cancelMeeting(jakub, key)).status, 303)
-    assert.equal(cancellations().length, 2)
-  })
-
-  it('cancels all the same when no e-mail leaves, and gives the addresses once (14t)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
-    testApp.notices.setMode('fails')
-    assert.equal((await cancelMeeting(jakub, key)).status, 303)
-    assert.equal(await stateOf(key), 'cancelled')
-
-    let show = routes.meetings.show.href({ key })
-    let page = await textOf(jakub.get(show))
-    assertSays(page, CANCEL_TEXT.done)
-    assert.doesNotMatch(page, /E-mail o zrušení odešel/)
-    let callout = page.slice(page.indexOf(plain(UNREACHED_TEXT.cancellation))).slice(0, 2000)
-    assert.ok(callout.includes(EVA.email) && callout.includes(KAREL))
-    assert.ok(!(await textOf(jakub.get(show))).includes(plain(UNREACHED_TEXT.cancellation)))
-    let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
-    assert.ok(!reported.includes(EVA.email))
-  })
-
-  it('keeps what was typed in an edit, and says the meeting is cancelled (14n)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let drawn = await openEdit(jakub, key)
-    await cancelMeeting(jakub, key)
-    let sent = testApp.notices.outbox.length
-
-    let answer = await saveEdit(jakub, key, drawn, {
-      description: 'Rozpočet a tábor',
-      slot_day: inDays(20),
-      slot_time: '17:00',
-    })
-    assert.equal(answer.status, 409)
-    let html = await textOf(answer)
-    assertSays(html, ALREADY_CANCELLED_MESSAGE)
-    assert.match(html, /Rozpočet a tábor/)
-    assert.match(html, /17:00/)
-
-    /* Nothing typed is worth keeping: the page says it alone. */
-    let show = routes.meetings.show.href({ key })
-    await jakub.get(show)
-    assert.equal((await saveEdit(jakub, key, drawn, {})).status, 303)
-    assertSays(await textOf(jakub.get(show)), ALREADY_CANCELLED_MESSAGE)
-    assert.equal(testApp.notices.outbox.length, sent)
-  })
-
-  it('invites nobody to a cancelled meeting, and says why (14m)', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    await cancelMeeting(jakub, key)
-    let show = routes.meetings.show.href({ key })
-    await jakub.get(show)
-    let sent = testApp.notices.outbox.length
-
-    assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
-    assertSays(await textOf(jakub.get(show)), INVITE_TEXT.alreadyCancelled)
-    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
-    assert.equal(testApp.notices.outbox.length, sent)
-  })
-
-  it('takes no vote, reminder, extension nor confirmation after the cancellation', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let eva = await signedIn(EVA)
-    let show = routes.meetings.show.href({ key })
-    let slots = await slotIdsOf(eva, key)
-    let ballot: Record<string, string> = { _csrf: await eva.csrfToken(show) }
-    for (let id of slots) ballot[`slot-${id}`] = 'yes'
-    await cancelMeeting(jakub, key)
-    let sent = testApp.notices.outbox.length
-
-    let voted = await eva.post(routes.meetings.vote.href({ key }), ballot)
-    assert.equal(voted.status, 409)
-    assertSays(await textOf(voted), CANCEL_TEXT.notHeld)
-    assert.deepEqual(await votesOf(key), [])
-
-    let csrf = await jakub.csrfToken(show)
-    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: csrf })
-    await jakub.post(routes.meetings.extend.href({ key }), { _csrf: csrf, deadline: inDays(3) })
-    await confirmDate(jakub, key, slots[0]!, true, show)
-    assertSays(await textOf(jakub.get(show)), CONFIRM_MESSAGES.notOpen)
-    assert.equal(testApp.notices.outbox.length, sent)
-    assert.equal(testApp.calendar.events.length, 0)
-    assert.equal(await stateOf(key), 'cancelled')
-  })
-
-  it('opens the guest’s links for 14 days after the cancellation, then says why not', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [GUEST] }))
-    let invitation = guestLinkPath(key)
-    await cancelMeeting(jakub, key)
-    let cancelledDaysAgo = (days: number) =>
-      write(
-        sql`UPDATE meetings SET cancelled_at = ${stamp(now().subtract({ hours: 24 * days }))}
-          WHERE key = ${key}`,
-      )
-
-    for (let path of [invitation, guestLinkPath(key)]) {
-      await cancelledDaysAgo(13)
-      let guest = testApp.browser()
-      assert.equal((await guest.get(path)).status, 303)
-      assertSays(await textOf(guest.get(`/m/${key}`)), CANCEL_TEXT.notHeld)
-
-      await cancelledDaysAgo(15)
-      let ended = await testApp.browser().get(path)
-      assert.equal(ended.status, 410)
-      assert.match(await textOf(ended), /Schůzka Redakční rada · prosinec je zrušená\./)
-    }
   })
 })

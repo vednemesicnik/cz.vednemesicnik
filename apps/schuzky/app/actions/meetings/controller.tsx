@@ -22,7 +22,6 @@ import type {
   MeetingInvitee,
   MeetingStore,
   NewInvitee,
-  PendingEmail,
   VoteValue,
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
@@ -33,6 +32,7 @@ import {
   type SubmitResult,
 } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
+import type { PendingEmail } from '../../data/write-notice.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
   type EditFormErrors,
@@ -70,14 +70,12 @@ import {
   type SuggestionsAnswer,
   tooManyText,
 } from '../../domain/public/invitees.ts'
-import { cancelledDates } from '../../domain/cancellation.ts'
 import { canCancel, canConfirm } from '../../domain/meeting-state.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
 import {
   now,
   parseStamp,
   pragueDate,
-  pragueInstant,
   shortDay,
   stamp,
   untilDay,
@@ -106,7 +104,7 @@ import {
   type SignedInUser,
   signInRedirect,
 } from '../../middleware/auth.server.ts'
-import type { AppContext } from '../../router.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
 import { domainRefusal } from '../sign-in-page.tsx'
@@ -121,8 +119,7 @@ import {
   sharedEndSentence,
 } from './guest-card-page.tsx'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
-import type { CancelQuestion } from './cancel-dialog.tsx'
-import { CANCEL_TEXT, cancellationsSentText, cancellingWaitsText } from './cancel-text.ts'
+import { createCancelActions } from './cancel-meeting.tsx'
 import {
   ALREADY_CANCELLED_MESSAGE,
   ALREADY_CONFIRMED_MESSAGE,
@@ -167,10 +164,11 @@ import {
   reminderBlock,
   reminderCapSentence,
 } from './reminder-text.ts'
+import type { FoundMeeting, PageContext } from './meeting-request.ts'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
-import type { UnreachedAbout } from './unreached-text.ts'
+import { flashUnreached, takeUnreached } from './unreached-emails.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'
 
 export type MeetingsDependencies = {
@@ -290,21 +288,6 @@ export function checkGuestName(
   return { ok: true, value: name }
 }
 
-/** A meeting as an e-mail carries it. */
-function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
-  return {
-    deadline: meeting.deadline.toString(),
-    description: meeting.description,
-    durationMinutes: meeting.durationMinutes,
-    hasMeet: meeting.hasMeet,
-    key: meeting.key,
-    place: meeting.place,
-    slots: meeting.slots.map((slot) => slot.startsAt.toString({ smallestUnit: 'minute' })),
-    timeZone: 'Europe/Prague',
-    title: meeting.title,
-  }
-}
-
 /**
  * What a limit key is made of never reaches the database: an address or an IP, as an HMAC under
  * a key of its own derived from the session secret, so that a copy of the database cannot be
@@ -333,32 +316,6 @@ export const OPEN_LINK_MESSAGES = {
 /** `17h`'s toast after the removal (copy `uc6129by`). */
 export function removedMessage(who: string): string {
   return tied`Odebráno z pozvaných: ${who}.`
-}
-
-/*
- * The e-mails about changed dates or a cancellation that did not leave, by their notices' ids, for
- * the page their write redirects to; the addresses are read from the database, never kept in the
- * session.
- */
-const UNREACHED_SESSION_KEY = 'unreached'
-
-type Unreached = { about: UnreachedAbout; noticeIds: number[] }
-
-function flashUnreached(context: PageContext, key: string, { about, noticeIds }: Unreached): void {
-  if (noticeIds.length === 0) return
-  let session = context.get(Session) as Session
-  session.flash(UNREACHED_SESSION_KEY, { about, meetingKey: key, noticeIds })
-}
-
-function takeUnreached(context: PageContext, key: string): Unreached | null {
-  let session = context.get(Session) as Session
-  let value: unknown = session.get(UNREACHED_SESSION_KEY)
-  if (value !== undefined) session.unset(UNREACHED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return null
-  let { about, meetingKey, noticeIds } = value as Record<string, unknown>
-  if (meetingKey !== key || !Array.isArray(noticeIds)) return null
-  if (about !== 'cancellation' && about !== 'dates-changed') return null
-  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
 }
 
 /*
@@ -537,9 +494,6 @@ export function requireOrganiser() {
   return middleware
 }
 
-/* What the page's helpers read of an action's context, loose as Settings' is. */
-type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
-
 /**
  * _Nová schůzka_ (`12a`–`12c`), its directory, its save, and the meeting's page (`/m/{key}`) as
  * far as voting needs it, for a domain invitee and a guest by the personal link (`10b`, `13b`),
@@ -653,8 +607,6 @@ export default function createMeetingsController({
     }))
   }
 
-  type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
-
   /** The meeting at the address, if the address can name one. */
   async function meetingAt(key: string): Promise<Meeting | null> {
     return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key, now()) : null
@@ -682,7 +634,7 @@ export default function createMeetingsController({
   /** Who is at a meeting's address, before anything is answered. */
   type Presence =
     /** An invitee: signed in, or a guest by the meeting cookie. */
-    | { found: Found & { viewer: Viewer }; kind: 'invitee' }
+    | { found: FoundMeeting; kind: 'invitee' }
     /** A meeting cookie whose link no longer holds, and who is signed in, if anybody. */
     | { ended: EndedLink; kind: 'ended-cookie'; user: SignedInUser | null }
     /** A signed-in user who is not invited. */
@@ -737,7 +689,7 @@ export default function createMeetingsController({
   async function viewerFor(
     context: PageContext & { request: Request },
     key: string,
-  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
+  ): Promise<FoundMeeting | { meeting: Meeting; viewer: null } | Response> {
     let meeting = await meetingAt(key)
     if (meeting === null) return new Response('Not Found', { status: 404 })
     let presence = await whoIsAt(context, meeting)
@@ -768,7 +720,7 @@ export default function createMeetingsController({
   async function organisedAt(
     context: PageContext & Parameters<typeof signInRedirect>[0],
     key: string,
-  ): Promise<(Found & { viewer: Viewer }) | Response> {
+  ): Promise<FoundMeeting | Response> {
     let found = await viewerFor(context, key)
     if (found instanceof Response) return found
     if (found.viewer === null) return signInRedirect(context)
@@ -976,7 +928,7 @@ export default function createMeetingsController({
   /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
   async function organiserPartsOf(
     context: PageContext,
-    found: Found & { viewer: Viewer },
+    found: FoundMeeting,
     question?: MeetingQuestion,
     isVoteFormOpen = false,
   ): Promise<OrganiserParts | undefined> {
@@ -1203,68 +1155,13 @@ export default function createMeetingsController({
     }))
   }
 
-  /** Tells everybody invited but the organiser that the meeting is cancelled (`14u`). */
-  function sendCancellations(
-    meeting: Meeting,
-    organiser: { email: string; name: string },
-    cancellations: readonly PendingEmail[],
-    at: Temporal.Instant,
-  ): Promise<{ failed: number[]; sent: number }> {
-    let carried = noticeMeetingOf(meeting)
-    let dates = cancelledDates(meeting, at).map(({ endsAt, startsAt }) => ({
-      end: endsAt.toString({ smallestUnit: 'minute' }),
-      start: startsAt.toString({ smallestUnit: 'minute' }),
-    }))
-    return deliver(meeting.key, 'Cancellation', cancellations, (cancellation, link) => ({
-      dates,
-      idempotencyKey: `${meeting.key}:cancellation:${cancellation.inviteeId}`,
-      isGuest: cancellation.isGuest,
-      kind: 'cancellation',
-      link,
-      meeting: carried,
-      organiser,
-      to: cancellation.email,
-    }))
-  }
-
-  /** `14q`'s question: who the app writes to, and whether the open link stops holding too. */
-  function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
-    let waiting = withoutVote(meeting)
-    return {
-      error,
-      hasOpenLink: meeting.state === 'voting' && meeting.openLink !== null,
-      kind: 'cancel',
-      recipients: meeting.invitees.filter((each) => each.email !== meeting.organiser).length,
-      title: meeting.title,
-      withoutVote: waiting.domain.length + waiting.guests.length,
-    }
-  }
-
-  /**
-   * A cancellation of a meeting that can be cancelled no more: the page shows how it stands now,
-   * and why (`14r`). Cancelled already is what the organiser wanted, so that toast is quiet.
-   */
-  function cancelRefused(context: PageContext, meeting: Meeting, at: Temporal.Instant): Response {
-    let event = meeting.confirmedEvent
-    let isOver =
-      meeting.state === 'past' ||
-      (event !== null && Temporal.Instant.compare(pragueInstant(event.endsAt), at) <= 0)
-    if (meeting.state === 'cancelled') {
-      flashToast(context, { message: CANCEL_TEXT.already, tone: 'neutral' })
-    } else {
-      let message = isOver ? CANCEL_TEXT.over : CANCEL_TEXT.confirmed
-      flashToast(context, { message, tone: 'error' })
-    }
-    return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-  }
-
   /**
    * The meeting's page, with the viewer's vote as sent or as a refused form brought it back; the
    * organiser's form open only at its own address or after a refused send (`14a`).
    */
   async function renderMeeting(
     context: PageContext,
-    found: Found & { viewer: Viewer },
+    found: FoundMeeting,
     refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
     init?: ResponseInit,
     question?: MeetingQuestion,
@@ -1463,6 +1360,15 @@ export default function createMeetingsController({
     for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
     return response
   }
+
+  let cancelling = createCancelActions({
+    confirmation,
+    deliver,
+    meetings,
+    organisedAt,
+    renderQuestion: (context, found, question, init) =>
+      renderMeeting(context, found, undefined, init, question),
+  })
 
   return createController(routes.meetings, {
     actions: {
@@ -2567,57 +2473,9 @@ export default function createMeetingsController({
         },
       },
 
-      askCancel: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting } = found
-          if (!canCancel(meeting.state)) {
-            return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
-          }
-          return renderMeeting(context, found, undefined, undefined, cancelQuestion(meeting))
-        },
-      },
+      askCancel: cancelling.askCancel,
 
-      cancel: {
-        async handler(context) {
-          let found = await organisedAt(context, context.params.key)
-          if (found instanceof Response) return found
-          let { meeting, organiserName } = found
-          let { key } = meeting
-          let at = now()
-          if (!canCancel(meeting.state)) return cancelRefused(context, meeting, at)
-
-          /* Under 500, or the browser's runtime drops the page and its sentence with it. */
-          let refuse = (isCalendarAnswering: boolean) =>
-            renderMeeting(
-              context,
-              found,
-              undefined,
-              { status: 409 },
-              cancelQuestion(meeting, cancellingWaitsText(isCalendarAnswering)),
-            )
-          /* An attempt to confirm may still make its event, which would outlive the meeting. */
-          let settlement = await confirmation.settle(key, at)
-          if (settlement.status === 'waiting') return refuse(settlement.isCalendarAnswering)
-          let dropping = settlement.status === 'clear' ? settlement.dropping : null
-          let result = await meetings.cancel({ at, dropping, key })
-          if (result.status === 'confirming') return refuse(true)
-          let current = (await meetings.find(key, at)) ?? meeting
-          if (result.status === 'not-open') return cancelRefused(context, current, at)
-
-          let organiser = { email: meeting.organiser, name: organiserName }
-          let { cancellations } = result
-          let { failed, sent } = await sendCancellations(current, organiser, cancellations, at)
-          flashUnreached(context, key, { about: 'cancellation', noticeIds: failed })
-          flashToast(context, {
-            detail: sent > 0 ? cancellationsSentText(sent) : undefined,
-            message: CANCEL_TEXT.done,
-            tone: 'neutral',
-          })
-          return redirect(routes.meetings.show.href({ key }), 303)
-        },
-      },
+      cancel: cancelling.cancel,
 
       askConfirm: {
         async handler(context) {

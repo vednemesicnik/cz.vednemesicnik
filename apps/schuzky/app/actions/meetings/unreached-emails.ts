@@ -1,0 +1,34 @@
+import { Session } from 'remix/session'
+
+import type { PageContext } from './meeting-request.ts'
+import type { UnreachedAbout } from './unreached-text.ts'
+
+/*
+ * The e-mails about changed dates or a cancellation that did not leave, by their notices' ids, for
+ * the page their write redirects to; the addresses are read from the database, never kept in the
+ * session.
+ */
+const UNREACHED_SESSION_KEY = 'unreached'
+
+export type Unreached = { about: UnreachedAbout; noticeIds: number[] }
+
+export function flashUnreached(
+  context: PageContext,
+  key: string,
+  { about, noticeIds }: Unreached,
+): void {
+  if (noticeIds.length === 0) return
+  let session = context.get(Session) as Session
+  session.flash(UNREACHED_SESSION_KEY, { about, meetingKey: key, noticeIds })
+}
+
+export function takeUnreached(context: PageContext, key: string): Unreached | null {
+  let session = context.get(Session) as Session
+  let value: unknown = session.get(UNREACHED_SESSION_KEY)
+  if (value !== undefined) session.unset(UNREACHED_SESSION_KEY)
+  if (typeof value !== 'object' || value === null) return null
+  let { about, meetingKey, noticeIds } = value as Record<string, unknown>
+  if (meetingKey !== key || !Array.isArray(noticeIds)) return null
+  if (about !== 'cancellation' && about !== 'dates-changed') return null
+  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
+}

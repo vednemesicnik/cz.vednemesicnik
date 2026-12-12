@@ -3,10 +3,10 @@ import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { hashToken } from './guest-token.server.ts'
 import {
   ARCHIVE_PAGE_SIZE,
   createMeetingStore,
-  hashToken,
   type MeetingStore,
   MEETINGS_PER_DAY,
   type NewMeeting,
