@@ -1,6 +1,6 @@
 /*
- * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created, read and
- * deleted as `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
+ * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created, read,
+ * changed and deleted as `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
  * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers
  * `calendarUnavailable` until the real adapter arrives (#1300).
  *
@@ -55,7 +55,7 @@ export type InsertResult =
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'lost' }
 
-/** Which event to read or delete: the one under the id the app chose. */
+/** Which event to read, change or delete: the one under the id the app chose. */
 export type EventReference = { eventId: string }
 
 /**
@@ -69,6 +69,26 @@ export type ReadResult =
   | { event: StoredEvent; status: 'found' }
   | { status: 'deleted' | 'missing' | 'unavailable' | 'unchanged' }
 
+/** What to change of an event; its guests, its Meet link and its texts stay as they are. */
+export type EventChange = {
+  /** The new end on the Prague wall clock. */
+  end: Temporal.PlainDateTime
+  /** The new start on the Prague wall clock. */
+  start: Temporal.PlainDateTime
+}
+
+/**
+ * What a change came to. `conflict` is an event that has changed since the `etag` was read (412):
+ * nothing was written, and the caller reads the event before it decides again. `gone` is an event
+ * deleted before this call (410). A 404 is `unavailable`, as for a delete. `lost` means the change
+ * may or may not have been made, or may still be; sent again with the same `etag`, only one of the
+ * two can land.
+ */
+export type ChangeResult =
+  | { event: StoredEvent; status: 'changed' }
+  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { status: 'conflict' | 'gone' | 'lost' }
+
 /**
  * What a delete came to. `gone` is an event deleted before this call (410), of which Google tells
  * nobody again. A 404 is `unavailable` like any other failure to write: an app that lost the
@@ -79,6 +99,11 @@ export type DeleteResult =
   | { status: 'deleted' | 'gone' | 'lost' }
 
 export type Calendar = {
+  /**
+   * `events.patch` with `sendUpdates=all` and `If-Match: etag`: Google tells every guest of the
+   * event, and refuses to write over a change the app has not read.
+   */
+  change(reference: EventReference, change: EventChange, etag: string): Promise<ChangeResult>
   /** `events.delete` with `sendUpdates=all`: Google tells every guest of the event. */
   delete(reference: EventReference): Promise<DeleteResult>
   /** `events.insert` with `sendUpdates=all` and, for Meet, `conferenceDataVersion=1`. */
@@ -89,6 +114,7 @@ export type Calendar = {
 
 /** The calendar while the app has no account to write it with: it never answers. */
 export const calendarUnavailable: Calendar = {
+  change: async () => ({ reason: 'unavailable', status: 'failed' }),
   delete: async () => ({ reason: 'unavailable', status: 'failed' }),
   insert: async () => ({ reason: 'unavailable', status: 'failed' }),
   read: async () => ({ status: 'unavailable' }),

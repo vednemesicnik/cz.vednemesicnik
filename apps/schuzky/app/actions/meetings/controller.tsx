@@ -5,6 +5,7 @@ import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
 import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
 import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import { createMeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../../data/event-delete.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
@@ -105,12 +106,14 @@ export default function createMeetingsController({
     meetings,
     origin,
   })
+  let queue = createMeetingQueue()
   let cancellation = createMeetingCancellation({
     calendar,
     confirmation,
     eventDeletes,
     meetings,
     now,
+    queue,
   })
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)

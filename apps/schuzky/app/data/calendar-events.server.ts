@@ -4,6 +4,7 @@ import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import type { StoredEvent } from '../calendar/calendar.server.ts'
+import { isOnProposedDate } from '../domain/date-change.ts'
 import { parseStamp, pragueDate, pragueInstant, stamp } from '../domain/time.ts'
 import { type CancelAttempt, cancelAttemptOf, DELETE_PENDING } from './event-delete.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
@@ -64,10 +65,13 @@ export type ConfirmedEvent = {
   eventId: string
   hasMeet: boolean
   htmlLink: string | null
-  /** The event was moved in the calendar since it was created (_změněno v kalendáři_). */
+  /** Somebody moved the event in the calendar to a time nobody proposed (_změněno v kalendáři_). */
   isMoved: boolean
   meetLink: string | null
-  /** The proposed date it was confirmed from; `null` once that date is gone. */
+  /**
+   * The proposed date the event stands on, or the last one it stood on once it `isMoved`; `null`
+   * once that date is gone.
+   */
   slotId: number | null
   startsAt: Temporal.PlainDateTime
 }
@@ -132,8 +136,10 @@ export type CalendarEventStore = {
   /** The meeting's pending attempt, if any. */
   pending(key: string): Promise<(Attempt & { attemptedAt: Temporal.Instant }) | null>
   /**
-   * Takes what a read of the event found: its times when it was moved, its links and `etag`
-   * always, written only over the `etag` the read was made with, so two readers write once.
+   * Takes the event as the calendar holds it, read or just changed: its times, links and `etag`,
+   * written only over the `etag` it was read or changed with, so two readers write once. An event
+   * exactly on a proposed date has that date chosen, whoever moved it there; at any other time than
+   * stored it is moved, and the date it was confirmed from stays.
    */
   takeFound(found: { event: StoredEvent; key: string; previousEtag: string | null }): Promise<void>
   /**
@@ -374,19 +380,36 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
     },
 
     takeFound({ event, key, previousEtag }) {
-      return oneAtATime(database, async () => {
-        let start = wallClock(event.start)
-        let end = wallClock(event.end)
-        await database.exec(
-          sql`UPDATE calendar_events SET
-              is_moved = CASE WHEN starts_at <> ${start} OR ends_at <> ${end}
-                THEN 1 ELSE is_moved END,
-              starts_at = ${start}, ends_at = ${end}, etag = ${event.etag},
-              html_link = ${event.htmlLink}, meet_link = ${event.meetLink}
-            WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'created'
-              AND deleted_at IS NULL AND etag IS ${previousEtag}`,
-        )
-      })
+      return oneAtATime(database, () =>
+        database.transaction(async (db) => {
+          let start = wallClock(event.start)
+          let end = wallClock(event.end)
+          let proposed = await db.exec(
+            sql`SELECT slots.id, meetings.duration_minutes
+              FROM slots JOIN meetings ON meetings.key = slots.meeting_key
+              WHERE slots.meeting_key = ${key} AND slots.starts_at = ${start}`,
+          )
+          let date = proposed.rows?.[0]
+          let isOnDate =
+            date !== undefined &&
+            isOnProposedDate(
+              { endsAt: event.end, startsAt: event.start },
+              event.start,
+              Number(date['duration_minutes']),
+            )
+          let chosen = isOnDate
+            ? sql`slot_id = ${Number(date!['id'])}, is_moved = 0`
+            : sql`is_moved = CASE WHEN starts_at <> ${start} OR ends_at <> ${end}
+                THEN 1 ELSE is_moved END`
+          await db.exec(
+            sql`UPDATE calendar_events SET ${chosen},
+                starts_at = ${start}, ends_at = ${end}, etag = ${event.etag},
+                html_link = ${event.htmlLink}, meet_link = ${event.meetLink}
+              WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'created'
+                AND deleted_at IS NULL AND etag IS ${previousEtag}`,
+          )
+        }),
+      )
     },
 
     tombstone({ at, eventId, key }) {

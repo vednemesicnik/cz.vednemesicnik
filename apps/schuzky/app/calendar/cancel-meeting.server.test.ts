@@ -15,6 +15,7 @@ import type { Calendar, DeleteResult } from './calendar.server.ts'
 import { createMeetingCancellation, type MeetingCancellation } from './cancel-meeting.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import { createMeetingQueue } from './meeting-queue.server.ts'
 
 /* Cancelling a confirmed meeting (`14q`–`14s`): its event first, its state second. */
 
@@ -45,6 +46,7 @@ function cancellationOver(remove: Calendar['delete'] = fake.calendar.delete): Me
     eventDeletes,
     meetings,
     now: () => clock,
+    queue: createMeetingQueue(),
   })
 }
 

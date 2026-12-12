@@ -114,10 +114,10 @@ const MAIL_MODES: readonly { key: FakeNoticesMode; label: string }[] = [
 ]
 
 const CALENDAR_MODES: readonly { key: FakeCalendarMode; label: string }[] = [
-  { key: 'answers', label: 'Creates and deletes every event' },
-  { key: 'refuses', label: 'Refuses to create or delete an event' },
-  { key: 'loses', label: 'Creates or deletes the event and loses the answer' },
-  { key: 'drops', label: 'Loses the request, and creates or deletes nothing' },
+  { key: 'answers', label: 'Creates, changes and deletes every event' },
+  { key: 'refuses', label: 'Refuses to create, change or delete an event' },
+  { key: 'loses', label: 'Creates, changes or deletes the event and loses the answer' },
+  { key: 'drops', label: 'Loses the request, and creates, changes or deletes nothing' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
 ]
 
