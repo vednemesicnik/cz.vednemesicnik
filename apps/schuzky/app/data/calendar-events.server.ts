@@ -37,6 +37,12 @@ async function unlessNotMoved(
   }
 }
 
+/**
+ * How long after an attempt Google may still make its event: past it, an event that is missing
+ * never was made, and a write that would contradict the attempt may drop it (log 0135).
+ */
+export const ATTEMPT_SETTLES_AFTER = Temporal.Duration.from({ minutes: 5 })
+
 /** What an attempt asks Google for, as written before the call. */
 export type Attempt = {
   endsAt: Temporal.PlainDateTime
@@ -80,6 +86,12 @@ export type BeginResult =
   | { attempt: Attempt; status: 'pending' | 'started' }
   | { status: 'begun' | 'in-flight' | 'not-open' | 'unknown-slot' }
 
+/**
+ * One sending of an attempt, so that dropping it never drops a later one: sending it again keeps
+ * the event's id and changes the time.
+ */
+export type AttemptSent = { attemptedAt: Temporal.Instant; eventId: string }
+
 export type CalendarEventStore = {
   /**
    * Writes a pending attempt for `slotId` before Google is called, in one guarded transaction:
@@ -88,7 +100,6 @@ export type CalendarEventStore = {
    */
   begin(attempt: {
     at: Temporal.Instant
-    durationMinutes: number
     hasMeet: boolean
     key: string
     /**
@@ -185,6 +196,38 @@ export async function eventsOf(
   return { deleted, event }
 }
 
+/**
+ * Whether meeting `key` has a live attempt or event other than `dropping`, read inside the
+ * caller's transaction: a write that would contradict it waits (`settle` in
+ * `calendar/confirm-date.server.ts`).
+ */
+export async function hasLiveEvent(
+  db: Database,
+  key: string,
+  dropping: AttemptSent | null,
+): Promise<boolean> {
+  let live = await db.exec(
+    sql`SELECT status, event_id, attempted_at FROM calendar_events
+      WHERE meeting_key = ${key} AND deleted_at IS NULL`,
+  )
+  return (live.rows ?? []).some(
+    (row) =>
+      dropping === null ||
+      row['status'] !== 'pending' ||
+      row['event_id'] !== dropping.eventId ||
+      row['attempted_at'] !== stamp(dropping.attemptedAt),
+  )
+}
+
+/** Drops one sending of an attempt, inside the caller's transaction. */
+export async function dropAttempt(db: Database, key: string, sent: AttemptSent): Promise<void> {
+  await db.exec(
+    sql`DELETE FROM calendar_events
+      WHERE meeting_key = ${key} AND event_id = ${sent.eventId} AND status = 'pending'
+        AND attempted_at = ${stamp(sent.attemptedAt)}`,
+  )
+}
+
 /** The live row's join condition for a meeting's confirmed event, as the overview reads it. */
 export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
   ON confirmed.meeting_key = meetings.key AND confirmed.status = 'created'
@@ -192,7 +235,7 @@ export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
 
 export function createCalendarEventStore(database: Database): CalendarEventStore {
   return {
-    begin({ at, durationMinutes, hasMeet, key, retaking, slotId }) {
+    begin({ at, hasMeet, key, retaking, slotId }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<BeginResult> => {
           let state = await stateIn(db, key, at)
@@ -228,7 +271,9 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           }
 
           let slot = await db.exec(
-            sql`SELECT starts_at FROM slots WHERE id = ${slotId} AND meeting_key = ${key}`,
+            sql`SELECT slots.starts_at, meetings.duration_minutes
+              FROM slots JOIN meetings ON meetings.key = slots.meeting_key
+              WHERE slots.id = ${slotId} AND slots.meeting_key = ${key}`,
           )
           let startsAtText = slot.rows?.[0]?.['starts_at']
           if (typeof startsAtText !== 'string') return { status: 'unknown-slot' }
@@ -238,7 +283,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           }
 
           let attempt: Attempt = {
-            endsAt: startsAt.add({ minutes: durationMinutes }),
+            endsAt: startsAt.add({ minutes: Number(slot.rows?.[0]?.['duration_minutes']) }),
             eventId: newEventId(),
             hasMeet,
             requestId: randomUUID(),

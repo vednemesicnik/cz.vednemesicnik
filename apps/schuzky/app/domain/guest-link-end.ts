@@ -8,7 +8,7 @@ import { pragueInstant } from './time.ts'
  * after the last proposed date. Nothing of it is stored; it follows from the meeting each time a
  * link is opened.
  *
- * Until the time of a cancellation is stored (#1356), a cancelled meeting's links end at once.
+ * Until the time of a cancellation is stored (#1383), a cancelled meeting's links end at once.
  */
 
 /** Why a link no longer holds, as `10c`'s card says it. */

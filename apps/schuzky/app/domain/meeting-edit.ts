@@ -1,0 +1,256 @@
+import {
+  checkSlotRows,
+  checkTexts,
+  durationOf,
+  extensionLimit,
+  type MeetingFormErrors,
+  type MeetingFormValues,
+  MESSAGES,
+  plainDate,
+  readMeetingForm,
+} from './meeting-form.ts'
+import { pragueDate, pragueInstant } from './time.ts'
+
+/*
+ * Editing a meeting while it votes (`14f`, `14g`; `product.md` § Votes, _Editing after the first
+ * vote_). The form stands open while others vote, so it says how it was drawn: with or without
+ * votes, and with which dates. How it was drawn decides how it is read; what is in the store when
+ * it is saved decides what is locked. Pure: the store hands in the rows its transaction read.
+ */
+
+/** The fields the edit form has beside those of a new meeting. */
+export const EDIT_FIELDS = {
+  /** An id of a proposed date the form was drawn with, once each. */
+  drawnSlot: 'drawn_slot',
+  /** Sent by a form drawn while the others' votes were visible. */
+  drawnVisible: 'drawn_visible',
+  /** Sent by a form drawn after the first vote. */
+  drawnVoted: 'drawn_voted',
+  /** An id of a proposed date marked _Odebrat_. */
+  removeSlot: 'remove_slot',
+} as const
+
+/** The meeting as a form is drawn from it and checked against it. */
+export type EditableMeeting = {
+  areVotesVisible: boolean
+  deadline: Temporal.PlainDate
+  description: string
+  durationMinutes: number
+  /** Whether anybody has voted, the organiser included. */
+  hasVotes: boolean
+  place: string
+  slots: readonly { id: number; startsAt: Temporal.PlainDateTime }[]
+  title: string
+}
+
+/** What was sent, as it was typed, and how the form that sent it was drawn. */
+export type EditFormValues = Pick<
+  MeetingFormValues,
+  | 'areVotesVisible'
+  | 'deadline'
+  | 'description'
+  | 'duration'
+  | 'durationOther'
+  | 'place'
+  | 'slots'
+  | 'title'
+> & {
+  drawn: { areVotesVisible: boolean; hasVotes: boolean; slotIds: number[] }
+  /** The proposed dates marked _Odebrat_, which only a form drawn after the first vote has. */
+  removedSlots: number[]
+}
+
+export type EditFormErrors = Omit<MeetingFormErrors, 'invitees'>
+
+/** What a save writes. Dates are added and removed, never changed: a vote holds for a time. */
+export type EditPlan = {
+  added: Temporal.PlainDateTime[]
+  areVotesVisible: boolean
+  deadline: Temporal.PlainDate
+  description: string
+  durationMinutes: number
+  place: string
+  /** The ids of the dates that go, with their votes. */
+  removed: number[]
+  title: string
+}
+
+export type EditCheck =
+  | { plan: EditPlan; status: 'planned' }
+  | { errors: EditFormErrors; status: 'refused' }
+  /** What is locked changed while the form stood open, and this save depends on it. */
+  | { status: 'locks-changed' }
+
+function slotIds(data: FormData, name: string): number[] {
+  return [
+    ...new Set(
+      data
+        .getAll(name)
+        .filter((value): value is string => typeof value === 'string' && /^\d{1,15}$/.test(value))
+        .map(Number),
+    ),
+  ]
+}
+
+/** Reads what the edit form sent, nothing checked yet. */
+export function readEditForm(data: FormData): EditFormValues {
+  let { areVotesVisible, deadline, description, duration, durationOther, place, slots, title } =
+    readMeetingForm(data)
+  return {
+    areVotesVisible,
+    deadline,
+    description,
+    drawn: {
+      areVotesVisible: data.has(EDIT_FIELDS.drawnVisible),
+      hasVotes: data.has(EDIT_FIELDS.drawnVoted),
+      slotIds: slotIds(data, EDIT_FIELDS.drawnSlot),
+    },
+    duration,
+    durationOther,
+    place,
+    removedSlots: slotIds(data, EDIT_FIELDS.removeSlot),
+    slots,
+    title,
+  }
+}
+
+/** Whether the others' votes are locked hidden: hidden, with a vote sent while they were. */
+export function areVotesLockedHidden(
+  meeting: Pick<EditableMeeting, 'areVotesVisible' | 'hasVotes'>,
+): boolean {
+  return meeting.hasVotes && !meeting.areVotesVisible
+}
+
+/**
+ * The dates the form leaves the meeting with. A start that stays keeps its row and its votes; a
+ * changed one is a date removed and a date added. A date stored since the form was drawn stays,
+ * and counts as already added, so a form sent twice is not refused for what its first send saved.
+ */
+function checkDates(
+  current: EditableMeeting,
+  form: EditFormValues,
+  durationMinutes: number,
+  at: Temporal.Instant,
+): {
+  added: Temporal.PlainDateTime[]
+  errors: Pick<EditFormErrors, 'slotRows' | 'slots'>
+  remaining: Temporal.PlainDateTime[]
+  removed: number[]
+} {
+  let { drawn } = form
+  let wasDrawn = new Set(drawn.slotIds)
+  let isRemoved = new Set(form.removedSlots)
+  let storedAt = (start: Temporal.PlainDateTime) =>
+    current.slots.find((slot) => slot.startsAt.equals(start))
+
+  let { errors: slotRows, starts } = checkSlotRows(form.slots, at, (start) => {
+    let stored = storedAt(start)
+    if (stored === undefined) return false
+    if (!drawn.hasVotes || !wasDrawn.has(stored.id)) return true
+    return {
+      field: 'day',
+      message: isRemoved.has(stored.id) ? MESSAGES.slotBeingRemoved : MESSAGES.duplicateSlot,
+    }
+  })
+
+  /* Before the first vote the rows are the whole list; after it they are only the new dates. */
+  let staying = current.slots.filter((slot) =>
+    drawn.hasVotes
+      ? !isRemoved.has(slot.id)
+      : !wasDrawn.has(slot.id) || starts.some((start) => start.equals(slot.startsAt)),
+  )
+  let isLengthNew = durationMinutes !== current.durationMinutes
+  let kept = isLengthNew ? [] : staying
+  let remaining = [
+    ...staying.map((slot) => slot.startsAt),
+    ...starts.filter((start) => storedAt(start) === undefined),
+  ].sort(Temporal.PlainDateTime.compare)
+
+  let errors: Pick<EditFormErrors, 'slotRows' | 'slots'> = {}
+  if (Object.keys(slotRows).length > 0) {
+    errors.slotRows = slotRows
+  } else if (!remaining.some((start) => Temporal.Instant.compare(pragueInstant(start), at) > 0)) {
+    errors.slots = MESSAGES.noSlot
+  }
+  return {
+    added: remaining.filter((start) => !kept.some((slot) => slot.startsAt.equals(start))),
+    errors,
+    remaining,
+    removed: current.slots.filter((slot) => !kept.includes(slot)).map((slot) => slot.id),
+  }
+}
+
+/**
+ * The last day of voting: today or later, and before the nearest date still to come. Once a
+ * proposed date has begun, which an extension allows, the first one no longer says where it ends.
+ */
+function checkDeadline(
+  value: string,
+  remaining: readonly Temporal.PlainDateTime[],
+  at: Temporal.Instant,
+): { deadline: Temporal.PlainDate } | { error: string } {
+  let today = pragueDate(at)
+  let deadline = plainDate(value)
+  if (deadline === null) return { error: MESSAGES.deadlineMissing }
+  if (Temporal.PlainDate.compare(deadline, today) < 0) return { error: MESSAGES.deadlinePast }
+  let limit = extensionLimit(
+    remaining.map((startsAt) => ({ startsAt })),
+    today,
+  )
+  if (limit === null || Temporal.PlainDate.compare(deadline, limit) < 0) return { deadline }
+  let hasBegun = remaining.some((start) => Temporal.Instant.compare(pragueInstant(start), at) <= 0)
+  return {
+    error: hasBegun ? MESSAGES.extensionAfterNearest(limit) : MESSAGES.deadlineAfterFirst(limit),
+  }
+}
+
+/**
+ * What saving `form` at `at` changes in the meeting as it is now, or why it may not. The locks are
+ * checked before the fields: a form whose locks changed is drawn again, and its errors with it.
+ */
+export function planEdit(
+  current: EditableMeeting,
+  form: EditFormValues,
+  at: Temporal.Instant,
+): EditCheck {
+  let { description, errors: textErrors, place, title } = checkTexts(form)
+  let durationMinutes = form.drawn.hasVotes ? current.durationMinutes : durationOf(form)
+  let dates = checkDates(current, form, durationMinutes ?? current.durationMinutes, at)
+
+  let isChangingDates =
+    dates.added.length > 0 ||
+    dates.removed.length > 0 ||
+    dates.errors.slotRows !== undefined ||
+    durationMinutes === null
+  if (form.drawn.hasVotes !== current.hasVotes && isChangingDates) {
+    return { status: 'locks-changed' }
+  }
+  /* A locked choice sends nothing, so a form drawn with one asks for no change. */
+  let isLockedHidden = areVotesLockedHidden(current)
+  let areVotesVisible = areVotesLockedHidden(form.drawn)
+    ? current.areVotesVisible
+    : form.areVotesVisible
+  if (isLockedHidden && areVotesVisible) return { status: 'locks-changed' }
+
+  let deadline = checkDeadline(form.deadline, dates.remaining, at)
+  let errors: EditFormErrors = { ...textErrors, ...dates.errors }
+  if (durationMinutes === null) errors.duration = MESSAGES.durationOther
+  if ('error' in deadline) errors.deadline = deadline.error
+  if (Object.keys(errors).length > 0 || durationMinutes === null || 'error' in deadline) {
+    return { errors, status: 'refused' }
+  }
+
+  return {
+    plan: {
+      added: dates.added,
+      areVotesVisible,
+      deadline: deadline.deadline,
+      description,
+      durationMinutes,
+      place,
+      removed: dates.removed,
+      title,
+    },
+    status: 'planned',
+  }
+}

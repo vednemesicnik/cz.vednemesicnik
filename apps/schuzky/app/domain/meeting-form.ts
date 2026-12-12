@@ -116,6 +116,8 @@ export const MESSAGES = {
   placeLong: tied`Zkraťte údaj o místě na nejvýš ${MAX_PLACE} znaků.`,
   slotDayMissing: tied`Zvolte den.`,
   slotTimeMissing: tied`Zvolte čas začátku.`,
+  /* A new date at the time of one being removed (`14g`). */
+  slotBeingRemoved: tied`Použijte tlačítko Vrátit u termínu, který odebíráte. Hlasy u něj zůstanou.`,
   titleLong: tied`Zkraťte název na nejvýš ${MAX_TITLE} znaků.`,
   titleMissing: tied`Napište název schůzky.`,
   tooManyInvitees: tied`Snižte počet pozvaných na ${MAX_INVITEES} nebo méně.`,
@@ -153,16 +155,19 @@ export function typedAddresses(typed: string): string[] {
     .filter((value) => value !== '')
 }
 
-/** Reads what was sent, nothing checked yet. */
-export function readMeetingForm(data: FormData): MeetingFormValues {
+/** The date rows as they were typed, the empty ones left out. */
+export function readSlotRows(data: FormData): MeetingFormValues['slots'] {
   let days = texts(data, FIELDS.slotDay)
   let times = texts(data, FIELDS.slotTime)
   let rows = Math.max(days.length, times.length)
-  let slots = Array.from({ length: rows }, (_, index) => ({
+  return Array.from({ length: rows }, (_, index) => ({
     day: (days[index] ?? '').trim(),
     time: (times[index] ?? '').trim(),
   })).filter((slot) => slot.day !== '' || slot.time !== '')
+}
 
+/** Reads what was sent, nothing checked yet. */
+export function readMeetingForm(data: FormData): MeetingFormValues {
   return {
     areVotesVisible: data.has(FIELDS.areVotesVisible),
     deadline: text(data, FIELDS.deadline).trim(),
@@ -175,13 +180,14 @@ export function readMeetingForm(data: FormData): MeetingFormValues {
     invitees: texts(data, FIELDS.invitee),
     invitedTyped: text(data, FIELDS.invitedTyped),
     place: text(data, FIELDS.place),
-    slots,
+    slots: readSlotRows(data),
     submission: text(data, FIELDS.submission),
     title: text(data, FIELDS.title),
   }
 }
 
-function plainDate(value: string): Temporal.PlainDate | null {
+/** A date field's value, `null` when it holds none. */
+export function plainDate(value: string): Temporal.PlainDate | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
   try {
     return Temporal.PlainDate.from(value, { overflow: 'reject' })
@@ -199,13 +205,82 @@ function plainTime(value: string): Temporal.PlainTime | null {
   }
 }
 
-function durationOf(values: MeetingFormValues): number | null {
+/** The length in minutes, `null` when _Jiná_ holds none the form takes. */
+export function durationOf(
+  values: Pick<MeetingFormValues, 'duration' | 'durationOther'>,
+): number | null {
   let preset = DURATIONS.find((minutes) => String(minutes) === values.duration)
   if (preset !== undefined) return preset
   if (values.duration !== 'other') return null
   if (!/^\d{1,4}$/.test(values.durationOther)) return null
   let minutes = Number(values.durationOther)
   return minutes >= MIN_OTHER_DURATION && minutes <= MAX_OTHER_DURATION ? minutes : null
+}
+
+/** The title, the description and the place as they are stored, with the errors of each. */
+export function checkTexts(values: Pick<MeetingFormValues, 'description' | 'place' | 'title'>): {
+  description: string
+  errors: Pick<MeetingFormErrors, 'description' | 'place' | 'title'>
+  place: string
+  title: string
+} {
+  let errors: Pick<MeetingFormErrors, 'description' | 'place' | 'title'> = {}
+
+  let title = oneLine(values.title)
+  if (title === '') errors.title = MESSAGES.titleMissing
+  else if (characterCount(title) > MAX_TITLE) errors.title = MESSAGES.titleLong
+
+  let description = plainText(values.description)
+  if (characterCount(description) > MAX_DESCRIPTION) errors.description = MESSAGES.descriptionLong
+
+  let place = oneLine(values.place)
+  if (characterCount(place) > MAX_PLACE) errors.place = MESSAGES.placeLong
+
+  return { description, errors, place, title }
+}
+
+type SlotRowError = NonNullable<MeetingFormErrors['slotRows']>[number]
+
+/**
+ * The proposed starts the date rows hold, each row with an error of its own, so the one to fix is
+ * the one it stands at. A row's start has to lie after `at` and stand in the list once; `known`
+ * answers for a start the caller already stores: `true` takes it as it is, whenever it starts.
+ */
+export function checkSlotRows(
+  rows: MeetingFormValues['slots'],
+  at: Temporal.Instant,
+  known: (start: Temporal.PlainDateTime) => SlotRowError | boolean = () => false,
+): { errors: Record<number, SlotRowError>; starts: Temporal.PlainDateTime[] } {
+  let errors: Record<number, SlotRowError> = {}
+  let starts: Temporal.PlainDateTime[] = []
+  rows.forEach((row, index) => {
+    let day = plainDate(row.day)
+    let time = plainTime(row.time)
+    if (day === null) {
+      errors[index] = { field: 'day', message: MESSAGES.slotDayMissing }
+      return
+    }
+    if (time === null) {
+      errors[index] = { field: 'time', message: MESSAGES.slotTimeMissing }
+      return
+    }
+    let start = happeningWallClock(day.toPlainDateTime(time))
+    let isKnown = known(start)
+    if (typeof isKnown === 'object') {
+      errors[index] = isKnown
+      return
+    }
+    if (!isKnown && Temporal.Instant.compare(pragueInstant(start), at) <= 0) {
+      errors[index] = { field: 'day', message: MESSAGES.pastSlot }
+      return
+    }
+    if (starts.some((other) => other.equals(start))) {
+      errors[index] = { field: 'day', message: MESSAGES.duplicateSlot }
+      return
+    }
+    starts.push(start)
+  })
+  return { errors, starts }
 }
 
 /**
@@ -224,17 +299,8 @@ export function checkMeetingForm(
   at: Temporal.Instant,
 ): MeetingFormCheck {
   let values = readMeetingForm(data)
-  let errors: MeetingFormErrors = {}
-
-  let title = oneLine(values.title)
-  if (title === '') errors.title = MESSAGES.titleMissing
-  else if (characterCount(title) > MAX_TITLE) errors.title = MESSAGES.titleLong
-
-  let description = plainText(values.description)
-  if (characterCount(description) > MAX_DESCRIPTION) errors.description = MESSAGES.descriptionLong
-
-  let place = oneLine(values.place)
-  if (characterCount(place) > MAX_PLACE) errors.place = MESSAGES.placeLong
+  let { description, errors: textErrors, place, title } = checkTexts(values)
+  let errors: MeetingFormErrors = { ...textErrors }
 
   let durationMinutes = durationOf(values)
   if (durationMinutes === null) errors.duration = MESSAGES.durationOther
@@ -262,32 +328,8 @@ export function checkMeetingForm(
     }
   }
 
-  /* The dates: each row its own error, so the one to fix is the one it stands at. */
-  let slots: Temporal.PlainDateTime[] = []
-  let slotRows: NonNullable<MeetingFormErrors['slotRows']> = {}
+  let { errors: slotRows, starts: slots } = checkSlotRows(values.slots, at)
   let today = pragueDate(at)
-  values.slots.forEach((row, index) => {
-    let day = plainDate(row.day)
-    let time = plainTime(row.time)
-    if (day === null) {
-      slotRows[index] = { field: 'day', message: MESSAGES.slotDayMissing }
-      return
-    }
-    if (time === null) {
-      slotRows[index] = { field: 'time', message: MESSAGES.slotTimeMissing }
-      return
-    }
-    let start = happeningWallClock(day.toPlainDateTime(time))
-    if (Temporal.Instant.compare(pragueInstant(start), at) <= 0) {
-      slotRows[index] = { field: 'day', message: MESSAGES.pastSlot }
-      return
-    }
-    if (slots.some((slot) => slot.equals(start))) {
-      slotRows[index] = { field: 'day', message: MESSAGES.duplicateSlot }
-      return
-    }
-    slots.push(start)
-  })
   if (values.slots.length === 0) errors.slots = MESSAGES.noSlot
   if (Object.keys(slotRows).length > 0) errors.slotRows = slotRows
 
