@@ -151,10 +151,7 @@ export const InviteePicker = clientEntry(
     let isExpanded = false
     let searchTimer: ReturnType<typeof setTimeout> | undefined
     let searchAbort: AbortController | null = null
-    handle.signal.addEventListener('abort', () => {
-      clearTimeout(searchTimer)
-      searchAbort?.abort()
-    })
+    handle.signal.addEventListener('abort', cancelSearch)
 
     /** Everybody the choices bring, with a new meeting's organiser. */
     function everyone(): ChosenPerson[] {
@@ -211,7 +208,14 @@ export const InviteePicker = clientEntry(
       return option.email
     }
 
+    function cancelSearch(): void {
+      clearTimeout(searchTimer)
+      searchAbort?.abort()
+    }
+
+    /** Closes the list for good: an answer still on its way would open it again. */
     function close(): void {
+      cancelSearch()
       isOpen = false
       activeIndex = null
     }
@@ -265,8 +269,7 @@ export const InviteePicker = clientEntry(
     }
 
     function search(query: string): void {
-      clearTimeout(searchTimer)
-      searchAbort?.abort()
+      cancelSearch()
       if (query.trim().length < MIN_QUERY) {
         found = null
         isOpen = options().length > 0
@@ -331,8 +334,8 @@ export const InviteePicker = clientEntry(
         handle.update()
         return
       }
-      if (event.key === 'Escape' && isOpen) {
-        event.preventDefault()
+      if (event.key === 'Escape') {
+        if (isOpen) event.preventDefault()
         close()
         handle.update()
         return
@@ -347,6 +350,7 @@ export const InviteePicker = clientEntry(
           event.preventDefault()
           if (isChosen(typed)) {
             text = ''
+            found = null
             close()
             handle.update()
           } else {
@@ -491,6 +495,9 @@ export const InviteePicker = clientEntry(
                       let rest = takeFinishedAddresses(event.currentTarget.value)
                       event.currentTarget.value = rest
                       text = rest
+                      /* Before the search answers: the box is drawn from `text`, and a key pressed
+                         meanwhile would edit what was drawn last. */
+                      handle.update()
                       search(text)
                     }),
                     on('keydown', (event) => onKeydown(event)),
