@@ -25,8 +25,8 @@ was sent, and somebody may have rewritten it since.
   answer, the read after a lost one, anybody's later visit and the nightly check all pass through it.
 - **Only the fields the organiser changed are sent.** The form carries the texts it was drawn with. A
   hand edit of another field stays, a field the organiser typed over is overwritten.
-- **A stored change is one that may still land.** Its row goes once its texts are the meeting's, with
-  the earlier ones, or once the calendar refused it.
+- **A stored change is one that may still land.** It was sent under the event's stored `etag`,
+  so its row goes once another is stored, or once the calendar refused it.
 - **A form that comes back unsaved forgets the drawn text of the changed fields.** While a stored change
   may still land, the old text put back is sent even where the meeting says it already: the event's new
   `etag` then keeps the late change out.

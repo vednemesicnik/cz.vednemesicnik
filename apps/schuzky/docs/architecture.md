@@ -597,10 +597,11 @@ later, knows that the change landed.
   unsaved leaves out the drawn text of the fields that were changed. While a change without an answer
   may still land, such a field is sent even where the meeting says the same: the old text put back
   gives the event a new `etag`, and the late change gets 412.
-- **A row of `event_detail_changes` is a change that may still land.** It goes when its texts are
-  written into the meeting, together with the earlier ones of the event, and when the calendar answered
-  that it changed nothing. After a lost answer the change landed when its row is gone, whatever the
-  texts say.
+- **A row of `event_detail_changes` is a change that may still land.** It was sent under the event's
+  stored `etag`, so once another is stored the change has landed or never can: `takeFound()` writes the
+  texts of the one that landed and deletes every row of the event. One the calendar refused goes at
+  once. After a lost answer the change is unknown while its row is there; without it the change is
+  saved when the meeting has its texts, and is otherwise sent again.
 - **The description in the event ends with the link back to the meeting**, which the meeting's own does
   not have.
 
