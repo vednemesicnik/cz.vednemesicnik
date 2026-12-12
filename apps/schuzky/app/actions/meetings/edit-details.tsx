@@ -11,7 +11,7 @@ import {
   redrawnDetails,
   storedDetails,
 } from '../../domain/details-change.ts'
-import { canChangeDate } from '../../domain/date-change.ts'
+import { canChangeDate, datesToChangeTo } from '../../domain/date-change.ts'
 import { canChangeEvent, hasEventToCome } from '../../domain/event-change.ts'
 import { checkTexts } from '../../domain/meeting-form.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
@@ -67,14 +67,16 @@ export function createEditDetailsActions({
     meeting: Meeting,
     refused?: { callout?: SaveCallout; errors?: TextErrors; form: DetailsForm; status: number },
   ): Promise<Response> | Response {
+    let at = now()
     return context.render(
       <EditDetailsPage
         callout={refused?.callout}
-        canChangeDate={canChangeDate(meeting, now())}
+        canChangeDate={canChangeDate(meeting, at)}
         errors={refused?.errors ?? {}}
         form={
           refused === undefined ? storedDetails(meeting) : redrawnDetails(meeting, refused.form)
         }
+        hasDateLeft={datesToChangeTo(meeting, at).length > 0}
         meeting={meeting}
         toast={takeToast(context)}
         user={user}
@@ -96,7 +98,8 @@ export function createEditDetailsActions({
   ): Promise<Response> | Response {
     let changed = changedDetails(meeting, form)
     let unsaved = labelledTexts(textsNotIn(meeting, changed))
-    let isDeleted = meeting.state === 'pick'
+    /* Voting again: the organiser extended it once the event was gone. */
+    let isDeleted = meeting.state === 'pick' || meeting.state === 'voting'
     let end = meeting.state === 'cancelled' ? DETAILS_TEXT.alreadyCancelled : DETAILS_TEXT.over
     if (unsaved.length === 0) {
       let sentences = [
@@ -165,7 +168,6 @@ export function createEditDetailsActions({
         if (result.status === 'not-open' || meeting.state !== 'confirmed') {
           return saveTooLate(context, user, meeting, form)
         }
-        /* Under 500, or the browser's runtime drops the page and what was typed with it. */
         return renderForm(context, user, meeting, {
           callout: saveCallout(result, meeting),
           form,

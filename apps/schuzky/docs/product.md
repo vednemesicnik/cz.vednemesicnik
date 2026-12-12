@@ -144,7 +144,7 @@ again (`14r`). When its answer was lost, nobody knows yet whether the event is g
 stays confirmed, and the organiser alone reads that on its page (`14s`). The next visit that finds
 the event deleted finishes the cancellation, also after the date has passed; an event still there
 5 minutes after the attempt means the attempt failed, and the organiser's page says so until they
-try again or the meeting ends. A confirmation without an answer that turns out to have made its
+try again or change the meeting, or the meeting ends. A confirmation without an answer that turns out to have made its
 event is cancelled the same way.
 
 **Changing a confirmed date**: the organiser moves a confirmed meeting from ⋯ at `/m/{key}/date` to

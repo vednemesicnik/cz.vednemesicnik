@@ -43,8 +43,10 @@ export type SaveCallout = { message: string; note?: string }
 
 export type EditDetailsPageProps = {
   callout?: SaveCallout
-  /** Whether another proposed date is left to move the meeting to. */
+  /** Whether the date can be changed now: not while a cancellation waits, either. */
   canChangeDate: boolean
+  /** Whether another proposed date is left to move the meeting to. */
+  hasDateLeft: boolean
   errors: TextErrors
   form: DetailsForm
   meeting: Meeting
@@ -94,7 +96,7 @@ const buttonsStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px'
  */
 export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
   return () => {
-    let { callout, canChangeDate, errors, form, meeting, toast, user } = handle.props
+    let { callout, canChangeDate, errors, form, hasDateLeft, meeting, toast, user } = handle.props
     let invited = meeting.invitees.length
     let guests = meeting.invitees.filter((each) => each.kind === 'guest').length
     let { confirmedEvent: event } = meeting
@@ -126,7 +128,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
                     </Link>
                   ) : null}
                 </div>
-                {canChangeDate ? null : <p mix={noteStyle}>{DETAILS_TEXT.noDateLeft}</p>}
+                {hasDateLeft ? null : <p mix={noteStyle}>{DETAILS_TEXT.noDateLeft}</p>}
               </div>
             )}
 

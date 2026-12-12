@@ -160,7 +160,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     await assertSaved(1, { place: 'Kavárna' })
   })
 
-  it('shows a wrong field its error, keeps the rest and asks nothing of the calendar', async () => {
+  it('shows a wrong field its error, keeps the rest and changes nothing', async () => {
     let answer = await send(await openForm(), { place: 'Kavárna', title: ' ' })
     assert.equal(answer.status, 400)
     let html = await textOf(answer)
@@ -287,7 +287,20 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.equal(testApp.calendar.events.at(-1)!.changes, 0)
   })
 
+  it('says that the event is gone once voting was extended in another tab', async () => {
+    let drawn = await openForm()
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+    await jakub.get(show)
+    await setState(key, 'voting')
+    let answer = await send(drawn, { place: 'Kavárna' })
+    assert.equal(answer.status, 409)
+    assertSays(await textOf(answer), deletedText(true))
+    assert.equal((await send(drawn)).status, 303)
+    assert.ok(!(await textOf(jakub.get(show))).includes(plain(DETAILS_TEXT.over)))
+  })
+
   it('waits for a cancellation nobody knows the end of, with everything typed kept', async () => {
+    await confirmedMeeting({ slot_day: [inDays(7), inDays(8)], slot_time: ['18:00', '18:00'] })
     let drawn = await openForm()
     await cancelWithoutAnswer()
     assert.ok(!(await textOf(jakub.get(show))).includes(form))
@@ -301,6 +314,9 @@ describe('Changing a confirmed meeting’s texts', () => {
       assert.equal(answer.status, 409)
       let html = await textOf(answer)
       assertSays(html, saveWaitsText(isCalendarAnswering))
+      /* Another date is left, though it cannot be chosen now. */
+      assert.ok(!html.includes(plain(DETAILS_TEXT.noDateLeft)))
+      assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
       assert.deepEqual(drawnFields(html, save)['place'], ['Kavárna'])
     }
 

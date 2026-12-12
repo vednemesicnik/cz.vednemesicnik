@@ -27,7 +27,7 @@ const attemptStyle = css({ display: 'block', fontSize: 'var(--font-size-sm)', ma
 /**
  * What became of a cancellation that did not end at once (`14s`), for the organiser alone: an error
  * once the event turned out to be there still, a warning while nobody knows. It stays until the next
- * attempt or the end of the meeting, since people still mean to come.
+ * attempt, a change of the meeting or its end, since people still mean to come.
  */
 export function CancelAttemptCallout(handle: Handle<CancelAttemptCalloutProps>) {
   return () => {
