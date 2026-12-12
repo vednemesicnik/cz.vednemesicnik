@@ -190,6 +190,7 @@ is checked by the pages that draw it.
 Publikace's rules bind this package too; read the one that applies before acting:
 
 - **Comments** — `apps/publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `apps/publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Component Files** — `apps/publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `apps/publikace/.agents/rules/component-api/RULE.md`.
 - **Layout Mechanism** — `apps/publikace/.agents/rules/layout/RULE.md`.

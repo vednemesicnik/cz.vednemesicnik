@@ -161,6 +161,7 @@ and the web's rules never apply here. When Schůzky needs a rule Publikace does 
 `.agents/rules/` of its own.
 
 - **Comments** — `../publikace/.agents/rules/comments/RULE.md`.
+- **One Topic per File** — `../publikace/.agents/rules/one-topic-per-file/RULE.md`.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
 - **Component API** — `../publikace/.agents/rules/component-api/RULE.md`, which also says the
   design system is drawn through `packages/ui`, as the lint rule `vdm/no-design-system-class`

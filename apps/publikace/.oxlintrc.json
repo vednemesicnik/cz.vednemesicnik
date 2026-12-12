@@ -16,9 +16,46 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "vdm/no-design-system-class": "error",
     "vdm/no-inline-svg": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": [
+        "app/actions/issues/artwork-group-fixes.test.ts",
+        "app/actions/issues/artwork-groups.test.ts",
+        "app/actions/issues/controller.tsx",
+        "app/actions/issues/detail-page.tsx",
+        "app/actions/issues/overview-page.tsx",
+        "app/actions/links/artworks/controller.tsx",
+        "app/actions/links/artworks/public/artworks-form.tsx",
+        "app/actions/proofreading/controller.tsx",
+        "app/actions/review/controller.tsx",
+        "app/actions/settings/controller.test.ts",
+        "app/actions/settings/settings-page.tsx",
+        "app/data/articles.server.test.ts",
+        "app/data/articles.server.ts",
+        "app/data/artwork-groups.server.ts",
+        "app/data/artworks.server.ts",
+        "app/data/print-handoff.server.ts",
+        "app/drive/artworks-setup.server.test.ts",
+        "app/drive/artworks-setup.server.ts",
+        "app/drive/fake-drive.server.ts",
+        "app/drive/issue-setup.server.ts",
+        "app/fake-app.server.ts",
+        "app/router.ts",
+        "app/test-app.server.ts"
+      ],
+      "rules": { "max-lines": "off" }
+    }
+  ]
 }

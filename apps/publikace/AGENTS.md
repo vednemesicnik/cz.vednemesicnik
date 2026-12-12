@@ -307,6 +307,8 @@ versions, guidance examples, self-review before a PR, decide and inform) are in 
 apply here.
 
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
+- **One Topic per File** — adding an action to a controller, or a function or tests to a file that has
+  some: `.agents/rules/one-topic-per-file/RULE.md`.
 - **Component Files** — creating a component in `app/ui/` or `packages/ui/`:
   `.agents/rules/component-files/RULE.md`.
 - **Component API** — designing a component's props and parts, or writing a design system's
