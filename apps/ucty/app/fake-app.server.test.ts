@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'

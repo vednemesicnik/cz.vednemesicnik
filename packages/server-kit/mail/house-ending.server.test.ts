@@ -1,6 +1,6 @@
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { houseEnding } from './house-ending.server.ts'
 
 const SMALL = 'margin:0 0 8px;font-size:13px;line-height:1.6'

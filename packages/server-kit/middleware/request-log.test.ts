@@ -1,7 +1,7 @@
-import * as assert from 'remix/assert'
 import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { logRequests, withoutQueryOf } from './request-log.ts'
 
 const CODE = '4/0AfakeAuthorisationCode'

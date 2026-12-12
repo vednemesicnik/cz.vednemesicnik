@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
-import * as assert from 'remix/assert'
 import { after, before, describe, it } from 'remix/test'
 
+import * as assert from './assert.ts'
 import { type Assets, createAppAssets } from './assets.server.ts'
 
 /* An app's folder with a browser floor and an entry, and nothing else. */

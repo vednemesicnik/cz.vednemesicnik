@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
+
+import * as assert from './assert.ts'
 
 describe('the server kit', () => {
   /*

@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { type Database, sql } from 'remix/data-table'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'

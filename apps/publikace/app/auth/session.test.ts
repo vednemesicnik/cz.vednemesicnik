@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { AUTHORIZATION_TTL_MS, storedPerson, UNSETTLED_RETRY_MS } from './session.server.ts'

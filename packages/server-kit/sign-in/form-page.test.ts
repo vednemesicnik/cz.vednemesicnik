@@ -1,7 +1,7 @@
-import * as assert from 'remix/assert'
 import { get, post, route } from 'remix/routes'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { appPages, formPagePath } from './form-page.ts'
 
 const ORIGIN = 'https://app.vednemesicnik.test'

@@ -1,5 +1,5 @@
 /**
- * `remix/assert` for a test whose values hold a `Temporal` one. A `Temporal` value has no own
+ * `remix/assert` for the tests, which the lint keeps off the original. A `Temporal` value has no own
  * properties, so the deep comparisons of `remix/assert` and `node:assert` take any two of one type
  * as equal: `{ at: 2026-01-01 }` equals `{ at: 2027-01-01 }`. The three below compare each as its
  * type and text. Everything else is `remix/assert` itself, so `expect(…).toEqual(…)` and an object
