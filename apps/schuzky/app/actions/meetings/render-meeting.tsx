@@ -1,0 +1,130 @@
+import { canOrganise } from '../../auth/organiser.server.ts'
+import type { MeetingStore, VoteValue } from '../../data/meetings.server.ts'
+import type { NoticeStore } from '../../data/notices.server.ts'
+import { canCancel } from '../../domain/meeting-state.ts'
+import { now } from '../../domain/time.ts'
+import { meetingStatusFor, overviewFor, slotsWithoutVote, withoutVote } from '../../domain/votes.ts'
+import { sharedLink } from '../../meetings/links.ts'
+import { takeToast } from '../../ui/toast.server.ts'
+import type { FoundMeeting } from './meeting-access.tsx'
+import {
+  MeetingPage,
+  type MeetingQuestion,
+  type OrganiserParts,
+  type OwnBallot,
+} from './meeting-page.tsx'
+import { takeOpenLinkFresh } from './open-link-fresh.ts'
+import type { PageContext } from './page-context.ts'
+import { reminderBlock } from './reminder-text.ts'
+import { takeUnreached } from './unreached.ts'
+import { takeVoteConfirmed } from './vote-arrival.ts'
+import { canExtend } from './while-voting.ts'
+
+export type RenderMeeting = ReturnType<typeof createRenderMeeting>
+
+/** The drawing of a meeting's page for whoever the meeting lets in. */
+export function createRenderMeeting({
+  meetings,
+  notices,
+  origin,
+}: {
+  meetings: Pick<MeetingStore, 'reminderState'>
+  notices: Pick<NoticeStore, 'failedAddresses'>
+  /** Where the app is reached, which the open link starts with. */
+  origin: string
+}) {
+  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
+  async function organiserPartsOf(
+    context: PageContext,
+    found: FoundMeeting,
+    question?: MeetingQuestion,
+    isVoteFormOpen = false,
+  ): Promise<OrganiserParts | undefined> {
+    let { meeting, viewer } = found
+    if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
+    let at = now()
+    let isVoting = meeting.state === 'voting'
+    let link = isVoting ? meeting.openLink : null
+    let isFresh = takeOpenLinkFresh(context, meeting.key)
+    let unreached = takeUnreached(context, meeting.key)
+    let addresses =
+      unreached === null ? [] : await notices.failedAddresses(meeting.key, unreached.noticeIds)
+    let waiting = withoutVote(meeting)
+    let recipients = waiting.domain.length + waiting.guests.length
+    let reminder =
+      isVoting && recipients > 0
+        ? reminderBlock(
+            await meetings.reminderState({ at, key: meeting.key }),
+            recipients,
+            meeting.deadline,
+            at,
+          )
+        : null
+    return {
+      canCancel: canCancel(meeting.state),
+      canEdit: isVoting,
+      canExtend: canExtend(meeting),
+      canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),
+      canTurnOnLink: isVoting && meeting.openLink === null,
+      isVoteFormOpen: isVoting && isVoteFormOpen,
+      reminderRefusal: reminder,
+      openLink:
+        link === null
+          ? null
+          : {
+              createdAt: link.createdAt,
+              isFresh,
+              joined: meeting.invitees.filter((each) => each.arrivedVia === 'open-link').length,
+              url: sharedLink(origin, meeting.key, link.key),
+            },
+      question,
+      unreached:
+        unreached === null || addresses.length === 0 ? null : { about: unreached.about, addresses },
+    }
+  }
+
+  /**
+   * The meeting's page, with the viewer's vote as sent or as a refused form brought it back; the
+   * organiser's form open only at its own address or after a refused send (`14a`).
+   */
+  async function renderMeeting(
+    context: PageContext,
+    found: FoundMeeting,
+    refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
+    init?: ResponseInit,
+    question?: MeetingQuestion,
+    isVoteFormOpen = false,
+  ): Promise<Response> {
+    let { invitee, meeting, organiserName, viewer } = found
+    let sent = new Map(
+      meeting.votes
+        .filter((vote) => vote.inviteeId === invitee.id)
+        .map((vote) => [vote.slotId, vote.value]),
+    )
+    let ballot: OwnBallot = {
+      choices: refused?.choices ?? sent,
+      inviteeId: invitee.id,
+      missing: refused?.missing ?? new Set(),
+      votedAt: invitee.votedAt,
+      withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
+    }
+    /* One clock read, so the overview's begun dates and the page's sentences agree. */
+    let at = now()
+    return context.render(
+      <MeetingPage
+        at={at}
+        ballot={ballot}
+        meeting={meeting}
+        organiserName={organiserName}
+        organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
+        overview={overviewFor(meeting, invitee.email, organiserName, at)}
+        status={meetingStatusFor(meeting, invitee.email)}
+        toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
+        viewer={viewer}
+      />,
+      init,
+    )
+  }
+
+  return renderMeeting
+}

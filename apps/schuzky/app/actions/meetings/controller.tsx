@@ -1,18 +1,18 @@
-import { createHmac, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { Auth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
-import { isPersonsSend, signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { isPersonsSend } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
+import { canOrganise } from '../../auth/organiser.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
 import { type ConfirmResult, createDateConfirmation } from '../../calendar/confirm-date.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
-import { canOrganise } from '../../auth/organiser.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { Limit, LimitStore } from '../../data/limits.server.ts'
@@ -22,11 +22,9 @@ import type {
   MeetingInvitee,
   MeetingStore,
   NewInvitee,
-  PendingEmail,
-  VoteValue,
 } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
-import type { ChangeResult, OpenLinkStore } from '../../data/open-links.server.ts'
+import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import {
   CONFIRMATION_CLIENT_LIMIT,
   type PendingVoteStore,
@@ -35,9 +33,9 @@ import {
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
+  editableOf,
   type EditFormErrors,
   type EditFormValues,
-  editableOf,
   hasRewrittenDate,
   readEditForm,
   redrawnForm,
@@ -46,19 +44,16 @@ import {
 } from '../../domain/meeting-edit.ts'
 import {
   checkAsked,
-  checkExtension,
   checkMeetingForm,
   FIELDS,
   type InviteeValues,
-  lastExtensionDay,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
   readInvitees,
-  votingTomorrow,
   withTypedAsChips,
 } from '../../domain/meeting-form.ts'
-import { invitationsText } from '../../domain/public/counts.ts'
+import { canConfirm } from '../../domain/meeting-state.ts'
 import {
   type InvitedPerson,
   isAddressShaped,
@@ -70,56 +65,26 @@ import {
   type SuggestionsAnswer,
   tooManyText,
 } from '../../domain/public/invitees.ts'
-import { canCancel, canConfirm } from '../../domain/meeting-state.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
-import {
-  now,
-  parseStamp,
-  pragueDate,
-  shortDay,
-  stamp,
-  untilDay,
-  wallTime,
-} from '../../domain/time.ts'
-import {
-  meetingStatusFor,
-  overviewFor,
-  readBallot,
-  slotsWithoutVote,
-  visitorStatusFor,
-  withoutVote,
-} from '../../domain/votes.ts'
+import { now, pragueDate, shortDay, stamp, untilDay, wallTime } from '../../domain/time.ts'
+import { readBallot } from '../../domain/votes.ts'
+import { checkExtension, lastExtensionDay, votingTomorrow } from '../../domain/voting-extension.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
-import type {
-  LinkAgain,
-  Notice,
-  NoticeMeeting,
-  SendNotice,
-  VoteConfirmation,
-} from '../../mail/send-notice.server.ts'
-import { guestLink, meetingLink, sharedLink } from '../../meetings/links.ts'
+import type { LinkAgain, SendNotice, VoteConfirmation } from '../../mail/send-notice.server.ts'
+import { guestLink } from '../../meetings/links.ts'
 import {
   hasSignInExpired,
-  requireUser,
   type SignedInUser,
   signInRedirect,
 } from '../../middleware/auth.server.ts'
-import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
 import { domainRefusal } from '../sign-in-page.tsx'
-import {
-  ConfirmationSentPage,
-  type EndedLink,
-  GuestChoicePage,
-  LinkEndedPage,
-  LinkSentPage,
-  type SharedLinkEnd,
-  SharedLinkEndedPage,
-  sharedEndSentence,
-} from './guest-card-page.tsx'
+import { createReadCalendar } from './calendar-reading.ts'
+import { createCancelActions } from './cancel-meeting.ts'
+import { type ConfirmQuestion, MEET_FIELD } from './confirm-dialog.tsx'
+import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
-import { createCancelActions } from './cancel-meeting.tsx'
 import {
   ALREADY_CANCELLED_MESSAGE,
   ALREADY_CONFIRMED_MESSAGE,
@@ -133,7 +98,12 @@ import {
   VOTING_OVER_MESSAGE,
   votingOverText,
 } from './edit-text.ts'
+import { createEmailSending } from './email-sending.ts'
+import { LinkSentPage, sharedEndSentence } from './guest-card-page.tsx'
+import { LINK_EMAIL_MESSAGES, linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
+import { checkGuestName } from './guest-name.ts'
 import {
+  groupRefusedMessage,
   INVITE_TEXT,
   inviteCapText,
   inviteSpentText,
@@ -146,29 +116,45 @@ import {
   skippedText,
 } from './invitation-text.ts'
 import { type InviteCallout, InvitePage } from './invite-page.tsx'
+import { limitKey, limitSecretOf } from './limit-key.ts'
+import { LINK_SENT_SESSION_KEY, takeLinkSent } from './link-sent.ts'
+import { createMeetingAccess } from './meeting-access.tsx'
+import type { Viewer } from './meeting-page.tsx'
+import { emptyMeetingForm, type FormCallout, NewMeetingPage } from './new-meeting-page.tsx'
 import {
-  MeetingPage,
-  type MeetingQuestion,
-  type OrganiserParts,
-  type OwnBallot,
-  type Viewer,
-  type VisitorForm,
-} from './meeting-page.tsx'
-import { type FormCallout, emptyMeetingForm, NewMeetingPage } from './new-meeting-page.tsx'
-import { type ConfirmQuestion, MEET_FIELD } from './confirm-dialog.tsx'
+  CREATED_MESSAGE,
+  GROUPS_UNAVAILABLE_MESSAGE,
+  MEETING_CAP_MESSAGE,
+  noticeCapMessage,
+} from './new-meeting-text.ts'
+import { noticeMeetingOf } from './notice-meeting.ts'
+import { afterChange, backToMeeting, replacingOf } from './open-link-change.ts'
+import { flashOpenLinkFresh } from './open-link-fresh.ts'
+import { OPEN_LINK_MESSAGES, removedMessage } from './open-link-text.ts'
+import { keepOpenVote, OPEN_VOTE_SESSION_KEY, openVoteOf, takeOpenVoteView } from './open-vote.ts'
+import { createOrganiserNameOf } from './organiser-name.ts'
+import type { PageContext } from './page-context.ts'
 import {
   partlyRemindedMessage,
   REMIND_MESSAGES,
   remindedAtSentence,
   remindedMessage,
-  reminderBlock,
   reminderCapSentence,
 } from './reminder-text.ts'
-import { NotInvitedPage } from './not-invited-page.tsx'
-import { REPLACING_FIELD } from './open-link-dialog.tsx'
+import { createRenderChoice } from './render-choice.tsx'
+import { createRenderMeeting } from './render-meeting.tsx'
+import { renderSent } from './render-sent.tsx'
+import { createRenderVisitor, VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
+import { requireOrganiser } from './require-organiser.ts'
 import { createInviteeResolver, type ListedGroups } from './resolve-invitees.server.ts'
-import type { UnreachedAbout } from './unreached-text.ts'
+import { sharedEnded } from './shared-ended.tsx'
+import { sharedHeaders } from './shared-headers.ts'
+import { flashUnreached } from './unreached.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'
+import { VISITOR_MESSAGES } from './visitor-text.ts'
+import { ARRIVAL_TOASTS, VOTE_CONFIRMED_SESSION_KEY } from './vote-arrival.ts'
+import { changedMessage, votedMessage } from './vote-text.ts'
+import { canExtend, createWhileVoting } from './while-voting.ts'
 
 export type MeetingsDependencies = {
   /** The association's calendar, where a confirmed date becomes an event (`14c`). */
@@ -194,302 +180,14 @@ export type MeetingsDependencies = {
   users: UserStore
 }
 
-/* The words of `12a`, and where the canvas draws none, the copywriter's (thread `pstomi96`). */
-export const MEETING_CAP_MESSAGE = tied`Další schůzku můžete založit zítra. Dnes jste už založili 10 schůzek.`
-
-/* `14k`'s sentences around a confirmation (copy thread `qid6ne56`). */
-export const CONFIRM_MESSAGES = {
-  allBegun: tied`Všechny navržené termíny už začaly. Žádný už nelze potvrdit.`,
-  already: tied`Schůzka je už potvrzená. Zkontrolujte termín pod názvem schůzky.`,
-  begun: tied`Vyberte jiný termín. Vybraný termín už začal.`,
-  confirmed: tied`Termín je potvrzený.`,
-  inFlight: tied`Počkejte prosím na odpověď Kalendáře Google. Potvrzení už probíhá. Pokud se termín do minuty nepotvrdí, zkuste to znovu.`,
-  lost: tied`Zkuste termín potvrdit znovu za minutu. Zatím není jasné, jestli událost vznikla a pozvánky odešly. Pokud událost vznikla, platí původní termín, i když vyberete jiný. Druhá událost nevznikne.`,
-  notOpen: tied`Termín už nelze potvrdit.`,
-  removed: tied`Vyberte jiný termín. Vybraný termín byl mezitím odebrán.`,
-  refused: tied`Zkuste termín potvrdit znovu. Událost nevznikla a žádná pozvánka neodešla.`,
-  unavailable: tied`Obraťte se na správce Schůzek. Do kalendáře spolku teď nelze zapisovat.`,
-}
-
-export function noticeCapMessage(remaining: number): string {
-  return remaining === 0
-    ? tied`Schůzku založte zítra. Dnes už za vás aplikace odeslala 300 e-mailů.`
-    : tied`Pozvěte méně lidí nebo schůzku založte zítra. Dnes můžete poslat ještě ${invitationsText(remaining)}.`
-}
-
-export const GROUPS_UNAVAILABLE_MESSAGE = tied`Zkuste schůzku založit později nebo místo skupiny zadejte e-mailové adresy jednotlivých lidí. Adresář spolku teď není dostupný.`
-
-export function groupRefusedMessage(email: string): string {
-  return tied`Odeberte z pozvaných skupinu „${email}“. Tuto skupinu nelze pozvat.`
-}
-
-/** The toast after the first vote is sent (`13d`). */
-export function votedMessage(deadline: Temporal.PlainDate): string {
-  return tied`Hlas je odeslaný. Změnit ho můžete do ${untilDay(deadline)}.`
-}
-
-/** The toast after a sent vote is changed, as _Uložit změnu_ said (copy `jsp4qdwn`). */
-export function changedMessage(deadline: Temporal.PlainDate): string {
-  return tied`Změna je uložená. Hlas můžete změnit do ${untilDay(deadline)}.`
-}
-
-/* The guest's name, at most this many characters as a person counts them (code points). */
-export const MAX_GUEST_NAME = 100
-
-/* The guest's name under its field (`13b`), as the copywriter worded it (thread rkfghral). */
-export const GUEST_NAME_MESSAGES = {
-  long: tied`Zkraťte jméno na nejvýš ${MAX_GUEST_NAME} znaků.`,
-  missing: tied`Napište jméno.`,
-}
-
-/* The address on the choice card (`10c`), as the copywriter worded it (thread rkfghral). The
-   app checks the shape alone, so the sentence says nothing about whether the address exists. */
-export const LINK_EMAIL_MESSAGES = {
-  invalid: tied`Opravte tvar e-mailové adresy.`,
-  missing: tied`Napište e-mailovou adresu.`,
-}
-
 /** _Poslat odkaz znovu_ once per 5 minutes for each typed address, invited or not (`10c`). */
 export const LINK_ADDRESS_LIMIT: Limit = { cap: 1, window: Temporal.Duration.from({ minutes: 5 }) }
 
 /** And at most 20 an hour from one client, whatever the addresses (`security.md`). */
 export const LINK_CLIENT_LIMIT: Limit = { cap: 20, window: Temporal.Duration.from({ hours: 1 }) }
 
-/** `1 minutu`, `3 minuty`, `5 minut`: the wait as `10c`'s limit sentence counts it. */
-export function minutesText(minutes: number): string {
-  if (minutes === 1) return '1 minutu'
-  return `${minutes} ${minutes >= 2 && minutes <= 4 ? 'minuty' : 'minut'}`
-}
-
-/** The drawn limit sentence (`10c`), the same for an invited address and a stranger's. */
-export function linkLimitMessage(minutes: number): string {
-  return tied`Zkuste si odkaz poslat za ${minutesText(minutes)} — limit odesílání byl vyčerpán.`
-}
-
-/**
- * The limit per client (copy rkfghral): the wait, and why another address waits as long. The
- * same for every address.
- */
-export function linkClientLimitMessage(minutes: number): string {
-  return tied`Zkuste si odkaz poslat za ${minutesText(minutes)}. Z tohoto připojení už přišlo příliš mnoho žádostí.`
-}
-
-/** A guest's name as typed with their vote (`13b`): trimmed, NFC, at most `MAX_GUEST_NAME`. */
-export function checkGuestName(
-  value: FormDataEntryValue | null,
-): { ok: true; value: string } | { error: string; ok: false; value: string } {
-  let typed = typeof value === 'string' ? value : ''
-  let name = typed.normalize('NFC').trim()
-  if (name === '') return { error: GUEST_NAME_MESSAGES.missing, ok: false, value: typed }
-  if ([...name].length > MAX_GUEST_NAME) {
-    return { error: GUEST_NAME_MESSAGES.long, ok: false, value: typed }
-  }
-  return { ok: true, value: name }
-}
-
-/** A meeting as an e-mail carries it. */
-function noticeMeetingOf(meeting: Meeting): NoticeMeeting {
-  return {
-    deadline: meeting.deadline.toString(),
-    description: meeting.description,
-    durationMinutes: meeting.durationMinutes,
-    hasMeet: meeting.hasMeet,
-    key: meeting.key,
-    place: meeting.place,
-    slots: meeting.slots.map((slot) => slot.startsAt.toString({ smallestUnit: 'minute' })),
-    timeZone: 'Europe/Prague',
-    title: meeting.title,
-  }
-}
-
-/**
- * What a limit key is made of never reaches the database: an address or an IP, as an HMAC under
- * a key of its own derived from the session secret, so that a copy of the database cannot be
- * tried against every IP.
- */
-function limitKey(secret: Buffer, value: string): string {
-  return createHmac('sha256', secret).update(value).digest('hex')
-}
-
-/** The session key of the address _Poslat odkaz znovu_ took, for the card after the redirect. */
-const LINK_SENT_SESSION_KEY = 'linkSent'
-
-/** The toast of a meeting created with nobody else to invite, the open link on (`17b`). */
-export const CREATED_MESSAGE = 'Schůzka je založená.'
-
-/* The open link's toasts, the canvas's words (`17b`, `17g`; copy thread `uc6129by`). */
-export const OPEN_LINK_MESSAGES = {
-  alreadyOff: 'Otevřený odkaz už je vypnutý.',
-  changed: tied`Otevřený odkaz se mezitím změnil. Aktuální odkaz můžete zkopírovat.`,
-  joined: tied`Jste mezi pozvanými. Schůzku najdete i v přehledu.`,
-  off: 'Otevřený odkaz je vypnutý.',
-  on: 'Otevřený odkaz je zapnutý.',
-  reissued: tied`Nasdílejte nový odkaz tam, kde jste sdíleli původní. Starý už neplatí.`,
-}
-
-/** `17h`'s toast after the removal (copy `uc6129by`). */
-export function removedMessage(who: string): string {
-  return tied`Odebráno z pozvaných: ${who}.`
-}
-
-/*
- * The e-mails about changed dates or a cancellation that did not leave, by their notices' ids, for
- * the page their write redirects to; the addresses are read from the database, never kept in the
- * session.
- */
-const UNREACHED_SESSION_KEY = 'unreached'
-
-type Unreached = { about: UnreachedAbout; noticeIds: number[] }
-
-function flashUnreached(context: PageContext, key: string, { about, noticeIds }: Unreached): void {
-  if (noticeIds.length === 0) return
-  let session = context.get(Session) as Session
-  session.flash(UNREACHED_SESSION_KEY, { about, meetingKey: key, noticeIds })
-}
-
-function takeUnreached(context: PageContext, key: string): Unreached | null {
-  let session = context.get(Session) as Session
-  let value: unknown = session.get(UNREACHED_SESSION_KEY)
-  if (value !== undefined) session.unset(UNREACHED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return null
-  let { about, meetingKey, noticeIds } = value as Record<string, unknown>
-  if (meetingKey !== key || !Array.isArray(noticeIds)) return null
-  if (about !== 'cancellation' && about !== 'dates-changed') return null
-  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
-}
-
-/*
- * The meeting whose open link was just created, turned on or issued, so the page it redirects to
- * tints the block and focuses _Kopírovat_ until the next load (`17b`). By key, and taken once.
- */
-const OPEN_LINK_FRESH_SESSION_KEY = 'openLinkFresh'
-
-function flashOpenLinkFresh(context: PageContext, key: string): void {
-  ;(context.get(Session) as Session).flash(OPEN_LINK_FRESH_SESSION_KEY, key)
-}
-
-function takeOpenLinkFresh(context: PageContext, key: string): boolean {
-  let session = context.get(Session) as Session
-  let value: unknown = session.get(OPEN_LINK_FRESH_SESSION_KEY)
-  if (value === undefined) return false
-  session.unset(OPEN_LINK_FRESH_SESSION_KEY)
-  return value === key
-}
-
-/** The link a dialog showed, as its form sent it; `0` names none. */
-function replacingOf(data: FormData): number {
-  let value = data.get(REPLACING_FIELD)
-  return typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : 0
-}
-
-/** No answer of the open link is kept, nor does it tell the next page where it came from. */
-function sharedHeaders(): Headers {
-  return new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
-}
-
-/* The open link's form (`17c`) and its card (`17e`): the canvas's words (copy `uc6129by`). */
-export const VISITOR_MESSAGES = {
-  emailInvalid: tied`Zadejte e-mail ve tvaru jan.novak@external.test.`,
-  emailMissing: tied`Vyplňte e-mail.`,
-  emailNoAt: tied`Doplňte do e-mailové adresy zavináč.`,
-  /* The 100 e-mails a day of one meeting, which the canvas does not draw (copy u3z3vfo5). */
-  meetingLimit: tied`Zkuste si odkaz poslat zítra. Pro tuto schůzku už dnes další odkaz k potvrzení poslat nejde.`,
-  nameMissing: tied`Vyplňte jméno.`,
-  resent: tied`Odkaz byl odeslán znovu. Předchozí už neplatí.`,
-}
-
-/** The toast on the meeting after a confirmation link recorded the vote (`17f`). */
-export const VOTE_CONFIRMED_MESSAGE = 'Hlas je zaznamenaný.'
-
-/** After one whose every date the organiser removed in the meantime: no vote was written. */
-export const DATES_GONE_MESSAGE = tied`Hlasujte prosím o nových termínech. Všechny termíny, o kterých jste hlasovali, už byly odebrány. Hlas se nezaznamenal.`
-
-/** The same for somebody whose earlier vote still stands. */
-export const VOTE_STANDS_MESSAGE = tied`Zkontrolujte prosím svůj hlas. Termíny, kterých se týkalo toto potvrzení, už nejsou v nabídce. Váš dřívější hlas dál platí.`
-
-/** What a confirmation link's first opening came to, as the meeting says it. */
-const ARRIVAL_TOASTS = {
-  'dates-gone': { message: DATES_GONE_MESSAGE, tone: 'error' },
-  recorded: { message: VOTE_CONFIRMED_MESSAGE, tone: 'neutral' },
-  'vote-stands': { message: VOTE_STANDS_MESSAGE, tone: 'error' },
-} as const satisfies Record<string, PageToast>
-
 /** The longest address a mail server accepts in a path (RFC 5321). */
 const MAX_EMAIL = 254
-
-/* What the open link's form stamp is signed for, so no other form's stamp passes. */
-export const VISITOR_FORM_PURPOSE = 'schuzky-open-link-drawn:'
-
-/**
- * The last send of the open link's form in this browser: the meeting, its pending row (`null`
- * when the honeypot caught the send, which answers as sent and records nothing), the address
- * typed, and whether the form now drawn came from _Zadat jinou adresu_, whose send replaces that
- * row. Kept, not flashed, so _Poslat znovu_ and _Zadat jinou adresu_ find the row without an id in
- * the form; nobody can make the app resend another browser's.
- */
-const OPEN_VOTE_SESSION_KEY = 'openVote'
-
-/** Which page the form's `GET` draws once after a send: `17e`'s card or the filled form. */
-const OPEN_VOTE_VIEW_SESSION_KEY = 'openVoteView'
-
-/**
- * The meeting whose confirmation link a domain address opened before the sign-in, what came of its
- * vote, and when, so the meeting says so after the Google round trip (`17f`). Kept, not flashed: the
- * sign-in's own pages come between. A sign-in left unfinished leaves nothing to say later.
- */
-const VOTE_CONFIRMED_SESSION_KEY = 'voteConfirmed'
-
-/** How long the toast waits for the sign-in to come back. */
-const VOTE_CONFIRMED_WAIT = Temporal.Duration.from({ minutes: 10 })
-
-type OpenVote = {
-  email: string
-  isEditing: boolean
-  meetingKey: string
-  pendingId: number | null
-}
-
-function openVoteOf(context: PageContext, meetingKey: string): OpenVote | null {
-  let value: unknown = (context.get(Session) as Session).get(OPEN_VOTE_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return null
-  let { email, isEditing, meetingKey: key, pendingId } = value as Record<string, unknown>
-  if (key !== meetingKey || typeof email !== 'string') return null
-  return {
-    email,
-    isEditing: isEditing === true,
-    meetingKey,
-    pendingId: typeof pendingId === 'number' ? pendingId : null,
-  }
-}
-
-function keepOpenVote(context: PageContext, vote: OpenVote, view: 'edit' | 'sent'): void {
-  let session = context.get(Session) as Session
-  session.set(OPEN_VOTE_SESSION_KEY, vote)
-  session.flash(OPEN_VOTE_VIEW_SESSION_KEY, view)
-}
-
-function takeOpenVoteView(context: PageContext): 'edit' | 'sent' | null {
-  let session = context.get(Session) as Session
-  let value: unknown = session.get(OPEN_VOTE_VIEW_SESSION_KEY)
-  if (value !== undefined) session.unset(OPEN_VOTE_VIEW_SESSION_KEY)
-  return value === 'edit' || value === 'sent' ? value : null
-}
-
-/** The toast after the Google round trip of a domain address's confirmation, taken once. */
-function takeVoteConfirmed(context: PageContext, meetingKey: string): PageToast | undefined {
-  let session = context.get(Session) as Session
-  let value: unknown = session.get(VOTE_CONFIRMED_SESSION_KEY)
-  if (typeof value !== 'object' || value === null) return undefined
-  let { at, meetingKey: key, outcome } = value as Record<string, unknown>
-  if (key !== meetingKey) return undefined
-  session.unset(VOTE_CONFIRMED_SESSION_KEY)
-  let recordedAt = typeof at === 'string' ? parseStamp(at) : null
-  if (recordedAt === null) return undefined
-  if (Temporal.Instant.compare(now(), recordedAt.add(VOTE_CONFIRMED_WAIT)) > 0) return undefined
-  return ARRIVAL_TOASTS[
-    outcome === 'dates-gone' || outcome === 'vote-stands' ? outcome : 'recorded'
-  ]
-}
 
 /** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
 function checkVisitorEmail(
@@ -519,23 +217,6 @@ function json(body: SuggestionsAnswer | MembersAnswer, status = 200): Response {
     status,
   })
 }
-
-/**
- * Lets only a member of an organiser group through (`12a`): anybody not signed in goes to the
- * sign-in page, anybody else on the domain gets a bare 403.
- */
-export function requireOrganiser() {
-  let signedIn = requireUser()
-  let middleware: typeof signedIn = (context, next) =>
-    signedIn(context, async () => {
-      if (await canOrganise(context)) return next()
-      return new Response('Forbidden', { status: 403 })
-    })
-  return middleware
-}
-
-/* What the page's helpers read of an action's context, loose as Settings' is. */
-export type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
 
 /**
  * _Nová schůzka_ (`12a`–`12c`), its directory, its save, and the meeting's page (`/m/{key}`) as
@@ -568,11 +249,40 @@ export default function createMeetingsController({
     origin,
   })
   let formSecrets = sessionSecrets(environment)
-  let limitSecret = createHmac('sha256', formSecrets[0] ?? '')
-    .update('schuzky:limit-keys')
-    .digest()
+  let limitSecret = limitSecretOf(formSecrets)
 
   let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups })
+  let organiserNameOf = createOrganiserNameOf({ users })
+  let { endedLink, meetingAt, organisedAt, viewerFor, whoIsAt } = createMeetingAccess({
+    guestCookie,
+    guestLinks,
+    meetings,
+    organiserNameOf,
+  })
+  let readCalendar = createReadCalendar({ confirmation, meetings })
+  let { pastVoting, votingOrganisedAt } = createWhileVoting({
+    confirmation,
+    meetings,
+    organisedAt,
+    readCalendar,
+  })
+  let { deliver, sendInvitations } = createEmailSending({
+    notices,
+    origin,
+    reportError,
+    sendNotice,
+  })
+  let renderMeeting = createRenderMeeting({ meetings, notices, origin })
+  let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })
+  let renderChoice = createRenderChoice({ domain })
+
+  let { askCancel, cancel } = createCancelActions({
+    confirmation,
+    deliver,
+    meetings,
+    organisedAt,
+    renderMeeting,
+  })
 
   function organiserOf(user: SignedInUser): InvitedPerson {
     return { email: user.email, name: user.displayName }
@@ -605,195 +315,6 @@ export default function createMeetingsController({
       />,
       init,
     )
-  }
-
-  /**
-   * Sends e-mails one by one and records how the line answered each; never throws. `name` says in
-   * a report what did not leave, beside the meeting alone: never an address or a link.
-   */
-  async function deliver<Pending extends PendingEmail>(
-    key: string,
-    name: string,
-    emails: readonly Pending[],
-    noticeOf: (email: Pending, link: string) => Notice,
-  ): Promise<{ failed: number[]; sent: number }> {
-    let sent = 0
-    let failed: number[] = []
-    for (let email of emails) {
-      let link =
-        email.token === null ? meetingLink(origin, key) : guestLink(origin, key, email.token)
-      let answer = await sendNotice(noticeOf(email, link))
-      await notices.mark(email.noticeId, answer.ok ? 'sent' : 'failed')
-      if (answer.ok) {
-        sent += 1
-      } else {
-        failed.push(email.noticeId)
-        reportError(new Error(`${name} of meeting ${key} not sent: ${answer.reason}`), 'mail')
-      }
-    }
-    return { failed, sent }
-  }
-
-  function sendInvitations(
-    organiser: { email: string; name: string },
-    meeting: NoticeMeeting,
-    invitations: readonly PendingEmail[],
-  ): Promise<{ failed: number[]; sent: number }> {
-    return deliver(meeting.key, 'Invitation', invitations, (invitation, link) => ({
-      idempotencyKey: `${meeting.key}:invitation:${invitation.inviteeId}`,
-      isGuest: invitation.isGuest,
-      kind: 'invitation',
-      link,
-      meeting,
-      organiser,
-      to: invitation.email,
-    }))
-  }
-
-  type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
-
-  /** The meeting at the address, if the address can name one. */
-  async function meetingAt(key: string): Promise<Meeting | null> {
-    return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? meetings.find(key, now()) : null
-  }
-
-  async function organiserNameOf(meeting: Meeting): Promise<string> {
-    let organiserRow = meeting.invitees.find((invitee) => invitee.email === meeting.organiser)
-    return (
-      (await users.find(meeting.organiser))?.displayName ?? organiserRow?.name ?? meeting.organiser
-    )
-  }
-
-  /** `Odkaz už neplatí` (`10c`), 410, and the meeting's cookie forgotten when it brought one. */
-  async function endedLink(
-    context: PageContext,
-    ended: EndedLink,
-    title: string,
-    forgetKey?: string,
-  ): Promise<Response> {
-    let headers = new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
-    if (forgetKey !== undefined) headers.append('Set-Cookie', await guestCookie.forget(forgetKey))
-    return context.render(<LinkEndedPage ended={ended} title={title} />, { headers, status: 410 })
-  }
-
-  /** Who is at a meeting's address, before anything is answered. */
-  type Presence =
-    /** An invitee: signed in, or a guest by the meeting cookie. */
-    | { found: Found & { viewer: Viewer }; kind: 'invitee' }
-    /** A meeting cookie whose link no longer holds, and who is signed in, if anybody. */
-    | { ended: EndedLink; kind: 'ended-cookie'; user: SignedInUser | null }
-    /** A signed-in user who is not invited. */
-    | { kind: 'outsider'; organiserName: string; user: SignedInUser }
-    | { kind: 'nobody' }
-
-  /**
-   * Who looks at the meeting, in this order: a signed-in invitee; a guest by the meeting cookie;
-   * a cookie whose link no longer holds; a signed-in user who is not invited; and nobody. A
-   * cookie this meeting does not know counts for nothing.
-   */
-  async function whoIsAt(
-    context: PageContext & { request: Request },
-    meeting: Meeting,
-  ): Promise<Presence> {
-    let organiserName = await organiserNameOf(meeting)
-    let auth = context.get(Auth) as { identity?: SignedInUser; ok: boolean } | undefined
-    let user = auth?.ok === true ? (auth.identity ?? null) : null
-    let own = user === null ? undefined : meeting.invitees.find((each) => each.email === user.email)
-    if (user !== null && own !== undefined) {
-      return {
-        found: { invitee: own, meeting, organiserName, viewer: { kind: 'domain', user } },
-        kind: 'invitee',
-      }
-    }
-
-    let token = await guestCookie.read(context.request)
-    if (token !== null) {
-      let access = await guestLinks.resolve(meeting, token, now())
-      if (access.status === 'open') {
-        let invitee = meeting.invitees.find((each) => each.id === access.inviteeId)
-        if (invitee !== undefined) {
-          let viewer: Viewer = { email: invitee.email, kind: 'guest', name: invitee.name ?? '' }
-          return { found: { invitee, meeting, organiserName, viewer }, kind: 'invitee' }
-        }
-      }
-      if (access.status === 'revoked') {
-        return { ended: { reason: 'revoked' }, kind: 'ended-cookie', user }
-      }
-      if (access.status === 'ended') return { ended: access.ending, kind: 'ended-cookie', user }
-    }
-
-    if (user !== null) return { kind: 'outsider', organiserName, user }
-    return { kind: 'nobody' }
-  }
-
-  /**
-   * The meeting as `whoIsAt` finds its viewer: a cookie whose link no longer holds gets its card
-   * and is forgotten, a signed-in user who is not invited gets `10c` with 403, and nobody is the
-   * caller's to answer. 404 for no meeting.
-   */
-  async function viewerFor(
-    context: PageContext & { request: Request },
-    key: string,
-  ): Promise<(Found & { viewer: Viewer }) | { meeting: Meeting; viewer: null } | Response> {
-    let meeting = await meetingAt(key)
-    if (meeting === null) return new Response('Not Found', { status: 404 })
-    let presence = await whoIsAt(context, meeting)
-    switch (presence.kind) {
-      case 'invitee':
-        return presence.found
-      case 'ended-cookie':
-        return endedLink(context, presence.ended, meeting.title, meeting.key)
-      case 'outsider':
-        return context.render(
-          <NotInvitedPage
-            account={presence.user.email}
-            organiserName={presence.organiserName}
-            title={meeting.title}
-          />,
-          { status: 403 },
-        )
-      case 'nobody':
-        return { meeting, viewer: null }
-    }
-  }
-
-  /**
-   * The meeting for its organiser alone, signed in: 404 for no meeting, the sign-in for nobody,
-   * 403 for anybody else.
-   * The open link's dialogs and writes go through it (`17a`, `17b`).
-   */
-  async function organisedAt(
-    context: PageContext & Parameters<typeof signInRedirect>[0],
-    key: string,
-  ): Promise<(Found & { viewer: Viewer }) | Response> {
-    let found = await viewerFor(context, key)
-    if (found instanceof Response) return found
-    if (found.viewer === null) return signInRedirect(context)
-    if (found.viewer.kind !== 'domain' || found.viewer.user.email !== found.meeting.organiser) {
-      return new Response('Forbidden', { status: 403 })
-    }
-    return found
-  }
-
-  /**
-   * The meeting for a page that changes it while it votes, once the calendar has been read; its
-   * organiser is sent to the meeting when voting is over.
-   */
-  async function votingOrganisedAt(
-    context: PageContext & Parameters<typeof signInRedirect>[0],
-    key: string,
-  ): Promise<{ meeting: Meeting; user: SignedInUser } | Response> {
-    let found = await organisedAt(context, key)
-    if (found instanceof Response) return found
-    let read = await readCalendar(found.meeting.key)
-    let meeting = read.isChanged ? await meetings.find(found.meeting.key, now()) : found.meeting
-    if (found.viewer.kind !== 'domain' || meeting?.state !== 'voting') {
-      if (read.isResolved) {
-        flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
-      }
-      return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
-    }
-    return { meeting, user: found.viewer.user }
   }
 
   /** `14i`'s refusal when the meeting moved on meanwhile: the page shows how it stands now. */
@@ -850,20 +371,6 @@ export default function createMeetingsController({
   }
 
   /**
-   * What the calendar says of meeting `key` before its page is drawn for an invitee or its
-   * organiser: a pending confirmation whose event exists is finished, and a confirmed meeting's
-   * event read for a move or a deletion (`14e`). Whether a pending confirmation was finished, and
-   * whether anything was written.
-   */
-  async function readCalendar(key: string): Promise<{ isChanged: boolean; isResolved: boolean }> {
-    let at = now()
-    let isResolved = await confirmation.resolve(key, at)
-    let meeting = await meetings.find(key, at)
-    let isTaken = meeting !== null && (await confirmation.keepHonest(meeting, at))
-    return { isChanged: isResolved || isTaken, isResolved }
-  }
-
-  /**
    * A confirmation refused before Google was called: the page shows how the meeting stands now,
    * and why (`14k`), a date the organiser has removed since included.
    */
@@ -892,132 +399,6 @@ export default function createMeetingsController({
     return meeting.invitees.find(
       (invitee) => String(invitee.id) === id && invitee.arrivedVia === 'open-link',
     )
-  }
-
-  /** Back to the meeting, where the toast says what the open link's write did. */
-  function backToMeeting(
-    context: PageContext,
-    key: string,
-    message: string,
-    isFresh = false,
-  ): Response {
-    flashToast(context, { message, tone: 'neutral' })
-    if (isFresh) flashOpenLinkFresh(context, key)
-    return redirect(routes.meetings.show.href({ key }), 303)
-  }
-
-  /** What `17b`'s dialogs did, as the page after them says it. */
-  function afterChange(
-    context: PageContext,
-    key: string,
-    result: ChangeResult,
-    done: string,
-    isDoneFresh: boolean,
-  ): Response {
-    switch (result) {
-      case 'done':
-        return backToMeeting(context, key, done, isDoneFresh)
-      case 'changed':
-        return backToMeeting(context, key, OPEN_LINK_MESSAGES.changed, true)
-      case 'off':
-        return backToMeeting(context, key, OPEN_LINK_MESSAGES.alreadyOff)
-    }
-  }
-
-  /**
-   * `17g`'s card, with the headers of every answer of the open link; from a confirmation e-mail
-   * it says the vote did not count.
-   */
-  function sharedEnded(
-    context: PageContext,
-    ended: SharedLinkEnd,
-    title: string,
-    isFromEmail = false,
-  ): Response {
-    let page = <SharedLinkEndedPage ended={ended} isFromEmail={isFromEmail} title={title} />
-    return context.render(page, {
-      headers: sharedHeaders(),
-      status: ended.reason === 'full' ? 409 : 410,
-    })
-  }
-
-  /** The address and the meeting the card after _Poslat odkaz znovu_ is for, read once. */
-  function takeLinkSent(context: PageContext, key: string): string | null {
-    let session = context.get(Session) as Session
-    let flashed: unknown = session.get(LINK_SENT_SESSION_KEY)
-    if (flashed !== undefined) session.unset(LINK_SENT_SESSION_KEY)
-    if (typeof flashed !== 'object' || flashed === null) return null
-    let { email, meetingKey } = flashed as Record<string, unknown>
-    return meetingKey === key && typeof email === 'string' ? email : null
-  }
-
-  /** The choice card (`10c`), with what a refused send brought back. */
-  function renderChoice(
-    context: PageContext,
-    meetingKey: string,
-    state: { email?: string; error?: string; refusal?: string } = {},
-    init?: ResponseInit,
-  ): Response {
-    return context.render(
-      <GuestChoicePage
-        domain={domain}
-        email={state.email ?? ''}
-        error={state.error}
-        meetingKey={meetingKey}
-        refusal={state.refusal}
-      />,
-      init,
-    )
-  }
-
-  /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `17b`). */
-  async function organiserPartsOf(
-    context: PageContext,
-    found: Found & { viewer: Viewer },
-    question?: MeetingQuestion,
-    isVoteFormOpen = false,
-  ): Promise<OrganiserParts | undefined> {
-    let { meeting, viewer } = found
-    if (viewer.kind !== 'domain' || viewer.user.email !== meeting.organiser) return undefined
-    let at = now()
-    let isVoting = meeting.state === 'voting'
-    let link = isVoting ? meeting.openLink : null
-    let isFresh = takeOpenLinkFresh(context, meeting.key)
-    let unreached = takeUnreached(context, meeting.key)
-    let addresses =
-      unreached === null ? [] : await notices.failedAddresses(meeting.key, unreached.noticeIds)
-    let waiting = withoutVote(meeting)
-    let recipients = waiting.domain.length + waiting.guests.length
-    let reminder =
-      isVoting && recipients > 0
-        ? reminderBlock(
-            await meetings.reminderState({ at, key: meeting.key }),
-            recipients,
-            meeting.deadline,
-            at,
-          )
-        : null
-    return {
-      canCancel: canCancel(meeting.state),
-      canEdit: isVoting,
-      canExtend: canExtend(meeting),
-      canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),
-      canTurnOnLink: isVoting && meeting.openLink === null,
-      isVoteFormOpen: isVoting && isVoteFormOpen,
-      reminderRefusal: reminder,
-      openLink:
-        link === null
-          ? null
-          : {
-              createdAt: link.createdAt,
-              isFresh,
-              joined: meeting.invitees.filter((each) => each.arrivedVia === 'open-link').length,
-              url: sharedLink(origin, meeting.key, link.key),
-            },
-      question,
-      unreached:
-        unreached === null || addresses.length === 0 ? null : { about: unreached.about, addresses },
-    }
   }
 
   /** `14f`'s form over the meeting as it is now, as it was sent where it was refused. */
@@ -1054,19 +435,6 @@ export default function createMeetingsController({
       />,
       { status: refused?.status ?? 200 },
     )
-  }
-
-  function canExtend(meeting: Meeting): boolean {
-    return meeting.state === 'pick' && lastExtensionDay(meeting.slots, pragueDate(now())) !== null
-  }
-
-  /**
-   * The meeting a form was sent for after voting ended. A confirmation that lost its answer is
-   * finished first when its event exists, so nobody is told to extend voting on a confirmed date.
-   */
-  async function pastVoting(meeting: Meeting, at: Temporal.Instant): Promise<Meeting> {
-    if (meeting.state !== 'pick' || !(await confirmation.resolve(meeting.key, at))) return meeting
-    return (await meetings.find(meeting.key, at)) ?? meeting
   }
 
   /**
@@ -1200,118 +568,6 @@ export default function createMeetingsController({
     }))
   }
 
-  /**
-   * The meeting's page, with the viewer's vote as sent or as a refused form brought it back; the
-   * organiser's form open only at its own address or after a refused send (`14a`).
-   */
-  async function renderMeeting(
-    context: PageContext,
-    found: Found & { viewer: Viewer },
-    refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
-    init?: ResponseInit,
-    question?: MeetingQuestion,
-    isVoteFormOpen = false,
-  ): Promise<Response> {
-    let { invitee, meeting, organiserName, viewer } = found
-    let sent = new Map(
-      meeting.votes
-        .filter((vote) => vote.inviteeId === invitee.id)
-        .map((vote) => [vote.slotId, vote.value]),
-    )
-    let ballot: OwnBallot = {
-      choices: refused?.choices ?? sent,
-      inviteeId: invitee.id,
-      missing: refused?.missing ?? new Set(),
-      votedAt: invitee.votedAt,
-      withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
-    }
-    /* One clock read, so the overview's begun dates and the page's sentences agree. */
-    let at = now()
-    return context.render(
-      <MeetingPage
-        at={at}
-        ballot={ballot}
-        meeting={meeting}
-        organiserName={organiserName}
-        organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
-        overview={overviewFor(meeting, invitee.email, organiserName, at)}
-        status={meetingStatusFor(meeting, invitee.email)}
-        toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
-        viewer={viewer}
-      />,
-      init,
-    )
-  }
-
-  /** The visitor's form (`17c`), empty or as a refused send or _Zadat jinou adresu_ brought it. */
-  async function renderVisitor(
-    context: PageContext,
-    meeting: Meeting,
-    linkKey: string,
-    state: Partial<Omit<VisitorForm, 'domain' | 'drawnAt' | 'linkKey'>> & {
-      choices?: ReadonlyMap<number, VoteValue>
-      missing?: ReadonlySet<number>
-    } = {},
-    status = 200,
-  ): Promise<Response> {
-    let organiserName = await organiserNameOf(meeting)
-    let viewer: Viewer = {
-      domain,
-      drawnAt: signFormStamp(VISITOR_FORM_PURPOSE, formSecrets, now()),
-      email: state.email ?? '',
-      emailError: state.emailError,
-      isEditingEmail: state.isEditingEmail,
-      kind: 'visitor',
-      linkKey,
-      name: state.name ?? '',
-      nameError: state.nameError,
-      refusal: state.refusal,
-    }
-    let ballot: OwnBallot = {
-      choices: state.choices ?? new Map(),
-      inviteeId: null,
-      missing: state.missing ?? new Set(),
-      votedAt: null,
-      withoutVote: new Set(),
-    }
-    let at = now()
-    return context.render(
-      <MeetingPage
-        at={at}
-        ballot={ballot}
-        meeting={meeting}
-        organiserName={organiserName}
-        overview={overviewFor(meeting, null, organiserName, at)}
-        status={visitorStatusFor(meeting)}
-        toast={takeToast(context)}
-        viewer={viewer}
-      />,
-      { headers: sharedHeaders(), status },
-    )
-  }
-
-  /** `17e`'s card, with a limit's sentence over it after a refused _Poslat znovu_. */
-  function renderSent(
-    context: PageContext,
-    meeting: Meeting,
-    linkKey: string,
-    email: string,
-    refusal?: string,
-    status = 200,
-  ): Response {
-    return context.render(
-      <ConfirmationSentPage
-        email={email}
-        linkKey={linkKey}
-        meetingKey={meeting.key}
-        refusal={refusal}
-        title={meeting.title}
-        toast={takeToast(context)}
-      />,
-      { headers: sharedHeaders(), status },
-    )
-  }
-
   /** The sentence of a refused send of the open link's form (`17c`, `17e`). */
   function refusalOf(
     meeting: Meeting,
@@ -1405,17 +661,6 @@ export default function createMeetingsController({
     for (let [name, value] of sharedHeaders()) response.headers.set(name, value)
     return response
   }
-
-  let cancelling = createCancelActions({
-    confirmation,
-    deliver,
-    flashUnreached,
-    meetings,
-    noticeMeetingOf,
-    organisedAt,
-    renderQuestion: (context, found, question, init) =>
-      renderMeeting(context, found, undefined, init, question),
-  })
 
   return createController(routes.meetings, {
     actions: {
@@ -2520,9 +1765,8 @@ export default function createMeetingsController({
         },
       },
 
-      askCancel: cancelling.askCancel,
-
-      cancel: cancelling.cancel,
+      askCancel,
+      cancel,
 
       askConfirm: {
         async handler(context) {

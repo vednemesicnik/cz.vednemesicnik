@@ -3,7 +3,6 @@ import {
   checkTexts,
   durationOf,
   DURATIONS,
-  extensionLimit,
   type MeetingFormErrors,
   type MeetingFormValues,
   MESSAGES,
@@ -12,6 +11,7 @@ import {
   rowStart,
 } from './meeting-form.ts'
 import { pragueDate, pragueInstant } from './time.ts'
+import { extensionLimit } from './voting-extension.ts'
 
 /*
  * Editing a meeting while it votes (`14f`, `14g`; `product.md` § Votes, _Editing after the first
