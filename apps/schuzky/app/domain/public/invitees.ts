@@ -187,11 +187,13 @@ export const PREVIEW_UNKNOWN = 'Počet nově pozvaných teď nelze určit'
 
 /** The box under the field: whom the invitation goes to, and what is worth knowing about it. */
 export function previewText({ already, fresh, invited, remainingEmails }: InvitePreview): {
-  note: string
+  note?: string
   title: string
 } {
   if (fresh === 0) {
-    return { note: 'Všichni z výběru už mezi pozvanými jsou.', title: 'Pozvánka neodejde nikomu' }
+    let title = 'Pozvánka neodejde nikomu'
+    /* A group may have no members at all. */
+    return already === 0 ? { title } : { note: 'Všichni z výběru už mezi pozvanými jsou.', title }
   }
   let isTooMany = invited + fresh > MAX_INVITEES
   let isOverCap = fresh > remainingEmails

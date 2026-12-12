@@ -160,14 +160,14 @@ description, place or deadline sends nothing. When the first vote, the removal o
 hidden votes changed what is locked while the form stood open, nothing is saved and the form comes
 back over the meeting as it is now, with everything typed that still applies. When voting ended
 meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
-date is confirmed, the page shows what was not saved as text. A confirmed meeting is changed in
-Google Calendar, not in Schůzky (`14e`).
+date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
+typed is worth keeping. A confirmed meeting is changed in Google Calendar, not in Schůzky (`14e`).
 
 **Inviting more people** (`14l`, `14m`): while voting, the organiser invites people and groups at
-`/m/{key}/invite`, up to the meeting's 60. Only those new to the meeting get an invitation, with the
-dates and the deadline as they are now; whoever is invited already is skipped, which is no error. A
-selection that does not fit into the 60, or into the organiser's e-mails of the day, is refused
-whole, a group never invited in part.
+`/m/{key}/invite`, up to the meeting's 60, as long as they may still create meetings. Only those new
+to the meeting get an invitation, with the dates and the deadline as they are now; whoever is
+invited already is skipped, which is no error. A selection that does not fit into the 60, or into
+the organiser's e-mails of the day, is refused whole, a group never invited in part.
 
 **While a confirmation has no answer** (`14k`), neither an edit nor an invitation is saved: the
 event may exist, and its retry would otherwise invite people to a date the edit had removed. The app

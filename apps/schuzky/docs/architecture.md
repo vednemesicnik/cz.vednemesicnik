@@ -309,8 +309,9 @@ group's address typed as a person is expanded as a group, and a group the direct
 at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
 people and a pending notice for each invitation are written in one transaction, which counts the
 day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
-never undoes the meeting: its notice is marked failed and the toast says how many did not leave.
-A form sent twice carries the same submission key and lands on the meeting the first saved.
+never undoes the meeting: its notice is marked failed and the toast says how many sends were not
+confirmed. A form sent twice carries the same submission key and lands on the meeting the first
+saved.
 
 ### A guest votes
 

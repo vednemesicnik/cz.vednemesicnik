@@ -7,8 +7,6 @@ import { type ListedPerson, PeopleList } from './people-list.tsx'
 export type PeopleBoxProps = {
   /** Without the `@`. */
   domain: string
-  /** The count follows the form, so a change of it is read out. */
-  isLive?: boolean
   /** Names the list for a screen reader, beside _Zobrazit_. */
   listLabel: string
   note?: string
@@ -65,13 +63,11 @@ const listStyle = css({
  */
 export function PeopleBox(handle: Handle<PeopleBoxProps>) {
   return () => {
-    let { domain, isLive = false, listLabel, note, people, title } = handle.props
+    let { domain, listLabel, note, people, title } = handle.props
     return (
       <div mix={boxStyle}>
-        <div role={isLive ? 'status' : undefined}>
-          <p mix={titleStyle}>{title}</p>
-          {note === undefined ? null : <p mix={noteStyle}>{note}</p>}
-        </div>
+        <p mix={titleStyle}>{title}</p>
+        {note === undefined ? null : <p mix={noteStyle}>{note}</p>}
         {people === undefined ? null : (
           <details mix={listStyle}>
             <summary

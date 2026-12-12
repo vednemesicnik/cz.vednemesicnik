@@ -1,11 +1,11 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -28,7 +28,7 @@ import { InviteePicker } from './public/invitee-picker.tsx'
 import { PeopleBox } from './public/people-box.tsx'
 
 /** Over the form: why nothing was sent. */
-export type InviteCallout = { message: string; tone: 'error' | 'warning' }
+export type InviteCallout = { message: string; tone: 'error' | 'info' | 'warning' }
 
 export type InvitePageProps = {
   /** The chips the picker is drawn with. */
@@ -38,6 +38,8 @@ export type InvitePageProps = {
   /** At the field. */
   error?: string
   formCallout?: InviteCallout
+  /** The page answers a send, so the message in place of the form is read first. */
+  isAfterSend: boolean
   meeting: Meeting
   /** E-mails the organiser may still send today. */
   remainingEmails: number
@@ -67,6 +69,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
       domain,
       error,
       formCallout,
+      isAfterSend,
       meeting,
       remainingEmails,
       spent,
@@ -77,7 +80,11 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
     let back = routes.meetings.show.href({ key: meeting.key })
     let invited = meeting.invitees.map(({ email, name }) => ({ email, name }))
     let isFull = invited.length >= MAX_INVITEES
-    let isFormShown = !isFull && spent === undefined
+    let instead: InviteCallout | undefined = isFull
+      ? { message: tied`${FULL_MESSAGE}`, tone: 'info' }
+      : spent === undefined
+        ? undefined
+        : { message: spent, tone: 'warning' }
 
     return (
       <Document title="Pozvat další">
@@ -88,11 +95,15 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
               <PageTitle>Pozvat další</PageTitle>
             </div>
 
-            {isFull ? (
-              <Callout tone="info">{tied`${FULL_MESSAGE}`}</Callout>
-            ) : spent !== undefined ? (
-              <Callout tone="warning">{spent}</Callout>
-            ) : null}
+            {instead === undefined ? null : (
+              <div
+                autofocus={isAfterSend || undefined}
+                mix={messageStyle}
+                tabIndex={isAfterSend ? -1 : undefined}
+              >
+                <Callout tone={instead.tone}>{instead.message}</Callout>
+              </div>
+            )}
 
             <PeopleBox
               domain={domain}
@@ -102,7 +113,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
               title={tied`${invitedCountText(invited.length)}`}
             />
 
-            {isFormShown ? (
+            {instead === undefined ? (
               <>
                 {formCallout === undefined ? null : (
                   <div autofocus mix={messageStyle} tabIndex={-1}>
@@ -131,7 +142,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
                   <div mix={sendStyle}>
                     <p mix={noteStyle}>{INVITE_TEXT.note}</p>
                     <div mix={actionsStyle}>
-                      <Button type="submit">Pozvat</Button>
+                      <PendingSubmit label="Pozvat" pendingLabel="Odesílá se…" size="md" />
                       <ButtonLink href={back} tone="neutral" variant="ghost">
                         Zrušit
                       </ButtonLink>

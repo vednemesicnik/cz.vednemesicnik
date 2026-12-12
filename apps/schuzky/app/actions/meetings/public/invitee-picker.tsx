@@ -41,7 +41,7 @@ import {
   type SuggestionsAnswer,
 } from '../../../domain/public/invitees.ts'
 import { PeopleBox } from './people-box.tsx'
-import { PeopleList } from './people-list.tsx'
+import { type ListedPerson, PeopleList } from './people-list.tsx'
 
 /** Which meeting the picker invites to, which decides what stands under its field. */
 export type PickerMeeting =
@@ -360,17 +360,13 @@ export const InviteePicker = clientEntry(
 
     /**
      * Whom the invitation goes to (`14l`): the new ones first, then those it skips. `chosen` is
-     * `null` while a group's members are not known, and the server decides.
+     * `null` when a group could not be listed, and the server decides.
      */
     function runningPreview(
       meeting: Extract<PickerMeeting, { kind: 'running' }>,
       chosen: ChosenPerson[] | null,
-    ) {
-      let { domain } = handle.props
-      let listLabel = 'vybrané'
-      if (chosen === null) {
-        return <PeopleBox domain={domain} isLive listLabel={listLabel} title={PREVIEW_UNKNOWN} />
-      }
+    ): { note?: string; people?: ListedPerson[]; title: string } {
+      if (chosen === null) return { title: PREVIEW_UNKNOWN }
       let fresh = chosen.filter((person) => invitedAt(person.email) === undefined)
       let already = chosen.filter((person) => invitedAt(person.email) !== undefined)
       let groupName = (email: string | null) =>
@@ -381,27 +377,25 @@ export const InviteePicker = clientEntry(
         invited: meeting.invited.length,
         remainingEmails: meeting.remainingEmails,
       })
-      return (
-        <PeopleBox
-          domain={domain}
-          isLive
-          listLabel={listLabel}
-          note={tied`${note}`}
-          people={[
-            ...fresh.map(({ email, name, viaGroup }) => ({
-              email,
-              name,
-              note: groupName(viaGroup),
-            })),
-            ...already.map(({ email, name }) => ({
-              email,
-              name: name ?? invitedAt(email)?.name ?? null,
-              note: INVITED_NOTE,
-            })),
-          ]}
-          title={tied`${title}`}
-        />
-      )
+      return {
+        note: note === undefined ? undefined : tied`${note}`,
+        people:
+          chosen.length === 0
+            ? undefined
+            : [
+                ...fresh.map(({ email, name, viaGroup }) => ({
+                  email,
+                  name,
+                  note: groupName(viaGroup),
+                })),
+                ...already.map(({ email, name }) => ({
+                  email,
+                  name: name ?? invitedAt(email)?.name ?? null,
+                  note: INVITED_NOTE,
+                })),
+              ],
+        title: tied`${title}`,
+      }
     }
 
     return () => {
@@ -417,6 +411,12 @@ export const InviteePicker = clientEntry(
       let isCountShown = isCountKnown || loading.size > 0
       let shown = isCountKnown ? invited : lastKnown
       let shownGuests = shown.filter((person) => !isOnDomainOf(person.email, domain)).length
+      /* The first group's box waits for its members: before them nothing about it is known. */
+      let isFirstLoading = !isCountKnown && isCountShown && shown.length === 0
+      let preview =
+        meeting.kind === 'new' || choices.length === 0 || isFirstLoading
+          ? null
+          : runningPreview(meeting, isCountShown ? shown : null)
 
       return (
         <div mix={pickerStyle}>
@@ -551,9 +551,15 @@ export const InviteePicker = clientEntry(
             </ChipInput>
           </Field>
           {meeting.kind === 'running' ? (
-            choices.length === 0 ? null : (
-              runningPreview(meeting, isCountShown && shown.length > 0 ? shown : null)
-            )
+            <>
+              {preview === null ? null : (
+                <PeopleBox domain={domain} listLabel="vybrané" {...preview} />
+              )}
+              {/* In the page from the start, or a screen reader skips the first message. */}
+              <span class="vdm-sr-only" role="status">
+                {preview === null ? '' : [preview.title, preview.note].filter(Boolean).join('. ')}
+              </span>
+            </>
           ) : isCountShown ? (
             <>
               <p mix={countStyle}>

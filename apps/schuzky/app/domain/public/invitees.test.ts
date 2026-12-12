@@ -22,7 +22,12 @@ describe('the words of inviting more people (14l, 14m)', () => {
       note: 'Mezi pozvanými už jsou 2 lidé z výběru. Pozvaných pak bude 14 včetně vás.',
       title: 'Pozvánka odejde 5 lidem',
     })
-    assert.equal(preview(3, 0).title, 'Pozvánka neodejde nikomu')
+    assert.deepEqual(preview(3, 0), {
+      note: 'Všichni z výběru už mezi pozvanými jsou.',
+      title: 'Pozvánka neodejde nikomu',
+    })
+    /* A group without a member: nobody to be invited already. */
+    assert.deepEqual(preview(0, 0), { title: 'Pozvánka neodejde nikomu' })
   })
 
   it('promises no e-mail past the sixty or the day', () => {

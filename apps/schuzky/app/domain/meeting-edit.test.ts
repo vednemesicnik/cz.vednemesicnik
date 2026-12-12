@@ -298,6 +298,30 @@ describe('planEdit when the locks changed meanwhile', () => {
     )
     assert.equal(edit({ votes_visible: null }, { current: hidden, drawn: voted }).status, 'planned')
   })
+
+  it('gives the errors that still hold over the form drawn again', () => {
+    let hidden = meeting({ areVotesVisible: false, hasVotes: true })
+    let errorsOver = (fields: Fields, current: EditableMeeting, drawn: EditableMeeting) => {
+      let check = edit(fields, { current, drawn })
+      if (check.status !== 'locks-changed') throw new Error(check.status)
+      return check.errors
+    }
+    let rewritten = { slot_time: ['19:00', '18:00'] }
+    for (let [deadline, message] of [
+      ['', MESSAGES.deadlineMissing],
+      ['2026-11-30', MESSAGES.deadlinePast],
+    ] as const) {
+      assert.equal(errorsOver({ ...rewritten, deadline }, voted, open).deadline, message)
+    }
+    /* Measured by dates that go back to the meeting's, so it waits for the next save. */
+    assert.equal(
+      errorsOver({ ...rewritten, deadline: '2026-12-08' }, voted, open).deadline,
+      undefined,
+    )
+    /* Hidden votes leave the marks, and with them what is wrong about the dates. */
+    let everyDate = { remove_slot: [String(FIRST.id), String(SECOND.id)] }
+    assert.equal(errorsOver(everyDate, hidden, voted).slots, MESSAGES.noSlot)
+  })
 })
 
 describe('the form drawn from the store', () => {

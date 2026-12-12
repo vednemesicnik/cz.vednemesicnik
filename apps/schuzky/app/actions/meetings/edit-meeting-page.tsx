@@ -1,7 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Check } from '@vednemesicnik/ui/public/check/component.tsx'
@@ -15,6 +14,7 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -81,8 +81,8 @@ export type EditMeetingPageProps = {
 
 /*
  * The sentence over the buttons follows the dates by what the form holds: a date marked _Odebrat_
- * (`EDIT_FIELDS.removeSlot`) or rows with other dates than the meeting's. Both sentences share a cell, so the buttons under
- * them stay where they are.
+ * (`EDIT_FIELDS.removeSlot`) or rows with other dates than the meeting's. Both sentences share a
+ * cell, so the buttons under them stay where they are.
  */
 const formStyle = css({
   display: 'flex',
@@ -90,10 +90,10 @@ const formStyle = css({
   gap: '28px',
   '& [data-mail]': { gridArea: '1 / 1' },
   '& [data-mail="changed"]': { visibility: 'hidden' },
-  '&:has(input[name="remove_slot"], [data-dates-changed]) [data-mail="changed"]': {
+  '&:has(input[name="remove_slot"]:checked, [data-dates-changed]) [data-mail="changed"]': {
     visibility: 'visible',
   },
-  '&:has(input[name="remove_slot"], [data-dates-changed]) [data-mail="unchanged"]': {
+  '&:has(input[name="remove_slot"]:checked, [data-dates-changed]) [data-mail="unchanged"]': {
     visibility: 'hidden',
   },
 })
@@ -311,7 +311,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                   </span>
                 </div>
                 <div mix={actionsStyle}>
-                  <Button type="submit">Uložit schůzku</Button>
+                  <PendingSubmit label="Uložit schůzku" pendingLabel="Ukládá se…" size="md" />
                   <ButtonLink href={back} tone="neutral" variant="ghost">
                     Zrušit
                   </ButtonLink>

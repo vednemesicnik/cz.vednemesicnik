@@ -107,10 +107,12 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
-  /** ⋯ _Upravit schůzku_ and _Pozvat další_: while voting (`14a`). */
+  /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
   canExtend: boolean
+  /** ⋯ _Pozvat další_: while voting, for somebody who may still create meetings (`14a`). */
+  canInvite: boolean
   /** ⋯ _Zapnout otevřený odkaz_: while voting and while the link is off (`14a`). */
   canTurnOnLink: boolean
   /** The vote form in place of the folded line: at `/m/{key}/vote`, or after a refused send. */
@@ -521,6 +523,10 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               isSameTab: true,
               label: 'Upravit schůzku',
             },
+          ]
+        : []),
+      ...(organiserParts?.canInvite === true
+        ? [
             {
               href: routes.meetings.invite.href({ key: meeting.key }),
               isDocument: true,

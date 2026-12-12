@@ -369,10 +369,22 @@ export function planEdit(
     dates.errors.slotRows !== undefined ||
     durationMinutes === null
   let isLockedHidden = areVotesLockedHidden(current)
-  /* The errors that hold over the form drawn again: its dates and length are the meeting's. */
+  let deadline = checkDeadline(form.deadline, dates.remaining, at)
+  let deadlineError = 'error' in deadline ? deadline.error : undefined
+  /* The errors that hold over the form drawn again. Hidden votes leave its dates as they were
+     sent; otherwise the dates and the length are the meeting's again, and what depends on them is
+     checked by the next save. */
   let locksChanged = (change: LockChange): EditCheck => {
-    let { slotRows } = dates.errors
-    let errors = slotRows === undefined ? textErrors : { ...textErrors, slotRows }
+    let errors: EditFormErrors = { ...textErrors }
+    if (dates.errors.slotRows !== undefined) errors.slotRows = dates.errors.slotRows
+    let isDeadlineWrong =
+      deadlineError === MESSAGES.deadlineMissing || deadlineError === MESSAGES.deadlinePast
+    if (deadlineError !== undefined && (change === 'votes-hidden' || isDeadlineWrong)) {
+      errors.deadline = deadlineError
+    }
+    if (change === 'votes-hidden' && dates.errors.slots !== undefined) {
+      errors.slots = dates.errors.slots
+    }
     return { change, errors, status: 'locks-changed' }
   }
   if (form.drawn.hasVotes !== current.hasVotes && isChangingDates) {
@@ -384,10 +396,9 @@ export function planEdit(
     : form.areVotesVisible
   if (isLockedHidden && areVotesVisible) return locksChanged('votes-hidden')
 
-  let deadline = checkDeadline(form.deadline, dates.remaining, at)
   let errors: EditFormErrors = { ...textErrors, ...dates.errors }
   if (durationMinutes === null) errors.duration = MESSAGES.durationOther
-  if ('error' in deadline) errors.deadline = deadline.error
+  if (deadlineError !== undefined) errors.deadline = deadlineError
   if (Object.keys(errors).length > 0 || durationMinutes === null || 'error' in deadline) {
     return { errors, status: 'refused' }
   }

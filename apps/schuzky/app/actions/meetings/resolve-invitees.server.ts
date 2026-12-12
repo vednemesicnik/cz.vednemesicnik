@@ -8,6 +8,7 @@ import {
   type InviteeChoice,
   isAddressShaped,
   isOnDomainOf,
+  MAX_INVITEES,
   normalizeAddress,
 } from '../../domain/public/invitees.ts'
 
@@ -30,8 +31,9 @@ export type ResolvedInvitees = {
 
 export type InviteeResolver = {
   /**
-   * The chips of a form drawn again: people by the names the directory gives, groups with their
-   * members where they are in `listed` or may be listed now.
+   * The chips of a form drawn again: people by the names the directory gives, as many as a meeting
+   * holds and the rest by their address, groups with their members where they are in `listed` or
+   * may be listed now.
    */
   choicesOf(asked: AskedInvitees, listed: ListedGroups): Promise<InviteeChoice[]>
   /** People as the store takes them: a domain name from the directory, a guest without one. */
@@ -61,8 +63,8 @@ export function createInviteeResolver({
   return {
     async choicesOf(asked, listed) {
       let people = [...new Set(asked.invitees.map(normalizeAddress))].filter(isAddressShaped)
-      let names =
-        (await directory.lookup(people.filter((email) => isOnDomainOf(email, domain)))) ?? new Map()
+      let onDomain = people.filter((email) => isOnDomainOf(email, domain))
+      let names = (await directory.lookup(onDomain.slice(0, MAX_INVITEES))) ?? new Map()
       let groups = [...new Set(asked.groups.map(normalizeAddress))].filter(isAddressShaped)
       let allowed = await invitableGroups.emails()
       let groupChoices: InviteeChoice[] = []

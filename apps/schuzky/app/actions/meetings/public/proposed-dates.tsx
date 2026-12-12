@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on } from 'remix/component'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
+import { buttonAttributes, buttonStyle } from '@vednemesicnik/ui/public/button-style.ts'
 
 /** One date the meeting proposes, once somebody has voted. */
 export type ProposedDate = {
@@ -39,15 +39,15 @@ const rowStyle = css({
   gridTemplateColumns: 'minmax(0, 1fr) auto',
   padding: '12px 16px',
   '&:last-child': { borderBottom: 0 },
-  '&[data-removed]': { backgroundColor: 'var(--bg-secondary)' },
-  '&[data-removed] [data-date]': {
+  '&:has(:checked)': { backgroundColor: 'var(--bg-secondary)' },
+  '&:has(:checked) [data-date]': {
     color: 'var(--text-secondary)',
     fontWeight: 'var(--font-weight-medium)',
     textDecoration: 'line-through',
   },
   /* Of two texts in one cell the one that holds shows; the other keeps its room, so marking a
      date moves nothing under it. */
-  '&[data-removed] [data-when="kept"], &:not([data-removed]) [data-when="removed"]': {
+  '&:has(:checked) [data-when="kept"], &:not(:has(:checked)) [data-when="removed"]': {
     visibility: 'hidden',
   },
 })
@@ -70,56 +70,75 @@ const noteStyle = css({
   },
 })
 
+/* The button's face, with the checkbox inside it out of sight. */
+const faceStyle = css({
+  position: 'relative',
+  '&:has(:focus-visible)': { boxShadow: 'var(--focus-shadow)' },
+})
+
+const inputStyle = css({
+  appearance: 'none',
+  height: '1px',
+  margin: 0,
+  opacity: 0,
+  pointerEvents: 'none',
+  position: 'absolute',
+  width: '1px',
+})
+
+/** Enter marks a date as Space does: it looks like a button, and Enter would send the form. */
+function toggleOnEnter(event: KeyboardEvent & { currentTarget: HTMLInputElement }): void {
+  if (event.key !== 'Enter') return
+  event.preventDefault()
+  event.currentTarget.click()
+}
+
 /**
  * _Navržené termíny_ once somebody has voted (`14f`, `14g`): lines of text, since a vote holds for
  * a time. _Odebrat_ marks a date, and the form says what saving will do to it; _Vrátit_ takes the
- * mark back. A marked date sends its id under `name`.
+ * mark back. The mark is a checkbox that sends the date's id under `name`, so it works before the
+ * browser runtime, and the CSS reads it.
  */
 export const ProposedDates = clientEntry(
   import.meta.url,
   function ProposedDates(handle: Handle<ProposedDatesProps>) {
-    let removed = new Set(
-      handle.props.dates.filter((date) => date.isRemoved).map((date) => date.id),
-    )
-
-    function toggle(id: number): void {
-      if (!removed.delete(id)) removed.add(id)
-      handle.update()
-    }
-
     return () => {
       let { dates, name } = handle.props
       return (
         <ul mix={listStyle} role="list">
-          {dates.map((date) => {
-            let isRemoved = removed.has(date.id)
-            return (
-              <li data-removed={isRemoved ? '' : undefined} key={date.id} mix={rowStyle}>
-                <div>
-                  <span data-date="" mix={dateStyle}>
-                    {date.label}
+          {dates.map((date) => (
+            <li key={date.id} mix={rowStyle}>
+              <div>
+                <span data-date="" mix={dateStyle}>
+                  {date.label}
+                </span>
+                <div mix={[cellStyle, noteStyle]}>
+                  <span data-when="kept">{date.votes}</span>
+                  <span data-when="removed" id={`removal-${date.id}`}>
+                    {date.removal}
                   </span>
-                  <div mix={[cellStyle, noteStyle]}>
-                    <span data-when="kept">{date.votes}</span>
-                    <span data-when="removed">{date.removal}</span>
-                  </div>
-                  {isRemoved ? <input name={name} type="hidden" value={date.id} /> : null}
                 </div>
-                <Button
-                  aria-label={`${isRemoved ? 'Vrátit' : 'Odebrat'} termín ${date.label}`}
-                  mix={on('click', () => toggle(date.id))}
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                >
-                  <span mix={cellStyle}>
-                    <span data-when="kept">Odebrat</span>
-                    <span data-when="removed">Vrátit</span>
-                  </span>
-                </Button>
-              </li>
-            )
-          })}
+              </div>
+              <label
+                {...buttonAttributes({ size: 'sm', tone: 'neutral', variant: 'ghost' })}
+                mix={[buttonStyle, faceStyle]}
+              >
+                <input
+                  aria-describedby={`removal-${date.id}`}
+                  defaultChecked={date.isRemoved}
+                  mix={[inputStyle, on('keydown', toggleOnEnter)]}
+                  name={name}
+                  type="checkbox"
+                  value={date.id}
+                />
+                <span mix={cellStyle}>
+                  <span data-when="kept">Odebrat</span>
+                  <span data-when="removed">Vrátit</span>
+                </span>
+                <span class="vdm-sr-only">{` termín ${date.label}`}</span>
+              </label>
+            </li>
+          ))}
         </ul>
       )
     }

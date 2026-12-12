@@ -984,6 +984,7 @@ export default function createMeetingsController({
     return {
       canEdit: isVoting,
       canExtend: canExtend(meeting),
+      canInvite: isVoting && (await canOrganise(context as Parameters<typeof canOrganise>[0])),
       canTurnOnLink: isVoting && meeting.openLink === null,
       isVoteFormOpen: isVoting && isVoteFormOpen,
       reminderRefusal: reminder,
@@ -1112,6 +1113,7 @@ export default function createMeetingsController({
         domain={domain}
         error={refused?.error}
         formCallout={refused?.formCallout}
+        isAfterSend={refused !== undefined}
         meeting={meeting}
         remainingEmails={remaining}
         spent={
@@ -1579,6 +1581,9 @@ export default function createMeetingsController({
           let form = readEditForm(context.get(FormData))
           let at = now()
           let current = async () => (await meetings.find(key, at)) ?? found.meeting
+          if (found.meeting.state !== 'voting') {
+            return editTooLate(context, user, found.meeting, form)
+          }
 
           let settlement = await confirmation.settle(key, at)
           if (settlement.status === 'waiting') {
@@ -1608,7 +1613,8 @@ export default function createMeetingsController({
               })
             case 'locks-changed':
               return renderEdit(context, user, meeting, {
-                areDatesKept: false,
+                /* Hidden votes lock no date, so the marks and the new dates stay. */
+                areDatesKept: result.change === 'votes-hidden',
                 errors: result.errors,
                 form,
                 formCallout: {
@@ -1658,6 +1664,8 @@ export default function createMeetingsController({
         async handler(context) {
           let found = await votingOrganisedAt(context, context.params.key)
           if (found instanceof Response) return found
+          /* New addresses get what the meeting says, so it takes the right to create one. */
+          if (!(await canOrganise(context))) return new Response('Forbidden', { status: 403 })
           return renderInvite(context, found.user, found.meeting)
         },
       },
@@ -1666,7 +1674,9 @@ export default function createMeetingsController({
         async handler(context) {
           let found = await organisedAt(context, context.params.key)
           if (found instanceof Response) return found
-          if (found.viewer.kind !== 'domain') return new Response('Forbidden', { status: 403 })
+          if (found.viewer.kind !== 'domain' || !(await canOrganise(context))) {
+            return new Response('Forbidden', { status: 403 })
+          }
           let { user } = found.viewer
           let { key } = found.meeting
           let at = now()
@@ -1698,12 +1708,14 @@ export default function createMeetingsController({
           if (people.length === 0 && groups.length === 0) {
             return refuse({ error: INVITE_TEXT.nobodyChosen })
           }
-          /* Checked before the directory is asked for names, so a form cannot make it look up more
-             people than a meeting holds. */
+          /* Checked before the directory is asked for names, the groups' members once they are
+             listed too, so a form cannot make it look up more people than a meeting holds. */
           let invited = new Set(found.meeting.invitees.map((invitee) => invitee.email))
-          if (invited.size + people.filter((email) => !invited.has(email)).length > MAX_INVITEES) {
-            return refuse({ error: tied`${tooManyText(invited.size, groups.length > 0)}` })
-          }
+          let isTooMany = (emails: readonly string[]) =>
+            invited.size + emails.filter((email) => !invited.has(email)).length > MAX_INVITEES
+          let refuseTooMany = () =>
+            refuse({ error: tied`${tooManyText(invited.size, values.groups.length > 0)}` })
+          if (isTooMany(people)) return refuseTooMany()
 
           let resolved = await inviteeResolver.resolve(people, groups, values)
           /* A group typed as a person is drawn back as the group it is, counted. */
@@ -1716,6 +1728,9 @@ export default function createMeetingsController({
             return refuse({
               formCallout: { message: INVITE_TEXT.groupUnavailable, tone: 'warning' },
             })
+          }
+          if (isTooMany(resolved.outcome.people.map((person) => person.email))) {
+            return refuseTooMany()
           }
 
           let settlement = await confirmation.settle(key, at)

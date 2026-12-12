@@ -189,7 +189,9 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - E-mails about changed dates (one per save and voter) and the invitations of people added later
   count in the organiser's 300 too. A save or an invitation that would not fit is refused whole and
   sends nothing, so an edit repeated in a loop stops at the same cap. Only the organiser opens or
-  sends either form.
+  sends either form, and inviting also takes the right to create a meeting as it stands then:
+  somebody who left every organiser group edits and confirms their meeting, and invites nobody
+  new.
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).

@@ -27,11 +27,13 @@ import {
   changedMessage,
   CONFIRM_MESSAGES,
   CREATED_MESSAGE,
+  DATES_GONE_MESSAGE,
   linkClientLimitMessage,
   linkLimitMessage,
   noticeCapMessage,
   OPEN_LINK_MESSAGES,
   VISITOR_FORM_PURPOSE,
+  VOTE_STANDS_MESSAGE,
   votedMessage,
 } from './controller.tsx'
 import {
@@ -1693,6 +1695,43 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.match(page, /Váš hlas/)
   })
 
+  it('lets somebody in without a vote once every date they voted on is gone, and says why', async () => {
+    let { key, path } = await meetingWithLink()
+    await visitorSend(testApp.browser(), path)
+    await visitorSend(testApp.browser(), path, { email: EVA.email })
+    await write(sql`DELETE FROM slots WHERE meeting_key = ${key}`)
+
+    let guest = testApp.browser()
+    assert.equal((await guest.get(confirmationPath())).headers.get('Location'), `/m/${key}`)
+    assertSays(await textOf(guest.get(`/m/${key}`)), DATES_GONE_MESSAGE)
+
+    /* The same through the sign-in of a member. */
+    let eva = testApp.browser()
+    await eva.get(confirmationPath(EVA.email))
+    await eva.signIn(EVA, `/m/${key}`)
+    assertSays(await textOf(eva.get(`/m/${key}`)), DATES_GONE_MESSAGE)
+    assert.deepEqual(await votesOf(key), [])
+  })
+
+  it('says an earlier vote stands once every date of the new one is gone', async () => {
+    let { key, path } = await meetingWithLink()
+    /* Through the invitation, while it is the newest e-mail the guest has. */
+    let invited = await guestBrowser(key)
+    await visitorSend(testApp.browser(), path, { email: GUEST }, ['no', 'no'])
+    await write(sql`DELETE FROM slots WHERE meeting_key = ${key}`)
+    await write(sql`INSERT INTO slots (id, meeting_key, starts_at)
+      VALUES (1, ${key}, ${`${inDays(14)}T18:00`})`)
+    await guestVote(invited, key, ['yes'], 'Ondra Černý')
+
+    let guest = testApp.browser()
+    await guest.get(confirmationPath(GUEST))
+    assertSays(await textOf(guest.get(`/m/${key}`)), VOTE_STANDS_MESSAGE)
+    assert.deepEqual(
+      (await votesOf(key)).map((row) => row['value']),
+      ['yes'],
+    )
+  })
+
   it('records nothing from the e-mail once the link is off, and says so on 17g’s card', async () => {
     let { jakub, key, path } = await meetingWithLink()
     await visitorSend(testApp.browser(), path)
@@ -2530,6 +2569,27 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assert.equal((await slotIdsOf(jakub, key)).length, 3)
   })
 
+  it('keeps the dates marked for removal when the votes were hidden meanwhile', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+    let drawn = await openEdit(jakub, key)
+    let hiding = { ...(await openEdit(jakub, key)), votes_visible: [] }
+    assert.equal((await saveEdit(jakub, key, hiding)).status, 303)
+
+    let [first] = await slotIdsOf(jakub, key)
+    let answer = await saveEdit(jakub, key, drawn, { remove_slot: String(first) })
+    assert.equal(answer.status, 409)
+    let html = await textOf(answer)
+    assertSays(html, locksChangedText('votes-hidden', { hasRemoved: true, hasRewritten: false }))
+    let again = drawnFields(html, routes.meetings.saveEdit.href({ key }))
+    assert.deepEqual(again['remove_slot'], [String(first)])
+    assert.equal((await slotIdsOf(jakub, key)).length, 2)
+
+    assert.equal((await saveEdit(jakub, key, again)).status, 303)
+    assert.equal((await slotIdsOf(jakub, key)).length, 1)
+  })
+
   it('gives the errors at their fields and keeps what was typed', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
@@ -2600,6 +2660,40 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assertSays(html, invitingWaitsText(false))
     assert.match(html, /name="invitee" type="hidden" value="karel\.cerny@vednemesicnik\.test"/)
     assert.equal(testApp.notices.outbox.length, sent)
+  })
+
+  it('saves nothing once the calendar says the pending confirmation made its event', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let drawn = await openEdit(jakub, key)
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+
+    let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
+    assert.equal(answer.status, 409)
+    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assert.equal(await stateOf(key), 'confirmed')
+    assert.doesNotMatch(
+      await textOf(jakub.get(routes.meetings.show.href({ key }))),
+      /Porada redakce/,
+    )
+  })
+
+  it('saves, and forgets the pending confirmation, once its event is gone', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let drawn = await openEdit(jakub, key)
+    let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMode('loses')
+    await confirmDate(jakub, key, first!)
+    testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
+
+    assert.equal((await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })).status, 303)
+    assert.equal(await stateOf(key), 'voting')
+    assert.equal(await eventRowOf(key), undefined)
+    let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+    assert.match(page, /<h1[^>]*>Porada redakce<\/h1>/)
   })
 
   it('saves no date the day’s e-mails do not reach, and says how to save the rest', async () => {
@@ -2710,6 +2804,22 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
       await textOf(jakub.get(routes.meetings.show.href({ key }))),
       INVITE_TEXT.everybodyInvited,
     )
+  })
+
+  it('lets nobody who may no longer create meetings invite, and still lets them edit', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    testApp.membership.setMode('unknown-group')
+    let later = await signedIn(JAKUB)
+    let page = await textOf(later.get(routes.meetings.show.href({ key })))
+    assert.match(page, /Upravit schůzku/)
+    assert.doesNotMatch(page, /Pozvat další/)
+    assert.equal((await later.get(routes.meetings.invite.href({ key }))).status, 403)
+    assert.equal((await invite(later, key, { invitee: KAREL })).status, 403)
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
+
+    let drawn = await openEdit(later, key)
+    assert.equal((await saveEdit(later, key, drawn, { title: 'Porada redakce' })).status, 303)
   })
 
   it('refuses an empty selection, a wrong address and a group off the list, the rest kept', async () => {
