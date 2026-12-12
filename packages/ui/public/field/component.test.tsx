@@ -38,7 +38,7 @@ describe('Field', () => {
         <FieldInput name="email" />
       </Field>,
     )
-    assert.match(keyed, /<div data-field="" data-rmx-key="email"/)
+    assert.match(keyed, /<div data-rmx-key="email" data-field=""/)
     let unkeyed = await renderToString(
       <Field>
         <FieldInput name="email" />
