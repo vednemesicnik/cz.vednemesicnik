@@ -16,9 +16,27 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "vdm/no-design-system-class": "error",
     "vdm/no-inline-svg": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": [
+        "app/actions/admin/controller.test.ts",
+        "app/actions/admin/requests/request-page.tsx",
+        "app/actions/request/controller.test.ts",
+        "app/data/requests.server.ts"
+      ],
+      "rules": { "max-lines": "off" }
+    }
+  ]
 }
