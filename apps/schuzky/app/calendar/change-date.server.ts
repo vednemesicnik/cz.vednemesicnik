@@ -99,7 +99,7 @@ export function createDateChange({
     slotId,
   }: DateChangeRequest): Promise<DateChangeResult | MovedOn> {
     let confirmed = await confirmedNow(key)
-    if (confirmed === null) return { status: 'not-open' }
+    if (confirmed === null || confirmed.isOver) return { status: 'not-open' }
     let { event, isCalendarAnswering, meeting } = confirmed
     if (isCancellationPending(meeting)) return { isCalendarAnswering, status: 'cancelling' }
 
@@ -132,7 +132,7 @@ export function createDateChange({
         return { ...result, isCalendarAnswering }
       case 'lost': {
         let after = await confirmedNow(key)
-        if (after === null) return { status: 'not-open' }
+        if (after === null || after.isOver) return { status: 'not-open' }
         return isOnProposedDate(after.event, slot.startsAt, after.meeting.durationMinutes)
           ? changed(key, eventId, true)
           : { isCalendarAnswering: after.isCalendarAnswering, status: 'lost' }

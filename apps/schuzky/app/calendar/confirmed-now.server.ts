@@ -7,13 +7,15 @@ import type { DateConfirmation } from './confirm-date.server.ts'
 export type ConfirmedNow = {
   event: ConfirmedEvent
   isCalendarAnswering: boolean
+  /** The event has ended, so nothing of it changes any more. */
+  isOver: boolean
   meeting: Meeting
 }
 
 /**
  * Meeting `key` and its event as the calendar holds it now, or as last read while the calendar
- * does not answer; `null` once the meeting is not confirmed or the event has ended. Every change
- * of a confirmed meeting starts here and reads here again after a lost answer.
+ * does not answer; `null` once the meeting is not confirmed. Every change of a confirmed meeting
+ * starts here and reads here again after a lost answer.
  */
 export type ReadConfirmed = (key: string) => Promise<ConfirmedNow | null>
 
@@ -33,7 +35,7 @@ export function createReadConfirmed({
     if (kept === 'cancelled' || kept === 'changed') meeting = await meetings.find(key, now())
     let event = meeting?.state === 'confirmed' ? meeting.confirmedEvent : null
     if (meeting === null || event === null) return null
-    if (Temporal.Instant.compare(pragueInstant(event.endsAt), now()) <= 0) return null
-    return { event, isCalendarAnswering: kept !== 'silent', meeting }
+    let isOver = Temporal.Instant.compare(pragueInstant(event.endsAt), now()) <= 0
+    return { event, isCalendarAnswering: kept !== 'silent', isOver, meeting }
   }
 }

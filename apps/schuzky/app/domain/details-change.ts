@@ -1,0 +1,87 @@
+import { DETAILS, type Details, type DetailTexts } from './detail-texts.ts'
+import { checkTexts, FIELDS } from './meeting-form.ts'
+
+/*
+ * The form that changes a confirmed meeting's title, description and place (`product.md`
+ * § Changing a confirmed meeting's title, description and place). It carries the texts it was drawn
+ * with, so a save sends only what the organiser changed: a place somebody corrected in the calendar,
+ * or in another tab, is not put back by whoever fixes a typo in the title.
+ */
+
+/** The hidden fields with the texts the form was drawn with. */
+export const DRAWN_FIELDS = {
+  description: 'drawn_description',
+  place: 'drawn_place',
+  title: 'drawn_title',
+} as const
+
+/** What was sent, as it was typed. */
+export type DetailsForm = Details & {
+  /** The text each field was drawn with; a field without one counts as changed. */
+  drawn: DetailTexts
+}
+
+/** The form as it is first drawn: the meeting as it is stored. */
+export function storedDetails({ description, place, title }: Details): DetailsForm {
+  return { description, drawn: { description, place, title }, place, title }
+}
+
+/** Reads what the form sent, nothing checked yet. */
+export function readDetailsForm(data: FormData): DetailsForm {
+  let text = (name: string) => {
+    let value = data.get(name)
+    return typeof value === 'string' ? value : undefined
+  }
+  let drawn: DetailTexts = {}
+  for (let name of DETAILS) {
+    let value = text(DRAWN_FIELDS[name])
+    if (value !== undefined) drawn[name] = value
+  }
+  return {
+    description: text(FIELDS.description) ?? '',
+    drawn,
+    place: text(FIELDS.place) ?? '',
+    title: text(FIELDS.title) ?? '',
+  }
+}
+
+/**
+ * The fields the organiser changed, as they would be stored. Both sides are read the same way, so
+ * the line ends a browser sends are no change.
+ */
+function typedDetails(form: DetailsForm): DetailTexts {
+  let typed = checkTexts(form)
+  let drawn = checkTexts({ description: '', place: '', title: '', ...form.drawn })
+  let changed: DetailTexts = {}
+  for (let name of DETAILS) {
+    if (form.drawn[name] === undefined || typed[name] !== drawn[name]) changed[name] = typed[name]
+  }
+  return changed
+}
+
+/** What saving `form` changes in the meeting as it is now: what was typed there wins. */
+export function changedDetails(current: Details, form: DetailsForm): DetailTexts {
+  let typed = typedDetails(form)
+  let changed: DetailTexts = {}
+  for (let name of DETAILS) {
+    let text = typed[name]
+    if (text !== undefined && text !== current[name]) changed[name] = text
+  }
+  return changed
+}
+
+/**
+ * A form that was not saved, drawn again over the meeting as it is now. A field the organiser
+ * changed keeps what they typed and stays a changed one, whatever they type next: the change just
+ * sent may land yet, and the old text put back has to be sent then. The others follow the meeting.
+ */
+export function redrawnDetails(current: Details, form: DetailsForm): DetailsForm {
+  let typed = typedDetails(form)
+  let redrawn = storedDetails(current)
+  for (let name of DETAILS) {
+    if (typed[name] === undefined) continue
+    redrawn[name] = form[name]
+    delete redrawn.drawn[name]
+  }
+  return redrawn
+}
