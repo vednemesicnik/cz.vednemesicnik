@@ -1,6 +1,7 @@
 /*
- * The association's calendar as Schůzky writes it: events in _Schůzky spolku_, created, read,
- * changed and deleted as `schuzky.app@` (`google-workspace.md` § Calendar events). The app only ever talks to this
+ * Google Calendar as Schůzky uses it, as `schuzky.app@`: events in _Schůzky spolku_, created, read,
+ * changed and deleted (`google-workspace.md` § Calendar events), and when members are busy in
+ * their own calendars (§ Free/busy). The app only ever talks to this
  * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers
  * `calendarUnavailable` until the real adapter arrives (#1300).
  *
@@ -111,7 +112,33 @@ export type DeleteResult =
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'deleted' | 'gone' | 'lost' }
 
+/** A stretch of time somebody is busy in: `end` is the first moment they are free again. */
+export type BusyTime = { end: Temporal.Instant; start: Temporal.Instant }
+
+/** Google answers for at most this many calendars in one free/busy call. */
+export const MAX_BUSY_ADDRESSES = 50
+
+export type BusyQuery = {
+  /** At most `MAX_BUSY_ADDRESSES`, and only addresses on the domain. */
+  addresses: readonly string[]
+  from: Temporal.Instant
+  /** Aborted once nobody waits for the answer any more. */
+  signal: AbortSignal
+  to: Temporal.Instant
+}
+
+/**
+ * When people are busy, with no title, place or guests of what they have. `unknown` is a calendar
+ * that does not share it or that Google could not read; an address missing from `calendars` is
+ * unknown too, never free.
+ */
+export type BusyResult =
+  | { calendars: ReadonlyMap<string, readonly BusyTime[] | 'unknown'>; status: 'ok' }
+  | { status: 'unavailable' }
+
 export type Calendar = {
+  /** `freebusy.query` over the primary calendars of `addresses`. */
+  busy(query: BusyQuery): Promise<BusyResult>
   /**
    * `events.patch` with `sendUpdates=all` and `If-Match: etag`: Google tells every guest of the
    * event, and refuses to write over a change the app has not read.
@@ -125,8 +152,9 @@ export type Calendar = {
   read(reference: EventReference, etag: string | null): Promise<ReadResult>
 }
 
-/** The calendar while the app has no account to write it with: it never answers. */
+/** The calendar while the app has no account to reach it with: it never answers. */
 export const calendarUnavailable: Calendar = {
+  busy: async () => ({ status: 'unavailable' }),
   change: async () => ({ reason: 'unavailable', status: 'failed' }),
   delete: async () => ({ reason: 'unavailable', status: 'failed' }),
   insert: async () => ({ reason: 'unavailable', status: 'failed' }),

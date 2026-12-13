@@ -8,8 +8,10 @@ import { now } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, slotsWithoutVote, withoutVote } from '../../domain/votes.ts'
 import { sharedLink } from '../../meetings/links.ts'
 import { takeToast } from '../../ui/toast.server.ts'
+import type { EstimatesFor } from './calendar-estimates.ts'
 import type { FoundMeeting } from './meeting-access.tsx'
 import {
+  isVoteFormShown,
   MeetingPage,
   type MeetingQuestion,
   type OrganiserParts,
@@ -26,10 +28,13 @@ export type RenderMeeting = ReturnType<typeof createRenderMeeting>
 
 /** The drawing of a meeting's page for whoever the meeting lets in. */
 export function createRenderMeeting({
+  estimatesFor,
   meetings,
   notices,
   origin,
 }: {
+  /** What the calendars say of who has not voted, as far as the viewer may see it. */
+  estimatesFor: EstimatesFor
   meetings: Pick<MeetingStore, 'reminderState'>
   notices: Pick<NoticeStore, 'failedAddresses'>
   /** Where the app is reached, which the open link starts with. */
@@ -111,23 +116,32 @@ export function createRenderMeeting({
         .filter((vote) => vote.inviteeId === invitee.id)
         .map((vote) => [vote.slotId, vote.value]),
     )
+    /* One clock read, so the overview's begun dates and the page's sentences agree. */
+    let at = now()
+    let organiserParts = await organiserPartsOf(context, found, question, isVoteFormOpen)
+    let { estimates, own } = await estimatesFor({
+      at,
+      invitee,
+      isFormShown: isVoteFormShown(meeting, organiserParts),
+      meeting,
+      viewer,
+    })
     let ballot: OwnBallot = {
+      calendar: own,
       choices: refused?.choices ?? sent,
       inviteeId: invitee.id,
       missing: refused?.missing ?? new Set(),
       votedAt: invitee.votedAt,
       withoutVote: new Set(slotsWithoutVote(meeting, invitee)),
     }
-    /* One clock read, so the overview's begun dates and the page's sentences agree. */
-    let at = now()
     return context.render(
       <MeetingPage
         at={at}
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        organiserParts={await organiserPartsOf(context, found, question, isVoteFormOpen)}
-        overview={overviewFor(meeting, invitee.email, organiserName, at)}
+        organiserParts={organiserParts}
+        overview={overviewFor(meeting, invitee.email, organiserName, at, estimates)}
         status={meetingStatusFor(meeting, invitee.email)}
         toast={takeToast(context) ?? takeVoteConfirmed(context, meeting.key)}
         viewer={viewer}

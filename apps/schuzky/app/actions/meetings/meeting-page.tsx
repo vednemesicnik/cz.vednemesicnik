@@ -7,6 +7,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
@@ -26,8 +27,10 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
+import { CHOICE_BY_CALENDAR, type KnownAvailability } from '../../domain/estimate.ts'
 import { atTime, calendarDate, longDay, pragueInstant, timeRange } from '../../domain/time.ts'
 import {
+  choiceName,
   czechList,
   isTieBroken,
   MISSING_CHOICE_MESSAGE,
@@ -52,10 +55,12 @@ import { CHANGE_DATE_TEXT } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { datedWindow, dateWindow } from './date-window.ts'
+import { ESTIMATE_TEXT } from './estimate-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
+import { FillByCalendar } from './public/fill-by-calendar.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
 import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
 
@@ -63,6 +68,8 @@ import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
 export type OwnBallot = {
   /** The viewer's invitee row, for the folded line; `null` for a visitor of the open link. */
   inviteeId: number | null
+  /** What the voter's own calendar says, at the dates it knows; empty for a guest and a visitor. */
+  calendar: ReadonlyMap<number, KnownAvailability>
   /** The choices drawn as made: the vote sent, or what a refused form came back with. */
   choices: ReadonlyMap<number, VoteValue>
   /** The dates a refused vote left without a choice. */
@@ -165,6 +172,17 @@ export type MeetingPageProps = {
   status: MeetingStatus
   toast?: PageToast
   viewer: Viewer
+}
+
+/**
+ * Whether the page draws the vote form: while voting, and for the organiser only where they opened
+ * it (`14a`).
+ */
+export function isVoteFormShown(
+  meeting: Pick<Meeting, 'state'>,
+  organiserParts: OrganiserParts | undefined,
+): boolean {
+  return meeting.state === 'voting' && (organiserParts?.isVoteFormOpen ?? true)
 }
 
 /** `1,5 hodiny`, `2 hodiny`, `45 minut`: a meeting's length in words (`13a`). */
@@ -526,7 +544,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let isVoting = meeting.state === 'voting'
     /* The organiser's form folds into a line, opened at its own address (`14a`); anybody else's
        stands open while voting runs (`13a`). */
-    let isFormShown = isVoting && (!isOrganiser || organiserParts?.isVoteFormOpen === true)
+    let isFormShown = isVoteFormShown(meeting, organiserParts)
     let isLineShown =
       !isFormShown && viewer.kind !== 'visitor' && (isVoting || meeting.state === 'pick')
     let changeItems: ActionMenuItem[] = [
@@ -766,11 +784,22 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
 
         {!isFormShown ? null : (
           <DetailSection>
-            <DetailSectionTitle
-              isFocused={organiserParts?.isVoteFormOpen === true && firstMissing === undefined}
-            >
-              Váš hlas
-            </DetailSectionTitle>
+            <DetailSectionHead>
+              <DetailSectionTitle
+                isFocused={organiserParts?.isVoteFormOpen === true && firstMissing === undefined}
+              >
+                Váš hlas
+              </DetailSectionTitle>
+              {ballot.calendar.size === 0 ? null : (
+                <FillByCalendar
+                  choices={[...ballot.calendar].map(([slotId, availability]) => ({
+                    name: choiceName(slotId),
+                    value: CHOICE_BY_CALENDAR[availability],
+                  }))}
+                  label={ESTIMATE_TEXT.fill}
+                />
+              )}
+            </DetailSectionHead>
             <form
               action={
                 viewer.kind === 'visitor'
@@ -807,6 +836,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               <div mix={boxStyle}>
                 {meeting.slots.map((slot) => (
                   <VoteRow
+                    calendar={ballot.calendar.get(slot.id)}
                     choice={ballot.choices.get(slot.id) ?? null}
                     day={longDay(slot.startsAt.toPlainDate())}
                     error={ballot.missing.has(slot.id) ? MISSING_CHOICE_MESSAGE : undefined}
@@ -870,6 +900,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 : tied`Schůzku organizuje ${organiserName}. Z ostatních pozvaných vidí váš hlas jen organizátor.`}
             </p>
           )}
+          {overview.kind === 'table' && overview.hasEstimates ? (
+            <p mix={metaStyle}>{ESTIMATE_TEXT.explained}</p>
+          ) : null}
           {overview.kind === 'table' && overview.isBegunSkipped ? (
             <p mix={metaStyle}>{CONFIRMED_TEXT.begunSkipped}</p>
           ) : null}

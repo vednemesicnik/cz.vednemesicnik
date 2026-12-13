@@ -2,8 +2,10 @@ import type { StatusTone } from '@vednemesicnik/ui/public/status-tag/component.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
+import type { Availability } from '../calendar/free-busy.server.ts'
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import { dateHad } from './cancellation.ts'
+import { ESTIMATE_LABELS, estimateAt, estimatedSlots, type Estimates } from './estimate.ts'
 import type { MeetingState } from './meeting-state.ts'
 import { calendarDate, calendarDay, pragueInstant, shortDay, untilDay, wallTime } from './time.ts'
 
@@ -189,8 +191,8 @@ export type OverviewRow = {
   isViewer: boolean
   name: string
   /**
-   * `vy · hlas zatím neodeslán`, `organizátor`, `bez účtu · bez hlasu`, `bez účtu · přes odkaz`;
-   * empty when nothing. A guest shown as _Host_ has no `bez účtu`.
+   * `vy · hlas zatím neodeslán`, `organizátor`, `bez hlasu · z kalendáře`, `bez účtu · bez hlasu`,
+   * `bez účtu · přes odkaz`; empty when nothing. A guest shown as _Host_ has no `bez účtu`.
    */
   note: string
 }
@@ -215,6 +217,8 @@ export type Overview =
   | { kind: 'hidden' }
   | {
       columns: OverviewColumn[]
+      /** Some cell stands in for a vote with what a calendar says, or with _nevíme_. */
+      hasEstimates: boolean
       invited: number
       /** A date that has begun would lead without the rule that only dates ahead count (`14b`). */
       isBegunSkipped: boolean
@@ -226,17 +230,19 @@ export type Overview =
     }
 
 /**
- * One cell of the overview: the invitee's choice, or _bez hlasu_. The calendar's estimate for a
- * domain user who has not voted takes its place with free/busy (#1358).
+ * One cell of the overview: the invitee's choice, or what stands in for it, their calendar's
+ * estimate or _bez hlasu_.
  */
-export function overviewCell(
+function overviewCell(
   meeting: Meeting,
   invitee: MeetingInvitee,
   slotId: number,
+  estimate: Availability | null,
 ): OverviewCell {
   let vote = meeting.votes.find((each) => each.inviteeId === invitee.id && each.slotId === slotId)
-  if (vote === undefined) return { label: 'bez hlasu', slotId, tone: 'unknown' }
-  return { label: VOTE_LABELS[vote.value], slotId, tone: vote.value }
+  if (vote !== undefined) return { label: VOTE_LABELS[vote.value], slotId, tone: vote.value }
+  if (estimate !== null) return { label: ESTIMATE_LABELS[estimate], slotId, tone: estimate }
+  return { label: 'bez hlasu', slotId, tone: 'unknown' }
 }
 
 function rowNote(
@@ -244,7 +250,8 @@ function rowNote(
   invitee: MeetingInvitee,
   isViewer: boolean,
   isOrganiserViewing: boolean,
-  isUnnamedGuest = false,
+  isUnnamedGuest: boolean,
+  isFromCalendar: boolean,
 ): string {
   let parts: string[] = []
   if (isViewer) parts.push('vy')
@@ -256,6 +263,7 @@ function rowNote(
   /* A cancelled meeting takes no vote any more, so nobody's is still to come (`14v`). */
   let isAwaited = isViewer && meeting.state !== 'cancelled'
   if (invitee.votedAt === null) parts.push(isAwaited ? 'hlas zatím neodeslán' : 'bez hlasu')
+  if (isFromCalendar && !isViewer) parts.push('z kalendáře')
   return parts.join(' · ')
 }
 
@@ -283,12 +291,15 @@ export function canSeeVotes(areVotesVisible: boolean, isOrganiser: boolean): boo
  * the domain, the association's own.
  *
  * @param viewerEmail - The invitee looking, or `null` for a visitor of the open link.
+ * @param estimates - What the calendars say of those without a vote; `null` for a guest and for a
+ *   visitor, who never see any of it (`security.md` § Calendar data).
  */
 export function overviewFor(
   meeting: Meeting,
   viewerEmail: string | null,
   organiserName: string,
   at: Temporal.Instant,
+  estimates: Estimates | null,
 ): Overview {
   let isOrganiser = viewerEmail !== null && meeting.organiser === viewerEmail
   if (!canSeeVotes(meeting.areVotesVisible, isOrganiser)) return { kind: 'hidden' }
@@ -317,6 +328,7 @@ export function overviewFor(
     isLeading: leading.has(slot.id),
     startsAt: slot.startsAt,
   }))
+  let estimated = new Set(estimatedSlots(meeting, at).map((slot) => slot.id))
   let invited = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'invitation')
   let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
   let rows = [...invited, ...joined].map((invitee): OverviewRow => {
@@ -325,18 +337,26 @@ export function overviewFor(
       !isOrganiser && !isViewer && invitee.kind === 'guest' && invitee.name === null
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     let name = invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback)
+    let standIns = meeting.slots.map((slot) => estimateAt(estimates, invitee, slot.id, estimated))
+    let isFromCalendar = standIns.some((standIn) => standIn === 'busy' || standIn === 'free')
     return {
-      cells: meeting.slots.map((slot) => overviewCell(meeting, invitee, slot.id)),
+      cells: meeting.slots.map((slot, index) =>
+        overviewCell(meeting, invitee, slot.id, standIns[index] ?? null),
+      ),
       inviteeId: invitee.id,
       isAddress: name === invitee.email,
       isRemovable: isOrganiser && meeting.state === 'voting' && invitee.arrivedVia === 'open-link',
       isViewer,
       name,
-      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest),
+      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest, isFromCalendar),
     }
   })
   return {
     columns,
+    hasEstimates:
+      estimates !== null &&
+      estimated.size > 0 &&
+      meeting.invitees.some((invitee) => invitee.votedAt === null),
     invited: meeting.invitees.length,
     isBegunSkipped: isChoosing && [...leadingOfAll].some((slotId) => begun.has(slotId)),
     isOnlyOrganiserSees: !meeting.areVotesVisible,

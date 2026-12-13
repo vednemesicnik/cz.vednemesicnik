@@ -47,6 +47,7 @@ import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
+import type { FreeBusy } from './calendar/free-busy.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
@@ -112,6 +113,8 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** The reader of the members' free/busy over `calendar`. */
+  freeBusy: FreeBusy
   reportError?: ReportError
   /** The line the app's e-mails leave by, or its fake. */
   sendNotice: SendNotice
@@ -211,6 +214,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       domain,
       environment,
       eventDeletes: createEventDeleteStore(database),
+      freeBusy: dependencies.freeBusy,
       guestCookie: createGuestCookie(environment),
       guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),
