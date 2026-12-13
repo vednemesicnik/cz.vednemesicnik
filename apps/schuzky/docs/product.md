@@ -298,7 +298,8 @@ status (`13d`).
 **Who sees it.** A guest on the page their personal link opens, while voting, while the organiser
 picks the date and once the date is confirmed, as the last thing above the others' votes. A cancelled
 meeting has neither. A visitor of the open link has only typed an address, so the app neither shows
-them the nudge nor asks Účty about it; somebody with an account on the domain needs none.
+them the nudge nor asks Účty about it; somebody signed in on the domain has an account and sees
+neither, also on a personal link sent to the address they had before it.
 
 | The request when the page opens       | _Teď ne_ | In the nudge's place |
 | ------------------------------------- | -------- | -------------------- |

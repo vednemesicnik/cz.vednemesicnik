@@ -1,3 +1,5 @@
+import { Auth } from 'remix/middleware/auth'
+
 import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { MeetingStore, VoteValue } from '../../data/meetings.server.ts'
@@ -127,7 +129,13 @@ export function createRenderMeeting({
     /* One clock read, so the overview's begun dates and the page's sentences agree. */
     let at = now()
     let organiserParts = await organiserPartsOf(context, found, question, isVoteFormOpen)
-    let hasPrompt = hasAccountPrompt({ invitee, state: meeting.state, viewer: viewer.kind })
+    let auth = context.get(Auth) as { ok: boolean } | undefined
+    let hasPrompt = hasAccountPrompt({
+      invitee,
+      isSignedIn: auth?.ok === true,
+      state: meeting.state,
+      viewer: viewer.kind,
+    })
     let [{ estimates, own }, request] = await Promise.all([
       estimatesFor({
         at,

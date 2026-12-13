@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
-import { EVA, textOf } from '../../test-app.server.ts'
+import { EVA, MARIE, textOf } from '../../test-app.server.ts'
 import {
   type Browser,
   confirmDate,
   create,
   GUEST,
   guestBrowser,
+  guestLinkPath,
   inDays,
   KAREL,
   keyOf,
@@ -130,6 +131,17 @@ describe('the nudge to ask for an account', () => {
     }
     assert.deepEqual(testApp.ucty.asked, [])
   })
+
+  it('never tells somebody signed in to ask for one, on a personal link either', async () => {
+    let { key } = await meetingWithGuest()
+    let marie = await signedIn(MARIE)
+    assert.equal((await marie.get(guestLinkPath(key))).status, 303)
+    let page = await readPage(marie, key)
+
+    assert.ok(page.includes(GUEST))
+    assert.ok(!page.includes(NUDGE))
+    assert.deepEqual(testApp.ucty.asked, [])
+  })
 })
 
 describe('putting the nudge away', () => {
@@ -172,14 +184,13 @@ describe('putting the nudge away', () => {
   it('takes nothing without the token, nor from anybody but this meeting’s guest', async () => {
     let { guest, jakub, key } = await meetingWithGuest()
     let action = routes.meetings.dismissAccountPrompt.href({ key })
-    assert.equal((await guest.post(action, {})).status, 303)
+    assert.equal((await guest.post(action, {})).status, 401)
 
     let next = keyOf(await create(jakub, { title: 'Valná hromada' }))
     let stranger = await guestBrowser(next)
     let token = await stranger.csrfToken(routes.meetings.show.href({ key: next }))
-    await stranger.post(action, { _csrf: token })
-    let nobody = testApp.browser()
-    await nobody.post(action, { _csrf: await nobody.csrfToken(routes.signIn.href()) })
+    assert.equal((await stranger.post(action, { _csrf: token })).status, 403)
+    assert.equal((await dismiss(testApp.browser(), key)).status, 403)
     let eva = await signedIn()
     let evasToken = await eva.csrfToken(routes.meetings.show.href({ key }))
     assert.equal((await eva.post(action, { _csrf: evasToken })).status, 403)

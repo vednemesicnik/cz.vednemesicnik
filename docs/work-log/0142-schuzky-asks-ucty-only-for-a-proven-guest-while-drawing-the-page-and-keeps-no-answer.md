@@ -16,7 +16,7 @@ page, so when to ask, about whom and what a silent app costs had to be settled.
   would show. Never an address typed into the open link's form: the page would tell anybody whose
   request waits.
 - **When.** On the server, while the page is drawn, with 500 ms for the answer. After any failure the
-  page has the nudge, and the process asks nobody for 60 seconds.
+  page has the nudge, unless it was put away, and the process asks nobody for 60 seconds.
 - **Nothing is kept.** The next visit asks again.
 - **A request that waits wins over _Teď ne_**, which puts away the nudge and not the state of the
   request (design answer `loxmhlk4`). So Účty is asked after it too.

@@ -8,17 +8,21 @@ import type { MeetingState } from './meeting-state.ts'
  *
  * Only a guest's page has it, whose address the personal link proves. A visitor of the open link
  * has only typed theirs, and an answer about it would tell anybody whose request waits. Whoever
- * has an account on the domain needs none, on a personal link too.
+ * has an account on the domain needs none, also when they opened a personal link sent to an address
+ * they had before it.
  */
 export function hasAccountPrompt({
   invitee,
+  isSignedIn,
   state,
   viewer,
 }: {
   invitee: { kind: 'domain' | 'guest' }
+  /** Somebody is signed in on the domain in this browser. */
+  isSignedIn: boolean
   state: MeetingState
   viewer: 'domain' | 'guest' | 'visitor'
 }): boolean {
-  if (viewer !== 'guest' || invitee.kind !== 'guest') return false
+  if (isSignedIn || viewer !== 'guest' || invitee.kind !== 'guest') return false
   return state === 'voting' || state === 'pick' || state === 'confirmed'
 }

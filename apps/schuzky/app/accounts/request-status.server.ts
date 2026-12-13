@@ -19,7 +19,7 @@ export type AskRequestStatus = (email: string) => Promise<RequestStatus>
 /** How long a page waits for Účty before it is drawn without the answer. */
 export const STATUS_TIMEOUT_MS = 500
 
-/** How long nobody asks after a failure, so a dead Účty slows one page in a minute, not each. */
+/** How long nobody asks after a failure, so a dead Účty does not slow every page. */
 export const STATUS_PAUSE = Temporal.Duration.from({ seconds: 60 })
 
 /** The app without a shared secret: it never asks and never knows. */
