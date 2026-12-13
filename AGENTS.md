@@ -205,7 +205,7 @@ The repository's documents are in `docs/`; each application documents itself in 
 `docs/`.
 
 - `docs/_branching-model.md` - Branching model, unreleased work behind a gate, merge methods, stacked PRs, versions (tags, Releases, the `release-version` gate), hotfix procedure
-- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, priority and effort, planning a version, where each stops, where the skills live
+- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, splitting one into sub-issues, priority and effort, planning a version, where each stops, where the skills live
 - `docs/_deploy-to-fly.md` - Deployment instructions
 - `docs/_manual-database-backup.md` - Database backup procedures
 - `docs/_manual-database-restore.md` - Database restore procedures

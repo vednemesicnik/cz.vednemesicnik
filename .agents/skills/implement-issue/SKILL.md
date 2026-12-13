@@ -67,9 +67,12 @@ before pushing and before the PR — that is `/ship-issue`.
    tooling before the code does (a hook that loses `node` after an `nvm` switch, a generate
    step on a fresh checkout). Fix the runtime before believing any failure.
 
-4. **Load the plan** `~/.claude/plans/plan-issue-<number>-*.md`. If none exists, say so and
-   ask whether to run `/plan-issue <number>` first or implement from the issue body — do not
-   silently invent a plan.
+4. **Load the plan** `~/.claude/plans/plan-issue-<number>-*.md`. A sub-issue may share its
+   parent's: when it has none of its own, read `gh issue view <number> --json parent` and look
+   for the parent's number. Build only the part the plan's **Split** gives this issue, and read
+   the rest to fit it. An issue whose plan was split is not built itself: name its first open
+   sub-issue and ask. If no plan exists, say so and ask whether to run `/plan-issue <number>`
+   first or implement from the issue body — do not silently invent a plan.
 
    **Check the plan against the issues that name this one**, since one may have been filed or
    edited after the plan: `gh issue list --state open --search "<number> in:body" --limit 100`,
@@ -93,7 +96,7 @@ before pushing and before the PR — that is `/ship-issue`.
    Then move it on the app's board too, whose Status is a field of its own:
    `pnpm -s -w board:status <number> 'In Progress'`. It moves the item forward only and
    prints where it stands ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md)
-   § Priority and effort).
+   § Priority and effort). A sub-issue moves its parent the same way, issue and board.
 
 6. **Load what governs the files you'll touch** before the first edit: the app's **Rules**
    (its rule files, its guidance skills, the `modern-web-guidance` search for HTML, CSS and
