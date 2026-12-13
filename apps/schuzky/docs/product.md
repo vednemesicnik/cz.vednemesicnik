@@ -19,7 +19,7 @@ association", not "is a member".
 | Who               | Identity                                                      | Can                                                                                                                           |
 | ----------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Domain user**   | Google sign-in, account on `AUTHORIZED_DOMAIN`                | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
-| **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date and the calendar, cancel                                     |
+| **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date, cancel                                                      |
 | **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
 | **Visitor**       | anybody who holds the open link, nothing proven               | send a name, an address and a vote, which count only once the address is confirmed                                            |
 | **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
@@ -67,7 +67,7 @@ flowchart LR
   G -. optional .-> H[Request a domain account<br/>Účty, 15e]
   F --> I[Organiser sees votes<br/>14a]
   G --> I
-  I --> J[Organiser confirms date<br/>and calendar 14c]
+  I --> J[Organiser confirms date<br/>14c]
   J --> K[Google Calendar event<br/>with guests and Meet 14e]
   K --> L[Google sends invitations;<br/>RSVP lives in the calendar]
 ```
@@ -307,7 +307,7 @@ What Schůzky needs from it, all in Účty's design ([its canvas](https://claude
 
 ## Not in the first version
 
-Decided 5 Dec 2026, each with the limit it leaves:
+Each with the limit it leaves:
 
 - **Taking over a guest's meetings** (`15d`). A guest who gets an account keeps voting through
   the personal link in running meetings, which do not show in their overview (`11a`); if an
@@ -316,6 +316,10 @@ Decided 5 Dec 2026, each with the limit it leaves:
 - **Co-organisers** (`P-08`). When the organiser is away, nobody picks the date; the meeting is
   cancelled 14 days after its last proposed date, which only tidies up after the dates have
   passed.
+- **The organiser's own calendar** (`14d`, #1357). Every confirmed date goes to the association's
+  calendar, where everybody on the domain sees the event. The organiser is among its guests, so
+  Google invites them too. They get no e-mail when somebody answers, and in a meeting that had an
+  open link the event hides the guest list, so they do not see the others' answers there.
 
 ## Rules that are easy to forget
 

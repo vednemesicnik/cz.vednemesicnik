@@ -30,7 +30,7 @@ flowchart LR
   GU -- personal link --> APP
   AD -- Settings --> APP
   APP --> OID
-  APP -- schuzky.app@ / organiser token --> CAL
+  APP -- schuzky.app@ --> CAL
   APP -- schuzky.app@ --> PPL
   APP -- schuzky.app@ --> CIG
   APP -- signed --> GM
@@ -62,7 +62,6 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
 | The signed-in domain user                                                               | proving who they are (ID token)                                          | any Google API call                   |
 | `schuzky.app@vednemesicnik.cz`                                                          | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
-| The organiser's own token (only if they choose _Můj kalendář_)                          | the events of their meetings in their calendar                           | anything else                         |
 | `admin@` (through the membership script)                                                | group membership checks                                                  | — the app never holds its credentials |
 | The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails                                                    | — the app never holds its credentials |
 
@@ -72,7 +71,6 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
 erDiagram
   USER ||--o{ SESSION : has
   USER ||--o{ MEETING : organises
-  USER |o--o| ORGANISER_GRANT : "may have"
   MEETING ||--|{ SLOT : proposes
   MEETING ||--|{ INVITEE : invites
   INVITEE ||--o{ VOTE : casts
@@ -191,7 +189,7 @@ erDiagram
   CALENDAR_EVENT {
     text meeting_key FK
     int slot_id FK
-    text calendar "association, organiser"
+    text calendar "always association"
     text calendar_id
     text event_id "chosen by the app"
     text request_id "Meet's"
@@ -216,11 +214,6 @@ erDiagram
     text description "null when not changed"
     text place "null when not changed"
     instant sent_at
-  }
-  ORGANISER_GRANT {
-    text email FK
-    blob refresh_token_encrypted
-    instant granted_at
   }
 ```
 
@@ -426,16 +419,9 @@ sequenceDiagram
 sequenceDiagram
   actor O as Organiser
   participant A as Schůzky
-  participant GO as Google sign-in
   participant C as Calendar API
   O->>A: Vybrat (14a) → dialog (14c)
-  alt association calendar
-    A->>C: events.insert as schuzky.app@, sendUpdates=all, conferenceData
-  else organiser calendar, first time
-    A->>GO: consent, scope calendar.events
-    GO-->>A: code → refresh token (encrypted, stored)
-    A->>C: events.insert as the organiser, sendUpdates=all, conferenceData
-  end
+  A->>C: events.insert as schuzky.app@, sendUpdates=all, conferenceData
   C-->>A: event id, etag, Meet pending → success
   A->>A: meeting → confirmed (only now)
   A-->>O: 14e, toast
@@ -668,9 +654,7 @@ _ended_ card without a read; the nightly check catches that move for them:
 - deleted in the calendar, unless by the organiser's cancellation (§ Cancelling a confirmed meeting) →
   the meeting goes back to _Vyberte termín_, the event row stays as a
   tombstone, and the organiser's page says so until a date is confirmed again or voting is
-  extended; once the stored end has passed, the meeting keeps the date it took place on;
-- the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
-  to the organiser, the event stays as it is.
+  extended; once the stored end has passed, the meeting keeps the date it took place on.
 
 ## Background jobs
 
@@ -745,7 +729,7 @@ meetings that are still running.
 | `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither |
 | `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                           |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                   |
-| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of refresh tokens, sessions                                                      |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                     |
 | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                              |
 | `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                 |
 | `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                               |
