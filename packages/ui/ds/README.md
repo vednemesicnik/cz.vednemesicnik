@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797090780-4a57`** on 12 December 2026.
+**Copied from version `1797152265-e5c8`** on 13 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -87,7 +87,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
   `public/radio-row-tag/` and `__detail` into `public/radio-row-detail/`; `.vdm-votecell`, `__icon` and its six tones into
-  `public/vote-cell/`; `.vdm-badge` and its five
+  `public/vote-cell/`; `.vdm-tally` into `public/tally/`, `__count`, its three tones and `__open` into
+  `public/tally-count-style.ts`, which `public/tally-count/` and `public/tally-open/` draw with, `__note` into `public/tally-note/`, `__who` into
+  `public/tally-who/`, and its rule on `.vdm-waitline` is `WaitLine`'s `edge`; `.vdm-badge` and its five
   colour tones into `public/badge/`; `.vdm-queue` into `public/queue/`, `.vdm-queue-item` and
   `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
   and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`

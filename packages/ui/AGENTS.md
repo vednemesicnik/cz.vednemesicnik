@@ -137,7 +137,10 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`
 (`data-radio-row-tag`) and `RadioRowDetail` (`data-radio-row-detail`), for a choice made by what
 stands under its name, the overview's `VoteCell`
-(`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), and
+(`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), the
+`Tally` (`data-tally`) of how a group stands at one option, with `TallyCount` and `TallyOpen`
+(`data-tally-count`, `data-tone`: `free`, `busy` or `unknown`), `TallyNote` (`data-tally-note`) in
+their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
 with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`

@@ -1748,3 +1748,35 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-votecell--free { background: var(--bg-primary); color: var(--badge-emerald-text); border-color: var(--border-hover); }
 .vdm-votecell--busy { background: var(--bg-primary); color: var(--text-secondary); border-color: var(--border-hover); }
 .vdm-votecell--unknown { background: transparent; color: var(--text-tertiary); border-color: var(--border); }
+
+/* ---------- Tally ----------
+   How a group stands at one option, counted by the estimate of each person's
+   calendar: --free, --busy, --unknown, a dot and a number with the app's word
+   (6 volno · 2 obsazeno · 3 nevíme). One line beside the fields it belongs
+   to, or under them on a phone. Three fixed tracks, so the same count stands under
+   itself in every row and nothing moves when the numbers come; a count of zero
+   keeps its track empty. Three two-digit counts take 263 px.
+   __open is a count that shows who: a real button with aria-expanded, a
+   chevron (Lucide chevron-down, 1em) after the word, 32 px high with a 44 px
+   hit area; the names open in the page, __who under the whole row, never in
+   a layer. Waiting is .vdm-waitline along the top edge after 300 ms, with no
+   number under it: an old number is never left standing or dimmed. __note is
+   the one word instead of the numbers, or a dash when they did not come, the
+   reason in a sentence beside the group. Rozhodnuto 13. 12. 2026. */
+.vdm-tally { position: relative; display: grid; grid-template-columns: 66px 108px max-content; column-gap: 6px; justify-content: start; align-items: center; box-sizing: border-box; width: 100%; min-height: 32px; font-family: var(--font-family); font-size: 13px; line-height: 1.2; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.vdm-tally__count { display: inline-flex; align-items: center; gap: 4px; justify-self: start; white-space: nowrap; }
+.vdm-tally__count::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; border: 1px solid var(--text-tertiary); border-radius: var(--radius-full); }
+.vdm-tally__count--free { grid-column: 1; }
+.vdm-tally__count--free::before { background: var(--success); border-color: var(--success); }
+.vdm-tally__count--busy { grid-column: 2; }
+.vdm-tally__count--busy::before { background: var(--text-tertiary); }
+.vdm-tally__count--unknown { grid-column: 3; }
+.vdm-tally__open { position: relative; min-height: 32px; margin: 0 -4px; padding: 0 4px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--link-strong); font: inherit; font-weight: var(--font-weight-medium); font-variant-numeric: inherit; cursor: pointer; transition: background var(--transition-fast), box-shadow var(--transition-fast); }
+.vdm-tally__open::after { content: ""; position: absolute; inset: -6px 0; }
+.vdm-tally__open:hover, .vdm-tally__open[aria-expanded="true"] { background: var(--bg-tertiary); }
+.vdm-tally__open:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+.vdm-tally__open svg { width: 1em; height: 1em; flex: none; margin-left: -1px; }
+.vdm-tally__open[aria-expanded="true"] svg { transform: rotate(180deg); }
+.vdm-tally__note { grid-column: 1 / -1; }
+.vdm-tally > .vdm-waitline { position: absolute; top: 0; left: 0; right: 0; }
+.vdm-tally__who { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-secondary); font-family: var(--font-family); font-size: 13px; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; text-wrap: pretty; }
