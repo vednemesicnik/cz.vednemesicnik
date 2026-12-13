@@ -719,12 +719,12 @@ Schůzky depends on it only through:
 **The question is asked while the guest's page is drawn** (`app/accounts/request-status.server.ts`),
 beside the calendars' estimate, so the page arrives whole and nothing moves on it afterwards. It is
 asked only where its answer would show (`hasAccountPrompt()` in `domain/account-prompt.ts`): for a
-guest with the meeting cookie and nobody signed in, until the meeting is cancelled or over. No answer is kept. Účty has
-500 ms; after a timeout, a network error, a status other than 200 or an answer outside the contract
-the page is drawn with the nudge, unless it was put away, and for 60 seconds the process asks
-nobody, so a dead Účty slows only the pages opened in the same half second, once a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since
-they do not pass by themselves; the rest is only logged. Without `UCTY_STATUS_SECRET` the app never
-asks.
+guest with the meeting cookie and nobody signed in, until the meeting is cancelled or over. No
+answer is kept. Účty has 500 ms; after a timeout, a network error, a status other than 200 or an
+answer outside the contract the page is drawn with the nudge, unless it was put away, and for 60
+seconds the process asks nobody, so a dead Účty slows only the pages opened in the same half second,
+once a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since they
+do not pass by themselves; the rest is only logged. Without `UCTY_STATUS_SECRET` the app never asks.
 
 _Teď ne_ is an island (`AccountNudge`): it hides the nudge and posts `/m/{key}/account-prompt` in the
 background, which writes `INVITEE.prompt_dismissed_at`. The answer is awaited by nobody; a write that

@@ -14,7 +14,7 @@ page, so when to ask, about whom and what a silent app costs had to be settled.
 
 - **About whom.** Only a guest whose personal link proves the address, and only where the answer
   would show. Never an address typed into the open link's form: the page would tell anybody whose
-  request waits.
+  request waits. Nor when somebody is signed in, who has an account already.
 - **When.** On the server, while the page is drawn, with 500 ms for the answer. After any failure the
   page has the nudge, unless it was put away, and the process asks nobody for 60 seconds.
 - **Nothing is kept.** The next visit asks again.
