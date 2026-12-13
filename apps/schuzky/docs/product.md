@@ -196,9 +196,9 @@ listing the added dates and the removed ones with how that person voted. Changin
 description, place or deadline sends nothing. When the first vote, the removal of the last one or
 hidden votes changed what is locked while the form stood open, nothing is saved and the form comes
 back over the meeting as it is now, with everything typed that still applies. When voting ended
-meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
-date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
-typed is worth keeping. Changes are called unsaved only when the organiser made some, an emptied
+meanwhile, a changed form comes back as typed while voting can be extended (`14g`); once it cannot,
+or a date is confirmed, the page shows what was not saved as text. Where nothing typed is worth
+keeping, the meeting's page opens and a toast says what happened. Changes are called unsaved only when the organiser made some, an emptied
 text included: the form carries the values it was drawn with, so what another tab has changed since
 does not count as theirs.
 

@@ -144,7 +144,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
                     <div mix={actionsStyle}>
                       <PendingSubmit label="Pozvat" pendingLabel="Odesílá se…" size="md" />
                       <ButtonLink href={back} tone="neutral" variant="ghost">
-                        Zrušit
+                        Zpět na schůzku
                       </ButtonLink>
                     </div>
                   </div>

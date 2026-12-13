@@ -32,6 +32,7 @@ import {
   locksChangedText,
   notSavedText,
   VOTING_ENDED_MESSAGE,
+  VOTING_ENDED_REASON,
   VOTING_OVER_MESSAGE,
   votingOverText,
 } from './edit-text.ts'
@@ -97,9 +98,9 @@ export function createEditActions({
   }
 
   /**
-   * An edit sent for a meeting that no longer votes: the form again while voting can be extended
-   * (`14g`), else what was typed as text, or only a toast when nothing typed is worth keeping
-   * (`14n`).
+   * An edit sent for a meeting that no longer votes: a changed form again while voting can be
+   * extended (`14g`), else what was typed as text, or only a toast when nothing typed is worth
+   * keeping (`14n`).
    */
   function editTooLate(
     context: PageContext,
@@ -109,7 +110,8 @@ export function createEditActions({
   ): Promise<Response> | Response {
     let current = editableOf(meeting)
     let hasChange = hasUnsavedChange(current, form)
-    if (canExtend(meeting)) {
+    let isExtendable = canExtend(meeting)
+    if (isExtendable && hasChange) {
       let formCallout: EditCallout = { message: VOTING_ENDED_MESSAGE, tone: 'error' }
       return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
     }
@@ -124,7 +126,7 @@ export function createEditActions({
       ...(dates === undefined || dates === '' ? [] : [{ label: 'Nové termíny', text: dates }]),
     ]
     if (unsaved.length === 0) {
-      let reason = VOTING_OVER_MESSAGE
+      let reason = isExtendable ? VOTING_ENDED_REASON : VOTING_OVER_MESSAGE
       if (isConfirmed) reason = ALREADY_CONFIRMED_MESSAGE
       if (isCancelled) reason = ALREADY_CANCELLED_MESSAGE
       flashToast(context, { message: hasChange ? notSavedText(reason) : reason, tone: 'error' })
@@ -192,11 +194,13 @@ export function createEditActions({
 
         let settlement = await confirmation.settle(key, at)
         if (settlement.status === 'waiting') {
+          let meeting = await current()
+          let hasChange = hasUnsavedChange(editableOf(meeting), form)
           let formCallout: EditCallout = {
-            message: confirmingText(settlement.isCalendarAnswering),
+            message: confirmingText(settlement.isCalendarAnswering, hasChange),
             tone: 'error',
           }
-          return renderEdit(context, user, await current(), { form, formCallout, status: 409 })
+          return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
         }
         let dropping = settlement.status === 'clear' ? settlement.dropping : null
         let result = await meetings.edit({ at, dropping, form, key })
@@ -213,7 +217,10 @@ export function createEditActions({
           case 'confirming':
             return renderEdit(context, user, meeting, {
               form,
-              formCallout: { message: confirmingText(true), tone: 'error' },
+              formCallout: {
+                message: confirmingText(true, hasUnsavedChange(editableOf(meeting), form)),
+                tone: 'error',
+              },
               status: 409,
             })
           case 'locks-changed':

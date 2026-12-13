@@ -114,6 +114,8 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
     assert.match(html, /Kalendář Google ji pošle všem 3 pozvaným včetně 1 hosta\./)
     assert.doesNotMatch(html, /name="slot_day"/)
+    assert.match(html, new RegExp(`href="${show}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
+    assert.doesNotMatch(html, />Zrušit</)
   })
 
   it('leads to the change of the date while one is left, and says who moved the event', async () => {
@@ -313,11 +315,17 @@ describe('Changing a confirmed meeting’s texts', () => {
       let answer = await send(drawn, { place: 'Kavárna' })
       assert.equal(answer.status, 409)
       let html = await textOf(answer)
-      assertSays(html, saveWaitsText(isCalendarAnswering))
+      assertSays(html, saveWaitsText(isCalendarAnswering, true))
       /* Another date is left, though it cannot be chosen now. */
       assert.ok(!html.includes(plain(DETAILS_TEXT.noDateLeft)))
       assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
       assert.deepEqual(drawnFields(html, save)['place'], ['Kavárna'])
+
+      let untouched = await send(drawn)
+      assert.equal(untouched.status, 409)
+      html = await textOf(untouched)
+      assertSays(html, saveWaitsText(isCalendarAnswering, false))
+      assert.ok(!html.includes(plain(DETAILS_TEXT.notSaved)))
     }
 
     testApp.calendar.setMode('answers')

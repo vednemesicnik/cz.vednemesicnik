@@ -74,9 +74,7 @@ export function ExtendDialog(handle: Handle<ExtendDialogProps>) {
             </Field>
           </DialogBody>
           <DialogActions>
-            <DialogCancel href={routes.meetings.show.href({ key: meetingKey })}>
-              Zrušit
-            </DialogCancel>
+            <DialogCancel href={routes.meetings.show.href({ key: meetingKey })}>Zpět</DialogCancel>
             <Button size="sm" type="submit">
               Prodloužit hlasování
             </Button>

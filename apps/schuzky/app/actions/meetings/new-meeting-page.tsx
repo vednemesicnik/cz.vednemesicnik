@@ -236,7 +236,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
               <div mix={actionsStyle}>
                 <Button type="submit">Založit a pozvat</Button>
                 <ButtonLink href={routes.home.href()} tone="neutral" variant="ghost">
-                  Zrušit
+                  Zpět na přehled
                 </ButtonLink>
               </div>
               <p

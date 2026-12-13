@@ -165,7 +165,7 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
 
     let form = await textOf(jakub.get(routes.meetings.editVote.href({ key })))
     assert.match(form, /name="slot-/)
-    assert.match(form, new RegExp(`href="/m/${key}"[^>]*>Zrušit<`))
+    assert.match(form, new RegExp(`href="/m/${key}"[^>]*>Zpět<`))
     assert.match(form, /<h2 [^>]*autofocus[^>]*tabindex="-1"[^>]*>Váš hlas</i)
 
     assert.equal((await vote(jakub, key, ['yes', 'no'])).status, 303)

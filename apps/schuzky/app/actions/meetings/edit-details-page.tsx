@@ -177,7 +177,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
                 <div mix={actionsStyle}>
                   <PendingSubmit label="Uložit schůzku" pendingLabel="Ukládá se…" size="md" />
                   <ButtonLink href={back} tone="neutral" variant="ghost">
-                    Zrušit
+                    Zpět na schůzku
                   </ButtonLink>
                 </div>
               </div>

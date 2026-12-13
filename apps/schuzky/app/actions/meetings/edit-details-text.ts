@@ -1,6 +1,6 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE } from './edit-text.ts'
+import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE, notSavedText } from './edit-text.ts'
 
 /* The words of _Upravit schůzku_ once its date is confirmed (`14z`, `14aa`, `14ab`; copy thread
    `x558xu59`). */
@@ -49,8 +49,9 @@ export function saveUnknownText(isCalendarAnswering: boolean, hasGuests: boolean
 }
 
 /** While a cancellation waits for the calendar's answer. */
-export function saveWaitsText(isCalendarAnswering: boolean): string {
-  return isCalendarAnswering
-    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se schůzka zrušila. Změny se neuložily.`
-    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se schůzka zrušila. Změny se neuložily.`
+export function saveWaitsText(isCalendarAnswering: boolean, hasChange: boolean): string {
+  let reason = isCalendarAnswering
+    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se schůzka zrušila.`
+    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se schůzka zrušila.`
+  return hasChange ? notSavedText(reason) : reason
 }

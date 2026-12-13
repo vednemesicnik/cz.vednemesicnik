@@ -93,6 +93,8 @@ export function confirmedMeanwhileText(canEditDetails: boolean): string {
 export const ALREADY_CONFIRMED_MESSAGE = tied`Schůzka je už potvrzená.`
 /** No step: who cancelled the meeting, in another tab, knows what comes next. */
 export const ALREADY_CANCELLED_MESSAGE = tied`Schůzka je už zrušená.`
+/** Only for an unchanged form: a changed one comes back under `VOTING_ENDED_MESSAGE`. */
+export const VOTING_ENDED_REASON = tied`Hlasování mezitím skončilo.`
 export const VOTING_OVER_MESSAGE = tied`Hlasování skončilo a prodloužit už nejde.`
 
 /** Said only when something was changed, a text that was emptied included. */
@@ -138,10 +140,11 @@ function sentences(...parts: (string | false)[]): string {
 }
 
 /** Over the form while a confirmation without an answer stands (`14k`, `14n`). */
-export function confirmingText(isCalendarAnswering: boolean): string {
-  return isCalendarAnswering
-    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se termín schůzky potvrdil. Změny se neuložily.`
-    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se termín schůzky potvrdil. Změny se neuložily.`
+export function confirmingText(isCalendarAnswering: boolean, hasChange: boolean): string {
+  let reason = isCalendarAnswering
+    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se termín schůzky potvrdil.`
+    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se termín schůzky potvrdil.`
+  return hasChange ? notSavedText(reason) : reason
 }
 
 /** How many e-mails the changed dates would take, and what is left of the day's. */

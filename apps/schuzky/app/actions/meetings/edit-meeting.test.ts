@@ -18,6 +18,7 @@ import {
   NOT_SAVED_MESSAGE,
   notSavedText,
   VOTING_ENDED_MESSAGE,
+  VOTING_ENDED_REASON,
   VOTING_OVER_MESSAGE,
 } from './edit-text.ts'
 import { invitingWaitsText } from './invitation-text.ts'
@@ -287,6 +288,24 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assert.deepEqual(drawnFields(html, routes.meetings.saveEdit.href({ key }))['title'], [
       'Porada redakce',
     ])
+    /* An emptied text is a change to keep the form for. */
+    assert.equal((await saveEdit(jakub, key, drawn, { title: ' ' })).status, 409)
+
+    /* Untouched, the form has nothing to keep. */
+    let untouched = await saveEdit(jakub, key, drawn)
+    let show = routes.meetings.show.href({ key })
+    assert.deepEqual([untouched.status, untouched.headers.get('Location')], [303, show])
+    let page = await textOf(jakub.get(show))
+    assertSays(page, VOTING_ENDED_REASON)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+  })
+
+  it('names the way out of the form by where it leads', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let html = await textOf(jakub.get(routes.meetings.edit.href({ key })))
+    assert.match(html, new RegExp(`href="/m/${key}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
+    assert.doesNotMatch(html, />Zrušit</)
   })
 
   it('shows what was typed as text once the date is confirmed, or only says so (14n)', async () => {
@@ -361,7 +380,12 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), confirmingText(false))
+    assertSays(await textOf(answer), confirmingText(false, true))
+    let untouched = await saveEdit(jakub, key, drawn)
+    assert.equal(untouched.status, 409)
+    let unchanged = await textOf(untouched)
+    assertSays(unchanged, confirmingText(false, false))
+    assert.ok(!unchanged.includes(plain(NOT_SAVED_MESSAGE)))
     let inviting = await invite(jakub, key, { invitee: KAREL })
     assert.equal(inviting.status, 409)
     let html = await textOf(inviting)
