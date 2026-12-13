@@ -9,7 +9,6 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 | Asset                           | Why it matters                                                          | Where it lives                                                                                   |
 | ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                               |
-| Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_                                  |
 | Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
 | Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                 |
 | Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
@@ -37,7 +36,7 @@ flowchart TB
   U -- HTTPS, session cookie --> APP
   U -- consent --> OAUTH
   APP -- ID token check, hd claim --> OAUTH
-  APP -- OAuth token of schuzky.app@ or of the organiser --> CAL
+  APP -- OAuth token of schuzky.app@ --> CAL
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
 ```
@@ -234,9 +233,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   § Votes and what stands in for one).
 - **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.
   Never votes.
-- **Organiser tokens** have the scope `calendar.events` only, are encrypted at rest, are deleted
-  when the organiser disconnects in Settings or when Google reports them revoked, and are never
-  used for anything but the events of that organiser's meetings.
+- **No person's token.** The app writes events only as `schuzky.app@` and only into _Schůzky
+  spolku_. It asks nobody for access to their calendar and stores no token of theirs (log 0141).
 
 ### Directory
 
@@ -275,7 +273,7 @@ link's button, with no checkbox, as the web's and Účty's public forms do.
 | Secret                                                    | Where                                            |
 | --------------------------------------------------------- | ------------------------------------------------ |
 | Google OAuth client ID and secret                         | `fly secrets`                                    |
-| `TOKEN_KEY` (encrypts refresh tokens)                     | `fly secrets`                                    |
+| `TOKEN_KEY` (encrypts the app account's refresh token)    | `fly secrets`                                    |
 | `SESSION_SECRET`                                          | `fly secrets`                                    |
 | Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
 

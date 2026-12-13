@@ -16,7 +16,6 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 | Search groups and expand members     | **probably**                     | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`    | _test_ (#1298, after the core is built on fakes): does a non-admin `groups.search` see every allowed group, and list each one's members, nested groups and external members included? |
 | Who may organise (group membership)  | yes                              | existing `SCRIPT__Auth__Group_Membership` (admin@)                                | add the organiser groups to its `allowedGroups`                                                                                                                                       |
 | Event in the association's calendar  | yes                              | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                                                                                                                     |
-| Event in the organiser's calendar    | yes                              | the organiser's own token, scope `calendar.events`                                | —                                                                                                                                                                                     |
 | Invitations to external guests       | yes                              | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                                                                                                                   |
 | Google Meet link                     | yes                              | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet`                                                                                                    |
 | App e-mails (invitations, reminders) | yes                              | new meeting notice script → `SCRIPT__Mail__Send` under the new `schuzky@`         | the mailbox and its mail service exist                                                                                                                                                |
@@ -78,10 +77,15 @@ Three APIs, three different permission models:
 - `events.insert` takes `calendar.events`; `sendUpdates=all` e-mails every guest, external ones
   too. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
 - **In the association's calendar** the calendar itself is the organiser and `schuzky.app@` the
-  creator (_inferred_). Guests' answers are visible to whoever manages that calendar. An organiser
-  without edit rights on it changes the event only through Schůzky.
-- **In the organiser's calendar** the organiser is the organiser, and answers show in their
-  calendar. The Internal client needs no verification for `calendar.events`.
+  creator (_inferred_). The meeting's organiser is a guest of the event and, without edit rights on
+  the calendar, changes it only through Schůzky.
+- **Who sees the guests' answers**: whoever manages that calendar and, by Google's guides, the
+  guests, since an answer is passed on to every guest's copy and `guestsCanSeeOtherGuests` is true
+  unless the event says otherwise. An event of a meeting that had an open link says otherwise.
+  The Android help adds that the guest list is hidden above 50 guests. What an invited organiser
+  sees is to be checked with the real calendar (#1300).
+  ([23](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events),
+  [24](https://support.google.com/calendar/answer/37161))
 - A service account without domain-wide delegation **cannot add attendees**; that, and the reach
   of delegation over every user's data, is why the app uses a real account, not a service
   account. ([15](https://knowledge.workspace.google.com/admin/apps/control-api-access-with-domain-wide-delegation))
@@ -116,8 +120,7 @@ Three APIs, three different permission models:
 - **Internal** clients do not get the 7-day refresh-token expiry of External apps in Testing. A
   token still dies when revoked, **after 6 months unused**, when the admin restricts the service,
   or past 100 tokens per account and client. ([17](https://developers.google.com/identity/protocols/oauth2))
-- `schuzky.app@` is used every day, so its token stays alive. An organiser's token can lapse after
-  6 months without use: the app treats `invalid_grant` as _not connected_ and asks again (`14d`).
+- `schuzky.app@` is used every day, so its token stays alive. It is the only token the app keeps.
 - `schuzky.app@` takes a seat; Nonprofits is free up to 2 000 users (300 until support raises it).
   ([18](https://knowledge.workspace.google.com/admin/getting-started/editions/google-workspace-for-nonprofits-edition))
 
