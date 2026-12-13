@@ -32,6 +32,7 @@ import { UnsavedEditPage } from './unsaved-edit-page.tsx'
 function saveCallout(
   result: Exclude<DetailsChangeResult, { status: 'not-open' | 'saved' }>,
   meeting: Meeting,
+  form: DetailsForm,
 ): SaveCallout {
   switch (result.status) {
     case 'failed':
@@ -43,8 +44,10 @@ function saveCallout(
       return {
         message: saveUnknownText(result.isCalendarAnswering, meeting.invitees.length > 1),
       }
-    case 'cancelling':
-      return { message: saveWaitsText(result.isCalendarAnswering) }
+    case 'cancelling': {
+      let hasChange = Object.keys(changedDetails(meeting, form)).length > 0
+      return { message: saveWaitsText(result.isCalendarAnswering, hasChange) }
+    }
   }
 }
 
@@ -169,7 +172,7 @@ export function createEditDetailsActions({
           return saveTooLate(context, user, meeting, form)
         }
         return renderForm(context, user, meeting, {
-          callout: saveCallout(result, meeting),
+          callout: saveCallout(result, meeting, form),
           form,
           status: result.status === 'cancelling' ? 409 : 400,
         })

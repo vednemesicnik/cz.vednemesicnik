@@ -9,7 +9,7 @@ import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
-import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, UNSAVED_TITLE } from './edit-text.ts'
+import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, notSavedText, UNSAVED_TITLE } from './edit-text.ts'
 import {
   assertSays,
   type Browser,
@@ -114,6 +114,8 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
     assert.match(html, /Kalendář Google ji pošle všem 3 pozvaným včetně 1 hosta\./)
     assert.doesNotMatch(html, /name="slot_day"/)
+    assert.match(html, new RegExp(`href="${show}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
+    assert.doesNotMatch(html, />Zrušit</)
   })
 
   it('leads to the change of the date while one is left, and says who moved the event', async () => {
@@ -279,7 +281,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: drawn['_csrf']! })
     let answer = await send(drawn, { place: 'Kavárna' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), ALREADY_CANCELLED_MESSAGE)
+    assertSays(await textOf(answer), notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.equal((await send(drawn)).status, 303)
     page = await textOf(jakub.get(show))
     assertSays(page, DETAILS_TEXT.alreadyCancelled)
@@ -313,11 +315,17 @@ describe('Changing a confirmed meeting’s texts', () => {
       let answer = await send(drawn, { place: 'Kavárna' })
       assert.equal(answer.status, 409)
       let html = await textOf(answer)
-      assertSays(html, saveWaitsText(isCalendarAnswering))
+      assertSays(html, saveWaitsText(isCalendarAnswering, true))
       /* Another date is left, though it cannot be chosen now. */
       assert.ok(!html.includes(plain(DETAILS_TEXT.noDateLeft)))
       assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
       assert.deepEqual(drawnFields(html, save)['place'], ['Kavárna'])
+
+      let untouched = await send(drawn)
+      assert.equal(untouched.status, 409)
+      html = await textOf(untouched)
+      assertSays(html, saveWaitsText(isCalendarAnswering, false))
+      assert.ok(!html.includes(plain(DETAILS_TEXT.notSaved)))
     }
 
     testApp.calendar.setMode('answers')

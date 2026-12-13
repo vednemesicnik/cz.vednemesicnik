@@ -1,10 +1,12 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE, notSavedText } from './edit-text.ts'
+
 /* The words of _Upravit schůzku_ once its date is confirmed (`14z`, `14aa`, `14ab`; copy thread
    `x558xu59`). */
 
 export const DETAILS_TEXT = {
-  alreadyCancelled: tied`Schůzka je už zrušená.`,
+  alreadyCancelled: ALREADY_CANCELLED_MESSAGE,
   byCalendar: tied`O změně dá pozvaným vědět Kalendář Google.`,
   /**
    * Under `unavailable`: the next step leads away from the form. Only the form is lost for certain:
@@ -14,7 +16,7 @@ export const DETAILS_TEXT = {
   date: 'Termín',
   /** Under the date: why no link to change it stands there. */
   noDateLeft: tied`Žádný další navržený termín nezbývá.`,
-  notSaved: tied`Změny se neuložily.`,
+  notSaved: NOT_SAVED_MESSAGE,
   over: tied`Schůzka mezitím proběhla.`,
   refused: tied`Zkuste schůzku uložit znovu. Změny se neuložily. Při tomto pokusu nikomu nic neodešlo.`,
   /* Nothing about what was saved: an earlier save that lost its answer may have landed. */
@@ -47,8 +49,9 @@ export function saveUnknownText(isCalendarAnswering: boolean, hasGuests: boolean
 }
 
 /** While a cancellation waits for the calendar's answer. */
-export function saveWaitsText(isCalendarAnswering: boolean): string {
-  return isCalendarAnswering
-    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se schůzka zrušila. Změny se neuložily.`
-    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se schůzka zrušila. Změny se neuložily.`
+export function saveWaitsText(isCalendarAnswering: boolean, hasChange: boolean): string {
+  let reason = isCalendarAnswering
+    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se schůzka zrušila.`
+    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se schůzka zrušila.`
+  return hasChange ? notSavedText(reason) : reason
 }

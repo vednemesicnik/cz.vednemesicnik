@@ -11,8 +11,8 @@ import {
   readEditForm,
   redrawnForm,
   storedForm,
-  unsavedTexts,
 } from './meeting-edit.ts'
+import { drawnValueFields, drawnValuesOf } from './drawn-edit.ts'
 import { MESSAGES } from './meeting-form.ts'
 
 /* Tuesday 1 December 2026, 9:00 in Prague. */
@@ -63,6 +63,7 @@ function fieldsOf(drawn: EditableMeeting): Fields {
 /* What a form drawn from `drawn` sends with `fields` changed. */
 function sent(fields: Fields, drawn: EditableMeeting): EditFormValues {
   let data = new FormData()
+  for (let { name, value } of drawnValueFields(drawnValuesOf(drawn))) data.append(name, value)
   for (let [name, value] of Object.entries({ ...fieldsOf(drawn), ...fields })) {
     if (value === null) continue
     for (let one of Array.isArray(value) ? value : [value]) data.append(name, one)
@@ -403,33 +404,5 @@ describe('a form drawn again', () => {
       slot_time: ['18:00', '18:00', '19:00'],
     }
     assert.equal(hasRewrittenDate(voted, sent(more, before)), false)
-  })
-})
-
-describe('what an edit that can be saved no more had typed (14n)', () => {
-  it('lists the changed texts and the new dates in time order', () => {
-    let form = sent(
-      {
-        place: 'Kavárna',
-        slot_day: ['2026-12-20', '2026-12-10'],
-        slot_time: ['18:00', '19:00'],
-        title: 'Porada',
-      },
-      meeting({ hasVotes: true }),
-    )
-    let unsaved = unsavedTexts(meeting({ hasVotes: true }), form)
-    assert.deepEqual(
-      [unsaved.title, unsaved.place, unsaved.description],
-      ['Porada', 'Kavárna', undefined],
-    )
-    assert.deepEqual(unsaved.starts.map(String), ['2026-12-10T19:00:00', '2026-12-20T18:00:00'])
-  })
-
-  it('has nothing to keep from an untouched form or an emptied text', () => {
-    let unsaved = unsavedTexts(meeting(), sent({ place: '' }, meeting()))
-    assert.deepEqual(
-      [unsaved.title, unsaved.place, unsaved.description, unsaved.starts],
-      [undefined, undefined, undefined, []],
-    )
   })
 })

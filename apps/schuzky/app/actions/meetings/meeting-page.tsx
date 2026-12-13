@@ -863,7 +863,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                   />
                 )}
                 {isOrganiser ? (
-                  <Link href={routes.meetings.show.href({ key: meeting.key })}>Zrušit</Link>
+                  <Link href={routes.meetings.show.href({ key: meeting.key })}>Zpět</Link>
                 ) : null}
                 <p mix={metaStyle}>{metaText(ballot, viewer)}</p>
               </div>

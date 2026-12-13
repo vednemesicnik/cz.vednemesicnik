@@ -16,7 +16,7 @@ import {
   cancelOpenLinkText,
   cancelRecipientsText,
 } from './cancel-text.ts'
-import { ALREADY_CANCELLED_MESSAGE } from './edit-text.ts'
+import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE, notSavedText } from './edit-text.ts'
 import { INVITE_TEXT } from './invitation-text.ts'
 import { UNREACHED_TEXT } from './unreached-text.ts'
 import {
@@ -318,15 +318,20 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     })
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
-    assertSays(html, ALREADY_CANCELLED_MESSAGE)
+    assertSays(html, notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.match(html, /Rozpočet a tábor/)
     assert.match(html, /17:00/)
 
-    /* Nothing typed is worth keeping: the page says it alone. */
+    /* Nothing was changed, so nothing is called unsaved. */
     let show = routes.meetings.show.href({ key })
     await jakub.get(show)
-    assert.equal((await saveEdit(jakub, key, drawn, {})).status, 303)
-    assertSays(await textOf(jakub.get(show)), ALREADY_CANCELLED_MESSAGE)
+    assert.equal((await saveEdit(jakub, key, drawn)).status, 303)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, ALREADY_CANCELLED_MESSAGE)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+    /* An emptied text is a change with nothing to show. */
+    assert.equal((await saveEdit(jakub, key, drawn, { title: '' })).status, 303)
+    assertSays(await textOf(jakub.get(show)), notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.equal(testApp.notices.outbox.length, sent)
   })
 

@@ -286,7 +286,9 @@ store refuses the whole reminder when they would not fit.
 again and checks everything against what it read: the state, a pending confirmation, what the first
 vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (with or without
 votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
-made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
+made from one that happened meanwhile. It also carries the values it was first drawn with, from
+which `hasUnsavedChange()` in `domain/unsaved-edit.ts` tells whether an edit that came too late had
+changed anything. Removed dates, their votes, new dates, a guest's new link and
 the pending notices are written together, and the e-mails leave after the commit. The addresses an
 e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
 the notices' ids, never an address.

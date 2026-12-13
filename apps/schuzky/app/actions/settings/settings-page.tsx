@@ -190,7 +190,7 @@ function GroupRow(handle: Handle<{ group: OrganiserGroup }>) {
 
 /**
  * The way to a removal's question. A whole page (`data-rmx-document`), since `autofocus` on
- * _Zrušit_ in the question only takes effect when a document loads.
+ * _Zpět_ in the question only takes effect when a document loads.
  */
 function RemoveLink(handle: Handle<{ href: string }>) {
   return () => (
@@ -235,7 +235,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogActionsForm action={action}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             Odebrat

@@ -19,6 +19,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
+import { drawnValueFields } from '../../domain/drawn-edit.ts'
 import {
   areVotesLockedHidden,
   EDIT_FIELDS,
@@ -193,6 +194,9 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
               {values.drawn.areVotesVisible ? (
                 <input name={EDIT_FIELDS.drawnVisible} type="hidden" value="1" />
               ) : null}
+              {drawnValueFields(values.drawn.values).map(({ name, value }) => (
+                <input name={name} type="hidden" value={value} />
+              ))}
 
               <AboutSection
                 descriptionHint={EDIT_TEXT.descriptionHint}
@@ -311,7 +315,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                 <div mix={actionsStyle}>
                   <PendingSubmit label="Uložit schůzku" pendingLabel="Ukládá se…" size="md" />
                   <ButtonLink href={back} tone="neutral" variant="ghost">
-                    Zrušit
+                    Zpět na schůzku
                   </ButtonLink>
                 </div>
               </div>

@@ -50,7 +50,7 @@ export type DateChangeResult =
     }
 
 /** The event changed or went between its read and the change: look at it again. */
-type MovedOn = { status: 'moved-on' }
+type MovedOn = { isCalendarAnswering: boolean; status: 'moved-on' }
 
 /* An event found changed more often than this is left to the organiser's next attempt. */
 const ROUNDS = 3
@@ -127,7 +127,7 @@ export function createDateChange({
         return changed(key, eventId, true)
       case 'conflict':
       case 'gone':
-        return { status: 'moved-on' }
+        return { isCalendarAnswering, status: 'moved-on' }
       case 'failed':
         return { ...result, isCalendarAnswering }
       case 'lost': {
@@ -143,11 +143,13 @@ export function createDateChange({
   return {
     change: (request) =>
       queue(request.key, async () => {
+        let isCalendarAnswering = true
         for (let round = 0; round < ROUNDS; round += 1) {
           let result = await changeOnce(request)
           if (result.status !== 'moved-on') return result
+          isCalendarAnswering = result.isCalendarAnswering
         }
-        return { isCalendarAnswering: true, reason: 'refused', status: 'failed' }
+        return { isCalendarAnswering, reason: 'refused', status: 'failed' }
       }),
   }
 }

@@ -1,4 +1,4 @@
-import { type DetailTexts, textsNotIn } from './detail-texts.ts'
+import { type DrawnValues, drawnValuesOf, readDrawnValues, redrawnValues } from './drawn-edit.ts'
 import {
   checkSlotRows,
   checkTexts,
@@ -58,7 +58,14 @@ export type EditFormValues = Pick<
   | 'slots'
   | 'title'
 > & {
-  drawn: { areVotesVisible: boolean; hasVotes: boolean; slotIds: number[] }
+  drawn: {
+    /** As the meeting was when the form was last drawn, which decides the lock. */
+    areVotesVisible: boolean
+    hasVotes: boolean
+    slotIds: number[]
+    /** What the organiser's changes are told by: first drawn, and kept when it is drawn again. */
+    values: DrawnValues
+  }
   /** The proposed dates marked _Odebrat_, which only a form drawn after the first vote has. */
   removedSlots: number[]
 }
@@ -111,6 +118,7 @@ function drawnFrom(current: EditableMeeting): EditFormValues['drawn'] {
     areVotesVisible: current.areVotesVisible,
     hasVotes: current.hasVotes,
     slotIds: current.slots.map((slot) => slot.id),
+    values: drawnValuesOf(current),
   }
 }
 
@@ -171,13 +179,20 @@ export function redrawnForm(
     rows.flatMap(({ error }, index) => (error === undefined ? [] : [[index, error] as const])),
   )
   let { slotRows: _, ...fieldErrors } = errors
+  let isLengthReset = !isSame || current.hasVotes
+  let isVisibilityReset = areVotesLockedHidden(current)
+  let drawnValues = redrawnValues(form.drawn.values, current, {
+    isLengthReset,
+    isVisibilityReset,
+    rowStarts: rows.map(({ row }) => rowStart(row)).filter((start) => start !== null),
+  })
   return {
     errors: Object.keys(slotRows).length === 0 ? fieldErrors : { ...fieldErrors, slotRows },
     values: {
       ...form,
-      areVotesVisible: form.areVotesVisible && !areVotesLockedHidden(current),
-      drawn: drawnFrom(current),
-      ...(isSame && !current.hasVotes ? {} : lengthOf(current)),
+      areVotesVisible: form.areVotesVisible && !isVisibilityReset,
+      drawn: { ...drawnFrom(current), values: drawnValues },
+      ...(isLengthReset ? lengthOf(current) : {}),
       removedSlots: isSame
         ? form.removedSlots.filter((id) => current.slots.some((slot) => slot.id === id))
         : [],
@@ -200,25 +215,6 @@ export function hasRewrittenDate(current: EditableMeeting, form: EditFormValues)
         !starts.some((start) => start.equals(slot.startsAt)),
     )
   )
-}
-
-/** What was typed and not stored, for a form that can be saved no more (`14n`). */
-export type UnsavedTexts = DetailTexts & {
-  /** The dates the meeting does not have, in time order. */
-  starts: Temporal.PlainDateTime[]
-}
-
-/** The texts and dates of `form` that differ from `current`, an emptied text left out. */
-export function unsavedTexts(current: EditableMeeting, form: EditFormValues): UnsavedTexts {
-  let { description, place, title } = checkTexts(form)
-  let starts = form.slots
-    .map(rowStart)
-    .filter((start) => start !== null)
-    .filter((start) => !current.slots.some((slot) => slot.startsAt.equals(start)))
-  return {
-    ...textsNotIn(current, { description, place, title }),
-    starts: starts.sort(Temporal.PlainDateTime.compare),
-  }
 }
 
 function slotIds(data: FormData, name: string): number[] {
@@ -244,6 +240,7 @@ export function readEditForm(data: FormData): EditFormValues {
       areVotesVisible: data.has(EDIT_FIELDS.drawnVisible),
       hasVotes: data.has(EDIT_FIELDS.drawnVoted),
       slotIds: slotIds(data, EDIT_FIELDS.drawnSlot),
+      values: readDrawnValues(data),
     },
     duration,
     durationOther,

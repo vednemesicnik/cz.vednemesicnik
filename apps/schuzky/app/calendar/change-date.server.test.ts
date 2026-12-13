@@ -325,6 +325,22 @@ describe('an event changed in the calendar meanwhile', () => {
     await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
   })
 
+  it('says so when the calendar stopped answering before the last of them', async () => {
+    let sent = 0
+    let raced = dateChangeOver(async () => {
+      sent += 1
+      if (sent === 2) fake.setMode('unavailable')
+      return { status: 'conflict' }
+    })
+    assert.deepEqual(await ask(second, FIRST, raced), {
+      isCalendarAnswering: false,
+      reason: 'refused',
+      status: 'failed',
+    })
+    assert.equal(sent, 3)
+    await assertStands({ changes: 0, slotId: first, startsAt: FIRST })
+  })
+
   it('sends nothing over a move by hand the organiser has not seen', async () => {
     fake.move(eventId(), { hours: 1 })
     assert.deepEqual(await ask(second), { status: 'elsewhere' })

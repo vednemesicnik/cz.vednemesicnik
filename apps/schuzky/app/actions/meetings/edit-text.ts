@@ -84,21 +84,26 @@ export function votingOverText(hasDateAhead: boolean): string {
  */
 export function confirmedMeanwhileText(canEditDetails: boolean): string {
   return canEditDetails
-    ? `${ALREADY_CONFIRMED_MESSAGE} ${tied`Název, popis a místo můžete změnit přes „Upravit schůzku“ v nabídce „⋯“ u schůzky.`}`
-    : ALREADY_CONFIRMED_MESSAGE
+    ? `${notSavedText(ALREADY_CONFIRMED_MESSAGE)} ${tied`Název, popis a místo můžete změnit přes „Upravit schůzku“ v nabídce „⋯“ u schůzky.`}`
+    : notSavedText(ALREADY_CONFIRMED_MESSAGE)
 }
 
-/** The toast when nothing that was changed has a place in a confirmed meeting. */
-export const ALREADY_CONFIRMED_MESSAGE = tied`Schůzka je už potvrzená. Změny se neuložily.`
+/* Why an edit came too late (`14n`): alone in a toast when nothing was changed, otherwise with
+   `NOT_SAVED_MESSAGE` behind it. */
+export const ALREADY_CONFIRMED_MESSAGE = tied`Schůzka je už potvrzená.`
+/** No step: who cancelled the meeting, in another tab, knows what comes next. */
+export const ALREADY_CANCELLED_MESSAGE = tied`Schůzka je už zrušená.`
+/** Only for an unchanged form: a changed one comes back under `VOTING_ENDED_MESSAGE`. */
+export const VOTING_ENDED_REASON = tied`Hlasování mezitím skončilo.`
+export const VOTING_OVER_MESSAGE = tied`Hlasování skončilo a prodloužit už nejde.`
 
-/**
- * In place of the form, and the toast when nothing typed is worth keeping, once the organiser has
- * cancelled the meeting from another tab (`14n`). No step: who cancelled it knows what comes next.
- */
-export const ALREADY_CANCELLED_MESSAGE = tied`Schůzka je už zrušená. Změny se neuložily.`
+/** Said only when something was changed, a text that was emptied included. */
+export const NOT_SAVED_MESSAGE = tied`Změny se neuložily.`
 
-/** The toast when voting ended for good and nothing was typed that is worth keeping. */
-export const VOTING_OVER_MESSAGE = tied`Hlasování skončilo a prodloužit už nejde. Změny se neuložily.`
+/** `reason` with what it did to the changes. */
+export function notSavedText(reason: string): string {
+  return `${reason} ${NOT_SAVED_MESSAGE}`
+}
 
 /** The box with what was typed, under the message in place of the form. */
 export const UNSAVED_TITLE = tied`Co se neuložilo`
@@ -135,10 +140,11 @@ function sentences(...parts: (string | false)[]): string {
 }
 
 /** Over the form while a confirmation without an answer stands (`14k`, `14n`). */
-export function confirmingText(isCalendarAnswering: boolean): string {
-  return isCalendarAnswering
-    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se termín schůzky potvrdil. Změny se neuložily.`
-    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se termín schůzky potvrdil. Změny se neuložily.`
+export function confirmingText(isCalendarAnswering: boolean, hasChange: boolean): string {
+  let reason = isCalendarAnswering
+    ? tied`Zkuste schůzku uložit znovu za 5 minut. Zatím není jasné, jestli se termín schůzky potvrdil.`
+    : tied`Zkuste schůzku uložit znovu později. Kalendář Google teď neodpovídá, takže není jasné, jestli se termín schůzky potvrdil.`
+  return hasChange ? notSavedText(reason) : reason
 }
 
 /** How many e-mails the changed dates would take, and what is left of the day's. */
