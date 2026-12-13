@@ -124,4 +124,39 @@ describe('whether an edit that can be saved no more had changed anything (14n)',
     let typed = redrawnForm(now, sent(OPEN, { title: 'Porada' }), {}, true).values
     assert.equal(hasUnsavedChange(now, typed), true)
   })
+
+  it('does not take the votes another tab hid for a change after the form is drawn again', () => {
+    let now = meeting({ areVotesVisible: false })
+    assert.equal(hasUnsavedChange(now, redrawnForm(now, sent(OPEN), {}, true).values), false)
+    let hidden = sent(OPEN, { areVotesVisible: false })
+    assert.equal(hasUnsavedChange(OPEN, redrawnForm(OPEN, hidden, {}, true).values), true)
+  })
+
+  it('finds a removed date though another tab has changed the length since', () => {
+    let [first] = storedForm(OPEN).slots
+    let now = meeting({
+      durationMinutes: 60,
+      slots: [
+        { ...FIRST, id: 201 },
+        { ...SECOND, id: 202 },
+      ],
+    })
+    assert.equal(hasUnsavedChange(now, sent(OPEN)), false)
+    assert.equal(hasUnsavedChange(now, sent(OPEN, { slots: [first!] })), true)
+  })
+
+  it('compares with the length and the dates that a form drawn over other locks shows', () => {
+    let unlocked = meeting({ durationMinutes: 60 })
+    let again = redrawnForm(unlocked, sent(VOTED), {}, false).values
+    assert.equal(hasUnsavedChange(unlocked, again), false)
+    assert.equal(hasUnsavedChange(unlocked, { ...again, duration: '90' }), true)
+    assert.equal(hasUnsavedChange(meeting({ durationMinutes: 120 }), again), false)
+
+    /* Another tab removed the first date, which the form drawn after it as a line lost. */
+    let voted = meeting({ hasVotes: true, slots: [SECOND] })
+    let lines = redrawnForm(voted, sent(VOTED), {}, true).values
+    let [first] = storedForm(OPEN).slots
+    assert.equal(hasUnsavedChange(voted, lines), false)
+    assert.equal(hasUnsavedChange(voted, { ...lines, slots: [first!] }), true)
+  })
 })

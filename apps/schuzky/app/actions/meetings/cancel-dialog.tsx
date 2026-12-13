@@ -51,8 +51,8 @@ const dateStyle = css({ display: 'block', fontWeight: 'var(--font-weight-regular
 
 /**
  * _Zrušit schůzku?_ (`14q`): which meeting, who is told and by whom, and that it is final. _Zpět_
- * holds the focus, so Enter on arrival cancels nothing. Both lock while the answer is awaited: the write finishes without the
- * dialog too.
+ * holds the focus, so Enter on arrival cancels nothing. Both lock while the answer is awaited: the
+ * write finishes without the dialog too.
  */
 export function CancelDialog(handle: Handle<CancelDialogProps>) {
   return () => {

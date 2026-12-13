@@ -44,9 +44,12 @@ function hasDateChange(current: EditableMeeting, form: EditFormValues): boolean 
   if (form.drawn.hasVotes) {
     return current.slots.some((slot) => form.removedSlots.includes(slot.id))
   }
+  /* A date is known by its start too: a change of the length gives every date a new id. */
+  let wasDrawn = (slot: EditableMeeting['slots'][number]) =>
+    form.drawn.slotIds.includes(slot.id) ||
+    form.drawn.values.starts.some((start) => start.equals(slot.startsAt))
   return current.slots.some(
-    (slot) =>
-      form.drawn.slotIds.includes(slot.id) && !starts.some((start) => start?.equals(slot.startsAt)),
+    (slot) => wasDrawn(slot) && !starts.some((start) => start?.equals(slot.startsAt)),
   )
 }
 
@@ -68,7 +71,7 @@ function hasVisibilityChange(current: EditableMeeting, form: EditFormValues): bo
   /* A locked choice sends nothing. */
   if (areVotesLockedHidden(form.drawn)) return false
   return (
-    form.areVotesVisible !== form.drawn.areVotesVisible &&
+    form.areVotesVisible !== form.drawn.values.areVotesVisible &&
     form.areVotesVisible !== current.areVotesVisible
   )
 }

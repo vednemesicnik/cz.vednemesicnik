@@ -177,13 +177,20 @@ export function redrawnForm(
     rows.flatMap(({ error }, index) => (error === undefined ? [] : [[index, error] as const])),
   )
   let { slotRows: _, ...fieldErrors } = errors
+  let isLengthReset = !isSame || current.hasVotes
+  let isVisibilityReset = areVotesLockedHidden(current)
+  let drawnValues = redrawnValues(form.drawn.values, current, {
+    isLengthReset,
+    isVisibilityReset,
+    rowStarts: rows.map(({ row }) => rowStart(row)).filter((start) => start !== null),
+  })
   return {
     errors: Object.keys(slotRows).length === 0 ? fieldErrors : { ...fieldErrors, slotRows },
     values: {
       ...form,
-      areVotesVisible: form.areVotesVisible && !areVotesLockedHidden(current),
-      drawn: { ...drawnFrom(current), values: redrawnValues(form.drawn.values, current) },
-      ...(isSame && !current.hasVotes ? {} : lengthOf(current)),
+      areVotesVisible: form.areVotesVisible && !isVisibilityReset,
+      drawn: { ...drawnFrom(current), values: drawnValues },
+      ...(isLengthReset ? lengthOf(current) : {}),
       removedSlots: isSame
         ? form.removedSlots.filter((id) => current.slots.some((slot) => slot.id === id))
         : [],
