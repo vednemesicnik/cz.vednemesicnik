@@ -105,9 +105,9 @@ const FOCUS_ORDER = [
 ] as const
 
 /**
- * _Nová schůzka_ (`12a`–`12e`): what it is about, whom it
- * invites, when and who is free then, and whether the invitees see each other's votes. A refused form comes back as it
- * was sent, each error at its field, and a daily cap as a warning over the form.
+ * _Nová schůzka_ (`12a`–`12e`): what it is about, whom it invites, when and who is free then, and
+ * whether the invitees see each other's votes. A refused form comes back as it was sent, each error
+ * at its field, and a daily cap as a warning over the form.
  */
 export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
   return () => {

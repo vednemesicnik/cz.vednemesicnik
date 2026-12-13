@@ -36,14 +36,14 @@ export type DateEstimateCellProps = {
   whoId: string
 }
 
-/* As tall as the fields, or a line under them on a phone, whatever it holds. With no script nothing
+/* As tall as the fields, or a line under them in a narrow form, whatever it holds. With no script nothing
    ever comes but the word for a date that has begun. */
 const cellStyle = css({
   alignItems: 'center',
   display: 'grid',
   gridColumn: 3,
   minHeight: '44px',
-  '@media (max-width: 767px)': { gridColumn: '1 / -1', gridRow: 2, minHeight: '32px' },
+  '@container (max-width: 634px)': { gridColumn: '1 / -1', gridRow: 2, minHeight: '32px' },
   '@media (scripting: none)': { '&:not([data-estimate="begun"])': { display: 'none' } },
 })
 

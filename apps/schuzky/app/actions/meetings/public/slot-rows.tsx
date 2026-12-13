@@ -5,8 +5,14 @@ import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { IconX } from '@vednemesicnik/ui/public/icon-x/component.tsx'
 import { TallyWho } from '@vednemesicnik/ui/public/tally-who/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { begunMessage, busyText, ROW_NOTES } from '../../../domain/public/estimate-words.ts'
+import {
+  begunMessage,
+  busyText,
+  FAILED_MESSAGE,
+  ROW_NOTES,
+} from '../../../domain/public/estimate-words.ts'
 import type { InvitedPerson } from '../../../domain/public/invitees.ts'
 import { hasStartCome } from '../../../domain/public/prague-clock.ts'
 import { createDateEstimates, type DateEstimates } from './date-estimates.ts'
@@ -49,13 +55,15 @@ export type SlotRowsProps = {
 }
 
 /* Den and Začátek side by side, the estimate in what they leave and the cross at the end, every row
-   on the same tracks (`12a`). Under 768 px the estimate stands under the fields, which are as wide
-   as the phone leaves them (`12c`). */
+   on the same tracks (`12a`). Where the form is narrower than the longest estimate takes, on a phone
+   or beside the panel on a tablet, it stands under the fields (`12c`). */
+const frameStyle = css({ containerType: 'inline-size' })
+
 const tableStyle = css({
   display: 'grid',
   gap: '8px',
   gridTemplateColumns: '11rem 8rem minmax(0, 1fr) 44px',
-  '@media (max-width: 767px)': {
+  '@container (max-width: 634px)': {
     gridTemplateColumns: 'minmax(0, 1fr) 7rem 44px',
     rowGap: 0,
   },
@@ -69,7 +77,7 @@ const rowStyle = css({
   gridTemplateColumns: 'subgrid',
   rowGap: '8px',
   /* A row of several lines is told from the next one by a hairline. */
-  '@media (max-width: 767px)': {
+  '@container (max-width: 634px)': {
     borderBottom: '1px solid var(--border)',
     paddingBlock: '14px',
     '&:first-of-type': { paddingTop: '8px' },
@@ -83,9 +91,9 @@ const headStyle = css({
   fontWeight: 'var(--font-weight-medium)',
 })
 
-/* Only where its column is: on a phone the estimate stands under the row. */
+/* Only where its column is. */
 const estimateHeadStyle = css({
-  '@media (max-width: 767px)': { display: 'none' },
+  '@container (max-width: 634px)': { display: 'none' },
   '@media (scripting: none)': { display: 'none' },
 })
 
@@ -165,6 +173,7 @@ export const SlotRows = clientEntry(
     let estimates: DateEstimates | null = null
     let about = ''
     let message = ''
+    let messageTimer: ReturnType<typeof setTimeout> | undefined
     /* The estimates a page comes with are not announced: only those that follow a change. */
     let isChanged = false
 
@@ -231,8 +240,6 @@ export const SlotRows = clientEntry(
         let begins = about === 'loading' ? 0 : 1
         about = nextAbout
         rows = rows.map((row) => ({ ...row, asked: row.asked + begins, isOpen: false }))
-        let hasDates = rows.some((row) => isWhole(row) && !hasBegun(row))
-        message = isChanged && hasDates && invited().status === 'unlisted' ? ROW_NOTES.unlisted : ''
       }
       estimates?.ask(
         invited().status === 'known' ? about : '',
@@ -252,8 +259,8 @@ export const SlotRows = clientEntry(
             if (index === -1 || estimate === undefined) return []
             return [{ estimate, name: messageNameOf(index) }]
           })
-          if (isChanged && said.length > 0) message = estimateMessage(said)
-          handle.update()
+          if (isChanged && said.length > 0) announce(estimateMessage(said))
+          else handle.update()
         },
         signal,
       })
@@ -262,8 +269,11 @@ export const SlotRows = clientEntry(
         /* The picker's first word of whom it invites comes with the page. */
         isChanged ||= about !== 'loading'
         ask()
-        handle.update()
+        let hasDates = rows.some((row) => isWhole(row) && !hasBegun(row))
+        let isUnlisted = isChanged && hasDates && invited().status === 'unlisted'
+        announce(isUnlisted ? ROW_NOTES.unlisted : '')
       }
+      signal.addEventListener('abort', () => clearTimeout(messageTimer))
       form.addEventListener('input', onChange, { signal })
       form.addEventListener(INVITED_EVENT, onChange, { signal })
       ask()
@@ -273,18 +283,34 @@ export const SlotRows = clientEntry(
     /** After a change of the rows themselves, with the row that holds another date now. */
     function changed(key?: number): void {
       isChanged = true
-      message = ''
       ask()
       let index = rows.findIndex((row) => row.key === key)
       let row = rows[index]
-      if (row !== undefined) message = knownMessage(row, messageNameOf(index))
+      announce(row === undefined ? '' : knownMessage(row, messageNameOf(index)))
+    }
+
+    /**
+     * Draws the rows anew and says `text`. The region stays empty for a moment first, long enough for
+     * a screen reader to take the same words for news again.
+     */
+    function announce(text: string): void {
+      clearTimeout(messageTimer)
+      message = ''
       handle.update()
+      if (text === '') return
+      messageTimer = setTimeout(() => {
+        message = text
+        handle.update()
+      }, 100)
     }
 
     /** What is known of a date without asking. */
     function knownMessage(row: Row, name: string): string {
       let estimate = estimateOf(row)
       if (estimate.status === 'begun') return begunMessage(name)
+      if (estimate.status === 'failed') {
+        return invited().status === 'unlisted' ? ROW_NOTES.unlisted : FAILED_MESSAGE
+      }
       return estimate.status === 'known' ? estimateMessage([{ estimate, name }]) : ''
     }
 
@@ -346,85 +372,89 @@ export const SlotRows = clientEntry(
 
       return (
         <>
-          <div
-            data-dates-changed={
-              storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
-            }
-            mix={[tableStyle, ref(start)]}
-          >
-            <span aria-hidden="true" mix={headStyle}>
-              Den
-            </span>
-            <span aria-hidden="true" mix={headStyle}>
-              Začátek
-            </span>
-            <span aria-hidden="true" mix={[headStyle, estimateHeadStyle]}>
-              Odhad z kalendářů
-            </span>
-            {rows.map((row, index) => {
-              let estimate = shown[index]!
-              let busy = estimate.status === 'known' ? (estimate.said?.busy ?? []) : []
-              let whoId = `slot-busy-${row.key}`
-              return (
-                <div key={row.key} mix={rowStyle}>
-                  <Field
-                    error={row.error?.field === 'day' ? row.error.message : undefined}
-                    id={`slot-day-${row.key}`}
-                  >
-                    <FieldInput
-                      aria-label={`Den ${nameOfDate(index)}`}
-                      defaultValue={row.day}
-                      min={minDay}
-                      mix={on('change', (event) => edit(row.key, 'day', event.currentTarget.value))}
-                      name="slot_day"
-                      type="date"
+          <div mix={frameStyle}>
+            <div
+              data-dates-changed={
+                storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
+              }
+              mix={[tableStyle, ref(start)]}
+            >
+              <span aria-hidden="true" mix={headStyle}>
+                Den
+              </span>
+              <span aria-hidden="true" mix={headStyle}>
+                Začátek
+              </span>
+              <span aria-hidden="true" mix={[headStyle, estimateHeadStyle]}>
+                {tied`Odhad z kalendářů`}
+              </span>
+              {rows.map((row, index) => {
+                let estimate = shown[index]!
+                let busy = estimate.status === 'known' ? (estimate.said?.busy ?? []) : []
+                let whoId = `slot-busy-${row.key}`
+                return (
+                  <div key={row.key} mix={rowStyle}>
+                    <Field
+                      error={row.error?.field === 'day' ? row.error.message : undefined}
+                      id={`slot-day-${row.key}`}
+                    >
+                      <FieldInput
+                        aria-label={`Den ${nameOfDate(index)}`}
+                        defaultValue={row.day}
+                        min={minDay}
+                        mix={on('change', (event) =>
+                          edit(row.key, 'day', event.currentTarget.value),
+                        )}
+                        name="slot_day"
+                        type="date"
+                      />
+                    </Field>
+                    <Field
+                      describedBy={`slot-estimate-${row.key}`}
+                      error={row.error?.field === 'time' ? row.error.message : undefined}
+                      id={`slot-time-${row.key}`}
+                    >
+                      <FieldInput
+                        aria-label={`Začátek ${nameOfDate(index)}`}
+                        defaultValue={row.time}
+                        mix={on('change', (event) =>
+                          edit(row.key, 'time', event.currentTarget.value),
+                        )}
+                        name="slot_time"
+                        step={300}
+                        type="time"
+                      />
+                    </Field>
+                    <DateEstimateCell
+                      dateName={nameOf(index)}
+                      estimate={estimate}
+                      id={`slot-estimate-${row.key}`}
+                      isOpen={row.isOpen}
+                      onToggle={() => toggle(row.key)}
+                      waitKey={row.asked}
+                      whoId={whoId}
                     />
-                  </Field>
-                  <Field
-                    describedBy={`slot-estimate-${row.key}`}
-                    error={row.error?.field === 'time' ? row.error.message : undefined}
-                    id={`slot-time-${row.key}`}
-                  >
-                    <FieldInput
-                      aria-label={`Začátek ${nameOfDate(index)}`}
-                      defaultValue={row.time}
-                      mix={on('change', (event) =>
-                        edit(row.key, 'time', event.currentTarget.value),
-                      )}
-                      name="slot_time"
-                      step={300}
-                      type="time"
-                    />
-                  </Field>
-                  <DateEstimateCell
-                    dateName={nameOf(index)}
-                    estimate={estimate}
-                    id={`slot-estimate-${row.key}`}
-                    isOpen={row.isOpen}
-                    onToggle={() => toggle(row.key)}
-                    waitKey={row.asked}
-                    whoId={whoId}
-                  />
-                  {row.isOpen && busy.length > 0 ? (
-                    <TallyWho id={whoId} mix={whoStyle}>
-                      {whoText(busy)}
-                    </TallyWho>
-                  ) : null}
-                  <Button
-                    aria-label={`Odebrat ${nameOf(index)}`}
-                    disabled={
-                      rows.length === 1 && (!areOnlyNew || (row.day === '' && row.time === ''))
-                    }
-                    mix={[removeStyle, on('click', () => remove(row.key))]}
-                    size="sm"
-                    tone="neutral"
-                    variant="ghost"
-                  >
-                    <IconX />
-                  </Button>
-                </div>
-              )
-            })}
+                    {row.isOpen && busy.length > 0 ? (
+                      <TallyWho id={whoId} mix={whoStyle}>
+                        {whoText(busy)}
+                      </TallyWho>
+                    ) : null}
+                    <Button
+                      aria-label={`Odebrat ${nameOf(index)}`}
+                      disabled={
+                        rows.length === 1 && (!areOnlyNew || (row.day === '' && row.time === ''))
+                      }
+                      mix={[removeStyle, on('click', () => remove(row.key))]}
+                      size="sm"
+                      tone="neutral"
+                      variant="ghost"
+                    >
+                      <IconX />
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
           <RowNote kind={noteKind(shown)} />
           <span class="vdm-sr-only" role="status">

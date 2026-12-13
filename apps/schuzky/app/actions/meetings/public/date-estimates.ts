@@ -40,6 +40,11 @@ function keyOf(date: EstimateDate): string {
   return `${date.day}T${date.time}`
 }
 
+/* What of an estimate a row shows: that a calendar was silent is said once, under all of them. */
+function shownOf(estimate: DateEstimate | undefined) {
+  return estimate?.status === 'known' ? estimate.said : estimate?.status
+}
+
 export type DateEstimates = ReturnType<typeof createDateEstimates>
 
 /**
@@ -47,8 +52,9 @@ export type DateEstimates = ReturnType<typeof createDateEstimates>
  * date's numbers until the length or the people change, when all of them go. Only dates nothing is
  * known of are asked about, once the form has rested, and a newer question gives up the older one.
  *
- * A date some calendar or the app did not answer for is asked about once more by itself: a calendar
- * that was only slow has answered the app by then. After that it waits for the next question.
+ * A date some calendar or the app did not answer for is asked about once more by itself, its own
+ * while after that answer: a calendar that was only slow has answered the app by then. After that it
+ * waits for the next change of the dates.
  *
  * @param onAnswer - Called with the dates whose estimate an answer changed, perhaps none.
  * @param signal - Ends it for good.
@@ -68,26 +74,24 @@ export function createDateEstimates({
   let about = ''
   let dates: readonly EstimateDate[] = []
   let estimates = new Map<string, DateEstimate>()
-  let retried = new Set<string>()
+  /* When each incomplete date is asked about again; `Infinity` once it has been. */
+  let retryAt = new Map<string, number>()
   let isRefused = false
-  let pending = ''
   let restTimer: ReturnType<typeof setTimeout> | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let asking: AbortController | null = null
-  let retrying: AbortController | null = null
+  let retrying = new AbortController()
   signal.addEventListener('abort', stop)
 
   function stop(): void {
     stopAsking()
     clearTimeout(retryTimer)
-    retryTimer = undefined
-    retrying?.abort()
+    retrying.abort()
   }
 
   function stopAsking(): void {
     clearTimeout(restTimer)
     asking?.abort()
-    pending = ''
   }
 
   function isIncomplete(date: EstimateDate): boolean {
@@ -124,24 +128,33 @@ export function createDateEstimates({
       /* An answer that did not come takes no numbers away. */
       if (answer === null && last?.status === 'known') return false
       estimates.set(keyOf(date), next)
-      return JSON.stringify(next) !== JSON.stringify(last)
+      return JSON.stringify(shownOf(next)) !== JSON.stringify(shownOf(last))
     })
+    for (let date of asked) {
+      if (isIncomplete(date) && !retryAt.has(keyOf(date))) {
+        retryAt.set(keyOf(date), Date.now() + delays.retry)
+      }
+    }
     if (isRefused) stop()
     else askAgainLater()
     onAnswer(changed)
   }
 
   function askAgainLater(): void {
-    let due = () => dates.filter((date) => isIncomplete(date) && !retried.has(keyOf(date)))
-    if (retryTimer !== undefined || due().length === 0) return
-    retryTimer = setTimeout(() => {
-      retryTimer = undefined
-      let again = due()
-      if (again.length === 0) return
-      for (let date of again) retried.add(keyOf(date))
-      retrying = new AbortController()
-      void send(again, retrying)
-    }, delays.retry)
+    clearTimeout(retryTimer)
+    let dueAt = (date: EstimateDate) =>
+      isIncomplete(date) ? (retryAt.get(keyOf(date)) ?? Infinity) : Infinity
+    let next = Math.min(...dates.map(dueAt))
+    if (next === Infinity) return
+    retryTimer = setTimeout(
+      () => {
+        let due = dates.filter((date) => dueAt(date) <= next)
+        for (let date of due) retryAt.set(keyOf(date), Infinity)
+        void send(due, retrying)
+        askAgainLater()
+      },
+      Math.max(0, next - Date.now()),
+    )
   }
 
   return {
@@ -154,27 +167,28 @@ export function createDateEstimates({
      */
     ask(nextAbout: string, nextDates: readonly EstimateDate[]): void {
       if (isRefused) return
+      let datesKey = (of: readonly EstimateDate[]) => of.map(keyOf).sort().join()
+      if (nextAbout === about && datesKey(nextDates) === datesKey(dates)) return
       if (nextAbout !== about) {
         stop()
         about = nextAbout
         estimates.clear()
-        retried.clear()
+        retryAt.clear()
+        retrying = new AbortController()
       }
       dates = nextDates
-      let isNew = (date: EstimateDate) => !estimates.has(keyOf(date))
-      if (about === '' || !dates.some(isNew)) return stopAsking()
-      let asked = dates.filter(
-        (date) => isNew(date) || (isIncomplete(date) && retried.has(keyOf(date))),
-      )
-      let question = asked.map(keyOf).join()
-      if (question === pending) return
       stopAsking()
-      pending = question
+      askAgainLater()
+      if (about === '') return
+      let asked = dates.filter(
+        (date) =>
+          !estimates.has(keyOf(date)) ||
+          (isIncomplete(date) && retryAt.get(keyOf(date)) === Infinity),
+      )
+      if (asked.length === 0) return
       restTimer = setTimeout(() => {
         asking = new AbortController()
-        void send(asked, asking).then(() => {
-          if (pending === question) pending = ''
-        })
+        void send(asked, asking)
       }, delays.rest)
     },
 

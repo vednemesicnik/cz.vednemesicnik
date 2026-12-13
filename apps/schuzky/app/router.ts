@@ -71,8 +71,9 @@ const AVAILABILITY_PATH = /^\/(?:new|m\/[A-Za-z0-9_-]{1,64})\/availability$/
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
- * anybody else a plain 401 to what a page asked by itself, the open link's form when it was that form, the meeting's page when the form was a
- * meeting's, since a guest has no sign-in to go back to, and the sign-in page otherwise.
+ * anybody else a plain 401 to what a page asked by itself, the open link's form when it was that
+ * form, the meeting's page when the form was a meeting's, since a guest has no sign-in to go back
+ * to, and the sign-in page otherwise.
  */
 function refusedForm(context: RequestContext): Response | Promise<Response> {
   if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })

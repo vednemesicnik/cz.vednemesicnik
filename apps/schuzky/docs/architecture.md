@@ -635,14 +635,14 @@ never reach it, so there is nothing to leave out of them.
 - A restart forgets everything, and the next page asks again.
 
 The two forms that propose dates ask by themselves while they stand open, 400 ms after the last
-change: `POST /new/availability` sends the dates nothing is known of yet, the length and the invitees' addresses, since the
-meeting is not stored yet, and `POST /m/{key}/availability` sends the dates and the length, since the
-people are the meeting's. The answer names each date by the day and time as they were sent, because the form's
-rows hold nothing else that stays the same. When a calendar or the app did not answer, the form asks once more
-after 5 seconds, when a calendar that was only slow has answered the reader. Neither answer stores
-anything. Without a sign-in both get a plain 401, not the sign-in page: nobody would see its word that
-the sign-in ran out, and the form's save would then have nothing left to say (`refusedForm` in
-`app/router.ts`).
+change: `POST /new/availability` sends the dates nothing is known of yet, the length and the
+invitees' addresses, since the meeting is not stored yet, and `POST /m/{key}/availability` sends the
+dates and the length, since the people are the meeting's. The answer names each date by the day and
+time as they were sent, because the form's rows hold nothing else that stays the same. When a
+calendar or the app did not answer, the form asks once more after 5 seconds, when a calendar that
+was only slow has answered the reader. Neither answer stores anything. Without a sign-in both get a
+plain 401, not the sign-in page: nobody would see its word that the sign-in ran out, and the form's
+save would then have nothing left to say (`refusedForm` in `app/router.ts`).
 
 ### Keeping the event honest
 

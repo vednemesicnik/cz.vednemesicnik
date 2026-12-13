@@ -125,6 +125,18 @@ describe('createDateEstimates', () => {
     assert.equal(freeAt(FIRST), 6)
   })
 
+  it('asks again about a date the form left before its retry and came back to', async (t) => {
+    let { estimates, freeAt, questions } = asking(t, [free(0, true), free(5), free(6)])
+    estimates.ask('invitee=a', [FIRST])
+    await pause(30)
+    estimates.ask('invitee=a', [SECOND])
+    await pause(100)
+    estimates.ask('invitee=a', [FIRST])
+    await pause(50)
+    assert.deepEqual(questions, ['a: 2026-12-20', 'a: 2026-12-27', 'a: 2026-12-20'])
+    assert.equal(freeAt(FIRST), 6)
+  })
+
   it('says that the app did not answer, until it does', async (t) => {
     let { changes, estimates, freeAt } = asking(t, [
       () => Promise.reject(new TypeError('offline')),
