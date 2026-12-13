@@ -19,6 +19,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
+import { DRAWN_PREFIX } from '../../domain/details-change.ts'
 import { drawnValueFields, hasStart, startValue } from '../../domain/drawn-edit.ts'
 import {
   areVotesLockedHidden,
@@ -187,7 +188,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
               noValidate
             >
               <CsrfField />
-              <FreshOnReturn />
+              <FreshOnReturn drawnPrefix={DRAWN_PREFIX} />
               {values.drawn.hasVotes ? (
                 <input name={EDIT_FIELDS.drawnVoted} type="hidden" value="1" />
               ) : null}

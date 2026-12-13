@@ -225,8 +225,9 @@ export function areVotesLockedHidden(
 /**
  * The dates the form leaves the meeting with. A start that stays keeps its row and its votes; a
  * changed one is a date removed and a date added. A date is known by its start, drawn or marked
- * _Odebrat_, since a change of the length gives every date a new id. One stored since the form was drawn stays, and
- * counts as already added, so a form sent twice is not refused for what its first send saved.
+ * _Odebrat_, since a change of the length gives every date a new id. One stored since the form was
+ * drawn stays, and counts as already added, so a form sent twice is not refused for what its first
+ * send saved.
  */
 function checkDates(
   current: EditableMeeting,

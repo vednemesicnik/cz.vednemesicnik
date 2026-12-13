@@ -84,6 +84,8 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
       }
     }
     assert.equal((await testApp.browser().get(edit)).status, 303)
+    /* Brought back after a save, the form is drawn anew. */
+    assert.match(await textOf(jakub.get(edit)), /fresh-on-return/)
 
     await setState(key, 'pick')
     for (let href of [edit, inviting]) {

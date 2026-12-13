@@ -116,6 +116,8 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.doesNotMatch(html, /name="slot_day"/)
     assert.match(html, new RegExp(`href="${show}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
     assert.doesNotMatch(html, />Zrušit</)
+    /* Brought back after a save, it is drawn anew. */
+    assert.match(html, /fresh-on-return/)
   })
 
   it('leads to the change of the date while one is left, and says who moved the event', async () => {

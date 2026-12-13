@@ -8,7 +8,10 @@ import { checkTexts, FIELDS } from './meeting-form.ts'
  * or in another tab, is not put back by whoever fixes a typo in the title.
  */
 
-/** The hidden fields with the texts the form was drawn with. */
+/** What the name of every hidden field with a drawn value starts with. */
+export const DRAWN_PREFIX = 'drawn_'
+
+/** The hidden fields with the texts the form was drawn with, named from `DRAWN_PREFIX`. */
 export const DRAWN_FIELDS = {
   description: 'drawn_description',
   place: 'drawn_place',
