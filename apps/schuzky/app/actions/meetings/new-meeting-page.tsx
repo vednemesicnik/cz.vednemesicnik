@@ -47,6 +47,8 @@ export type NewMeetingPageProps = {
   formCallout?: FormCallout
   /** Today in Prague, the first day a date may be. */
   minDay: string
+  /** The moment the page is drawn for: which dates have begun. */
+  at: Temporal.Instant
   organiser: InvitedPerson
   toast?: PageToast
   user: SignedInUser
@@ -103,13 +105,13 @@ const FOCUS_ORDER = [
 ] as const
 
 /**
- * _Nová schůzka_ (`12a`, `12b`, `12c`) without the free/busy column: what it is about, whom it
- * invites, when, and whether the invitees see each other's votes. A refused form comes back as it
+ * _Nová schůzka_ (`12a`–`12e`): what it is about, whom it
+ * invites, when and who is free then, and whether the invitees see each other's votes. A refused form comes back as it
  * was sent, each error at its field, and a daily cap as a warning over the form.
  */
 export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
   return () => {
-    let { choices, domain, errors, formCallout, minDay, organiser, toast, user, values } =
+    let { at, choices, domain, errors, formCallout, minDay, organiser, toast, user, values } =
       handle.props
     /* A refused form comes back with focus on its first error in the page's order; a date row's
        error focuses the dates as a group. */
@@ -194,7 +196,16 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                   tabIndex={-1}
                 >
                   <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
-                  <SlotRows minDay={minDay} rowErrors={errors.slotRows ?? {}} rows={values.slots} />
+                  <SlotRows
+                    availability={{
+                      href: routes.meetings.newAvailability.href(),
+                      organiser: organiser.email,
+                    }}
+                    minDay={minDay}
+                    now={at.epochMilliseconds}
+                    rowErrors={errors.slotRows ?? {}}
+                    rows={values.slots}
+                  />
                 </FieldGroup>
                 <DeadlineField
                   error={errors.deadline}

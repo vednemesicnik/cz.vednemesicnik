@@ -35,7 +35,8 @@ there (#1355); the organiser moves a confirmed meeting, and the same event with 
 proposed dates (#1381), and changes its title, description and place in the event and the meeting
 alike (#1386). Until a member votes, the organiser sees what that member's calendar says of each date,
 and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
-voter can fill the form in by their own (#1412). The core is built on
+voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
+sees beside each date how many are free and who is busy (#1413). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.

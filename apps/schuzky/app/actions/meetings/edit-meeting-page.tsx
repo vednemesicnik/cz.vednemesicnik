@@ -28,13 +28,13 @@ import {
   storedForm,
 } from '../../domain/meeting-edit.ts'
 import { FIELDS } from '../../domain/meeting-form.ts'
+import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import { pragueInstant, shortDay, timeRange } from '../../domain/time.ts'
 import { slotTotals } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
-import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'
@@ -148,6 +148,11 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
     /* The message over the form is read first; the fields' own errors stand where they are. */
     let firstInError =
       formCallout !== undefined ? undefined : FOCUS_ORDER.find((key) => errors[key] !== undefined)
+    let availability = {
+      href: routes.meetings.availability.href({ key: meeting.key }),
+      organiser: meeting.organiser,
+      people: meeting.invitees.map(({ email, name }) => ({ email, name })),
+    }
     let back = routes.meetings.show.href({ key: meeting.key })
 
     return (
@@ -229,7 +234,9 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                       <FieldGroupLegend>Nové termíny</FieldGroupLegend>
                       <SlotRows
                         areOnlyNew
+                        availability={availability}
                         minDay={minDay}
+                        now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}
                         rows={values.slots}
                         storedRows={[]}
@@ -254,15 +261,12 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                     >
                       <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
                       <SlotRows
+                        availability={availability}
                         minDay={minDay}
+                        now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}
                         rows={values.slots}
-                        storedRows={storedForm(current).slots.map((row, index) => ({
-                          ...row,
-                          note: hasBegun(current.slots[index]!.startsAt, at)
-                            ? tied`${BEGUN_LABEL}`
-                            : undefined,
-                        }))}
+                        storedRows={storedForm(current).slots}
                       />
                     </FieldGroup>
                   </>

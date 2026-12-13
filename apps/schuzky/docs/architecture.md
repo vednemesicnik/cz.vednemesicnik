@@ -309,9 +309,10 @@ sequenceDiagram
   O->>A: type "red"
   A->>P: search people and allowed groups (as schuzky.app@)
   P-->>A: Redakční rada (7), …
-  O->>A: add dates
-  A->>C: freeBusy for domain invitees, ≤50 per call
+  O->>A: add dates or people (POST /new/availability)
+  A->>C: freeBusy, the months not cached, ≤50 calendars per call
   C-->>A: busy intervals / notFound
+  A-->>O: counts per date, who is busy
   O->>A: POST /new
   A->>P: expand groups to members (now, once)
   A->>A: store meeting, slots, invitees, guest links (hashed), pending notices
@@ -632,6 +633,16 @@ never reach it, so there is nothing to leave out of them.
   answer serves the next page. The reader knows a calendar that is not shared from one that did not
   answer, and the page says so under the overview.
 - A restart forgets everything, and the next page asks again.
+
+The two forms that propose dates ask by themselves while they stand open, 400 ms after the last
+change: `POST /new/availability` sends the dates nothing is known of yet, the length and the invitees' addresses, since the
+meeting is not stored yet, and `POST /m/{key}/availability` sends the dates and the length, since the
+people are the meeting's. The answer names each date by the day and time as they were sent, because the form's
+rows hold nothing else that stays the same. When a calendar or the app did not answer, the form asks once more
+after 5 seconds, when a calendar that was only slow has answered the reader. Neither answer stores
+anything. Without a sign-in both get a plain 401, not the sign-in page: nobody would see its word that
+the sign-in ran out, and the form's save would then have nothing left to say (`refusedForm` in
+`app/router.ts`).
 
 ### Keeping the event honest
 
