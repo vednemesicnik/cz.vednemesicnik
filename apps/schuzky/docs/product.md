@@ -295,6 +295,22 @@ admission and for the editors-in-chief. Schůzky is the only app that links to i
 and asks it whether a request from an address is pending, to swap the nudge for the request's
 status (`13d`).
 
+**Who sees it.** A guest on the page their personal link opens, while voting, while the organiser
+picks the date and once the date is confirmed, as the last thing above the others' votes. A cancelled
+meeting has neither. A visitor of the open link has only typed an address, so the app neither shows
+them the nudge nor asks Účty about it; somebody with an account on the domain needs none.
+
+| The request when the page opens       | _Teď ne_ | In the nudge's place |
+| ------------------------------------- | -------- | -------------------- |
+| waits                                 | either   | the request's status |
+| does not wait, or Účty did not answer | no       | the nudge            |
+| does not wait, or Účty did not answer | yes      | nothing              |
+
+_Teď ne_ puts the nudge away in that one meeting, for good; the next meeting has it again. It
+disappears at once, without loading the page, so a vote made and not sent stays. Účty opens in a new
+tab for the same reason. The account the nudge is for opens later meetings the person is invited to
+by the new address; this one stays with the personal link (§ Not in the first version).
+
 What Schůzky needs from it, all in Účty's design ([its canvas](https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), page 30):
 
 - a public entry URL that takes no personal data in the query string;

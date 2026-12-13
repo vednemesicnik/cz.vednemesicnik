@@ -87,6 +87,18 @@ describe('the fake app', () => {
     )
   })
 
+  it('switches Účty and the day a request waits since', async () => {
+    await fakeApp.fetch(
+      new Request(new URL(`${CONTROLS_PATH}/ucty`, 'http://127.0.0.1:44310'), {
+        body: new URLSearchParams({ mode: 'pending', since: '2026-12-01' }),
+        method: 'POST',
+      }),
+    )
+    let page = await (await fetchPath(CONTROLS_PATH)).text()
+    assert.match(page, /A request waits, since the day below<\/button>\s*<strong>/)
+    assert.match(page, /name="since" value="2026-12-01"/)
+  })
+
   it('puts something into a member’s calendar, stops sharing it, slows it down and empties it', async () => {
     let post = (path: string, fields: Record<string, string>) =>
       fakeApp.fetch(

@@ -716,6 +716,20 @@ Schůzky depends on it only through:
    from an address is pending and since which day (`13d`); done, declined or never are all
    `pending: false`.
 
+**The question is asked while the guest's page is drawn** (`app/accounts/request-status.server.ts`),
+beside the calendars' estimate, so the page arrives whole and nothing moves on it afterwards. It is
+asked only where its answer would show (`hasAccountPrompt()` in `domain/account-prompt.ts`): for a
+guest with the meeting cookie, until the meeting is cancelled or over. No answer is kept. Účty has
+500 ms; after a timeout, a network error, a status other than 200 or an answer outside the contract
+the page is drawn with the nudge, and for 60 seconds the process asks nobody, so a dead Účty slows
+one page a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since
+they do not pass by themselves; the rest is only logged. Without `UCTY_STATUS_SECRET` the app never
+asks.
+
+_Teď ne_ is an island (`AccountNudge`): it hides the nudge and posts `/m/{key}/account-prompt` in the
+background, which writes `INVITEE.prompt_dismissed_at`. The answer is awaited by nobody; a write that
+did not arrive leaves the nudge for the next visit.
+
 Taking over a guest's meetings after the account exists stays in Schůzky (`15d`), in a version
 after the first (decided 5 Dec 2026): on the first sign-in the app looks for guests with the same
 name, sends a code to the old address and, once it is entered, rewrites the invitee's address in
@@ -723,14 +737,16 @@ meetings that are still running.
 
 ## Configuration
 
-| Variable                                                  | Meaning                                                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                       |
-| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither |
-| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                   |
-| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                     |
-| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                              |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                 |
-| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                               |
-| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                       |
+| Variable                                                  | Meaning                                                                                                                       |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                                                         |
+| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither                                   |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                                                             |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                                                       |
+| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
+| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                                                   |
+| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |
+| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                         |
+| `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https` |
+| `UCTY_STATUS_SECRET`                                      | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Účty, at least 32 characters; without it the app never asks    |

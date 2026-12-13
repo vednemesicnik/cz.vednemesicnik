@@ -36,7 +36,8 @@ proposed dates (#1381), and changes its title, description and place in the even
 alike (#1386). Until a member votes, the organiser sees what that member's calendar says of each date,
 and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
 voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
-sees beside each date how many are free and who is busy (#1413). The core is built on
+sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
+an account, and sees since when their request waits there (#1359). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
@@ -108,7 +109,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
-  also forgets what the app remembers of free/busy). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
+  or no answer, and whom the app asked about). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
   as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.

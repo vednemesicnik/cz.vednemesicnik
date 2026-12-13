@@ -175,6 +175,8 @@ export type MeetingInvitee = {
   id: number
   kind: PersonKind
   name: string | null
+  /** When a guest put the nudge to ask for an account away (`13b`); `null` until then. */
+  promptDismissedAt: Temporal.Instant | null
   viaGroup: string | null
   /** When they last sent their vote; `null` before the first. */
   votedAt: Temporal.Instant | null
@@ -256,6 +258,15 @@ export type MeetingStore = {
   /** Cancels a confirmed meeting whose event is gone, for good (`cancel-meeting.server.ts`). */
   finishCancellation(finish: CancellationFinish): Promise<FinishResult>
   create(meeting: NewMeeting): Promise<CreateResult>
+  /**
+   * Puts the nudge to ask for an account away from one invitee's page of one meeting (`13b`), in
+   * whatever state the meeting is. The first time stays.
+   */
+  dismissAccountPrompt(dismissal: {
+    at: Temporal.Instant
+    inviteeId: number
+    key: string
+  }): Promise<void>
   /**
    * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
    * transaction reads (`planEdit`). A removed date takes its votes; when the dates change, every
@@ -731,6 +742,15 @@ export function createMeetingStore(database: Database): MeetingStore {
       )
     },
 
+    async dismissAccountPrompt({ at, inviteeId, key }) {
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE invitees SET prompt_dismissed_at = ${stamp(at)}
+            WHERE id = ${inviteeId} AND meeting_key = ${key} AND prompt_dismissed_at IS NULL`,
+        ),
+      )
+    },
+
     edit({ at, dropping, form, key }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<EditResult> => {
@@ -950,7 +970,7 @@ export function createMeetingStore(database: Database): MeetingStore {
         ),
         database.exec(
           sql`SELECT invitees.id, invitees.email, invitees.via_group, invitees.voted_at,
-              invitees.arrived_via, people.name, people.kind
+              invitees.arrived_via, invitees.prompt_dismissed_at, people.name, people.kind
             FROM invitees JOIN people ON people.email = invitees.email
             WHERE invitees.meeting_key = ${key} ORDER BY invitees.id`,
         ),
@@ -979,6 +999,7 @@ export function createMeetingStore(database: Database): MeetingStore {
           id: Number(invitee['id']),
           kind: invitee['kind'] === 'guest' ? 'guest' : 'domain',
           name: typeof invitee['name'] === 'string' ? invitee['name'] : null,
+          promptDismissedAt: parseStamp(invitee['prompt_dismissed_at']),
           viaGroup: typeof invitee['via_group'] === 'string' ? invitee['via_group'] : null,
           votedAt: parseStamp(invitee['voted_at']),
         })),

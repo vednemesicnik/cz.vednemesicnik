@@ -22,6 +22,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { AskRequestStatus } from './accounts/request-status.server.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
@@ -54,6 +55,7 @@ import {
   authorizedDomain,
   type Environment,
   googleCredentials,
+  uctyOrigin,
 } from './environment.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
@@ -107,6 +109,8 @@ declare module 'remix' {
 }
 
 export type AppDependencies = {
+  /** Whether a request for an account waits in Účty, or its fake. */
+  askRequestStatus: AskRequestStatus
   assets: Assets
   /** The association's calendar as `schuzky.app@` writes it, or its fake. */
   calendar: Calendar
@@ -212,6 +216,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.meetings,
     createMeetingsController({
+      askRequestStatus: dependencies.askRequestStatus,
       calendar: dependencies.calendar,
       calendarEvents: createCalendarEventStore(database),
       detailChanges: createEventDetailChangeStore(database),
@@ -231,6 +236,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
+      uctyOrigin: uctyOrigin(environment),
       users,
     }),
   )

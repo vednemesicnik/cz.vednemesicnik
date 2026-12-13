@@ -1,6 +1,7 @@
 import { createController } from 'remix/router'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
 import type { FreeBusy } from '../../calendar/free-busy.server.ts'
@@ -31,6 +32,7 @@ import { createCancelActions } from './cancel-meeting.ts'
 import { createChangeDateActions } from './change-date.ts'
 import { createConfirmActions } from './confirm-date.ts'
 import { createAvailabilityAt } from './date-availability.ts'
+import { createDismissAccountPromptAction } from './dismiss-account-prompt.ts'
 import { createEditDetailsActions } from './edit-details.tsx'
 import { createEditActions } from './edit-meeting.tsx'
 import { createEmailSending } from './email-sending.ts'
@@ -61,6 +63,8 @@ import { createVoteActions } from './vote.ts'
 import { createWhileVoting } from './while-voting.ts'
 
 export type MeetingsDependencies = {
+  /** Whether a guest's request for an account waits in Účty (`13d`). */
+  askRequestStatus: AskRequestStatus
   /** The association's calendar, where a confirmed date becomes an event (`14c`). */
   calendar: Calendar
   calendarEvents: CalendarEventStore
@@ -85,6 +89,8 @@ export type MeetingsDependencies = {
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
+  /** Where Účty is reached, for the link to ask for an account (`13b`). */
+  uctyOrigin: string
   users: UserStore
 }
 
@@ -93,6 +99,7 @@ export type MeetingsDependencies = {
  * of its own, and hands them what they need. Who an action lets in is its own check.
  */
 export default function createMeetingsController({
+  askRequestStatus,
   calendar,
   calendarEvents,
   detailChanges,
@@ -112,6 +119,7 @@ export default function createMeetingsController({
   pendingVotes,
   reportError,
   sendNotice,
+  uctyOrigin,
   users,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
@@ -175,10 +183,12 @@ export default function createMeetingsController({
     sendNotice,
   })
   let renderMeeting = createRenderMeeting({
+    askRequestStatus,
     estimatesFor: createEstimatesFor({ freeBusy }),
     meetings,
     notices,
     origin,
+    uctyOrigin,
   })
   let availabilityAt = createAvailabilityAt({ freeBusy })
   let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })
@@ -268,6 +278,7 @@ export default function createMeetingsController({
       invite,
       sendInvite,
       vote,
+      dismissAccountPrompt: createDismissAccountPromptAction({ meetings, viewerFor }),
       editVote,
       openLink: createPersonalLinkAction({ domain, endedLink, guestCookie, guestLinks, meetingAt }),
       requestLink: createRequestLinkAction({

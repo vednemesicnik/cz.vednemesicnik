@@ -34,6 +34,7 @@ function invitee(
     id,
     kind: email.endsWith('@external.test') ? 'guest' : 'domain',
     name,
+    promptDismissedAt: null,
     viaGroup: null,
     votedAt,
   }

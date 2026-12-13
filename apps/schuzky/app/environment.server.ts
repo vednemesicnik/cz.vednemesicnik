@@ -1,4 +1,9 @@
-import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
+import {
+  type Environment,
+  isProduction,
+  optionalVariable,
+  requiredVariable,
+} from '@vednemesicnik/server-kit/environment.ts'
 import { checkAddress, normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import {
   authorizedDomain,
@@ -53,6 +58,39 @@ export function initialAdminEmail(environment: Environment): string {
 }
 
 /**
+ * Where Účty is reached, for the link to ask for an account and for the status of a request;
+ * `http://localhost:44200` outside production without `UCTY_ORIGIN`. Anything but an address, or
+ * one without `https` in production, refuses the deployment.
+ */
+export function uctyOrigin(environment: Environment): string {
+  let value = isProduction(environment)
+    ? requiredVariable(environment, 'UCTY_ORIGIN')
+    : optionalVariable(environment, 'UCTY_ORIGIN', 'http://localhost:44200')
+  let url = URL.canParse(value) ? new URL(value) : null
+  let isAllowed =
+    url?.protocol === 'https:' || (!isProduction(environment) && url?.protocol === 'http:')
+  if (url === null || !isAllowed) throw new Error('UCTY_ORIGIN musí být adresa Účtů.')
+  return url.origin
+}
+
+/* An HMAC key shorter than this is a password someone typed, not a secret; Účty asks the same. */
+const STATUS_SECRET_MIN_LENGTH = 32
+
+/**
+ * The secret the calls to Účty are signed with, the one Účty holds as `STATUS_SECRET_SCHUZKY`, or
+ * `null` while there is none: the app then never asks, and the page keeps the nudge. A short one
+ * refuses the deployment.
+ */
+export function uctyStatusSecret(environment: Environment): string | null {
+  let secret = optionalVariable(environment, 'UCTY_STATUS_SECRET')
+  if (secret === '') return null
+  if (secret.length < STATUS_SECRET_MIN_LENGTH) {
+    throw new Error(`UCTY_STATUS_SECRET musí mít aspoň ${STATUS_SECRET_MIN_LENGTH} znaků.`)
+  }
+  return secret
+}
+
+/**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
  * used.
@@ -65,4 +103,6 @@ export function checkConfiguration(environment: Environment): void {
   sessionSecrets(environment)
   groupMembershipEndpoint(environment)
   initialAdminEmail(environment)
+  uctyOrigin(environment)
+  uctyStatusSecret(environment)
 }
