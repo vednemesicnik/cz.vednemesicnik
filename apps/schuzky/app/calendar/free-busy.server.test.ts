@@ -1,3 +1,5 @@
+import { inspect } from 'node:util'
+
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
@@ -39,7 +41,7 @@ function start(
       calendar,
       limits: { ...LIMITS, ...limits },
       now: () => current,
-      reportError: (error, area) => reported.push(`${area}: ${String(error)}`),
+      reportError: (error, area) => reported.push(`${area}: ${(error as Error).stack}`),
     }),
     later(milliseconds: number) {
       current = current.add({ milliseconds })
@@ -262,10 +264,38 @@ describe('createFreeBusy', () => {
   })
 
   it('takes a call that breaks as one that did not answer, and reports it', async (t) => {
-    t.mock.method(console, 'error', () => {})
-    let { freeBusy, reported } = start({ busy: () => Promise.reject(new Error('broken')) })
+    let logged = t.mock.method(console, 'error', () => {})
+    let broken = new SyntaxError(`Unexpected token in "${EVA}",\n"start":"2026-12-09T18:00"`)
+    let { freeBusy, reported } = start({ busy: () => Promise.reject(broken) })
     assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
-    assert.deepEqual(reported, ['calendar: Error: broken'])
+    assert.equal(reported.length, 1)
+    assert.match(reported[0]!, /^calendar: Error: A free\/busy call broke: SyntaxError\n +at /)
+    // The message may quote an answer, so neither the log nor the report carries it.
+    let said = [...reported, inspect(logged.mock.calls.map((call) => call.arguments))].join('\n')
+    assert.ok(!said.includes(EVA))
+    assert.ok(!said.includes('2026-12-09'))
+  })
+
+  it('reports nothing of a call it gave up itself', async (t) => {
+    let logged = t.mock.method(console, 'error', () => {})
+    let isGivenUp = false
+    let { freeBusy, reported } = start(
+      {
+        busy: ({ signal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener('abort', () => {
+              isGivenUp = true
+              reject(signal.reason)
+            })
+          }),
+      },
+      { limits: { answer: 1, call: 10 } },
+    )
+    assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    assert.ok(isGivenUp)
+    assert.deepEqual(reported, [])
+    assert.equal(logged.mock.calls.length, 0)
   })
 
   it('keeps what the other months say when one does not answer', async () => {

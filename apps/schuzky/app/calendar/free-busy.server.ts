@@ -51,6 +51,9 @@ export type FreeBusyLimits = {
 
 const LIMITS: FreeBusyLimits = { answer: 2_000, call: 15_000, failure: 60_000, kept: 600_000 }
 
+/** A line of a stack that names a place in the code; the lines above it repeat the message. */
+const FRAME = /^ +at .*:\d+:\d+\)?$/
+
 /** The most months one question may reach into; a time further on is unknown. */
 const MAX_MONTHS = 12
 
@@ -98,6 +101,18 @@ function availabilityIn(
   )
   if (isBusy) return 'busy'
   return months.includes('unknown') ? 'unknown' : 'free'
+}
+
+/**
+ * What may be logged of an error a free/busy call broke with: its kind and where it was thrown. Its
+ * message may quote the answer or the request, and with them an address or a busy time.
+ */
+function withoutMessage(error: unknown): Error {
+  let { name, stack = '' } = error instanceof Error ? error : { name: typeof error }
+  let report = new Error(`A free/busy call broke: ${name}`)
+  let frames = stack.split('\n').filter((line) => FRAME.test(line))
+  report.stack = [`Error: ${report.message}`, ...frames].join('\n')
+  return report
 }
 
 /**
@@ -170,8 +185,11 @@ export function createFreeBusy({
       /* Nobody awaits this call itself, so a rejection, which is a bug in it, would take the
          process down. */
       .then(finish, (error: unknown) => {
-        console.error(error)
-        reportError(error, 'calendar')
+        if (!giveUp.signal.aborted) {
+          let report = withoutMessage(error)
+          console.error(report)
+          reportError(report, 'calendar')
+        }
         finish({ status: 'unavailable' })
       })
     return batch
