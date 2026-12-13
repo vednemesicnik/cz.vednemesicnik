@@ -265,7 +265,7 @@ function rowNote(
   /* A cancelled meeting takes no vote any more, so nobody's is still to come (`14v`). */
   let isAwaited = isViewer && meeting.state !== 'cancelled'
   if (invitee.votedAt === null) parts.push(isAwaited ? 'hlas zatím neodeslán' : 'bez hlasu')
-  if (isFromCalendar && !isViewer) parts.push('z kalendáře')
+  if (isFromCalendar && !isViewer) parts.push(tied`z kalendáře`)
   return parts.join(' · ')
 }
 

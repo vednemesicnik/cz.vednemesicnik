@@ -1,3 +1,5 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
 import type { Availability, Period } from '../calendar/free-busy.server.ts'
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import { pragueInstant } from './time.ts'
@@ -70,9 +72,9 @@ export function estimateAt(
  * stands only beside dates the calendar knows (`13i`), where a bare time would read as free.
  */
 export const OWN_CALENDAR_LABELS: Readonly<Record<Availability, string>> = {
-  busy: 'v kalendáři obsazeno',
-  free: 'v kalendáři volno',
-  unknown: 'z kalendáře nevíme',
+  busy: tied`v kalendáři obsazeno`,
+  free: tied`v kalendáři volno`,
+  unknown: tied`z kalendáře nevíme`,
 }
 
 /** The choices _Vyplnit podle kalendáře_ makes: none at a date the calendar does not know. */

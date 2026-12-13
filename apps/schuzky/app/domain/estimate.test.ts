@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { describe, it } from 'remix/test'
 
 import type { Availability } from '../calendar/free-busy.server.ts'
@@ -96,7 +97,7 @@ function tableOf(overview: Overview): Extract<Overview, { kind: 'table' }> {
   return overview
 }
 
-/** The cells of every row and its note, as `viewer` sees them. */
+/** The cells of every row and its note, as `viewer` sees them, with the tied spaces as plain ones. */
 function rowsFor(
   shown: Meeting,
   viewer: string | null,
@@ -104,7 +105,7 @@ function rowsFor(
   at = BEFORE,
 ): [string, ...string[]][] {
   return tableOf(overviewFor(shown, viewer, 'Jakub Novák', at, said)).rows.map((row) => [
-    row.note,
+    row.note.replaceAll(NBSP, ' '),
     ...row.cells.map((cell) => cell.label),
   ])
 }
