@@ -193,14 +193,20 @@ the length and the time of every proposed date are locked, since votes hold for 
 added, or removed with its votes, and a date at another time is another date. One date still to
 come has to remain. One e-mail per save goes to everyone who had voted (the organiser excepted),
 listing the added dates and the removed ones with how that person voted. Changing the title,
-description, place or deadline sends nothing. When the first vote, the removal of the last one or
-hidden votes changed what is locked while the form stood open, nothing is saved and the form comes
-back over the meeting as it is now, with everything typed that still applies. When voting ended
-meanwhile, a changed form comes back as typed while voting can be extended (`14g`); once it cannot,
-or a date is confirmed, the page shows what was not saved as text. Where nothing typed is worth
-keeping, the meeting's page opens and a toast says what happened. An edit that came too late, or
-waits for a confirmation to settle, calls changes unsaved only when the organiser made some, an
-emptied text included: the form carries the values it was drawn with, so what another tab has
+description, place or deadline sends nothing. A save writes only what the organiser changed in the
+form, by the values it was drawn with. With the form open in two tabs, everything the second save
+left as it was drawn stays as the first one saved it: the title, description, place, length,
+deadline and whether the votes are visible, a date the first added, and a date it removed, which
+does not come back. Where both changed the same value, the later save wins. A date is the same one
+by its time, so a removed date is gone although another tab changed the length meanwhile. When the
+first vote or the removal of the last one changed what is locked while the form stood open and the
+organiser changed the length or a date, or when they ask to show votes that somebody has sent while
+they were hidden, nothing is saved. A form that was not saved comes back over the meeting as it is
+now, with everything typed that still applies. When voting ended meanwhile, a changed form comes
+back as typed while voting can be extended (`14g`); once it cannot, or a date is confirmed, the page
+shows what was not saved as text. Where nothing typed is worth keeping, the meeting's page opens and
+a toast says what happened. An edit that came too late, or waits for a confirmation to settle, calls
+changes unsaved only when the organiser made some, an emptied text included; what another tab has
 changed since does not count as theirs.
 
 **Changing a confirmed meeting's title, description and place** (`14z`, `14aa`, `14ab`): once a date is confirmed, the

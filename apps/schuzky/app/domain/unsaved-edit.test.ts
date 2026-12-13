@@ -119,17 +119,17 @@ describe('whether an edit that can be saved no more had changed anything (14n)',
 
   it('remembers through a form drawn again what was typed and what was not', () => {
     let now = meeting({ place: 'Kavárna', slots: [FIRST, SECOND, THIRD] })
-    let untouched = redrawnForm(now, sent(OPEN), {}, true).values
+    let untouched = redrawnForm(now, sent(OPEN), {}).values
     assert.equal(hasUnsavedChange(now, untouched), false)
-    let typed = redrawnForm(now, sent(OPEN, { title: 'Porada' }), {}, true).values
+    let typed = redrawnForm(now, sent(OPEN, { title: 'Porada' }), {}).values
     assert.equal(hasUnsavedChange(now, typed), true)
   })
 
   it('does not take the votes another tab hid for a change after the form is drawn again', () => {
     let now = meeting({ areVotesVisible: false })
-    assert.equal(hasUnsavedChange(now, redrawnForm(now, sent(OPEN), {}, true).values), false)
+    assert.equal(hasUnsavedChange(now, redrawnForm(now, sent(OPEN), {}).values), false)
     let hidden = sent(OPEN, { areVotesVisible: false })
-    assert.equal(hasUnsavedChange(OPEN, redrawnForm(OPEN, hidden, {}, true).values), true)
+    assert.equal(hasUnsavedChange(OPEN, redrawnForm(OPEN, hidden, {}).values), true)
   })
 
   it('finds a removed date though another tab has changed the length since', () => {
@@ -147,14 +147,14 @@ describe('whether an edit that can be saved no more had changed anything (14n)',
 
   it('compares with the length and the dates that a form drawn over other locks shows', () => {
     let unlocked = meeting({ durationMinutes: 60 })
-    let again = redrawnForm(unlocked, sent(VOTED), {}, false).values
+    let again = redrawnForm(unlocked, sent(VOTED), {}).values
     assert.equal(hasUnsavedChange(unlocked, again), false)
     assert.equal(hasUnsavedChange(unlocked, { ...again, duration: '90' }), true)
     assert.equal(hasUnsavedChange(meeting({ durationMinutes: 120 }), again), false)
 
     /* Another tab removed the first date, which the form drawn after it as a line lost. */
     let voted = meeting({ hasVotes: true, slots: [SECOND] })
-    let lines = redrawnForm(voted, sent(VOTED), {}, true).values
+    let lines = redrawnForm(voted, sent(VOTED), {}).values
     let [first] = storedForm(OPEN).slots
     assert.equal(hasUnsavedChange(voted, lines), false)
     assert.equal(hasUnsavedChange(voted, { ...lines, slots: [first!] }), true)

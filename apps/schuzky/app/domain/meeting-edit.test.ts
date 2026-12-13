@@ -42,8 +42,6 @@ function fieldsOf(drawn: EditableMeeting): Fields {
   let shared: Fields = {
     deadline: drawn.deadline.toString(),
     description: drawn.description,
-    drawn_slot: drawn.slots.map((slot) => String(slot.id)),
-    drawn_visible: drawn.areVotesVisible ? '1' : null,
     drawn_voted: drawn.hasVotes ? '1' : null,
     place: drawn.place,
     title: drawn.title,
@@ -287,17 +285,11 @@ describe('planEdit when the locks changed meanwhile', () => {
     assert.equal(edit({ title: 'Porada' }, { current: open, drawn: voted }).status, 'planned')
   })
 
-  it('refuses to show again the votes hidden in another tab', () => {
+  it('refuses to show the votes once somebody voted while they were hidden', () => {
     let hidden = meeting({ areVotesVisible: false, hasVotes: true })
-    assert.equal(
-      edit({ title: 'Porada' }, { current: hidden, drawn: voted }).status,
-      'locks-changed',
-    )
-    assert.equal(
-      edit({ votes_visible: 'on' }, { current: hidden, drawn: open }).status,
-      'locks-changed',
-    )
-    assert.equal(edit({ votes_visible: null }, { current: hidden, drawn: voted }).status, 'planned')
+    let drawn = meeting({ areVotesVisible: false })
+    assert.equal(edit({ votes_visible: 'on' }, { current: hidden, drawn }).status, 'locks-changed')
+    assert.equal(edit({ title: 'Porada' }, { current: hidden, drawn }).status, 'planned')
   })
 
   it('gives the errors that still hold over the form drawn again', () => {
@@ -319,9 +311,12 @@ describe('planEdit when the locks changed meanwhile', () => {
       errorsOver({ ...rewritten, deadline: '2026-12-08' }, voted, open).deadline,
       undefined,
     )
-    /* Hidden votes leave the marks, and with them what is wrong about the dates. */
-    let everyDate = { remove_slot: [String(FIRST.id), String(SECOND.id)] }
-    assert.equal(errorsOver(everyDate, hidden, voted).slots, MESSAGES.noSlot)
+    /* Over hidden votes the dates are as they were, and so is what is wrong about them. */
+    let showing = { deadline: '2026-12-08', votes_visible: 'on' }
+    assert.equal(
+      errorsOver(showing, hidden, meeting({ areVotesVisible: false })).deadline,
+      MESSAGES.deadlineAfterFirst(Temporal.PlainDate.from('2026-12-08')),
+    )
   })
 })
 
@@ -348,7 +343,7 @@ describe('a form drawn again', () => {
   it('keeps the rows, the length and the errors of an ordinary refusal', () => {
     let form = sent({ duration: '60', slot_time: ['19:00', '18:00'], title: '' }, before)
     let errors = { slotRows: { 1: { field: 'day' as const, message: 'x' } }, title: 'y' }
-    let again = redrawnForm(before, form, errors, true)
+    let again = redrawnForm(before, form, errors)
     assert.deepEqual(again.values.slots, form.slots.slice(0, 2))
     assert.equal(again.values.duration, '60')
     assert.equal(again.errors.title, 'y')
@@ -359,7 +354,7 @@ describe('a form drawn again', () => {
       { duration: '60', slot_time: ['19:30', '18:00'], title: 'Porada redakce' },
       before,
     )
-    let { values } = redrawnForm(voted, form, {}, false)
+    let { values } = redrawnForm(voted, form, {})
     assert.equal(values.duration, '90')
     assert.equal(values.title, 'Porada redakce')
     assert.deepEqual(values.removedSlots, [])
@@ -371,7 +366,7 @@ describe('a form drawn again', () => {
 
   it('lists every date as a row again once nobody has a vote, the marks gone', () => {
     let form = sent({ ...added, remove_slot: String(FIRST.id) }, voted)
-    let { values } = redrawnForm(before, form, {}, false)
+    let { values } = redrawnForm(before, form, {})
     assert.deepEqual(values.removedSlots, [])
     assert.deepEqual(
       values.slots.map((row) => row.day),
@@ -382,19 +377,19 @@ describe('a form drawn again', () => {
 
   it('keeps the marks while the locks are the same, but not of a date that is gone', () => {
     let form = sent({ remove_slot: [String(FIRST.id), '999'] }, voted)
-    assert.deepEqual(redrawnForm(voted, form, {}, true).values.removedSlots, [FIRST.id])
+    assert.deepEqual(redrawnForm(voted, form, {}).values.removedSlots, [FIRST.id])
   })
 
   it('moves the error of a row with its row', () => {
     let form = sent({ ...added, slot_time: '' }, voted)
     let error = { field: 'time' as const, message: 'x' }
-    let { errors } = redrawnForm(before, form, { slotRows: { 0: error } }, false)
+    let { errors } = redrawnForm(before, form, { slotRows: { 0: error } })
     assert.deepEqual(errors.slotRows, { 2: error })
   })
 
   it('never draws the votes visible again once they are locked hidden', () => {
     let hidden = meeting({ areVotesVisible: false, hasVotes: true })
-    assert.equal(redrawnForm(hidden, sent({}, voted), {}, false).values.areVotesVisible, false)
+    assert.equal(redrawnForm(hidden, sent({}, voted), {}).values.areVotesVisible, false)
   })
 
   it('calls only a date given another start rewritten', () => {

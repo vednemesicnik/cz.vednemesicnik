@@ -185,14 +185,8 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
               noValidate
             >
               <CsrfField />
-              {values.drawn.slotIds.map((id) => (
-                <input name={EDIT_FIELDS.drawnSlot} type="hidden" value={id} />
-              ))}
               {values.drawn.hasVotes ? (
                 <input name={EDIT_FIELDS.drawnVoted} type="hidden" value="1" />
-              ) : null}
-              {values.drawn.areVotesVisible ? (
-                <input name={EDIT_FIELDS.drawnVisible} type="hidden" value="1" />
               ) : null}
               {drawnValueFields(values.drawn.values).map(({ name, value }) => (
                 <input name={name} type="hidden" value={value} />

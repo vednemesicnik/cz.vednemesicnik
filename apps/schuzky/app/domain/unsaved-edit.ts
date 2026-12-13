@@ -1,6 +1,7 @@
 import { type DetailTexts, textsNotIn } from './detail-texts.ts'
 import { changedDetails } from './details-change.ts'
-import { areVotesLockedHidden, type EditableMeeting, type EditFormValues } from './meeting-edit.ts'
+import { followMeeting, hasStart, keptRows } from './drawn-edit.ts'
+import type { EditableMeeting, EditFormValues } from './meeting-edit.ts'
 import { durationOf, plainDate, rowStart } from './meeting-form.ts'
 
 /*
@@ -20,13 +21,13 @@ function changedTexts(current: EditableMeeting, form: EditFormValues): DetailTex
   return changedDetails(current, { description, drawn: form.drawn.values.texts, place, title })
 }
 
-/** The starts in the rows that neither the meeting has nor the form was drawn with. */
+/** The starts the organiser typed into the rows and the meeting does not have. */
 function typedStarts(current: EditableMeeting, form: EditFormValues): Temporal.PlainDateTime[] {
-  let known = [...current.slots.map((slot) => slot.startsAt), ...form.drawn.values.starts]
-  return form.slots
-    .map(rowStart)
+  let stored = current.slots.map((slot) => slot.startsAt)
+  return keptRows(current, form)
+    .map(({ row }) => rowStart(row))
     .filter((start) => start !== null)
-    .filter((start) => !known.some((one) => one.equals(start)))
+    .filter((start) => !hasStart(stored, start))
 }
 
 /** The texts and dates of `form` that the organiser typed, an emptied text left out. */
@@ -44,45 +45,21 @@ function hasDateChange(current: EditableMeeting, form: EditFormValues): boolean 
   if (form.drawn.hasVotes) {
     return current.slots.some((slot) => form.removedSlots.includes(slot.id))
   }
-  /* A date is known by its start too: a change of the length gives every date a new id. */
-  let wasDrawn = (slot: EditableMeeting['slots'][number]) =>
-    form.drawn.slotIds.includes(slot.id) ||
-    form.drawn.values.starts.some((start) => start.equals(slot.startsAt))
   return current.slots.some(
-    (slot) => wasDrawn(slot) && !starts.some((start) => start?.equals(slot.startsAt)),
-  )
-}
-
-function hasDurationChange(current: EditableMeeting, form: EditFormValues): boolean {
-  /* After the first vote the length is a line of text and is not sent. */
-  if (form.drawn.hasVotes) return false
-  let minutes = durationOf(form)
-  return minutes !== current.durationMinutes && minutes !== form.drawn.values.durationMinutes
-}
-
-function hasDeadlineChange(current: EditableMeeting, form: EditFormValues): boolean {
-  let deadline = plainDate(form.deadline)
-  if (deadline === null) return true
-  let drawn = form.drawn.values.deadline
-  return !deadline.equals(current.deadline) && (drawn === undefined || !deadline.equals(drawn))
-}
-
-function hasVisibilityChange(current: EditableMeeting, form: EditFormValues): boolean {
-  /* A locked choice sends nothing. */
-  if (areVotesLockedHidden(form.drawn)) return false
-  return (
-    form.areVotesVisible !== form.drawn.values.areVotesVisible &&
-    form.areVotesVisible !== current.areVotesVisible
+    (slot) =>
+      hasStart(form.drawn.values.starts, slot.startsAt) &&
+      !starts.some((start) => start?.equals(slot.startsAt)),
   )
 }
 
 /** Whether `form` holds any change that is not in the meeting, an emptied text included. */
 export function hasUnsavedChange(current: EditableMeeting, form: EditFormValues): boolean {
+  let followed = followMeeting(current, form)
   return (
     Object.keys(changedTexts(current, form)).length > 0 ||
     hasDateChange(current, form) ||
-    hasDurationChange(current, form) ||
-    hasDeadlineChange(current, form) ||
-    hasVisibilityChange(current, form)
+    durationOf(followed) !== current.durationMinutes ||
+    plainDate(followed.deadline)?.equals(current.deadline) !== true ||
+    followed.areVotesVisible !== current.areVotesVisible
   )
 }

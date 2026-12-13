@@ -1,10 +1,12 @@
 import type { DetailTexts } from './detail-texts.ts'
-import { DRAWN_FIELDS, readDrawnTexts } from './details-change.ts'
-import { plainDate } from './meeting-form.ts'
+import { changedDetails, DRAWN_FIELDS, readDrawnTexts } from './details-change.ts'
+import type { EditableMeeting, EditFormValues } from './meeting-edit.ts'
+import { durationFields, durationOf, plainDate, rowStart } from './meeting-form.ts'
 
 /*
  * What the form that edits a voting meeting (`14f`) was drawn with. It stands open while another
- * tab may change the same meeting, so only these say which of its values the organiser typed.
+ * tab may change the same meeting, so only these say which of its values the organiser typed: a
+ * save writes those, and what another tab saved in the others stays.
  */
 
 /** The hidden fields with the values the form was drawn with, beside those of its texts. */
@@ -18,7 +20,7 @@ export const DRAWN_VALUE_FIELDS = {
   visible: 'drawn_visible_choice',
 } as const
 
-/** A value that is missing is not known, so the meeting alone says whether it was typed. */
+/** A value that is missing is not known, so the form's counts as typed. */
 export type DrawnValues = {
   areVotesVisible?: boolean
   deadline?: Temporal.PlainDate
@@ -37,7 +39,7 @@ type Drawable = {
   title: string
 }
 
-/** The values of a form first drawn from `current`. */
+/** The values of a form drawn from `current`. */
 export function drawnValuesOf(current: Drawable): DrawnValues {
   let { areVotesVisible, deadline, description, durationMinutes, place, slots, title } = current
   return {
@@ -49,36 +51,60 @@ export function drawnValuesOf(current: Drawable): DrawnValues {
   }
 }
 
+export function hasStart(
+  starts: readonly Temporal.PlainDateTime[],
+  start: Temporal.PlainDateTime,
+): boolean {
+  return starts.some((one) => one.equals(start))
+}
+
 /**
- * The values of a form drawn again over `current`: those it was first drawn with where it keeps
- * what came of them, the meeting's where it was reset. Of the dates the meeting has no more, only
- * those that still stand in its rows, at `rowStarts`, were drawn: one added again was typed.
+ * `form` with every value the organiser left as it was drawn taken from the meeting as it is now.
+ * The date rows stay as they were sent: `keptRows` reads those.
  */
-export function redrawnValues(
-  drawn: DrawnValues,
-  current: Drawable,
-  {
-    isLengthReset,
-    isVisibilityReset,
-    rowStarts,
-  }: {
-    isLengthReset: boolean
-    isVisibilityReset: boolean
-    rowStarts: readonly Temporal.PlainDateTime[]
-  },
-): DrawnValues {
-  let stored = current.slots.map((slot) => slot.startsAt)
-  let isIn = (starts: readonly Temporal.PlainDateTime[], start: Temporal.PlainDateTime) =>
-    starts.some((one) => one.equals(start))
+export function followMeeting(current: EditableMeeting, form: EditFormValues): EditFormValues {
+  let { areVotesVisible, description, drawn, place, title } = form
+  let { values } = drawn
+  let typed = changedDetails(current, { description, drawn: values.texts, place, title })
+  /* After the first vote the length is a line of text, and a locked choice sends nothing. */
+  let isLengthTyped = !drawn.hasVotes && durationOf(form) !== values.durationMinutes
+  let isVotesLocked = drawn.hasVotes && values.areVotesVisible === false
+  let isVisibilityTyped = !isVotesLocked && areVotesVisible !== values.areVotesVisible
+  let deadline = plainDate(form.deadline)
+  let isDeadlineDrawn =
+    deadline !== null && values.deadline !== undefined && deadline.equals(values.deadline)
   return {
-    ...drawn,
-    ...(isLengthReset ? { durationMinutes: current.durationMinutes } : {}),
-    ...(isVisibilityReset ? { areVotesVisible: current.areVotesVisible } : {}),
-    starts: [
-      ...stored,
-      ...drawn.starts.filter((start) => isIn(rowStarts, start) && !isIn(stored, start)),
-    ],
+    ...form,
+    ...(isLengthTyped ? {} : durationFields(current.durationMinutes)),
+    areVotesVisible: isVisibilityTyped ? areVotesVisible : current.areVotesVisible,
+    deadline: isDeadlineDrawn ? current.deadline.toString() : form.deadline,
+    description: typed.description === undefined ? current.description : description,
+    place: typed.place === undefined ? current.place : place,
+    title: typed.title === undefined ? current.title : title,
   }
+}
+
+/**
+ * The date rows of `form` with their places in it, without the dates another tab has removed since
+ * they were drawn. A second row with such a start is one the organiser typed. After the first vote
+ * every row is: the dates drawn are lines of text.
+ */
+export function keptRows(
+  current: EditableMeeting,
+  form: EditFormValues,
+): { index: number; row: EditFormValues['slots'][number] }[] {
+  let { hasVotes, values } = form.drawn
+  let stored = current.slots.map((slot) => slot.startsAt)
+  let gone = hasVotes ? [] : values.starts.filter((start) => !hasStart(stored, start))
+  return form.slots
+    .map((row, index) => ({ index, row }))
+    .filter(({ row }) => {
+      let start = rowStart(row)
+      let place = start === null ? -1 : gone.findIndex((one) => one.equals(start))
+      if (place === -1) return true
+      gone.splice(place, 1)
+      return false
+    })
 }
 
 function plainStart(value: string): Temporal.PlainDateTime | null {

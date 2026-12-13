@@ -284,14 +284,18 @@ store refuses the whole reminder when they would not fit.
 
 **An edit and an invitation of more people are one transaction each**, which reads the meeting
 again and checks everything against what it read: the state, a pending confirmation, what the first
-vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (with or without
-votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
-made from one that happened meanwhile. It also carries the values it was first drawn with, from
-which `hasUnsavedChange()` in `domain/unsaved-edit.ts` tells whether an edit that came too late had
-changed anything. Removed dates, their votes, new dates, a guest's new link and
-the pending notices are written together, and the e-mails leave after the commit. The addresses an
-e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
-the notices' ids, never an address.
+vote locks, the 60 and the day's e-mails. The edit form says how it was last drawn (with or without
+votes, with which values and dates), so a change the organiser made is told from one that happened
+meanwhile: `followMeeting()` and `keptRows()` in `domain/drawn-edit.ts` take every value left as it
+was drawn, and every drawn date removed since, from the meeting as the transaction reads it.
+`planEdit()` in `domain/meeting-edit.ts` checks and saves what is left, `redrawnForm()` draws a
+refused form from it, and `hasUnsavedChange()` in `domain/unsaved-edit.ts` tells whether an edit
+that came too late had changed anything. A drawn date is known by its start, never by its id, which
+a change of the length replaces; only a date marked _Odebrat_ after the first vote is named by its
+id, as its votes are. Removed dates, their votes, new dates, a guest's new link and the pending
+notices are written together, and the e-mails leave after the commit. The addresses an e-mail about
+changed dates or a cancellation may not have reached are shown to the organiser once: the session
+keeps the notices' ids, never an address.
 
 ## Flows
 
