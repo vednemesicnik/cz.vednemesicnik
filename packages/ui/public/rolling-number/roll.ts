@@ -20,9 +20,6 @@ export type Turn = {
   turning?: string
 }
 
-/** `easedProgress` as CSS writes it. */
-export const EASING = 'cubic-bezier(0.3333, 0.6667, 0.6667, 1)'
-
 /*
  * The most digits a wheel turns by. A place that gains one gets at most nineteen from the place
  * below it (0 to 19 at the hundreds is 0 to 1 at the thousands), so with this many the place below
@@ -31,7 +28,13 @@ export const EASING = 'cubic-bezier(0.3333, 0.6667, 0.6667, 1)'
 const MOST_STEPS = 19
 
 /* About one for each frame of the roll, so a carry keeps its corners. */
-const SAMPLES = 50
+const SAMPLES = 60
+
+/* How hard the spring pulls: higher starts faster and settles for longer. */
+const STIFFNESS = 7
+
+/** The roll of the driver and the places under it: `springProgress` as CSS writes it. */
+export const EASING = sampled((progress) => progress)
 
 /**
  * Turns the wheels from one number to another as a mechanical counter does, without the hundreds
@@ -99,15 +102,19 @@ function oneTurn(from: number, to: number): number {
   return direction * (10 + (((((to - from) * direction) % 10) + 10) % 10))
 }
 
-/** Quick at the start and slow at the end. */
-function easedProgress(time: number): number {
-  return 1 - (1 - time) ** 2
+/**
+ * A spring damped just enough not to swing: it sets off softly, settles slowly and never passes the
+ * end, where a wheel would show a digit the number does not hold.
+ */
+function springProgress(time: number): number {
+  let travelled = (at: number) => 1 - (1 + STIFFNESS * at) * Math.exp(-STIFFNESS * at)
+  return travelled(time) / travelled(1)
 }
 
 /** An easing that follows the driver: `valueAt` its progress, over the time of the roll. */
 function sampled(valueAt: (progress: number) => number): string {
   let values = Array.from({ length: SAMPLES + 1 }, (_, index) =>
-    Number(valueAt(easedProgress(index / SAMPLES)).toFixed(3)),
+    Number(valueAt(springProgress(index / SAMPLES)).toFixed(3)),
   )
   return `linear(${values.join(', ')})`
 }
