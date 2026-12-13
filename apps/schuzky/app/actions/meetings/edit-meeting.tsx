@@ -67,7 +67,6 @@ export function createEditActions({
     user: SignedInUser,
     meeting: Meeting,
     refused?: {
-      areDatesKept?: boolean
       errors?: EditFormErrors
       form: EditFormValues
       formCallout?: EditCallout
@@ -80,7 +79,7 @@ export function createEditActions({
     let { errors, values } =
       refused === undefined
         ? { errors: {}, values: storedForm(current) }
-        : redrawnForm(current, refused.form, refused.errors ?? {}, refused.areDatesKept ?? true)
+        : redrawnForm(current, refused.form, refused.errors ?? {})
     return context.render(
       <EditMeetingPage
         at={at}
@@ -225,13 +224,11 @@ export function createEditActions({
             })
           case 'locks-changed':
             return renderEdit(context, user, meeting, {
-              /* Hidden votes lock no date, so the marks and the new dates stay. */
-              areDatesKept: result.change === 'votes-hidden',
               errors: result.errors,
               form,
               formCallout: {
                 message: locksChangedText(result.change, {
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   hasRewritten: hasRewrittenDate(editableOf(meeting), form),
                 }),
                 tone: 'error',
@@ -244,7 +241,7 @@ export function createEditActions({
               formCallout: {
                 message: changesCapText({
                   hasAdded: form.slots.length > 0,
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   recipients: result.recipients,
                   remaining: result.remaining,
                   tomorrow: votingTomorrow(meeting, pragueDate(at)),

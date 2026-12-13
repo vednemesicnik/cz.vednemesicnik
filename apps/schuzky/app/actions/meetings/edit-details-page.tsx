@@ -13,7 +13,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
 import { DETAILS } from '../../domain/detail-texts.ts'
-import { type DetailsForm, DRAWN_FIELDS } from '../../domain/details-change.ts'
+import { type DetailsForm, DRAWN_FIELDS, DRAWN_PREFIX } from '../../domain/details-change.ts'
 import type { MeetingFormErrors } from '../../domain/meeting-form.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -35,6 +35,7 @@ import {
   noteStyle,
   partStyle,
 } from './form-style.ts'
+import { FreshOnReturn } from './public/fresh-on-return.tsx'
 
 export type TextErrors = Pick<MeetingFormErrors, 'description' | 'place' | 'title'>
 
@@ -152,6 +153,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
               noValidate
             >
               <CsrfField />
+              <FreshOnReturn drawnPrefix={DRAWN_PREFIX} />
               <RequiredLegend />
               {DETAILS.map((name) =>
                 form.drawn[name] === undefined ? null : (

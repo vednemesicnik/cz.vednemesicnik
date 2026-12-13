@@ -260,6 +260,15 @@ export function durationOf(
   return minutes >= MIN_OTHER_DURATION && minutes <= MAX_OTHER_DURATION ? minutes : null
 }
 
+/** A stored length as the form's fields hold it; `durationOf` reads it back. */
+export function durationFields(
+  minutes: number,
+): Pick<MeetingFormValues, 'duration' | 'durationOther'> {
+  return DURATIONS.some((preset) => preset === minutes)
+    ? { duration: String(minutes), durationOther: '' }
+    : { duration: 'other', durationOther: String(minutes) }
+}
+
 /** The title, the description and the place as they are stored, with the errors of each. */
 export function checkTexts(values: Pick<MeetingFormValues, 'description' | 'place' | 'title'>): {
   description: string

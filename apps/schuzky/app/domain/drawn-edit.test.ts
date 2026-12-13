@@ -6,7 +6,6 @@ import {
   drawnValueFields,
   drawnValuesOf,
   readDrawnValues,
-  redrawnValues,
 } from './drawn-edit.ts'
 
 const FIRST = { startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
@@ -46,30 +45,5 @@ describe('the values a form was drawn with', () => {
       data.append(DRAWN_VALUE_FIELDS.start, start)
     }
     assert.deepEqual(readDrawnValues(data), unknown)
-  })
-
-  it('stay the first ones when the form is drawn again, with the dates added since', () => {
-    let drawn = drawnValuesOf({ ...MEETING, slots: [FIRST] })
-    let now = { ...MEETING, areVotesVisible: true, durationMinutes: 60, title: 'Porada' }
-    let kept = { isLengthReset: false, isVisibilityReset: false, rowStarts: [] }
-    assert.deepEqual(redrawnValues(drawn, now, kept), drawnValuesOf(MEETING))
-    let reset = { isLengthReset: true, isVisibilityReset: true, rowStarts: [] }
-    assert.deepEqual(
-      redrawnValues(drawn, now, reset),
-      drawnValuesOf({ ...MEETING, areVotesVisible: true, durationMinutes: 60 }),
-    )
-  })
-
-  it('keep a date the meeting has no more only while it stands in a row', () => {
-    let drawn = drawnValuesOf(MEETING)
-    let now = { ...MEETING, slots: [SECOND] }
-    let starts = (rowStarts: Temporal.PlainDateTime[]) =>
-      redrawnValues(drawn, now, { isLengthReset: false, isVisibilityReset: false, rowStarts })
-        .starts
-    assert.deepEqual(starts([FIRST.startsAt]).map(String), [
-      String(SECOND.startsAt),
-      String(FIRST.startsAt),
-    ])
-    assert.deepEqual(starts([]).map(String), [String(SECOND.startsAt)])
   })
 })
