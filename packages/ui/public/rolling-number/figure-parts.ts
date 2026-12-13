@@ -1,22 +1,40 @@
 import type { Counts } from './roll.ts'
 
-/** One piece of a formatted number, in the order it is drawn. */
+/** One piece of the digits, in the order it is drawn. */
 export type FigurePart =
   /** A digit, keyed by its place, so the units stay the units whatever stands before them. */
   | { digit: number; isHidden: boolean; key: string; kind: 'digit'; place: number }
-  /** What groups the digits, keyed by the place it follows and hidden with it. */
-  | { isHidden: boolean; key: string; kind: 'separator'; place: number; text: string }
-  /** The rest: a currency, a sign, a decimal point, a space. */
-  | { key: string; kind: 'symbol'; text: string }
+  /**
+   * What groups the digits, keyed by the place it follows and hidden with it. `isUsed` is false
+   * where the locale leaves a number this short ungrouped.
+   */
+  | {
+      isHidden: boolean
+      isUsed: boolean
+      key: string
+      kind: 'separator'
+      place: number
+      text: string
+    }
+  /** The decimal point. */
+  | { key: string; kind: 'decimal'; text: string }
 
 export type Figure = {
   /** How many times each place fits into the number, its sign left out. */
   counts: Counts
+  /** The decimal point and the places after it, as they read. */
+  fraction: string
+  /** What stands before the digits: a sign, a currency. */
+  leading: string
   parts: FigurePart[]
   /** How many digits stand before the decimal point, the hidden ones left out. */
   places: number
   /** The number as it reads: `1 289 Kč`. */
   text: string
+  /** What stands after the digits: a space, a currency. */
+  trailing: string
+  /** The places before the decimal point, as they read. */
+  whole: string
 }
 
 /**
@@ -48,7 +66,8 @@ export function figureParts(
   let place = countPlaces(padded)
   let counts = new Map<number, number>()
   let count = 0
-  let seen = new Map<string, number>()
+  let leading = ''
+  let trailing = ''
   for (let { type, value: text } of padded) {
     if (type === 'integer' || type === 'fraction') {
       for (let digit of text) {
@@ -66,19 +85,38 @@ export function figureParts(
     } else if (type === 'group') {
       parts.push({
         isHidden: !isGrouped || place >= places,
+        isUsed: isGrouped,
         key: `separator:${place}`,
         kind: 'separator',
         place,
         text,
       })
+    } else if (type === 'decimal') {
+      parts.push({ key: 'decimal', kind: 'decimal', text })
+    } else if (parts.length === 0) {
+      leading += text
     } else {
-      let index = seen.get(type) ?? 0
-      seen.set(type, index + 1)
-      parts.push({ key: `${type}:${index}`, kind: 'symbol', text })
+      trailing += text
     }
   }
 
-  return { counts, parts, places, text: shown.map((part) => part.value).join('') }
+  return {
+    counts,
+    fraction: written(shown, ['decimal', 'fraction']),
+    leading,
+    parts,
+    places,
+    text: written(shown),
+    trailing,
+    whole: written(shown, ['integer', 'group']),
+  }
+}
+
+function written(parts: Intl.NumberFormatPart[], types?: Intl.NumberFormatPartTypes[]): string {
+  return parts
+    .filter((part) => types === undefined || types.includes(part.type))
+    .map((part) => part.value)
+    .join('')
 }
 
 function countPlaces(parts: Intl.NumberFormatPart[]): number {

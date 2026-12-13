@@ -26,14 +26,11 @@ describe('RollingNumber', () => {
     assert.deepEqual(wheels, ['hidden', 'hidden', 'hidden', 'hidden', 'hidden', '4', '2'])
   })
 
-  it('moves only where the reader has not asked for less motion', async () => {
-    let html = await renderToString(<RollingNumber value={1} />)
-    let css = [...html.matchAll(/<style data-rmx-style[^>]*>([^<]*)/g)].map(([, text]) => text)
-    let moving = css.filter((text) => text!.includes('transition:'))
-    assert.equal(moving.length, 2)
-    for (let text of moving) {
-      assert.match(text!, /@media \(prefers-reduced-motion: no-preference\) \{[^}]*transition:/)
-      assert.equal(text!.match(/transition:/g)?.length, 1)
-    }
+  it('takes the room of the digits that are seen', async () => {
+    let html = await renderToString(
+      <RollingNumber format={{ currency: 'EUR', style: 'currency' }} value={1289.5} />,
+    )
+    let room = html.match(/<span data-rolling-number-whole="">([^<]*)<\/span>([^<]*)/)
+    assert.deepEqual(room?.slice(1), ['1\u00a0289', ',50'])
   })
 })

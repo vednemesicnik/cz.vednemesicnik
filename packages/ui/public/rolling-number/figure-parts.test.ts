@@ -10,14 +10,13 @@ const CROWNS: Intl.NumberFormatOptions = {
 }
 
 /** The parts as drawn, the hidden ones in brackets. */
-function drawn({ parts }: Figure): string {
-  return parts
-    .map((part) => {
-      if (part.kind === 'symbol') return part.text
-      let text = part.kind === 'digit' ? String(part.digit) : part.text
-      return part.isHidden ? `[${text}]` : text
-    })
-    .join('')
+function drawn({ leading, parts, trailing }: Figure): string {
+  let digits = parts.map((part) => {
+    if (part.kind === 'decimal') return part.text
+    let text = part.kind === 'digit' ? String(part.digit) : part.text
+    return part.isHidden ? `[${text}]` : text
+  })
+  return [leading, ...digits, trailing].join('')
 }
 
 describe('figureParts', () => {
@@ -46,11 +45,27 @@ describe('figureParts', () => {
   it('keys a digit by its place, decimal ones below zero', () => {
     let keys = (value: number) =>
       figureParts(value, 'en-US', { minimumFractionDigits: 1 }, 1).parts.map((part) => part.key)
-    assert.deepEqual(keys(5), ['digit:0', 'decimal:0', 'digit:-1'])
-    assert.deepEqual(keys(15), ['digit:1', 'digit:0', 'decimal:0', 'digit:-1'])
+    assert.deepEqual(keys(5), ['digit:0', 'decimal', 'digit:-1'])
+    assert.deepEqual(keys(15), ['digit:1', 'digit:0', 'decimal', 'digit:-1'])
   })
 
   it('keeps the sign of a negative number', () => {
     assert.equal(drawn(figureParts(-12, 'en-US', undefined, 3)), '-[0]12')
+  })
+
+  it('reads the number without its hidden zeros, before and after the decimal point', () => {
+    let { fraction, leading, trailing, whole } = figureParts(
+      -1234.5,
+      'cs-CZ',
+      { currency: 'EUR', style: 'currency' },
+      7,
+    )
+    assert.deepEqual([leading, whole, fraction, trailing], ['-', '1\u00a0234', ',50', '\u00a0€'])
+  })
+
+  it('draws what is no number as text alone', () => {
+    let figure = figureParts(Number.NaN, 'en-US', undefined, 3)
+    assert.deepEqual(figure.parts, [])
+    assert.equal(drawn(figure), 'NaN')
   })
 })
