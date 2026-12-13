@@ -32,9 +32,15 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
-  fonts of `ds/`, and `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
-  component owns. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
+  fonts of `ds/`, `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
+  component owns, and the `@property` of a custom property a component animates, which cannot
+  stand in a `css()`. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
   the package and denies its tests.
+- **`prototype/`** — a page that tries a component out before any app draws it (`pnpm
+  ui:prototype`, http://127.0.0.1:44900), with a small server of its own. No app mounts it. It
+  shows `RollingNumber` (`public/rolling-number/`), a number whose digits roll to a new value.
+  The design system has no such component yet, so an app that wants it asks the design first
+  (`/ask-design`).
 - **`tokens/`** — `generate.ts`, which writes `public/tokens.css` from `ds/tokens.json` and the
   composites of `ds/components/bundle.css`, each value that differs by theme as one
   `light-dark()` (`pnpm ui:tokens`), and its test, which fails while the file is behind the copy.
@@ -181,6 +187,7 @@ Here in `packages/ui`, or from the root as `pnpm ui:<name>`:
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm tokens           # public/tokens.css from ds/tokens.json (tokens/generate.ts)
+pnpm prototype        # the page that tries a component out (prototype/)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
