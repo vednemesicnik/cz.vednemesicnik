@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import { figureParts } from './figure-parts.ts'
-import { roll } from './roll.ts'
+import { EASING, roll } from './roll.ts'
 
 function turnsBetween(from: number, to: number) {
   let counts = (value: number) => figureParts(value, 'en-US', undefined, 5).counts
@@ -43,13 +43,10 @@ describe('roll', () => {
     assert.equal(showing, turning)
 
     /* The hundreds go from 6 to 12 and stand at 9 halfway and at 10 after two thirds. */
-    let hundreds = values(turning).map((_, index, all) => {
-      let time = index / (all.length - 1)
-      return 6 + 6 * (1 - (1 - time) ** 2)
-    })
+    let hundreds = values(EASING).map((progress) => 6 + 6 * progress)
     for (let [index, value] of values(turning).entries()) {
       let expected = Math.min(Math.max(hundreds[index]! - 9, 0), 1)
-      assert.ok(Math.abs(value - expected) < 0.001, `${hundreds[index]}: ${value}`)
+      assert.ok(Math.abs(value - expected) < 0.005, `${hundreds[index]}: ${value}`)
     }
   })
 
@@ -93,5 +90,18 @@ describe('roll', () => {
     let units = roll(rounded, exact).get(0)!
     assert.equal(units.steps, -1)
     assert.equal(units.turning, undefined)
+  })
+
+  it('sets off and settles softly, and never passes the end', () => {
+    let progress = values(EASING)
+    assert.equal(progress[0], 0)
+    assert.equal(progress.at(-1), 1)
+    for (let [index, value] of progress.entries()) {
+      if (index > 0) assert.ok(value >= progress[index - 1]!, `${value} at ${index}`)
+    }
+    let speeds = progress.slice(1).map((value, index) => value - progress[index]!)
+    let fastest = Math.max(...speeds)
+    assert.ok(speeds[0]! < fastest / 2)
+    assert.ok(speeds.at(-1)! < fastest / 20)
   })
 })

@@ -16,8 +16,9 @@ export type RollingNumberProps = Omit<Props<'span'>, 'children' | 'class'> & {
 /* Leading zeros drawn and hidden, so a number up to 9 999 999 grows and shrinks smoothly. */
 const RESERVED_PLACES = 7
 
-/* Longer than the design system's `--transition-slow` (300 ms), in which the digits only flash. */
-const DURATION = '800ms'
+/* Longer than the design system's `--transition-slow` (300 ms), in which the digits only flash. The
+   last third is the spring settling. */
+const DURATION = '1000ms'
 /* A wheel that waits for the one below it brings an easing of its own (`roll.ts`). */
 const TURNING = `${DURATION} var(--rolling-number-turning, ${EASING})`
 const OPENING = `${DURATION} var(--rolling-number-opening, ${EASING})`
@@ -40,10 +41,16 @@ const figureStyle = css({
  * turns over it without a jump. `--rolling-number-position` is registered as a number in
  * `../styles.css`, because `@property` cannot stand in a `css()`; a browser without it shows the
  * new digit at once. `0.75em` is wider than a digit, so it only bounds the transition.
+ *
+ * A digit fades at the window's edges. The fade takes the blank above and below a digit and no
+ * more, so one that stands still is never touched.
  */
 const wheelStyle = css({
+  '--rolling-number-fade': 'max(0px, (1lh - 0.75em) / 2)',
   display: 'inline-flex',
   height: '1lh',
+  maskImage:
+    'linear-gradient(transparent, #000 var(--rolling-number-fade), #000 calc(100% - var(--rolling-number-fade)), transparent)',
   maxWidth: '0.75em',
   overflow: 'clip',
   '&::before': {
