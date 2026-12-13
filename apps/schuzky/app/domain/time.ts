@@ -41,6 +41,11 @@ export function pragueDate(instant: Temporal.Instant): Temporal.PlainDate {
   return inPrague(instant).toPlainDate()
 }
 
+/** The Prague calendar month `instant` falls in. */
+export function pragueMonth(instant: Temporal.Instant): Temporal.PlainYearMonth {
+  return pragueDate(instant).toPlainYearMonth()
+}
+
 /**
  * The instant a Prague day began: the daily caps of `security.md` § The app as a mailer count
  * from it.

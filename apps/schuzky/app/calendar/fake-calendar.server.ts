@@ -1,9 +1,18 @@
-import type { Calendar, CalendarEvent, EventChange, StoredEvent } from './calendar.server.ts'
+import { pragueInstant } from '../domain/time.ts'
+import {
+  type BusyQuery,
+  type Calendar,
+  type CalendarEvent,
+  type EventChange,
+  MAX_BUSY_ADDRESSES,
+  type StoredEvent,
+} from './calendar.server.ts'
 
 /**
  * How the fake calendar answers an insert, a change or a delete, switched on `/_fake`: it does what it is
  * asked, refuses it, does it and loses the answer (`loses`), loses the request before anything is
- * done (`drops`), or cannot be reached at all. A read answers in every mode but `unavailable`.
+ * done (`drops`), or cannot be reached at all. A read and free/busy answer in every mode but
+ * `unavailable`.
  */
 export type FakeCalendarMode = 'answers' | 'drops' | 'loses' | 'refuses' | 'unavailable'
 
@@ -18,6 +27,21 @@ export type FakeCalendarEntry = {
   stored: StoredEvent
   /** The texts as they stand now, which the app never reads back. */
   texts: EventTexts
+}
+
+/** What somebody has in their own calendar, on the Prague wall clock. */
+export type FakeBusyTime = { end: Temporal.PlainDateTime; start: Temporal.PlainDateTime }
+
+/** Waits `milliseconds`, or until `signal` gives the wait up. */
+function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
+  if (milliseconds === 0) return Promise.resolve()
+  return new Promise((resolve) => {
+    let timer = setTimeout(resolve, milliseconds).unref()
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
 }
 
 /** Writes `change` into `entry`, and nothing the change leaves out. */
@@ -37,16 +61,49 @@ export const FAKE_CALENDAR_ID = 'schuzky-spolku@group.calendar.vednemesicnik.tes
 /**
  * The calendar for the suite and the fake app: every event inserted, newest last, a switch for
  * how inserts, changes and deletes are answered, and what a manager of the calendar can do in Google
- * Calendar by hand: move an event, rewrite it or delete it.
+ * Calendar by hand: move an event, rewrite it or delete it. Everybody shares an empty calendar of
+ * their own until told otherwise.
  */
 export function createFakeCalendar() {
   let mode: FakeCalendarMode = 'answers'
   let entries = new Map<string, FakeCalendarEntry>()
   let version = 0
+  let busyTimes = new Map<string, FakeBusyTime[]>()
+  let unshared = new Set<string>()
+  let busyDelay = 0
+  let busyCalls: Omit<BusyQuery, 'signal'>[] = []
 
   let nextEtag = () => `"${++version}"`
 
   let calendar: Calendar = {
+    async busy({ addresses, from, signal, to }) {
+      busyCalls.push({ addresses: [...addresses], from, to })
+      await wait(busyDelay, signal)
+      if (mode === 'unavailable' || signal.aborted) return { status: 'unavailable' }
+      /* Google refuses the whole query. */
+      if (addresses.length > MAX_BUSY_ADDRESSES) return { status: 'unavailable' }
+      return {
+        calendars: new Map(
+          addresses.map((address) => [
+            address,
+            unshared.has(address)
+              ? 'unknown'
+              : (busyTimes.get(address) ?? [])
+                  .map(({ end, start }) => ({
+                    end: pragueInstant(end),
+                    start: pragueInstant(start),
+                  }))
+                  .filter(
+                    ({ end, start }) =>
+                      Temporal.Instant.compare(start, to) < 0 &&
+                      Temporal.Instant.compare(end, from) > 0,
+                  ),
+          ]),
+        ),
+        status: 'ok',
+      }
+    },
+
     async change(reference, change, etag) {
       if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
@@ -117,7 +174,31 @@ export function createFakeCalendar() {
   }
 
   return {
+    /** Puts something into the calendar of `address`. */
+    addBusy(address: string, time: FakeBusyTime) {
+      busyTimes.set(address, [...(busyTimes.get(address) ?? []), time])
+    },
+    /** Every free/busy call made, oldest first. */
+    get busyCalls(): readonly Omit<BusyQuery, 'signal'>[] {
+      return busyCalls
+    },
+    forgetBusyCalls() {
+      busyCalls = []
+    },
+    /** How long a free/busy call takes, in milliseconds. */
+    get busyDelay() {
+      return busyDelay
+    },
+    /** What everybody has in their calendars, by address. */
+    get busyTimes(): ReadonlyMap<string, readonly FakeBusyTime[]> {
+      return busyTimes
+    },
     calendar,
+    /** Empties every personal calendar and shares them all again. */
+    clearBusy() {
+      busyTimes.clear()
+      unshared.clear()
+    },
     /** Every event inserted, newest last, the deleted ones included. */
     get events(): readonly FakeCalendarEntry[] {
       return [...entries.values()]
@@ -157,8 +238,20 @@ export function createFakeCalendar() {
       let entry = entries.get(id)
       if (entry !== undefined) entry.isDeleted = true
     },
+    setBusyDelay(milliseconds: number) {
+      busyDelay = milliseconds
+    },
+    /** Whether `address` shares when they are busy. */
+    share(address: string, isShared: boolean) {
+      if (isShared) unshared.delete(address)
+      else unshared.add(address)
+    },
     setMode(next: FakeCalendarMode) {
       mode = next
+    },
+    /** Who does not share when they are busy. */
+    get unshared(): ReadonlySet<string> {
+      return unshared
     },
   }
 }

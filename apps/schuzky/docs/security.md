@@ -215,12 +215,17 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 ### Calendar data
 
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
-  events. Nothing from it is stored.
+  events. It stays in the process's memory for 10 minutes, as the busy times of one person and month;
+  it is in no table, session or log.
 - **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
-  and to invitees on the domain; a guest never sees it (review finding P-04).
+  and to invitees on the domain; a guest never sees it (review finding P-04). Whoever is not
+  signed in is a guest here whatever their address, also on a personal link to a member's row, and
+  the calendar is not asked for their page at all, so nothing of it can leak through the page or the
+  time it takes. A signed-in member who joins through the open link is invited from then on, like
+  anybody else on the domain.
 - **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.
   Never votes.
 - **Organiser tokens** have the scope `calendar.events` only, are encrypted at rest, are deleted

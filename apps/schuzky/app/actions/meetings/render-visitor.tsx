@@ -51,6 +51,7 @@ export function createRenderVisitor({
       refusal: state.refusal,
     }
     let ballot: OwnBallot = {
+      calendar: new Map(),
       choices: state.choices ?? new Map(),
       inviteeId: null,
       missing: state.missing ?? new Set(),
@@ -64,7 +65,7 @@ export function createRenderVisitor({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        overview={overviewFor(meeting, null, organiserName, at)}
+        overview={overviewFor(meeting, null, organiserName, at, null)}
         status={visitorStatusFor(meeting)}
         toast={takeToast(context)}
         viewer={viewer}

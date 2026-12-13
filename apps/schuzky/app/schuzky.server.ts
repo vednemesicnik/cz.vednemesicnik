@@ -8,6 +8,7 @@ import {
 
 import { type Assets, createAssets } from './assets.ts'
 import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
+import { createFreeBusy } from './calendar/free-busy.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -34,6 +35,11 @@ export type Schuzky = {
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
+  /**
+   * Drops what the app remembers of the members' calendars, so a change of the fake calendar shows
+   * at the next page; a host never needs it.
+   */
+  forgetFreeBusy(): void
 }
 
 /**
@@ -112,15 +118,19 @@ export async function createSchuzky(
       host.checkMembership ??
       (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
+    let calendar = host.calendar ?? calendarUnavailable
+    let freeBusy = createFreeBusy({ calendar, now, reportError })
+
     assets = await createAssets(environment)
     let router = createAppRouter({
       assets,
-      calendar: host.calendar ?? calendarUnavailable,
+      calendar,
       checkMembership,
       database: database.database,
       directory: host.directory ?? directoryUnavailable,
       environment,
       fakeGoogle: host.fakeGoogle,
+      freeBusy,
       reportError,
       sendNotice: host.sendNotice ?? noticesUnavailable,
     })
@@ -145,6 +155,7 @@ export async function createSchuzky(
           return new Response('Internal Server Error', { status: 500 })
         }
       },
+      forgetFreeBusy: freeBusy.forget,
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])

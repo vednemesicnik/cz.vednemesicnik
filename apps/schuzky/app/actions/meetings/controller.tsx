@@ -3,6 +3,7 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
+import type { FreeBusy } from '../../calendar/free-busy.server.ts'
 import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
 import { createDateChange } from '../../calendar/change-date.server.ts'
 import { createDetailsChange } from '../../calendar/change-details.server.ts'
@@ -24,6 +25,7 @@ import { now } from '../../domain/time.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type { SendNotice } from '../../mail/send-notice.server.ts'
 import { routes } from '../../routes.ts'
+import { createEstimatesFor } from './calendar-estimates.ts'
 import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
 import { createChangeDateActions } from './change-date.ts'
@@ -66,6 +68,8 @@ export type MeetingsDependencies = {
   /** Which client a request comes from, for the limit per IP address. */
   environment: Environment
   eventDeletes: EventDeleteStore
+  /** Who is free at a meeting's dates, as their own calendars say (`13a`). */
+  freeBusy: FreeBusy
   guestCookie: GuestCookie
   guestLinks: GuestLinkStore
   invitableGroups: InvitableGroupStore
@@ -93,6 +97,7 @@ export default function createMeetingsController({
   domain,
   environment,
   eventDeletes,
+  freeBusy,
   guestCookie,
   guestLinks,
   invitableGroups,
@@ -166,7 +171,12 @@ export default function createMeetingsController({
     reportError,
     sendNotice,
   })
-  let renderMeeting = createRenderMeeting({ meetings, notices, origin })
+  let renderMeeting = createRenderMeeting({
+    estimatesFor: createEstimatesFor({ freeBusy }),
+    meetings,
+    notices,
+    origin,
+  })
   let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })
   let renderChoice = createRenderChoice({ domain })
 

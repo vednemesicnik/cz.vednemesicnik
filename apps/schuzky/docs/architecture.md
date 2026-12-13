@@ -246,7 +246,7 @@ and date, replaced whole by the next one; `voted_at` is when the invitee last se
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
 an edit gets a random id, never one a removed date had: an open page, a pending vote or a
 confirmation names a date by its id and would otherwise reach another one (log 0135). Free/busy is
-never stored. The overview and the archive read a person's meetings by their invitee address,
+never stored (§ Free/busy). The overview and the archive read a person's meetings by their invitee address,
 indexed for it, and the tag follows the meeting's state as it is read.
 
 **A meeting's state moves through one table.** `MEETING_MOVES` in `domain/meeting-state.ts` lists,
@@ -614,6 +614,24 @@ later, knows that the change landed.
 | refused                | changes nothing; the same texts can be sent again                                                                                                                                            |
 | unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                                           |
 | no answer              | reads the event once; with the change's id on it the meeting is saved, also when the event has ended meanwhile; an event changed without it is decided again, as after a 412; else not known |
+
+### Free/busy
+
+`createFreeBusy()` in `app/calendar/free-busy.server.ts` is the one place that asks the calendar who
+is free, and what it learns stays in its memory. `estimatesFor()` decides whether a page asks at
+all: **only for a viewer signed in on the domain**, and only while the meeting votes or waits for
+its date. It asks about the members without a vote, and about the viewer while their form is drawn;
+with the votes hidden, an invitee's page asks about the viewer alone. A guest's page and a visitor's
+never reach it, so there is nothing to leave out of them.
+
+- **The unit is one person and one whole month**, Prague time, from today on. Another date or length
+  in the same month asks Google nothing. A question reaches 12 months at most.
+- **One call carries at most 50 people**, Google's limit, and two pages at once share it.
+- **An answer is kept 10 minutes.** A calendar that did not answer is asked again after a minute.
+- **A page waits 2 seconds**, then draws _nevíme_; the call itself runs on for at most 15 and a late
+  answer serves the next page. The reader knows a calendar that is not shared from one that did not
+  answer, and the page says so under the overview.
+- A restart forgets everything, and the next page asks again.
 
 ### Keeping the event honest
 

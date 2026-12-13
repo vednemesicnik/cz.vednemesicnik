@@ -35,7 +35,9 @@ k pozvání neobjevují.
 **Co aplikace neví a neslibuje:**
 
 - **Odhad z kalendáře není hlas.** _volno_ a _obsazeno_ čte aplikace z kalendáře pozvaného
-  s účtem; _nevíme_ znamená, že kalendář nesdílí nebo jde o hosta. Nikdy se nepočítá jako hlas.
+  s účtem; _nevíme_ znamená, že kalendář nesdílí, že kalendář teď neodpověděl nebo že jde o hosta.
+  Nikdy se nepočítá jako hlas. V přehledu končí, jakmile člověk hlas odešle; ve svém formuláři
+  vidí údaj z vlastního kalendáře dál.
   Host odhad nikdy nevidí: u uživatele domény, který neodeslal hlas, vidí _bez hlasu_.
 - **Účast aplikace nesleduje.** Po potvrzení posílá pozvánky Google a pozvaný odpovídá v kalendáři
   (Ano, Ne, Možná). Aplikace neví, kdo přijde.
