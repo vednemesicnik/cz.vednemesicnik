@@ -11,10 +11,10 @@ import {
   readEditForm,
   redrawnForm,
   storedForm,
-  unsavedTexts,
 } from '../../domain/meeting-edit.ts'
 import { canChangeEvent } from '../../domain/event-change.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
+import { hasUnsavedChange, unsavedTexts } from '../../domain/unsaved-edit.ts'
 import { now, pragueDate, shortDay, stamp, wallTime } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
@@ -30,6 +30,7 @@ import {
   confirmingText,
   EDIT_TEXT,
   locksChangedText,
+  notSavedText,
   VOTING_ENDED_MESSAGE,
   VOTING_OVER_MESSAGE,
   votingOverText,
@@ -106,13 +107,15 @@ export function createEditActions({
     meeting: Meeting,
     form: EditFormValues,
   ): Promise<Response> | Response {
+    let current = editableOf(meeting)
+    let hasChange = hasUnsavedChange(current, form)
     if (canExtend(meeting)) {
       let formCallout: EditCallout = { message: VOTING_ENDED_MESSAGE, tone: 'error' }
       return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
     }
     let isConfirmed = meeting.state === 'confirmed'
     let isCancelled = meeting.state === 'cancelled'
-    let { starts, ...texts } = unsavedTexts(editableOf(meeting), form)
+    let { starts, ...texts } = unsavedTexts(current, form)
     let dates = isConfirmed
       ? undefined
       : starts.map((start) => `${shortDay(start.toPlainDate())}, ${wallTime(start)}`).join('\n')
@@ -121,17 +124,17 @@ export function createEditActions({
       ...(dates === undefined || dates === '' ? [] : [{ label: 'Nové termíny', text: dates }]),
     ]
     if (unsaved.length === 0) {
-      let message = VOTING_OVER_MESSAGE
-      if (isConfirmed) message = ALREADY_CONFIRMED_MESSAGE
-      if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
-      flashToast(context, { message, tone: 'error' })
+      let reason = VOTING_OVER_MESSAGE
+      if (isConfirmed) reason = ALREADY_CONFIRMED_MESSAGE
+      if (isCancelled) reason = ALREADY_CANCELLED_MESSAGE
+      flashToast(context, { message: hasChange ? notSavedText(reason) : reason, tone: 'error' })
       return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
     }
     let at = now()
     let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
     let message = votingOverText(hasDateAhead)
     if (isConfirmed) message = confirmedMeanwhileText(canChangeEvent(meeting, at))
-    if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
+    if (isCancelled) message = notSavedText(ALREADY_CANCELLED_MESSAGE)
     return context.render(
       <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
       { status: 409 },

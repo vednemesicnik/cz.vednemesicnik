@@ -198,7 +198,9 @@ hidden votes changed what is locked while the form stood open, nothing is saved 
 back over the meeting as it is now, with everything typed that still applies. When voting ended
 meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
 date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
-typed is worth keeping.
+typed is worth keeping. Changes are called unsaved only when the organiser made some, an emptied
+text included: the form carries the values it was drawn with, so what another tab has changed since
+does not count as theirs.
 
 **Changing a confirmed meeting's title, description and place** (`14z`, `14aa`, `14ab`): once a date is confirmed, the
 organiser changes these three from ⋯ at `/m/{key}/details`, until the event ends. The date stands

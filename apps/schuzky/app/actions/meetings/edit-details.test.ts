@@ -9,7 +9,7 @@ import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
-import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, UNSAVED_TITLE } from './edit-text.ts'
+import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, notSavedText, UNSAVED_TITLE } from './edit-text.ts'
 import {
   assertSays,
   type Browser,
@@ -279,7 +279,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: drawn['_csrf']! })
     let answer = await send(drawn, { place: 'Kavárna' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), ALREADY_CANCELLED_MESSAGE)
+    assertSays(await textOf(answer), notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.equal((await send(drawn)).status, 303)
     page = await textOf(jakub.get(show))
     assertSays(page, DETAILS_TEXT.alreadyCancelled)

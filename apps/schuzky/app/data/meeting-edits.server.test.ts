@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
-import type { EditFormValues } from '../domain/meeting-edit.ts'
+import { type EditFormValues, editableOf, storedForm } from '../domain/meeting-edit.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
@@ -60,30 +60,7 @@ async function vote(email: string, values: (VoteValue | null)[]): Promise<void> 
 
 /** The form as it would come back untouched, drawn from the meeting as it is now. */
 async function formOf(changes: Partial<EditFormValues> = {}): Promise<EditFormValues> {
-  let meeting = await found()
-  let hasVotes = meeting.invitees.some((invitee) => invitee.votedAt !== null)
-  return {
-    areVotesVisible: meeting.areVotesVisible,
-    deadline: meeting.deadline.toString(),
-    description: meeting.description,
-    drawn: {
-      areVotesVisible: meeting.areVotesVisible,
-      hasVotes,
-      slotIds: meeting.slots.map((slot) => slot.id),
-    },
-    duration: String(meeting.durationMinutes),
-    durationOther: '',
-    place: meeting.place,
-    removedSlots: [],
-    slots: hasVotes
-      ? []
-      : meeting.slots.map((slot) => ({
-          day: slot.startsAt.toPlainDate().toString(),
-          time: slot.startsAt.toPlainTime().toString({ smallestUnit: 'minute' }),
-        })),
-    title: meeting.title,
-    ...changes,
-  }
+  return { ...storedForm(editableOf(await found())), ...changes }
 }
 
 async function edit(changes: Partial<EditFormValues> = {}) {

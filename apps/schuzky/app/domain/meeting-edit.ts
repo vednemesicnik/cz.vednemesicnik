@@ -1,4 +1,4 @@
-import { type DetailTexts, textsNotIn } from './detail-texts.ts'
+import { type DrawnValues, drawnValuesOf, readDrawnValues, redrawnValues } from './drawn-edit.ts'
 import {
   checkSlotRows,
   checkTexts,
@@ -58,7 +58,12 @@ export type EditFormValues = Pick<
   | 'slots'
   | 'title'
 > & {
-  drawn: { areVotesVisible: boolean; hasVotes: boolean; slotIds: number[] }
+  drawn: {
+    areVotesVisible: boolean
+    hasVotes: boolean
+    slotIds: number[]
+    values: DrawnValues
+  }
   /** The proposed dates marked _Odebrat_, which only a form drawn after the first vote has. */
   removedSlots: number[]
 }
@@ -111,6 +116,7 @@ function drawnFrom(current: EditableMeeting): EditFormValues['drawn'] {
     areVotesVisible: current.areVotesVisible,
     hasVotes: current.hasVotes,
     slotIds: current.slots.map((slot) => slot.id),
+    values: drawnValuesOf(current),
   }
 }
 
@@ -176,7 +182,7 @@ export function redrawnForm(
     values: {
       ...form,
       areVotesVisible: form.areVotesVisible && !areVotesLockedHidden(current),
-      drawn: drawnFrom(current),
+      drawn: { ...drawnFrom(current), values: redrawnValues(form.drawn.values, current) },
       ...(isSame && !current.hasVotes ? {} : lengthOf(current)),
       removedSlots: isSame
         ? form.removedSlots.filter((id) => current.slots.some((slot) => slot.id === id))
@@ -202,25 +208,6 @@ export function hasRewrittenDate(current: EditableMeeting, form: EditFormValues)
   )
 }
 
-/** What was typed and not stored, for a form that can be saved no more (`14n`). */
-export type UnsavedTexts = DetailTexts & {
-  /** The dates the meeting does not have, in time order. */
-  starts: Temporal.PlainDateTime[]
-}
-
-/** The texts and dates of `form` that differ from `current`, an emptied text left out. */
-export function unsavedTexts(current: EditableMeeting, form: EditFormValues): UnsavedTexts {
-  let { description, place, title } = checkTexts(form)
-  let starts = form.slots
-    .map(rowStart)
-    .filter((start) => start !== null)
-    .filter((start) => !current.slots.some((slot) => slot.startsAt.equals(start)))
-  return {
-    ...textsNotIn(current, { description, place, title }),
-    starts: starts.sort(Temporal.PlainDateTime.compare),
-  }
-}
-
 function slotIds(data: FormData, name: string): number[] {
   return [
     ...new Set(
@@ -244,6 +231,7 @@ export function readEditForm(data: FormData): EditFormValues {
       areVotesVisible: data.has(EDIT_FIELDS.drawnVisible),
       hasVotes: data.has(EDIT_FIELDS.drawnVoted),
       slotIds: slotIds(data, EDIT_FIELDS.drawnSlot),
+      values: readDrawnValues(data),
     },
     duration,
     durationOther,

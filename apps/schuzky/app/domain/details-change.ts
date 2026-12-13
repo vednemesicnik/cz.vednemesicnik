@@ -26,22 +26,28 @@ export function storedDetails({ description, place, title }: Details): DetailsFo
   return { description, drawn: { description, place, title }, place, title }
 }
 
-/** Reads what the form sent, nothing checked yet. */
-export function readDetailsForm(data: FormData): DetailsForm {
-  let text = (name: string) => {
-    let value = data.get(name)
-    return typeof value === 'string' ? value : undefined
-  }
+function textIn(data: FormData, name: string): string | undefined {
+  let value = data.get(name)
+  return typeof value === 'string' ? value : undefined
+}
+
+/** The texts a form says it was drawn with. */
+export function readDrawnTexts(data: FormData): DetailTexts {
   let drawn: DetailTexts = {}
   for (let name of DETAILS) {
-    let value = text(DRAWN_FIELDS[name])
+    let value = textIn(data, DRAWN_FIELDS[name])
     if (value !== undefined) drawn[name] = value
   }
+  return drawn
+}
+
+/** Reads what the form sent, nothing checked yet. */
+export function readDetailsForm(data: FormData): DetailsForm {
   return {
-    description: text(FIELDS.description) ?? '',
-    drawn,
-    place: text(FIELDS.place) ?? '',
-    title: text(FIELDS.title) ?? '',
+    description: textIn(data, FIELDS.description) ?? '',
+    drawn: readDrawnTexts(data),
+    place: textIn(data, FIELDS.place) ?? '',
+    title: textIn(data, FIELDS.title) ?? '',
   }
 }
 
