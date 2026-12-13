@@ -5,8 +5,9 @@ import type { VoteCellTone } from '@vednemesicnik/ui/public/vote-cell/component.
 import type { Availability } from '../calendar/free-busy.server.ts'
 import type { Meeting, MeetingInvitee, VoteValue } from '../data/meetings.server.ts'
 import { dateHad } from './cancellation.ts'
-import { ESTIMATE_LABELS, estimateAt, estimatedSlots, type Estimates } from './estimate.ts'
+import { estimateAt, estimatedSlots, type Estimates } from './estimate.ts'
 import type { MeetingState } from './meeting-state.ts'
+import { ESTIMATE_LABELS } from './public/estimate-words.ts'
 import { calendarDate, calendarDay, pragueInstant, shortDay, untilDay, wallTime } from './time.ts'
 
 /**

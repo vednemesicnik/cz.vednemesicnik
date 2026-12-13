@@ -226,6 +226,12 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   the calendar is not asked for their page at all, so nothing of it can leak through the page or the
   time it takes. A signed-in member who joins through the open link is invited from then on, like
   anybody else on the domain.
+- **The forms' questions** (`POST /new/availability`, `POST /m/{key}/availability`) are answered to an
+  organiser, about a meeting that exists to its own organiser alone, and only while it votes. The
+  addresses travel in the body, so no log or URL holds them; one off the domain is counted and never
+  asked about. One question takes at most 60 people and 30 dates. An organiser can ask about anybody
+  on the domain without inviting them: they could open the same calendar in Google (`product.md`
+  § Votes and what stands in for one).
 - **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.
   Never votes.
 - **Organiser tokens** have the scope `calendar.events` only, are encrypted at rest, are deleted

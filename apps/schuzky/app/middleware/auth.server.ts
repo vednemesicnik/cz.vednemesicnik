@@ -129,6 +129,20 @@ export function requireUser() {
 }
 
 /**
+ * Protects what a page asks for by itself while it stands open: anybody not signed in gets a plain
+ * 401. A redirect would have `signInRedirect` say that the sign-in ran out to nobody, and the form
+ * sent next would no longer say it.
+ */
+export function requireUserInBackground() {
+  return requireAuth<SignedInUser>({ onFailure: () => unauthorized() })
+}
+
+/** The answer to a page's own request without a sign-in. */
+export function unauthorized(): Response {
+  return new Response('Unauthorized', { status: 401 })
+}
+
+/**
  * Protects Settings: anybody not signed in goes to the sign-in page, and a user who does not
  * administer goes to `/`, where nothing is said for a page asked for and a form they sent is
  * refused with the error toast (`16a`): Settings is not theirs to see, so there is no page to

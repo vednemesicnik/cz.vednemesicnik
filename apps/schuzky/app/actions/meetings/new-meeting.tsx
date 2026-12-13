@@ -72,14 +72,16 @@ export function createNewMeetingActions({
     init?: ResponseInit,
   ): Promise<Response> {
     let values = state.values
+    let at = now()
     /* What was typed and not yet a chip stays typed, the addresses the form read included. */
     return context.render(
       <NewMeetingPage
+        at={at}
         choices={await inviteeResolver.choicesOf(values, state.listed ?? new Map())}
         domain={domain}
         errors={state.errors ?? {}}
         formCallout={state.formCallout}
-        minDay={pragueDate(now()).toString()}
+        minDay={pragueDate(at).toString()}
         organiser={organiserOf(user)}
         toast={takeToast(context)}
         user={user}

@@ -242,6 +242,11 @@ only fills the form in; the vote is sent as ever. When nothing is known of the v
 form says nothing of it and has no button; a date it does not know beside dates it does says
 _váš kalendář: nevíme_ and keeps its choice.
 
+While an organiser creates or edits a meeting, each date they propose shows how many of the invitees
+are _volno_, _obsazeno_ and _nevíme_ then, the organiser among them, and who is busy. A guest counts
+as _nevíme_. The numbers follow the dates, the length and the invitees as the form changes; they only
+advise, and a meeting is saved with or without them.
+
 **Who sees the calendar estimate** (review finding P-04): the organiser and invitees with a
 domain account, who could read the same free/busy in Google Calendar anyway. A guest sees a
 domain user who has not voted as _bez hlasu_, because Workspace shares free/busy only inside

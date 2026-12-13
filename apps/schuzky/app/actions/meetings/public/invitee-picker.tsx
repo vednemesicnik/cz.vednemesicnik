@@ -41,6 +41,7 @@ import {
   type SuggestedGroup,
   type SuggestionsAnswer,
 } from '../../../domain/public/invitees.ts'
+import { type InvitedPeople, tellInvited } from './invited-people.ts'
 import { PeopleBox } from './people-box.tsx'
 import { type ListedPerson, PeopleList } from './people-list.tsx'
 
@@ -151,6 +152,7 @@ export const InviteePicker = clientEntry(
     let isExpanded = false
     let searchTimer: ReturnType<typeof setTimeout> | undefined
     let searchAbort: AbortController | null = null
+    let form: HTMLFormElement | null = null
     handle.signal.addEventListener('abort', cancelSearch)
 
     /** Everybody the choices bring, with a new meeting's organiser. */
@@ -419,6 +421,16 @@ export const InviteePicker = clientEntry(
       let shownGuests = shown.filter((person) => !isOnDomainOf(person.email, domain)).length
       /* The first group's box waits for its members: before them nothing about it is known. */
       let isFirstLoading = !isCountKnown && isCountShown && shown.length === 0
+      if (meeting.kind === 'new') {
+        let status: InvitedPeople['status'] = isCountKnown
+          ? 'known'
+          : isCountShown
+            ? 'loading'
+            : 'unlisted'
+        handle.queueTask(() => {
+          if (form !== null) tellInvited(form, { people: shown, status })
+        })
+      }
       let preview =
         meeting.kind === 'new' || choices.length === 0 || isFirstLoading
           ? null
@@ -485,8 +497,8 @@ export const InviteePicker = clientEntry(
                        with it checked has it set here too, whichever island wakes up last. */
                     ref((node) => {
                       let { meeting } = handle.props
+                      form = (node as HTMLInputElement).form
                       if (meeting.kind !== 'new') return
-                      let { form } = node as HTMLInputElement
                       let box = form?.elements.namedItem(meeting.openLinkName)
                       if (box instanceof HTMLInputElement && box.checked) {
                         node.setAttribute('aria-required', 'false')

@@ -3,10 +3,10 @@ import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { MESSAGES } from '../../domain/meeting-form.ts'
+import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { EVA, MARIE, textOf } from '../../test-app.server.ts'
-import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import {
   ALREADY_CONFIRMED_MESSAGE,

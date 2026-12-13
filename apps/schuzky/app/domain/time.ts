@@ -1,5 +1,7 @@
 import { atClock } from '@vednemesicnik/ui/public/typography.ts'
 
+import { TIME_ZONE } from './public/prague-clock.ts'
+
 /** The current instant; the one place the app asks the clock, so a test can stand in for it. */
 export function now(): Temporal.Instant {
   return Temporal.Now.instant()
@@ -7,9 +9,6 @@ export function now(): Temporal.Instant {
 
 /* `2026-12-09T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
 export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
-
-/* The association's clock, whatever the server's. */
-const TIME_ZONE = 'Europe/Prague'
 
 function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
   return instant.toZonedDateTimeISO(TIME_ZONE)

@@ -17,12 +17,6 @@ export type Estimates = {
   silent: ReadonlySet<number>
 }
 
-export const ESTIMATE_LABELS: Readonly<Record<Availability, string>> = {
-  busy: 'obsazeno',
-  free: 'volno',
-  unknown: 'nevíme',
-}
-
 type MeetingDates = Pick<Meeting, 'durationMinutes' | 'slots' | 'state'>
 
 /**

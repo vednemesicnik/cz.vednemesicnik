@@ -6,6 +6,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { VoteCell } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
+import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import {
   type OverviewColumn,
   type OverviewRow,
@@ -26,9 +27,6 @@ export type VoteOverviewProps = {
   pickHref?: (slotId: number) => string
   rows: OverviewRow[]
 }
-
-/** In place of _Vybrat_ under a date that has begun (`14b`; copy `qid6ne56`). */
-export const BEGUN_LABEL = 'už začal'
 
 /* Scrolls sideways on a narrow screen while the names stay (`13c`); focusable, so a keyboard
    scrolls it too. */

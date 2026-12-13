@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import {
+  accountsText,
   everyoneChosen,
   groupChipText,
   type InviteeChoice,
@@ -95,6 +96,19 @@ describe('everybody chosen', () => {
         ['karel.cerny@vednemesicnik.test', null],
         ['eva.kralova@vednemesicnik.test', 'web@vednemesicnik.test'],
       ],
+    )
+  })
+})
+
+describe('accountsText (12a)', () => {
+  it('promises the calendars of those on the domain, and tells a lone one that it is them', () => {
+    assert.equal(
+      accountsText(6, 3),
+      '6 pozvaných má účet na doméně. Pokud sdílejí kalendář, uvidíte u termínů jejich obsazenost. 3 hosté hlasují přes osobní odkaz z e-mailu.',
+    )
+    assert.equal(
+      accountsText(1, 1),
+      '1 pozvaný má účet na doméně. Jste to vy. 1 host hlasuje přes osobní odkaz z e-mailu.',
     )
   })
 })
