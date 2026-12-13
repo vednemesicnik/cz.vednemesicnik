@@ -2,7 +2,6 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
 import { hashToken, newToken } from '../../data/meetings.server.ts'
 import { now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
@@ -13,6 +12,7 @@ import {
   type Browser,
   confirmDate,
   create,
+  dump,
   GUEST,
   guestBrowser,
   guestVote,
@@ -68,26 +68,6 @@ function rowOf(html: string, name: string): string {
 /** What the cells of a row say, in the dates' order. */
 function cellsOf(row: string): string[] {
   return [...row.matchAll(/data-tone="([a-z]+)" data-vote-cell=""/g)].map((match) => match[1] ?? '')
-}
-
-/** Every row of every table but when a session was last used, to tell that nothing was written. */
-async function dump(): Promise<string> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let tables = await opened.database.exec(
-      sql`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`,
-    )
-    let rows: unknown[] = []
-    for (let { name } of tables.rows ?? []) {
-      let table = String(name)
-      rows.push([table, (await opened.database.exec(`SELECT * FROM "${table}"`)).rows])
-    }
-    return JSON.stringify(rows, (name, value: unknown) =>
-      name === 'last_seen_at' ? undefined : value,
-    )
-  } finally {
-    await opened.close()
-  }
 }
 
 describe('A member who has not voted, as their calendar says (13a)', () => {

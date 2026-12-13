@@ -29,6 +29,9 @@ export const routes = route({
     /* The invitee picker's suggestions (`12b`): `?q=` searches, `?group=` lists a group's
        members. JSON, never cached, and its query never reaches the request log. */
     directory: get('/new/directory'),
+    /* Who is free at the dates the form holds (`12a`). A `POST`, so the addresses stay in the body.
+       JSON, never cached; without a sign-in a plain 401, since no page is being opened. */
+    newAvailability: post('/new/availability'),
     /* A meeting's page, for its organiser and invitees, a guest by the meeting cookie included;
        anybody else gets `10c`: the not-invited card on the domain, the choice card without a
        sign-in. */
@@ -36,6 +39,8 @@ export const routes = route({
     /* _Upravit schůzku_ (`14f`) and its save, while the meeting votes; its organiser's only. */
     edit: get('/m/:key/edit'),
     saveEdit: post('/m/:key/edit'),
+    /* The same for a new date of the edit form, about the meeting's own invitees. */
+    availability: post('/m/:key/availability'),
     /* _Pozvat další_ (`14l`) and its send, while the meeting votes; its organiser's only. */
     invite: get('/m/:key/invite'),
     sendInvite: post('/m/:key/invite'),

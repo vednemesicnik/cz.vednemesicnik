@@ -30,6 +30,7 @@ import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
 import { createChangeDateActions } from './change-date.ts'
 import { createConfirmActions } from './confirm-date.ts'
+import { createAvailabilityAt } from './date-availability.ts'
 import { createEditDetailsActions } from './edit-details.tsx'
 import { createEditActions } from './edit-meeting.tsx'
 import { createEmailSending } from './email-sending.ts'
@@ -37,6 +38,8 @@ import { createExtendActions } from './extend-voting.ts'
 import { createInviteActions } from './invite-people.tsx'
 import { limitSecretOf } from './limit-key.ts'
 import { createMeetingAccess } from './meeting-access.tsx'
+import { createMeetingAvailabilityAction } from './meeting-availability.ts'
+import { createNewAvailabilityAction } from './new-meeting-availability.ts'
 import { createNewMeetingActions } from './new-meeting.tsx'
 import { createPersonalLinkAction } from './open-personal-link.ts'
 import { createOrganiserNameOf } from './organiser-name.ts'
@@ -177,6 +180,7 @@ export default function createMeetingsController({
     notices,
     origin,
   })
+  let availabilityAt = createAvailabilityAt({ freeBusy })
   let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })
   let renderChoice = createRenderChoice({ domain })
 
@@ -253,10 +257,12 @@ export default function createMeetingsController({
     actions: {
       new: newMeeting.new,
       directory: createDirectoryAction({ directory, invitableGroups }),
+      newAvailability: createNewAvailabilityAction({ availabilityAt, domain }),
       create: newMeeting.create,
       show: createShowAction({ readCalendar, renderChoice, renderMeeting, viewerFor }),
       edit,
       saveEdit,
+      availability: createMeetingAvailabilityAction({ availabilityAt, meetingAt }),
       editDetails,
       saveDetails,
       invite,

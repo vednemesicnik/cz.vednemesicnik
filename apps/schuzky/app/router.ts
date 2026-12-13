@@ -56,7 +56,7 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
-import { loadUser, signInRedirect } from './middleware/auth.server.ts'
+import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
@@ -66,13 +66,17 @@ import { routes } from './routes.ts'
 /* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
 const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
 
+/* Where an open form asks by itself who is free: `/new/availability` and `/m/{key}/availability`. */
+const AVAILABILITY_PATH = /^\/(?:new|m\/[A-Za-z0-9_-]{1,64})\/availability$/
+
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
- * anybody else the open link's form when it was that form, the meeting's page when the form was a
+ * anybody else a plain 401 to what a page asked by itself, the open link's form when it was that form, the meeting's page when the form was a
  * meeting's, since a guest has no sign-in to go back to, and the sign-in page otherwise.
  */
 function refusedForm(context: RequestContext): Response | Promise<Response> {
   if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
+  if (AVAILABILITY_PATH.test(context.url.pathname)) return unauthorized()
   /* A visitor's form goes back to the link, which draws it again with a token. */
   if (SHARED_FORM_PATH.test(context.url.pathname)) return redirect(context.url.pathname, 303)
   let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
