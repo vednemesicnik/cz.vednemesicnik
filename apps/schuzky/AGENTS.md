@@ -33,8 +33,9 @@ between its states through one transition table (#1354); the organiser confirms 
 confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
 there (#1355); the organiser moves a confirmed meeting, and the same event with it, to another of its
 proposed dates (#1381), and changes its title, description and place in the event and the meeting
-alike (#1386). Until a member votes, everybody invited who is signed in on the domain sees what that
-member's calendar says of each date, and the voter can fill the form in by their own (#1412). The core is built on
+alike (#1386). Until a member votes, the organiser and everybody invited who is signed in on the domain
+see what that member's calendar says of each date, unless the organiser hid the votes, and the voter
+can fill the form in by their own (#1412). The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.

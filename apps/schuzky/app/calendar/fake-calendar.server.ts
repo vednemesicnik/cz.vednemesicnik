@@ -36,7 +36,7 @@ export type FakeBusyTime = { end: Temporal.PlainDateTime; start: Temporal.PlainD
 function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
   if (milliseconds === 0) return Promise.resolve()
   return new Promise((resolve) => {
-    let timer = setTimeout(resolve, milliseconds)
+    let timer = setTimeout(resolve, milliseconds).unref()
     signal.addEventListener('abort', () => {
       clearTimeout(timer)
       resolve()

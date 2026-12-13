@@ -137,7 +137,10 @@ export type BusyResult =
   | { status: 'unavailable' }
 
 export type Calendar = {
-  /** `freebusy.query` over the primary calendars of `addresses`. */
+  /**
+   * `freebusy.query` over the primary calendars of `addresses`, answering for those alone. An error
+   * is a bug, reported as it is, so it names no address and no time.
+   */
   busy(query: BusyQuery): Promise<BusyResult>
   /**
    * `events.patch` with `sendUpdates=all` and `If-Match: etag`: Google tells every guest of the

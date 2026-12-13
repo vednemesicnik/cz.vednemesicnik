@@ -119,7 +119,7 @@ export async function createSchuzky(
       (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
     let calendar = host.calendar ?? calendarUnavailable
-    let freeBusy = createFreeBusy({ calendar, now })
+    let freeBusy = createFreeBusy({ calendar, now, reportError })
 
     assets = await createAssets(environment)
     let router = createAppRouter({

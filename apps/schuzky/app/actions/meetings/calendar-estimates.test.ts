@@ -137,6 +137,18 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     assert.equal(testApp.calendar.busyCalls.length, months.size)
   })
 
+  it('holds the page up for two seconds at most', async () => {
+    let { jakub, key } = await meetingWith()
+    testApp.app.forgetFreeBusy()
+    testApp.calendar.setBusyDelay(10_000)
+    let asked = performance.now()
+    let html = await pageOf(jakub, key)
+    let took = performance.now() - asked
+    assert.ok(took >= 1_900 && took < 4_000, `The page took ${Math.round(took)} ms.`)
+    assert.deepEqual(cellsOf(rowOf(html, 'Eva Malá')), ['unknown', 'unknown'])
+    assertSays(html, ESTIMATE_TEXT.silent)
+  })
+
   it('takes a calendar that is not shared or does not answer as not known', async () => {
     let { jakub, key } = await meetingWith()
     testApp.calendar.share(EVA.email, false)
@@ -300,6 +312,15 @@ describe('A calendar’s estimate and a viewer outside the domain (security.md �
     let refused = await visitorSend(visitor, path, { email: 'nikdo' })
     assert.equal(refused.status, 400)
     assertTellsNothing(await textOf(refused))
+  })
+
+  it('treats a member who joined through the open link as anybody invited', async () => {
+    let { key, path } = await meetingWithLink({ invitee: [EVA.email, GUEST] })
+    let marie = await signedIn(MARIE)
+    await marie.get(path)
+    let html = await pageOf(marie, key)
+    assert.deepEqual(cellsOf(rowOf(html, 'Eva Malá')), ['busy', 'free'])
+    assert.match(html, /váš kalendář: volno/)
   })
 
   it('shows none of it to a member who is not invited', async () => {

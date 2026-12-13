@@ -33,11 +33,18 @@ function start(
   }: { limits?: Partial<FreeBusyLimits>; today?: string } = {},
 ) {
   let current = at(today)
+  let reported: string[] = []
   return {
-    freeBusy: createFreeBusy({ calendar, limits: { ...LIMITS, ...limits }, now: () => current }),
+    freeBusy: createFreeBusy({
+      calendar,
+      limits: { ...LIMITS, ...limits },
+      now: () => current,
+      reportError: (error, area) => reported.push(`${area}: ${String(error)}`),
+    }),
     later(milliseconds: number) {
       current = current.add({ milliseconds })
     },
+    reported,
   }
 }
 
@@ -254,9 +261,11 @@ describe('createFreeBusy', () => {
     assert.deepEqual((await freeBusy.at([EVA], [DECEMBER])).availability.get(EVA), ['unknown'])
   })
 
-  it('takes a call that breaks as one that did not answer', async () => {
-    let { freeBusy } = start({ busy: () => Promise.reject(new Error('broken')) })
+  it('takes a call that breaks as one that did not answer, and reports it', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let { freeBusy, reported } = start({ busy: () => Promise.reject(new Error('broken')) })
     assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
+    assert.deepEqual(reported, ['calendar: Error: broken'])
   })
 
   it('keeps what the other months say when one does not answer', async () => {

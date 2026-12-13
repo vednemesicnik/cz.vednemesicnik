@@ -618,10 +618,11 @@ later, knows that the change landed.
 ### Free/busy
 
 `createFreeBusy()` in `app/calendar/free-busy.server.ts` is the one place that asks the calendar who
-is free, and what it learns stays in its memory. `estimatesFor()` decides whether a page asks at all:
-**only for a viewer signed in on the domain**, while the meeting votes or waits for its date, and only
-about members without a vote (with the votes hidden, about the viewer alone). A guest's page and a
-visitor's never reach it, so there is nothing to leave out of them.
+is free, and what it learns stays in its memory. `estimatesFor()` decides whether a page asks at
+all: **only for a viewer signed in on the domain**, and only while the meeting votes or waits for
+its date. It asks about the members without a vote, and about the viewer while their form is drawn;
+with the votes hidden, an invitee's page asks about the viewer alone. A guest's page and a visitor's
+never reach it, so there is nothing to leave out of them.
 
 - **The unit is one person and one whole month**, Prague time, from today on. Another date or length
   in the same month asks Google nothing. A question reaches 12 months at most.

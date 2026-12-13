@@ -1,3 +1,5 @@
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+
 import { pragueInstant, pragueMonth, startOfPragueDay } from '../domain/time.ts'
 import {
   type BusyResult,
@@ -111,10 +113,12 @@ export function createFreeBusy({
   calendar,
   limits = LIMITS,
   now,
+  reportError,
 }: {
   calendar: Pick<Calendar, 'busy'>
   limits?: FreeBusyLimits
   now: () => Temporal.Instant
+  reportError: ReportError
 }): FreeBusy {
   let batches = new Map<string, Batch>()
 
@@ -163,8 +167,13 @@ export function createFreeBusy({
         signal: giveUp.signal,
         to: startOfMonth(month.add({ months: 1 })),
       })
-      /* Nobody awaits this call itself, so a rejection would take the process down. */
-      .then(finish, () => finish({ status: 'unavailable' }))
+      /* Nobody awaits this call itself, so a rejection, which is a bug in it, would take the
+         process down. */
+      .then(finish, (error: unknown) => {
+        console.error(error)
+        reportError(error, 'calendar')
+        finish({ status: 'unavailable' })
+      })
     return batch
   }
 

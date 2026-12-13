@@ -7,6 +7,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
@@ -64,6 +65,7 @@ import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invite
 import { FillByCalendar } from './public/fill-by-calendar.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
 import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
+import { isVoteFormShown } from './vote-form-shown.ts'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
@@ -176,17 +178,6 @@ export type MeetingPageProps = {
   status: MeetingStatus
   toast?: PageToast
   viewer: Viewer
-}
-
-/**
- * Whether the page draws the vote form: while voting, and for the organiser only where they opened
- * it (`14a`).
- */
-export function isVoteFormShown(
-  meeting: Pick<Meeting, 'state'>,
-  organiserParts: OrganiserParts | undefined,
-): boolean {
-  return meeting.state === 'voting' && (organiserParts?.isVoteFormOpen ?? true)
 }
 
 /** `1,5 hodiny`, `2 hodiny`, `45 minut`: a meeting's length in words (`13a`). */
@@ -795,13 +786,15 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 Váš hlas
               </DetailSectionTitle>
               {ballot.calendar.size === 0 ? null : (
-                <FillByCalendar
-                  choices={choicesByCalendar(ballot.calendar).map(({ slotId, value }) => ({
-                    name: choiceName(slotId),
-                    value,
-                  }))}
-                  label={ESTIMATE_TEXT.fill}
-                />
+                <DetailSectionActions>
+                  <FillByCalendar
+                    choices={choicesByCalendar(ballot.calendar).map(({ slotId, value }) => ({
+                      name: choiceName(slotId),
+                      value,
+                    }))}
+                    label={ESTIMATE_TEXT.fill}
+                  />
+                </DetailSectionActions>
               )}
             </DetailSectionHead>
             <form

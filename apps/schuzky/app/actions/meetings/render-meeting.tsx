@@ -11,12 +11,12 @@ import { takeToast } from '../../ui/toast.server.ts'
 import type { EstimatesFor } from './calendar-estimates.ts'
 import type { FoundMeeting } from './meeting-access.tsx'
 import {
-  isVoteFormShown,
   MeetingPage,
   type MeetingQuestion,
   type OrganiserParts,
   type OwnBallot,
 } from './meeting-page.tsx'
+import { isVoteFormShown } from './vote-form-shown.ts'
 import { takeOpenLinkFresh } from './open-link-fresh.ts'
 import type { PageContext } from './page-context.ts'
 import { reminderBlock } from './reminder-text.ts'

@@ -20,7 +20,8 @@ must not reach a guest (review finding P-04), and the app promises to store none
 - **A calendar that did not answer is told apart from one that is not shared**, so the page can say
   that Google does not answer now. Why a calendar is not readable is not known and not guessed.
 - **How the viewer came in decides, before the calendar is asked.** Only somebody signed in on the
-  domain has estimates read for them. A member of the domain on a personal link is a guest there.
+  domain has estimates read for them. Whoever is not signed in is a guest there, also on a personal
+  link to a member's row.
 - **The estimate never joins the votes.** It is a separate argument of the overview, so no count and no
   leading date can read it.
 
@@ -28,8 +29,9 @@ must not reach a guest (review finding P-04), and the app promises to store none
 
 The reader (`apps/schuzky/app/calendar/free-busy.server.ts`) takes any addresses and times, so #1413
 asks it the same way. Until the real adapter (#1300) the calendar answers _unavailable_ in production.
-That adapter has to check that an unshared calendar, and a group's address, come back as an error of
-that calendar alone. A second machine would keep a memory of its own, which costs calls and
+That adapter has to check that an unshared calendar comes back as an error of that calendar alone, and
+to leave out what Google adds for a group's address: it expands the group into its members' calendars,
+which nobody asked for. A second machine would keep a memory of its own, which costs calls and
 breaks nothing. The current state is in
 [architecture.md § Free/busy](../../apps/schuzky/docs/architecture.md#freebusy).
 

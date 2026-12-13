@@ -44,7 +44,11 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 - At most **50 calendars per query**; a meeting may have up to 60 invitees, so the app splits the
   query. A calendar the caller cannot see comes back with an error for that calendar only
   (`notFound`, _inferred_ for unshared calendars), and the app shows that person as _nevíme_. The
-  address of a group comes back the same way: the app never expands one here.
+  address of a group is expanded instead: the answer lists its members under `groups` and their
+  busy times beside the calendars asked for, 50 of them at most (`calendarExpansionMax`). The app
+  asks about people only, but a group's address may be saved as a person while
+  the directory does not answer, so the adapter leaves out `groups` and every calendar it did not
+  ask for (#1300). Such an address is _nevíme_.
   ([7](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query))
 - Quota: 600 requests per minute per user and project. The app asks for whole
   months and caches each for 10 minutes, so drawing a page again costs none of it.
