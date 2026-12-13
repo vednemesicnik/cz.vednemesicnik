@@ -230,14 +230,24 @@ event may exist, and its retry would otherwise invite people to a date the edit 
 asks the calendar first; when the event exists the meeting is confirmed, and five minutes after the
 attempt a missing event no longer holds anything.
 
-Before a domain user votes, the overview shows what their calendar says: **volno** or
-**obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows
-**nevíme**.
+Before a domain user votes, the overview shows what their calendar says at every date ahead:
+**volno** or **obsazeno**, and **nevíme** when it is not shared or does not answer. It is an
+estimate, never counted as a vote: it ends once the vote is sent, and in every state other than
+_Hlasuje se_ and _Vyberte termín_. A guest who has not voted shows **nevíme**. One sentence under the
+overview says what the words mean, and a second one stands there while a calendar does not answer.
+
+The vote form says the same of the voter's own calendar beside each date (_v kalendáři volno_), and
+_Vyplnit podle kalendáře_ chooses _Můžu_ where they are free and _Nemůžu_ where they are busy. It
+only fills the form in; the vote is sent as ever. When nothing is known of the voter's calendar, the
+form says nothing of it and has no button; a date it does not know beside dates it does says
+_z kalendáře nevíme_ and keeps its choice.
 
 **Who sees the calendar estimate** (review finding P-04): the organiser and invitees with a
 domain account, who could read the same free/busy in Google Calendar anyway. A guest sees a
 domain user who has not voted as _bez hlasu_, because Workspace shares free/busy only inside
-the domain and the app must not widen that.
+the domain and the app must not widen that. What counts is how the viewer came in: a visitor of the
+open link and anybody on a personal link see no estimate either. While the organiser hides the votes,
+the others' estimates are hidden with them and a voter sees only their own.
 
 _Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když to
 bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.

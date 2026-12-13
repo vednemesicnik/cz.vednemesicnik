@@ -43,9 +43,11 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
   ([6](https://knowledge.workspace.google.com/admin/calendar/set-google-calendar-sharing-options))
 - At most **50 calendars per query**; a meeting may have up to 60 invitees, so the app splits the
   query. A calendar the caller cannot see comes back with an error for that calendar only
-  (`notFound`, _inferred_ for unshared calendars), and the app shows that person as _nevíme_.
+  (`notFound`, _inferred_ for unshared calendars), and the app shows that person as _nevíme_. The
+  address of a group comes back the same way: the app never expands one here.
   ([7](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query))
-- Quota: 600 requests per minute per user and project. The app caches a result for 10 minutes.
+- Quota: 600 requests per minute per user and project. The app asks for whole
+  months and caches each for 10 minutes, so drawing a page again costs none of it.
   ([8](https://developers.google.com/workspace/calendar/api/guides/quota))
 
 ## Directory
