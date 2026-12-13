@@ -35,7 +35,7 @@ import { meetingWithLink, visitorSend } from './open-link-steps.server.ts'
 
 /* Every word the page has for what a calendar says; the open link's form names the calendar's
    invitation too. */
-const ESTIMATE_WORDS = /volno|obsazeno|nevíme|(?:z|podle) kalendáře|v kalendáři/
+const ESTIMATE_WORDS = /volno|obsazeno|nevíme|odhad|podle kalendáře|váš kalendář/
 
 /** Karel and Eva are busy at the first of the two dates `create` proposes. */
 function fillCalendars(): void {
@@ -104,7 +104,7 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     let { jakub, key } = await meetingWith()
     let before = await pageOf(jakub, key)
     assert.deepEqual(cellsOf(rowOf(before, 'Eva Malá')), ['busy', 'free'])
-    assert.match(rowOf(before, 'Eva Malá'), /bez hlasu · z kalendáře/)
+    assert.match(rowOf(before, 'Eva Malá'), /bez hlasu · odhad/)
     assert.deepEqual(cellsOf(rowOf(before, GUEST)), ['unknown', 'unknown'])
     assert.match(rowOf(before, GUEST), />nevíme</)
     assertSays(before, ESTIMATE_TEXT.explained)
@@ -142,7 +142,7 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     testApp.calendar.share(EVA.email, false)
     let unshared = await pageOf(jakub, key)
     assert.deepEqual(cellsOf(rowOf(unshared, 'Eva Malá')), ['unknown', 'unknown'])
-    assert.doesNotMatch(rowOf(unshared, 'Eva Malá'), /z kalendáře/)
+    assert.doesNotMatch(rowOf(unshared, 'Eva Malá'), /odhad/)
     assert.deepEqual(cellsOf(rowOf(unshared, 'Karel Černý')), ['busy', 'free'])
     assertSays(unshared, ESTIMATE_TEXT.explained)
     assert.ok(!unshared.includes(plain(ESTIMATE_TEXT.silent)))
@@ -169,9 +169,9 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     testApp.app.forgetFreeBusy()
     let calls = testApp.calendar.busyCalls.length
     let confirmed = await pageOf(jakub, key)
-    assert.doesNotMatch(confirmed, />volno<|>obsazeno<|>nevíme<|z kalendáře/)
+    assert.doesNotMatch(confirmed, />volno<|>obsazeno<|>nevíme<|odhad/)
     await setState(key, 'cancelled')
-    assert.doesNotMatch(await pageOf(jakub, key), />volno<|>obsazeno<|>nevíme<|z kalendáře/)
+    assert.doesNotMatch(await pageOf(jakub, key), />volno<|>obsazeno<|>nevíme<|odhad/)
     assert.equal(testApp.calendar.busyCalls.length, calls)
   })
 
@@ -180,8 +180,8 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     let eva = await signedIn()
     let before = testApp.calendar.busyCalls.length
     let evas = await pageOf(eva, key)
-    assert.match(evas, /v kalendáři obsazeno/)
-    assert.doesNotMatch(evas, /data-vote-cell|z kalendáře/)
+    assert.match(evas, /váš kalendář: obsazeno/)
+    assert.doesNotMatch(evas, /data-vote-cell|odhad/)
     assert.deepEqual(
       [...new Set(testApp.calendar.busyCalls.slice(before).flatMap((call) => call.addresses))],
       [EVA.email],
@@ -207,8 +207,8 @@ describe('The voter’s own calendar in their form (13a, 13f)', () => {
       if (isSent) await vote(eva, key, ['yes', 'yes'])
       let html = await pageOf(eva, key)
       let form = html.slice(html.indexOf('Váš hlas'), html.indexOf('Hlasy ostatních'))
-      assert.equal(form.split('v kalendáři obsazeno').length - 1, 1)
-      assert.equal(form.split('v kalendáři volno').length - 1, 1)
+      assert.equal(form.split('váš kalendář: obsazeno').length - 1, 1)
+      assert.equal(form.split('váš kalendář: volno').length - 1, 1)
       assert.ok(form.includes(`>${plain(ESTIMATE_TEXT.fill)}</button>`))
     }
   })
@@ -224,8 +224,8 @@ describe('The voter’s own calendar in their form (13a, 13f)', () => {
     let far = keyOf(await create(jakub, { ...fields, slot_day: [inDays(7), inDays(40)] }))
     let html = await pageOf(eva, far)
     let form = html.slice(html.indexOf('Váš hlas'), html.indexOf('Hlasy ostatních'))
-    assert.match(form, /v kalendáři obsazeno/)
-    assert.match(form, /z kalendáře nevíme/)
+    assert.match(form, /váš kalendář: obsazeno/)
+    assert.match(form, /váš kalendář: nevíme/)
     assertSays(form, ESTIMATE_TEXT.fill)
     // The island is handed the known date alone.
     let [first = 0] = await slotIdsOf(eva, far)
@@ -236,7 +236,7 @@ describe('The voter’s own calendar in their form (13a, 13f)', () => {
     let { key } = await meetingWith()
     testApp.calendar.share(EVA.email, false)
     let html = await pageOf(await signedIn(), key)
-    assert.doesNotMatch(html, /v kalendáři/)
+    assert.doesNotMatch(html, /váš kalendář/)
     assert.ok(!html.includes(plain(ESTIMATE_TEXT.fill)))
   })
 

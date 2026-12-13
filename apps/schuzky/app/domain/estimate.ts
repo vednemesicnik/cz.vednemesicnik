@@ -72,9 +72,9 @@ export function estimateAt(
  * stands only beside dates the calendar knows (`13i`), where a bare time would read as free.
  */
 export const OWN_CALENDAR_LABELS: Readonly<Record<Availability, string>> = {
-  busy: tied`v kalendáři obsazeno`,
-  free: tied`v kalendáři volno`,
-  unknown: tied`z kalendáře nevíme`,
+  busy: tied`váš kalendář: obsazeno`,
+  free: tied`váš kalendář: volno`,
+  unknown: tied`váš kalendář: nevíme`,
 }
 
 /** The choices _Vyplnit podle kalendáře_ makes: none at a date the calendar does not know. */

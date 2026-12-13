@@ -114,7 +114,7 @@ describe('the estimate in place of a vote (13a)', () => {
   it('stands for a member without a vote, and is nevíme for a guest and a silent calendar', () => {
     assert.deepEqual(rowsFor(meeting(), JAKUB, SAID), [
       ['vy · organizátor', 'Můžu', 'bez hlasu'],
-      ['bez hlasu · z kalendáře', 'volno', 'obsazeno'],
+      ['bez hlasu · odhad', 'volno', 'obsazeno'],
       ['bez hlasu', 'nevíme', 'nevíme'],
       ['bez účtu · bez hlasu', 'nevíme', 'nevíme'],
     ])
@@ -131,7 +131,7 @@ describe('the estimate in place of a vote (13a)', () => {
   it('is bez hlasu for everybody when the viewer may see no estimate', () => {
     for (let viewer of [GUEST, null]) {
       let labels = rowsFor(meeting(), viewer, null).flat().join(' ')
-      assert.doesNotMatch(labels, /volno|obsazeno|nevíme|z kalendáře/)
+      assert.doesNotMatch(labels, /volno|obsazeno|nevíme|odhad/)
     }
   })
 
@@ -161,7 +161,7 @@ describe('the estimate in place of a vote (13a)', () => {
 
   it('stands at dates ahead only', () => {
     assert.deepEqual(rowsFor(meeting({ state: 'pick' }), JAKUB, SAID, BEGUN)[1], [
-      'bez hlasu · z kalendáře',
+      'bez hlasu · odhad',
       'bez hlasu',
       'obsazeno',
     ])

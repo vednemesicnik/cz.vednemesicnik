@@ -191,7 +191,7 @@ export type OverviewRow = {
   isViewer: boolean
   name: string
   /**
-   * `vy · hlas zatím neodeslán`, `organizátor`, `bez hlasu · z kalendáře`, `bez účtu · bez hlasu`,
+   * `vy · hlas zatím neodeslán`, `organizátor`, `bez hlasu · odhad`, `bez účtu · bez hlasu`,
    * `bez účtu · přes odkaz`; empty when nothing. A guest shown as _Host_ has no `bez účtu`.
    */
   note: string
@@ -253,7 +253,7 @@ function rowNote(
   isViewer: boolean,
   isOrganiserViewing: boolean,
   isUnnamedGuest: boolean,
-  isFromCalendar: boolean,
+  isEstimateKnown: boolean,
 ): string {
   let parts: string[] = []
   if (isViewer) parts.push('vy')
@@ -265,7 +265,7 @@ function rowNote(
   /* A cancelled meeting takes no vote any more, so nobody's is still to come (`14v`). */
   let isAwaited = isViewer && meeting.state !== 'cancelled'
   if (invitee.votedAt === null) parts.push(isAwaited ? 'hlas zatím neodeslán' : 'bez hlasu')
-  if (isFromCalendar && !isViewer) parts.push(tied`z kalendáře`)
+  if (isEstimateKnown && !isViewer) parts.push('odhad')
   return parts.join(' · ')
 }
 
@@ -347,7 +347,7 @@ export function overviewFor(
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     let name = invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback)
     let own = standIns.get(invitee.id) ?? []
-    let isFromCalendar = own.some((standIn) => standIn === 'busy' || standIn === 'free')
+    let isEstimateKnown = own.some((standIn) => standIn === 'busy' || standIn === 'free')
     return {
       cells: meeting.slots.map((slot, index) =>
         overviewCell(meeting, invitee, slot.id, own[index] ?? null),
@@ -357,7 +357,7 @@ export function overviewFor(
       isRemovable: isOrganiser && meeting.state === 'voting' && invitee.arrivedVia === 'open-link',
       isViewer,
       name,
-      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest, isFromCalendar),
+      note: rowNote(meeting, invitee, isViewer, isOrganiser, isUnnamedGuest, isEstimateKnown),
     }
   })
   return {
