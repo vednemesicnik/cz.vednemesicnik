@@ -40,8 +40,9 @@ person for access to their calendar and keeps no token of theirs. #1357 stays op
   calendar it was made in; the access token is fetched before the pending attempt is written; an
   attempt whose token died after the insert was sent stays unknown, since dropping it by time would
   invite everybody twice; disconnecting needs a page of its own, because Settings are for
-  administrators; and revoking a token at Google ends that account's grants for every client of the
-  same Cloud project.
+  administrators; and revoking a token ends, by
+  [Google's documentation](https://developers.google.com/identity/protocols/oauth2/web-server), that
+  account's grants for every client of the same Cloud project.
 - `calendar_events.calendar` still allows `organiser`, and nothing writes it.
 - The current state is in [architecture.md](../../apps/schuzky/docs/architecture.md) § Identities and
   § Confirming a date, and in [security.md](../../apps/schuzky/docs/security.md) § Calendar data.
