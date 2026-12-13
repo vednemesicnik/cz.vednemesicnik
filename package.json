@@ -114,6 +114,7 @@
     "ui:format": "pnpm --filter @vednemesicnik/ui format",
     "ui:format:check": "pnpm --filter @vednemesicnik/ui format:check",
     "ui:lint": "pnpm --filter @vednemesicnik/ui lint",
+    "ui:prototype": "pnpm --filter @vednemesicnik/ui prototype",
     "ui:test": "pnpm --filter @vednemesicnik/ui test",
     "ui:tokens": "pnpm --filter @vednemesicnik/ui tokens",
     "ui:typecheck": "pnpm --filter @vednemesicnik/ui typecheck"

@@ -1,8 +1,9 @@
 /*
  * The one stylesheet every page of the Remix apps links (`Document`): the design system's tokens
- * and fonts, which `tokens.css` declares from the copy in `../ds/`, and the two rules of its
- * `components/bundle.css` that no component owns. The components carry their own styles in
- * `css()`, so `ds/components/bundle.css` is a reference and is never linked.
+ * and fonts, which `tokens.css` declares from the copy in `../ds/`, the two rules of its
+ * `components/bundle.css` that no component owns, and the custom property a component animates.
+ * The components carry their own styles in `css()`, so `ds/components/bundle.css` is a reference
+ * and is never linked.
  */
 
 @import './tokens.css';
@@ -35,4 +36,14 @@
     outline: 2px solid Highlight !important;
     outline-offset: 2px !important;
   }
+}
+
+/*
+ * How far a wheel of `rolling-number/` has turned, in digits. Registered as a number, so a
+ * transition runs through the values between two digits.
+ */
+@property --rolling-number-position {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
