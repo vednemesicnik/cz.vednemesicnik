@@ -207,6 +207,7 @@ You are the **planning stage** of the issue pipeline:
     (the first sub-issue's number when the issue was split) is **one item on that list, not the
     list.** Planning turns up things beside the plan — a false premise, a question routed to
     `/ask-design`, an issue this one blocks. End with a short numbered list, most important
-    first, one or two lines each (what, what it waits on, the command that starts it). Say plainly when the honest first item is not implementing.
-    Offer the top one as a question answerable in a word. Three or four items is a list; ten
-    is a backlog, and the backlog is `gh issue list`.
+    first, one or two lines each (what, what it waits on, the command that starts it). Say
+    plainly when the honest first item is not implementing. Offer the top one as a question
+    answerable in a word. Three or four items is a list; ten is a backlog, and the backlog is
+    `gh issue list`.
