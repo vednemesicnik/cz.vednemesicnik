@@ -8,6 +8,7 @@ import { MAX_INVITEES } from '../../domain/public/invitees.ts'
 import { stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { ENVIRONMENT, EVA, JAKUB, MARIE, ORIGIN } from '../../test-app.server.ts'
+import { MAX_ASKED_DATES } from './date-availability.ts'
 import {
   type Browser,
   create,
@@ -139,6 +140,17 @@ describe('Who is free at the dates of a new meeting (12a)', () => {
     let none = await answerOf(await ask(jakub, NEW, { duration: 'other', duration_other: '5' }))
     assert.deepEqual(none, { dates: [], isSilent: false })
     assert.deepEqual(testApp.calendar.busyCalls, [])
+  })
+
+  it('answers for a limited number of dates', async () => {
+    let many = Array.from({ length: MAX_ASKED_DATES + 5 }, (_, index) => inDays(7 + index))
+    let { dates } = await answerOf(
+      await ask(await organiser(), NEW, { slot_day: many, slot_time: many.map(() => '18:00') }),
+    )
+    assert.deepEqual(
+      dates.map((date) => date.day),
+      many.slice(0, MAX_ASKED_DATES),
+    )
   })
 
   it('keeps the time as sent where the clocks skip it', async () => {

@@ -4,6 +4,12 @@ import { type MeetingFormValues, rowStart } from '../../domain/meeting-form.ts'
 import type { AvailabilityAnswer } from '../../domain/public/date-availability.ts'
 import { pragueInstant } from '../../domain/time.ts'
 
+/**
+ * The most dates one question is answered for, far more than a meeting proposes: without it one
+ * request could map a colleague's whole calendar. Later rows have no answer.
+ */
+export const MAX_ASKED_DATES = 30
+
 export type AvailabilityAt = ReturnType<typeof createAvailabilityAt>
 
 /**
@@ -28,7 +34,7 @@ export function createAvailabilityAt({ freeBusy }: { freeBusy: Pick<FreeBusy, 'a
     rows: MeetingFormValues['slots']
   }): Promise<Response> {
     let distinct = new Map(rows.map((row) => [`${row.day}T${row.time}`, row]))
-    let dates = [...distinct.values()].flatMap((row) => {
+    let dates = [...distinct.values()].slice(0, MAX_ASKED_DATES).flatMap((row) => {
       let start = rowStart(row)
       if (start === null || durationMinutes === null) return []
       if (Temporal.Instant.compare(pragueInstant(start), at) <= 0) return []
