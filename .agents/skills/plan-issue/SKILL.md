@@ -122,14 +122,21 @@ You are the **planning stage** of the issue pipeline:
    - **In short** — what the approval is actually read from, so it comes first and stays
      short: what changes from what to what, why now, and a handful of bullets pointing at
      what deserves a second look (a false premise in the issue, a decision that contradicts
-     existing code, scope past the issue's examples, a migration, a change of direction from
-     a work-log entry). Each bullet names the section that carries the detail. **Added, never
-     traded for**: nothing is thinned out of what follows to make room for it.
+     existing code, scope past the issue's examples, a migration, a split into sub-issues, a
+     change of direction from a work-log entry). Each bullet names the section that carries the
+     detail. **Added, never traded for**: nothing is thinned out of what follows to make room
+     for it.
    - **Context** — issue URL and a short summary of the problem and intended outcome.
    - **Acceptance criteria** — the issue's checkboxes, or an explicit list when it is prose,
      plus what the open issues that name this one ask of it (step 4), each with the issue it
      comes from. Quote a design decision rather than paraphrase it.
    - **Scope** — what changes, what stays out.
+   - **Split** — one PR, or more. One: say so in a line, with what makes it one. More: each PR
+     is a sub-issue of this issue, cut as
+     [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Splitting an issue says.
+     A table names each part's title, what it carries, what it waits on and its Effort, and
+     every acceptance criterion and implementation step says which part it belongs to. The plan
+     stays one, so the parts fit together; the approval of the plan is the approval to file them.
    - **The written design** — which sentences of the app's **Written design** the change makes
      untrue and their new wording, and which review finding it resolves. These edits are
      implementation steps like any other, landed in the same PR. When none is touched, say so
@@ -181,15 +188,25 @@ You are the **planning stage** of the issue pipeline:
    says otherwise (or the issue has none), set it as
    [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Priority and effort shows,
    naming the old and new value in the report. A plan bigger than _High_ is not a value to set:
-   say so before `ExitPlanMode` and propose the split into an epic instead.
+   it is a **Split**, and when the work is bigger than one plan, say so before `ExitPlanMode`
+   and propose an epic instead.
 
-   The plan file, the status, the board's Status and the Effort are the only things this skill
-   writes — no repo edits, nothing else on GitHub.
+   **File the sub-issues the plan's Split names**, in the order they are built, with the
+   commands and the fields of
+   [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Splitting an issue. Each goes to
+   _Todo_, the issue and the board, as above; their numbers go into the plan's **Split** and,
+   when this issue belongs to an epic that lists its issues, under it in that list. When
+   one cannot be filed, stop there, report what exists and what does not, and leave the drafted
+   texts in the plan file.
+
+   The plan file, the status, the board's Status, the Effort and the sub-issues of an approved
+   Split, with their line in the epic, are the only things this skill writes — no repo edits,
+   nothing else on GitHub.
 
 10. **Close with what is open, in the order it should be done.** `/implement-issue <number>`
-    is **one item on that list, not the list.** Planning turns up things beside the plan — a
-    false premise, a question routed to `/ask-design`, an issue this one blocks. End with a
-    short numbered list, most important first, one or two lines each (what, what it waits on,
-    the command that starts it). Say plainly when the honest first item is not implementing.
+    (the first sub-issue's number when the issue was split) is **one item on that list, not the
+    list.** Planning turns up things beside the plan — a false premise, a question routed to
+    `/ask-design`, an issue this one blocks. End with a short numbered list, most important
+    first, one or two lines each (what, what it waits on, the command that starts it). Say plainly when the honest first item is not implementing.
     Offer the top one as a question answerable in a word. Three or four items is a list; ten
     is a backlog, and the backlog is `gh issue list`.
