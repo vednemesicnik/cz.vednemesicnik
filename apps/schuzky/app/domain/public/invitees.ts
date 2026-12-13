@@ -55,13 +55,14 @@ export function invitedCountText(count: number): string {
 
 /**
  * Who of the invitees has an account on the domain, whose calendars the date rows count, and who
- * votes through a personal link (`12a`).
+ * votes through a personal link (`12a`). The organiser is always among the former, so a lone one is
+ * the reader.
  */
 export function accountsText(domainCount: number, guestCount: number): string {
   let domainPart =
     domainCount === 0
       ? ''
-      : `${domainCount} ${counted(domainCount, 'pozvaný má', 'pozvaní mají', 'pozvaných má')} účet na doméně. ${domainCount === 1 ? 'Pokud sdílí kalendář, uvidíte u termínů jeho obsazenost.' : 'Pokud sdílejí kalendář, uvidíte u termínů jejich obsazenost.'}`
+      : `${domainCount} ${counted(domainCount, 'pozvaný má', 'pozvaní mají', 'pozvaných má')} účet na doméně. ${domainCount === 1 ? 'Jste to vy.' : 'Pokud sdílejí kalendář, uvidíte u termínů jejich obsazenost.'}`
   let guestPart =
     guestCount === 0
       ? ''

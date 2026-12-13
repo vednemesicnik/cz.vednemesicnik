@@ -1,6 +1,5 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { counted } from './counts.ts'
 import type { DateAvailability } from './date-availability.ts'
 
 /*
@@ -24,8 +23,8 @@ export const CALENDAR_SILENT = tied`Kalendář Google neodpověděl včas, a tak
 export const ROW_NOTES = {
   explained: tied`U hostů a lidí, kteří kalendář nesdílejí, stojí „nevíme“.`,
   silent: CALENDAR_SILENT,
-  failed: tied`Kde je pomlčka, odhad se nepodařilo načíst. K uložení schůzky není potřeba.`,
-  unlisted: tied`Odhad chybí, protože se nepodařilo načíst členy skupiny.`,
+  failed: tied`Kde je pomlčka, odhad se nenačetl. K uložení schůzky není potřeba.`,
+  unlisted: tied`Odhad chybí, protože se nepodařilo načíst členy vybrané skupiny.`,
 } as const
 
 /** What a screen reader hears for the dash. */
@@ -61,9 +60,9 @@ export function countsMessage(dateName: string, said: DateAvailability): string 
     .join(', ')}.`
 }
 
-/** In place of the counts of several dates at once, which nobody would listen to the end. */
+/** In place of the counts of two dates or more, which nobody would listen to the end. */
 export function recountedMessage(dates: number): string {
-  return tied`Odhad z kalendářů se přepočítal u ${dates} ${counted(dates, 'termínu', 'termínů', 'termínů')}.`
+  return tied`Odhad z kalendářů se přepočítal u ${dates} termínů.`
 }
 
 /** `2. termín: už začal.`, for a screen reader. */
