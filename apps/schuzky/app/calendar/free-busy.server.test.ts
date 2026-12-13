@@ -81,7 +81,7 @@ describe('createFreeBusy', () => {
         ['marie.horakova@vednemesicnik.test', ['unknown', 'unknown']],
       ],
     )
-    assert.equal(answer.isComplete, true)
+    assert.deepEqual([...answer.silent], [])
   })
 
   it('takes an address missing from the answer as unknown', async () => {
@@ -198,9 +198,9 @@ describe('createFreeBusy', () => {
         return { calendars: new Map(addresses.map((address) => [address, []])), status: 'ok' }
       },
     })
-    let { availability, isComplete } = await freeBusy.at(everybody, [DECEMBER])
+    let { availability, silent } = await freeBusy.at(everybody, [DECEMBER])
     assert.deepEqual(calls, [50, 10])
-    assert.equal(isComplete, false)
+    assert.deepEqual([...silent], everybody.slice(50))
     assert.deepEqual(
       everybody.map((address) => availability.get(address)?.[0]),
       [...Array<string>(50).fill('free'), ...Array<string>(10).fill('unknown')],
@@ -211,13 +211,13 @@ describe('createFreeBusy', () => {
     let fake = createFakeCalendar()
     let { freeBusy, later } = start(fake.calendar)
     fake.setMode('unavailable')
-    assert.equal((await freeBusy.at([EVA], [DECEMBER])).isComplete, false)
+    assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
     fake.setMode('answers')
 
-    let { availability, isComplete } = await freeBusy.at([EVA, JAKUB], [DECEMBER])
+    let { availability, silent } = await freeBusy.at([EVA, JAKUB], [DECEMBER])
     assert.deepEqual(availability.get(EVA), ['unknown'])
     assert.deepEqual(availability.get(JAKUB), ['free'])
-    assert.equal(isComplete, false)
+    assert.deepEqual([...silent], [EVA])
 
     later(MINUTE)
     assert.deepEqual((await freeBusy.at([EVA], [DECEMBER])).availability.get(EVA), ['free'])
@@ -228,7 +228,7 @@ describe('createFreeBusy', () => {
     let { freeBusy } = start(held, { limits: { answer: 20 } })
     let first = await freeBusy.at([EVA], [DECEMBER])
     assert.deepEqual(first.availability.get(EVA), ['unknown'])
-    assert.equal(first.isComplete, false)
+    assert.deepEqual([...first.silent], [EVA])
 
     await freeBusy.at([EVA], [DECEMBER])
     assert.equal(held.calls.length, 1)
@@ -237,7 +237,7 @@ describe('createFreeBusy', () => {
     await Promise.resolve()
     let late = await freeBusy.at([EVA], [DECEMBER])
     assert.deepEqual(late.availability.get(EVA), ['busy'])
-    assert.equal(late.isComplete, true)
+    assert.deepEqual([...late.silent], [])
     assert.equal(held.calls.length, 1)
   })
 
@@ -256,7 +256,22 @@ describe('createFreeBusy', () => {
 
   it('takes a call that breaks as one that did not answer', async () => {
     let { freeBusy } = start({ busy: () => Promise.reject(new Error('broken')) })
-    assert.equal((await freeBusy.at([EVA], [DECEMBER])).isComplete, false)
+    assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
+  })
+
+  it('keeps what the other months say when one does not answer', async () => {
+    let { freeBusy } = start({
+      async busy({ addresses, from }) {
+        if (from.epochMilliseconds > at('2026-12-31T00:00').epochMilliseconds) {
+          return { status: 'unavailable' }
+        }
+        return { calendars: new Map(addresses.map((address) => [address, []])), status: 'ok' }
+      },
+    })
+    let january = period('2027-01-06T18:00', '2027-01-06T19:30')
+    let { availability, silent } = await freeBusy.at([EVA], [DECEMBER, january])
+    assert.deepEqual(availability.get(EVA), ['free', 'unknown'])
+    assert.deepEqual([...silent], [EVA])
   })
 
   it('reaches twelve months and asks about no day before today', async () => {
@@ -266,7 +281,7 @@ describe('createFreeBusy', () => {
       let begins = DECEMBER.start.toZonedDateTimeISO('Europe/Prague').add({ months: index })
       return { end: begins.add({ hours: 1 }).toInstant(), start: begins.toInstant() }
     })
-    let { availability, isComplete } = await freeBusy.at(
+    let { availability, silent } = await freeBusy.at(
       [EVA],
       [...monthly, period('2026-11-30T18:00', '2026-11-30T19:00')],
     )
@@ -276,7 +291,7 @@ describe('createFreeBusy', () => {
       'unknown',
       'unknown',
     ])
-    assert.equal(isComplete, true)
+    assert.deepEqual([...silent], [])
   })
 
   it('asks again once told to forget', async () => {
@@ -291,7 +306,7 @@ describe('createFreeBusy', () => {
   it('asks nobody when there is nobody or no time to ask about', async () => {
     let fake = createFakeCalendar()
     let { freeBusy } = start(fake.calendar)
-    assert.equal((await freeBusy.at([], [DECEMBER])).isComplete, true)
+    assert.equal((await freeBusy.at([], [DECEMBER])).availability.size, 0)
     assert.deepEqual((await freeBusy.at([EVA], [])).availability.get(EVA), [])
     assert.equal(fake.busyCalls.length, 0)
   })

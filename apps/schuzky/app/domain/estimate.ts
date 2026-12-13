@@ -8,17 +8,18 @@ import { pragueInstant } from './time.ts'
  * is counted, and it is not stored.
  */
 
-/** What each invitee's calendar says of each date: by the invitee's id, then by the date's. */
-export type Estimates = ReadonlyMap<number, ReadonlyMap<number, Availability>>
+export type Estimates = {
+  /** What each invitee's calendar says of each date: by the invitee's id, then by the date's. */
+  said: ReadonlyMap<number, ReadonlyMap<number, Availability>>
+  /** The ids of the invitees whose calendar did not answer for some date. */
+  silent: ReadonlySet<number>
+}
 
 export const ESTIMATE_LABELS: Readonly<Record<Availability, string>> = {
   busy: 'obsazeno',
   free: 'volno',
   unknown: 'nevíme',
 }
-
-/** A calendar that says something; about the rest the vote form stays silent. */
-export type KnownAvailability = Exclude<Availability, 'unknown'>
 
 type MeetingDates = Pick<Meeting, 'durationMinutes' | 'slots' | 'state'>
 
@@ -61,17 +62,24 @@ export function estimateAt(
   slots: ReadonlySet<number>,
 ): Availability | null {
   if (estimates === null || invitee.votedAt !== null || !slots.has(slotId)) return null
-  return estimates.get(invitee.id)?.get(slotId) ?? 'unknown'
+  return estimates.said.get(invitee.id)?.get(slotId) ?? 'unknown'
 }
 
-/** What the voter's own calendar says, beside a date's time in the vote form (`13a`). */
-export const OWN_CALENDAR_LABELS: Readonly<Record<KnownAvailability, string>> = {
+/**
+ * What the voter's own calendar says, beside a date's time in the vote form (`13a`). `unknown`
+ * stands only beside dates the calendar knows (`13i`), where a bare time would read as free.
+ */
+export const OWN_CALENDAR_LABELS: Readonly<Record<Availability, string>> = {
   busy: 'v kalendáři obsazeno',
   free: 'v kalendáři volno',
+  unknown: 'z kalendáře nevíme',
 }
 
-/** The choice _Vyplnit podle kalendáře_ makes at a date. */
-export const CHOICE_BY_CALENDAR: Readonly<Record<KnownAvailability, VoteValue>> = {
-  busy: 'no',
-  free: 'yes',
+/** The choices _Vyplnit podle kalendáře_ makes: none at a date the calendar does not know. */
+export function choicesByCalendar(
+  calendar: ReadonlyMap<number, Availability>,
+): { slotId: number; value: VoteValue }[] {
+  return [...calendar].flatMap(([slotId, availability]): { slotId: number; value: VoteValue }[] =>
+    availability === 'unknown' ? [] : [{ slotId, value: availability === 'free' ? 'yes' : 'no' }],
+  )
 }

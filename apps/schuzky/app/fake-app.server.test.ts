@@ -87,6 +87,30 @@ describe('the fake app', () => {
     )
   })
 
+  it('puts something into a member’s calendar, stops sharing it, slows it down and empties it', async () => {
+    let post = (path: string, fields: Record<string, string>) =>
+      fakeApp.fetch(
+        new Request(new URL(`${CONTROLS_PATH}/calendar/${path}`, 'http://127.0.0.1:44310'), {
+          body: new URLSearchParams(fields),
+          method: 'POST',
+        }),
+      )
+    let page = async () => (await fetchPath(CONTROLS_PATH)).text()
+    let person = 'eva.mala@vednemesicnik.test'
+
+    await post('busy', { from: '2026-12-09T18:00', person, to: '2026-12-09T20:00' })
+    assert.match(await page(), /2026-12-09T18:00–2026-12-09T20:00/)
+    await post('share', { person, shared: 'no' })
+    assert.match(await page(), /<strong>not shared<\/strong>/)
+    await post('delay', { delay: '5000' })
+    assert.match(await page(), /Answers after 5 seconds<\/button>\s*<strong>/)
+    await post('clear', {})
+    let emptied = await page()
+    assert.doesNotMatch(emptied, /2026-12-09T18:00|<strong>not shared/)
+
+    assert.equal((await post('nothing', {})).status, 404)
+  })
+
   it('prints its addresses on the origin it was given', () => {
     assert.deepEqual(fakeApp.addresses(), {
       app: 'http://127.0.0.1:44310/',

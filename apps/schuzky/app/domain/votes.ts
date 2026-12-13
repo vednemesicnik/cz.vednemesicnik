@@ -219,6 +219,8 @@ export type Overview =
       columns: OverviewColumn[]
       /** Some cell stands in for a vote with what a calendar says, or with _nevíme_. */
       hasEstimates: boolean
+      /** Some of them is _nevíme_ only because that person's calendar did not answer (`13j`). */
+      isCalendarSilent: boolean
       invited: number
       /** A date that has begun would lead without the rule that only dates ahead count (`14b`). */
       isBegunSkipped: boolean
@@ -329,6 +331,13 @@ export function overviewFor(
     startsAt: slot.startsAt,
   }))
   let estimated = new Set(estimatedSlots(meeting, at).map((slot) => slot.id))
+  /* For every invitee, what stands in for their vote at each date, in the dates' order. */
+  let standIns = new Map(
+    meeting.invitees.map((invitee) => [
+      invitee.id,
+      meeting.slots.map((slot) => estimateAt(estimates, invitee, slot.id, estimated)),
+    ]),
+  )
   let invited = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'invitation')
   let joined = meeting.invitees.filter((invitee) => invitee.arrivedVia === 'open-link')
   let rows = [...invited, ...joined].map((invitee): OverviewRow => {
@@ -337,11 +346,11 @@ export function overviewFor(
       !isOrganiser && !isViewer && invitee.kind === 'guest' && invitee.name === null
     let fallback = isUnnamedGuest ? UNNAMED_GUEST : invitee.email
     let name = invitee.email === meeting.organiser ? organiserName : (invitee.name ?? fallback)
-    let standIns = meeting.slots.map((slot) => estimateAt(estimates, invitee, slot.id, estimated))
-    let isFromCalendar = standIns.some((standIn) => standIn === 'busy' || standIn === 'free')
+    let own = standIns.get(invitee.id) ?? []
+    let isFromCalendar = own.some((standIn) => standIn === 'busy' || standIn === 'free')
     return {
       cells: meeting.slots.map((slot, index) =>
-        overviewCell(meeting, invitee, slot.id, standIns[index] ?? null),
+        overviewCell(meeting, invitee, slot.id, own[index] ?? null),
       ),
       inviteeId: invitee.id,
       isAddress: name === invitee.email,
@@ -353,10 +362,10 @@ export function overviewFor(
   })
   return {
     columns,
-    hasEstimates:
-      estimates !== null &&
-      estimated.size > 0 &&
-      meeting.invitees.some((invitee) => invitee.votedAt === null),
+    hasEstimates: [...standIns.values()].flat().some((standIn) => standIn !== null),
+    isCalendarSilent: [...(estimates?.silent ?? [])].some(
+      (inviteeId) => standIns.get(inviteeId)?.includes('unknown') === true,
+    ),
     invited: meeting.invitees.length,
     isBegunSkipped: isChoosing && [...leadingOfAll].some((slotId) => begun.has(slotId)),
     isOnlyOrganiserSees: !meeting.areVotesVisible,

@@ -7,12 +7,13 @@ import { RadioTileGroup } from '@vednemesicnik/ui/public/radio-tile-group/compon
 import { WAITING_INK } from '@vednemesicnik/ui/public/waiting-ink.ts'
 
 import type { VoteValue } from '../../data/meetings.server.ts'
-import { type KnownAvailability, OWN_CALENDAR_LABELS } from '../../domain/estimate.ts'
+import type { Availability } from '../../calendar/free-busy.server.ts'
+import { OWN_CALENDAR_LABELS } from '../../domain/estimate.ts'
 import { choiceName, VOTE_LABELS, VOTE_VALUES } from '../../domain/votes.ts'
 
 export type VoteRowProps = {
-  /** What the voter's own calendar says of the date; nothing when it is not known. */
-  calendar?: KnownAvailability
+  /** What the voter's own calendar says of the date; nothing when the form says nothing of it. */
+  calendar?: Availability
   /** The choice drawn as made: the vote sent, or what a refused form came back with. */
   choice: VoteValue | null
   /** `úterý 1. prosince`. */
@@ -111,7 +112,7 @@ export function VoteRow(handle: Handle<VoteRowProps>) {
                   <>
                     {' · '}
                     <span mix={calendarStyle}>
-                      <IconCalendar mix={iconStyle} size={12} />
+                      {calendar === 'unknown' ? null : <IconCalendar mix={iconStyle} size={12} />}
                       {OWN_CALENDAR_LABELS[calendar]}
                     </span>
                   </>

@@ -24,10 +24,11 @@ import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import type { Availability } from '../../calendar/free-busy.server.ts'
 import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
-import { CHOICE_BY_CALENDAR, type KnownAvailability } from '../../domain/estimate.ts'
+import { choicesByCalendar } from '../../domain/estimate.ts'
 import { atTime, calendarDate, longDay, pragueInstant, timeRange } from '../../domain/time.ts'
 import {
   choiceName,
@@ -68,8 +69,11 @@ import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
 export type OwnBallot = {
   /** The viewer's invitee row, for the folded line; `null` for a visitor of the open link. */
   inviteeId: number | null
-  /** What the voter's own calendar says, at the dates it knows; empty for a guest and a visitor. */
-  calendar: ReadonlyMap<number, KnownAvailability>
+  /**
+   * What the voter's own calendar says of each date ahead; empty when it knows none of them, and for
+   * a guest and a visitor.
+   */
+  calendar: ReadonlyMap<number, Availability>
   /** The choices drawn as made: the vote sent, or what a refused form came back with. */
   choices: ReadonlyMap<number, VoteValue>
   /** The dates a refused vote left without a choice. */
@@ -792,9 +796,9 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               </DetailSectionTitle>
               {ballot.calendar.size === 0 ? null : (
                 <FillByCalendar
-                  choices={[...ballot.calendar].map(([slotId, availability]) => ({
+                  choices={choicesByCalendar(ballot.calendar).map(({ slotId, value }) => ({
                     name: choiceName(slotId),
-                    value: CHOICE_BY_CALENDAR[availability],
+                    value,
                   }))}
                   label={ESTIMATE_TEXT.fill}
                 />
@@ -901,7 +905,10 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             </p>
           )}
           {overview.kind === 'table' && overview.hasEstimates ? (
-            <p mix={metaStyle}>{ESTIMATE_TEXT.explained}</p>
+            <p mix={metaStyle}>
+              {ESTIMATE_TEXT.explained}
+              {overview.isCalendarSilent ? ` ${ESTIMATE_TEXT.silent}` : null}
+            </p>
           ) : null}
           {overview.kind === 'table' && overview.isBegunSkipped ? (
             <p mix={metaStyle}>{CONFIRMED_TEXT.begunSkipped}</p>

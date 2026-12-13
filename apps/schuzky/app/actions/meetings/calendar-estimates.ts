@@ -1,12 +1,6 @@
 import type { Availability, FreeBusy } from '../../calendar/free-busy.server.ts'
 import type { Meeting, MeetingInvitee } from '../../data/meetings.server.ts'
-import {
-  type Estimates,
-  estimatedSlots,
-  isEstimated,
-  type KnownAvailability,
-  slotPeriod,
-} from '../../domain/estimate.ts'
+import { type Estimates, estimatedSlots, isEstimated, slotPeriod } from '../../domain/estimate.ts'
 import { canSeeVotes } from '../../domain/votes.ts'
 import type { Viewer } from './meeting-page.tsx'
 
@@ -14,12 +8,11 @@ import type { Viewer } from './meeting-page.tsx'
 export type CalendarEstimates = {
   /** For the overview; `null` for anybody but a member on the domain. */
   estimates: Estimates | null
-  /** What the viewer's own calendar says, at the dates it knows, for their vote form. */
-  own: ReadonlyMap<number, KnownAvailability>
-}
-
-function isKnown(entry: [number, Availability]): entry is [number, KnownAvailability] {
-  return entry[1] !== 'unknown'
+  /**
+   * What the viewer's own calendar says of each date ahead, for their vote form; empty when it
+   * knows none of them, so the form says nothing of it (`13i`).
+   */
+  own: ReadonlyMap<number, Availability>
 }
 
 export type EstimatesFor = ReturnType<typeof createEstimatesFor>
@@ -54,21 +47,25 @@ export function createEstimatesFor({ freeBusy }: { freeBusy: Pick<FreeBusy, 'at'
       : []
     let hasOwn = isFormShown && invitee.kind === 'domain'
     let people = hasOwn ? [...estimated, invitee] : estimated
-    if (people.length === 0 || slots.length === 0) return { estimates: new Map(), own: new Map() }
 
-    let { availability } = await freeBusy.at(
+    let { availability, silent } = await freeBusy.at(
       people.map((person) => person.email),
       slots.map((slot) => slotPeriod(slot.startsAt, meeting.durationMinutes)),
     )
-    let of = (person: MeetingInvitee) => {
+    let saidOf = (person: MeetingInvitee) => {
       let said = availability.get(person.email)
-      return new Map<number, Availability>(
-        slots.map((slot, index) => [slot.id, said?.[index] ?? 'unknown']),
-      )
+      return new Map(slots.map((slot, index) => [slot.id, said?.[index] ?? 'unknown'] as const))
     }
+    let own = hasOwn ? saidOf(invitee) : new Map<number, Availability>()
+    let isOwnKnown = [...own.values()].some((each) => each !== 'unknown')
     return {
-      estimates: new Map(estimated.map((person) => [person.id, of(person)])),
-      own: new Map([...(hasOwn ? of(invitee) : [])].filter(isKnown)),
+      estimates: {
+        said: new Map(estimated.map((person) => [person.id, saidOf(person)])),
+        silent: new Set(
+          estimated.filter((person) => silent.has(person.email)).map((person) => person.id),
+        ),
+      },
+      own: isOwnKnown ? own : new Map(),
     }
   }
 }

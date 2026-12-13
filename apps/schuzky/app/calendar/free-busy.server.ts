@@ -22,10 +22,10 @@ export type FreeBusyAnswer = {
   /** For every address, what its calendar says of each period, in the periods' order. */
   availability: ReadonlyMap<string, readonly Availability[]>
   /**
-   * False when a calendar did not answer (in time), so asking again later may say more. A calendar
-   * that is not shared is an answer.
+   * Whose calendar did not answer (in time) for some of the periods, so asking again later may say
+   * more. A calendar that is not shared is an answer.
    */
-  isComplete: boolean
+  silent: ReadonlySet<string>
 }
 
 export type FreeBusy = {
@@ -210,7 +210,10 @@ export function createFreeBusy({
           }),
         ]),
       )
-      return { availability, isComplete: used.every((batch) => batch.result.status === 'ok') }
+      let silent = people.filter((_, person) =>
+        [...asked.values()].some((month) => month[person]?.result.status !== 'ok'),
+      )
+      return { availability, silent: new Set(silent) }
     },
 
     forget() {

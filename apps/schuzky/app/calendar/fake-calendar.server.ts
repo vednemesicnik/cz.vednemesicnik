@@ -182,6 +182,9 @@ export function createFakeCalendar() {
     get busyCalls(): readonly Omit<BusyQuery, 'signal'>[] {
       return busyCalls
     },
+    forgetBusyCalls() {
+      busyCalls = []
+    },
     /** How long a free/busy call takes, in milliseconds. */
     get busyDelay() {
       return busyDelay
