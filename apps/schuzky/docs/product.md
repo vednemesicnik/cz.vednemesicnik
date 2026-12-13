@@ -318,10 +318,9 @@ Each with the limit it leaves:
   passed.
 - **The organiser's own calendar** (`14d`, #1357). Every confirmed date goes to the association's
   calendar, where everybody on the domain sees the event. The organiser is among its guests, so
-  Google invites them too. The limit, by Google's documentation: an e-mail about each answer goes
-  only to the event's owner, here the calendar, and the event of a meeting that had an open link
-  hides the guest list, so the organiser does not see the others' answers there. What they see is
-  to be checked with the real calendar (#1300).
+  Google invites them too. The limit: the event of a meeting that had an open link hides the guest
+  list, so by Google's documentation the organiser does not see the others' answers there. What
+  they see is to be checked with the real calendar (#1300).
 
 ## Rules that are easy to forget
 
