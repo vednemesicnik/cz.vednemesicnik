@@ -59,9 +59,11 @@ export type EditFormValues = Pick<
   | 'title'
 > & {
   drawn: {
+    /** As the meeting was when the form was last drawn, which decides the lock. */
     areVotesVisible: boolean
     hasVotes: boolean
     slotIds: number[]
+    /** What the organiser's changes are told by: first drawn, and kept when it is drawn again. */
     values: DrawnValues
   }
   /** The proposed dates marked _Odebrat_, which only a form drawn after the first vote has. */
