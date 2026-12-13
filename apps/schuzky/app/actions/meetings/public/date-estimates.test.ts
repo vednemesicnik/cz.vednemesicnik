@@ -23,7 +23,7 @@ function pause(milliseconds: number): Promise<void> {
 }
 
 /** Estimates whose app gives `replies` in turn, the last one ever after. */
-function asking(t: TestContext, replies: Reply[]) {
+function asking(t: TestContext, replies: Reply[], delays = DELAYS) {
   let turn = 0
   let questions: string[] = []
   t.mock.method(globalThis, 'fetch', async (_href: unknown, init?: RequestInit) => {
@@ -38,7 +38,7 @@ function asking(t: TestContext, replies: Reply[]) {
   let end = new AbortController()
   let changes: string[] = []
   let estimates = createDateEstimates({
-    delays: DELAYS,
+    delays,
     href: '/new/availability',
     onAnswer: (changed) => changes.push(changed.map((date) => date.day).join(' ')),
     signal: end.signal,
@@ -135,6 +135,17 @@ describe('createDateEstimates', () => {
     await pause(50)
     assert.deepEqual(questions, ['a: 2026-12-20', 'a: 2026-12-27', 'a: 2026-12-20'])
     assert.equal(freeAt(FIRST), 6)
+  })
+
+  it('asks about each date again its own while after its own answer', async (t) => {
+    let { estimates, questions } = asking(t, [free(0, true)], { rest: 10, retry: 300 })
+    estimates.ask('invitee=a', [FIRST])
+    await pause(200)
+    estimates.ask('invitee=a', [FIRST, SECOND])
+    await pause(200)
+    assert.deepEqual(questions, ['a: 2026-12-20', 'a: 2026-12-27', 'a: 2026-12-20'])
+    await pause(250)
+    assert.deepEqual(questions.slice(3), ['a: 2026-12-27'])
   })
 
   it('says that the app did not answer, until it does', async (t) => {

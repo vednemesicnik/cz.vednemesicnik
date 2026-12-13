@@ -36,8 +36,8 @@ export type DateEstimateCellProps = {
   whoId: string
 }
 
-/* As tall as the fields, or a line under them in a narrow form, whatever it holds. With no script nothing
-   ever comes but the word for a date that has begun. */
+/* As tall as the fields, or a line under them in a narrow form, whatever it holds. With no script
+   nothing ever comes but the word for a date that has begun. */
 const cellStyle = css({
   alignItems: 'center',
   display: 'grid',
