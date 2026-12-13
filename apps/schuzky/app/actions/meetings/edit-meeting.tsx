@@ -228,7 +228,7 @@ export function createEditActions({
               form,
               formCallout: {
                 message: locksChangedText(result.change, {
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   hasRewritten: hasRewrittenDate(editableOf(meeting), form),
                 }),
                 tone: 'error',
@@ -241,7 +241,7 @@ export function createEditActions({
               formCallout: {
                 message: changesCapText({
                   hasAdded: form.slots.length > 0,
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   recipients: result.recipients,
                   remaining: result.remaining,
                   tomorrow: votingTomorrow(meeting, pragueDate(at)),

@@ -107,7 +107,12 @@ export function keptRows(
     })
 }
 
-function plainStart(value: string): Temporal.PlainDateTime | null {
+/** A start as a field of the form carries it, read back by `plainStart`. */
+export function startValue(start: Temporal.PlainDateTime): string {
+  return start.toString({ smallestUnit: 'minute' })
+}
+
+export function plainStart(value: string): Temporal.PlainDateTime | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null
   try {
     return Temporal.PlainDateTime.from(value, { overflow: 'reject' })
@@ -145,10 +150,7 @@ export function drawnValueFields(drawn: DrawnValues): { name: string; value: str
       DRAWN_VALUE_FIELDS.visible,
       areVotesVisible === undefined ? undefined : areVotesVisible ? '1' : '0',
     ],
-    ...starts.map((start): [string, string] => [
-      DRAWN_VALUE_FIELDS.start,
-      start.toString({ smallestUnit: 'minute' }),
-    ]),
+    ...starts.map((start): [string, string] => [DRAWN_VALUE_FIELDS.start, startValue(start)]),
   ]
   return fields.flatMap(([name, value]) => (value === undefined ? [] : [{ name, value }]))
 }

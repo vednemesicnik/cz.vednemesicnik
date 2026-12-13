@@ -35,6 +35,7 @@ import {
   noteStyle,
   partStyle,
 } from './form-style.ts'
+import { FreshOnReturn } from './public/fresh-on-return.tsx'
 
 export type TextErrors = Pick<MeetingFormErrors, 'description' | 'place' | 'title'>
 
@@ -152,6 +153,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
               noValidate
             >
               <CsrfField />
+              <FreshOnReturn />
               <RequiredLegend />
               {DETAILS.map((name) =>
                 form.drawn[name] === undefined ? null : (

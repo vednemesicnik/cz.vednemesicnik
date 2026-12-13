@@ -86,7 +86,7 @@ describe('whether an edit that can be saved no more had changed anything (14n)',
     for (let change of changes) {
       assert.equal(hasUnsavedChange(OPEN, sent(OPEN, change)), true, JSON.stringify(change))
     }
-    for (let change of [{ removedSlots: [FIRST.id] }, { slots: [NEW_DATE] }]) {
+    for (let change of [{ removedStarts: [FIRST.startsAt] }, { slots: [NEW_DATE] }]) {
       assert.equal(hasUnsavedChange(VOTED, sent(VOTED, change)), true, JSON.stringify(change))
     }
   })

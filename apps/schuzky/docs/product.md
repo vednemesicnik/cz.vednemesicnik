@@ -197,8 +197,7 @@ description, place or deadline sends nothing. A save writes only what the organi
 form, by the values it was drawn with. With the form open in two tabs, everything the second save
 left as it was drawn stays as the first one saved it: the title, description, place, length,
 deadline and whether the votes are visible, a date the first added, and a date it removed, which
-does not come back. Where both changed the same value, the later save wins. A date is the same one
-by its time, so a removed date is gone although another tab changed the length meanwhile. When the
+does not come back. Where both changed the same value, the later save wins. A date is the same one by its time: a removed date is gone although another tab changed the length meanwhile, and a date that each tab moved to another time leaves both new dates. When the
 first vote or the removal of the last one changed what is locked while the form stood open and the
 organiser changed the length or a date, or when they ask to show votes that somebody has sent while
 they were hidden, nothing is saved. A form that was not saved comes back over the meeting as it is

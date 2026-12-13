@@ -11,6 +11,7 @@ import {
   storedForm,
 } from './meeting-edit.ts'
 import { MESSAGES } from './meeting-form.ts'
+import { hasUnsavedChange } from './unsaved-edit.ts'
 
 /* A form that stands open while another tab saves the same meeting: the organiser's changes are
    saved, and what they left as it was drawn stays as the other tab saved it. */
@@ -126,6 +127,26 @@ describe('the dates of a form another tab saved under', () => {
     assert.deepEqual(startsAfter(current, planOf(current, moved)), ['2026-12-08T18:00'])
   })
 
+  it('lose one marked Odebrat though its id is new since', () => {
+    let voted = meeting({ hasVotes: true })
+    let marked = sent({ removedStarts: [SECOND.startsAt] }, voted)
+    let again = { ...LONGER, hasVotes: true }
+    assert.deepEqual(startsAfter(again, planOf(again, marked)), ['2026-12-08T18:00'])
+    /* Nobody has a vote any more: the organiser sees that first. */
+    assert.equal(planEdit(LONGER, marked, AT).status, 'locks-changed')
+    assert.equal(hasUnsavedChange(LONGER, marked), true)
+  })
+
+  it('both stay when each tab gave the same one another time', () => {
+    let current = meeting({ slots: [{ ...THIRD, id: 104 }, SECOND] })
+    let form = sent({ slots: [{ ...FIRST_ROW, time: '19:00' }, SECOND_ROW] })
+    assert.deepEqual(startsAfter(current, planOf(current, form)), [
+      '2026-12-08T19:00',
+      '2026-12-15T18:00',
+      '2026-12-22T18:00',
+    ])
+  })
+
   it('are refused when each tab removed the other one', () => {
     let check = planEdit(meeting({ slots: [SECOND] }), sent({ slots: [FIRST_ROW] }), AT)
     assert.ok(check.status === 'refused' && check.errors.slots === MESSAGES.noSlot)
@@ -144,6 +165,8 @@ describe('the dates of a form another tab saved under', () => {
   it('count as rewritten only when the organiser gave one another start', () => {
     let voted = meeting({ hasVotes: true, slots: [SECOND, THIRD] })
     assert.equal(hasRewrittenDate(voted, sent({ slots: [FIRST_ROW] })), false)
+    let moved = { ...FIRST_ROW, time: '19:00' }
+    assert.equal(hasRewrittenDate(voted, sent({ slots: [moved, SECOND_ROW] })), true)
   })
 })
 
@@ -209,9 +232,13 @@ describe('the other fields of a form another tab saved under', () => {
   })
 
   it('leave the votes hidden there, after the first vote as well', () => {
-    for (let hasVotes of [false, true]) {
+    for (let [wasVoted, hasVotes] of [
+      [false, false],
+      [true, true],
+      [false, true],
+    ]) {
       let hidden = meeting({ areVotesVisible: false, hasVotes })
-      let form = sent({ title: 'Porada' }, meeting({ hasVotes }))
+      let form = sent({ title: 'Porada' }, meeting({ hasVotes: wasVoted }))
       assert.equal(planOf(hidden, form).areVotesVisible, false)
     }
   })

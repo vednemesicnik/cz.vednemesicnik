@@ -19,7 +19,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
-import { drawnValueFields } from '../../domain/drawn-edit.ts'
+import { drawnValueFields, hasStart, startValue } from '../../domain/drawn-edit.ts'
 import {
   areVotesLockedHidden,
   EDIT_FIELDS,
@@ -51,6 +51,7 @@ import {
   shortInputStyle,
 } from './form-style.ts'
 import { durationText } from './meeting-page.tsx'
+import { FreshOnReturn } from './public/fresh-on-return.tsx'
 import { type ProposedDate, ProposedDates } from './public/proposed-dates.tsx'
 import { totalsText } from './totals-text.ts'
 import { SlotRows } from './public/slot-rows.tsx'
@@ -123,9 +124,10 @@ function proposedDates(
     let votes = totals[index]!
     return {
       id: slot.id,
-      isRemoved: values.removedSlots.includes(slot.id),
+      isRemoved: hasStart(values.removedStarts, slot.startsAt),
       label: `${shortDay(slot.startsAt.toPlainDate())}, ${timeRange(slot.startsAt, meeting.durationMinutes)}`,
       removal: removalText(votes.yes + votes.maybe + votes.no),
+      value: startValue(slot.startsAt),
       votes: hasBegun(slot.startsAt, at)
         ? `${tied`${BEGUN_LABEL}`} · ${totalsText(votes)}`
         : totalsText(votes),
@@ -185,6 +187,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
               noValidate
             >
               <CsrfField />
+              <FreshOnReturn />
               {values.drawn.hasVotes ? (
                 <input name={EDIT_FIELDS.drawnVoted} type="hidden" value="1" />
               ) : null}

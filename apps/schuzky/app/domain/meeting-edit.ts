@@ -4,6 +4,7 @@ import {
   followMeeting,
   hasStart,
   keptRows,
+  plainStart,
   readDrawnValues,
 } from './drawn-edit.ts'
 import {
@@ -33,7 +34,7 @@ import { extensionLimit } from './voting-extension.ts'
 export const EDIT_FIELDS = {
   /** Sent by a form drawn after the first vote. */
   drawnVoted: 'drawn_voted',
-  /** An id of a proposed date marked _Odebrat_. */
+  /** The start of a proposed date marked _Odebrat_. */
   removeSlot: 'remove_slot',
 } as const
 
@@ -64,8 +65,8 @@ export type EditFormValues = Pick<
 > & {
   /** The meeting as it was when the form was last drawn, refused or not. */
   drawn: { hasVotes: boolean; values: DrawnValues }
-  /** The proposed dates marked _Odebrat_, which only a form drawn after the first vote has. */
-  removedSlots: number[]
+  /** The starts marked _Odebrat_, which only a form drawn after the first vote has. */
+  removedStarts: Temporal.PlainDateTime[]
 }
 
 export type EditFormErrors = Omit<MeetingFormErrors, 'invitees'>
@@ -85,7 +86,7 @@ export type EditPlan = {
 
 /**
  * What changed under an open form that this save depends on (`14n`): somebody voted first, nobody
- * has a vote any more, or the votes were hidden and cannot be shown again.
+ * has a vote any more, or somebody voted while the votes were hidden, so they cannot be shown.
  */
 export type LockChange = 'first-vote' | 'no-vote' | 'votes-hidden'
 
@@ -124,7 +125,7 @@ export function storedForm(current: EditableMeeting): EditFormValues {
     drawn: drawnFrom(current),
     ...durationFields(current.durationMinutes),
     place: current.place,
-    removedSlots: [],
+    removedStarts: [],
     /* After the first vote the proposed dates are lines of text and the rows only new ones. */
     slots: current.hasVotes ? [] : current.slots.map((slot) => rowOf(slot.startsAt)),
     title: current.title,
@@ -170,8 +171,8 @@ export function redrawnForm(
       areVotesVisible: followed.areVotesVisible && !areVotesLockedHidden(current),
       drawn: drawnFrom(current),
       ...(isSame ? {} : durationFields(current.durationMinutes)),
-      removedSlots: isSame
-        ? form.removedSlots.filter((id) => current.slots.some((slot) => slot.id === id))
+      removedStarts: isSame
+        ? form.removedStarts.filter((start) => hasStart(storedStarts, start))
         : [],
       slots: rows.map(({ row }) => row),
     },
@@ -181,25 +182,13 @@ export function redrawnForm(
 /** Whether a form drawn with the dates as fields gave one of them another start. */
 export function hasRewrittenDate(current: EditableMeeting, form: EditFormValues): boolean {
   if (form.drawn.hasVotes) return false
-  let starts = keptRows(current, form)
-    .map(({ row }) => rowStart(row))
-    .filter((start) => start !== null)
+  let sent = form.slots.map(rowStart).filter((start) => start !== null)
   let stored = current.slots.map((slot) => slot.startsAt)
-  return (
-    starts.some((start) => !hasStart(stored, start)) &&
-    stored.some((start) => hasStart(form.drawn.values.starts, start) && !hasStart(starts, start))
-  )
-}
-
-function slotIds(data: FormData, name: string): number[] {
-  return [
-    ...new Set(
-      data
-        .getAll(name)
-        .filter((value): value is string => typeof value === 'string' && /^\d{1,15}$/.test(value))
-        .map(Number),
-    ),
-  ]
+  let hasNew = keptRows(current, form).some(({ row }) => {
+    let start = rowStart(row)
+    return start !== null && !hasStart(stored, start)
+  })
+  return hasNew && form.drawn.values.starts.some((start) => !hasStart(sent, start))
 }
 
 /** Reads what the edit form sent, nothing checked yet. */
@@ -217,7 +206,10 @@ export function readEditForm(data: FormData): EditFormValues {
     duration,
     durationOther,
     place,
-    removedSlots: slotIds(data, EDIT_FIELDS.removeSlot),
+    removedStarts: data
+      .getAll(EDIT_FIELDS.removeSlot)
+      .map((value) => (typeof value === 'string' ? plainStart(value) : null))
+      .filter((start) => start !== null),
     slots,
     title,
   }
@@ -232,8 +224,8 @@ export function areVotesLockedHidden(
 
 /**
  * The dates the form leaves the meeting with. A start that stays keeps its row and its votes; a
- * changed one is a date removed and a date added. A date is known as drawn by its start, since a
- * change of the length gives every date a new id. One stored since the form was drawn stays, and
+ * changed one is a date removed and a date added. A date is known by its start, drawn or marked
+ * _Odebrat_, since a change of the length gives every date a new id. One stored since the form was drawn stays, and
  * counts as already added, so a form sent twice is not refused for what its first send saved.
  */
 function checkDates(
@@ -249,7 +241,7 @@ function checkDates(
 } {
   let { drawn } = form
   let wasDrawn = (start: Temporal.PlainDateTime) => hasStart(drawn.values.starts, start)
-  let isRemoved = new Set(form.removedSlots)
+  let isRemoved = (start: Temporal.PlainDateTime) => hasStart(form.removedStarts, start)
   let storedAt = (start: Temporal.PlainDateTime) =>
     current.slots.find((slot) => slot.startsAt.equals(start))
 
@@ -258,12 +250,11 @@ function checkDates(
     rows.map(({ row }) => row),
     at,
     (start) => {
-      let stored = storedAt(start)
-      if (stored === undefined) return false
+      if (storedAt(start) === undefined) return false
       if (!drawn.hasVotes || !wasDrawn(start)) return true
       return {
         field: 'day',
-        message: isRemoved.has(stored.id) ? MESSAGES.slotBeingRemoved : MESSAGES.duplicateSlot,
+        message: isRemoved(start) ? MESSAGES.slotBeingRemoved : MESSAGES.duplicateSlot,
       }
     },
   )
@@ -278,7 +269,7 @@ function checkDates(
   /* Before the first vote the rows are the whole list; after it they are only the new dates. */
   let staying = current.slots.filter((slot) =>
     drawn.hasVotes
-      ? !isRemoved.has(slot.id)
+      ? !isRemoved(slot.startsAt)
       : !wasDrawn(slot.startsAt) || hasStart(starts, slot.startsAt),
   )
   let isLengthNew = durationMinutes !== current.durationMinutes

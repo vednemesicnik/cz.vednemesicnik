@@ -148,7 +148,7 @@ describe('editing a meeting while voting', () => {
     await vote(GUEST, ['no', null])
     let [first, second] = (await found()).slots
     let result = await edit({
-      removedSlots: [first!.id],
+      removedStarts: [first!.startsAt],
       slots: [{ day: '2026-12-15', time: '18:00' }],
     })
     if (result.status !== 'saved') throw new Error(result.status)
@@ -179,7 +179,7 @@ describe('editing a meeting while voting', () => {
 
   it('says nothing of a vote to somebody whose choice the removed date lacks', async () => {
     await vote(EVA, [null, 'yes'])
-    let result = await edit({ removedSlots: [(await found()).slots[0]!.id] })
+    let result = await edit({ removedStarts: [(await found()).slots[0]!.startsAt] })
     assert.equal(result.status === 'saved' && result.changes[0]?.removed[0]?.vote, null)
   })
 
@@ -199,7 +199,7 @@ describe('editing a meeting while voting', () => {
   it('writes one e-mail however often the same form comes', async () => {
     await vote(EVA, ['yes', 'no'])
     let form = await formOf({
-      removedSlots: [(await found()).slots[0]!.id],
+      removedStarts: [(await found()).slots[0]!.startsAt],
       slots: [{ day: '2026-12-15', time: '18:00' }],
     })
     let change = { at: AT, dropping: null, form, key }
@@ -211,8 +211,10 @@ describe('editing a meeting while voting', () => {
 
   it('never gives a new date the id of a removed one', async () => {
     await vote(EVA, ['yes', 'no'])
-    let newest = Math.max(...(await found()).slots.map((slot) => slot.id))
-    await edit({ removedSlots: [newest], slots: [{ day: '2026-12-15', time: '18:00' }] })
+    let { slots } = await found()
+    let newest = Math.max(...slots.map((slot) => slot.id))
+    let { startsAt } = slots.find((slot) => slot.id === newest)!
+    await edit({ removedStarts: [startsAt], slots: [{ day: '2026-12-15', time: '18:00' }] })
     let meeting = await found()
     assert.ok(meeting.slots.every((slot) => slot.id !== newest))
     assert.equal(

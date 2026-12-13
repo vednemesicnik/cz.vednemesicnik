@@ -138,7 +138,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     await saveEdit(jakub, key, await openEdit(jakub, key), {
       /* A length forged past the lock changes nothing. */
       duration: '30',
-      remove_slot: String(first),
+      remove_slot: `${inDays(7)}T18:00`,
       slot_day: inDays(20),
       slot_time: '17:00',
     })
@@ -278,8 +278,10 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let hiding = { ...(await openEdit(jakub, key)), votes_visible: [] }
     assert.equal((await saveEdit(jakub, key, hiding)).status, 303)
 
-    let [first] = await slotIdsOf(jakub, key)
-    assert.equal((await saveEdit(jakub, key, drawn, { remove_slot: String(first) })).status, 303)
+    assert.equal(
+      (await saveEdit(jakub, key, drawn, { remove_slot: `${inDays(7)}T18:00` })).status,
+      303,
+    )
     assert.equal((await slotIdsOf(jakub, key)).length, 1)
     assert.equal((await openEdit(jakub, key))['votes_visible'], undefined)
   })

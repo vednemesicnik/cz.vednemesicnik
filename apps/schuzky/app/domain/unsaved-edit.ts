@@ -43,7 +43,7 @@ function hasDateChange(current: EditableMeeting, form: EditFormValues): boolean 
   /* A row that holds only a day or a time is something typed as well. */
   if (starts.includes(null) || typedStarts(current, form).length > 0) return true
   if (form.drawn.hasVotes) {
-    return current.slots.some((slot) => form.removedSlots.includes(slot.id))
+    return current.slots.some((slot) => hasStart(form.removedStarts, slot.startsAt))
   }
   return current.slots.some(
     (slot) =>

@@ -12,7 +12,7 @@ import {
   redrawnForm,
   storedForm,
 } from './meeting-edit.ts'
-import { drawnValueFields, drawnValuesOf } from './drawn-edit.ts'
+import { drawnValueFields, drawnValuesOf, startValue } from './drawn-edit.ts'
 import { MESSAGES } from './meeting-form.ts'
 
 /* Tuesday 1 December 2026, 9:00 in Prague. */
@@ -185,7 +185,7 @@ describe('planEdit after the first vote (14f)', () => {
       edit(
         {
           duration: '30',
-          remove_slot: String(FIRST.id),
+          remove_slot: startValue(FIRST.startsAt),
           slot_day: '2026-12-10',
           slot_time: '17:30',
         },
@@ -199,7 +199,7 @@ describe('planEdit after the first vote (14f)', () => {
 
   it('points a new date at the time of a removed one to Vrátit', () => {
     let check = edit(
-      { remove_slot: String(FIRST.id), slot_day: '2026-12-08', slot_time: '18:00' },
+      { remove_slot: startValue(FIRST.startsAt), slot_day: '2026-12-08', slot_time: '18:00' },
       { current },
     )
     assert.equal(errorsOf(check).slotRows?.[0]?.message, MESSAGES.slotBeingRemoved)
@@ -214,24 +214,27 @@ describe('planEdit after the first vote (14f)', () => {
     let added = { id: 103, startsAt: Temporal.PlainDateTime.from('2026-12-10T17:30') }
     let plan = planOf(
       edit(
-        { remove_slot: String(FIRST.id), slot_day: '2026-12-10', slot_time: '17:30' },
+        { remove_slot: startValue(FIRST.startsAt), slot_day: '2026-12-10', slot_time: '17:30' },
         { current: meeting({ hasVotes: true, slots: [added, SECOND] }), drawn: current },
       ),
     )
     assert.deepEqual([plan.added, plan.removed], [[], []])
   })
 
-  it('ignores an id that is no date of the meeting', () => {
-    assert.deepEqual(planOf(edit({ remove_slot: ['999', 'x'] }, { current })).removed, [])
+  it('ignores a mark that is no date of the meeting', () => {
+    assert.deepEqual(
+      planOf(edit({ remove_slot: ['2026-12-24T18:00', 'x'] }, { current })).removed,
+      [],
+    )
   })
 
   it('needs one date still to come to remain', () => {
     let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let withBegun = meeting({ hasVotes: true, slots: [begun, FIRST] })
-    let check = edit({ remove_slot: String(FIRST.id) }, { current: withBegun })
+    let check = edit({ remove_slot: startValue(FIRST.startsAt) }, { current: withBegun })
     assert.equal(errorsOf(check).slots, MESSAGES.noSlotAhead)
     assert.deepEqual(
-      planOf(edit({ remove_slot: String(begun.id) }, { current: withBegun })).removed,
+      planOf(edit({ remove_slot: startValue(begun.startsAt) }, { current: withBegun })).removed,
       [begun.id],
     )
   })
@@ -279,7 +282,7 @@ describe('planEdit when the locks changed meanwhile', () => {
 
   it('refuses changed dates once the only voter is gone', () => {
     assert.equal(
-      edit({ remove_slot: String(FIRST.id) }, { current: open, drawn: voted }).status,
+      edit({ remove_slot: startValue(FIRST.startsAt) }, { current: open, drawn: voted }).status,
       'locks-changed',
     )
     assert.equal(edit({ title: 'Porada' }, { current: open, drawn: voted }).status, 'planned')
@@ -357,7 +360,7 @@ describe('a form drawn again', () => {
     let { values } = redrawnForm(voted, form, {})
     assert.equal(values.duration, '90')
     assert.equal(values.title, 'Porada redakce')
-    assert.deepEqual(values.removedSlots, [])
+    assert.deepEqual(values.removedStarts, [])
     /* The proposed dates are lines again, so the rows hold only the rewritten time. */
     assert.deepEqual(values.slots, [{ day: '2026-12-08', time: '19:30' }])
     assert.equal(values.drawn.hasVotes, true)
@@ -365,9 +368,9 @@ describe('a form drawn again', () => {
   })
 
   it('lists every date as a row again once nobody has a vote, the marks gone', () => {
-    let form = sent({ ...added, remove_slot: String(FIRST.id) }, voted)
+    let form = sent({ ...added, remove_slot: startValue(FIRST.startsAt) }, voted)
     let { values } = redrawnForm(before, form, {})
-    assert.deepEqual(values.removedSlots, [])
+    assert.deepEqual(values.removedStarts, [])
     assert.deepEqual(
       values.slots.map((row) => row.day),
       ['2026-12-08', '2026-12-15', '2026-12-10'],
@@ -376,8 +379,8 @@ describe('a form drawn again', () => {
   })
 
   it('keeps the marks while the locks are the same, but not of a date that is gone', () => {
-    let form = sent({ remove_slot: [String(FIRST.id), '999'] }, voted)
-    assert.deepEqual(redrawnForm(voted, form, {}).values.removedSlots, [FIRST.id])
+    let form = sent({ remove_slot: [startValue(FIRST.startsAt), '2026-12-24T18:00'] }, voted)
+    assert.deepEqual(redrawnForm(voted, form, {}).values.removedStarts, [FIRST.startsAt])
   })
 
   it('moves the error of a row with its row', () => {

@@ -291,8 +291,7 @@ was drawn, and every drawn date removed since, from the meeting as the transacti
 `planEdit()` in `domain/meeting-edit.ts` checks and saves what is left, `redrawnForm()` draws a
 refused form from it, and `hasUnsavedChange()` in `domain/unsaved-edit.ts` tells whether an edit
 that came too late had changed anything. A drawn date is known by its start, never by its id, which
-a change of the length replaces; only a date marked _Odebrat_ after the first vote is named by its
-id, as its votes are. Removed dates, their votes, new dates, a guest's new link and the pending
+a change of the length replaces, and so is a date marked _Odebrat_. A page the browser brings back from its cache after its form was sent loads again (`FreshOnReturn`): the values it was drawn with are from before the save. Removed dates, their votes, new dates, a guest's new link and the pending
 notices are written together, and the e-mails leave after the commit. The addresses an e-mail about
 changed dates or a cancellation may not have reached are shown to the organiser once: the session
 keeps the notices' ids, never an address.
