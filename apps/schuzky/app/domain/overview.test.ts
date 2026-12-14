@@ -115,6 +115,16 @@ describe('overviewEntry', () => {
     assert.equal(plain(more.phoneLine), 'Jakub Novák · u nových termínů do pá 27. 11. včetně')
   })
 
+  it('never breaks the last day of voting on a phone, only before it (11c)', () => {
+    let until = 'do pá 27. 11. včetně'.replaceAll(' ', NBSP)
+    let organised = overviewEntry(summary(), JAKUB)
+    let added = overviewEntry(summary({ slotsWithoutVote: 1, votedAt: AT }), EVA)
+    let asked = overviewEntry(summary(), EVA)
+    for (let { phoneLine } of [organised, added, asked]) {
+      assert.ok(phoneLine.endsWith(` ${until}`), phoneLine)
+    }
+  })
+
   it('tells an invitee after the deadline that the organiser picks the date (11f)', () => {
     let entry = overviewEntry(summary({ invited: 12, state: 'pick', voted: 7, votedAt: AT }), EVA)
     assert.equal(entry.group, 'searching')
