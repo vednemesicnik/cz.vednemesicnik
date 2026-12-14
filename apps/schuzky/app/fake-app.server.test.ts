@@ -58,6 +58,24 @@ describe('the fake app', () => {
     assert.equal(refused.headers.get('Location'), '/sign-in?error=domain')
   })
 
+  it('switches the consent for the app’s account and revokes its token', async () => {
+    let post = (path: string, fields: Record<string, string> = {}) =>
+      fakeApp.fetch(
+        new Request(new URL(`${CONTROLS_PATH}/${path}`, 'http://127.0.0.1:44310'), {
+          body: new URLSearchParams(fields),
+          method: 'POST',
+        }),
+      )
+
+    assert.equal((await post('account', { mode: 'cancelled' })).status, 303)
+    assert.match(
+      await (await fetchPath(CONTROLS_PATH)).text(),
+      /The consent is cancelled<\/button>\s*<strong>/,
+    )
+    assert.equal((await post('account/revoke')).status, 303)
+    assert.equal((await post('account/nothing')).status, 404)
+  })
+
   it('switches the membership service', async () => {
     await fakeApp.fetch(
       new Request(new URL(`${CONTROLS_PATH}/membership`, 'http://127.0.0.1:44310'), {

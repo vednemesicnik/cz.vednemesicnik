@@ -7,6 +7,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
 import { createFakeRequestStatus } from './accounts/fake-request-status.server.ts'
+import { createFakeConsent } from './app-account/fake-consent.server.ts'
 import { createFakeCalendar } from './calendar/fake-calendar.server.ts'
 import {
   createFakeDirectory,
@@ -21,8 +22,8 @@ import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
 /*
- * The app as the suite drives it: on a database file of its own, a fake Google, a fake membership
- * service, a fake directory, a fake mail line, a fake calendar and a fake Účty, with a browser that
+ * The app as the suite drives it: on a database file of its own, a fake Google with a fake consent
+ * for the app's account, a fake membership service, a fake directory, a fake mail line, a fake calendar and a fake Účty, with a browser that
  * keeps cookies and follows no redirect.
  */
 
@@ -56,6 +57,9 @@ export const GROUPS: Readonly<Record<string, FakeGroup>> = {
   'redakcni-rada@vednemesicnik.test': { members: [], name: null },
 }
 
+/** The one account the app may work as. */
+export const APP_ACCOUNT = `schuzky.app@${DOMAIN}`
+
 /** Marie is the first administrator. */
 export const ENVIRONMENT: Environment = {
   APP_ORIGIN: ORIGIN,
@@ -71,6 +75,7 @@ export async function startTestApp(prefix: string) {
   let directory = await mkdtemp(join(tmpdir(), `schuzky-${prefix}-`))
   let databaseFile = join(directory, 'schuzky.sqlite')
   let google = createFakeGoogle(MARIE)
+  let consent = createFakeConsent(APP_ACCOUNT)
   let membership = createFakeMembership(GROUPS)
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()
@@ -86,6 +91,7 @@ export async function startTestApp(prefix: string) {
       checkMembership: membership.check,
       directory: fakeDirectory.directory,
       failsJob: (job) => failingJobs.has(job),
+      fakeConsent: consent,
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
       reportError: (error, area) => errors.push({ area, error }),
@@ -101,6 +107,7 @@ export async function startTestApp(prefix: string) {
       await app.close()
       await rm(directory, { force: true, recursive: true })
     },
+    consent,
     databaseFile,
     directory: fakeDirectory,
     /** What the app handed its error tracking. */
