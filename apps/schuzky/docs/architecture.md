@@ -682,14 +682,14 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                                                    |
-| ------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser    |
-| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                              |
-| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                         |
-| Retention          | every day 3:10 | deletes meetings with all that is theirs 12 months after the end, people no meeting invites, and pending votes that can no longer be confirmed                          |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                    |
+| Job                | When           | Does                                                                                                                                                                        |
+| ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser        |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                  |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day     |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                             |
+| Retention          | every day 3:10 | deletes meetings with all that is theirs 12 months after the end, people no meeting invites, and pending votes that can no longer be confirmed, not even after an extension |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                        |
 
 A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in

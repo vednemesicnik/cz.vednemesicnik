@@ -140,7 +140,7 @@ describe('the invitation', () => {
       'Marie Horáková hledá termín schůzky Redakční rada · prosinec a zve vás. Navrhuje:',
       'út 1. prosince, 18:00–19:30 SEČ',
       'čt 3. prosince, 17:30–19:00 SEČ',
-      'Hlasovat můžete do pátku 27. listopadu.',
+      'Hlasovat můžete do pátku 27. listopadu včetně.',
       'Hlasovat o termínech',
       `Přihlásíte se účtem ${LENKA}.`,
       'Tento e-mail se týká schůzky Redakční rada · prosinec, mezi jejíž pozvané patříte.',
@@ -167,7 +167,7 @@ describe('the reminder', () => {
       'Marie Horáková hledá termín schůzky Redakční rada · prosinec. Zatím od vás nemáme hlas.',
       'Navržené termíny:',
       'út 1. prosince, 18:00–19:30 SEČ',
-      'Hlasovat můžete do pátku 27. listopadu.',
+      'Hlasovat můžete do pátku 27. listopadu včetně.',
       'Hlasovat o termínech',
     )
     let one = { ...reminder, meeting: { ...MEETING, slots: MEETING.slots.slice(0, 1) } }
@@ -212,7 +212,7 @@ describe('the changed dates', () => {
       'út 8. prosince, 18:00–19:30 SEČ',
       'Odebraný termín:',
       'čt 3. prosince, 17:30–19:00 · hlasovali jste Když to bude nutné',
-      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali. Doplňte prosím hlas u nového termínu do pátku 27. listopadu.',
+      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali. Doplňte prosím hlas u nového termínu do pátku 27. listopadu včetně.',
       'Doplnit hlas',
     )
   })
@@ -234,7 +234,7 @@ describe('the changed dates', () => {
       'Odebrané termíny:',
       'út 1. prosince, 18:00–19:30',
       'čt 3. prosince, 17:30–19:00 · hlasovali jste Nemůžu',
-      'Doplňte prosím hlas u nových termínů do pátku 27. listopadu.',
+      'Doplňte prosím hlas u nových termínů do pátku 27. listopadu včetně.',
     )
   })
 

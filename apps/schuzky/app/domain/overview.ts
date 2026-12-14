@@ -113,7 +113,7 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
   switch (summary.state) {
     case 'voting': {
       let until = tied`do ${untilDay(summary.deadline)}`
-      let phoneUntil = tied`do ${shortDay(summary.deadline)}`
+      let phoneUntil = tied`do ${shortDay(summary.deadline)} včetně`
       if (isOrganiser) {
         return {
           ...entry,

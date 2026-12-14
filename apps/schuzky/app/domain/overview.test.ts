@@ -44,8 +44,11 @@ describe('overviewEntry', () => {
     let entry = overviewEntry(summary({ slots: 3 }), EVA)
     assert.equal(entry.group, 'waiting')
     assert.equal(entry.status.label, 'Čeká na váš hlas')
-    assert.equal(plain(entry.line), 'Jakub Novák · 3 termíny · hlasujte do pátku 27. listopadu')
-    assert.equal(plain(entry.phoneLine), 'Jakub Novák · do pá 27. 11.')
+    assert.equal(
+      plain(entry.line),
+      'Jakub Novák · 3 termíny · hlasujte do pátku 27. listopadu včetně',
+    )
+    assert.equal(plain(entry.phoneLine), 'Jakub Novák · do pá 27. 11. včetně')
   })
 
   it('shows the organiser the tally while voting runs (11a, 11c)', () => {
@@ -54,9 +57,9 @@ describe('overviewEntry', () => {
     assert.equal(entry.status.label, 'Hlasuje se')
     assert.equal(
       plain(entry.line),
-      'Organizujete vy · 4 termíny · hlasovalo 5 z 9 · do pátku 27. listopadu',
+      'Organizujete vy · 4 termíny · hlasovalo 5 z 9 · do pátku 27. listopadu včetně',
     )
-    assert.equal(plain(entry.phoneLine), 'Organizujete · hlasovalo 5 z 9 · do pá 27. 11.')
+    assert.equal(plain(entry.phoneLine), 'Organizujete · hlasovalo 5 z 9 · do pá 27. 11. včetně')
   })
 
   it('gives the organiser the pick once voting has ended (11a)', () => {
@@ -91,7 +94,7 @@ describe('overviewEntry', () => {
       EVA,
     )
     assert.equal(plain(entry.line), 'Jakub Novák · 3 termíny · váš hlas je odeslaný')
-    assert.equal(plain(entry.phoneLine), 'Jakub Novák · do po 30. 11.')
+    assert.equal(plain(entry.phoneLine), 'Jakub Novák · do po 30. 11. včetně')
     assert.match(
       plain(overviewEntry(summary({ areVotesVisible: false }), JAKUB).line),
       /hlasovalo 5 z 9/,
@@ -104,12 +107,12 @@ describe('overviewEntry', () => {
     assert.equal(one.status.label, 'Čeká na váš hlas')
     assert.equal(
       plain(one.line),
-      'Jakub Novák · 5 termínů · hlasujte u nového termínu do pátku 27. listopadu',
+      'Jakub Novák · 5 termínů · hlasujte u nového termínu do pátku 27. listopadu včetně',
     )
-    assert.equal(plain(one.phoneLine), 'Jakub Novák · u nového termínu do pá 27. 11.')
+    assert.equal(plain(one.phoneLine), 'Jakub Novák · u nového termínu do pá 27. 11. včetně')
     let more = overviewEntry(summary({ slotsWithoutVote: 2, votedAt: AT }), EVA)
     assert.match(plain(more.line), /hlasujte u nových termínů do pátku/)
-    assert.equal(plain(more.phoneLine), 'Jakub Novák · u nových termínů do pá 27. 11.')
+    assert.equal(plain(more.phoneLine), 'Jakub Novák · u nových termínů do pá 27. 11. včetně')
   })
 
   it('tells an invitee after the deadline that the organiser picks the date (11f)', () => {
