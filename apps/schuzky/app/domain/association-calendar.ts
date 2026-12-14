@@ -76,7 +76,7 @@ export function calendarNotice(
   }
   if (!calendar.hasMeet) {
     return {
-      text: tied`Povolte pro tento kalendář Google Meet nebo vyberte jiný kalendář. Termín schůzky s odkazem na Meet teď nejde potvrdit. Bez odkazu ano. Po povolení načtěte tuto stránku znovu, jinak se o něm aplikace nedozví.`,
+      text: tied`Povolte pro tento kalendář Google Meet nebo vyberte jiný kalendář. Termín schůzky s odkazem na Meet teď nejde potvrdit. Bez odkazu ano. Jakmile v Googlu povolíte Google Meet, načtěte tuto stránku znovu, aby organizátoři mohli přidat odkaz.`,
       tone: 'warning',
     }
   }

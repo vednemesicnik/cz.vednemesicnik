@@ -8,7 +8,7 @@ export const CONFIRM_MESSAGES = {
   confirmed: tied`Termín je potvrzený.`,
   inFlight: tied`Počkejte prosím na odpověď Kalendáře Google. Potvrzení už probíhá. Pokud se termín do minuty nepotvrdí, zkuste to znovu.`,
   /** After Google refused the Meet link; `14ae`'s warning with what did not happen. */
-  noMeet: tied`Potvrďte termín bez odkazu na Google Meet, nebo se nejdřív obraťte na správce Schůzek. V kalendáři spolku teď Meet není povolený. Událost nevznikla a žádná pozvánka neodešla. Po potvrzení už odkaz v Schůzkách nepřidáte.`,
+  noMeet: tied`Potvrďte termín bez odkazu na Google Meet nebo se nejdřív obraťte na správce Schůzek. S odkazem na Meet teď termín nejde potvrdit. Událost nevznikla a žádná pozvánka neodešla. Po potvrzení už odkaz v Schůzkách nepřidáte.`,
   lost: tied`Zkuste termín potvrdit znovu za minutu. Zatím není jasné, jestli událost vznikla a pozvánky odešly. Pokud událost vznikla, platí původní termín, i když vyberete jiný. Druhá událost nevznikne.`,
   notOpen: tied`Termín už nelze potvrdit.`,
   removed: tied`Vyberte jiný termín. Vybraný termín byl mezitím odebrán.`,
@@ -21,13 +21,13 @@ export const CONFIRM_TEXT = {
   action: 'Potvrdit a pozvat',
   actionWithoutMeet: tied`Potvrdit bez Meetu`,
   meet: tied`Přidat odkaz na Google Meet`,
-  meetNotAllowed: tied`V kalendáři spolku teď není povolený.`,
-  meetWanted: tied`Potvrďte termín bez odkazu na Google Meet, nebo se nejdřív obraťte na správce Schůzek. V kalendáři spolku teď Meet není povolený. Po potvrzení už odkaz v Schůzkách nepřidáte.`,
+  meetNotAllowed: tied`Pro tento kalendář teď nejde přidat odkaz na Meet.`,
+  meetWanted: tied`Potvrďte termín bez odkazu na Google Meet nebo se nejdřív obraťte na správce Schůzek. S odkazem na Meet teď termín nejde potvrdit. Po potvrzení už odkaz v Schůzkách nepřidáte.`,
   pending: tied`Termín se potvrzuje…`,
 } as const
 
 /** `14af`: no calendar is picked in Settings. */
 export const NO_CALENDAR_TEXT = {
-  reason: tied`Obraťte se na správce Schůzek. V Nastavení ještě není vybraný kalendář spolku, do kterého se potvrzené schůzky zapisují.`,
+  reason: tied`Obraťte se na správce Schůzek. Aby šlo potvrdit termín, musí správce v Nastavení vybrat kalendář spolku.`,
   title: tied`Termín zatím nejde potvrdit`,
 } as const
