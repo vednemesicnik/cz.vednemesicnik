@@ -22,6 +22,16 @@ function googleTime(time: Temporal.PlainDateTime): Record<string, string> {
   return { dateTime: time.toString({ smallestUnit: 'second' }), timeZone: TIME_ZONE }
 }
 
+const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+
+/**
+ * A description as it was typed. Google Calendar draws it as HTML, so a tag in it would vanish or
+ * take effect; it keeps line breaks, and makes links of addresses, as in plain text.
+ */
+function googleDescription(text: string): string {
+  return text.replaceAll(/[&<>]/g, (character) => ESCAPES[character]!)
+}
+
 /** The body of `events.insert`. */
 export function newEventBody(event: CalendarEvent): Record<string, unknown> {
   return {
@@ -36,7 +46,7 @@ export function newEventBody(event: CalendarEvent): Record<string, unknown> {
           },
         }
       : {}),
-    description: event.description,
+    description: googleDescription(event.description),
     end: googleTime(event.end),
     guestsCanSeeOtherGuests: event.guestsCanSeeOtherGuests,
     id: event.id,
@@ -52,7 +62,7 @@ export function eventChangeBody(change: EventChange): Record<string, unknown> {
   let { changeId, description, place, title } = change
   return {
     extendedProperties: { private: { [CHANGE_PROPERTY]: changeId } },
-    ...(description === undefined ? {} : { description }),
+    ...(description === undefined ? {} : { description: googleDescription(description) }),
     // An empty one clears the place.
     ...(place === undefined ? {} : { location: place }),
     ...(title === undefined ? {} : { summary: title }),

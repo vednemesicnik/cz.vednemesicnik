@@ -179,6 +179,15 @@ describe('createGoogleCalendar', () => {
     })
   })
 
+  it('sends a description as it was typed, since Google draws it as HTML', async (t) => {
+    let { calendar, sent } = start(t, [() => Response.json(HELD), () => Response.json(HELD)])
+    await calendar.insert({ ...ASKED, description: '3 < 5 & <b>ne</b>\nkonec', title: 'A & B' })
+    assert.equal(sent[0]!.body['description'], '3 &lt; 5 &amp; &lt;b&gt;ne&lt;/b&gt;\nkonec')
+    assert.equal(sent[0]!.body['summary'], 'A & B')
+    await calendar.change(REFERENCE, { changeId: 'zmena', description: '<i>' }, ETAG)
+    assert.equal(sent[1]!.body['description'], '&lt;i&gt;')
+  })
+
   it('asks for no Meet where none is wanted, and takes an event whose link is not made yet', async (t) => {
     let { hangoutLink: _, ...withoutLink } = HELD
     let { calendar, sent } = start(t, [() => Response.json(withoutLink)])
