@@ -2,8 +2,10 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { DateConfirmation } from '../calendar/confirm-date.server.ts'
 import type { MeetingQueue } from '../calendar/meeting-queue.server.ts'
+import { ATTEMPT_SETTLES_AFTER } from '../data/calendar-events.server.ts'
 import type { MeetingClosingStore } from '../data/meeting-closing.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
+import { isCancellationPending } from '../domain/cancellation.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
 import type { JobReport } from './job-work.server.ts'
 
@@ -26,13 +28,27 @@ export function createClosing({
   queue: MeetingQueue
   reportError: ReportError
 }): (at: Temporal.Instant) => Promise<JobReport> {
-  /** Closes the meeting unless its event moved on; `false` when the calendar was silent. */
+  /**
+   * Whether the organiser's delete of the event is still unanswered when the calendar should know
+   * by now: it answers that it does not know the event, which is no word of a delete.
+   */
+  async function isDeleteStuck(key: string, at: Temporal.Instant): Promise<boolean> {
+    let meeting = await meetings.find(key, at)
+    let attempt = meeting?.confirmedEvent?.cancelAttempt
+    if (meeting === null || attempt == null || !isCancellationPending(meeting)) return false
+    return Temporal.Instant.compare(attempt.sentAt.add(ATTEMPT_SETTLES_AFTER), at) <= 0
+  }
+
+  /**
+   * Closes the meeting unless its event moved on; `false` when the calendar did not say what
+   * became of the event.
+   */
   async function closePast(key: string, at: Temporal.Instant): Promise<boolean> {
     let meeting = await meetings.find(key, at)
     if (meeting === null) return true
     if ((await confirmation.keepHonest(meeting, at)) === 'silent') return false
-    await closing.closePast({ at, key })
-    return true
+    if (await closing.closePast({ at, key })) return true
+    return !(await isDeleteStuck(key, at))
   }
 
   /** Cancels the meeting unless an attempt confirmed it; `false` when the calendar was silent. */

@@ -192,6 +192,15 @@ describe('closing a meeting that took place', () => {
     assert.deepEqual(meeting?.cancelledAt, on('2026-12-10T17:00'))
   })
 
+  it('says so when the calendar does not know the event whose delete was never answered', async () => {
+    let eventId = await confirm()
+    let deletes = createEventDeleteStore(opened!.database)
+    await deletes.begin({ at: on('2026-12-10T17:00'), eventId, key })
+    fake.forget(eventId)
+    assert.equal(await run('closing', '2026-12-11T02:30'), 'Meetings not closed: 1')
+    assert.equal(await stateOf(), 'confirmed')
+  })
+
   it('waits while such a delete may still be on its way', async () => {
     let eventId = await confirm()
     let deletes = createEventDeleteStore(opened!.database)
@@ -311,6 +320,14 @@ describe('deleting after 12 months', () => {
     assert.deepEqual(await values(sql`SELECT email FROM people`), [])
   })
 
+  it('keeps a young meeting whose event was given a date long past', async () => {
+    await confirm()
+    await execute(sql`UPDATE calendar_events SET ends_at = '2025-11-01T19:30'`)
+    await execute(sql`UPDATE meetings SET state = 'past'`)
+    await run('retention', '2026-12-11T03:10')
+    assert.equal(await stateOf(), 'past')
+  })
+
   it('counts a cancelled meeting from its cancellation, and keeps an open one', async () => {
     let open = await created('Redakční rada')
     await meetings.cancel({ at: on('2026-12-02T10:00'), dropping: null, key })
@@ -354,16 +371,18 @@ describe('deleting after 12 months', () => {
     let stampText = '2026-12-02T09:30:00.000Z'
     await add('confirmed', links[0], { confirmed: stampText })
     await add('replaced', links[0], { replaced: stampText })
-    /* Replaced, but the limit per address still counts it. */
-    await add('recent', links[0], { at: '2026-12-03T02:08:00.000Z', replaced: stampText })
+    /* Its link still says for a week that a newer one took its place. */
+    await add('recent', links[0], { at: '2026-12-03T09:00:00.000Z', replaced: stampText })
     await add('revoked', revokedLink)
     await add('waiting', links[0])
 
     let names = sql`SELECT name FROM pending_votes ORDER BY name`
-    await run('retention', '2026-12-03T03:10')
-    assert.deepEqual(await values(names), ['confirmed', 'recent', 'waiting'])
-    /* The first night after the last day of voting. */
-    await run('retention', '2026-12-08T03:10')
+    await run('retention', '2026-12-09T03:10')
+    assert.deepEqual(await values(names), ['confirmed', 'recent', 'replaced', 'revoked', 'waiting'])
+    /* Voting is over since the 7th, but may still be extended for the date on the 11th. */
+    await run('retention', '2026-12-10T12:00')
+    assert.deepEqual(await values(names), ['confirmed', 'waiting'])
+    await run('retention', '2026-12-11T03:10')
     assert.deepEqual(await values(names), ['confirmed'])
   })
 })

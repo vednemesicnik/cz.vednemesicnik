@@ -52,7 +52,7 @@ k pozvání neobjevují.
   odkazu; v přehledu uvidí jen schůzky, na které ho někdo pozve adresou účtu.
 - **Skupina se rozbalí při pozvání.** Kdo do skupiny přibude později, pozvánku nedostane.
 - **Zrušení je konečné a důvod aplikace nezná.** Zrušenou schůzku vidí pozvaní ještě 12 měsíců,
-  host přes osobní odkaz 14 dní. Otevřený odkaz dál ukazuje, že je schůzka zrušená.
+  host přes osobní odkaz 14 dní. Výjimka je schůzka, kterou aplikace zrušila sama, protože do 14 dnů po posledním termínu nikdo žádný nepotvrdil: archiv ten důvod řekne a osobní odkaz už ji neotevře. Otevřený odkaz dál ukazuje, že je schůzka zrušená.
 - **Jméno hosta se nemaže vždy se schůzkou.** Schůzka a hlasy se mažou 12 měsíců po konci nebo
   zrušení, jméno hosta až s poslední schůzkou, na které je.
 - **Co je odebrané, je pryč.** Odebraný termín zmizí i s hlasy; aplikace si ho nepamatuje.

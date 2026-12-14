@@ -23,12 +23,17 @@ in the app, and the jobs do not wait for one another (log 0143).
 - **A meeting that had a date does not say so.** When somebody deleted its event and nobody chose another
   date, the sentence about no confirmed date would not be true.
 - **Deletion never works from a list read before.** Each condition stands in its `DELETE`, all of them in
-  one transaction.
+  one transaction. A meeting created in the last 12 months is never deleted: its event's date comes from
+  the calendar, where anybody can mistype a year.
+- **An unconfirmed vote stays a week after it was sent**, and longer while voting runs or can be extended.
+  Its link is what tells a visitor who opens the e-mail the next morning that the vote did not count.
 
 ## What follows
 
 - A meeting whose warning never leaves is never cancelled, and so never deleted. The reminders are then
   _S chybou_ every day and the banner says so.
+- An event deleted by hand on the meeting's own day, with nobody opening the meeting before its end, leaves
+  it _Proběhlo_ for good: the app learns only at night that the event is gone, not when it went.
 - The meeting's 12 months count from the end of its event as the calendar held it, or from the
   cancellation.
 - The current state is in [architecture.md](../../apps/schuzky/docs/architecture.md) § Background jobs
