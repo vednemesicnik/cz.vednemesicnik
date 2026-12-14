@@ -773,6 +773,14 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-row__link:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 .vdm-row__sub { font-size: var(--font-size-xs); color: var(--text-secondary); }
 .vdm-row__more { color: var(--text-tertiary); }
+/* Framed: a short, closed list that is all its page or section shows (the background jobs, five or six rows): no
+   filter, no pagination, no open row and no band. The frame and the head's tint belong to the table; the row stays the
+   row of every table, only 16px from the frame. Its width is the columns' minimums + the gaps + 2 x 16 + 2 x 1 for the
+   border. It fits a window, so the head does not stick, and below 1024px it scrolls sideways inside the frame. Every other
+   list keeps the plain table. Rozhodnuto 14. 12. 2026, ze Schůzek a z Publikace. */
+.vdm-table--framed { box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); }
+.vdm-table--framed > .vdm-row { padding-inline: 16px; }
+.vdm-table--framed > .vdm-row--head { position: static; padding-block: 10px; background: var(--bg-secondary); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
 
 /* ---------- Pagination ---------- */
 .vdm-pagination { display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--font-family); }

@@ -3,6 +3,11 @@ import { css } from 'remix/component'
 
 export type TableProps = {
   children?: RemixNode
+  /**
+   * A frame with a tinted head, for a short, closed list that is all its page or section shows: no
+   * filter, no pagination, no band (`16d`).
+   */
+  isFramed?: boolean
   /** The table's name for a screen reader: _Vydání_, _Články_. */
   label: string
 }
@@ -14,7 +19,8 @@ export type TableProps = {
  * need beyond it, and every row and band spans both (in their own styles), so a hairline or a
  * tint reaches the last column at any scroll. Positioned there, so that an absolute
  * `.vdm-sr-only` in a cell (the _Akce_ header, a button's hidden name) stays inside the scroller
- * instead of widening the whole page.
+ * instead of widening the whole page. `.vdm-table--framed` is the frame here and the rows' inset
+ * and head in `TableRow`.
  */
 const tableStyle = css({
   display: 'flex',
@@ -29,6 +35,12 @@ const tableStyle = css({
     overflowY: 'hidden',
     position: 'relative',
   },
+  '&[data-framed]': {
+    backgroundColor: 'var(--card-bg)',
+    border: '1px solid var(--border)',
+    borderRadius: 'var(--radius-lg)',
+    boxSizing: 'border-box',
+  },
 })
 
 /**
@@ -37,9 +49,18 @@ const tableStyle = css({
  * the table sets on them stands in their styles under `[data-table] > &`.
  */
 export function Table(handle: Handle<TableProps>) {
-  return () => (
-    <div aria-label={handle.props.label} data-table="" mix={tableStyle} role="table">
-      {handle.props.children}
-    </div>
-  )
+  return () => {
+    let { children, isFramed = false, label } = handle.props
+    return (
+      <div
+        aria-label={label}
+        data-framed={isFramed ? '' : undefined}
+        data-table=""
+        mix={tableStyle}
+        role="table"
+      >
+        {children}
+      </div>
+    )
+  }
 }

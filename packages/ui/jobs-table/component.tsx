@@ -25,19 +25,19 @@ export type JobRowView = {
 
 export type JobsTableProps = { rows: readonly JobRowView[] }
 
-/* `14d`'s grid, 1.6 : 0.9 : 1.5, so the digest's longer line wraps only after its full stop
-   (`tlb36tk0`); the tag's line wraps in its own column. Their minimums, three gaps of 12 px and
-   the row's 2 × 8 px come to 712 px, within the 719 px from which the table no longer scrolls
-   (`11a`). */
-const COLUMNS = 'minmax(250px, 1.6fr) minmax(130px, 0.9fr) minmax(170px, 1.5fr) 110px'
+/* The grid of `14d` and `16d`, 1.6 : 0.9 : 1.5; the tag's line wraps in its own column. The
+   minimums, three gaps of 12 px, the row's 2 × 16 px and the frame's 2 × 1 px come to 718 px,
+   within the 719 px from which the table no longer scrolls (`11a`), and the longest name, 228 px,
+   stays on one line. */
+const COLUMNS = 'minmax(238px, 1.6fr) minmax(130px, 0.9fr) minmax(170px, 1.5fr) 110px'
 
-/** The jobs of _Úlohy na pozadí_ (`14d`), a row each. */
+/** The jobs of _Úlohy na pozadí_ (`14d`, `16d`), a row each. */
 export function JobsTable(handle: Handle<JobsTableProps>) {
   return () => {
     let { rows } = handle.props
 
     return (
-      <Table label={JOBS_TITLE}>
+      <Table isFramed label={JOBS_TITLE}>
         <TableRow columns={COLUMNS} isHead>
           <span role="columnheader">Úloha</span>
           <span role="columnheader">Kdy</span>

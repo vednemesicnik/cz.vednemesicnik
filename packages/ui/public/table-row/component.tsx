@@ -21,7 +21,8 @@ export type TableRowProps = {
  * The design system's `.vdm-row`, its head, muted, selected and last rows, and `.vdm-changed`,
  * whose tint wins over the selected one. From 1024 px the head row sticks to the window (one
  * scroll, 5r4m681k); below it the table scrolls sideways and the row spans both of its tracks,
- * so the hairline and a tint reach the last column (`Table`).
+ * so the hairline and a tint reach the last column (`Table`). In a framed table, which fits the
+ * window, the rows stand 16 px from the frame and the tinted head does not stick.
  */
 const rowStyle = css({
   alignItems: 'center',
@@ -49,6 +50,13 @@ const rowStyle = css({
   },
   '@media (width < 1024px)': {
     '[data-table] > &': { gridColumn: '1 / -1' },
+  },
+  '[data-table][data-framed] > &': { paddingInline: '16px' },
+  '[data-table][data-framed] > &[data-head]': {
+    backgroundColor: 'var(--bg-secondary)',
+    borderRadius: 'calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0',
+    paddingBlock: '10px',
+    position: 'static',
   },
   '&[data-selected]': { backgroundColor: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)' },
   '&[data-muted]': { color: 'var(--text-tertiary)' },
