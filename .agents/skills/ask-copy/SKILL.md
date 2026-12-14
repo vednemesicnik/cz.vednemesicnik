@@ -123,7 +123,8 @@ inferred rather than read is **marked as yours to disagree with**.
 **the effort level to pick in the copywriter's chat** with a one-line reason — **medium** for a
 few strings on one screen, **high** for a whole screen or document, or for a drawn string that
 needs an argument against the drawing. The clipboard may hold something of the user's, so `pbcopy`
-runs only after a yes.
+runs only after a yes. After a no, say that the prompt waits in `tmp/copy/join-room.md` and skip to
+the question about the paste.
 
 Then put it there. This shell has no locale, so force UTF-8 on **both** ends — a bare
 `pbpaste` shows mojibake for a clipboard that is fine — and check the thread code survived, which
