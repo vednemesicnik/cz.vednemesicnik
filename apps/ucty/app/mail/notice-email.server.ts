@@ -6,6 +6,7 @@ import { entrySourceOrigin } from '../domain/entry-sources.ts'
 import { REQUEST_KIND_LABELS, type RequestKind } from '../domain/request-form.ts'
 import { stamp } from '../domain/time.ts'
 import {
+  emailButton,
   escapeHtml,
   houseEnding,
   htmlDocument,
@@ -42,13 +43,6 @@ const VALUE_STYLE = 'padding:3px 0;vertical-align:top'
 
 /* The message keeps the applicant's line breaks. */
 const MESSAGE_STYLE = `${VALUE_STYLE};white-space:pre-wrap`
-
-/*
- * A link drawn as the design's button, in the violet of Publikace's e-mails: a filled ground with
- * its own text colour (`html.server.ts`).
- */
-const BUTTON_STYLE =
-  'display:inline-block;margin:0 0 24px;padding:12px 20px;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none'
 
 /**
  * Stable across the Mailer client's retries and across a second submit of the same code, which
@@ -97,7 +91,7 @@ export function noticeEmail(details: {
         `<tr><td style="${LABEL_STYLE}">${escapeHtml(label)}</td><td style="${style}">${value}</td></tr>`,
     ),
     '</table>',
-    `<p style="margin:0"><a href="${escapeHtml(href)}" style="${BUTTON_STYLE}">Otevřít žádost</a></p>`,
+    emailButton(href, 'Otevřít žádost'),
     houseEnding({
       question: 'Odpovědí na tento e-mail píšete žadateli.',
       reason: 'Upozornění posíláme na tuto adresu, když žadatel potvrdí kontaktní e-mail kódem.',

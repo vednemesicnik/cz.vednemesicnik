@@ -12,24 +12,37 @@ export const ASSOCIATION_ID = '22851356'
 
 const SMALL_LINE_STYLE = 'margin:0 0 8px;font-size:13px;line-height:1.6'
 
-/** An e-mail's own lines of the ending; an e-mail nobody should answer has no `question`. */
-export type HouseEndingLines = { question?: string; reason: string; signOff: string }
+/** An e-mail's own lines of the ending. */
+export type HouseEndingLines = {
+  /**
+   * Whether the e-mail tied its one-letter words itself (`tied`), so a title or a name a person
+   * typed stays as typed. Without it every line is tied here.
+   */
+  areTied?: boolean
+  /** Where an answer goes; an e-mail nobody should answer has none. */
+  question?: string
+  reason: string
+  /** When the reader's data is deleted, for a reader whose data the app keeps. */
+  retention?: string
+  signOff: string
+}
 
 /**
  * The ending of every e-mail of the apps, in the shape of the donation confirmation:
- * the sign-off and the magazine's name, the line about questions, the association with its IČO,
- * and why the e-mail came. Every line is the e-mail's own text, so its one-letter words are kept
- * with the next. One shape for every app: its small lines set no colour and no
+ * the sign-off and the magazine's name, the line about questions, when the reader's data is
+ * deleted, the association with its IČO, and why the e-mail came. One shape for every app: its small lines set no colour and no
  * opacity, so a mail client in dark mode has nothing to invert.
  */
 export function houseEnding(lines: HouseEndingLines): string {
+  let keep = lines.areTied === true ? (text: string) => text : keepOneLetterWords
   let small = (text: string) => `<p style="${SMALL_LINE_STYLE}">${escapeHtml(text)}</p>`
 
   return [
-    `<p style="margin:24px 0 0;font-size:15px;line-height:1.6">${escapeHtml(keepOneLetterWords(lines.signOff))}</p>`,
+    `<p style="margin:24px 0 0;font-size:15px;line-height:1.6">${escapeHtml(keep(lines.signOff))}</p>`,
     `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;font-weight:600">Vedneměsíčník</p>`,
-    lines.question === undefined ? '' : small(keepOneLetterWords(lines.question)),
+    lines.question === undefined ? '' : small(keep(lines.question)),
+    lines.retention === undefined ? '' : small(keep(lines.retention)),
     small(`${ASSOCIATION_NAME} IČO: ${ASSOCIATION_ID}`),
-    small(keepOneLetterWords(lines.reason)),
+    small(keep(lines.reason)),
   ].join('')
 }
