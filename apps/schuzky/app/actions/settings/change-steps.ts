@@ -14,6 +14,7 @@ import { flashToast } from '../../ui/toast.server.ts'
 export type PageContext = {
   get(key: unknown): unknown
   render: AppContext['render']
+  set: AppContext['set']
 }
 
 export function formText(context: PageContext, name: string): string {

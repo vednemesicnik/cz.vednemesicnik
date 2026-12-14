@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { routes } from '../../routes.ts'
-import { EVA, MARIE, startTestApp, type TestApp, textOf } from '../../test-app.server.ts'
+import { routes } from '../../../routes.ts'
+import { EVA, MARIE, startTestApp, type TestApp, textOf } from '../../../test-app.server.ts'
 
 const SETTINGS_PATH = routes.settings.index.href()
 const BACK = `${SETTINGS_PATH}#invitable-groups`
@@ -35,7 +35,7 @@ async function section(browser: Browser): Promise<string> {
 
 async function add(browser: Browser, email: string): Promise<Response> {
   let token = await browser.csrfToken(SETTINGS_PATH)
-  return browser.post(routes.settings.addInvitableGroup.href(), { _csrf: token, email })
+  return browser.post(routes.settings.invitableGroups.add.href(), { _csrf: token, email })
 }
 
 /** The refused form's part, after the checks every refusal of it shares. */
@@ -87,7 +87,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
       let html = await refused(marie, email)
       assert.match(html, /Buď nepatří skupině, nebo členy skupiny nevidí celá doména\./)
       assert.match(html, /Když je skupina zavřená/)
-      assert.match(html, /aria-describedby="[^"]* invitable-group-note"/)
+      assert.match(html, /aria-describedby="[^"]* invitable-group-note-[^"]+"/)
     }
     assert.doesNotMatch(await section(marie), /vedeni@|preklep@/)
   })
@@ -115,6 +115,19 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     let html = await refused(marie, 'sefredakce@vednemesicnik.test')
     assert.match(html, /Adresář spolku teď není dostupný\./)
     assert.doesNotMatch(html, /data-callout/)
+  })
+
+  it('says the account is gone, over the page too, when asking found it out', async (t) => {
+    let marie = await administrator()
+    t.mock.method(testApp.directory.directory, 'members', async () => {
+      testApp.consent.revokeTokens()
+      await testApp.app.refreshAccount()
+      return { status: 'unavailable' }
+    })
+    let response = await add(marie, 'sefredakce@vednemesicnik.test')
+    let page = await textOf(response)
+    assert.match(sectionOf(page), /Připojte nejdřív účet schuzky\.app@\./)
+    assert.match(page, /href="#accounts"[^>]*>Přejít k účtu/)
   })
 
   it('draws no form without a connected account, and still removes', async () => {
@@ -153,11 +166,37 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     let eva = testApp.browser()
     await eva.signIn(EVA)
     let token = await eva.csrfToken(routes.home.href())
-    let response = await eva.post(routes.settings.addInvitableGroup.href(), {
-      _csrf: token,
+    let adding = routes.settings.invitableGroups.add.href()
+    let removing = routes.settings.invitableGroups.remove.href({ id: '1' })
+    for (let path of [adding, removing]) {
+      let response = await eva.post(path, { _csrf: token, email: 'sefredakce@vednemesicnik.test' })
+      assert.equal(response.headers.get('Location'), routes.home.href())
+    }
+    let html = await section(await administrator())
+    assert.doesNotMatch(html, /Šéfredakce/)
+    assert.equal(html.split('<li').length - 1, 3)
+  })
+
+  it('adds nothing for an administrator who lost the role while Google was asked', async (t) => {
+    let marie = await administrator()
+    await marie.post(routes.settings.addAccess.href(), {
+      _csrf: await marie.csrfToken(SETTINGS_PATH),
+      email: EVA.email,
+      kind: 'account',
+    })
+    let eva = testApp.browser()
+    await eva.signIn(EVA)
+    let adding = await eva.csrfToken(SETTINGS_PATH)
+    let row = /\/settings\/admins\/\d+\/remove/.exec(await textOf(marie.get(SETTINGS_PATH)))
+    t.mock.method(testApp.directory.directory, 'members', async () => {
+      await marie.post(row?.[0] ?? '', { _csrf: await marie.csrfToken(SETTINGS_PATH) })
+      return { members: [], name: 'Šéfredakce', status: 'ok' }
+    })
+    let response = await eva.post(routes.settings.invitableGroups.add.href(), {
+      _csrf: adding,
       email: 'sefredakce@vednemesicnik.test',
     })
     assert.equal(response.headers.get('Location'), routes.home.href())
-    assert.doesNotMatch(await section(await administrator()), /Šéfredakce/)
+    assert.doesNotMatch(await section(marie), /Šéfredakce/)
   })
 })

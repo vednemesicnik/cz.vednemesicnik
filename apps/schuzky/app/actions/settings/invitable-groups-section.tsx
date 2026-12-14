@@ -36,8 +36,6 @@ export type RefusedInvitableGroup = { refusal: GroupRefusal; value: string }
 /** The section's id, where adding and removing lead back to. */
 export const INVITABLE_GROUPS_ID = 'invitable-groups'
 
-const NOTE_ID = 'invitable-group-note'
-
 const noteTextStyle = css({ margin: 0 })
 
 /**
@@ -50,7 +48,7 @@ function RemoveGroupForm(handle: Handle<{ group: InvitableGroup }>) {
     let { group } = handle.props
     return (
       <form
-        action={routes.settings.removeInvitableGroup.href({ id: String(group.id) })}
+        action={routes.settings.invitableGroups.remove.href({ id: String(group.id) })}
         data-rmx-document
         method="post"
       >
@@ -74,6 +72,8 @@ function RemoveGroupForm(handle: Handle<{ group: InvitableGroup }>) {
  * effect when a document loads.
  */
 function AddGroupForm(handle: Handle<{ domain: string; refused?: RefusedInvitableGroup }>) {
+  let noteId = `invitable-group-note-${handle.id}`
+
   return () => {
     let { domain, refused } = handle.props
     let note = refused?.refusal.note
@@ -81,7 +81,7 @@ function AddGroupForm(handle: Handle<{ domain: string; refused?: RefusedInvitabl
     return (
       <>
         <form
-          action={routes.settings.addInvitableGroup.href()}
+          action={routes.settings.invitableGroups.add.href()}
           data-rmx-document
           method="post"
           noValidate
@@ -89,7 +89,7 @@ function AddGroupForm(handle: Handle<{ domain: string; refused?: RefusedInvitabl
           <CsrfField />
           <FieldRow>
             <Field
-              describedBy={note === undefined ? undefined : NOTE_ID}
+              describedBy={note === undefined ? undefined : noteId}
               error={refused?.refusal.error}
               hint={invitableHint(domain)}
             >
@@ -119,7 +119,7 @@ function AddGroupForm(handle: Handle<{ domain: string; refused?: RefusedInvitabl
           </FieldRow>
         </form>
         {note === undefined ? null : (
-          <div id={NOTE_ID}>
+          <div id={noteId}>
             <Callout tone="info">
               <CalloutTitle>{note.title}</CalloutTitle>
               <p mix={noteTextStyle}>{note.text}</p>

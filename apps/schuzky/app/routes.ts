@@ -107,8 +107,10 @@ export const routes = route({
     askRemoveGroup: get('/settings/organiser-groups/:id/remove'),
     removeGroup: post('/settings/organiser-groups/:id/remove'),
     /* _Skupiny k pozvání_ (`16a`): adding a group and its _Odebrat_, which asks no question. */
-    addInvitableGroup: post('/settings/invitable-groups'),
-    removeInvitableGroup: post('/settings/invitable-groups/:id/remove'),
+    invitableGroups: {
+      add: post('/settings/invitable-groups'),
+      remove: post('/settings/invitable-groups/:id/remove'),
+    },
     /* Google's consent for the account the app calls Google's APIs as (`16c`): the way there and
        back. The callback's query never reaches the request log. */
     account: {

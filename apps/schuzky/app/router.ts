@@ -27,8 +27,10 @@ import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
 import createAccountController from './actions/settings/account/controller.ts'
+import createInvitableGroupsController from './actions/settings/invitable-groups/controller.ts'
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
+import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import type { AccountConsent } from './app-account/consent.server.ts'
 import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
@@ -270,17 +272,26 @@ export function createAppRouter(dependencies: AppDependencies) {
       users,
     }),
   )
+  let renderSettings = createRenderSettings({
+    account: dependencies.account,
+    domain,
+    groups,
+    invitableGroups,
+    jobRuns: dependencies.jobRuns,
+    users,
+  })
   router.map(
     routes.settings,
-    createSettingsController({
+    createSettingsController({ checkMembership, domain, groups, renderSettings, users }),
+  )
+  router.map(
+    routes.settings.invitableGroups,
+    createInvitableGroupsController({
       account: dependencies.account,
-      checkMembership,
       directory: dependencies.directory,
       domain,
-      groups,
       invitableGroups,
-      jobRuns: dependencies.jobRuns,
-      users,
+      renderSettings,
     }),
   )
   router.map(
