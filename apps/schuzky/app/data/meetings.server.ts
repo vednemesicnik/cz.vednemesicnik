@@ -195,6 +195,8 @@ export type Meeting = {
   description: string
   durationMinutes: number
   hasMeet: boolean
+  /** The app cancelled the meeting by itself, with no date confirmed (`domain/abandonment.ts`). */
+  isAbandoned: boolean
   /** The organiser first, then in the order they were invited. */
   invitees: MeetingInvitee[]
   key: string
@@ -224,6 +226,8 @@ export type MeetingSummary = {
   hasDeletedEvent: boolean
   /** Everybody the meeting invites, the organiser and who joined through the open link included. */
   invited: number
+  /** The app cancelled the meeting by itself, with no date confirmed (`domain/abandonment.ts`). */
+  isAbandoned: boolean
   key: string
   /** The latest proposed start, `null` for a meeting without a date. */
   lastSlot: Temporal.PlainDateTime | null
@@ -596,7 +600,7 @@ function summaries(
   let limit = page === undefined ? sql`` : sql`LIMIT ${page.limit} OFFSET ${page.offset}`
   return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at,
-      meetings.cancelled_at, me.voted_at,
+      meetings.cancelled_at, meetings.is_abandoned, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
       confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
       EXISTS (SELECT 1 FROM calendar_events AS deleted
@@ -639,6 +643,7 @@ function toSummary(row: Record<string, unknown>): MeetingSummary {
     deadline: Temporal.PlainDate.from(String(row['deadline'])),
     hasDeletedEvent: row['has_deleted'] === 1,
     invited: Number(row['invited']),
+    isAbandoned: row['is_abandoned'] === 1,
     key: String(row['key']),
     lastSlot:
       typeof row['last_slot'] === 'string' ? Temporal.PlainDateTime.from(row['last_slot']) : null,
@@ -999,6 +1004,7 @@ export function createMeetingStore(database: Database): MeetingStore {
         description: String(row['description']),
         durationMinutes: Number(row['duration_minutes']),
         hasMeet: row['has_meet'] === 1,
+        isAbandoned: row['is_abandoned'] === 1,
         invitees: (invitees.rows ?? []).map((invitee) => ({
           arrivedVia: invitee['arrived_via'] === 'open-link' ? 'open-link' : 'invitation',
           email: String(invitee['email']),

@@ -31,6 +31,11 @@ export function pragueDate(instant: Temporal.Instant): Temporal.PlainDate {
   return inPrague(instant).toPlainDate()
 }
 
+/** What the clock in Prague shows at `instant`. */
+export function pragueWallClock(instant: Temporal.Instant): Temporal.PlainDateTime {
+  return inPrague(instant).toPlainDateTime()
+}
+
 /** The Prague calendar month `instant` falls in. */
 export function pragueMonth(instant: Temporal.Instant): Temporal.PlainYearMonth {
   return pragueDate(instant).toPlainYearMonth()

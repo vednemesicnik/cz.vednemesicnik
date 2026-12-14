@@ -11,6 +11,8 @@ export type MeetingRowProps = {
   href: string
   /** The line under the title on a computer. */
   line: string
+  /** A sentence under the line, at any width (`11d`). */
+  note?: string | null
   /** The same line on a phone, with short dates (`11c`). */
   phoneLine: string
   status: MeetingStatus
@@ -68,6 +70,8 @@ const lineStyle = css({
   minWidth: 0,
 })
 
+const noteStyle = css({ display: 'block' })
+
 /* Both lines are served and one is shown, by the width: the phone's is shorter, not a cut. */
 const wideStyle = css({ [PHONE]: { display: 'none' } })
 const narrowStyle = css({ display: 'none', [PHONE]: { display: 'inline' } })
@@ -77,7 +81,7 @@ const tagPlace = css({ gridArea: 'tag', justifySelf: 'end' })
 /** One meeting of the overview or the archive: its title, its line and its tag (`11a`, `11d`). */
 export function MeetingRow(handle: Handle<MeetingRowProps>) {
   return () => {
-    let { detail, href, line, phoneLine, status, title } = handle.props
+    let { detail, href, line, note, phoneLine, status, title } = handle.props
     return (
       <li mix={itemStyle}>
         <a href={href} mix={rowStyle}>
@@ -87,6 +91,7 @@ export function MeetingRow(handle: Handle<MeetingRowProps>) {
           <span mix={lineStyle}>
             <span mix={wideStyle}>{line}</span>
             <span mix={narrowStyle}>{phoneLine}</span>
+            {note == null ? null : <span mix={noteStyle}>{note}</span>}
           </span>
           <StatusTag detail={detail} mix={tagPlace} tone={status.tone}>
             {status.label}

@@ -53,7 +53,7 @@ describe('Úlohy na pozadí (16d)', () => {
     let browser = await signedIn()
     for (let { key } of JOBS) await testApp.app.runJob(key)
     let html = await textOf(browser.get(routes.settings.index.href()))
-    assert.match(html, /3 úlohy · všechny v pořádku\./)
+    assert.match(html, /6 úloh · všechny v pořádku\./)
     assert.ok(html.includes(`href="${JOBS_PATH}"`))
   })
 

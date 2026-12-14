@@ -1,7 +1,17 @@
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
+import type { Calendar } from '../calendar/calendar.server.ts'
+import { createDateConfirmation } from '../calendar/confirm-date.server.ts'
+import type { MeetingQueue } from '../calendar/meeting-queue.server.ts'
+import { createCalendarEventStore } from '../data/calendar-events.server.ts'
+import { createEventDeleteStore } from '../data/event-delete.server.ts'
+import { createMeetingClosingStore } from '../data/meeting-closing.server.ts'
+import { createMeetingStore } from '../data/meetings.server.ts'
+import { deleteExpired } from '../data/retention.server.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
+import { createClosing } from './closing.server.ts'
+import { createEventCheck } from './event-check.server.ts'
 import type { JobKey } from './jobs.ts'
 import { sweepLimits } from './limit-sweep.server.ts'
 import { createReminders } from './reminders.server.ts'
@@ -21,23 +31,49 @@ export type JobWork = Readonly<
 >
 
 export function createJobWork({
+  calendar,
   database,
+  meetingQueue,
   origin,
   reportError,
   sendNotice,
 }: {
+  calendar: Calendar
   database: Database
+  /** The one the organisers' changes of an event wait in. */
+  meetingQueue: MeetingQueue
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
 }): JobWork {
+  let events = createCalendarEventStore(database)
+  let meetings = createMeetingStore(database)
+  let confirmation = createDateConfirmation({
+    calendar,
+    eventDeletes: createEventDeleteStore(database),
+    events,
+    meetings,
+    origin,
+  })
   return {
+    closing: createClosing({
+      closing: createMeetingClosingStore(database),
+      confirmation,
+      meetings,
+      queue: meetingQueue,
+      reportError,
+    }),
+    'event-check': createEventCheck({ confirmation, events, meetings, reportError }),
     'limit-sweep': async (at) => {
       await sweepLimits(database, at)
       return undefined
     },
     reminders: createReminders({ database, origin, reportError, sendNotice }),
+    retention: async (at) => {
+      await deleteExpired(database, at)
+      return undefined
+    },
     'session-sweep': async (at) => {
       await sweepSessions(database, at)
       return undefined

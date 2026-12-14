@@ -51,6 +51,7 @@ import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
 import type { FreeBusy } from './calendar/free-busy.server.ts'
+import type { MeetingQueue } from './calendar/meeting-queue.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
@@ -137,6 +138,8 @@ export type AppDependencies = {
   jobRunner: JobRunner
   /** The runs of the background jobs. */
   jobRuns: JobRunStore
+  /** Where the changes of one meeting's event wait for one another, the jobs' among them. */
+  meetingQueue: MeetingQueue
   reportError?: ReportError
   /** The line the app's e-mails leave by, or its fake. */
   sendNotice: SendNotice
@@ -244,6 +247,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       guestLinks: createGuestLinkStore(database),
       invitableGroups: createInvitableGroupStore(database),
       limits: createLimitStore(database),
+      meetingQueue: dependencies.meetingQueue,
       meetings,
       notices: createNoticeStore(database),
       openLinks: createOpenLinkStore(database),

@@ -19,6 +19,7 @@ function summary(overrides: Partial<MeetingSummary> = {}): MeetingSummary {
     deadline: Temporal.PlainDate.from('2026-11-27'),
     hasDeletedEvent: false,
     invited: 9,
+    isAbandoned: false,
     key: 'k1',
     lastSlot: Temporal.PlainDateTime.from('2026-12-01T18:00'),
     organiser: JAKUB,
@@ -130,6 +131,22 @@ describe('overviewEntry', () => {
     assert.equal(cancelled.group, 'archive')
     assert.equal(cancelled.status.label, 'Zrušeno')
     assert.equal(plain(cancelled.line), '4 navržené termíny · Jakub Novák')
+  })
+
+  it('says why the app cancelled a meeting by itself, and of no other (11d)', () => {
+    let abandoned = overviewEntry(summary({ isAbandoned: true, state: 'cancelled' }), EVA)
+    assert.equal(
+      plain(abandoned.note ?? ''),
+      'Do 14 dnů po posledním navrženém termínu nebyl žádný termín potvrzen.',
+    )
+    assert.equal(overviewEntry(summary({ state: 'cancelled' }), EVA).note, null)
+    /* It had a date whose event somebody deleted, so the sentence would not be true. */
+    let confirmed = {
+      endsAt: Temporal.PlainDateTime.from('2026-11-18T18:00'),
+      startsAt: Temporal.PlainDateTime.from('2026-11-18T17:00'),
+    }
+    let had = overviewEntry(summary({ confirmed, isAbandoned: true, state: 'cancelled' }), EVA)
+    assert.equal(had.note, null)
   })
 
   it('lists a cancelled meeting by the day it was cancelled and the date it had (11d)', () => {

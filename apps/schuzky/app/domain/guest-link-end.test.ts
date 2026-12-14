@@ -70,6 +70,18 @@ describe('guestLinkEnd', () => {
     }
   })
 
+  it('leaves the links ended of a meeting the app cancelled by itself', () => {
+    let abandoned = {
+      ...meeting('cancelled', ['2026-11-05T18:00']),
+      cancelledAt: BEFORE,
+      isAbandoned: true,
+    }
+    assert.deepEqual(guestLinkEnd(abandoned, BEFORE), {
+      ending: { reason: 'cancelled' },
+      status: 'ended',
+    })
+  })
+
   it('ends a past meeting’s links at once', () => {
     assert.deepEqual(guestLinkEnd(meeting('past', ['2026-12-01T18:00']), BEFORE), {
       ending: { day: Temporal.PlainDate.from('2026-12-01'), reason: 'past' },

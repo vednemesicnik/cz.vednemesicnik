@@ -141,6 +141,7 @@ erDiagram
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
     instant cancelled_at "null in every other state"
+    bool is_abandoned "cancelled by the app, not its organiser"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -681,16 +682,16 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                                                 |
-| ------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser |
-| Event check        | every night    | the read above for every confirmed meeting, also after its stored end, before _Past and abandoned_ moves it, since the event may have moved to a later day           |
-| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (once the organiser was warned the day before)                               |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                      |
-| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                                                  |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                 |
+| Job                | When           | Does                                                                                                                                                                    |
+| ------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser    |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                              |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                         |
+| Retention          | every day 3:10 | deletes meetings with all that is theirs 12 months after the end, people no meeting invites, and pending votes that can no longer be confirmed                          |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                    |
 
-Built so far: the reminders, the session sweep and the limit sweep; the rest is #1429. A job is one entry of `JOBS`
+A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
 `app/jobs/job-work.server.ts`.
 
@@ -736,6 +737,30 @@ meeting's e-mails in one transaction that reads the meeting again, and send them
   organiser's own two e-mails count in the 300 and are never held back: at most one a day per meeting.
 - **One meeting's error does not stop the others.** The run is then _S chybou_, as it is when an e-mail
   was not confirmed.
+
+**The event check** (`app/jobs/event-check.server.ts`) does at night what a visit to the meeting does, so
+a change in the calendar shows also in a meeting nobody opened. It fails when the calendar does not
+answer.
+
+**Past and abandoned** (`app/jobs/closing.server.ts`, `app/data/meeting-closing.server.ts`) reads the
+calendar and then decides in one transaction that reads the meeting again (log 0146).
+
+- **The event is read right before the meeting is closed**, whatever the check found half an hour
+  earlier, since it may have moved to a later day. When the calendar does not answer, or the organiser's
+  delete of the event may still be on its way, the meeting waits for the next night; an unanswered
+  calendar fails the run, and so does one that does not know an event whose delete was never answered
+  (404), since that is no word of a delete. A delete that turns out to have landed makes the meeting _Zrušeno_.
+- **It waits in the meeting's queue** (`calendar/meeting-queue.server.ts`), the one the organiser's
+  changes of the event and cancellation wait in.
+- **An abandoned meeting is cancelled without an e-mail**, with `cancelled_at` and `is_abandoned`. An
+  attempt to confirm is settled first: one whose event exists confirms the meeting instead. A meeting
+  whose warning never left is never cancelled; the reminders are then _S chybou_.
+
+**Retention** (`app/data/retention.server.ts`) is one transaction with every condition in its `DELETE`.
+The 12 months count on Prague's clock from the end of the event as the row holds it, or from
+`cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
+meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
+A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`).
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.
