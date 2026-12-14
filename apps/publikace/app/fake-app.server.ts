@@ -315,7 +315,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     return fakeControlsPage(
       'Publikace',
       html`
-        <h1>Fake app</h1>
+        <h1>Publikace on fakes</h1>
         <p>
           ${ISSUE_NAME} on a fake Drive, a fake Mailer and an in-memory database. A restart starts
           from the seed again, with new keys;
