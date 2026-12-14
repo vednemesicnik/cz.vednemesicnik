@@ -31,8 +31,13 @@ const spinnerStyle = css({
   flex: 'none',
   height: '0.75em',
   width: '0.75em',
-  // Inside the side padding, so the label does not move.
-  '[data-label-kept] > &': { insetInlineStart: '6px', position: 'absolute' },
+  // Inside the side padding, the border included, so the label neither moves nor is covered.
+  '[data-label-kept] > &': {
+    boxSizing: 'border-box',
+    insetInlineStart: '6px',
+    position: 'absolute',
+  },
+  '[data-label-kept][data-size="sm"] > &': { insetInlineStart: '2px' },
   '@media (prefers-reduced-motion: reduce)': { animationDuration: '2.4s' },
   '@media (forced-colors: active)': { forcedColorAdjust: 'none' },
 })
