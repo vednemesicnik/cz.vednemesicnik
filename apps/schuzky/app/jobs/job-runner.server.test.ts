@@ -17,9 +17,12 @@ let runs: JobRunStore
 let clock: Temporal.Instant
 let worked: JobKey[]
 let errors: unknown[]
+/** Runs opened and not yet through, the deleting of old runs included. */
+let open: number
 let work: (job: JobKey, at: Temporal.Instant) => Promise<JobReport | undefined>
 
 function runnerNow(): JobRunner {
+  let store = runs
   let recorded = (job: JobKey) => (at: Temporal.Instant) => {
     worked.push(job)
     return work(job, at)
@@ -28,7 +31,23 @@ function runnerNow(): JobRunner {
     jobs: JOBS,
     now: () => clock,
     reportError: (error) => errors.push(error),
-    runs,
+    runs: {
+      ...store,
+      async prune(...query) {
+        await store.prune(...query)
+        open -= 1
+      },
+      async start(run) {
+        open += 1
+        let isOpened = false
+        try {
+          isOpened = await store.start(run)
+        } finally {
+          if (!isOpened) open -= 1
+        }
+        return isOpened
+      },
+    },
     work: {
       'limit-sweep': recorded('limit-sweep'),
       reminders: recorded('reminders'),
@@ -42,13 +61,9 @@ async function tickAt(runner: JobRunner, at: string): Promise<readonly JobKey[]>
   clock = Temporal.Instant.from(at)
   worked = []
   await runner.runDue()
-  for (let job of JOBS) {
-    while ((await runs.latest(job.key))?.finishedAt === null) {
-      await new Promise((resolve) => setTimeout(resolve, 1))
-    }
-  }
-  /* A job counts as running until its old runs are deleted, which follows the record of its end. */
-  await new Promise((resolve) => setTimeout(resolve, 5))
+  /* At least one turn of the loop, in which the runner takes a run that is through off its list. */
+  do await new Promise((resolve) => setTimeout(resolve, 1))
+  while (open > 0)
   return worked
 }
 
@@ -60,6 +75,7 @@ describe('the runner of the background jobs', () => {
     clock = START
     worked = []
     errors = []
+    open = 0
     work = async () => undefined
   })
 
@@ -105,6 +121,17 @@ describe('the runner of the background jobs', () => {
     let after = runnerNow()
     assert.deepEqual(await tickAt(after, '2026-12-18T07:30:00Z'), ['session-sweep', 'limit-sweep'])
     assert.deepEqual(await tickAt(after, '2026-12-18T07:31:00Z'), [])
+  })
+
+  it('takes up the reminders of a process that died, and no other job', async () => {
+    let at = Temporal.Instant.from('2026-12-15T07:00:10Z')
+    let died = { at, intervalMinutes: 1440, startKey: undefined }
+    await runs.start({ ...died, job: 'reminders', runKey: 'reminders-died' })
+    await runs.start({ ...died, job: 'session-sweep', runKey: 'session-sweep-died' })
+    let runner = runnerNow()
+    assert.deepEqual(await tickAt(runner, '2026-12-15T07:15:00Z'), ['limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-15T07:15:10Z'), ['reminders'])
+    assert.deepEqual(await tickAt(runner, '2026-12-15T07:31:00Z'), [])
   })
 
   it('records how a run ended, and a throw as a failure that is reported', async (t) => {

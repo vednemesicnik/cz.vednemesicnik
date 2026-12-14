@@ -16,7 +16,8 @@ export type JobRunner = {
   /**
    * Starts every job whose time has come since its last scheduled run and answers once they are
    * started, not done. A time missed while the process was down is made up for here, once however
-   * many were missed; a job that never ran waits for its first time after the process started.
+   * many were missed; a job that never ran waits for its first time after the process started. A
+   * scheduled run the process died in is started again after the job's `resumesAfter`.
    */
   runDue(): Promise<void>
   /** _Spustit teď_: starts the job once and records who asked. Nothing when it already runs. */
@@ -131,9 +132,13 @@ export function createJobRunner({
   async function isDue(job: ScheduledJob): Promise<boolean> {
     let last = await runs.latestScheduled(job.key)
     let time = latestTime(job.schedule, now())
-    return last === null
-      ? Temporal.Instant.compare(time, createdAt) >= 0
-      : Temporal.Instant.compare(last.startedAt, time) < 0
+    if (last === null) return Temporal.Instant.compare(time, createdAt) >= 0
+    if (Temporal.Instant.compare(last.startedAt, time) < 0) return true
+    return (
+      job.resumesAfter !== undefined &&
+      last.finishedAt === null &&
+      Temporal.Instant.compare(last.startedAt.add(job.resumesAfter), now()) <= 0
+    )
   }
 
   return {

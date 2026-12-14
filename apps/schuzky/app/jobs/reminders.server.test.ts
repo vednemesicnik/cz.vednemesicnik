@@ -148,8 +148,25 @@ describe('reminding of a vote that ends', () => {
       sql`UPDATE notices SET status = 'pending'
         WHERE kind = 'reminder' AND invitee_id IN (SELECT id FROM invitees WHERE email = ${GUEST})`,
     )
-    assert.deepEqual((await run(on(6, '08:14'))).sent, [])
-    assert.deepEqual((await run(on(6, '08:15'))).sent, [`reminder ${GUEST}`])
+    /* Until then the run says of it that it is not confirmed. */
+    assert.deepEqual(await run(on(6, '08:14')), { error: 'E-mails not confirmed: 1', sent: [] })
+    assert.deepEqual(await run(on(6, '08:15')), { error: null, sent: [`reminder ${GUEST}`] })
+  })
+
+  it('sends again an e-mail already counted in a day that is over the cap', async () => {
+    notices.setMode('fails')
+    await remind(on(6))
+    notices.setMode('answers')
+    await execute(
+      sql`WITH RECURSIVE counted (n) AS (
+          SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < ${NOTICES_PER_DAY}
+        )
+        INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
+        SELECT ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
+          'cancellation', 'sent', ${on(6, '09:00').toString({ smallestUnit: 'millisecond' })}
+        FROM counted`,
+    )
+    assert.deepEqual(await run(on(6, '10:00')), { error: null, sent: TO_VOTERS })
   })
 
   it('reminds nobody of a meeting that would pass the daily cap, and goes on to the next', async (t) => {

@@ -12,7 +12,7 @@ import { longDay, pragueDate } from '../domain/time.ts'
 export type ReminderRun = {
   /** Meetings whose e-mails were not even handed over: an error, or the organiser's daily cap. */
   skippedMeetings: number
-  /** E-mails nobody confirmed. */
+  /** E-mails nobody confirmed, those of an earlier run still without an answer among them. */
   unconfirmed: number
 }
 

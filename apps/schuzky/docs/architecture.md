@@ -253,8 +253,9 @@ visitor sent through the open link, waiting for the address to be confirmed: nob
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only
 its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
-the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
-the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
+the meeting before it leaves and marked sent or failed after; it is what the daily limit counts,
+the record of an invitation that failed, and what tells the reminders whether an e-mail is still due.
+An e-mail that job sends again opens its row anew, so `created_at` is then its last attempt. A `vote-confirmation` notice goes to an address that is
 no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
@@ -699,7 +700,9 @@ starts each job whose last time is later than its last scheduled run.
 - **A time missed while the app was down is made up for at the next start**, once, however many were
   missed. A job that never ran waits for its first time.
 - **A job never runs twice at once**, and the jobs do not wait for one another. A run the process
-  died in is not repeated; the job runs at its next time.
+  died in is not repeated and the job runs at its next time, unless its entry says after how long it is
+  taken up again (`resumesAfter`). Only the reminders have it, 15 minutes: they send nothing twice, and
+  a voter has no later day.
 - **_Spustit teď_** starts a job once, beside its schedule, and records who asked.
 - **On shutdown** the app starts nothing more and waits for the jobs that run before it closes the
   database.
@@ -722,11 +725,12 @@ meeting's e-mails in one transaction that reads the meeting again, and send them
 - **The organiser is asked to choose on the first morning after the deadline and every 2 days**, until
   the last proposed date has begun. An extended vote starts it over.
 - **The organiser is warned in the morning of the 14th day after the last proposed date**, once
-  (`domain/abandonment.ts`). The job that cancels the meeting asks for that warning, written on an
-  earlier day, so a warning that comes late moves the cancellation with it.
+  (`domain/abandonment.ts`). The job that cancels the meeting asks for that warning, `sent` on an
+  earlier day, so a warning that comes late or fails moves the cancellation with it.
 - **An e-mail nobody confirmed is sent again by the next run**, on the same row and under the same
-  idempotency key, so the mail service delivers it once; one without an answer only after 15 minutes,
-  since it may still be on its way. A guest's second attempt carries a new link, because the first
+  idempotency key, which the mail service has to remember longer than a day for the repeat to be
+  dropped (#1302; today it remembers one for 6 hours). One without an answer is sent again only after
+  15 minutes, since it may still be on its way; until then the run counts it as not confirmed. A guest's second attempt carries a new link, because the first
   one's token is kept only as its hash.
 - **A voters' reminder over the organiser's 300 goes to nobody** and the run is _S chybou_. The
   organiser's own two e-mails count in the 300 and are never held back: at most one a day per meeting.
@@ -753,16 +757,16 @@ have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{saved
 in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
 that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
 meeting is cancelled once; a confirmed meeting has none, unless its event was gone before the
-cancellation; it alone is written past the organiser's 300 (`security.md` § The app as
-a mailer). The open link's vote
+cancellation. It is written past the organiser's 300, as the organiser's own two e-mails below are
+(`security.md` § The app as a mailer). The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
 `{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The organiser's two e-mails carry the
 meeting and the link: the choice of a date the dates still to come, under `{key}:pick-date:{noticeId}`,
 and the warning the day the meeting is cancelled, under `{key}:cancellation-warning:{noticeId}`. They
 name no organiser and set no Reply-To, since the organiser is their reader.
 
-The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation counts in and is
-never refused by, and the open link's own 100 a day per meeting) are the app's alone
+The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the choice of a date
+and the warning count in and are never refused by, and the open link's own 100 a day per meeting) are the app's alone
 (`security.md` § The app as a mailer).
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender

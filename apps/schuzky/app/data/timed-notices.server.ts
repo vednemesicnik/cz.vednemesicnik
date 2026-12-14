@@ -22,7 +22,7 @@ import { noticesSince, type NoticeStatus } from './notices.server.ts'
  * everything again, so nothing is written for a meeting that changed since the job looked.
  *
  * An e-mail nobody confirmed is written again on its own row: the id, and the idempotency key
- * made of it, stay, so the mail service delivers it once.
+ * made of it, stay, so the mail service can drop a repeat while it remembers the key.
  */
 
 /** How long an e-mail without an answer may still be on its way, so no run sends it again. */
@@ -32,8 +32,11 @@ export const NOTICE_SETTLES_AFTER = Temporal.Duration.from({ minutes: 15 })
 const PICK_DATE_EVERY_DAYS = 2
 
 export type VotersReminded =
-  /** `reminders` is empty when nobody is left to remind. */
-  | { reminders: PendingEmail[]; status: 'written' }
+  /**
+   * `reminders` is empty when nobody is left to remind. `unsettled` counts the voters left out
+   * because an earlier reminder may still be on its way to them.
+   */
+  | { reminders: PendingEmail[]; status: 'written'; unsettled: number }
   /** Reminding all `recipients` would send more e-mails today than the cap's `remaining`. */
   | { recipients: number; remaining: number; status: 'notice-cap' }
 
@@ -48,9 +51,13 @@ export type TimedNoticeStore = {
   /**
    * Writes what the organiser of a meeting whose voting ended is to be told at `at`: to choose a
    * date while one is still to come, or that the app cancels the meeting the next night. `null`
-   * when it is nothing today. The daily cap counts it and never holds it back.
+   * when it is nothing today, `'unsettled'` when an earlier e-mail may still be on its way. The
+   * daily cap counts it and never holds it back.
    */
-  tellOrganiser(query: { at: Temporal.Instant; key: string }): Promise<OrganiserNotice | null>
+  tellOrganiser(query: {
+    at: Temporal.Instant
+    key: string
+  }): Promise<OrganiserNotice | 'unsettled' | null>
   /**
    * Writes a reminder for each invitee without a vote but the organiser, the day before voting
    * ends. Somebody reminded in the last 24 hours, by hand or by the job, is left out.
@@ -74,6 +81,11 @@ function isUnconfirmed(notice: WrittenNotice, at: Temporal.Instant): boolean {
     notice.status === 'failed' ||
     Temporal.Instant.compare(notice.createdAt.add(NOTICE_SETTLES_AFTER), at) <= 0
   )
+}
+
+/** Whether the e-mail may still be on its way. */
+function isUnsettled(notice: WrittenNotice | null, at: Temporal.Instant): boolean {
+  return notice?.status === 'pending' && !isUnconfirmed(notice, at)
 }
 
 type Recipient = { email: string; inviteeId: number; isGuest: boolean }
@@ -172,7 +184,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
     remindVoters({ at, key }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<VotersReminded> => {
-          let nobody: VotersReminded = { reminders: [], status: 'written' }
+          let nobody: VotersReminded = { reminders: [], status: 'written', unsettled: 0 }
           let meeting = await readMeeting(db, key)
           let isLastDayTomorrow =
             meeting?.deadline.equals(pragueDate(at).add({ days: 1 })) === true &&
@@ -196,17 +208,16 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
                 AND invitees.email <> ${meeting.organiser}
               ORDER BY invitees.id`,
           )
-          let recipients = (found.rows ?? [])
-            .map((row) => ({
-              last: writtenNotice(row),
-              recipient: {
-                email: String(row['email']),
-                inviteeId: Number(row['invitee_id']),
-                isGuest: row['kind'] === 'guest',
-              },
-            }))
-            .filter(({ last }) => last === null || isUnconfirmed(last, at))
-          if (recipients.length === 0) return nobody
+          let voters = (found.rows ?? []).map((row) => ({
+            last: writtenNotice(row),
+            recipient: {
+              email: String(row['email']),
+              inviteeId: Number(row['invitee_id']),
+              isGuest: row['kind'] === 'guest',
+            },
+          }))
+          let unsettled = voters.filter(({ last }) => isUnsettled(last, at)).length
+          let recipients = voters.filter(({ last }) => last === null || isUnconfirmed(last, at))
 
           let today = startOfPragueDay(at)
           let sent = await noticesSince(db, meeting.organiser, today)
@@ -214,7 +225,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
           let added = recipients.filter(
             ({ last }) => last === null || Temporal.Instant.compare(last.createdAt, today) < 0,
           ).length
-          if (sent + added > NOTICES_PER_DAY) {
+          if (added > 0 && sent + added > NOTICES_PER_DAY) {
             return {
               recipients: added,
               remaining: Math.max(0, NOTICES_PER_DAY - sent),
@@ -236,14 +247,14 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
                 : await reopenNotice(db, last.id, recipient, at),
             )
           }
-          return { reminders, status: 'written' }
+          return { reminders, status: 'written', unsettled }
         }),
       )
     },
 
     tellOrganiser({ at, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<OrganiserNotice | null> => {
+        database.transaction(async (db): Promise<OrganiserNotice | 'unsettled' | null> => {
           let meeting = await readMeeting(db, key)
           if (meeting === null || (await stateIn(db, key, at)) !== 'pick') return null
 
@@ -258,6 +269,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
           if (meeting.slots.some((slot) => canConfirm('pick', slot.startsAt, at))) {
             /* Only since voting ended last: an extended vote starts the reminders over. */
             let last = await latestNotice(db, key, 'pick-date', meeting.deadline.add({ days: 1 }))
+            if (isUnsettled(last, at)) return 'unsettled'
             let isDue =
               last === null ||
               isUnconfirmed(last, at) ||
@@ -268,6 +280,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
 
           if (Temporal.PlainDate.compare(today, warnsOn(meeting)) < 0) return null
           let last = await latestNotice(db, key, 'cancellation-warning', warnsOn(meeting))
+          if (isUnsettled(last, at)) return 'unsettled'
           if (last !== null && !isUnconfirmed(last, at)) return null
           return {
             cancelsOn: later(cancelsOn(meeting), today.add({ days: 1 })),

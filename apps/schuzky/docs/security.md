@@ -212,8 +212,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
-- The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
-  recipient knows who wrote it.
+- An e-mail to an invitee names the organiser in the first sentence and sets `Reply-To` to them, so a
+  recipient knows who wrote it. The app's own two e-mails to the organiser do neither.
 - **The app's own reminders** go to the meeting's invitees and its organiser alone, at most once in 24
   hours to each voter, and count in the organiser's 300. The voters' reminder is refused whole when it
   would not fit; the organiser's choice of a date and the warning before a cancellation are never held
@@ -271,7 +271,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                           |
 | Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | until it is known how the change ended; one nobody knows the end of goes with its event, at most 12 months after the meeting ended                                          |
 | Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
-| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                                                   | with their meeting                                                                                                                                                          |
+| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation, whether a reminder is still due                  | with their meeting                                                                                                                                                          |
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
 | The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                        |
 | Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | counted for an hour, then the hourly sweep deletes them (at most two hours)                                                                                                 |

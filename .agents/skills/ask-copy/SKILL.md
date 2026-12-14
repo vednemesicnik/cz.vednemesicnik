@@ -144,8 +144,9 @@ a question does. Only once it is confirmed, **call `ask_wait` on the thread**.
 Both questions are asked every time, also in the middle of `/implement-issue` or `/ship-issue` and
 while other work goes on. Neither a note in a report nor a wait on the thread stands in for one.
 
-**The thread is open until this side closes it.** Work that goes on meanwhile does not end it: the
-answer is read and weighed as it comes (§ 6), and the choice ends with `ask_close`.
+**The thread is open until this side closes it, and while it is open nothing else is done.** The
+answer is read and weighed as it comes (§ 6), and the choice ends with `ask_close`, before the string
+goes into the code.
 
 ## 6. `check` — what comes back is a proposal, not a decision
 

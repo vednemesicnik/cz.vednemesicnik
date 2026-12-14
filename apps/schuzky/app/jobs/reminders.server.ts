@@ -52,7 +52,7 @@ export function createReminders({
         `Meeting ${key} not reminded: ${result.recipients} e-mails, ${result.remaining} left today`,
       )
     }
-    if (result.reminders.length === 0) return 0
+    if (result.reminders.length === 0) return result.unsettled
     let meeting = await meetingAt(key, at)
     let carried = noticeMeetingOf(meeting)
     let organiser = { email: meeting.organiser, name: await organiserNameOf(meeting) }
@@ -65,13 +65,14 @@ export function createReminders({
       organiser,
       to: reminder.email,
     }))
-    return failed.length
+    return failed.length + result.unsettled
   }
 
   /** Tells the organiser what is due; answers how many e-mails nobody confirmed. */
   async function tellOrganiser(key: string, at: Temporal.Instant): Promise<number> {
     let notice = await timedNotices.tellOrganiser({ at, key })
     if (notice === null) return 0
+    if (notice === 'unsettled') return 1
     let meeting = await meetingAt(key, at)
     let name = notice.kind === 'pick-date' ? 'Choosing a date' : 'Cancellation warning'
     let { failed } = await deliver(key, name, [notice.email], (email, link) => {

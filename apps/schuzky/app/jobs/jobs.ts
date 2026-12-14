@@ -8,11 +8,20 @@ import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { NOTICE_SETTLES_AFTER } from '../data/timed-notices.server.ts'
 import { reminderFailureNote, reminderRunCallout, reminderRunEvent } from './reminder-run.ts'
 
 export type JobKey = 'limit-sweep' | 'reminders' | 'session-sweep'
 
-export type ScheduledJob = Job & { key: JobKey; schedule: ExactTimes }
+export type ScheduledJob = Job & {
+  key: JobKey
+  /**
+   * How long after its start a scheduled run the process died in is taken up again. Only a job that
+   * can run twice without doing anything twice has it; the others wait for their next time.
+   */
+  resumesAfter?: Temporal.Duration
+  schedule: ExactTimes
+}
 
 const REMINDERS_FAILED = tied`Úloha skončila s chybou. Některé připomínky nemusely odejít.`
 
@@ -29,6 +38,8 @@ export const JOBS: readonly ScheduledJob[] = [
     failureNote: reminderFailureNote,
     key: 'reminders',
     name: 'Připomínky',
+    /* By then no e-mail of the dead run can be on its way. */
+    resumesAfter: NOTICE_SETTLES_AFTER,
     runEvent: reminderRunEvent,
     schedule: { hour: 8, minute: 0 },
     summary: tied`připomene hlasování těm, kdo nehlasovali, a organizátorům výběr termínu`,
