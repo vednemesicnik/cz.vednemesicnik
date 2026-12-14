@@ -105,7 +105,7 @@ v Publikaci).
 ## Hlas
 
 - **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
-- **E-maily mluví za spolek** a smějí mít _my_ („Vaše jméno a hlas smažeme rok po schůzce.“).
+- **E-maily mluví za spolek** a smějí mít _my_ („Rok po schůzce smažeme schůzku i všechny hlasy.“).
   Hlášky aplikace _my_ nemají.
 - **Organizátor je v e-mailu pozvaným jmenovaný.** Pozvaní ho často znají; e-mail říká, kdo schůzku
   svolává, hned v první větě. E-mail organizátorovi začíná tím, co se schůzkou udělat.

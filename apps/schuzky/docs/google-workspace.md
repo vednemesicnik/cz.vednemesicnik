@@ -147,5 +147,8 @@ already does in the estate: sending from a mailbox and admin-only directory look
 6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
    `schuzky.app@` to make changes to events; Meet allowed on it.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
-8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment, its address and
-   secret in `fly secrets`.
+8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
+   outside the domain and remembers an idempotency key for 3 days
+   (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64); its address and secret in `fly secrets` as
+   `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`. The app names the sender itself,
+   _Schůzky Vedneměsíčník_.

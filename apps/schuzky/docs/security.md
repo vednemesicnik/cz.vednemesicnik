@@ -229,7 +229,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 ### Calendar data
 
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
-  events. It stays in the process's memory for 10 minutes, as the busy times of one person and month;
+  events. It stays in the process's memory for 10 minutes, as the busy times of one person and month,
+  and goes into no e-mail, which would keep it;
   it is in no table, session or log.
 - **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
@@ -269,7 +270,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Data                                                  | Purpose                                                                                | Kept                                                                                                                                                                                                                                                        |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest                                                                                                                                                  |
-| Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                                                                                                           |
+| Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | with the last meeting they are invited to, which goes 12 months after it ended or was cancelled                                                                                                                                                             |
 | Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | until it is known how the change ended; one nobody knows the end of goes with its event, at most 12 months after the meeting ended                                                                                                                          |
 | Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                                                                                                           |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation, whether a reminder is still due                  | with their meeting                                                                                                                                                                                                                                          |
@@ -282,8 +283,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                                                                                                  |
 | Logs                                                  | operations                                                                             | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail`                                                                                 |
 
-The association is the controller. Guests are told in the invitation footer what is kept and
-for how long, with a link to the association's privacy page; a visitor is told above the open
+The association is the controller. Every e-mail to a guest says in its footer when the
+meeting, the votes, the name and the address are deleted (`app/mail/retention-lines.ts`); a visitor is told above the open
 link's button, with no checkbox, as the web's and Účty's public forms do.
 
 ## Secrets

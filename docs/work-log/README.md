@@ -177,3 +177,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0144](0144-schuzky-sends-an-unconfirmed-timed-e-mail-again-under-its-key-and-decides-by-the-day.md) | Schůzky sends an unconfirmed timed e-mail again under its key, and decides by the day | 2026-12-14 |  |
 | [0145](0145-schuzky-renders-its-e-mails-and-hands-them-straight-to-the-mail-service.md) | Schůzky renders its e-mails and hands them straight to the mail service | 2026-12-14 |  |
 | [0146](0146-schuzkys-night-jobs-read-the-calendar-before-they-close-and-delete-by-conditions-in-the-statement.md) | Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement | 2026-12-14 |  |
+| [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) | Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar | 2026-12-14 |  |

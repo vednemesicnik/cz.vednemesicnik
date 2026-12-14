@@ -346,8 +346,8 @@ sequenceDiagram
 ```
 
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
-with a fake in the suite and on `/_fake`; until the real ones come (#1300, #1302) production gets
-adapters that answer _unavailable_. Only a group on the allow-list is offered or expanded, a
+with a fake in the suite and on `/_fake`; until the real directory comes (#1300) production gets an
+adapter that answers _unavailable_. Only a group on the allow-list is offered or expanded, a
 group's address typed as a person is expanded as a group, and a group the directory cannot expand
 at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
 people and a pending notice for each invitation are written in one transaction, which counts the
@@ -730,7 +730,7 @@ meeting's e-mails in one transaction that reads the meeting again, and send them
   earlier day, so a warning that comes late or fails moves the cancellation with it.
 - **An e-mail nobody confirmed is sent again by the next run**, on the same row and under the same
   idempotency key, which the mail service has to remember longer than a day for the repeat to be
-  dropped (#1302; today it remembers one for 6 hours). One without an answer is sent again only after
+  dropped (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64; today it remembers one for 6 hours). One without an answer is sent again only after
   15 minutes, since it may still be on its way; until then the run counts it as not confirmed. A guest's second attempt carries a new link, because the first
   one's token is kept only as its hash.
 - **A voters' reminder over the organiser's 300 goes to nobody** and the run is _S chybou_. The
@@ -768,27 +768,39 @@ before it asks for their groups and writes the session, so for a moment a new us
 ## E-mail
 
 **The app renders its own e-mails and hands them straight to the mail service** of `schuzky@`,
-`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Účty does (decided 14 Dec 2026,
-log 0145); rendering and sending are #1302. Until then each e-mail is data handed to an interface
-(`app/mail/send-notice.server.ts`). An
-invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
-address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
-as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
-meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. A reminder carries the
-recipient, whether they are a guest, the organiser, the meeting and the link, under
-`{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
-the added starts, the removed ones with how the recipient had voted there and whether they still
-have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
-in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
-that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
-meeting is cancelled once; a confirmed meeting has none, unless its event was gone before the
-cancellation. It is written past the organiser's 300, as the organiser's own two e-mails below are
-(`security.md` § The app as a mailer). The open link's vote
-confirmation carries only the recipient, the organiser, the meeting and the link, under
-`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The organiser's two e-mails carry the
-meeting and the link: the choice of a date the dates still to come, under `{key}:pick-date:{noticeId}`,
-and the warning the day the meeting is cancelled, under `{key}:cancellation-warning:{noticeId}`. They
-name no organiser and set no Reply-To, since the organiser is their reader.
+`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Účty does (log 0145). An
+e-mail's data and its words are apart:
+
+- **`app/mail/send-notice.server.ts`** is the interface the app sends through: each e-mail is data
+  (`Notice`), so no action and no job knows a sentence of it.
+- **`app/mail/notice-line.server.ts`** renders the data with `noticeEmail()`, one template a file,
+  and hands it to the mail service. It answers `refused` when the message itself is wrong and
+  `unavailable` when the service may take it later, and never throws.
+
+An invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
+address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and the dates
+still to come as Prague wall-clock times with the zone named once, and the link (a guest's personal
+one, or the meeting's page). A reminder carries the same. A change of dates adds the added starts,
+the removed ones with how the recipient had voted there and whether they still have a vote at a date
+that stayed; a guest's link in it is a new personal one beside the invitation's. A cancellation adds
+the dates that fall through, each with its own start and end; a confirmed meeting has none, unless
+its event was gone before the cancellation. It is written past the organiser's 300, as the
+organiser's own two e-mails below are (`security.md` § The app as a mailer). The open link's vote
+confirmation carries only the recipient, the organiser, the meeting and the link: nothing the visitor
+typed. The organiser's two e-mails carry the meeting and the link: the choice of a date the dates
+still to come, and the warning the day the meeting is cancelled. They name no organiser and set no
+Reply-To, since the organiser is their reader.
+
+**Every e-mail's idempotency key is `{key}:{kind}:{noticeId}`** (`app/mail/notice-key.ts`, log 0147):
+the id of its row in `notices`, which SQLite never gives again, not even after the row is deleted. A
+repeat under the same key is the same e-mail, which the mail service drops while it remembers the key.
+
+**Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`), because the page that asked for them
+waits. After 40 seconds no other one starts, and what is left is recorded as failed, so the page
+answers before the proxy closes the silent connection.
+
+**No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep
+it (`security.md` § Calendar data).
 
 The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the choice of a date
 and the warning count in and are never refused by, and the open link's own 100 a day per meeting) are the app's alone
@@ -842,7 +854,7 @@ meetings that are still running.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
 | `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                                                       |
 | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
-| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered (#1302)                                                     |
+| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                     |
 | `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |
 | `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                         |
 | `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https` |
