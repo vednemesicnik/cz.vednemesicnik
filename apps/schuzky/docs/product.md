@@ -22,7 +22,7 @@ association", not "is a member".
 | **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date, cancel                                                      |
 | **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
 | **Visitor**       | anybody who holds the open link, nothing proven               | send a name, an address and a vote, which count only once the address is confirmed                                            |
-| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
+| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs and start a job               |
 
 A guest gives their name with their first vote; the other invitees see it beside the vote, or
 only the organiser does when the votes are hidden. It is kept for the guest's later meetings,

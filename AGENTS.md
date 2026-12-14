@@ -41,7 +41,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
   holds the server code the Remix apps share, the same way: the asset server's factory, the
   database's opening and migrating, the environment rule, the release gate, the shape of
-  error reporting and the mechanism of the Google sign-in and the session (`sign-in/`)
+  error reporting, the mechanism of the Google sign-in and the session (`sign-in/`) and the
+  background jobs' records, schedules and words (`jobs/`)
   ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
   A generic component goes into `packages/ui` from the start, as its guide says. **Code written

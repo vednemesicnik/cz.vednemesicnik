@@ -93,10 +93,12 @@ erDiagram
     instant finished_at "null while it runs"
     text outcome "ok, failed"
     text error_text
+    text summary
   }
   JOB_START {
     text id PK
     text job
+    text start_key UK
     text requested_by_email
     text requested_by_name
     instant requested_at
@@ -237,9 +239,10 @@ erDiagram
   }
 ```
 
-A user is every domain account that signed in and every administrator named in Settings; removing
-an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
-keeps the user. The organiser groups and the groups offered for invitation have a table each, a
+A user is a domain account that signed in or an administrator named in Settings, kept while they
+have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
+clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
+other two. The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
 no group that is not on it. The app account's token and the association's calendar ID live in a
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
