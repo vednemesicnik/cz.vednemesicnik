@@ -2,6 +2,7 @@ import {
   ATTEMPT_SETTLES_AFTER,
   type AttemptSent,
   type CalendarEventStore,
+  type SentAttempt,
 } from '../data/calendar-events.server.ts'
 import type { AssociationCalendarStore } from '../data/association-calendar.server.ts'
 import type { EventDeleteStore } from '../data/event-delete.server.ts'
@@ -115,7 +116,7 @@ export function createDateConfirmation(dependencies: {
     let picked = await associationCalendar.find()
     if (picked === null) return { reason: 'unavailable', status: 'failed' }
     let request = { at, calendar: picked, hasMeet, key, slotId }
-    let retaken: string | null = null
+    let retaken: SentAttempt | null = null
     let begun = await events.begin(request)
 
     if (begun.status === 'pending') {
@@ -127,8 +128,8 @@ export function createDateConfirmation(dependencies: {
          * Google never made it, or its insert is still on the way: send it again as it was, so
          * either way the calendar holds one event, on the earlier attempt's date.
          */
-        retaken = begun.attempt.eventId
-        begun = await events.begin({ ...request, retaking: retaken })
+        retaken = begun.attempt
+        begun = await events.begin({ ...request, retaking: retaken.eventId })
       } else if (read.status === 'deleted') {
         await events.drop(key, begun.attempt.eventId)
         begun = await events.begin(request)
@@ -162,18 +163,27 @@ export function createDateConfirmation(dependencies: {
     switch (inserted.status) {
       case 'created':
         return finished(key, inserted.event, at)
-      case 'failed':
-        await events.drop(key, attempt.eventId)
-        if (inserted.reason === 'no-meet') {
-          await associationCalendar.recordWithoutMeet(attempt.calendar.id)
-          /*
-           * What was refused is the earlier attempt. Asked for now without a link, or with another
-           * calendar picked since, the date may go through.
-           */
-          let isOther = !hasMeet || attempt.calendar.id !== picked.id
-          if (attempt.eventId === retaken && isOther) return confirm({ at, hasMeet, key, slotId })
+      case 'failed': {
+        let hasNoMeet = inserted.reason === 'no-meet'
+        if (hasNoMeet) await associationCalendar.recordWithoutMeet(attempt.calendar.id)
+        let earlier = attempt.eventId === retaken?.eventId ? retaken : null
+        if (earlier !== null) {
+          let { attemptedAt, eventId } = earlier
+          /* Only this sending was refused: the event of the one before it may still appear. */
+          if (Temporal.Instant.compare(at, attemptedAt.add(ATTEMPT_SETTLES_AFTER)) < 0) {
+            await events.takeBack({ attemptedAt, eventId, key, resentAt: at })
+            return { status: 'lost' }
+          }
         }
+        await events.drop(key, attempt.eventId)
+        /*
+         * What was refused is the earlier attempt. Asked for now without a link, or with another
+         * calendar picked since, the date may go through.
+         */
+        let isOther = !hasMeet || attempt.calendar.id !== picked.id
+        if (hasNoMeet && earlier !== null && isOther) return confirm({ at, hasMeet, key, slotId })
         return { reason: inserted.reason, status: 'failed' }
+      }
       case 'lost':
         return { status: 'lost' }
     }

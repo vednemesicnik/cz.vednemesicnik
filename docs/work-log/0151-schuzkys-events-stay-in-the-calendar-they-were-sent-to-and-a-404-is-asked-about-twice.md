@@ -31,6 +31,9 @@ unavailable and nothing is decided.
 **A failed write says what helps**: _refused_ where trying again may, _unavailable_ where somebody has
 to mend the account or the sharing, _lost_ wherever the app cannot tell, a 5xx included.
 
+**An attempt sent twice is judged by its first sending.** When Google refuses the second one, the event
+of the first may still appear, so for five minutes the attempt stays and the answer is still _lost_.
+
 **A calendar without Meet is confirmed into without Meet**, knowingly: the dialog says so before the
 click, and when Google refuses first, the app corrects what it remembers and says so then.
 
@@ -43,6 +46,9 @@ click, and when Google refuses first, the app corrects what it remembers and say
 - The refusal of Meet was tried with a kind of conference no calendar allows, since every calendar at
   hand has Meet. Its 400 does not name Meet, so the adapter asks the list of calendars, and a
   refusal it cannot explain so stays _refused_.
+- A calendar deleted for good, or no longer shared, leaves its confirmed meetings as they were: nobody can
+  move or cancel them in the app, and the nightly jobs report it. The way out is to share the calendar again;
+  giving up such an event by hand is not built, since nobody has needed it.
 - Formatting in a description would need a decision of its own: it is plain text in the app.
 
 - The domain shares its calendars inside in full, not free/busy only as log 0149 took it to, and that

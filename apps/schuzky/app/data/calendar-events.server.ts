@@ -18,7 +18,7 @@ import { move, stateIn } from './meeting-moves.server.ts'
  */
 
 /**
- * How long an attempt may still be waiting for Google's answer: the adapter gives up after it.
+ * How long an attempt may still be waiting for Google's answer: the adapter gives up well before it.
  * A pending attempt younger than this is in flight, and a second confirmation calls nothing.
  */
 export const IN_FLIGHT = Temporal.Duration.from({ seconds: 60 })
@@ -64,6 +64,9 @@ export type Attempt = {
   startsAt: Temporal.PlainDateTime
 }
 
+/** An attempt with when it was last sent. */
+export type SentAttempt = Attempt & { attemptedAt: Temporal.Instant }
+
 /** A confirmed meeting's event as the page draws it (`14e`). */
 export type ConfirmedEvent = {
   calendar: EventCalendar
@@ -105,7 +108,8 @@ export type DeletedEvent = {
  * `begun` a date whose start has come.
  */
 export type BeginResult =
-  | { attempt: Attempt; status: 'pending' | 'started' }
+  | { attempt: SentAttempt; status: 'pending' }
+  | { attempt: Attempt; status: 'started' }
   | { status: 'begun' | 'in-flight' | 'not-open' | 'unknown-slot' }
 
 /**
@@ -138,6 +142,16 @@ export type CalendarEventStore = {
   /** Removes an attempt that Google refused or that turned out never to exist. */
   drop(key: string, eventId: string): Promise<void>
   /**
+   * Takes back that the attempt was sent again at `resentAt`, which Google refused: it waits for
+   * the answer to its sending at `attemptedAt`, as before.
+   */
+  takeBack(refused: {
+    attemptedAt: Temporal.Instant
+    eventId: string
+    key: string
+    resentAt: Temporal.Instant
+  }): Promise<void>
+  /**
    * Records the event Google answered with and confirms the meeting in one transaction; voting
    * ends that day when it would have ended later, and an earlier tombstone goes. `false` when the
    * attempt is gone or the meeting moved on first.
@@ -146,7 +160,7 @@ export type CalendarEventStore = {
   /** Whether the meeting has ever had an open link, revoked or not (#1371). */
   hadOpenLink(key: string): Promise<boolean>
   /** The meeting's pending attempt, if any. */
-  pending(key: string): Promise<(Attempt & { attemptedAt: Temporal.Instant }) | null>
+  pending(key: string): Promise<SentAttempt | null>
   /**
    * Takes the event as the calendar holds it, read or just changed: its times, links and `etag`,
    * written only over the `etag` it was read or changed with, so two readers write once. An event
@@ -192,6 +206,13 @@ function attemptOf(row: Record<string, unknown>): Attempt {
     requestId: String(row['request_id']),
     slotId: typeof row['slot_id'] === 'number' ? row['slot_id'] : null,
     startsAt: Temporal.PlainDateTime.from(String(row['starts_at'])),
+  }
+}
+
+function sentAttemptOf(row: Record<string, unknown>): SentAttempt {
+  return {
+    ...attemptOf(row),
+    attemptedAt: parseStamp(row['attempted_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
   }
 }
 
@@ -292,14 +313,10 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           let row = live.rows?.[0]
           if (row !== undefined) {
             if (row['status'] !== 'pending') return { status: 'not-open' }
-            let attemptedAt = parseStamp(row['attempted_at'])
-            if (
-              attemptedAt !== null &&
-              Temporal.Instant.compare(at, attemptedAt.add(IN_FLIGHT)) < 0
-            ) {
+            let earlier = sentAttemptOf(row)
+            if (Temporal.Instant.compare(at, earlier.attemptedAt.add(IN_FLIGHT)) < 0) {
               return { status: 'in-flight' }
             }
-            let earlier = attemptOf(row)
             if (row['event_id'] !== retaking) return { attempt: earlier, status: 'pending' }
             if (Temporal.Instant.compare(pragueInstant(earlier.startsAt), at) > 0) {
               await db.exec(
@@ -398,11 +415,17 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           WHERE meeting_key = ${key} AND status = 'pending' AND deleted_at IS NULL`,
       )
       let row = found.rows?.[0]
-      if (row === undefined) return null
-      return {
-        ...attemptOf(row),
-        attemptedAt: parseStamp(row['attempted_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-      }
+      return row === undefined ? null : sentAttemptOf(row)
+    },
+
+    async takeBack({ attemptedAt, eventId, key, resentAt }) {
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE calendar_events SET attempted_at = ${stamp(attemptedAt)}
+            WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'pending'
+              AND attempted_at = ${stamp(resentAt)}`,
+        ),
+      )
     },
 
     takeFound({ event, key, previousEtag }) {

@@ -488,7 +488,9 @@ confirmation when the event exists and inserts only when Google says it does not
 event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
 still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
 that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
-calendar (410 or `cancelled`) frees the attempt for a new id. A 404 for the calendar itself is
+calendar (410 or `cancelled`) frees the attempt for a new id, or Google's refusal of it once five
+minutes have passed since the sending whose answer was lost: until then only the second sending was
+refused, the first may still land, and the dialog says what it says of a lost answer. A 404 for the calendar itself is
 _unavailable_, never a deleted event; Google answers both alike, so the adapter asks for the calendar
 after every 404 of a read. While that read fails, the retry answers as the lost answer
 did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
@@ -514,7 +516,8 @@ What Google's answer to a write means is decided in one place, `createGoogleCale
 **A calendar without Google Meet** (`14ae`) is known ahead from `has_meet`: the dialog locks the
 checkbox and the button reads _Potvrdit bez Meetu_. When Google refuses Meet although the app thought it
 allowed, the refusal says so and `has_meet` is corrected. An earlier attempt with a link, sent again and
-refused so, gives way to a confirmation without one, or into the calendar picked since.
+refused so, gives way to a confirmation without one, or into the calendar picked since, once its first
+sending can no longer land.
 
 Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar
 about a pending attempt (log 0135). An event that exists confirms the meeting and nothing is saved,
@@ -793,6 +796,10 @@ been picked, and a pick is only ever changed. A confirmation reads it with `Asso
   answer shows nothing.
 - **Changing the calendar moves nothing.** Meetings confirmed before stay in the old one, where the app
   changes and cancels them as long as it may write there, by the calendar stored with each event.
+- **A calendar lost for good leaves its meetings as they were.** The app cannot tell a deleted calendar
+  from one it no longer sees, so it decides nothing: a meeting confirmed there can be neither moved nor
+  cancelled, an attempt there holds its meeting back, and the nightly jobs report the failure until
+  the calendar is shared again (log 0151).
 
 ### Keeping the event honest
 

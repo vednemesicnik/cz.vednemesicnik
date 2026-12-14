@@ -345,7 +345,7 @@ Each with the limit it leaves:
   calendar, where everybody on the domain sees the event. The organiser is among its guests, so
   Google invites them too. The limit: the event of a meeting that had an open link hides the guest
   list, so by Google's documentation the organiser does not see the others' answers there. What
-  they see is to be checked with the real calendar (#1300).
+  they see is to be checked with the real calendar (#1450).
 
 ## Rules that are easy to forget
 

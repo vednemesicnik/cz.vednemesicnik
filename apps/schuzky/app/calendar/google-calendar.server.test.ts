@@ -367,10 +367,14 @@ describe('createGoogleCalendar', () => {
       () => Response.json({ accessRole: 'writer' }),
       () => refusal(404, 'notFound'),
       () => refusal(404, 'notFound'),
+      () => refusal(404, 'notFound'),
+      () => Response.json({ accessRole: 'freeBusyReader' }),
     ])
     assert.deepEqual(await calendar.read(REFERENCE, null), { status: 'missing' })
     assert.equal(sent[1]!.url.pathname, EVENT_PATH.replace('/udalost1', ''))
     assert.equal(sent[1]!.url.searchParams.get('fields'), 'accessRole')
+    assert.deepEqual(await calendar.read(REFERENCE, null), { status: 'unavailable' })
+    /* The app sees only when the calendar is busy, so the event may well be there. */
     assert.deepEqual(await calendar.read(REFERENCE, null), { status: 'unavailable' })
   })
 

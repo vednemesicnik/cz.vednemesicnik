@@ -6,7 +6,9 @@ import {
   createLogFailure,
   type GoogleReply,
 } from '../google/google-call.server.ts'
+import { recordIn, textIn } from '../google/google-json.ts'
 import type { Calendar, EventReference } from './calendar.server.ts'
+import { WRITING_ROLES } from './google-calendars.server.ts'
 import {
   EVENT_FIELDS,
   eventChangeBody,
@@ -23,7 +25,10 @@ const CALENDARS_ENDPOINT = 'https://www.googleapis.com/calendar/v3/calendars'
 export type GoogleCalendarLimits = {
   /** How long a read may take, with the look at the calendar after a 404: a page waits for it. */
   read: number
-  /** How long a write may take. With the token and the look at Meet it stays under `IN_FLIGHT`. */
+  /**
+   * How long a write may take. With the token and the look at Meet it stays under `IN_FLIGHT`, and so
+   * does the last write of a confirmation that reads an earlier attempt and sends two.
+   */
   write: number
 }
 
@@ -116,8 +121,9 @@ export function createGoogleCalendar({
   }
 
   /**
-   * Whether the app still reaches the calendar. Google answers an event it never had and a calendar
-   * it does not show the app with the same 404. It asks for the account's right alone, no event.
+   * Whether the app still sees the calendar's events. Google answers an event it never had and a
+   * calendar it does not show the app with the same 404. It asks for the account's right alone, no
+   * event; a right to free/busy only shows none.
    */
   async function reaches(calendarId: string, signal: AbortSignal): Promise<boolean> {
     let url = eventsUrl(calendarId)
@@ -126,8 +132,12 @@ export function createGoogleCalendar({
     let what = 'whether the calendar is there'
     let reply = await call(what, { signal, url })
     if (reply.status !== 'answered') return false
-    if (!isSuccess(reply)) logAnswer(what, reply)
-    return isSuccess(reply)
+    if (!isSuccess(reply)) {
+      logAnswer(what, reply)
+      return false
+    }
+    let right = textIn(recordIn(reply.body)['accessRole'])
+    return right !== null && (right === 'reader' || WRITING_ROLES.has(right))
   }
 
   return {

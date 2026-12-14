@@ -158,10 +158,13 @@ stays turned down: it would make the app account an administrator, which the est
   `fields` are asked for. A deleted event is a 200 with the status `cancelled`, even to its last `etag`.
   **An id that was never used and a calendar the account cannot see give the same 404**, so the app then
   asks the calendar itself: `events.list` with `maxResults=1&fields=accessRole` reads no event and
-  answers 200 with the account's right, or 404.
+  answers 200 with the account's right, or 404. A right to free/busy only does not count: an event may
+  be there unseen.
 - **The description is HTML to Google Calendar** (tried): `<b>` in it makes the text bold and the tag is not shown, although
   the API returns it as it was sent. The app sends `&`, `<` and `>` escaped, so people read what the
-  organiser typed; line breaks stay and an address becomes a link. The title is plain text to the app.
+  organiser typed; line breaks stay and an address becomes a link. Google's e-mails of the invitation, the
+  change and the cancellation draw it the same way in Gmail (tried); what a calendar other than Google's makes of the
+  escaped text is to be checked (#1450). The title is plain text to the app.
 - **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
   scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so

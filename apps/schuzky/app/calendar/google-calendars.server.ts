@@ -11,8 +11,8 @@ const LIST_ENDPOINT = 'https://www.googleapis.com/calendar/v3/users/me/calendarL
 /** How long the whole list may take, however many pages it has (`16i`). */
 const LIST_TIMEOUT_MS = 10_000
 
-/* The rights that let the account change events. */
-const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAccess'])
+/** The rights that let the account change events. */
+export const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAccess'])
 
 /**
  * A calendar of the list, or `null` for one that belongs to somebody on the domain: its id is

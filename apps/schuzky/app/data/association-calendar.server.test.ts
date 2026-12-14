@@ -33,6 +33,37 @@ describe('createAssociationCalendarStore', () => {
     assert.equal((await store.find())?.name, 'Schůzky spolku')
   })
 
+  it('learns that Meet is allowed again although the name stays', async () => {
+    await store.recordWithoutMeet('spolek')
+    await store.record(PICKED)
+    assert.equal((await store.find())?.hasMeet, true)
+  })
+
+  it('renames the calendar of its events too, and of no other', async () => {
+    await opened.database.exec(
+      sql`INSERT INTO meetings (key, title, description, place, has_meet, duration_minutes,
+          organiser_email, are_votes_visible, deadline, state, created_at, submission_key)
+        VALUES ('schuzka', 'Schůze', '', '', 1, 60, 'jakub.novak@vednemesicnik.test', 1,
+          '2026-12-07', 'confirmed', ${AT}, 'submission-abcdefgh')`,
+    )
+    for (let id of ['spolek', 'akce']) {
+      await opened.database.exec(
+        sql`INSERT INTO calendar_events (meeting_key, calendar, calendar_id, calendar_name, event_id,
+            request_id, status, starts_at, ends_at, has_meet, attempted_at, deleted_at)
+          VALUES ('schuzka', 'association', ${id}, 'Dříve', ${`udalost-${id}`}, ${id}, 'created',
+            '2026-12-10T18:00', '2026-12-10T19:00', 0, ${AT}, ${id === 'akce' ? AT : null})`,
+      )
+    }
+    await store.record(PICKED)
+    let found = await opened.database.exec(
+      sql`SELECT calendar_name FROM calendar_events ORDER BY calendar_id`,
+    )
+    assert.deepEqual(
+      found.rows?.map((row) => row['calendar_name']),
+      ['Dříve', 'Schůzky'],
+    )
+  })
+
   it('forgets Meet only of the calendar that refused it', async () => {
     await store.recordWithoutMeet('akce')
     assert.equal((await store.find())?.hasMeet, true)

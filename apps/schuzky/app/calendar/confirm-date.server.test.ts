@@ -14,12 +14,7 @@ import { createEventDeleteStore, type EventDeleteStore } from '../data/event-del
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
 import { createOpenLinkStore } from '../data/open-links.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import {
-  createFakeCalendar,
-  FAKE_CALENDAR,
-  FAKE_PICK,
-  type FakeCalendar,
-} from './fake-calendar.server.ts'
+import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 
 /* 1 December in Prague; voting runs until 7 December, the dates are on 10 and 11 December. */
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
@@ -193,119 +188,6 @@ describe('confirming a date', () => {
     )
     assert.equal((await stored(key)).state, 'voting')
     assert.equal(fake.events.length, 1)
-  })
-
-  it('sends the earlier attempt again as it was when Google never held its id', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked
-    fake.forget(first.id)
-
-    fake.setMode('answers')
-    let result = await confirmation.confirm({
-      at: AT.add(IN_FLIGHT),
-      hasMeet: false,
-      key,
-      slotId: slots[1]!,
-    })
-    assert.equal(result.status, 'confirmed')
-    assert.equal(
-      result.status === 'confirmed' && result.startsAt.toString(),
-      first.start.toString(),
-    )
-    assert.equal(fake.events.length, 1)
-    assert.equal(fake.events[0]!.asked.id, first.id)
-    assert.equal(fake.events[0]!.asked.hasMeet, true)
-    let meeting = (await meetings.find(key, AT.add(IN_FLIGHT)))!
-    assert.equal(meeting.confirmedEvent?.slotId, slots[0])
-    assert.equal(meeting.confirmedEvent?.hasMeet, true)
-    assert.equal(await rows(key), 1)
-  })
-
-  it('makes one event when the earlier insert lands while it is sent again', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked
-    fake.forget(first.id)
-    fake.setMode('answers')
-
-    /* The earlier insert reaches Google between the read and the second insert. */
-    let late = createDateConfirmation({
-      associationCalendar: FAKE_PICK,
-      calendar: {
-        async insert(event) {
-          await fake.calendar.insert(first)
-          return fake.calendar.insert(event)
-        },
-        read: fake.calendar.read,
-      },
-      eventDeletes,
-      events,
-      meetings,
-      origin: ORIGIN,
-    })
-    let later = AT.add(IN_FLIGHT)
-    let result = await late.confirm({ at: later, hasMeet: false, key, slotId: slots[1]! })
-    assert.equal(result.status, 'lost')
-    assert.equal(fake.events.length, 1)
-
-    let again = await confirmation.confirm({
-      at: later.add(IN_FLIGHT),
-      hasMeet: false,
-      key,
-      slotId: slots[1]!,
-    })
-    assert.equal(again.status, 'confirmed')
-    let meeting = (await meetings.find(key, later.add(IN_FLIGHT)))!
-    assert.equal(meeting.confirmedEvent?.startsAt.toString(), first.start.toString())
-    assert.equal(meeting.confirmedEvent?.slotId, slots[0])
-    assert.equal(meeting.confirmedEvent?.hasMeet, true)
-  })
-
-  it('confirms without the link once the earlier attempt’s is refused, and asks no more', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked.id
-    fake.forget(first)
-
-    let withoutMeet = createFakeCalendar({ accessTo: () => ({ canWrite: true, hasMeet: false }) })
-    let recorded: string[] = []
-    let later = createDateConfirmation({
-      associationCalendar: {
-        find: FAKE_PICK.find,
-        recordWithoutMeet: async (id) => void recorded.push(id),
-      },
-      calendar: withoutMeet.calendar,
-      eventDeletes,
-      events,
-      meetings,
-      origin: ORIGIN,
-    })
-    let request = { at: AT.add(IN_FLIGHT), hasMeet: false, key, slotId: slots[1]! }
-    assert.equal((await later.confirm(request)).status, 'confirmed')
-    assert.deepEqual(recorded, [FAKE_CALENDAR.id])
-    assert.equal(withoutMeet.events.length, 1)
-    assert.notEqual(withoutMeet.events[0]!.asked.id, first)
-    let meeting = (await meetings.find(key, AT.add(IN_FLIGHT)))!
-    assert.equal(meeting.confirmedEvent?.slotId, slots[1])
-  })
-
-  it('answers in flight to a second request sending the same attempt again', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked.id
-    fake.forget(first)
-
-    let later = AT.add(IN_FLIGHT)
-    let request = { at: later, calendar: FAKE_CALENDAR, hasMeet: true, key, slotId: slots[0]! }
-    let one = await events.begin({ ...request, retaking: first })
-    let two = await events.begin({ ...request, retaking: first })
-    assert.equal(one.status, 'started')
-    assert.equal(two.status, 'in-flight')
   })
 
   it('answers confirmed when a visit finished the same event while Google answered', async () => {

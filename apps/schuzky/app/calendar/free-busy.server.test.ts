@@ -99,6 +99,32 @@ describe('createFreeBusy', () => {
     assert.deepEqual(availability.get(EVA), ['unknown'])
   })
 
+  it('asks again in a minute when one calendar of an answer was silent', async () => {
+    let calls = 0
+    let { freeBusy, later } = start({
+      async busy() {
+        calls += 1
+        return {
+          calendars: new Map([
+            [EVA, calls === 1 ? 'silent' : []],
+            [JAKUB, []],
+          ]),
+          status: 'ok',
+        }
+      },
+    })
+    let first = await freeBusy.at([EVA, JAKUB], [DECEMBER])
+    assert.deepEqual([...first.silent], [EVA])
+    assert.deepEqual(first.availability.get(EVA), ['unknown'])
+    assert.deepEqual(first.availability.get(JAKUB), ['free'])
+
+    later(MINUTE)
+    let second = await freeBusy.at([EVA, JAKUB], [DECEMBER])
+    assert.equal(calls, 2)
+    assert.deepEqual([...second.silent], [])
+    assert.deepEqual(second.availability.get(EVA), ['free'])
+  })
+
   it('does not count a time that only touches', async () => {
     let fake = createFakeCalendar()
     fake.addBusy(EVA, {
