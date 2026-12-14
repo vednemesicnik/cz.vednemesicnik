@@ -15,7 +15,7 @@ const boxStyle = css({
   borderRadius: 'var(--radius-lg)',
 })
 
-/* As quiet as the times under it, which it belongs to. */
+/* As quiet as the times under it, which it belongs to (copy thread `24y6gr4w`). */
 const zoneStyle = css({
   borderBottom: '1px solid var(--border)',
   color: 'var(--text-secondary)',

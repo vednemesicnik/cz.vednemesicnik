@@ -349,9 +349,11 @@ Each with the limit it leaves:
 
 ## Rules that are easy to forget
 
-- **Time zone.** Every date is Europe/Prague. The screens show it without a zone; an e-mail that
-  asks for a vote, which a guest abroad may read, names it at each date to vote on:
-  _18:00–19:30 SEČ_, in summer _SELČ_.
+- **Time zone.** Every date is Europe/Prague. The zone is named only where somebody votes, since
+  they may be abroad: an e-mail that asks for a vote names it at each date to vote on,
+  _18:00–19:30 SEČ_, in summer _SELČ_, and the vote form says it once above its dates, _Časy v SEČ_,
+  or at each time when the dates lie on both sides of a clock change (`13a`, `13k`). The zone comes
+  from the start of each date. Every other screen shows the times without one.
 - **One length per meeting.** All proposed dates have the same duration (`12a`).
 - **The organiser is an invitee** and votes like everybody else.
 - **Groups expand when invited.** Later changes in the group do not change the invitees.

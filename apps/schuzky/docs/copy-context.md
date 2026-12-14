@@ -126,8 +126,12 @@ v Publikaci).
   18:00–19:30_, v řádku zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu včetně_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
   smí stát _út 1. 12._ a _do pá 27. 11. včetně_
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
-- Všechny časy jsou pražské. Obrazovka je píše bez pásma, e-mail ho uvádí jen u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový termín):
-  _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_. Věta _Časy jsou pražské._ se nepoužívá.
+- Všechny časy jsou pražské. Pásmo se píše zkratkou a jen tam, kde se hlasuje, protože hlasující
+  může být v cizině. E-mail ho uvádí u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový
+  termín): _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_. Formulář hlasu ho řekne jednou, řádkem
+  nad termíny _Časy v SEČ_; když termíny leží před změnou času i po ní, řádek tam není a zkratka
+  stojí u každého času. Ostatní obrazovky píšou časy bez pásma. Věta _Časy jsou pražské._ se
+  nepoužívá.
 - Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _ve 20:02_, _v 8:00_.
   Konvence Publikace.
 - Časové okno se píše rozsahem: _18:00–19:30_.
