@@ -231,7 +231,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
   let sharedCalendars = createFakeCalendars()
-  let calendar = createFakeCalendar()
+  let calendar = createFakeCalendar({ accessTo: sharedCalendars.accessTo })
   let ucty = createFakeRequestStatus()
   let jobFailures: FakeJobFailures = new Set()
   let app: Schuzky = await createSchuzky(
@@ -252,6 +252,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       invitableGroups: FAKE_INVITABLE_GROUPS,
       listCalendars: sharedCalendars.list,
       sendNotice: notices.send,
+      unpickedCalendar: sharedCalendars.unpicked,
     },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'

@@ -1,9 +1,9 @@
 /*
  * Google Calendar as Schůzky uses it, as `schuzky.app@`: events in the association's calendar, created, read,
  * changed and deleted (`google-workspace.md` § Calendar events), and when members are busy in
- * their own calendars (§ Free/busy). The app only ever talks to this
- * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers
- * `calendarUnavailable` until the real adapter arrives (#1300).
+ * their own calendars (§ Free/busy). The app only ever talks to this interface:
+ * `createGoogleCalendar()` stands behind it, and the suite and the fake app hand in
+ * `createFakeCalendar()`.
  *
  * Nothing here throws: every answer Google can give, a missing one included, is a value the caller
  * has to handle.
@@ -13,6 +13,8 @@
 export type CalendarEvent = {
   /** The emails of every invitee, the organiser and guests included. */
   attendees: readonly string[]
+  /** Google's id of the calendar the event goes into. */
+  calendarId: string
   description: string
   /** The end on the Prague wall clock. */
   end: Temporal.PlainDateTime
@@ -52,17 +54,21 @@ export type StoredEvent = {
 }
 
 /**
- * What an insert came to: the event, a refusal or no answer at all. `lost` means Google may or may
+ * What an insert came to: the event, a refusal or no answer at all. `no-meet` refused an event with
+ * a Meet link that the calendar does not allow; without the link it would take it. `lost` means Google may or may
  * not have made the event, and so does an id Google already holds (its 409): the caller reads the
  * id before it tries again.
  */
 export type InsertResult =
   | { event: StoredEvent; status: 'created' }
-  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { reason: 'no-meet' | 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'lost' }
 
-/** Which event to read, change or delete: the one under the id the app chose. */
-export type EventReference = { eventId: string }
+/**
+ * Which event to read, change or delete: the one under the id the app chose, in the calendar it was
+ * asked for in, whichever is picked now.
+ */
+export type EventReference = { calendarId: string; eventId: string }
 
 /**
  * What a read found. `missing` is an id Google has never held (the event's 404): an insert may
@@ -94,7 +100,7 @@ export type EventChange = EventTextChange | EventTimeChange
 /**
  * What a change came to. `conflict` is an event that has changed since the `etag` was read (412):
  * nothing was written, and the caller reads the event before it decides again. `gone` is an event
- * deleted before this call (410). A 404 is `unavailable`, as for a delete. `lost` means the change
+ * deleted before this call (410); one deleted since that read is a `conflict` too. A 404 is `unavailable`, as for a delete. `lost` means the change
  * may or may not have been made, or may still be; sent again with the same `etag`, only one of the
  * two can land.
  */
@@ -128,12 +134,17 @@ export type BusyQuery = {
 }
 
 /**
- * When people are busy, with no title, place or guests of what they have. `unknown` is a calendar
- * that does not share it or that Google could not read; an address missing from `calendars` is
- * unknown too, never free.
+ * What one calendar said. `unknown` does not share when its owner is busy; `silent` could not be read
+ * this time, and may be later.
+ */
+export type CalendarBusy = readonly BusyTime[] | 'silent' | 'unknown'
+
+/**
+ * When people are busy, with no title, place or guests of what they have. An address missing from
+ * `calendars` is unknown, never free.
  */
 export type BusyResult =
-  | { calendars: ReadonlyMap<string, readonly BusyTime[] | 'unknown'>; status: 'ok' }
+  | { calendars: ReadonlyMap<string, CalendarBusy>; status: 'ok' }
   | { status: 'unavailable' }
 
 export type Calendar = {
@@ -152,13 +163,4 @@ export type Calendar = {
   insert(event: CalendarEvent): Promise<InsertResult>
   /** `events.get`, with `If-None-Match: etag` when one is given. */
   read(reference: EventReference, etag: string | null): Promise<ReadResult>
-}
-
-/** The calendar while the app has no account to reach it with: it never answers. */
-export const calendarUnavailable: Calendar = {
-  busy: async () => ({ status: 'unavailable' }),
-  change: async () => ({ reason: 'unavailable', status: 'failed' }),
-  delete: async () => ({ reason: 'unavailable', status: 'failed' }),
-  insert: async () => ({ reason: 'unavailable', status: 'failed' }),
-  read: async () => ({ status: 'unavailable' }),
 }

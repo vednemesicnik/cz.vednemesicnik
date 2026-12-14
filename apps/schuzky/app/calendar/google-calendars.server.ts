@@ -2,7 +2,8 @@ import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { isOnDomainOf } from '../domain/public/invitees.ts'
-import { createGoogleRead, recordIn, recordsIn, textIn } from '../google/google-read.server.ts'
+import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
+import { createGoogleRead } from '../google/google-read.server.ts'
 import type { ListCalendars, SharedCalendar } from './shared-calendars.server.ts'
 
 const LIST_ENDPOINT = 'https://www.googleapis.com/calendar/v3/users/me/calendarList'

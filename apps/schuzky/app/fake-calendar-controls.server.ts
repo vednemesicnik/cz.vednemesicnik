@@ -73,10 +73,9 @@ export function calendarSection(calendar: FakeCalendar) {
   return html`<section>
     <h2>Calendar</h2>
     <p>
-      The association's calendar <em>Schůzky spolku</em>, where a confirmed date becomes an event.
-      Moving, renaming or deleting an event here is what a manager of the calendar would do in
-      Google Calendar; the app notices a move or a deletion when the meeting is opened next, and
-      never reads the texts back.
+      The picked calendar, where a confirmed date becomes an event. Moving, renaming or deleting an
+      event here is what a manager of the calendar would do in Google Calendar; the app notices a
+      move or a deletion when the meeting is opened next, and never reads the texts back.
     </p>
     <ul>
       ${choiceList(`${CONTROLS_PATH}/calendar`, 'mode', CALENDAR_MODES, calendar.mode)}

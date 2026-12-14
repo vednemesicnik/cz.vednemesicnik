@@ -57,6 +57,7 @@ import { createUserStore } from './data/users.server.ts'
 import { createAssociationCalendarStore } from './data/association-calendar.server.ts'
 import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
+import type { ConfirmingCalendar } from './calendar/confirm-date.server.ts'
 import type { FreeBusy } from './calendar/free-busy.server.ts'
 import type { MeetingQueue } from './calendar/meeting-queue.server.ts'
 import type { Directory } from './directory/directory.server.ts'
@@ -135,13 +136,18 @@ export type AppDependencies = {
   /** Whether a request for an account waits in Účty, or its fake. */
   askRequestStatus: AskRequestStatus
   assets: Assets
-  /** The association's calendar as `schuzky.app@` writes it, or its fake. */
+  /** Google Calendar as `schuzky.app@` reaches it, or its fake. */
   calendar: Calendar
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
   checkMembership: MembershipCheck
   database: Database
   /** The association's directory as `schuzky.app@` reads it, or its fake. */
   directory: Directory
+  /**
+   * The calendar confirmed meetings are written into: the one picked in Settings, and in the suite
+   * and the fake app their own before the pick, which Settings does not show.
+   */
+  confirmingCalendar: ConfirmingCalendar
   /** The calendars shared with `schuzky.app@`, or their fake. */
   listCalendars: ListCalendars
   environment: Environment
@@ -253,6 +259,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.meetings,
     createMeetingsController({
       askRequestStatus: dependencies.askRequestStatus,
+      associationCalendar: dependencies.confirmingCalendar,
       calendar: dependencies.calendar,
       calendarEvents: createCalendarEventStore(database),
       detailChanges: createEventDetailChangeStore(database),

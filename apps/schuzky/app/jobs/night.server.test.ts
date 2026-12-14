@@ -3,7 +3,11 @@ import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { createDateConfirmation, type DateConfirmation } from '../calendar/confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from '../calendar/fake-calendar.server.ts'
+import {
+  createFakeCalendar,
+  FAKE_PICK,
+  type FakeCalendar,
+} from '../calendar/fake-calendar.server.ts'
 import { createMeetingQueue, type MeetingQueue } from '../calendar/meeting-queue.server.ts'
 import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
@@ -95,6 +99,7 @@ beforeEach(async () => {
   fake = createFakeCalendar()
   queue = createMeetingQueue()
   confirmation = createDateConfirmation({
+    associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     eventDeletes: createEventDeleteStore(database),
     events: createCalendarEventStore(database),
@@ -102,6 +107,7 @@ beforeEach(async () => {
     origin: ORIGIN,
   })
   work = createJobWork({
+    associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     database,
     meetingQueue: queue,

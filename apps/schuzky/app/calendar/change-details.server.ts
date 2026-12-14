@@ -9,6 +9,7 @@ import type { Calendar, EventTextChange } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
 import { createReadConfirmed } from './confirmed-now.server.ts'
 import { eventDescription } from './event-description.ts'
+import { referenceTo } from './event-reference.ts'
 import type { MeetingQueue } from './meeting-queue.server.ts'
 
 /**
@@ -109,7 +110,7 @@ export function createDetailsChange({
     if (etag === null) return { isCalendarAnswering, reason: 'unavailable', status: 'failed' }
     let changeId = await detailChanges.begin({ at: now(), etag, eventId, key, texts })
     if (changeId === null) return { isCalendarAnswering, status: 'moved-on' }
-    let result = await calendar.change({ eventId }, eventChange(key, changeId, texts), etag)
+    let result = await calendar.change(referenceTo(event), eventChange(key, changeId, texts), etag)
     switch (result.status) {
       case 'changed':
         await events.takeFound({ event: result.event, key, previousEtag: etag })

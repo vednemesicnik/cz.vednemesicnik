@@ -3,12 +3,14 @@ import {
   type AttemptSent,
   type CalendarEventStore,
 } from '../data/calendar-events.server.ts'
+import type { AssociationCalendarStore } from '../data/association-calendar.server.ts'
 import type { EventDeleteStore } from '../data/event-delete.server.ts'
 import type { Meeting, MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import { pragueInstant } from '../domain/time.ts'
 import type { Calendar, CalendarEvent, StoredEvent } from './calendar.server.ts'
 import { eventDescription } from './event-description.ts'
+import { referenceTo } from './event-reference.ts'
 
 /**
  * Confirming a date and keeping the event honest (`architecture.md` § Confirming a date, § Keeping
@@ -19,11 +21,12 @@ import { eventDescription } from './event-description.ts'
 /**
  * What a confirmation came to. `confirmed` carries the date the calendar holds, which is an
  * earlier attempt's when one turned out to exist; `lost` left the attempt to be read next time;
- * `in-flight` found another confirmation still waiting on Google and called nothing.
+ * `in-flight` found another confirmation still waiting on Google and called nothing; `no-meet` is a
+ * calendar that takes the event only without a Meet link.
  */
 export type ConfirmResult =
   | { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime; status: 'confirmed' }
-  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { reason: 'no-meet' | 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'begun' | 'in-flight' | 'lost' | 'not-open' | 'unknown-slot' }
 
 /**
@@ -42,6 +45,9 @@ export type Settlement =
  * answer from the calendar.
  */
 export type KeptHonest = 'cancelled' | 'changed' | 'silent' | 'unchanged'
+
+/** The calendar a newly confirmed meeting's event goes into, `null` before one is picked. */
+export type ConfirmingCalendar = Pick<AssociationCalendarStore, 'find' | 'recordWithoutMeet'>
 
 export type DateConfirmation = {
   /** Confirms `slotId` of meeting `key` for its organiser, who the caller has checked. */
@@ -70,13 +76,14 @@ export type DateConfirmation = {
 }
 
 export function createDateConfirmation(dependencies: {
+  associationCalendar: ConfirmingCalendar
   calendar: Pick<Calendar, 'insert' | 'read'>
   eventDeletes: Pick<EventDeleteStore, 'markFailed'>
   events: CalendarEventStore
   meetings: MeetingStore
   origin: string
 }): DateConfirmation {
-  let { calendar, eventDeletes, events, meetings, origin } = dependencies
+  let { associationCalendar, calendar, eventDeletes, events, meetings, origin } = dependencies
 
   async function finished(
     key: string,
@@ -109,12 +116,14 @@ export function createDateConfirmation(dependencies: {
 
   return {
     async confirm({ at, hasMeet, key, slotId }) {
-      let request = { at, hasMeet, key, slotId }
+      let picked = await associationCalendar.find()
+      if (picked === null) return { reason: 'unavailable', status: 'failed' }
+      let request = { at, calendar: picked, hasMeet, key, slotId }
       let begun = await events.begin(request)
 
       if (begun.status === 'pending') {
         /* An earlier attempt lost its answer: the event it asked for may exist. */
-        let read = await calendar.read({ eventId: begun.attempt.eventId }, null)
+        let read = await calendar.read(referenceTo(begun.attempt), null)
         if (read.status === 'found') return finished(key, read.event, at)
         if (read.status === 'missing') {
           /*
@@ -140,6 +149,7 @@ export function createDateConfirmation(dependencies: {
       if (meeting === null) return { status: 'not-open' }
       let event: CalendarEvent = {
         attendees: meeting.invitees.map((invitee) => invitee.email),
+        calendarId: attempt.calendar.id,
         description: eventDescription(meeting, origin),
         end: attempt.endsAt,
         guestsCanSeeOtherGuests: !(await events.hadOpenLink(key)),
@@ -156,6 +166,9 @@ export function createDateConfirmation(dependencies: {
           return finished(key, inserted.event, at)
         case 'failed':
           await events.drop(key, attempt.eventId)
+          if (inserted.reason === 'no-meet') {
+            await associationCalendar.recordWithoutMeet(attempt.calendar.id)
+          }
           return { reason: inserted.reason, status: 'failed' }
         case 'lost':
           return { status: 'lost' }
@@ -168,8 +181,17 @@ export function createDateConfirmation(dependencies: {
       let { eventId } = event
       let attempt = isCancellationPending(meeting) ? event.cancelAttempt : null
       let sent = attempt === null ? null : { eventId, key, sentAt: attempt.sentAt }
+      /* Meet may make the link later than the event, and nothing says that the `etag` changes with it. */
+      let isLinkMissing = event.hasMeet && event.meetLink === null
       /* Read even after the stored end: the event may have been moved before it, unnoticed. */
-      let read = await calendar.read({ eventId }, event.etag)
+      let read = await calendar.read(referenceTo(event), isLinkMissing ? null : event.etag)
+      if (
+        read.status === 'found' &&
+        read.event.etag === event.etag &&
+        read.event.meetLink === null
+      ) {
+        read = { status: 'unchanged' }
+      }
       switch (read.status) {
         case 'found':
           await events.takeFound({ event: read.event, key, previousEtag: event.etag })
@@ -197,7 +219,7 @@ export function createDateConfirmation(dependencies: {
     async resolve(key, at) {
       let attempt = await events.pending(key)
       if (attempt === null) return false
-      let read = await calendar.read({ eventId: attempt.eventId }, null)
+      let read = await calendar.read(referenceTo(attempt), null)
       if (read.status !== 'found') return false
       return (await finished(key, read.event, at)).status === 'confirmed'
     },
@@ -206,7 +228,7 @@ export function createDateConfirmation(dependencies: {
       let attempt = await events.pending(key)
       if (attempt === null) return { dropping: null, status: 'clear' }
       let dropping = { attemptedAt: attempt.attemptedAt, eventId: attempt.eventId }
-      let read = await calendar.read({ eventId: attempt.eventId }, null)
+      let read = await calendar.read(referenceTo(attempt), null)
       switch (read.status) {
         case 'found': {
           let result = await finished(key, read.event, at)

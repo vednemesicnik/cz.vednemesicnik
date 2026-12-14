@@ -279,11 +279,13 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [GUEST] }))
     let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMeetLate(true)
     await confirmDate(jakub, key, first!)
     let show = routes.meetings.show.href({ key })
 
-    await write(sql`UPDATE calendar_events SET meet_link = NULL WHERE meeting_key = ${key}`)
     assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRMED_TEXT.meetPending)))
+    testApp.calendar.makeMeet(testApp.calendar.events[0]!.asked.id)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRMED_TEXT.openMeet)))
 
     let guest = await guestBrowser(key)
     assert.ok(plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))

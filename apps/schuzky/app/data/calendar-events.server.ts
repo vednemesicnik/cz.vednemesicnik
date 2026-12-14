@@ -46,8 +46,16 @@ async function unlessNotMoved(
  */
 export const ATTEMPT_SETTLES_AFTER = Temporal.Duration.from({ minutes: 5 })
 
+/** The calendar an event is in, or was asked for in: the picked one at that time. */
+export type EventCalendar = {
+  /** Google's id of it. */
+  id: string
+  name: string
+}
+
 /** What an attempt asks Google for, as written before the call. */
 export type Attempt = {
+  calendar: EventCalendar
   endsAt: Temporal.PlainDateTime
   eventId: string
   hasMeet: boolean
@@ -58,6 +66,7 @@ export type Attempt = {
 
 /** A confirmed meeting's event as the page draws it (`14e`). */
 export type ConfirmedEvent = {
+  calendar: EventCalendar
   /** The last attempt to cancel the meeting by deleting the event (`14s`); `null` for none. */
   cancelAttempt: CancelAttempt | null
   confirmedAt: Temporal.Instant
@@ -113,11 +122,13 @@ export type CalendarEventStore = {
    */
   begin(attempt: {
     at: Temporal.Instant
+    /** Where the event goes; an attempt sent again goes where it was sent first. */
+    calendar: EventCalendar
     hasMeet: boolean
     key: string
     /**
      * The pending attempt to send again, whose id Google has never held: it is asked for again
-     * exactly as it was (its date, its Meet, its id), so an insert of it still on its way lands as
+     * exactly as it was (its calendar, its date, its Meet, its id), so an insert of it still on its way lands as
      * the same event. Not while another request has just sent it again (`in-flight`), and not once
      * its date has begun, when a new attempt takes the date asked for now.
      */
@@ -168,8 +179,13 @@ function wallClock(time: Temporal.PlainDateTime): string {
   return time.toString({ smallestUnit: 'minute' })
 }
 
+function calendarOf(row: Record<string, unknown>): EventCalendar {
+  return { id: String(row['calendar_id'] ?? ''), name: String(row['calendar_name']) }
+}
+
 function attemptOf(row: Record<string, unknown>): Attempt {
   return {
+    calendar: calendarOf(row),
     endsAt: Temporal.PlainDateTime.from(String(row['ends_at'])),
     eventId: String(row['event_id']),
     hasMeet: row['has_meet'] === 1,
@@ -203,6 +219,7 @@ export async function eventsOf(
       deleted ??= { deletedAt, endsAt, slotId, startsAt }
     } else {
       event = {
+        calendar: calendarOf(row),
         cancelAttempt: cancelAttemptOf(row),
         confirmedAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
         endsAt,
@@ -263,7 +280,7 @@ export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
 
 export function createCalendarEventStore(database: Database): CalendarEventStore {
   return {
-    begin({ at, hasMeet, key, retaking, slotId }) {
+    begin({ at, calendar, hasMeet, key, retaking, slotId }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<BeginResult> => {
           let state = await stateIn(db, key, at)
@@ -311,6 +328,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           }
 
           let attempt: Attempt = {
+            calendar: { id: calendar.id, name: calendar.name },
             endsAt: startsAt.add({ minutes: Number(slot.rows?.[0]?.['duration_minutes']) }),
             eventId: newEventId(),
             hasMeet,
@@ -319,10 +337,11 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             startsAt,
           }
           await db.exec(
-            sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, event_id, request_id,
-                status, starts_at, ends_at, has_meet, attempted_at)
-              VALUES (${key}, ${slotId}, 'association', ${attempt.eventId}, ${attempt.requestId},
-                'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
+            sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, calendar_id,
+                calendar_name, event_id, request_id, status, starts_at, ends_at, has_meet,
+                attempted_at)
+              VALUES (${key}, ${slotId}, 'association', ${calendar.id}, ${calendar.name},
+                ${attempt.eventId}, ${attempt.requestId}, 'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
                 ${hasMeet ? 1 : 0}, ${stamp(at)})`,
           )
           return { attempt, status: 'started' }
@@ -342,7 +361,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
     finish({ at, event, key }) {
       return unlessNotMoved(database, async (db) => {
         let updated = await db.exec(
-          sql`UPDATE calendar_events SET status = 'created', calendar_id = ${event.calendarId},
+          sql`UPDATE calendar_events SET status = 'created',
                 etag = ${event.etag}, html_link = ${event.htmlLink}, meet_link = ${event.meetLink},
                 starts_at = ${wallClock(event.start)}, ends_at = ${wallClock(event.end)},
                 created_at = ${stamp(at)}

@@ -1,4 +1,5 @@
-import { FAKE_CALENDAR_ID } from './fake-calendar.server.ts'
+import type { AssociationCalendar } from '../data/association-calendar.server.ts'
+import { FAKE_CALENDAR, type FakeAccess } from './fake-calendar.server.ts'
 import type { ListCalendars, SharedCalendar } from './shared-calendars.server.ts'
 
 /** How a calendar is shared with the app's account, switched on `/_fake`. */
@@ -18,10 +19,8 @@ export type FakeSharedCalendar = Omit<SharedCalendar, 'canWrite'> & { sharing: F
  */
 const CALENDARS: readonly FakeSharedCalendar[] = [
   {
+    ...FAKE_CALENDAR,
     description: 'Schůzky výboru, redakce a celého spolku',
-    hasMeet: true,
-    id: FAKE_CALENDAR_ID,
-    name: 'Schůzky spolku',
     sharing: 'write',
   },
   {
@@ -51,6 +50,7 @@ const CALENDARS: readonly FakeSharedCalendar[] = [
 export function createFakeCalendars() {
   let calendars = new Map(CALENDARS.map((calendar) => [calendar.id, calendar]))
   let mode: FakeCalendarsMode = 'answers'
+  let needsPick = false
   let meanwhile: () => Promise<void> = async () => {}
 
   let list: ListCalendars = async () => {
@@ -66,6 +66,12 @@ export function createFakeCalendars() {
   }
 
   return {
+    /** What the account may do in the calendar `id`, for the fake calendar of events. */
+    accessTo(id: string): FakeAccess {
+      let calendar = calendars.get(id)
+      if (calendar === undefined || calendar.sharing === 'not-shared') return null
+      return { canWrite: calendar.sharing === 'write', hasMeet: calendar.hasMeet }
+    },
     /** Every calendar, also one not shared. */
     get all(): readonly FakeSharedCalendar[] {
       return [...calendars.values()]
@@ -83,13 +89,24 @@ export function createFakeCalendars() {
     get mode() {
       return mode
     },
+    /** Whether no date can be confirmed before an administrator picks a calendar, as in production. */
+    get needsPick() {
+      return needsPick
+    },
     setMode(next: FakeCalendarsMode) {
       mode = next
+    },
+    setNeedsPick(next: boolean) {
+      needsPick = next
     },
     /** Takes the sharing of every calendar back. */
     unshareAll() {
       for (let [id, calendar] of calendars)
         calendars.set(id, { ...calendar, sharing: 'not-shared' })
+    },
+    /** The calendar dates are confirmed into before the pick: the first, as it stands now. */
+    unpicked(): AssociationCalendar | null {
+      return needsPick ? null : (calendars.get(FAKE_CALENDAR.id) ?? null)
     },
   }
 }

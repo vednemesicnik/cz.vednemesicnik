@@ -20,7 +20,7 @@ import { createMeetingCancellation, type MeetingCancellation } from './cancel-me
 import { createDateChange, type DateChange } from './change-date.server.ts'
 import { createDetailsChange, type DetailsChange } from './change-details.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 import { createMeetingQueue } from './meeting-queue.server.ts'
 
 /* Changing a confirmed meeting's title, description and place: its event first, its texts second. */
@@ -118,6 +118,7 @@ beforeEach(async () => {
   let eventDeletes = createEventDeleteStore(opened.database)
   fake = createFakeCalendar()
   confirmation = createDateConfirmation({
+    associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     eventDeletes,
     events,

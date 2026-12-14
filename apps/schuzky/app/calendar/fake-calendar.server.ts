@@ -1,9 +1,11 @@
+import type { AssociationCalendar } from '../data/association-calendar.server.ts'
 import { pragueInstant } from '../domain/time.ts'
 import {
   type BusyQuery,
   type Calendar,
   type CalendarEvent,
   type EventChange,
+  type EventReference,
   MAX_BUSY_ADDRESSES,
   type StoredEvent,
 } from './calendar.server.ts'
@@ -55,18 +57,42 @@ function write(entry: FakeCalendarEntry, change: EventChange) {
   entry.stored = { ...entry.stored, changeId }
 }
 
-/** The fake's own calendar, as `schuzky.app@` would write into _Schůzky spolku_. */
+/** The calendar the suite and the fake app confirm into before an administrator picks one. */
 export const FAKE_CALENDAR_ID = 'schuzky-spolku@group.calendar.vednemesicnik.test'
+
+export const FAKE_CALENDAR: AssociationCalendar = {
+  hasMeet: true,
+  id: FAKE_CALENDAR_ID,
+  name: 'Schůzky spolku',
+}
+
+/** `FAKE_CALENDAR` as the picked one, for a suite without Settings. */
+export const FAKE_PICK = {
+  find: async (): Promise<AssociationCalendar | null> => FAKE_CALENDAR,
+  recordWithoutMeet: async () => {},
+}
+
+function meetLinkOf(eventId: string): string {
+  return `https://meet.vednemesicnik.test/${eventId.slice(0, 10)}`
+}
+
+/** What the app's account may do in a calendar; `null` for one it does not see. */
+export type FakeAccess = { canWrite: boolean; hasMeet: boolean } | null
 
 /**
  * The calendar for the suite and the fake app: every event inserted, newest last, a switch for
  * how inserts, changes and deletes are answered, and what a manager of the calendar can do in Google
  * Calendar by hand: move an event, rewrite it or delete it. Everybody shares an empty calendar of
  * their own until told otherwise.
+ *
+ * @param accessTo What the account may do in a calendar, asked at every call; everything without it.
  */
-export function createFakeCalendar() {
+export function createFakeCalendar({
+  accessTo = () => ({ canWrite: true, hasMeet: true }),
+}: { accessTo?: (calendarId: string) => FakeAccess } = {}) {
   let mode: FakeCalendarMode = 'answers'
   let entries = new Map<string, FakeCalendarEntry>()
+  let isMeetLate = false
   let version = 0
   let busyTimes = new Map<string, FakeBusyTime[]>()
   let unshared = new Set<string>()
@@ -74,6 +100,15 @@ export function createFakeCalendar() {
   let busyCalls: Omit<BusyQuery, 'signal'>[] = []
 
   let nextEtag = () => `"${++version}"`
+
+  let canWrite = (calendarId: string) =>
+    mode !== 'unavailable' && accessTo(calendarId)?.canWrite === true
+
+  /** The event `reference` names, unless it is in another calendar. */
+  function entryAt({ calendarId, eventId }: EventReference): FakeCalendarEntry | undefined {
+    let entry = entries.get(eventId)
+    return entry?.stored.calendarId === calendarId ? entry : undefined
+  }
 
   let calendar: Calendar = {
     async busy({ addresses, from, signal, to }) {
@@ -105,10 +140,10 @@ export function createFakeCalendar() {
     },
 
     async change(reference, change, etag) {
-      if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
+      if (!canWrite(reference.calendarId)) return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
       if (mode === 'drops') return { status: 'lost' }
-      let entry = entries.get(reference.eventId)
+      let entry = entryAt(reference)
       /* Google's 404. */
       if (entry === undefined) return { reason: 'unavailable', status: 'failed' }
       let isCurrent = !entry.isDeleted && entry.stored.etag === etag
@@ -123,10 +158,10 @@ export function createFakeCalendar() {
     },
 
     async delete(reference) {
-      if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
+      if (!canWrite(reference.calendarId)) return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
       if (mode === 'drops') return { status: 'lost' }
-      let entry = entries.get(reference.eventId)
+      let entry = entryAt(reference)
       /* Google's 404. */
       if (entry === undefined) return { reason: 'unavailable', status: 'failed' }
       let wasDeleted = entry.isDeleted
@@ -136,19 +171,22 @@ export function createFakeCalendar() {
     },
 
     async insert(event) {
-      if (mode === 'unavailable') return { reason: 'unavailable', status: 'failed' }
+      if (!canWrite(event.calendarId)) return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
+      if (event.hasMeet && !accessTo(event.calendarId)?.hasMeet) {
+        return { reason: 'no-meet', status: 'failed' }
+      }
       if (mode === 'drops') return { status: 'lost' }
       /* Google's 409 for an id it holds, deleted or not. */
       if (entries.has(event.id)) return { status: 'lost' }
       let stored: StoredEvent = {
-        calendarId: FAKE_CALENDAR_ID,
+        calendarId: event.calendarId,
         changeId: null,
         end: event.end,
         etag: nextEtag(),
         eventId: event.id,
         htmlLink: `/_fake#event-${event.id}`,
-        meetLink: event.hasMeet ? `https://meet.vednemesicnik.test/${event.id.slice(0, 10)}` : null,
+        meetLink: event.hasMeet && !isMeetLate ? meetLinkOf(event.id) : null,
         start: event.start,
       }
       let { description, place, title } = event
@@ -164,8 +202,10 @@ export function createFakeCalendar() {
     },
 
     async read(reference, etag) {
-      if (mode === 'unavailable') return { status: 'unavailable' }
-      let entry = entries.get(reference.eventId)
+      if (mode === 'unavailable' || accessTo(reference.calendarId) === null) {
+        return { status: 'unavailable' }
+      }
+      let entry = entryAt(reference)
       if (entry === undefined) return { status: 'missing' }
       if (entry.isDeleted) return { status: 'deleted' }
       if (etag !== null && etag === entry.stored.etag) return { status: 'unchanged' }
@@ -202,6 +242,11 @@ export function createFakeCalendar() {
     /** Every event inserted, newest last, the deleted ones included. */
     get events(): readonly FakeCalendarEntry[] {
       return [...entries.values()]
+    },
+    /** Has Meet make the conference of event `id`, and leaves the `etag`: the worst Google could do. */
+    makeMeet(id: string) {
+      let entry = entries.get(id)
+      if (entry !== undefined) entry.stored = { ...entry.stored, meetLink: meetLinkOf(id) }
     },
     get mode() {
       return mode
@@ -245,6 +290,10 @@ export function createFakeCalendar() {
     share(address: string, isShared: boolean) {
       if (isShared) unshared.delete(address)
       else unshared.add(address)
+    },
+    /** Whether a new event waits for its Meet link until `makeMeet`. */
+    setMeetLate(next: boolean) {
+      isMeetLate = next
     },
     setMode(next: FakeCalendarMode) {
       mode = next

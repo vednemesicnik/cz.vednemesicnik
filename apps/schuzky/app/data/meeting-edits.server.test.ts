@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
+import { FAKE_CALENDAR } from '../calendar/fake-calendar.server.ts'
 import { type EditFormValues, editableOf, storedForm } from '../domain/meeting-edit.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
@@ -336,7 +337,7 @@ describe('a confirmation that is not settled', () => {
   async function attempt(at: Temporal.Instant) {
     let events = createCalendarEventStore(opened!.database)
     let slotId = (await found()).slots[0]!.id
-    await events.begin({ at, hasMeet: false, key, slotId })
+    await events.begin({ at, calendar: FAKE_CALENDAR, hasMeet: false, key, slotId })
     let pending = await events.pending(key)
     if (pending === null) throw new Error('no attempt')
     return { events, pending, slotId }
@@ -360,7 +361,14 @@ describe('a confirmation that is not settled', () => {
     let { events, pending, slotId } = await attempt(AT)
     let dropping = { attemptedAt: pending.attemptedAt, eventId: pending.eventId }
     let later = AT.add(IN_FLIGHT)
-    await events.begin({ at: later, hasMeet: false, key, retaking: pending.eventId, slotId })
+    await events.begin({
+      at: later,
+      calendar: FAKE_CALENDAR,
+      hasMeet: false,
+      key,
+      retaking: pending.eventId,
+      slotId,
+    })
 
     let form = await formOf({ title: 'Porada' })
     assert.deepEqual(await meetings.edit({ at: later, dropping, form, key }), {

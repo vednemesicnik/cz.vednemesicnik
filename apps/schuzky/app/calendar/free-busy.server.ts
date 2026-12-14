@@ -3,8 +3,8 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { pragueInstant, pragueMonth, startOfPragueDay } from '../domain/time.ts'
 import {
   type BusyResult,
-  type BusyTime,
   type Calendar,
+  type CalendarBusy,
   MAX_BUSY_ADDRESSES,
 } from './calendar.server.ts'
 
@@ -43,7 +43,7 @@ export type FreeBusyLimits = {
   answer: number
   /** When a call nobody waits for any more is given up. */
   call: number
-  /** How long people whose calendars did not answer are not asked about again. */
+  /** How long people are not asked about again after one of their calendars did not answer. */
   failure: number
   /** How long an answer is kept (`security.md` § Calendar data). */
   kept: number
@@ -89,18 +89,21 @@ function keyOf(address: string, month: string): string {
   return `${month} ${address}`
 }
 
+/** What the calendar of `address` said in `batch`; `silent` when the whole call did not answer. */
+function saidOf({ result }: Batch, address: string): CalendarBusy {
+  if (result.status !== 'ok') return 'silent'
+  return result.calendars.get(address) ?? 'unknown'
+}
+
 /** `busy` as soon as any month says so; `free` only when every one of them is known. */
-function availabilityIn(
-  period: Period,
-  months: readonly (readonly BusyTime[] | 'unknown')[],
-): Availability {
+function availabilityIn(period: Period, months: readonly CalendarBusy[]): Availability {
   let isBusy = months.some(
     (times) =>
-      times !== 'unknown' &&
+      typeof times !== 'string' &&
       times.some((time) => isBefore(time.start, period.end) && isBefore(period.start, time.end)),
   )
   if (isBusy) return 'busy'
-  return months.includes('unknown') ? 'unknown' : 'free'
+  return months.some((times) => typeof times === 'string') ? 'unknown' : 'free'
 }
 
 /**
@@ -157,7 +160,8 @@ export function createFreeBusy({
     function settle(result: BusyResult): void {
       /* The first failure stands for the whole call: giving up on it later is not another one. */
       if (batch.expiresAt !== null && result.status === 'unavailable') return
-      let lifetime = result.status === 'ok' ? limits.kept : limits.failure
+      let isWhole = result.status === 'ok' && ![...result.calendars.values()].includes('silent')
+      let lifetime = isWhole ? limits.kept : limits.failure
       batch.result = result
       batch.expiresAt = now().add({ milliseconds: lifetime })
       setTimeout(() => drop((each) => each === batch && batch.result === result), lifetime).unref()
@@ -228,17 +232,15 @@ export function createFreeBusy({
           address,
           periods.map((period, index): Availability => {
             let times = reached[index]?.map((month) => {
-              let result = asked.get(month)?.[person]?.result
-              return result?.status === 'ok'
-                ? (result.calendars.get(address) ?? 'unknown')
-                : 'unknown'
+              let batch = asked.get(month)?.[person]
+              return batch === undefined ? 'unknown' : saidOf(batch, address)
             })
             return times === undefined ? 'unknown' : availabilityIn(period, times)
           }),
         ]),
       )
-      let silent = people.filter((_, person) =>
-        [...asked.values()].some((month) => month[person]?.result.status !== 'ok'),
+      let silent = people.filter((address, person) =>
+        [...asked.values()].some((month) => saidOf(month[person]!, address) === 'silent'),
       )
       return { availability, silent: new Set(silent) }
     },

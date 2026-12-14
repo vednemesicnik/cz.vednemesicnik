@@ -17,11 +17,17 @@ import {
 import { createGoogleConsent } from './app-account/consent.server.ts'
 import type { FakeConsent } from './app-account/fake-consent.server.ts'
 import { type Assets, createAssets } from './assets.ts'
-import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
+import type { Calendar } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
+import { createGoogleCalendar } from './calendar/google-calendar.server.ts'
 import { createGoogleCalendars } from './calendar/google-calendars.server.ts'
 import { createMeetingQueue } from './calendar/meeting-queue.server.ts'
 import type { ListCalendars } from './calendar/shared-calendars.server.ts'
+import {
+  type AssociationCalendar,
+  type AssociationCalendarStore,
+  createAssociationCalendarStore,
+} from './data/association-calendar.server.ts'
 import { ACCOUNT_AREA, createAppAccountStore } from './data/app-account.server.ts'
 import {
   databasePath,
@@ -99,9 +105,8 @@ const TOKEN_TIMEOUT_MS = 10_000
  *
  * @param host.askRequestStatus Účty for the suite and the fake app; a host never passes it, and the
  *   app asks Účty itself (`UCTY_ORIGIN`) or, without `UCTY_STATUS_SECRET`, never asks.
- * @param host.calendar The association's calendar for the suite and the fake app; a host never
- *   passes it, and until the app writes the real one (#1300) every confirmation fails as
- *   unavailable.
+ * @param host.calendar The association's calendar and the members' for the suite and the fake app; a
+ *   host never passes it, and the app reaches Google Calendar as its connected account.
  * @param host.checkMembership The membership service for the suite and the fake app; a host never
  *   passes it, and the app calls `SCRIPT__Auth__Group_Membership` (`GAS_GROUP_MEMBERSHIP_URL`) or,
  *   outside production without it, a service that never knows.
@@ -121,6 +126,8 @@ const TOKEN_TIMEOUT_MS = 10_000
  * @param host.sendNotice The mail line for the suite and the fake app; a host never passes it, and
  *   the app sends through `schuzky@`'s mail service (`GAS_MAIL_SEND_URL`) or, outside production
  *   without it, not at all: every e-mail is then recorded as failed.
+ * @param host.unpickedCalendar Where the suite and the fake app confirm a date before an administrator
+ *   picks the calendar; a host never passes it, and until the pick no date can be confirmed.
  */
 export async function createSchuzky(
   environment: Environment,
@@ -136,6 +143,7 @@ export async function createSchuzky(
     listCalendars?: ListCalendars
     reportError?: ReportError
     sendNotice?: SendNotice
+    unpickedCalendar?: () => AssociationCalendar | null
   } = {},
 ): Promise<Schuzky> {
   let reportError = host.reportError ?? ignoreErrors
@@ -170,6 +178,9 @@ export async function createSchuzky(
   }
   if (host.sendNotice !== undefined && isProduction(environment)) {
     throw new Error('Falešná pošta nikdy neběží jako produkce.')
+  }
+  if (host.unpickedCalendar !== undefined && isProduction(environment)) {
+    throw new Error('Kalendář spolku vybírá správce v Nastavení, ne hostitel.')
   }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
@@ -229,7 +240,12 @@ export async function createSchuzky(
         reportError,
       })
 
-    let calendar = host.calendar ?? calendarUnavailable
+    let calendar =
+      host.calendar ?? createGoogleCalendar({ account: accountToken, listCalendars, reportError })
+    let associationCalendar = orUnpicked(
+      createAssociationCalendarStore(database.database),
+      host.unpickedCalendar,
+    )
     let freeBusy = createFreeBusy({ calendar, now, reportError })
 
     let secret = uctyStatusSecret(environment)
@@ -252,6 +268,7 @@ export async function createSchuzky(
       runs: jobRuns,
       work: failingWork(
         createJobWork({
+          associationCalendar,
           calendar,
           database: database.database,
           meetingQueue,
@@ -271,6 +288,7 @@ export async function createSchuzky(
       assets,
       calendar,
       checkMembership,
+      confirmingCalendar: associationCalendar,
       database: database.database,
       directory,
       environment,
@@ -326,6 +344,15 @@ export async function createSchuzky(
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
   }
+}
+
+/** The picked calendar as `store` has it, and before the pick the one the fakes confirm into. */
+function orUnpicked(
+  store: AssociationCalendarStore,
+  unpicked: (() => AssociationCalendar | null) | undefined,
+): AssociationCalendarStore {
+  if (unpicked === undefined) return store
+  return { ...store, find: async () => (await store.find()) ?? unpicked() }
 }
 
 /** The jobs' work with the jobs `fails` names throwing in its place. */

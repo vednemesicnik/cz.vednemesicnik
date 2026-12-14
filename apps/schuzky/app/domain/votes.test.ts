@@ -341,6 +341,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
 
   it('tints the confirmed date in place of the leading one, as moved once moved', () => {
     let confirmedEvent = {
+      calendar: { id: 'c', name: 'Schůzky spolku' },
       cancelAttempt: null,
       confirmedAt: BEFORE,
       endsAt: Temporal.PlainDateTime.from('2026-12-02T19:30'),

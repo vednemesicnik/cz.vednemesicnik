@@ -1,8 +1,10 @@
+import type { ConfirmedEvent } from '../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../data/event-delete.server.ts'
 import type { MeetingStore, PendingEmail } from '../data/meetings.server.ts'
 import { canCancel } from '../domain/meeting-state.ts'
 import type { Calendar } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
+import { referenceTo } from './event-reference.ts'
 import type { MeetingQueue } from './meeting-queue.server.ts'
 
 /**
@@ -85,13 +87,14 @@ export function createMeetingCancellation({
 
   async function cancelConfirmed(
     key: string,
-    eventId: string,
+    event: ConfirmedEvent,
   ): Promise<CancellationResult | MovedOn> {
+    let { eventId } = event
     let sent = await eventDeletes.begin({ at: now(), eventId, key })
     if (sent === null) return { status: 'moved-on' }
     let { earlier, sentAt } = sent
     let isEarlierUnknown = earlier !== null && earlier.failedAt === null
-    let deleted = await calendar.delete({ eventId })
+    let deleted = await calendar.delete(referenceTo(event))
     switch (deleted.status) {
       case 'deleted':
       case 'gone': {
@@ -128,8 +131,7 @@ export function createMeetingCancellation({
       }
       if (meeting === null || !canCancel(meeting, now())) return { status: 'not-open' }
       let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
-      let result =
-        event === null ? await cancelUnconfirmed(key) : await cancelConfirmed(key, event.eventId)
+      let result = event === null ? await cancelUnconfirmed(key) : await cancelConfirmed(key, event)
       if (result.status !== 'moved-on') return result
     }
     return { isCalendarAnswering: true, status: 'confirming' }

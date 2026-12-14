@@ -14,7 +14,12 @@ import { createEventDeleteStore, type EventDeleteStore } from '../data/event-del
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
 import { createOpenLinkStore } from '../data/open-links.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import {
+  createFakeCalendar,
+  FAKE_CALENDAR,
+  FAKE_PICK,
+  type FakeCalendar,
+} from './fake-calendar.server.ts'
 
 /* 1 December in Prague; voting runs until 7 December, the dates are on 10 and 11 December. */
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
@@ -87,6 +92,7 @@ describe('confirming a date', () => {
     eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
       eventDeletes,
       events,
@@ -227,6 +233,7 @@ describe('confirming a date', () => {
 
     /* The earlier insert reaches Google between the read and the second insert. */
     let late = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: {
         async insert(event) {
           await fake.calendar.insert(first)
@@ -265,7 +272,7 @@ describe('confirming a date', () => {
     fake.forget(first)
 
     let later = AT.add(IN_FLIGHT)
-    let request = { at: later, hasMeet: true, key, slotId: slots[0]! }
+    let request = { at: later, calendar: FAKE_CALENDAR, hasMeet: true, key, slotId: slots[0]! }
     let one = await events.begin({ ...request, retaking: first })
     let two = await events.begin({ ...request, retaking: first })
     assert.equal(one.status, 'started')
@@ -275,6 +282,7 @@ describe('confirming a date', () => {
   it('answers confirmed when a visit finished the same event while Google answered', async () => {
     let { key, slots } = await created()
     let visited = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
       eventDeletes,
       events,
@@ -283,6 +291,7 @@ describe('confirming a date', () => {
     })
     /* An invitee opens the meeting between Google making the event and its answer arriving. */
     let slow = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: {
         async insert(event) {
           let inserted = await fake.calendar.insert(event)
@@ -338,6 +347,7 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     /* The organiser's other tab saves just before the attempt is written. */
     let raced = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
       eventDeletes,
       events: {
@@ -454,7 +464,7 @@ describe('confirming a date', () => {
     let { stored } = fake.events[0]!
     let start = Temporal.PlainDateTime.from('2026-12-11T18:00')
     await fake.calendar.change(
-      { eventId: id },
+      { calendarId: stored.calendarId, eventId: id },
       { end: start.add({ hours: 2 }), start },
       stored.etag,
     )
@@ -556,6 +566,7 @@ describe('settling a confirmation before an edit', () => {
     eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
       eventDeletes,
       events,
