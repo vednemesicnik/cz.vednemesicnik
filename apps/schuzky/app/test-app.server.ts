@@ -9,6 +9,7 @@ import {
 import { createFakeRequestStatus } from './accounts/fake-request-status.server.ts'
 import { createFakeConsent } from './app-account/fake-consent.server.ts'
 import { createFakeCalendar } from './calendar/fake-calendar.server.ts'
+import { createFakeCalendars } from './calendar/fake-calendars.server.ts'
 import {
   createFakeDirectory,
   FAKE_DIRECTORY,
@@ -79,6 +80,7 @@ export async function startTestApp(prefix: string) {
   let membership = createFakeMembership(GROUPS)
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()
+  let sharedCalendars = createFakeCalendars()
   let calendar = createFakeCalendar()
   let ucty = createFakeRequestStatus()
   let failingJobs = new Set<JobKey>()
@@ -94,6 +96,7 @@ export async function startTestApp(prefix: string) {
       fakeConsent: consent,
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
+      listCalendars: sharedCalendars.list,
       reportError: (error, area) => errors.push({ area, error }),
       sendNotice: notices.send,
     },
@@ -117,6 +120,8 @@ export async function startTestApp(prefix: string) {
     google,
     membership,
     notices,
+    /** The calendars shared with the app's account. */
+    sharedCalendars,
     ucty,
   }
 }

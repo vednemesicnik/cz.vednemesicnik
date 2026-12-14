@@ -1,5 +1,5 @@
 /*
- * Google Calendar as Schůzky uses it, as `schuzky.app@`: events in _Schůzky spolku_, created, read,
+ * Google Calendar as Schůzky uses it, as `schuzky.app@`: events in the association's calendar, created, read,
  * changed and deleted (`google-workspace.md` § Calendar events), and when members are busy in
  * their own calendars (§ Free/busy). The app only ever talks to this
  * interface; the suite and the fake app hand in `createFakeCalendar()`, and production answers

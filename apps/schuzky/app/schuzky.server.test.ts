@@ -220,6 +220,13 @@ describe('createSchuzky', () => {
     )
   })
 
+  it('never lists fake calendars as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { listCalendars: async () => ({ status: 'unavailable' }) }),
+      /Falešný seznam kalendářů/,
+    )
+  })
+
   it('never runs the fake directory, the fake mail or a seeded allow-list as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, {

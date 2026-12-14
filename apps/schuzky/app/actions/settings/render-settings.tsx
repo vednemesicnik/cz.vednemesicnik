@@ -2,6 +2,7 @@ import { Session } from 'remix/session'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 
+import type { AssociationCalendarStore } from '../../data/association-calendar.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
@@ -11,17 +12,19 @@ import { JOBS } from '../../jobs/jobs.ts'
 import { AccountStatus, type AppAccount } from '../../middleware/app-account.server.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { takeToast } from '../../ui/toast.server.ts'
+import type { CalendarQuestion } from './calendar-dialog.tsx'
 import type { PageContext } from './change-steps.ts'
 import type { RefusedInvitableGroup } from './invitable-groups-section.tsx'
 import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
 
 type PageState = {
   addForm?: AddForm
+  calendarQuestion?: CalendarQuestion
   question?: RemovalQuestion
   refusedInvitable?: RefusedInvitableGroup
 }
 
-/** Draws Settings, with a form as it was refused or a removal's question over it. */
+/** Draws Settings, with a form as it was refused or a dialog over it. */
 export type RenderSettings = (
   context: PageContext,
   user: SignedInUser,
@@ -32,6 +35,7 @@ export type RenderSettings = (
 /** The page of Settings (`16a`), for every action that answers with it. */
 export function createRenderSettings({
   account,
+  associationCalendar,
   domain,
   groups,
   invitableGroups,
@@ -39,6 +43,7 @@ export function createRenderSettings({
   users,
 }: {
   account: AppAccount
+  associationCalendar: Pick<AssociationCalendarStore, 'find'>
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
@@ -51,21 +56,28 @@ export function createRenderSettings({
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
-    let [administrators, organiserGroups, invitable, { status }, jobsSummary] = await Promise.all([
-      users.listAdministrators(),
-      groups.list(),
-      invitableGroups.list(),
-      account.store.state(),
-      readJobsSummary(jobRuns, JOBS, today),
-    ])
+    let [administrators, organiserGroups, invitable, { status }, jobsSummary, picked] =
+      await Promise.all([
+        users.listAdministrators(),
+        groups.list(),
+        invitableGroups.list(),
+        account.store.state(),
+        readJobsSummary(jobRuns, JOBS, today),
+        associationCalendar.find(),
+      ])
     // The banner over the page and its card say the same, also when the request itself found out
     // that the account is gone.
     context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
+    /* Google is asked about the picked calendar once a load, and not from under a dialog. */
+    let isAlone = state.question === undefined && state.calendarQuestion === undefined
+    let isChecked = picked !== null && status === 'connected' && isAlone
     return context.render(
       <SettingsPage
         account={{ expectedEmail: account.expectedEmail, refusal, status }}
         addForm={state.addForm}
         administrators={administrators}
+        calendar={{ checkLoad: isChecked ? crypto.randomUUID() : null, picked }}
+        calendarQuestion={state.calendarQuestion}
         domain={domain}
         groups={organiserGroups}
         invitableGroups={invitable}

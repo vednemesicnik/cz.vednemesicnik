@@ -259,7 +259,12 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   events. It stays in the process's memory for 10 minutes, as the busy times of one person and month,
   and goes into no e-mail, which would keep it;
   it is in no table, session or log.
-- **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
+- **Of calendars, only those shared with the account.** To let an administrator pick the association's,
+  the app reads their names, descriptions, the account's right to each and whether Meet is allowed. A
+  calendar whose id is an address on the domain is somebody's own: it is left out, never offered and
+  never shown, however it is shared. The id and the name of the picked one are stored; the rest stays
+  in the process's memory until the next reading, and no log line names a calendar.
+- **Its own events only.** The app reads only the events it made in the association's calendar, and keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
@@ -276,8 +281,8 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   § Votes and what stands in for one).
 - **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.
   Never votes.
-- **No person's token.** The app writes events only as `schuzky.app@` and only into _Schůzky
-  spolku_. It asks nobody for access to their calendar and stores no token of theirs (log 0141).
+- **No person's token.** The app writes events only as `schuzky.app@` and only into the
+  association's calendar. It asks nobody for access to their calendar and stores no token of theirs (log 0141).
 
 ### Directory
 

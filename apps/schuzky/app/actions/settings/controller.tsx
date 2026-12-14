@@ -135,11 +135,12 @@ export default function createSettingsController({
         let id = idParam(context.params.id)
         if (id === null) return backToSettings()
 
-        let group = (await groups.list()).find((candidate) => candidate.id === id)
+        let listed = await groups.list()
+        let group = listed.find((candidate) => candidate.id === id)
         if (group === undefined) return backToSettings()
 
         return renderSettings(context, context.auth.identity, {
-          question: { group, kind: 'group' },
+          question: { group, isLast: listed.length === 1, kind: 'group' },
         })
       },
 

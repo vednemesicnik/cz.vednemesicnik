@@ -3,7 +3,7 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { isAppAccount } from '../domain/app-accounts.ts'
 import { isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
 import type { DirectoryPerson } from './directory.server.ts'
-import { type ReadGoogle, recordIn, recordsIn, textIn } from './google-read.server.ts'
+import { type ReadGoogle, recordIn, recordsIn, textIn } from '../google/google-read.server.ts'
 
 const PEOPLE_ENDPOINT = 'https://people.googleapis.com/v1/people:listDirectoryPeople'
 

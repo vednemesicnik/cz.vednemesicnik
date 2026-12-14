@@ -7,18 +7,18 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 
 ## Summary
 
-| Need                                 | Works?                             | How                                                                             | Check first                                                                        |
-| ------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Sign-in for domain users             | yes                                | OAuth client of type **Internal**                                               | the client lives in a Cloud project owned by the organisation                      |
-| Guests sign in                       | no, and not needed                 | an Internal client refuses anyone outside the org (`org_internal`)              | —                                                                                  |
-| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query`, scope `calendar.events.freebusy`, as `schuzky.app@`           | Admin › Calendar › Sharing › internal default is not _No sharing_                  |
-| Search people                        | yes                                | People API `listDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                          |
-| Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`  | the group shows its members to the whole organisation (§ Directory)                |
-| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                              | add the organiser groups to its `allowedGroups`                                    |
-| Event in the association's calendar  | yes                                | `events.insert`, scope `calendar.events`, as `schuzky.app@`, `sendUpdates=all`  | `schuzky.app@` has _Make changes to events_ on it                                  |
-| Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                        | the external-invitation setting only warns users, it does not block                |
-| Google Meet link                     | yes                                | `conferenceData.createRequest`, `conferenceDataVersion=1`                       | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet` |
-| App e-mails (invitations, reminders) | yes                                | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                | the mailbox and its mail service exist                                             |
+| Need                                 | Works?                             | How                                                                             | Check first                                                                      |
+| ------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Sign-in for domain users             | yes                                | OAuth client of type **Internal**                                               | the client lives in a Cloud project owned by the organisation                    |
+| Guests sign in                       | no, and not needed                 | an Internal client refuses anyone outside the org (`org_internal`)              | —                                                                                |
+| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query`, scope `calendar.events.freebusy`, as `schuzky.app@`           | Admin › Calendar › Sharing › internal default is not _No sharing_                |
+| Search people                        | yes                                | People API `listDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                        |
+| Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`  | the group shows its members to the whole organisation (§ Directory)              |
+| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                              | add the organiser groups to its `allowedGroups`                                  |
+| Event in the association's calendar  | yes                                | `events.insert`, scope `calendar.events`, as `schuzky.app@`, `sendUpdates=all`  | `schuzky.app@` may make changes to events in it                                  |
+| Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                        | the external-invitation setting only warns users, it does not block              |
+| Google Meet link                     | yes                                | `conferenceData.createRequest`, `conferenceDataVersion=1`                       | Settings says when the picked calendar lacks it (§ The calendars to choose from) |
+| App e-mails (invitations, reminders) | yes                                | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                | the mailbox and its mail service exist                                           |
 
 ## Sign-in
 
@@ -52,6 +52,22 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 - Quota: 600 requests per minute per user and project. The app asks for whole
   months and caches each for 10 minutes, so drawing a page again costs none of it.
   ([8](https://developers.google.com/workspace/calendar/api/guides/quota))
+
+## The calendars to choose from
+
+- `calendarList.list` (`calendar.calendarlist.readonly`) gives the calendars in the account's own list,
+  with the account's right to each (`accessRole`) and the kinds of conference it allows. The app asks
+  for the hidden ones too (`showHidden`), since hiding is only about the view in Google Calendar.
+  ([29](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list))
+- **A calendar shared with the account is not in the list until the account accepts it** through the
+  link in Google's e-mail (_to be confirmed with the real calendar_). Google does not tell one nobody
+  shared from one that waits, so the app names both.
+- **What is checked**: the app may write (`accessRole` is `writer`, `writerWithoutPrivateAccess` or
+  `owner`), and Meet is allowed (`conferenceProperties.allowedConferenceSolutionTypes` has
+  `hangoutsMeet`). ([30](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList))
+- Asked too often, the Calendar API answers 403 as well as 429, with the reason in `errors`
+  (`rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded`); that is a busy Google, not a lost
+  right. ([31](https://developers.google.com/workspace/calendar/api/guides/errors))
 
 ## Directory
 
@@ -193,7 +209,7 @@ already does in the estate: sending from a mailbox and admin-only directory look
 ## Admin console checklist
 
 1. Cloud project owned by the organisation; OAuth consent screen **Internal**; the Cloud Identity
-   API and the People API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
+   API, the People API and the Google Calendar API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
    OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
    `<APP_ORIGIN>/settings/account/callback`.
 2. Calendar › Sharing: internal default _Only free/busy information_.
@@ -203,8 +219,12 @@ already does in the estate: sending from a mailbox and admin-only directory look
    so a group is opened only when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
-6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
-   `schuzky.app@` to make changes to events; Meet allowed on it.
+6. A new calendar of the association (_Schůzky_, since the newsroom meets through it too), shared with the domain to see and with
+   `schuzky.app@` to make changes and see all event details (_Provádět změny a zobrazit všechny
+   podrobnosti událostí_ in Google's Czech, which Settings quotes), and with nobody else to change; Meet allowed on it. Then
+   `schuzky.app@` accepts the sharing through the link in Google's e-mail, and an administrator picks
+   the calendar in Settings › _Kalendář spolku_. Organisers need no right to it: the app makes every
+   change of theirs.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
 8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
    outside the domain and remembers an idempotency key for 3 days
