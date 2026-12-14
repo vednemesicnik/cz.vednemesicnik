@@ -38,6 +38,7 @@ import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
+import { AccountsSection, type AccountView } from './accounts-section.tsx'
 
 /** What the add form was sent with, when the server refused it (`16a`). */
 export type AddForm = { error: string; kind: AccessKind; value: string }
@@ -48,6 +49,7 @@ export type RemovalQuestion =
   | { group: OrganiserGroup; kind: 'group' }
 
 export type SettingsPageProps = {
+  account: AccountView
   addForm?: AddForm
   administrators: readonly Administrator[]
   /** Without the `@`. */
@@ -252,13 +254,23 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 
 /**
  * Nastavení (`16a`) with the parts this app has so far: _Přístup_, which is the organiser groups,
- * the administrators and the add form, with the removal's question over it (`16b`), and the
- * sentence of _Úlohy na pozadí_. Only an administrator reaches it.
+ * the administrators and the add form, with the removal's question over it (`16b`), _Účty Schůzek_
+ * and the sentence of _Úlohy na pozadí_. Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { addForm, administrators, domain, groups, jobsSummary, question, toast, today, user } =
-      handle.props
+    let {
+      account,
+      addForm,
+      administrators,
+      domain,
+      groups,
+      jobsSummary,
+      question,
+      toast,
+      today,
+      user,
+    } = handle.props
     let isLast = administrators.length <= 1
 
     return (
@@ -319,6 +331,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 value={addForm?.value}
               />
             </DetailSection>
+
+            <AccountsSection account={account} mix={partStyle} />
 
             <JobsSummary
               href={routes.settings.jobs.index.href()}

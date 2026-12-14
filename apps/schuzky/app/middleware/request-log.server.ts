@@ -9,13 +9,15 @@ import { GUEST_LINK_PATH, SHARED_LINK_PATH } from '../meetings/links.ts'
 import { routes } from '../routes.ts'
 
 /*
- * The queries left out: Google's callback, whose `code` and `state` are the sign-in in progress
- * and whose refusal the controller's own `[auth]` line tells; the invitee search, whose text is
+ * The queries left out: Google's two callbacks, whose `code` and `state` are the sign-in or the
+ * account's consent in progress and whose refusal the controller's own `[auth]` or `[account]` line
+ * tells; the invitee search, whose text is
  * a name somebody typed; and the sign-in's two pages, whose `redirectTo` carries an open link
  * through the sign-in.
  */
 const withoutQuery = withoutQueryOf([
   routes.google.callback.href(),
+  routes.settings.account.callback.href(),
   routes.meetings.directory.href(),
   routes.signIn.href(),
   routes.google.start.href(),

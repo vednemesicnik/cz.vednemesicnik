@@ -9,6 +9,7 @@ import {
   createFakeRequestStatus,
   type FakeRequestStatus,
 } from './accounts/fake-request-status.server.ts'
+import { createFakeConsent, type FakeConsent } from './app-account/fake-consent.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './calendar/fake-calendar.server.ts'
 import {
   createFakeDirectory,
@@ -19,6 +20,7 @@ import {
 } from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
 import { accountsSection, changeAccounts } from './fake-accounts-controls.server.ts'
+import { appAccountSection, changeAppAccount } from './fake-app-account-controls.server.ts'
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
 import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
 import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
@@ -37,7 +39,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
- * its switches on this page: the Google sign-in, the membership service, the directory, the mail
+ * its switches on this page: the Google sign-in, the consent for the app's account, the membership service, the directory, the mail
  * line, the calendars, the association's and everybody's own, and Účty; and the background jobs.
  */
 
@@ -150,6 +152,7 @@ function directorySection(directory: FakeDirectory) {
 
 function controlsPage(
   current: AnswerKey,
+  consent: FakeConsent,
   membership: FakeMembership,
   directory: FakeDirectory,
   notices: FakeNotices,
@@ -176,6 +179,7 @@ function controlsPage(
           ${choiceList(`${CONTROLS_PATH}/google`, 'as', ANSWERS, current)}
         </ul>
       </section>
+      ${appAccountSection(consent)}
       <section>
         <h2>Group membership</h2>
         <p>
@@ -211,6 +215,7 @@ async function formField(request: Request, name: string): Promise<string> {
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(FAKE_ACCOUNTS.administrator)
+  let consent = createFakeConsent(`schuzky.app@${FAKE_DOMAIN}`)
   let membership = createFakeMembership(FAKE_GROUPS)
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
@@ -230,6 +235,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       checkMembership: membership.check,
       directory: directory.directory,
       failsJob: (job) => jobFailures.has(job),
+      fakeConsent: consent,
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
       sendNotice: notices.send,
@@ -246,7 +252,16 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership, directory, notices, calendar, ucty, jobFailures)
+        return controlsPage(
+          current,
+          consent,
+          membership,
+          directory,
+          notices,
+          calendar,
+          ucty,
+          jobFailures,
+        )
       }
 
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
@@ -259,6 +274,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
               ? new Error('The fake Google failed on purpose')
               : FAKE_ACCOUNTS[answer.key],
           )
+        }
+        return backToControls()
+      }
+
+      if (pathname.startsWith(`${CONTROLS_PATH}/account`) && request.method === 'POST') {
+        if (!(await changeAppAccount(pathname, request, consent, app.refreshAccount))) {
+          return new Response('Not Found', { status: 404 })
         }
         return backToControls()
       }

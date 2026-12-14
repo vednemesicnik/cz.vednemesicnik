@@ -7,6 +7,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
+import { createFakeConsent } from './app-account/fake-consent.server.ts'
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
 import { directoryUnavailable } from './directory/directory.server.ts'
@@ -15,6 +16,7 @@ import { createSchuzky } from './schuzky.server.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
+  APP_ACCOUNT_EMAIL: 'schuzky.app@vednemesicnik.test',
   APP_ORIGIN: 'https://schuzky.vednemesicnik.test',
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
@@ -27,6 +29,7 @@ const PRODUCTION: Environment = {
   INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
   SESSION_SECRET: 'fake-session-secret',
+  TOKEN_KEY: Buffer.alloc(32, 3).toString('base64'),
   UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
 }
 
@@ -153,6 +156,22 @@ describe('createSchuzky', () => {
     for (let name of ['GAS_MAIL_SEND_SECRET', 'GAS_MAIL_SEND_URL']) {
       await assert.rejects(createSchuzky({ ...PRODUCTION, [name]: undefined }), new RegExp(name))
     }
+  })
+
+  it('refuses production without the app’s account or the key of its token', async () => {
+    for (let name of ['APP_ACCOUNT_EMAIL', 'TOKEN_KEY']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, [name]: undefined }), new RegExp(name))
+    }
+    await assert.rejects(createSchuzky({ ...PRODUCTION, TOKEN_KEY: 'c2hvcnQ=' }), /TOKEN_KEY/)
+  })
+
+  it('never runs the fake consent as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, {
+        fakeConsent: createFakeConsent('schuzky.app@vednemesicnik.test'),
+      }),
+      /Falešný souhlas Googlu/,
+    )
   })
 
   it('never runs the fake Google or the fake membership service as production', async () => {

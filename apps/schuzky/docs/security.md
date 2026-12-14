@@ -6,14 +6,14 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 
 ## What is worth protecting
 
-| Asset                           | Why it matters                                                          | Where it lives                                                                                                             |
-| ------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                                                         |
-| Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie                           |
-| Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                                           |
-| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                                                  |
-| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the last meeting they are invited to (12 months after it); the address shown to the organiser alone |
-| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                                                       |
+| Asset                           | Why it matters                                                                                                                                                            | Where it lives                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Refresh token of `schuzky.app@` | reads the domain's free/busy, people and groups; reads and writes events in the calendars shared with the account, as far as each is shared, the association's among them | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                                                         |
+| Guest links                     | each one is a vote in someone's name                                                                                                                                      | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie                           |
+| Open links                      | let a member join the meeting, and anybody send its form                                                                                                                  | in plain in the database, on the organiser's page of the meeting                                                           |
+| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only                                                                                                   | never stored; read on demand, cached 10 minutes in memory                                                                  |
+| Names and addresses of guests   | personal data of people outside the association                                                                                                                           | database, deleted with the last meeting they are invited to (12 months after it); the address shown to the organiser alone |
+| Mail service secret             | sends e-mail from the association's mailbox to any address                                                                                                                | `fly secrets`, signs requests (HMAC)                                                                                       |
 
 ## Trust boundaries
 
@@ -232,6 +232,23 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   it, under a key kept in the same place. The mailbox is Schůzky's own, so its reputation and its daily
   quota are all a misuse can spend.
 
+### The app's account
+
+- **An administrator connects it**, and the app accepts one address, `APP_ACCOUNT_EMAIL`, vouched for
+  by Google. The role is asked on the way to Google and on the way back, the form carries the CSRF
+  token and the return its `state`, so nobody can bring an administrator's browser back with an
+  account or a consent of their own.
+- **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
+  carries no access. It leaves the store only for the exchange with Google, and no page, log or
+  address holds it. A changed `TOKEN_KEY` disconnects the account.
+- **The callback's query is left out of the request log**, and a refusal, which can name an account,
+  travels in the session.
+- **The scopes are not what keeps people's events unread.** `calendar.events` reaches every calendar
+  the account can see, and no narrower scope writes into a calendar shared with it
+  (`google-workspace.md` § The app account's scopes). What keeps them unread is how people share:
+  the domain's default is free/busy only, so somebody who opens their calendar to the whole domain
+  opens it to this account too. And the app never asks (§ Calendar data).
+
 ### Calendar data
 
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
@@ -287,6 +304,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 | The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | counted for an hour, then the hourly sweep deletes them (at most two hours)                                                                                                                                                                                                                                                                                                                                                                            |
 | Who started a background job by hand: e-mail, name    | the job's history in Settings                                                          | 30 days, then the job's next run deletes it (at most 31 days while the job runs)                                                                                                                                                                                                                                                                                                                                                                       |
+| Who connected the app's account: e-mail               | knowing who gave the app its access                                                    | until the account is connected again, whatever becomes of that administrator                                                                                                                                                                                                                                                                                                                                                                           |
 | A request's state in Účty                             | the status in place of the nudge (`13d`)                                               | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | When a guest put the nudge away                       | not showing it again in that meeting                                                   | with their meeting                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                             |

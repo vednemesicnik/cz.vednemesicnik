@@ -1,5 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
+import { Session } from 'remix/session'
+import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import {
   type AccessKind,
@@ -16,6 +18,7 @@ import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
 import { JOBS } from '../../jobs/jobs.ts'
+import type { AppAccount } from '../../middleware/app-account.server.ts'
 import {
   requireAdministrator,
   ROLE_LOST_MESSAGE,
@@ -27,6 +30,7 @@ import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
 
 export type SettingsDependencies = {
+  account: AppAccount
   /** The membership service, its group names recorded as it answers. */
   checkMembership: MembershipCheck
   /** Without the `@`. */
@@ -79,10 +83,11 @@ function afterRemoval(context: PageContext, result: ChangeResult): Response {
 
 /**
  * Nastavení (`16a`, `16b`): the administrators and the organiser groups, with their add form and
- * their removals, and how the background jobs are. Every action is an administrator's; the stores check it again
+ * their removals, the app's accounts, and how the background jobs are. Every action is an administrator's; the stores check it again
  * inside the change, so a role lost meanwhile is seen.
  */
 export default function createSettingsController({
+  account,
   checkMembership,
   domain,
   groups,
@@ -96,13 +101,18 @@ export default function createSettingsController({
     init?: ResponseInit,
   ): Promise<Response> {
     let today = now()
-    let [administrators, organiserGroups, jobsSummary] = await Promise.all([
+    /* Taken before the page is drawn: the page is a stream, and the session is written back with its
+       first part. */
+    let refusal = takeConnectionRefusal(context.get(Session) as Session)
+    let [administrators, organiserGroups, { status }, jobsSummary] = await Promise.all([
       users.listAdministrators(),
       groups.list(),
+      account.store.state(),
       readJobsSummary(jobRuns, JOBS, today),
     ])
     return context.render(
       <SettingsPage
+        account={{ expectedEmail: account.expectedEmail, refusal, status }}
         addForm={state.addForm}
         administrators={administrators}
         domain={domain}

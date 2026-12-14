@@ -55,6 +55,13 @@ describe('logRequests', () => {
     assert.equal(lines[0]!.includes('secret'), false)
   })
 
+  it('leaves out Google’s answer to the consent for the app’s account', async () => {
+    let { lines, router } = loggedRouter()
+    await router.fetch('http://localhost/settings/account/callback?code=secret&state=s')
+    assert.match(lines[0]!, / GET \/settings\/account\/callback 200 /)
+    assert.equal(lines[0]!.includes('secret'), false)
+  })
+
   it('never writes the meeting cookie, sent or set', async () => {
     let lines: string[] = []
     let router = createRouter({

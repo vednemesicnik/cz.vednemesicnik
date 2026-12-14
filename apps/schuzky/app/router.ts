@@ -26,8 +26,10 @@ import type { AskRequestStatus } from './accounts/request-status.server.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
+import createAccountController from './actions/settings/account/controller.ts'
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
+import type { AccountConsent } from './app-account/consent.server.ts'
 import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
@@ -62,6 +64,7 @@ import {
 } from './environment.server.ts'
 import type { JobRunner } from './jobs/job-runner.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
+import { type AppAccount, loadAccountStatus } from './middleware/app-account.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
@@ -107,6 +110,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
     ReturnType<typeof loadCurrentMeetings>,
+    ReturnType<typeof loadAccountStatus>,
     ReturnType<typeof loadFailingJobs>,
   ]
 >
@@ -119,6 +123,10 @@ declare module 'remix' {
 }
 
 export type AppDependencies = {
+  /** The account the app calls Google's APIs as. */
+  account: AppAccount
+  /** Google's consent for `account`, or its fake. */
+  accountConsent: AccountConsent
   /** Whether a request for an account waits in Účty, or its fake. */
   askRequestStatus: AskRequestStatus
   assets: Assets
@@ -166,7 +174,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
-     *     saw, a refusal and a static file included; Google's callback and the invitee search
+     *     saw, a refusal and a static file included; Google's callbacks and the invitee search
      *     lose their query there, and a guest's link its token,
      *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
      *     a file,
@@ -187,7 +195,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
      *   - `loadCurrentMeetings()` after `csrf()`, so a refused token costs no read, and after
      *     `loadUser()`, whose user it reads the meetings of,
-     *   - `loadFailingJobs()` beside it, for the banner over the administrators' screens.
+     *   - `loadAccountStatus()` and `loadFailingJobs()` beside it, for the banners over the
+     *     administrators' screens.
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
@@ -214,6 +223,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
       loadCurrentMeetings(meetings),
+      loadAccountStatus(dependencies.account),
       loadFailingJobs(dependencies.jobRuns),
     ],
   })
@@ -262,11 +272,19 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.settings,
     createSettingsController({
+      account: dependencies.account,
       checkMembership,
       domain,
       groups,
       jobRuns: dependencies.jobRuns,
       users,
+    }),
+  )
+  router.map(
+    routes.settings.account,
+    createAccountController({
+      account: dependencies.account,
+      consent: dependencies.accountConsent,
     }),
   )
   router.map(

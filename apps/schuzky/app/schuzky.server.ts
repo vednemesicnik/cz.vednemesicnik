@@ -1,3 +1,4 @@
+import { createAccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
@@ -13,10 +14,13 @@ import {
   createRequestStatus,
   requestStatusUnavailable,
 } from './accounts/request-status.server.ts'
+import { createGoogleConsent } from './app-account/consent.server.ts'
+import type { FakeConsent } from './app-account/fake-consent.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
 import { createMeetingQueue } from './calendar/meeting-queue.server.ts'
+import { ACCOUNT_AREA, createAppAccountStore } from './data/app-account.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -29,13 +33,17 @@ import { createUserStore } from './data/users.server.ts'
 import { type Directory, directoryUnavailable } from './directory/directory.server.ts'
 import { now } from './domain/time.ts'
 import {
+  appAccountEmail,
   appOrigin,
+  authorizedDomain,
   checkConfiguration,
   type Environment,
+  googleCredentials,
   groupMembershipEndpoint,
   initialAdminEmail,
   isProduction,
   mailSendEndpoint,
+  tokenKey,
   uctyOrigin,
   uctyStatusSecret,
 } from './environment.server.ts'
@@ -60,6 +68,11 @@ export type Schuzky = {
    * at the next page; a host never needs it.
    */
   forgetFreeBusy(): void
+  /**
+   * Has the app ask Google for an access token of its account, as a call to Google's APIs would, so
+   * an account Google stopped accepting shows as _Odpojeno_; for the fake app and the suite.
+   */
+  refreshAccount(): Promise<void>
   /**
    * Runs a background job once as its schedule would, for the fake app and the suite; with
    * `workAt`, as if it were that moment.
@@ -90,6 +103,8 @@ const JOBS_TICK_MS = 60_000
  *   until the app reads the real one (#1300) the invitee search answers that it is unavailable.
  * @param host.failsJob Which background jobs fail instead of doing their work, for the suite and the
  *   fake app; a host never passes it.
+ * @param host.fakeConsent Google's consent for the app's account and its token endpoint, for the suite
+ *   and the fake app; a host never passes it.
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.invitableGroups The groups a meeting may invite, put on the allow-list at start for the
  *   suite and the fake app until Settings lists them (#1300); a host never passes them.
@@ -107,6 +122,7 @@ export async function createSchuzky(
     checkMembership?: MembershipCheck
     directory?: Directory
     failsJob?: (job: JobKey) => boolean
+    fakeConsent?: FakeConsent
     fakeGoogle?: FakeGoogle
     invitableGroups?: readonly string[]
     reportError?: ReportError
@@ -118,6 +134,9 @@ export async function createSchuzky(
   checkConfiguration(environment)
   if (host.fakeGoogle !== undefined && isProduction(environment)) {
     throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.fakeConsent !== undefined && isProduction(environment)) {
+    throw new Error('Falešný souhlas Googlu nikdy neběží jako produkce.')
   }
   if (host.askRequestStatus !== undefined && isProduction(environment)) {
     throw new Error('Falešné Účty nikdy neběží jako produkce.')
@@ -159,6 +178,26 @@ export async function createSchuzky(
       host.checkMembership ??
       (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
+    let account = {
+      expectedEmail: appAccountEmail(environment),
+      store: createAppAccountStore(database.database, { key: tokenKey(environment), reportError }),
+    }
+    let accountConsent =
+      host.fakeConsent?.consent ??
+      createGoogleConsent({
+        credentials: googleCredentials(environment),
+        domain: authorizedDomain(environment),
+        expectedEmail: account.expectedEmail,
+        origin: appOrigin(environment),
+      })
+    let accountToken = createAccountToken({
+      area: ACCOUNT_AREA,
+      credentials: host.fakeConsent?.credentials ?? googleCredentials(environment),
+      fetch: host.fakeConsent?.fetch,
+      now,
+      store: account.store,
+    })
+
     let calendar = host.calendar ?? calendarUnavailable
     let freeBusy = createFreeBusy({ calendar, now, reportError })
 
@@ -195,6 +234,8 @@ export async function createSchuzky(
 
     assets = await createAssets(environment)
     let router = createAppRouter({
+      account,
+      accountConsent,
       askRequestStatus,
       assets,
       calendar,
@@ -244,6 +285,9 @@ export async function createSchuzky(
         }
       },
       forgetFreeBusy: freeBusy.forget,
+      async refreshAccount() {
+        await accountToken.token()
+      },
       runJob: jobRunner.runScheduled,
     }
   } catch (error) {

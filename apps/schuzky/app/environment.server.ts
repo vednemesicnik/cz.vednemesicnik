@@ -1,3 +1,4 @@
+import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-account/environment.ts'
 import {
   type Environment,
   isProduction,
@@ -92,6 +93,19 @@ export function uctyStatusSecret(environment: Environment): string | null {
   return secret
 }
 
+/** The key the app account's refresh token is encrypted with: base64 of 32 bytes. */
+export function tokenKey(environment: Environment): Buffer {
+  return accountTokenKey(environment, 'TOKEN_KEY')
+}
+
+/**
+ * The only account the app calls Google's APIs as, lower-cased; `schuzky.app@` on the configured
+ * domain outside production.
+ */
+export function appAccountEmail(environment: Environment): string {
+  return accountEmail(environment, 'APP_ACCOUNT_EMAIL', 'schuzky.app')
+}
+
 /**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
@@ -106,6 +120,8 @@ export function checkConfiguration(environment: Environment): void {
   groupMembershipEndpoint(environment)
   initialAdminEmail(environment)
   mailSendEndpoint(environment)
+  tokenKey(environment)
+  appAccountEmail(environment)
   uctyOrigin(environment)
   uctyStatusSecret(environment)
 }

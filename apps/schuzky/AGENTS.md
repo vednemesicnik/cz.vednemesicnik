@@ -19,7 +19,8 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299), the overview of one's meetings at `/` and the archive at `/past`
+organiser groups, #1299) and _Účty Schůzek_, where an administrator connects `schuzky.app@`, which
+nothing uses yet (#1440), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
 meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
@@ -41,7 +42,7 @@ an account, and sees since when their request waits there (#1359). The backgroun
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
 sends them through the mail service of `schuzky@` (#1302), the directory and the calendar answer
-_unavailable_ in production until #1300, and the host does not serve the app yet
+_unavailable_ in production until #1441 and #1443, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
@@ -84,7 +85,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, the Google sign-in and its
-  sessions, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  sessions, the account the app works as with its token, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it
@@ -105,7 +106,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
   in memory, and the page of controls where each fake the app calls has its switches: the Google
-  sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
+  sign-in (who comes back, or a failed return), the consent for the app's account (the expected account, another, a missing
+  permission, a cancelled or a failed consent, and Google no longer accepting the token), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, which of them may be invited,
   `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
   every e-mail failing) and the calendar (its

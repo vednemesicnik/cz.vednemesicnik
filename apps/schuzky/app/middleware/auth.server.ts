@@ -123,9 +123,13 @@ export async function hasSignInExpired(context: SignInContext): Promise<boolean>
   return (await readSignInEnd(setup.signedInUntil, context.request, now())) === 'expired'
 }
 
-/** Protects a page of the signed-in: anybody else goes to the sign-in page. */
-export function requireUser() {
-  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context) })
+/**
+ * Protects a page of the signed-in: anybody else goes to the sign-in page.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
+ */
+export function requireUser({ returnTo }: { returnTo?: string } = {}) {
+  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context, returnTo) })
 }
 
 /**
@@ -147,9 +151,11 @@ export function unauthorized(): Response {
  * administer goes to `/`, where nothing is said for a page asked for and a form they sent is
  * refused with the error toast (`16a`): Settings is not theirs to see, so there is no page to
  * stay on.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
  */
-export function requireAdministrator() {
-  let signedIn = requireUser()
+export function requireAdministrator(options: { returnTo?: string } = {}) {
+  let signedIn = requireUser(options)
   let middleware: typeof signedIn = (context, next) =>
     signedIn(context, () => {
       let state = context.get(Auth)

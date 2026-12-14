@@ -106,6 +106,12 @@ export const routes = route({
     removeAdmin: post('/settings/admins/:id/remove'),
     askRemoveGroup: get('/settings/organiser-groups/:id/remove'),
     removeGroup: post('/settings/organiser-groups/:id/remove'),
+    /* Google's consent for the account the app calls Google's APIs as (`16c`): the way there and
+       back. The callback's query never reaches the request log. */
+    account: {
+      connect: post('/settings/account/connect'),
+      callback: get('/settings/account/callback'),
+    },
     /* _Úlohy na pozadí_ (`16d`) and _Spustit teď_. */
     jobs: {
       index: get('/settings/jobs'),
