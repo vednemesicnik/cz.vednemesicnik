@@ -24,6 +24,17 @@ describe('Table', () => {
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
 
+  it('stands in a frame only where it is asked for', async () => {
+    let framed = await renderToString(
+      <Table isFramed label="Úlohy na pozadí">
+        Řádek
+      </Table>,
+    )
+    assert.match(framed, /<div aria-label="Úlohy na pozadí" data-framed="" data-table=""/)
+    let plain = await renderToString(<Table label="Vydání">Řádek</Table>)
+    assert.doesNotMatch(plain, /<div[^>]* data-framed/)
+  })
+
   it('scrolls sideways on two tracks below 1024 px, holding what is hidden in it', async () => {
     let html = await renderToString(<Table label="Vydání">Řádek</Table>)
     assert.match(

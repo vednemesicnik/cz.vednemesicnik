@@ -1,5 +1,5 @@
 import { folderUrl, type Issue, issueState } from '../../domain/issue.ts'
-import { jobState } from '../../domain/job-run.ts'
+import { jobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { PRINT_HANDOFF_JOB, printLine } from '../../domain/print-handoff.ts'
 import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'

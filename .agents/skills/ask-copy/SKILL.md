@@ -119,7 +119,14 @@ topic. Add a per-thread note when the question is not the ordinary case — a st
 drawing carries needs an **argument**, not just a better sentence; a claim about the code you
 inferred rather than read is **marked as yours to disagree with**.
 
-Put it on the clipboard. This shell has no locale, so force UTF-8 on **both** ends — a bare
+**Ask before the clipboard is written**, with `AskUserQuestion`: the thread's code and topic, and
+**the effort level to pick in the copywriter's chat** with a one-line reason — **medium** for a
+few strings on one screen, **high** for a whole screen or document, or for a drawn string that
+needs an argument against the drawing. The clipboard may hold something of the user's, so `pbcopy`
+runs only after a yes. After a no, say that the prompt waits in `tmp/copy/join-room.md` and skip to
+the question about the paste.
+
+Then put it there. This shell has no locale, so force UTF-8 on **both** ends — a bare
 `pbpaste` shows mojibake for a clipboard that is fine — and check the thread code survived, which
 the first lines alone cannot show:
 
@@ -129,12 +136,12 @@ LC_ALL=cs_CZ.UTF-8 pbpaste | head -5
 LC_ALL=cs_CZ.UTF-8 pbpaste | grep <thread-id>
 ```
 
-Then report what went out, with **the effort level to pick in the copywriter's chat** and a
-one-line reason: **medium** for a few strings on one screen, **high** for a whole screen or
-document, or for a drawn string that needs an argument against the drawing. Then **ask the user
-to confirm the paste** with `AskUserQuestion` (thread code and topic in the question): a plain
-report does not reach someone working on something else, a question does. Once confirmed, **call
-`ask_wait` on the thread**.
+**Then ask for the paste**, with a second `AskUserQuestion` as the very next call (the thread's
+code and topic in the question): a plain report does not reach someone working on something else,
+a question does. Only once it is confirmed, **call `ask_wait` on the thread**.
+
+Both questions are asked every time, also in the middle of `/implement-issue` or `/ship-issue` and
+while other work goes on. Neither a note in a report nor a wait on the thread stands in for one.
 
 ## 6. `check` — what comes back is a proposal, not a decision
 

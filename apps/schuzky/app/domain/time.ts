@@ -1,4 +1,4 @@
-import { atClock } from '@vednemesicnik/ui/public/typography.ts'
+import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 
 import { TIME_ZONE } from './public/prague-clock.ts'
 
@@ -10,25 +10,16 @@ export function now(): Temporal.Instant {
 /* `2026-12-09T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
 export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
-function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
-  return instant.toZonedDateTimeISO(TIME_ZONE)
-}
-
-/** `21:40`, as the screens write a time. */
-export function clockTime(instant: Temporal.Instant): string {
-  let time = inPrague(instant)
-  return `${time.hour}:${String(time.minute).padStart(2, '0')}`
-}
-
-/** `ve 14:38`, `v 9:12`: the time with its preposition, as Publikace writes it (`atClock`). */
-export function atTime(instant: Temporal.Instant): string {
-  return atClock(inPrague(instant).hour, clockTime(instant))
-}
-
-/** `1. 12. 2026`, as the screens write a date; a month is never a word. */
-export function calendarDate(instant: Temporal.Instant): string {
-  return calendarDay(inPrague(instant).toPlainDate())
-}
+/*
+ * The times and dates every Remix app's screens write alike: `clockTime` (`21:40`), `atTime`
+ * (`ve 14:38`), `calendarDate` (`1. 12. 2026`) and `dayOf` (_dnes_, _včera_ or the date).
+ */
+export {
+  atTime,
+  clockTime,
+  formatDate as calendarDate,
+  formatDay as dayOf,
+} from '@vednemesicnik/server-kit/prague-time.ts'
 
 /** `1. 12. 2026`: a Prague day as `calendarDate` writes it. */
 export function calendarDay(date: Temporal.PlainDate): string {
@@ -109,14 +100,4 @@ const WEEKDAY_ON = [
 /** `ve středu 2. prosince`: when something can happen next, the day in words (`14i`, `14j`). */
 export function onDay(date: Temporal.PlainDate): string {
   return `${WEEKDAY_ON[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
-}
-
-/** _dnes_, _včera_, or the date, as the access list says when somebody last signed in (`16a`). */
-export function dayOf(instant: Temporal.Instant, today: Temporal.Instant): string {
-  let day = inPrague(instant).toPlainDate()
-  let current = inPrague(today).toPlainDate()
-
-  if (day.equals(current)) return 'dnes'
-  if (day.equals(current.subtract({ days: 1 }))) return 'včera'
-  return calendarDate(instant)
 }

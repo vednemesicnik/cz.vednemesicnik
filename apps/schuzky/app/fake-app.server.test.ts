@@ -123,6 +123,25 @@ describe('the fake app', () => {
     assert.equal((await post('nothing', {})).status, 404)
   })
 
+  it('runs a background job and makes it fail', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let post = (action: string, job: string) =>
+      fakeApp.fetch(
+        new Request(new URL(`${CONTROLS_PATH}/jobs/${action}`, 'http://127.0.0.1:44310'), {
+          body: new URLSearchParams({ job }),
+          method: 'POST',
+        }),
+      )
+    assert.equal((await post('fail', 'limit-sweep')).status, 303)
+    assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /<strong>\(fails\)<\/strong>/)
+    assert.equal((await post('run', 'limit-sweep')).status, 303)
+    await post('fail', 'limit-sweep')
+    assert.doesNotMatch(await (await fetchPath(CONTROLS_PATH)).text(), /\(fails\)/)
+
+    assert.equal((await post('run', 'nothing')).status, 404)
+    assert.equal((await post('nothing', 'limit-sweep')).status, 404)
+  })
+
   it('prints its addresses on the origin it was given', () => {
     assert.deepEqual(fakeApp.addresses(), {
       app: 'http://127.0.0.1:44310/',

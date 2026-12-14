@@ -1,8 +1,21 @@
 /**
- * The runs of a background job as the app knows them: only from what the job reports (`14d`,
- * `dkssdpyc`). Google starts a trigger in its interval but picks the minute itself, so the next run
- * is an estimate after _kolem_ and is never shown once it has passed.
+ * The runs of a background job as an app knows them: only from what was recorded of each. A job
+ * Google starts (`14d`, `dkssdpyc`) runs in its interval at a minute Google picks, so its next run
+ * is an estimate after _kolem_; one the app starts itself keeps its `ExactTimes`. A next run is
+ * never shown once it has passed.
  */
+
+import {
+  type DailyWindow,
+  type ExactTimes,
+  type HourlyWindows,
+  isExact,
+  isHourly,
+  type JobSchedule,
+  nextHourlyWindow,
+  nextTime,
+  nextWindow,
+} from './job-schedule.ts'
 
 export type JobRun = {
   intervalMinutes: number
@@ -29,64 +42,6 @@ export type JobRunRecord = JobRun & {
   startedBy?: StartedBy | null
   /** What the run reported beyond its outcome, as JSON in the job's own shape (`14e`). */
   summary: string | null
-}
-
-/**
- * A job that runs once a day and whose trigger Google fires at a minute it picks within an hour
- * of Prague time (`atHour`, `14d`), as the proofreaders' digest does between 7 and 8.
- */
-export type DailyWindow = { fromHour: number; toHour: number }
-
-/**
- * A job whose triggers fire every few hours from an hour of Prague time, one daily `atHour`
- * trigger for each of 0:00, 3:00 … 21:00, each run at a minute Google picks within its hour
- * (`14d`, _každé 3 h od 0:00_), as the comment digest does. `everyHours(3)` would not do: it
- * cannot be told to start at 0:00. Each such hour is a window, one hour long.
- */
-export type HourlyWindows = { everyHours: number; fromHour: number }
-
-/** How a job's schedule is known when not from its reported interval. */
-export type JobWindow = DailyWindow | HourlyWindows
-
-function isHourly(window: JobWindow): window is HourlyWindows {
-  return 'everyHours' in window
-}
-
-const TIME_ZONE = 'Europe/Prague'
-
-/** The first window that starts after the moment, and where it ends. */
-export function nextWindow(
-  window: DailyWindow,
-  after: Temporal.Instant,
-): { end: Temporal.Instant; start: Temporal.Instant } {
-  let day = after.toZonedDateTimeISO(TIME_ZONE).toPlainDate()
-  let startOn = (date: Temporal.PlainDate) =>
-    date
-      .toZonedDateTime({
-        plainTime: Temporal.PlainTime.from({ hour: window.fromHour }),
-        timeZone: TIME_ZONE,
-      })
-      .toInstant()
-  let start = startOn(day)
-  if (Temporal.Instant.compare(start, after) <= 0) start = startOn(day.add({ days: 1 }))
-  return { end: start.add({ hours: window.toHour - window.fromHour }), start }
-}
-
-/** The first of the hourly windows that starts after the moment, and where it ends. */
-export function nextHourlyWindow(
-  windows: HourlyWindows,
-  after: Temporal.Instant,
-): { end: Temporal.Instant; start: Temporal.Instant } {
-  let day = after.toZonedDateTimeISO(TIME_ZONE).toPlainDate()
-  for (let offset = 0; ; offset += 1) {
-    let date = day.add({ days: offset })
-    for (let hour = windows.fromHour; hour < 24; hour += windows.everyHours) {
-      let start = date
-        .toZonedDateTime({ plainTime: Temporal.PlainTime.from({ hour }), timeZone: TIME_ZONE })
-        .toInstant()
-      if (Temporal.Instant.compare(start, after) > 0) return { end: start.add({ hours: 1 }), start }
-    }
-  }
 }
 
 /**
@@ -171,14 +126,35 @@ function hourlyHealth(latest: JobRun, now: Temporal.Instant, windows: HourlyWind
   }
 }
 
+/**
+ * A job with exact times is _Neběží_ once the second of them after its last run has passed without
+ * a run: after the first, the app still makes up for the one it missed.
+ */
+function exactHealth(latest: JobRun, now: Temporal.Instant, times: ExactTimes): JobHealth {
+  let next = nextTime(times, latest.startedAt)
+  let second = nextTime(times, next)
+  if (Temporal.Instant.compare(now, second.add({ minutes: GRACE_MINUTES })) > 0) {
+    return { kind: 'stopped', lastStartedAt: latest.startedAt }
+  }
+  return {
+    kind: 'running',
+    lastStartedAt: latest.startedAt,
+    next: Temporal.Instant.compare(now, next) > 0 ? null : next,
+  }
+}
+
+/** How the job keeps its schedule, read from its latest scheduled run. */
 export function jobHealth(
   latest: JobRun | null,
   now: Temporal.Instant,
-  window?: JobWindow,
+  schedule?: JobSchedule,
 ): JobHealth {
   if (latest === null) return { kind: 'never' }
-  if (window !== undefined && isHourly(window)) return hourlyHealth(latest, now, window)
-  if (window !== undefined) return windowHealth(latest, now, window)
+  if (schedule !== undefined) {
+    if (isExact(schedule)) return exactHealth(latest, now, schedule)
+    if (isHourly(schedule)) return hourlyHealth(latest, now, schedule)
+    return windowHealth(latest, now, schedule)
+  }
   let missedTwice = latest.startedAt.add({
     minutes: latest.intervalMinutes * 2 + GRACE_MINUTES,
   })
@@ -208,7 +184,7 @@ export function isOverdue(run: JobRunRecord, now: Temporal.Instant): boolean {
 export function jobState(
   latest: JobRunRecord | null,
   now: Temporal.Instant,
-  window?: JobWindow,
+  schedule?: JobSchedule,
   facts: JobStateFacts = {},
 ): JobState {
   if (latest !== null && latest.finishedAt === null && !isOverdue(latest, now)) {
@@ -217,7 +193,7 @@ export function jobState(
   let pendingStartAt = facts.pendingStartAt ?? null
   if (pendingStartAt !== null) return { kind: 'running', startedAt: pendingStartAt }
   if (latest === null) return { kind: 'never' }
-  let health = jobHealth(facts.scheduled === undefined ? latest : facts.scheduled, now, window)
+  let health = jobHealth(facts.scheduled === undefined ? latest : facts.scheduled, now, schedule)
   /* _Neběží_ is the trigger's, and so is its time: the last run its trigger started. */
   if (health.kind === 'stopped') return health
   let next = health.kind === 'running' ? health.next : null
@@ -263,14 +239,14 @@ export function isInJobsBanner(
   rules: {
     isAlarm?: (run: JobRunRecord) => boolean
     scheduled?: JobRun | null
-    window?: JobWindow
+    schedule?: JobSchedule
   } = {},
 ): boolean {
   let scheduled =
     rules.scheduled === undefined
       ? (runs.find((run) => (run.startedBy ?? null) === null) ?? null)
       : rules.scheduled
-  if (jobHealth(scheduled, now, rules.window).kind === 'stopped') return true
+  if (jobHealth(scheduled, now, rules.schedule).kind === 'stopped') return true
   if (rules.isAlarm === undefined) return isFailingRepeatedly(runs, now)
   /* A job with its own rule stands in the banner from the first run that alarms (`14i`). */
   let latest = runs.find((run) => run.finishedAt !== null || isOverdue(run, now))

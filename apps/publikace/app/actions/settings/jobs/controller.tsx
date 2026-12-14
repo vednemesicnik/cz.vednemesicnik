@@ -4,7 +4,13 @@ import { createController } from 'remix/router'
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
 import { newKey } from '../../../data/key.server.ts'
-import { RUN_LIMIT_MINUTES } from '../../../domain/job-run.ts'
+import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import {
+  readJobDetail,
+  readJobRows,
+  readJobState,
+} from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
+import { START_FROM_JOB } from '@vednemesicnik/ui/job-detail/component.tsx'
 import type { ProofreadersStore } from '../../../data/proofreaders.server.ts'
 import {
   MISSING_ADDRESS_JOB_TEXT,
@@ -12,26 +18,8 @@ import {
   TO_SETTINGS_LABEL,
 } from '../../../domain/handover.ts'
 import { PROOFREADING_DIGEST_JOB, readDigestRun } from '../../../domain/proofreading-digest.ts'
-import {
-  canStartFromList,
-  canStartFromPage,
-  failedCalloutText,
-  HISTORY_DAYS,
-  historyEvent,
-  historyTime,
-  isWorthShowing,
-  historyWho,
-  type Job,
-  jobByKey,
-  JOBS,
-  jobTag,
-  neverReportedText,
-  scheduleText,
-  START_FAILED_TOAST,
-  stateOfJob,
-  STOPPED_CALLOUT_TITLE,
-  stoppedCalloutText,
-} from '../../../domain/jobs.ts'
+import { jobByKey, JOBS } from '../../../domain/jobs.ts'
+import { START_FAILED_TOAST } from '@vednemesicnik/ui/public/job-labels.ts'
 import { now } from '../../../domain/time.ts'
 import { requireEditor } from '../../../middleware/auth.server.ts'
 import type { JobStarter } from '../../../jobs/job-starter.server.ts'
@@ -39,7 +27,7 @@ import { flashToast, Toasts } from '../../../middleware/toasts.server.ts'
 import { routes } from '../../../routes.ts'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { driveView } from '../../issues/render.tsx'
-import { type JobCallout, JobPage, START_FROM_JOB } from './job-page.tsx'
+import { JobPage } from './job-page.tsx'
 import { JobsPage } from './jobs-page.tsx'
 
 export type JobsDependencies = {
@@ -58,10 +46,9 @@ export default function createJobsController(
   signedInUntil: SignedInUntilCookie,
   dependencies: JobsDependencies,
 ) {
-  /** The job's latest runs and its tag, a start that waits for its run included. */
-  async function stateNow(job: Job, today: Temporal.Instant) {
-    let snapshot = await dependencies.runs.snapshot(job.key, today)
-    return { ...snapshot, state: stateOfJob(job, snapshot.latest, today, snapshot) }
+  /** Where _Spustit teď_ of that job posts, when the deployment knows its `doPost`. */
+  function startHref(job: string): string | null {
+    return dependencies.starter.canStart(job) ? routes.settings.jobs.start.href({ job }) : null
   }
 
   return createController(routes.settings.jobs, {
@@ -70,27 +57,10 @@ export default function createJobsController(
       async index(context) {
         let today = now()
         let [rows, driveAccount] = await Promise.all([
-          Promise.all(
-            JOBS.map(async (job) => {
-              let { latest, scheduled, state } = await stateNow(job, today)
-              let interval = (scheduled ?? latest)?.intervalMinutes
-              return {
-                name: job.name,
-                schedule:
-                  interval === undefined ? null : scheduleText(interval, job.window, job.windows),
-                showHref: isWorthShowing(state)
-                  ? routes.settings.jobs.show.href({ job: job.key })
-                  : null,
-                startAction:
-                  canStartFromList(state) && dependencies.starter.canStart(job.key)
-                    ? routes.settings.jobs.start.href({ job: job.key })
-                    : null,
-                state: state.kind,
-                summary: job.summary,
-                tag: jobTag(state, today, job, latest),
-              }
-            }),
-          ),
+          readJobRows(dependencies.runs, JOBS, today, {
+            showHref: (job) => routes.settings.jobs.show.href({ job }),
+            startHref,
+          }),
           driveView(context),
         ])
 
@@ -109,43 +79,18 @@ export default function createJobsController(
         if (job === null) return notFound()
 
         let today = now()
-        let since = today.subtract({ hours: 24 * HISTORY_DAYS })
-        let [{ latest, scheduled, state }, recent, driveAccount] = await Promise.all([
-          stateNow(job, today),
-          dependencies.runs.history(job.key, since),
+        let [detail, driveAccount] = await Promise.all([
+          readJobDetail(dependencies.runs, job, today, startHref(job.key)),
           driveView(context),
         ])
-        /* A job silent for longer than the history reaches still shows when it last reported,
-           which is what _Neběží_ sends the editors here to find (`14d`). */
-        let runs = recent.length === 0 && latest !== null ? [latest] : recent
-        let canStart = dependencies.starter.canStart(job.key)
-        let callout: JobCallout | null = null
-        let stopped =
-          scheduled === null
-            ? null
-            : stoppedCalloutText(state, scheduled.intervalMinutes, today, job)
-        if (stopped !== null) {
-          callout = { error: null, text: stopped, title: STOPPED_CALLOUT_TITLE, tone: 'error' }
-        } else if (
-          state.kind === 'failed' &&
-          latest !== null &&
-          job.failedCalloutOf !== undefined
-        ) {
-          let own = job.failedCalloutOf(latest, failedCalloutText(job, state) ?? '', canStart)
-          if (own !== null) callout = { error: latest.error, ...own, tone: 'error' }
-        } else {
-          let failed = failedCalloutText(job, state)
-          if (failed !== null) {
-            callout = { error: latest?.error ?? null, text: failed, title: null, tone: 'error' }
-          }
-        }
+        let { callout } = detail
         /* The digest that had nowhere to go: a warning until the address is saved, not until the
            next run, because saving it is what mends it (`14e`). A job that stopped reporting
            keeps its _Neběží_, which the banner sent the editors here for. */
         if (
-          stopped === null &&
+          detail.state.kind !== 'stopped' &&
           job.key === PROOFREADING_DIGEST_JOB &&
-          readDigestRun(latest?.summary ?? null)?.kind === 'no-address' &&
+          readDigestRun(detail.latest?.summary ?? null)?.kind === 'no-address' &&
           (await dependencies.proofreaders.find()) === null
         ) {
           let isAdmin = context.auth.identity.isAdmin
@@ -164,22 +109,11 @@ export default function createJobsController(
           <JobPage
             callout={callout}
             driveAccount={driveAccount}
-            history={runs.map((run) => ({
-              event: historyEvent(job, run, today),
-              time: historyTime(run.startedAt),
-              who: historyWho(run),
-            }))}
-            name={job.name}
-            neverText={neverReportedText(job)}
+            history={detail.history}
+            name={detail.name}
+            neverText={detail.neverText}
             person={context.auth.identity}
-            start={
-              canStart && canStartFromPage(state)
-                ? {
-                    action: routes.settings.jobs.start.href({ job: job.key }),
-                    isOnce: state.kind === 'stopped',
-                  }
-                : null
-            }
+            start={detail.start}
             toasts={context.get(Toasts) as readonly ToastMessage[]}
           />,
         )
@@ -203,7 +137,7 @@ export default function createJobsController(
         )
 
         let today = now()
-        let { state } = await stateNow(job, today)
+        let { state } = await readJobState(dependencies.runs, job, today)
         if (state.kind === 'running') return back
         let person = context.auth.identity
         let startKey = newKey()

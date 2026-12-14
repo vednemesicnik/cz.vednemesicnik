@@ -1,5 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
+import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import {
   type AccessKind,
   addedGroupMessage,
@@ -10,9 +11,11 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
+import type { JobRunStore } from '../../data/job-runs.server.ts'
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
+import { JOBS } from '../../jobs/jobs.ts'
 import {
   requireAdministrator,
   ROLE_LOST_MESSAGE,
@@ -29,6 +32,7 @@ export type SettingsDependencies = {
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
+  jobRuns: JobRunStore
   users: UserStore
 }
 
@@ -74,14 +78,15 @@ function afterRemoval(context: PageContext, result: ChangeResult): Response {
 }
 
 /**
- * Nastavení › _Přístup_ (`16a`, `16b`): the administrators and the organiser groups, with their
- * add form and their removals. Every action is an administrator's; the stores check it again
+ * Nastavení (`16a`, `16b`): the administrators and the organiser groups, with their add form and
+ * their removals, and how the background jobs are. Every action is an administrator's; the stores check it again
  * inside the change, so a role lost meanwhile is seen.
  */
 export default function createSettingsController({
   checkMembership,
   domain,
   groups,
+  jobRuns,
   users,
 }: SettingsDependencies) {
   async function renderSettings(
@@ -90,9 +95,11 @@ export default function createSettingsController({
     state: PageState = {},
     init?: ResponseInit,
   ): Promise<Response> {
-    let [administrators, organiserGroups] = await Promise.all([
+    let today = now()
+    let [administrators, organiserGroups, jobsSummary] = await Promise.all([
       users.listAdministrators(),
       groups.list(),
+      readJobsSummary(jobRuns, JOBS, today),
     ])
     return context.render(
       <SettingsPage
@@ -100,9 +107,10 @@ export default function createSettingsController({
         administrators={administrators}
         domain={domain}
         groups={organiserGroups}
+        jobsSummary={jobsSummary}
         question={state.question}
         toast={takeToast(context)}
-        today={now()}
+        today={today}
         user={user}
       />,
       init,

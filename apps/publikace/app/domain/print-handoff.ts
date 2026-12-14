@@ -7,8 +7,8 @@
  * (`12a`, `12t`).
  */
 
-import type { JobState } from './job-run.ts'
-import { RUN_LIMIT_MINUTES } from './job-run.ts'
+import type { JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { atTime, clockTime, formatDate, formatDayMonth, formatDay, pragueYear } from './time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 

@@ -108,7 +108,6 @@ export function createSharedSendAction({
     context: PageContext & { request: Request },
     at: Temporal.Instant,
   ): Promise<string | null> {
-    await limits.sweep(at.subtract(CONFIRMATION_CLIENT_LIMIT.window))
     let key = limitKey(limitSecret, clientAddress(context.request, environment))
     if (await limits.reserve('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)) return null
     let free = await limits.nextFreeAt('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)

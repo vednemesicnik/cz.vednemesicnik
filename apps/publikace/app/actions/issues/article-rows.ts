@@ -15,7 +15,7 @@ import {
   markRevisedButtonLabel,
 } from '../../domain/final-version-replacement.ts'
 import type { Issue } from '../../domain/issue.ts'
-import { jobHealth } from '../../domain/job-run.ts'
+import { jobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import {
   absoluteUrl,
   articleLinkPath,

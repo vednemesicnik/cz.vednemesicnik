@@ -21,6 +21,7 @@ import type { Environment } from './environment.server.ts'
 import { accountsSection, changeAccounts } from './fake-accounts-controls.server.ts'
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
 import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
 import {
   createFakeMembership,
   type FakeGroup,
@@ -41,7 +42,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
  * its switches on this page: the Google sign-in, the membership service, the directory, the mail
- * line, the calendars, the association's and everybody's own, and Účty.
+ * line, the calendars, the association's and everybody's own, and Účty; and the background jobs.
  */
 
 export { CONTROLS_PATH } from './fake-controls.server.ts'
@@ -220,6 +221,7 @@ function controlsPage(
   notices: FakeNotices,
   calendar: FakeCalendar,
   ucty: FakeRequestStatus,
+  jobFailures: FakeJobFailures,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -257,7 +259,7 @@ function controlsPage(
         <p>Any other address is a group it does not know (<code>unknown-group</code>).</p>
       </section>
       ${directorySection(directory)} ${mailSection(notices)} ${calendarSection(calendar)}
-      ${accountsSection(ucty)}`,
+      ${accountsSection(ucty)} ${jobsSection(jobFailures)}`,
   )
 }
 
@@ -280,6 +282,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let notices = createFakeNotices()
   let calendar = createFakeCalendar()
   let ucty = createFakeRequestStatus()
+  let jobFailures: FakeJobFailures = new Set()
   let app: Schuzky = await createSchuzky(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -292,6 +295,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: directory.directory,
+      failsJob: (job) => jobFailures.has(job),
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
       sendNotice: notices.send,
@@ -308,7 +312,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership, directory, notices, calendar, ucty)
+        return controlsPage(current, membership, directory, notices, calendar, ucty, jobFailures)
       }
 
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
@@ -357,6 +361,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         }
         /* What the app remembers of the calendars would hide the change for ten minutes. */
         app.forgetFreeBusy()
+        return backToControls()
+      }
+
+      if (pathname.startsWith(`${CONTROLS_PATH}/jobs/`) && request.method === 'POST') {
+        if (!(await changeJobs(pathname, request, jobFailures, app.runJob))) {
+          return new Response('Not Found', { status: 404 })
+        }
         return backToControls()
       }
 

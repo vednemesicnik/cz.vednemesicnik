@@ -15,7 +15,7 @@ import {
   resentClausesToast,
   sendKey,
 } from './approvals.ts'
-import type { JobHealth } from './job-run.ts'
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 
 const AT = Temporal.Instant.from('2026-11-21T08:12:00Z')
 const SENT: ClauseStatus = {

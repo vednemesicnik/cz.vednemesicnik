@@ -186,6 +186,13 @@ describe('createSchuzky', () => {
     )
   })
 
+  it('never makes a background job fail as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { failsJob: () => true }),
+      /Úloha, která selže schválně/,
+    )
+  })
+
   it('never runs the fake directory, the fake mail or a seeded allow-list as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { directory: directoryUnavailable }),

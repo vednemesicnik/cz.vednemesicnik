@@ -106,5 +106,11 @@ export const routes = route({
     removeAdmin: post('/settings/admins/:id/remove'),
     askRemoveGroup: get('/settings/organiser-groups/:id/remove'),
     removeGroup: post('/settings/organiser-groups/:id/remove'),
+    /* _Úlohy na pozadí_ (`16d`) and _Spustit teď_. */
+    jobs: {
+      index: get('/settings/jobs'),
+      show: get('/settings/jobs/:job'),
+      start: post('/settings/jobs/:job/start'),
+    },
   },
 })

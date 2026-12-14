@@ -24,8 +24,10 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
@@ -51,6 +53,8 @@ export type SettingsPageProps = {
   /** Without the `@`. */
   domain: string
   groups: readonly OrganiserGroup[]
+  /** The sentence under _Úlohy na pozadí_. */
+  jobsSummary: readonly SummaryPart[]
   question?: RemovalQuestion
   toast?: PageToast
   today: Temporal.Instant
@@ -247,13 +251,14 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 }
 
 /**
- * Nastavení (`16a`) with the part this app has so far, _Přístup_: the organiser groups, the
- * administrators and the add form, and the removal's question over it (`16b`). Only an
- * administrator reaches it.
+ * Nastavení (`16a`) with the parts this app has so far: _Přístup_, which is the organiser groups,
+ * the administrators and the add form, with the removal's question over it (`16b`), and the
+ * sentence of _Úlohy na pozadí_. Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { addForm, administrators, domain, groups, question, toast, today, user } = handle.props
+    let { addForm, administrators, domain, groups, jobsSummary, question, toast, today, user } =
+      handle.props
     let isLast = administrators.length <= 1
 
     return (
@@ -314,6 +319,12 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 value={addForm?.value}
               />
             </DetailSection>
+
+            <JobsSummary
+              href={routes.settings.jobs.index.href()}
+              mix={partStyle}
+              parts={jobsSummary}
+            />
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

@@ -1,15 +1,18 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import * as assert from '../assert.ts'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import { migrateDatabase, openDatabase } from '../data/database.server.ts'
+import { openDatabase } from '../database.server.ts'
 import { sweepExpiredSessions } from './session-sweep.server.ts'
 
 describe('the sweep of expired sessions', () => {
   it('deletes the sessions whose seven days are over and keeps the rest', async () => {
     let opened = openDatabase(':memory:')
     try {
-      await migrateDatabase(opened.database)
+      await opened.database.exec(sql`CREATE TABLE sessions (
+        id TEXT PRIMARY KEY, email TEXT, data TEXT NOT NULL,
+        created_at TEXT NOT NULL, expires_at TEXT NOT NULL, last_seen_at TEXT NOT NULL
+      ) STRICT`)
       for (let [id, expiresAt] of [
         ['gone', '2026-12-01T07:59:59.999Z'],
         ['at-the-edge', '2026-12-01T08:00:00.000Z'],

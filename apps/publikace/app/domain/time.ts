@@ -5,9 +5,19 @@
  * database can compare them as text. Every time a person reads is Prague time.
  */
 
-import { atClock, keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
+import {
+  atTime,
+  clockTime,
+  formatDate,
+  formatDay,
+  formatDayMonth,
+  inPrague,
+  pragueYear,
+} from '@vednemesicnik/server-kit/prague-time.ts'
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
-const TIME_ZONE = 'Europe/Prague'
+/* The times and dates every Remix app's screens write alike: the kit's. */
+export { atTime, clockTime, formatDate, formatDay, formatDayMonth, pragueYear }
 
 export function now(): Temporal.Instant {
   return Temporal.Now.instant()
@@ -15,15 +25,6 @@ export function now(): Temporal.Instant {
 
 /* `2026-11-17T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
 export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
-
-function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
-  return instant.toZonedDateTimeISO(TIME_ZONE)
-}
-
-/** `ve 14:38`, `v 9:12`: the time with its preposition (`atClock`, `docs/copy-context.md`). */
-export function atTime(instant: Temporal.Instant): string {
-  return atClock(inPrague(instant).hour, clockTime(instant))
-}
 
 /*
  * The hours and the days before which _z_ reads as _ze_: a convention of Publikace, as `atTime`'s
@@ -49,42 +50,9 @@ export function fromMoment(instant: Temporal.Instant, today: Temporal.Instant): 
   return keepOneLetterWords(`${preposition} ${formatMoment(instant, today)}`)
 }
 
-/** `9:30`, as after _kolem_. */
-export function clockTime(instant: Temporal.Instant): string {
-  let time = inPrague(instant)
-  return `${time.hour}:${String(time.minute).padStart(2, '0')}`
-}
-
 /** `14. 11. v 8:30` in the year of `today`, `14. 11. 2025 v 8:30` in another (`00e`). */
 export function formatMoment(instant: Temporal.Instant, today: Temporal.Instant): string {
   let date =
     pragueYear(instant) === pragueYear(today) ? formatDayMonth(instant) : formatDate(instant)
   return `${date} ${atTime(instant)}`
-}
-
-/** `17. 11. 2026`. */
-export function formatDate(instant: Temporal.Instant): string {
-  let date = inPrague(instant)
-  return `${date.day}. ${date.month}. ${date.year}`
-}
-
-/** `14. 9.`: the date without its year, where a short line has no room for it (`11e`). */
-export function formatDayMonth(instant: Temporal.Instant): string {
-  let date = inPrague(instant)
-  return `${date.day}. ${date.month}.`
-}
-
-/** The year in Prague, which is the year an issue is numbered in. */
-export function pragueYear(instant: Temporal.Instant): number {
-  return inPrague(instant).year
-}
-
-/** _dnes_, _včera_, or the date, as the access list says when somebody last signed in. */
-export function formatDay(instant: Temporal.Instant, today: Temporal.Instant): string {
-  let day = inPrague(instant).toPlainDate()
-  let current = inPrague(today).toPlainDate()
-
-  if (day.equals(current)) return 'dnes'
-  if (day.equals(current.subtract({ days: 1 }))) return 'včera'
-  return formatDate(instant)
 }

@@ -53,8 +53,8 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
   environment rule, the release gate, the Google sign-in and its sessions, and the client of the
   membership script. Schůzky keeps only its defaults and its policy.
-- **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
-  record queue. No job needs Apps Script triggers.
+- **Background jobs in the app process**: every minute the app starts the jobs whose time has come
+  (§ Background jobs). No job needs Apps Script triggers.
 
 ## Identities
 
@@ -83,6 +83,28 @@ erDiagram
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE |o--o{ NOTICE : receives
   OPEN_LINK ||--o{ PENDING_VOTE : "sent through"
+  JOB_RUN |o--o| JOB_START : "by hand only"
+  JOB_RUN {
+    text id PK
+    text job "session-sweep, limit-sweep"
+    text run_key UK
+    instant started_at
+    int interval_minutes
+    instant finished_at "null while it runs"
+    text outcome "ok, failed"
+    text error_text
+    text summary
+  }
+  JOB_START {
+    text id PK
+    text job
+    text start_key UK
+    text requested_by_email
+    text requested_by_name
+    instant requested_at
+    text run_key "the run it started"
+    instant failed_at
+  }
   LIMIT_EVENT {
     int id PK
     text kind "link-address, link-client, open-client"
@@ -217,9 +239,10 @@ erDiagram
   }
 ```
 
-A user is every domain account that signed in and every administrator named in Settings; removing
-an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
-keeps the user. The organiser groups and the groups offered for invitation have a table each, a
+A user is a domain account that signed in or an administrator named in Settings, kept while they
+have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
+clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
+other two. The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
 no group that is not on it. The app account's token and the association's calendar ID live in a
 `settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
@@ -663,13 +686,33 @@ _ended_ card without a read; the nightly check catches that move for them:
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                                                   |
 | Event check        | every night    | the read above for every confirmed meeting, also after its stored end, before _Past and abandoned_ moves it, since the event may have moved to a later day |
 | Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before)                                  |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                            |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                            |
 | Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                                        |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                                                 |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                       |
 
-Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
-Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
-administrator's screens, as in Publikace.
+Built so far: the session sweep and the limit sweep; the rest is #1360. A job is one entry of `JOBS`
+(`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
+`app/jobs/job-work.server.ts`.
+
+**When a job runs.** The app looks at the clock every minute (`app/jobs/job-runner.server.ts`) and
+starts each job whose last time is later than its last scheduled run.
+
+- **A time missed while the app was down is made up for at the next start**, once, however many were
+  missed. A job that never ran waits for its first time.
+- **A job never runs twice at once**, and the jobs do not wait for one another. A run the process
+  died in is not repeated; the job runs at its next time.
+- **_Spustit teď_** starts a job once, beside its schedule, and records who asked.
+- **On shutdown** the app starts nothing more and waits for the jobs that run before it closes the
+  database.
+
+**Every run is recorded** (`job_runs`) with its start, end and outcome and shown on _Úlohy na pozadí_
+(`16d`), with the same tags as Publikace; a job's page shows its runs of the last 30 days, and older
+ones are deleted after each run. A job that throws is _S chybou_, a line in the log and an event in
+the host's Sentry. Settings sums the jobs up in one sentence (`16a`). Two failures in a row, or a job
+that stopped running, put a banner over the administrators' screens, as in Publikace.
+
+**The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
+before it asks for their groups and writes the session, so for a moment a new user has none.
 
 ## E-mail
 

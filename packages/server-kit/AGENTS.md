@@ -60,6 +60,24 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the styles
   of its body and the cap's default stay in each app.
 
+- **`jobs/`** — an app's background jobs: their record, their words and what the screens of
+  `packages/ui` (`jobs-table/`, `job-detail/`, `public/jobs-banner/`, `public/jobs-summary/`) draw:
+  - `job-runs.server.ts` — `createJobRunStore(database, { newId })`, the runs and the starts by
+    hand in the app's `job_runs` and `job_starts` tables; `prune()` forgets the old ones;
+  - `job-run.ts` — a job's state and whether it failed twice in a row or stopped;
+  - `job-schedule.ts` — when a job runs: the windows in which Apps Script fires (Publikace) or the
+    exact Prague times of an app that runs its own (Schůzky);
+  - `job.ts`, `job-tag.ts`, `job-callout.ts`, `job-history.ts`, `jobs-summary.ts`,
+    `schedule-text.ts` — the type `Job`, which an app's list of jobs fills, and the sentences said
+    of one;
+  - `job-screens.server.ts` — reads the store into what the pages, the Settings' sentence and the
+    banner take;
+  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often.
+
+  Which jobs there are, when they run, what they do and who may see them stay in each app.
+
+- **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
+
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
@@ -75,6 +93,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;
+  - `session-sweep.server.ts` — `sweepExpiredSessions()`, which an app's job calls;
   - `google.server.ts` — the OAuth provider for a Workspace domain, the profile read off the
     verified token, and the one-line log of a return that did not finish;
   - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows;

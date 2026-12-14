@@ -15,6 +15,7 @@ import {
 } from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakeMembership, type FakeGroup } from './fake-membership.server.ts'
+import type { JobKey } from './jobs/jobs.ts'
 import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
@@ -75,6 +76,7 @@ export async function startTestApp(prefix: string) {
   let notices = createFakeNotices()
   let calendar = createFakeCalendar()
   let ucty = createFakeRequestStatus()
+  let failingJobs = new Set<JobKey>()
   let errors: { area: string; error: unknown }[] = []
   let app: Schuzky = await createSchuzky(
     { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
@@ -83,6 +85,7 @@ export async function startTestApp(prefix: string) {
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: fakeDirectory.directory,
+      failsJob: (job) => failingJobs.has(job),
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
       reportError: (error, area) => errors.push({ area, error }),
@@ -102,6 +105,8 @@ export async function startTestApp(prefix: string) {
     directory: fakeDirectory,
     /** What the app handed its error tracking. */
     errors,
+    /** The background jobs that fail while they are in it. */
+    failingJobs,
     google,
     membership,
     notices,

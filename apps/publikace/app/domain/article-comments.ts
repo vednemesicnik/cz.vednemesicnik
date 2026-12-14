@@ -7,7 +7,8 @@
  * `xtucsmfj`) and stands in the drawing.
  */
 
-import { type HourlyWindows, RUN_LIMIT_MINUTES } from './job-run.ts'
+import type { HourlyWindows } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const ARTICLE_COMMENTS_JOB = 'article-comments'

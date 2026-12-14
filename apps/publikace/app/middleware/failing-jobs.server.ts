@@ -2,8 +2,9 @@ import { Auth } from 'remix/middleware/auth'
 import { createContextKey, type Middleware } from 'remix/router'
 
 import type { JobRunStore } from '../data/job-runs.server.ts'
-import { FAILURES_FOR_BANNER } from '../domain/job-run.ts'
-import { isJobInBanner, type Job, JOBS } from '../domain/jobs.ts'
+import { readFailingJobs } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
+import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
+import { JOBS } from '../domain/jobs.ts'
 import type { Person } from './auth.server.ts'
 
 /**
@@ -15,12 +16,6 @@ import type { Person } from './auth.server.ts'
  */
 export const FailingJobs = createContextKey<readonly Job[]>([])
 
-/**
- * One run more than the rule needs, so a run in progress can be skipped. Only a job whose interval
- * is shorter than `RUN_LIMIT_MINUTES` could have two open at once; the banner then waits for them.
- */
-const RUNS_READ = FAILURES_FOR_BANNER + 1
-
 export function loadFailingJobs(
   runs: JobRunStore,
   now: () => Temporal.Instant,
@@ -30,20 +25,7 @@ export function loadFailingJobs(
   return async (context, next) => {
     let state = context.get(Auth)
     if (state?.ok === true && (state.identity as Person).isEditor) {
-      let at = now()
-      let read = await Promise.all(
-        JOBS.map(async (job) => ({
-          job,
-          latest: await runs.latestRuns(job.key, RUNS_READ),
-          scheduled: await runs.latestScheduled(job.key),
-        })),
-      )
-      context.set(
-        FailingJobs,
-        read
-          .filter(({ job, latest, scheduled }) => isJobInBanner(job, latest, at, scheduled))
-          .map(({ job }) => job),
-      )
+      context.set(FailingJobs, await readFailingJobs(runs, JOBS, now()))
     }
     return next()
   }

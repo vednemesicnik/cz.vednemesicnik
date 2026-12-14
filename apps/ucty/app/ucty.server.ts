@@ -17,7 +17,7 @@ import {
   type Environment,
   isProduction,
 } from './environment.server.ts'
-import type { PeriodicJob } from './jobs/periodic.server.ts'
+import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
