@@ -171,7 +171,6 @@ export function createConfirmActions({
         }
         /* Read after the attempt, which may have learnt that the calendar has no Meet. */
         let question = await questionOf({ ...asked, error, hasMeet: isMeetWanted }, meeting.key)
-        /* Under 500, or the browser's runtime drops the page and its sentence with it. */
         return renderMeeting(
           context,
           found,

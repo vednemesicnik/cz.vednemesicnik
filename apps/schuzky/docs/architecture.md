@@ -487,17 +487,16 @@ confirmation when the event exists and inserts only when Google says it does not
 `requestId` keeps the conference from being made twice. An id Google has never held (the
 event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
 still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
-that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
-calendar (410 or `cancelled`) frees the attempt for a new id, or Google's refusal of it once five
-minutes have passed since the sending whose answer was lost: until then only the second sending was
-refused, the first may still land, and the dialog says what it says of a lost answer. A 404 for the calendar itself is
+that date has begun, a new attempt takes the date asked for now. An event deleted in the
+calendar (410 or `cancelled`) frees the attempt for a new id at once. Google's refusal of it, or its date
+having begun, frees it only five minutes after the last sending whose answer was lost: until then that
+sending may still land, and the dialog says what it says of a lost answer. A 404 for the calendar itself is
 _unavailable_, never a deleted event; Google answers both alike, so the adapter asks for the calendar
 after every 404 of a read. While that read fails, the retry answers as the lost answer
 did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
 (60 s), a resent one included, is still in flight, and a second confirmation from another tab
 calls nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
-the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
-drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
+the button inserts. The dialog's errors are drawn with a 4xx status, as a refused form's are. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
 What Google's answer to a write means is decided in one place, `createGoogleCalendar()`
@@ -516,8 +515,8 @@ What Google's answer to a write means is decided in one place, `createGoogleCale
 **A calendar without Google Meet** (`14ae`) is known ahead from `has_meet`: the dialog locks the
 checkbox and the button reads _Potvrdit bez Meetu_. When Google refuses Meet although the app thought it
 allowed, the refusal says so and `has_meet` is corrected. An earlier attempt with a link, sent again and
-refused so, gives way to a confirmation without one, or into the calendar picked since, once its first
-sending can no longer land.
+refused so, gives way to a confirmation without one once it can no longer land; when another calendar has
+been picked since, the dialog names that one first and the organiser confirms again.
 
 Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar
 about a pending attempt (log 0135). An event that exists confirms the meeting and nothing is saved,

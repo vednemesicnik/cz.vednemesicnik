@@ -31,8 +31,9 @@ unavailable and nothing is decided.
 **A failed write says what helps**: _refused_ where trying again may, _unavailable_ where somebody has
 to mend the account or the sharing, _lost_ wherever the app cannot tell, a 5xx included.
 
-**An attempt sent twice is judged by its first sending.** When Google refuses the second one, the event
-of the first may still appear, so for five minutes the attempt stays and the answer is still _lost_.
+**An attempt waits for the last sending whose answer was lost.** When Google refuses it sent again, the
+event of that earlier sending may still appear, so for five minutes after it the attempt stays and the
+answer is still _lost_. The same holds when its date begins meanwhile.
 
 **A calendar without Meet is confirmed into without Meet**, knowingly: the dialog says so before the
 click, and when Google refuses first, the app corrects what it remembers and says so then.

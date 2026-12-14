@@ -73,6 +73,11 @@ export type DateConfirmation = {
   settle(key: string, at: Temporal.Instant): Promise<Settlement>
 }
 
+/** Whether an insert sent at `sentAt` may still make its event. */
+function mayStillLand(sentAt: Temporal.Instant, at: Temporal.Instant): boolean {
+  return Temporal.Instant.compare(at, sentAt.add(ATTEMPT_SETTLES_AFTER)) < 0
+}
+
 export function createDateConfirmation(dependencies: {
   associationCalendar: ConfirmingCalendar
   calendar: Pick<Calendar, 'insert' | 'read'>
@@ -124,6 +129,10 @@ export function createDateConfirmation(dependencies: {
       let read = await calendar.read(referenceTo(begun.attempt), null)
       if (read.status === 'found') return finished(key, read.event, at)
       if (read.status === 'missing') {
+        let { attemptedAt, startsAt } = begun.attempt
+        let hasBegun = Temporal.Instant.compare(pragueInstant(startsAt), at) <= 0
+        /* It is not sent again, and a new attempt beside it could make a second event. */
+        if (hasBegun && mayStillLand(attemptedAt, at)) return { status: 'lost' }
         /*
          * Google never made it, or its insert is still on the way: send it again as it was, so
          * either way the calendar holds one event, on the earlier attempt's date.
@@ -170,18 +179,18 @@ export function createDateConfirmation(dependencies: {
         if (earlier !== null) {
           let { attemptedAt, eventId } = earlier
           /* Only this sending was refused: the event of the one before it may still appear. */
-          if (Temporal.Instant.compare(at, attemptedAt.add(ATTEMPT_SETTLES_AFTER)) < 0) {
+          if (mayStillLand(attemptedAt, at)) {
             await events.takeBack({ attemptedAt, eventId, key, resentAt: at })
             return { status: 'lost' }
           }
         }
         await events.drop(key, attempt.eventId)
-        /*
-         * What was refused is the earlier attempt. Asked for now without a link, or with another
-         * calendar picked since, the date may go through.
-         */
-        let isOther = !hasMeet || attempt.calendar.id !== picked.id
-        if (hasNoMeet && earlier !== null && isOther) return confirm({ at, hasMeet, key, slotId })
+        if (hasNoMeet && earlier !== null) {
+          /* Trying again goes into the calendar picked since, once the dialog has named it. */
+          if (attempt.calendar.id !== picked.id) return { reason: 'refused', status: 'failed' }
+          /* What was refused is the earlier attempt; without a link the date may go through. */
+          if (!hasMeet) return confirm({ at, hasMeet, key, slotId })
+        }
         return { reason: inserted.reason, status: 'failed' }
       }
       case 'lost':

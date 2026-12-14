@@ -172,10 +172,20 @@ describe('sending an attempt to confirm again', () => {
     let first = fake.events[0]!.asked
     fake.forget(first.id)
 
-    for (let mode of ['refuses', 'unavailable'] as const) {
-      fake.setMode(mode)
+    /* Refused for now, and refused for good in a calendar the app may only read. */
+    let readOnly = createFakeCalendar({ accessTo: () => ({ canWrite: false, hasMeet: true }) })
+    fake.setMode('refuses')
+    for (let { calendar } of [fake, readOnly]) {
+      let refused = createDateConfirmation({
+        associationCalendar: FAKE_PICK,
+        calendar,
+        eventDeletes,
+        events,
+        meetings,
+        origin: ORIGIN,
+      })
       let request = { at: AT.add(IN_FLIGHT), hasMeet: true, key, slotId: slots[1]! }
-      assert.deepEqual(await confirmation.confirm(request), { status: 'lost' })
+      assert.deepEqual(await refused.confirm(request), { status: 'lost' })
       assert.equal((await events.pending(key))?.attemptedAt.toString(), AT.toString())
     }
 
@@ -185,6 +195,38 @@ describe('sending an attempt to confirm again', () => {
     let soon = AT.add(IN_FLIGHT).add({ seconds: 1 })
     let found = await confirmation.confirm({ at: soon, hasMeet: true, key, slotId: slots[1]! })
     assert.equal(found.status, 'confirmed')
+    assert.equal(fake.events.length, 1)
+  })
+
+  it('counts from the last sending that lost its answer', async () => {
+    let { key, slots } = await created()
+    fake.setMode('drops')
+    let request = { hasMeet: true, key, slotId: slots[0]! }
+    let second = AT.add({ minutes: 2 })
+    for (let at of [AT, second]) {
+      assert.deepEqual(await confirmation.confirm({ ...request, at }), { status: 'lost' })
+    }
+    fake.setMode('refuses')
+    let soon = await confirmation.confirm({ ...request, at: AT.add(ATTEMPT_SETTLES_AFTER) })
+    assert.deepEqual(soon, { status: 'lost' })
+    let later = await confirmation.confirm({ ...request, at: second.add(ATTEMPT_SETTLES_AFTER) })
+    assert.equal(later.status, 'failed')
+  })
+
+  it('begins no other attempt while one whose date has begun may still land', async () => {
+    let { key, slots } = await created()
+    let start = Temporal.Instant.from('2026-12-10T17:00:00Z')
+    let sent = start.subtract({ seconds: 30 })
+    fake.setMode('drops')
+    await confirmation.confirm({ at: sent, hasMeet: true, key, slotId: slots[0]! })
+    fake.setMode('answers')
+    let request = { hasMeet: true, key, slotId: slots[1]! }
+    let soon = await confirmation.confirm({ ...request, at: start.add({ minutes: 1 }) })
+    assert.deepEqual(soon, { status: 'lost' })
+    assert.equal(fake.events.length, 0)
+
+    let later = await confirmation.confirm({ ...request, at: sent.add(ATTEMPT_SETTLES_AFTER) })
+    assert.equal(later.status, 'confirmed')
     assert.equal(fake.events.length, 1)
   })
 
@@ -243,10 +285,13 @@ describe('sending an attempt to confirm again', () => {
       assert.equal(meeting.confirmedEvent?.slotId, slots[1])
     })
 
-    it('confirms with the link in another calendar picked since', async () => {
+    it('has the date confirmed once more, into the calendar picked since', async () => {
       let { calendars, key, later, slots } = await refusing(OTHER)
       let at = AT.add(ATTEMPT_SETTLES_AFTER)
-      let result = await later.confirm({ at, hasMeet: true, key, slotId: slots[0]! })
+      let request = { at, hasMeet: true, key, slotId: slots[0]! }
+      assert.deepEqual(await later.confirm(request), { reason: 'refused', status: 'failed' })
+      assert.equal(calendars.events.length, 0)
+      let result = await later.confirm(request)
       assert.equal(result.status, 'confirmed')
       assert.equal(calendars.events.length, 1)
       assert.equal(calendars.events[0]!.asked.calendarId, OTHER.id)
