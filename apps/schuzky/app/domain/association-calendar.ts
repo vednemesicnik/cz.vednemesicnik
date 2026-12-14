@@ -59,26 +59,26 @@ export function calendarNotice(
   let calendar = calendars.find(({ id }) => id === picked.id)
   if (calendar === undefined) {
     return {
-      text: tied`Obnovte sdílení kalendáře „${picked.name}“ s účtem ${accountEmail}, nebo vyberte jiný. Aplikace ho teď nevidí: někdo zrušil sdílení, nebo kalendář smazal.`,
+      text: tied`Obnovte sdílení kalendáře „${picked.name}“ s účtem ${accountEmail} nebo vyberte jiný kalendář. Aplikace tento kalendář nevidí. Někdo ho přestal sdílet s účtem aplikace nebo ho smazal.`,
       tone: 'error',
     }
   }
   if (!calendar.canWrite) {
     return {
-      text: tied`Ve sdílení kalendáře ${calendar.name} nastavte účtu aplikace oprávnění ${WRITING_RIGHT}. Bez něj aplikace nemůže do kalendáře zapisovat.`,
+      text: tied`Ve sdílení kalendáře „${calendar.name}“ nastavte účtu aplikace oprávnění ${WRITING_RIGHT}. Bez něj aplikace nemůže do kalendáře zapisovat.`,
       tone: 'error',
     }
   }
   if (!calendar.hasMeet) {
     return {
-      text: tied`Povolte v kalendáři Google Meet, nebo vyberte jiný. Termín s odkazem na Meet teď nejde potvrdit, bez odkazu ano.`,
+      text: tied`Povolte pro tento kalendář Google Meet nebo vyberte jiný kalendář. Termín schůzky s odkazem na Meet teď nejde potvrdit. Bez odkazu ano.`,
       tone: 'warning',
     }
   }
   return null
 }
 
-export const CALENDAR_LEAD = tied`Sem aplikace zapisuje potvrzené schůzky. Kalendář zakládá a s celou doménou sdílí ten, kdo spravuje Google Workspace.`
+export const CALENDAR_LEAD = tied`Do vybraného kalendáře aplikace zapisuje potvrzené schůzky. Kdo spravuje Google Workspace, kalendář založí, celé doméně umožní čtení a účtu aplikace zápis.`
 
 export const NO_CALENDAR = tied`Zatím žádný. Bez něj nejde potvrdit termín schůzky.`
 
@@ -91,7 +91,7 @@ export const CALENDAR_SAVED = 'Kalendář spolku je uložený.'
 
 export const PICK_CALENDAR_TEXT = {
   missing: tied`Vyberte kalendář.`,
-  noMeet: tied`Bez Google Meet: schůzku s odkazem na Meet do něj nepůjde potvrdit.`,
+  noMeet: tied`Bez Google Meet. Termín schůzky s odkazem na Meet nepůjde potvrdit.`,
   noOther: tied`Žádný další kalendář, do kterého smí aplikace zapisovat, tu není.`,
   none: tied`Zatím tu žádný není.`,
   pending: 'Ukládá se…',
@@ -104,11 +104,11 @@ export const PICK_CALENDAR_TEXT = {
 export function consequenceText(change: 'change' | 'change-from-lost' | 'first'): string {
   switch (change) {
     case 'first':
-      return tied`Aplikace do něj bude zapisovat potvrzené schůzky.`
+      return tied`Do vybraného kalendáře bude aplikace zapisovat potvrzené schůzky.`
     case 'change':
-      return tied`Do vybraného kalendáře půjdou jen schůzky potvrzené od teď. Dřív potvrzené zůstanou v dosavadním a aplikace je mění a ruší tam.`
+      return tied`Do nového kalendáře aplikace zapíše jen schůzky potvrzené po uložení změny. Dřív potvrzené schůzky zůstanou v dosavadním kalendáři. Tam je aplikace dál mění a ruší, dokud do něj smí zapisovat.`
     case 'change-from-lost':
-      return tied`Do vybraného kalendáře půjdou jen schůzky potvrzené od teď. Dřív potvrzené zůstanou v dosavadním. Dokud do něj aplikace nesmí zapisovat, nejde je změnit ani zrušit.`
+      return tied`Do nového kalendáře aplikace zapíše jen schůzky potvrzené po uložení změny. Dřív potvrzené schůzky nepřesune. Dokud do dosavadního kalendáře nemůže zapisovat, nemůže je ani měnit nebo rušit.`
   }
 }
 
@@ -117,10 +117,14 @@ export function consequenceText(change: 'change' | 'change-from-lost' | 'first')
  * accepted look the same to the app, so both steps are named.
  */
 export function shareCalendarText(accountEmail: string): string {
-  return tied`Požádejte člověka, který spravuje Google Workspace, aby kalendář sdílel s účtem ${accountEmail} s oprávněním ${WRITING_RIGHT}. Účet pak musí sdílení přijmout odkazem v e-mailu.`
+  return tied`Ověřte s tím, kdo spravuje Google Workspace, že kalendář sdílí s účtem ${accountEmail} s oprávněním ${WRITING_RIGHT}. Zkontrolujte také, že tento účet přijal sdílení přes odkaz v e-mailu od Googlu.`
 }
 
-/** The picked calendar stopped being writable while the dialog was open. */
-export function notWritableText(name: string): string {
-  return tied`Vyberte jiný kalendář. Do kalendáře „${name}“ už aplikace nesmí zapisovat.`
+/**
+ * The picked calendar stopped being writable while the dialog was open. Where no other is left to
+ * pick, `shareCalendarText` under it says what to do.
+ */
+export function notWritableText(name: string, hasOther: boolean): string {
+  let reason = tied`Do kalendáře „${name}“ už aplikace nesmí zapisovat.`
+  return hasOther ? `${tied`Vyberte jiný kalendář.`} ${reason}` : reason
 }

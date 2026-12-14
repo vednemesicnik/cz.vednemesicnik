@@ -205,8 +205,7 @@ describe('Settings › Přístup (16a, 16b)', () => {
 
     let question = await textOf(browser.get(path))
     assert.match(question, /Odebrat skupinu\?/)
-    assert.match(question, /nejpozději do 10 minut/)
-    assert.match(question, /Dokud nějakou nepřidáte, nemůže schůzku založit nikdo\./)
+    assert.match(question, /Odebíráte poslední skupinu v seznamu\./)
 
     await add(browser, 'group', 'redakcni-rada@vednemesicnik.test')
     question = await textOf(browser.get(path))

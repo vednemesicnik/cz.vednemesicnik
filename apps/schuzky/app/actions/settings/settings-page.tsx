@@ -196,7 +196,7 @@ function removalText(question: RemovalQuestion): string {
     return tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
   }
   return question.isLast
-    ? tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Žádná další skupina v seznamu není. Dokud nějakou nepřidáte, nemůže schůzku založit nikdo. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+    ? tied`Odebíráte poslední skupinu v seznamu. Nejpozději do 10 minut už nebude moct zakládat schůzky nikdo, ani správce. Schůzky půjde znovu zakládat po přidání skupiny do seznamu. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
     : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
 }
 

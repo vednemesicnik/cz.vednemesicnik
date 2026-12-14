@@ -115,12 +115,13 @@ export function createPickCalendarActions({
       }
 
       let lost = calendar ?? before?.find(({ id }) => id === selected)
-      if (lost !== undefined) {
-        return refuse(await question(calendars, { error: notWritableText(lost.name) }))
-      }
       let asked = await question(calendars)
+      let count = asked.options?.length ?? 0
+      if (lost !== undefined) {
+        return refuse({ ...asked, error: notWritableText(lost.name, count > 0) })
+      }
       // A single calendar is no choice, so there is nothing to have missed.
-      return refuse({ ...asked, isMissing: (asked.options?.length ?? 0) > 1 })
+      return refuse({ ...asked, isMissing: count > 1 })
     },
   })
 

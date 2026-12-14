@@ -90,7 +90,7 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     let dialog = await dialogOf(marie.get(DIALOG_PATH))
     assert.equal(dialog.split('type="radio"').length - 1, 2)
     assert.doesNotMatch(dialog, / checked|Zkušební/)
-    assert.match(dialog, /Bez Google Meet: schůzku s odkazem na Meet do něj nepůjde potvrdit\./)
+    assert.match(dialog, /Bez Google Meet\. Termín schůzky s odkazem na Meet nepůjde potvrdit\./)
 
     let missing = await pick(marie)
     assert.equal(missing.status, 400)
@@ -99,12 +99,12 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     await pick(marie, FAKE_CALENDAR_ID)
     dialog = await dialogOf(marie.get(DIALOG_PATH))
     assert.match(dialog, /Dosavadní kalendář: <span[^>]*>Schůzky spolku</)
-    assert.match(dialog, /Dřív potvrzené zůstanou v dosavadním a aplikace je mění a ruší tam\./)
+    assert.match(dialog, /Dřív potvrzené schůzky zůstanou v dosavadním kalendáři\./)
     assert.doesNotMatch(dialog, /type="radio"/)
 
     testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { sharing: 'read' })
     dialog = await dialogOf(marie.get(DIALOG_PATH))
-    assert.match(dialog, /Dokud do něj aplikace nesmí zapisovat, nejde je změnit ani zrušit\./)
+    assert.match(dialog, /nemůže je ani měnit nebo rušit\./)
     await pick(marie, EVENTS_ID)
     assert.match(await section(marie), />Akce spolku</)
   })
@@ -116,7 +116,7 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
 
     testApp.sharedCalendars.unshareAll()
     let dialog = await dialogOf(marie.get(DIALOG_PATH))
-    assert.match(dialog, /Účet pak musí sdílení přijmout odkazem v e-mailu\./)
+    assert.match(dialog, /že tento účet přijal sdílení přes odkaz v e-mailu od Googlu\./)
     assert.match(dialog, /Načíst znovu/)
     assert.doesNotMatch(dialog, /type="submit"/)
   })
@@ -133,7 +133,16 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
       let dialog = await dialogOf(refused)
       assert.match(dialog, /Do kalendáře „Schůzky spolku“ už aplikace nesmí zapisovat\./)
       assert.match(dialog, /Zatím tu žádný není\./)
+      assert.doesNotMatch(dialog, /Vyberte jiný kalendář/)
     }
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { sharing: 'write' })
+    testApp.sharedCalendars.change(TRIAL_ID, { sharing: 'write' })
+    await marie.get(DIALOG_PATH)
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { sharing: 'read' })
+    assert.match(
+      await dialogOf(await pick(marie, FAKE_CALENDAR_ID)),
+      /Vyberte jiný kalendář\. Do kalendáře „Schůzky spolku“/,
+    )
     assert.match(await section(marie), /Zatím žádný\./)
   })
 
