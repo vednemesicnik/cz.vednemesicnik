@@ -37,7 +37,8 @@ alike (#1386). Until a member votes, the organiser sees what that member's calen
 and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
 voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
 sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
-an account, and sees since when their request waits there (#1359). The core is built on
+an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
+na pozadí_ shows how (#1301); so far they are the nightly session sweep and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
@@ -82,7 +83,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, the Google sign-in and its
-  sessions, the membership script's client, and later the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  sessions, the membership script's client, the background jobs' records and words, and later the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it
@@ -110,7 +111,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
   also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
-  or no answer, and whom the app asked about). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  or no answer, and whom the app asked about), and the background jobs (each runs at once as its
+  schedule would, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
   as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.

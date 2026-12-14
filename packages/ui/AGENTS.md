@@ -48,7 +48,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
-  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`,
+  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
   `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
@@ -112,6 +112,9 @@ context, `DetailSectionHead` and `DetailSectionActions`, the counts
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
+the background jobs' screens, `jobs-table/` (`JobsTable`) and `job-detail/` (`JobDetail`) at the
+top, since their _Spustit teď_ carries the token, with `JobsBanner`, `JobsSummary` and their words
+in `public/job-labels.ts`,
 `StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
 rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
