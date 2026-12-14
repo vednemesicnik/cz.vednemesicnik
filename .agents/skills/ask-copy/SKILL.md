@@ -51,6 +51,16 @@ copy in a thread is a snapshot: a later fix to the document reaches an open thre
 
 ### Holding the watch is this side's job
 
+**While the thread is open and somebody is in it, nothing else is done here.** A person or a chat
+on the other side waits for every minute spent on the build, and the build can wait. A hook holds
+to it (`scripts/thread-guard.ts`, root `AGENTS.md` § Claude Code Hooks): while they write, only
+`ask_wait` goes through; once they have answered, only reading, checking, drafting in `tmp/copy/`,
+`ask_reply` and `ask_close`. A refusal from it means a turn is owed: take it, and do not look for
+a way around.
+
+**When nobody answers for 30 minutes, ask the user** with `AskUserQuestion` whether to keep waiting
+or close the thread. After that the work may go on, until the other side writes again.
+
 **The tool call after `ask_reply` is `ask_wait` on that thread. Not the one after that.** An index
 to upload, a commit, a report — all of it goes after the wait returns. A turn that asks something
 back owes a watch; only `closed` ends it.
@@ -108,6 +118,9 @@ The shape is in the copy context document. Say it again only when this question 
 else: a character budget, one candidate, a wording that must match a sibling string.
 
 ## 5. Hand it over
+
+**Open the thread only when you can stay with it**: the facts an answer may ask about are read, and
+no step of the build is half done.
 
 **Open the thread, context first.** Draft the question in `tmp/copy/<YYYY-MM-DD>-<slug>.md`
 (create the folder), then `ask_open` with `kind: "copy"`, a short topic, and a body that is **the
