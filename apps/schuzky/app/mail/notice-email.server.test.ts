@@ -143,9 +143,9 @@ describe('the invitation', () => {
       INVITATION,
       'Dobrý den,',
       'Marie Horáková hledá termín schůzky Redakční rada · prosinec a zve vás. Navrhuje:',
-      'út 1. prosince, 18:00–19:30',
-      'čt 3. prosince, 17:30–19:00',
-      'Hlasovat můžete do pátku 27. listopadu. Časy jsou pražské.',
+      'út 1. prosince, 18:00–19:30 SEČ',
+      'čt 3. prosince, 17:30–19:00 SEČ',
+      'Hlasovat můžete do pátku 27. listopadu.',
       'Hlasovat o termínech',
       `Přihlásíte se účtem ${LENKA}.`,
       'Tento e-mail se týká schůzky Redakční rada · prosinec, mezi jejíž pozvané patříte.',
@@ -171,8 +171,8 @@ describe('the reminder', () => {
       reminder,
       'Marie Horáková hledá termín schůzky Redakční rada · prosinec. Zatím od vás nemáme hlas.',
       'Navržené termíny:',
-      'út 1. prosince, 18:00–19:30',
-      'Hlasovat můžete do pátku 27. listopadu. Časy jsou pražské.',
+      'út 1. prosince, 18:00–19:30 SEČ',
+      'Hlasovat můžete do pátku 27. listopadu.',
       'Hlasovat o termínech',
     )
     let one = { ...reminder, meeting: { ...MEETING, slots: MEETING.slots.slice(0, 1) } }
@@ -197,16 +197,27 @@ describe('the personal link again', () => {
   })
 })
 
+describe('a date in an e-mail', () => {
+  it('names the Prague clock as it runs on that day', () => {
+    let meeting = { ...MEETING, slots: ['2027-03-27T18:00', '2027-03-28T18:00'] }
+    says(
+      { ...INVITATION, meeting },
+      'so 27. března, 18:00–19:30 SEČ',
+      'ne 28. března, 18:00–19:30 SELČ',
+    )
+  })
+})
+
 describe('the changed dates', () => {
   it('lists what was added and removed, with the vote that is gone', () => {
     says(
       CHANGED,
       'Marie Horáková mění navržené termíny schůzky Redakční rada · prosinec.',
       'Nový termín:',
-      'út 8. prosince, 18:00–19:30',
+      'út 8. prosince, 18:00–19:30 SEČ',
       'Odebraný termín:',
-      'čt 3. prosince, 17:30–19:00 · hlasovali jste Když to bude nutné',
-      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali. Doplňte prosím hlas u nového termínu do pátku 27. listopadu. Časy jsou pražské.',
+      'čt 3. prosince, 17:30–19:00 SEČ · hlasovali jste Když to bude nutné',
+      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali. Doplňte prosím hlas u nového termínu do pátku 27. listopadu.',
       'Doplnit hlas',
     )
   })
@@ -224,11 +235,11 @@ describe('the changed dates', () => {
         ],
       },
       'Nové termíny:',
-      'st 9. prosince, 18:00–19:30',
+      'st 9. prosince, 18:00–19:30 SEČ',
       'Odebrané termíny:',
-      'út 1. prosince, 18:00–19:30',
-      'čt 3. prosince, 17:30–19:00 · hlasovali jste Nemůžu',
-      'Doplňte prosím hlas u nových termínů do pátku 27. listopadu. Časy jsou pražské.',
+      'út 1. prosince, 18:00–19:30 SEČ',
+      'čt 3. prosince, 17:30–19:00 SEČ · hlasovali jste Nemůžu',
+      'Doplňte prosím hlas u nových termínů do pátku 27. listopadu.',
     )
   })
 
@@ -237,11 +248,12 @@ describe('the changed dates', () => {
     says(
       onlyRemoved,
       'Odebraný termín:',
-      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali. Časy jsou pražské.',
+      'Váš hlas u ostatních termínů zůstává, jak jste ho poslali.',
       'Otevřít schůzku',
     )
     assert.ok(!linesOf(onlyRemoved).includes('Nový termín:'))
     assert.ok(!linesOf({ ...CHANGED, removed: [] }).includes('Odebraný termín:'))
+    assert.ok(!linesOf({ ...onlyRemoved, keepsVote: false }).some((line) => /hlas u/.test(line)))
   })
 })
 
@@ -252,15 +264,14 @@ describe('the cancellation', () => {
       CANCELLED,
       'Marie Horáková ruší schůzku Redakční rada · prosinec. Schůzka se nekoná a nemusíte nic dělat.',
       'Zrušený termín:',
-      'út 1. prosince, 18:00–20:15',
-      'Časy jsou pražské.',
+      'út 1. prosince, 18:00–20:15 SEČ',
       'Otevřít schůzku',
     )
   })
 
   it("says nothing of dates once every one has begun, and counts a guest's year from now", () => {
     let lines = linesOf({ ...CANCELLED, dates: [], isGuest: true, to: PETR })
-    assert.ok(!lines.some((line) => /Zrušen|Časy jsou/.test(line)))
+    assert.ok(!lines.some((line) => /Zrušený|Zrušené|SEČ/.test(line)))
     assert.ok(lines.some((line) => line.startsWith('Rok po zrušení smažeme')))
   })
 })
@@ -290,7 +301,7 @@ describe('the e-mails to the organiser', () => {
       pickDate,
       'hlasování o termínu schůzky Redakční rada · prosinec skončilo 27. 11. 2026. Vyberte termín a potvrďte ho.',
       'Nadcházející termín:',
-      'út 1. prosince, 18:00–20:15',
+      'út 1. prosince, 18:00–20:15 SEČ',
       'Vybrat termín',
       `Přihlásíte se účtem ${MARIE.email}.`,
       'Tento e-mail dostáváte, protože organizujete schůzku Redakční rada · prosinec.',

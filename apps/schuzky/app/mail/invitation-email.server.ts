@@ -18,7 +18,7 @@ import type { Invitation, NoticeMeeting, Reminder } from './send-notice.server.t
 function datesToVote(meeting: NoticeMeeting): string[] {
   return [
     list(meeting.slots.map((start) => dateLine(dateOf(meeting, start)))),
-    prose`Hlasovat můžete do ${untilDay(Temporal.PlainDate.from(meeting.deadline))}. Časy jsou pražské.`,
+    prose`Hlasovat můžete do ${untilDay(Temporal.PlainDate.from(meeting.deadline))}.`,
   ]
 }
 

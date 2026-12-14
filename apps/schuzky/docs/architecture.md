@@ -779,7 +779,7 @@ e-mail's data and its words are apart:
 
 An invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and the dates
-still to come as Prague wall-clock times with the zone named once, and the link (a guest's personal
+still to come as Prague wall-clock times with the zone beside them, and the link (a guest's personal
 one, or the meeting's page). A reminder carries the same. A change of dates adds the added starts,
 the removed ones with how the recipient had voted there and whether they still have a vote at a date
 that stayed; a guest's link in it is a new personal one beside the invitation's. A cancellation adds

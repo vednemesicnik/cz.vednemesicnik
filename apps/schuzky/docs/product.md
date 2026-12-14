@@ -349,8 +349,8 @@ Each with the limit it leaves:
 
 ## Rules that are easy to forget
 
-- **Time zone.** Every date is Europe/Prague and is shown without a zone. A guest abroad is
-  rare enough for a line in the invitation: _Časy jsou pražské._
+- **Time zone.** Every date is Europe/Prague. The screens show it without a zone; an e-mail, which a
+  guest abroad may read, names it at each date: _18:00–19:30 SEČ_, in summer _SELČ_.
 - **One length per meeting.** All proposed dates have the same duration (`12a`).
 - **The organiser is an invitee** and votes like everybody else.
 - **Groups expand when invited.** Later changes in the group do not change the invitees.

@@ -38,7 +38,6 @@ export function datesChangedEmail(notice: DatesChanged): MailMessage {
           `Doplňte prosím hlas u ${added.length === 1 ? 'nového termínu' : 'nových termínů'} do ${deadline}.`,
         ]
       : []),
-    'Časy jsou pražské.',
   ]
 
   return noticeMessage(notice, {
@@ -54,7 +53,7 @@ export function datesChangedEmail(notice: DatesChanged): MailMessage {
             list(lines.removed),
           ]
         : []),
-      prose`${keepOneLetterWords(sentences.join(' '))}`,
+      ...(sentences.length > 0 ? [prose`${keepOneLetterWords(sentences.join(' '))}`] : []),
     ],
     reason: invitedReason(meeting),
     retention: isGuest ? RETENTION_LINES : undefined,

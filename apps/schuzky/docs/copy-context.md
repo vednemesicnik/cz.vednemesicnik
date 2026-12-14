@@ -123,11 +123,11 @@ v Publikaci).
 
 - **Datum se píše podle toho, co z něj čtenář vyčte.** Kdy se sejít (termín schůzky) a dokdy
   může něco udělat (živá lhůta): dnem v týdnu a měsícem slovem, _úterý 1. prosince 2026,
-  18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
+  18:00–19:30_, v řádku zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
   smí stát _út 1. 12._ a _do pá 27. 11._
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
-- Všechny časy jsou pražské a píšou se bez pásma; e-mail to řekne jednou větou: _Časy jsou
-  pražské._
+- Všechny časy jsou pražské. Obrazovka je píše bez pásma, e-mail ho uvádí hned za časem termínu:
+  _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_. Věta _Časy jsou pražské._ se nepoužívá.
 - Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _ve 20:02_, _v 8:00_.
   Konvence Publikace.
 - Časové okno se píše rozsahem: _18:00–19:30_.

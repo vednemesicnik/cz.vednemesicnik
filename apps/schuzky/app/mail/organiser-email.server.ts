@@ -24,7 +24,6 @@ export function pickDateEmail(notice: PickDate): MailMessage {
       prose`hlasování o termínu schůzky ${meeting} skončilo ${deadline}. Vyberte termín a potvrďte ho.`,
       label`${dates.length === 1 ? 'Nadcházející termín:' : 'Nadcházející termíny:'}`,
       list(dates.map(dateLine)),
-      prose`Časy jsou pražské.`,
     ],
     reason: organiserReason(meeting),
     subject: `Vyberte termín: ${meeting.title}`,

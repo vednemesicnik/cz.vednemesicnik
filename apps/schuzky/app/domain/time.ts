@@ -73,6 +73,12 @@ export function timeRange(start: Temporal.PlainDateTime, minutes: number): strin
   return `${wallTime(start)}–${wallTime(start.add({ minutes }))}`
 }
 
+/** `SEČ` or `SELČ`: the Prague clock's name on the day of `start`, for a reader who may be abroad. */
+export function zoneName(start: Temporal.PlainDateTime): string {
+  let { offset } = start.toZonedDateTime(TIME_ZONE, { disambiguation: 'compatible' })
+  return offset === '+02:00' ? 'SELČ' : 'SEČ'
+}
+
 /** `út 1. 12.`, a date in a column's narrow head (`13a`). */
 export function shortDay(date: Temporal.PlainDate): string {
   return `${date.toLocaleString('cs', { weekday: 'short' })} ${date.day}. ${date.month}.`

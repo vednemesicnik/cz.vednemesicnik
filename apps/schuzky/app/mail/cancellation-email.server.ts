@@ -23,7 +23,6 @@ export function cancellationEmail(notice: Cancellation): MailMessage {
         ? [
             label`${dates.length === 1 ? 'Zrušený termín:' : 'Zrušené termíny:'}`,
             list(dates.map(dateLine)),
-            prose`Časy jsou pražské.`,
           ]
         : []),
     ],
