@@ -139,9 +139,10 @@ needs an argument against the drawing. The clipboard may hold something of the u
 runs only after a yes. After a no, say that the prompt waits in `tmp/copy/join-room.md` and skip to
 the question about the paste.
 
-Then put it there. This shell has no locale, so force UTF-8 on **both** ends — a bare
-`pbpaste` shows mojibake for a clipboard that is fine — and check the thread code survived, which
-the first lines alone cannot show:
+Then put it there **with exactly these commands**. This shell has no locale, so a bare `pbcopy`
+puts garbled Czech into the clipboard, and a bare `pbpaste` hides it by garbling it back. Force
+UTF-8 on **both** ends, and check the thread code survived, which the first lines alone cannot
+show:
 
 ```sh
 LC_ALL=cs_CZ.UTF-8 pbcopy < tmp/copy/join-room.md
@@ -155,6 +156,10 @@ a question does. Only once it is confirmed, **call `ask_wait` on the thread**.
 
 Both questions are asked every time, also in the middle of `/implement-issue` or `/ship-issue` and
 while other work goes on. Neither a note in a report nor a wait on the thread stands in for one.
+
+**The thread is open until this side closes it, and while it is open nothing else is done.** The
+answer is read and weighed as it comes (§ 6), and the choice ends with `ask_close`, before the string
+goes into the code.
 
 ## 6. `check` — what comes back is a proposal, not a decision
 

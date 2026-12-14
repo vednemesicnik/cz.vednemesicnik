@@ -1,6 +1,7 @@
 import { html } from 'remix/html-template'
 
 import { CONTROLS_PATH } from './fake-controls.server.ts'
+import { now } from './domain/time.ts'
 import { type JobKey, jobByKey, JOBS } from './jobs/jobs.ts'
 
 /** The jobs that fail until they are told not to, as the controls set them. */
@@ -14,6 +15,9 @@ export function jobsSection(failures: FakeJobFailures) {
       <form action="${CONTROLS_PATH}/jobs/run" method="post">
         <input name="job" type="hidden" value="${key}" />
         <button type="submit">Run ${name} now</button>
+        <label
+          >as if <input max="800" min="0" name="days" type="number" value="0" /> days later</label
+        >
       </form>
       <form action="${CONTROLS_PATH}/jobs/fail" method="post">
         <input name="job" type="hidden" value="${key}" />
@@ -26,7 +30,9 @@ export function jobsSection(failures: FakeJobFailures) {
     <h2>Background jobs</h2>
     <p>
       <em>Run now</em> is a run of the schedule, unlike <em>Spustit teď</em> in Settings, which
-      records who asked. Two failures in a row put the banner over the administrators' screens.
+      records who asked. <em>Days later</em> moves only what the job works with: a meeting whose
+      voting ends in five days is reminded of it four days later, the rest of the app stays in the
+      present. Two failures in a row put the banner over the administrators' screens.
     </p>
     <ul>
       ${rows}
@@ -39,13 +45,14 @@ export async function changeJobs(
   pathname: string,
   request: Request,
   failures: FakeJobFailures,
-  run: (job: JobKey) => Promise<void>,
+  run: (job: JobKey, workAt: Temporal.Instant) => Promise<void>,
 ): Promise<boolean> {
-  let value = (await request.formData()).get('job')
+  let form = await request.formData()
+  let value = form.get('job')
   let job = jobByKey(typeof value === 'string' ? value : undefined)
   if (job === null) return false
   if (pathname === `${CONTROLS_PATH}/jobs/run`) {
-    await run(job.key)
+    await run(job.key, now().add({ hours: 24 * (Number(form.get('days')) || 0) }))
     return true
   }
   if (pathname !== `${CONTROLS_PATH}/jobs/fail`) return false

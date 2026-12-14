@@ -1,5 +1,5 @@
-import type { Meeting } from '../../data/meetings.server.ts'
-import type { UserStore } from '../../data/users.server.ts'
+import type { Meeting } from '../data/meetings.server.ts'
+import type { UserStore } from '../data/users.server.ts'
 
 export type OrganiserNameOf = ReturnType<typeof createOrganiserNameOf>
 

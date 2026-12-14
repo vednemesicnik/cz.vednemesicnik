@@ -17,7 +17,7 @@ import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,
   INVITE_TEXT,
@@ -32,7 +32,7 @@ import {
 } from './invitation-text.ts'
 import { type InviteCallout, InvitePage } from './invite-page.tsx'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import type { InviteeResolver, ListedGroups } from './resolve-invitees.server.ts'
 import { canExtend, type WhileVoting } from './while-voting.ts'

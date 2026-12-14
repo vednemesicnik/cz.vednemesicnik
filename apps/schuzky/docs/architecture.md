@@ -23,8 +23,7 @@ flowchart LR
     PPL[People API]
     CIG[Cloud Identity<br/>Groups API]
     GM["SCRIPT__Auth__Group_Membership<br/>(admin@)"]
-    NS["Meeting notice script<br/>(web.app@, new)"]
-    MS["SCRIPT__Mail__Send<br/>(sending mailbox)"]
+    MS["SCRIPT__Mail__Send<br/>(schuzky@)"]
   end
   DU -- browser --> APP
   GU -- personal link --> APP
@@ -34,8 +33,7 @@ flowchart LR
   APP -- schuzky.app@ --> PPL
   APP -- schuzky.app@ --> CIG
   APP -- signed --> GM
-  APP -- signed --> NS
-  NS -- signed --> MS
+  APP -- signed --> MS
   APP -. link, signed status call .-> ACC
 ```
 
@@ -58,12 +56,12 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
 
 ## Identities
 
-| Identity                                                                                | Used for                                                                 | Never used for                        |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
-| The signed-in domain user                                                               | proving who they are (ID token)                                          | any Google API call                   |
-| `schuzky.app@vednemesicnik.cz`                                                          | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
-| `admin@` (through the membership script)                                                | group membership checks                                                  | — the app never holds its credentials |
-| The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails                                                    | — the app never holds its credentials |
+| Identity                                                                        | Used for                                                                 | Never used for                        |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| The signed-in domain user                                                       | proving who they are (ID token)                                          | any Google API call                   |
+| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
+| `admin@` (through the membership script)                                        | group membership checks                                                  | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails                                                    | — the app never holds its credentials |
 
 ## Data model
 
@@ -204,7 +202,7 @@ erDiagram
     text meeting_key FK
     int invitee_id FK "null for vote-confirmation alone"
     text organiser_email
-    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation, pick-date, cancellation-warning"
     text status "pending, sent, failed"
     instant created_at
   }
@@ -255,8 +253,9 @@ visitor sent through the open link, waiting for the address to be confirmed: nob
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only
 its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
-the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
-the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
+the meeting before it leaves and marked sent or failed after; it is what the daily limit counts,
+the record of an invitation that failed, and what tells the reminders whether an e-mail is still due.
+An e-mail that job sends again opens its row anew, so `created_at` is then its last attempt. A `vote-confirmation` notice goes to an address that is
 no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
@@ -294,7 +293,8 @@ goes with the event's row (§ Changing a confirmed meeting's details).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
-sent under `{key}:reminder:{noticeId}`. The time of the last reminder of a meeting that was not
+sent under `{key}:reminder:{noticeId}`, from _Připomenout_ and the job alike. A notice's id is never
+given again (`AUTOINCREMENT`), so neither is a key made of it. The time of the last reminder of a meeting that was not
 failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
 store refuses the whole reminder when they would not fit.
 
@@ -325,7 +325,7 @@ sequenceDiagram
   participant GM as Group membership script
   participant P as People / Groups API
   participant C as Calendar API
-  participant M as Meeting notice script
+  participant M as Mail service of schuzky@
   O->>A: GET /new
   A->>GM: is O in an organiser group? (cached 10 min)
   GM-->>A: yes
@@ -339,7 +339,7 @@ sequenceDiagram
   O->>A: POST /new
   A->>P: expand groups to members (now, once)
   A->>A: store meeting, slots, invitees, guest links (hashed), pending notices
-  A->>M: one invitation per invitee: data, not HTML (signed)
+  A->>M: one invitation per invitee, rendered by the app (signed)
   A->>A: mark each notice sent or failed
   A-->>O: /m/{key}, toast "Pozvánky odešly"
 ```
@@ -681,16 +681,16 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                                       |
-| ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                                                   |
-| Event check        | every night    | the read above for every confirmed meeting, also after its stored end, before _Past and abandoned_ moves it, since the event may have moved to a later day |
-| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before)                                  |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                            |
-| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                                        |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                       |
+| Job                | When           | Does                                                                                                                                                                 |
+| ------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser |
+| Event check        | every night    | the read above for every confirmed meeting, also after its stored end, before _Past and abandoned_ moves it, since the event may have moved to a later day           |
+| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (once the organiser was warned the day before)                               |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                      |
+| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                                                                  |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                 |
 
-Built so far: the session sweep and the limit sweep; the rest is #1360. A job is one entry of `JOBS`
+Built so far: the reminders, the session sweep and the limit sweep; the rest is #1429. A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
 `app/jobs/job-work.server.ts`.
 
@@ -700,7 +700,9 @@ starts each job whose last time is later than its last scheduled run.
 - **A time missed while the app was down is made up for at the next start**, once, however many were
   missed. A job that never ran waits for its first time.
 - **A job never runs twice at once**, and the jobs do not wait for one another. A run the process
-  died in is not repeated; the job runs at its next time.
+  died in is not repeated and the job runs at its next time, unless its entry says after how long it is
+  taken up again (`resumesAfter`). Only the reminders have it, 15 minutes: they send nothing twice, and
+  a voter has no later day.
 - **_Spustit teď_** starts a job once, beside its schedule, and records who asked.
 - **On shutdown** the app starts nothing more and waits for the jobs that run before it closes the
   database.
@@ -708,15 +710,42 @@ starts each job whose last time is later than its last scheduled run.
 **Every run is recorded** (`job_runs`) with its start, end and outcome and shown on _Úlohy na pozadí_
 (`16d`), with the same tags as Publikace; a job's page shows its runs of the last 30 days, and older
 ones are deleted after each run. A job that throws is _S chybou_, a line in the log and an event in
-the host's Sentry. Settings sums the jobs up in one sentence (`16a`). Two failures in a row, or a job
+the host's Sentry. A job may also go through and say that it failed, with a summary its words on the
+page are made of (`job_runs.summary`). Settings sums the jobs up in one sentence (`16a`). Two failures in a row, or a job
 that stopped running, put a banner over the administrators' screens, as in Publikace.
+
+**The reminders** (`app/jobs/reminders.server.ts`, `app/data/timed-notices.server.ts`) write each
+meeting's e-mails in one transaction that reads the meeting again, and send them after it.
+
+- **Which day it is decides, not the hour.** A run made up for later in the day still sends. When the
+  app was down the whole day before the deadline, the voters are not reminded: _voting ends tomorrow_
+  would no longer be true.
+- **A voter is reminded once in 24 hours**, by hand or by the job. A voter who lacks a choice at a
+  date added later is not: they got the e-mail about the change.
+- **The organiser is asked to choose on the first morning after the deadline and every 2 days**, until
+  the last proposed date has begun. An extended vote starts it over.
+- **The organiser is warned in the morning of the 14th day after the last proposed date**, once
+  (`domain/abandonment.ts`). The job that cancels the meeting asks for that warning, `sent` on an
+  earlier day, so a warning that comes late or fails moves the cancellation with it.
+- **An e-mail nobody confirmed is sent again by the next run**, on the same row and under the same
+  idempotency key, which the mail service has to remember longer than a day for the repeat to be
+  dropped (#1302; today it remembers one for 6 hours). One without an answer is sent again only after
+  15 minutes, since it may still be on its way; until then the run counts it as not confirmed. A guest's second attempt carries a new link, because the first
+  one's token is kept only as its hash.
+- **A voters' reminder over the organiser's 300 goes to nobody** and the run is _S chybou_. The
+  organiser's own two e-mails count in the 300 and are never held back: at most one a day per meeting.
+- **One meeting's error does not stop the others.** The run is then _S chybou_, as it is when an e-mail
+  was not confirmed.
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.
 
 ## E-mail
 
-The app never sends HTML. It posts the data of one e-mail to a new **meeting notice script**. An
+**The app renders its own e-mails and hands them straight to the mail service** of `schuzky@`,
+`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Účty does (decided 14 Dec 2026,
+log 0145); rendering and sending are #1302. Until then each e-mail is data handed to an interface
+(`app/mail/send-notice.server.ts`). An
 invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
 as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
@@ -728,17 +757,17 @@ have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{saved
 in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
 that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
 meeting is cancelled once; a confirmed meeting has none, unless its event was gone before the
-cancellation; it alone is written past the organiser's 300 (`security.md` § The app as
-a mailer). The open link's vote
+cancellation. It is written past the organiser's 300, as the organiser's own two e-mails below are
+(`security.md` § The app as a mailer). The open link's vote
 confirmation carries only the recipient, the organiser, the meeting and the link, under
-`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
-`SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,
-reminder, link again, cancellation, change of dates, vote confirmation) and delegates the send to `SCRIPT__Mail__Send` under the
-sending mailbox. The split follows the estate's rule that only the mail service sends and that a
-web app has one set of callers and recipients: this one is the only script whose recipients may
-be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser, which a cancellation counts in and is never refused by, and the open link's own 100 a
-day per meeting) rather than widening Users Notice.
+`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The organiser's two e-mails carry the
+meeting and the link: the choice of a date the dates still to come, under `{key}:pick-date:{noticeId}`,
+and the warning the day the meeting is cancelled, under `{key}:cancellation-warning:{noticeId}`. They
+name no organiser and set no Reply-To, since the organiser is their reader.
+
+The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the choice of a date
+and the warning count in and are never refused by, and the open link's own 100 a day per meeting) are the app's alone
+(`security.md` § The app as a mailer).
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
@@ -788,7 +817,7 @@ meetings that are still running.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
 | `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                                                       |
 | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                                                   |
+| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered (#1302)                                                     |
 | `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |
 | `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                         |
 | `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https` |

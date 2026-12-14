@@ -17,8 +17,8 @@ import { LINK_EMAIL_MESSAGES, linkClientLimitMessage, linkLimitMessage } from '.
 import { limitKey } from './limit-key.ts'
 import { LINK_SENT_SESSION_KEY } from './link-sent.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { RenderChoice } from './render-choice.tsx'
 
 /** _Poslat odkaz znovu_ once per 5 minutes for each typed address, invited or not (`10c`). */

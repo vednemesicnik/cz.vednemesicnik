@@ -43,7 +43,8 @@ k pozvání neobjevují.
   (Ano, Ne, Možná). Aplikace neví, kdo přijde.
 - **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
   (pozvánka k hlasování, připomínka, odkaz znovu, zrušení, změna termínů, potvrzení hlasu
-  z otevřeného odkazu).
+  z otevřeného odkazu; organizátorovi připomínka výběru termínu a upozornění před automatickým
+  zrušením).
 - **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
   odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
 - **Účet nezakládá.** O účet se žádá v Účtech; Schůzky jen ukážou, že žádost čeká, a od kdy.
@@ -83,7 +84,8 @@ k pozvání neobjevují.
 Schůzka: _Hlasuje se_ (pro pozvaného, který nehlasoval nebo nemá hlas u nově přidaného termínu,
 _Čeká na váš hlas_; organizátor vidí _Hlasuje se_ vždycky), _Vyberte termín_
 (organizátorovi po konci hlasování) a _Hlasování skončilo_ (ostatním), _Potvrzeno_, _Proběhlo_,
-_Zrušeno_. Nepotvrzená schůzka se sama zruší 14 dní po posledním navrženém termínu.
+_Zrušeno_. Nepotvrzená schůzka se sama zruší v noci poté, co uplyne 14 dní od posledního
+navrženého termínu. Organizátor dostane den předem upozornění, pozvaní e-mail nedostanou.
 
 Úloha na pozadí: _V pořádku_, _Běží_, _S chybou_, _Neběží_, _Zatím se neohlásila_ (jako
 v Publikaci).
@@ -94,7 +96,8 @@ v Publikaci).
   a výběr termínu (jen organizátor), úprava schůzky, Nastavení (jen správce). Často na telefonu,
   z odkazu v e-mailu.
 - **E-maily aplikace** odcházejí ze schránky `schuzky@vednemesicnik.cz` jako _Schůzky
-  Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To). Hostovi nesou osobní
+  Vedneměsíčník_. Odpověď na ně jde organizátorovi schůzky (Reply-To); dva e-maily organizátorovi
+  (výběr termínu, upozornění před zrušením) o odpovědi nemluví. Hostovi nesou osobní
   odkaz, uživateli domény odkaz, kde se přihlásí.
 - **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše. Změnu
   potvrzené schůzky (termín, název, popis, místo) tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
@@ -104,8 +107,8 @@ v Publikaci).
 - **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
 - **E-maily mluví za spolek** a smějí mít _my_ („Vaše jméno a hlas smažeme rok po schůzce.“).
   Hlášky aplikace _my_ nemají.
-- **Organizátor je v e-mailu jmenovaný.** Pozvaní ho často znají; e-mail říká, kdo schůzku
-  svolává, hned v první větě.
+- **Organizátor je v e-mailu pozvaným jmenovaný.** Pozvaní ho často znají; e-mail říká, kdo schůzku
+  svolává, hned v první větě. E-mail organizátorovi začíná tím, co se schůzkou udělat.
 - **Text nese to, co čtenář potřebuje teď.** Co mu později řekne jiné místo (další e-mail,
   pozvánka z kalendáře, jiná obrazovka), text neohlašuje.
 - **Chybová věta začíná tím, co udělat.** Když udělat nejde nic, řekne, co platí.

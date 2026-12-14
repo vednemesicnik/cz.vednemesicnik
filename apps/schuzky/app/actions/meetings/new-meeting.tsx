@@ -15,7 +15,7 @@ import { now, pragueDate } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,
   partlySentMessage,

@@ -1,5 +1,5 @@
-import type { Meeting } from '../../data/meetings.server.ts'
-import type { NoticeMeeting } from '../../mail/send-notice.server.ts'
+import type { Meeting } from '../data/meetings.server.ts'
+import type { NoticeMeeting } from './send-notice.server.ts'
 
 /** A meeting as an e-mail carries it. */
 export function noticeMeetingOf(meeting: Meeting): NoticeMeeting {

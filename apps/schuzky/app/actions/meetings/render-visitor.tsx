@@ -6,7 +6,7 @@ import { overviewFor, visitorStatusFor } from '../../domain/votes.ts'
 import type { sessionSecrets } from '../../environment.server.ts'
 import { takeToast } from '../../ui/toast.server.ts'
 import { MeetingPage, type OwnBallot, type Viewer, type VisitorForm } from './meeting-page.tsx'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'
 import { sharedHeaders } from './shared-headers.ts'
 

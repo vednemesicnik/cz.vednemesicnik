@@ -1,9 +1,9 @@
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
-import type { PendingEmail } from '../../data/meetings.server.ts'
-import type { NoticeStore } from '../../data/notices.server.ts'
-import type { Notice, NoticeMeeting, SendNotice } from '../../mail/send-notice.server.ts'
-import { guestLink, meetingLink } from '../../meetings/links.ts'
+import type { PendingEmail } from '../data/meetings.server.ts'
+import type { NoticeStore } from '../data/notices.server.ts'
+import type { Notice, NoticeMeeting, SendNotice } from './send-notice.server.ts'
+import { guestLink, meetingLink } from '../meetings/links.ts'
 
 export type EmailSending = ReturnType<typeof createEmailSending>
 

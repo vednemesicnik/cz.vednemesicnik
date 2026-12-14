@@ -8,7 +8,7 @@ import { type SignedInUser, signInRedirect } from '../../middleware/auth.server.
 import { type EndedLink, LinkEndedPage } from './guest-card-page.tsx'
 import type { Viewer } from './meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'
 
 export type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }

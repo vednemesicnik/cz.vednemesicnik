@@ -103,6 +103,10 @@ One ranked report, most-severe first.
 List what you applied, what you decided and what waits on the user. After all edits run the
 app's **Gates**; every one must pass.
 
+**No copy thread of this issue goes into the PR open.** When the issue adds or changes Czech text,
+call `ask_list` with `kind: "copy"` and close each of its threads whose wording is settled
+(`/ask-copy` § 6); one still unsettled means the text is working copy and the PR waits.
+
 ### Phase B — Commit & open the PR
 
 Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the repository's rules:

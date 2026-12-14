@@ -12,6 +12,11 @@ export function emailsText(count: number): string {
   return `${count} ${counted(count, 'e-mail', 'e-maily', 'e-mailů')}`
 }
 
+/** `1 e-mailu`, `2 e-mailů`: a count of e-mails after _u_. */
+export function emailsGenitive(count: number): string {
+  return `${count} ${count === 1 ? 'e-mailu' : 'e-mailů'}`
+}
+
 /** `1 pozvánku`, `3 pozvánky`, `14 pozvánek`: a count of invitations as an object. */
 export function invitationsText(count: number): string {
   return `${count} ${counted(count, 'pozvánku', 'pozvánky', 'pozvánek')}`

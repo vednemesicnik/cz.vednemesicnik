@@ -270,22 +270,30 @@ Nothing is marked while no date has a single _Můžu_.
 
 ## Notifications
 
-| Event                                                           | To                               | Channel                                            | Sender                                                       |
-| --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| Meeting created                                                 | every invitee but the organiser  | e-mail from the app (`10b`)                        | meeting notice script → mail service, Reply-To the organiser |
-| Invitee added later                                             | that invitee                     | e-mail from the app                                | same                                                         |
-| Date added or removed while voting                              | invitees who already voted       | e-mail from the app                                | same                                                         |
-| One day before the voting deadline                              | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| Voting deadline passed, no date chosen                          | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
-| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
-| Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                         |
-| Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                         |
-| A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
+| Event                                                           | To                               | Channel                                            | Sender                                                 |
+| --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| Meeting created                                                 | every invitee but the organiser  | e-mail from the app (`10b`)                        | the mail service of `schuzky@`, Reply-To the organiser |
+| Invitee added later                                             | that invitee                     | e-mail from the app                                | same                                                   |
+| Date added or removed while voting                              | invitees who already voted       | e-mail from the app                                | same                                                   |
+| One day before the voting deadline, at 8:00                     | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| Voting deadline passed, no date chosen, at 8:00                 | the organiser, then every 2 days | e-mail from the app                                | same mail service, no Reply-To                         |
+| The meeting will be cancelled the next night, at 8:00           | the organiser, once              | e-mail from the app                                | same mail service, no Reply-To                         |
+| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                 |
+| Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                   |
+| Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                   |
+| A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                    |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody
-reads.
+reads; the two e-mails to the organiser say nothing of a reply.
+
+**What the app sends by itself** goes out in the morning (`architecture.md` § Background jobs).
+Somebody who voted and lacks a choice at a date added later is not reminded: the e-mail about the
+change told them. The organiser is asked to choose a date only while a proposed one is still to
+come. After that there is nothing to choose, so the next e-mail is the warning, 14 days after the
+last proposed date. The cancellation that follows e-mails nobody: every date has long passed and
+there is none to free.
 
 ## The account on the domain — Účty
 

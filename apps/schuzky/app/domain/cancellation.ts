@@ -45,7 +45,14 @@ export function cancelledDates(
   at: Temporal.Instant,
 ): Window[] {
   let had = dateHad(meeting)
-  if (had !== null) return [{ endsAt: had.endsAt, startsAt: had.startsAt }]
+  return had === null ? datesToCome(meeting, at) : [{ endsAt: had.endsAt, startsAt: had.startsAt }]
+}
+
+/** Every proposed date that has not begun at `at`, with its end. */
+export function datesToCome(
+  meeting: { durationMinutes: number; slots: readonly { startsAt: Temporal.PlainDateTime }[] },
+  at: Temporal.Instant,
+): Window[] {
   return meeting.slots
     .filter(({ startsAt }) => Temporal.Instant.compare(pragueInstant(startsAt), at) > 0)
     .map(({ startsAt }) => ({

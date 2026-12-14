@@ -18,7 +18,7 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 | Event in the association's calendar  | yes                              | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                                                                                                                     |
 | Invitations to external guests       | yes                              | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                                                                                                                   |
 | Google Meet link                     | yes                              | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet`                                                                                                    |
-| App e-mails (invitations, reminders) | yes                              | new meeting notice script → `SCRIPT__Mail__Send` under the new `schuzky@`         | the mailbox and its mail service exist                                                                                                                                                |
+| App e-mails (invitations, reminders) | yes                              | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                  | the mailbox and its mail service exist                                                                                                                                                |
 
 ## Sign-in
 
@@ -147,6 +147,5 @@ already does in the estate: sending from a mailbox and admin-only directory look
 6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
    `schuzky.app@` to make changes to events; Meet allowed on it.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
-8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment.
-9. The meeting notice script deployed under `web.app@`, pointing at the mail service of
-   `schuzky@`; both secrets in `fly secrets`.
+8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment, its address and
+   secret in `fly secrets`.
