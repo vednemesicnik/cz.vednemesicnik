@@ -37,7 +37,7 @@ marked _inferred_ was not stated by Google and must be tried in our tenant; what
   free/busy. ([5](https://developers.google.com/workspace/calendar/api/concepts/sharing))
 - What a colleague may see is the domain default in **Admin console › Calendar › Sharing
   settings › Internal sharing options for primary calendars**: _No sharing_, _Only free/busy
-  information_ or _Share all information_. A user can override it for their own calendar. With
+  information_ or _Share all information_, which ours is. A user can override it for their own calendar. With
   _No sharing_ the calendar estimate disappears for everybody who did not share by hand.
   ([6](https://knowledge.workspace.google.com/admin/calendar/set-google-calendar-sharing-options))
 - At most **50 calendars per query**; a meeting may have up to 60 invitees, so the app splits the
@@ -235,7 +235,8 @@ already does in the estate: sending from a mailbox and admin-only directory look
    API, the People API and the Google Calendar API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
    OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
    `<APP_ORIGIN>/settings/account/callback`.
-2. Calendar › Sharing: internal default _Only free/busy information_.
+2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
+   every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
 3. Directory › Contact sharing on.
 4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
    whole organisation. That shows its members, external addresses included, to everybody on the domain,

@@ -179,6 +179,6 @@ Code comments cite an entry by its number (`log 0022`).
 | [0146](0146-schuzkys-night-jobs-read-the-calendar-before-they-close-and-delete-by-conditions-in-the-statement.md) | Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement | 2026-12-14 |  |
 | [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) | Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar | 2026-12-14 |  |
 | [0148](0148-schuzky-invites-only-groups-that-show-their-members-to-the-whole-domain.md) | Schůzky invites only groups that show their members to the whole domain | 2026-12-14 |  |
-| [0149](0149-schuzky-asks-for-every-scope-at-once-and-its-scopes-do-not-guard-peoples-events.md) | Schůzky asks for every scope at once, and its scopes do not guard people's events | 2026-12-14 |  |
+| [0149](0149-schuzky-asks-for-every-scope-at-once-and-its-scopes-do-not-guard-peoples-events.md) | Schůzky asks for every scope at once, and its scopes do not guard people's events | 2026-12-14 | 0151 |
 | [0150](0150-schuzky-lists-the-domains-people-and-refuses-an-address-that-is-nobody.md) | Schůzky lists the domain's people and refuses an address that is nobody | 2026-12-14 |  |
 | [0151](0151-schuzkys-events-stay-in-the-calendar-they-were-sent-to-and-a-404-is-asked-about-twice.md) | Schůzky's events stay in the calendar they were sent to, and a 404 is asked about twice | 2026-12-14 |  |

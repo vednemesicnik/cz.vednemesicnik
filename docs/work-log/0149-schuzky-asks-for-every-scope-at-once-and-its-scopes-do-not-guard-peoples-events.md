@@ -1,6 +1,7 @@
 # 0149. Schůzky asks for every scope at once, and its scopes do not guard people's events
 
 - Date: 2026-12-14
+- Later: 0151
 - Issues: #1440, #1300
 
 ## Context

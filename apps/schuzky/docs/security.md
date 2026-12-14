@@ -249,9 +249,10 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   travels in the session.
 - **The scopes are not what keeps people's events unread.** `calendar.events` reaches every calendar
   the account can see, and no narrower scope writes into a calendar shared with it
-  (`google-workspace.md` § The app account's scopes). What keeps them unread is how people share:
-  the domain's default is free/busy only, so somebody who opens their calendar to the whole domain
-  opens it to this account too. And the app never asks (§ Calendar data).
+  (`google-workspace.md` § The app account's scopes). Colleagues share their calendars with each other in full by the
+  domain's default, which is meant: within the association such things are no secret. So this account,
+  like any colleague, could read the events of everybody who has not narrowed their own sharing. **What keeps them unread is
+  that the app never asks** (§ Calendar data), and the token is guarded accordingly.
 
 ### Calendar data
 

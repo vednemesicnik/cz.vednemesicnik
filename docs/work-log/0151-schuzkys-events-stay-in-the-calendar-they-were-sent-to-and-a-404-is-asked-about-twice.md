@@ -45,6 +45,10 @@ click, and when Google refuses first, the app corrects what it remembers and say
   refusal it cannot explain so stays _refused_.
 - Formatting in a description would need a decision of its own: it is plain text in the app.
 
+- The domain shares its calendars inside in full, not free/busy only as log 0149 took it to, and that
+  stays: the association keeps no such secrets from itself. So of the two things that log says keep
+  people's events unread, only one holds, that the app never asks.
+
 ## Turned down
 
 - **Taking a 404 for a missing event**: after a lost sharing the retry would send the event again, and
@@ -52,5 +56,7 @@ click, and when Google refuses first, the app corrects what it remembers and say
 - **The calendar picked now for every event**: after another pick, a change or a cancellation would
   look for the event where it never was.
 - **Refusing to pick a calendar without Meet**: meetings in person need none.
+- **Narrowing the domain's sharing to free/busy**: it would take from colleagues what they can see
+  today, and the app does not need it.
 - **Stripping tags from the description** instead of escaping them: it would lose what somebody typed,
   such as `<jméno>`.
