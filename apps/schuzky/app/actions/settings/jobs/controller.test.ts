@@ -41,6 +41,8 @@ describe('Úlohy na pozadí (16d)', () => {
 
     assert.match(html, /Úklid přihlášení/)
     assert.match(html, /denně 3:00/)
+    /* The app knows when a job runs before its first run. */
+    assert.match(html, /každou hodinu/)
     assert.match(html, /V pořádku/)
     assert.match(html, /další (zítra )?ve 3:00/)
     assert.match(html, /Zatím se neohlásila/)

@@ -20,6 +20,7 @@ import { failedCalloutText, STOPPED_CALLOUT_TITLE, stoppedCalloutText } from './
 import { historyEvent, historyTime, historyWho, neverReportedText } from './job-history.ts'
 import { FAILURES_FOR_BANNER, type JobRunRecord, type JobState } from './job-run.ts'
 import type { JobRunStore, JobSnapshot } from './job-runs.server.ts'
+import { isExact } from './job-schedule.ts'
 import { JOB_TONES, jobTag } from './job-tag.ts'
 import { settingsSummary, type SummaryPart } from './jobs-summary.ts'
 import { scheduleText } from './schedule-text.ts'
@@ -32,6 +33,16 @@ export async function readJobState(
 ): Promise<JobSnapshot & { state: JobState }> {
   let snapshot = await runs.snapshot(job.key, today)
   return { ...snapshot, state: stateOfJob(job, snapshot.latest, today, snapshot) }
+}
+
+/**
+ * The _Kdy_ of a row: an app that runs the job itself knows it before the first run, a script's
+ * rhythm only from a run that reported it.
+ */
+function rowSchedule(job: Job, intervalMinutes: number | undefined): string | null {
+  if (intervalMinutes !== undefined) return scheduleText(intervalMinutes, job.schedule)
+  if (job.schedule === undefined || !isExact(job.schedule)) return null
+  return scheduleText(job.schedule.hour === undefined ? 60 : 24 * 60, job.schedule)
 }
 
 /**
@@ -48,10 +59,9 @@ export function readJobRows(
   return Promise.all(
     jobs.map(async (job) => {
       let { latest, scheduled, state } = await readJobState(runs, job, today)
-      let interval = (scheduled ?? latest)?.intervalMinutes
       return {
         name: job.name,
-        schedule: interval === undefined ? null : scheduleText(interval, job.schedule),
+        schedule: rowSchedule(job, (scheduled ?? latest)?.intervalMinutes),
         showHref: isWorthShowing(state) ? links.showHref(job.key) : null,
         startAction: canStartFromList(state) ? links.startHref(job.key) : null,
         summary: job.summary,
