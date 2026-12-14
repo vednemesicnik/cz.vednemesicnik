@@ -25,7 +25,7 @@ export type VoteRowProps = {
   /** The voter sent a vote without this date: it was added since (`13f`). */
   isWithoutVote: boolean
   slotId: number
-  /** `18:00–19:30`. */
+  /** `18:00–19:30`, or `18:00–19:30 SEČ` when the dates share no zone (`13k`). */
   time: string
 }
 

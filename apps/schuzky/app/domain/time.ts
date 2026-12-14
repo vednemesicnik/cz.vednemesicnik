@@ -79,6 +79,13 @@ export function zoneName(start: Temporal.PlainDateTime): string {
   return offset === '+02:00' ? 'SELČ' : 'SEČ'
 }
 
+/** The zone all of `starts` are in, or `null` when they lie on both sides of a clock change (`13k`). */
+export function sharedZoneName(starts: readonly Temporal.PlainDateTime[]): string | null {
+  let names = new Set(starts.map(zoneName))
+  let [name] = names
+  return names.size === 1 && name !== undefined ? name : null
+}
+
 /** `út 1. 12.`, a date in a column's narrow head (`13a`). */
 export function shortDay(date: Temporal.PlainDate): string {
   return `${date.toLocaleString('cs', { weekday: 'short' })} ${date.day}. ${date.month}.`

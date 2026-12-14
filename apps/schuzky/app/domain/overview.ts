@@ -1,4 +1,4 @@
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MeetingSummary } from '../data/meetings.server.ts'
 import { calendarDay, longDay, shortDay, untilDay, wallTime } from './time.ts'
@@ -113,7 +113,8 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
   switch (summary.state) {
     case 'voting': {
       let until = tied`do ${untilDay(summary.deadline)}`
-      let phoneUntil = tied`do ${shortDay(summary.deadline)} včetně`
+      /* Whole on a phone's second line when it does not fit the first (`11c`). */
+      let phoneUntil = `do ${shortDay(summary.deadline)} včetně`.replaceAll(' ', NBSP)
       if (isOrganiser) {
         return {
           ...entry,
