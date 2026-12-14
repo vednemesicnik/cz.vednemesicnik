@@ -279,7 +279,7 @@ describe('the confirmation of a vote from the open link', () => {
       'tuto adresu někdo zadal při hlasování o termínu schůzky Redakční rada · prosinec, kterou organizuje Marie Horáková.',
       'Potvrdit hlas',
       'Pokud jste formulář nevyplnili, e-mail smažte. Bez potvrzení se hlas z formuláře nezaznamená.',
-      'Bez potvrzení smažeme jméno, e-mail i hlas z formuláře v noci, až hlas nepůjde potvrdit. Nejdřív ale týden po odeslání tohoto e-mailu.',
+      'Bez potvrzení smažeme jméno, e-mail i hlas z formuláře nejdřív týden po jeho odeslání. Zpravidla je smažeme v noci, až hlasování skončí a už ho nepůjde prodloužit.',
       'Po potvrzení smažeme schůzku i hlas rok po jejím skončení nebo zrušení. Jméno a e-mail smažeme spolu s poslední schůzkou, na které jste mezi pozvanými.',
       'Tento e-mail byl odeslán, protože někdo zadal tuto adresu na stránce schůzky „Redakční rada · prosinec“.',
     )

@@ -21,6 +21,6 @@ export const CANCELLED_RETENTION_LINES: readonly string[] = [
  * and alone, for a reader who filled nothing in.
  */
 export const UNCONFIRMED_VOTE_RETENTION_LINES: readonly string[] = [
-  tied`Bez potvrzení smažeme jméno, e-mail i hlas z formuláře v noci, až hlas nepůjde potvrdit. Nejdřív ale týden po odeslání tohoto e-mailu.`,
+  tied`Bez potvrzení smažeme jméno, e-mail i hlas z formuláře nejdřív týden po jeho odeslání. Zpravidla je smažeme v noci, až hlasování skončí a už ho nepůjde prodloužit.`,
   tied`Po potvrzení smažeme schůzku i hlas rok po jejím skončení nebo zrušení. Jméno a e-mail smažeme spolu s poslední schůzkou, na které jste mezi pozvanými.`,
 ]

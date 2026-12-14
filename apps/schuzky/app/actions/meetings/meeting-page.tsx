@@ -427,13 +427,13 @@ function metaText(ballot: OwnBallot, viewer: Viewer): string {
     : tied`Hlas můžete změnit až do konce hlasování.`
 }
 
-/* The open link's words (`17c`; copy thread `uc6129by`). */
+/* The open link's words (`17c`; copy threads `uc6129by`, `1qcgkaur`). */
 export const VISITOR_TEXT = {
   emailHint: tied`Na tuto adresu se odešle odkaz k potvrzení hlasu.`,
   hidden: tied`Váš hlas uvidí jen organizátor schůzky.`,
   nameHidden: tied`Vaše jméno uvidí jen organizátor schůzky.`,
   nameVisible: tied`Pod tímto jménem vás uvidí každý, kdo má otevřený odkaz.`,
-  privacy: tied`E-mail uvidí jen organizátor schůzky. Na tuto adresu se posílá jen odkaz k hlasu, připomínky a pozvánka do kalendáře. Jméno, e-mail i hlas se smažou rok po schůzce. Nepotvrzený hlas se smaže, jakmile odkaz z e-mailu přestane platit.`,
+  privacy: tied`E-mail uvidí jen organizátor schůzky. Na tuto adresu se posílá jen odkaz k hlasu, připomínky a pozvánka do kalendáře. Bez potvrzení se údaje z formuláře smažou nejdřív týden po odeslání formuláře. Zpravidla až po skončení hlasování, když už ho nepůjde prodloužit. Potvrzený hlas se smaže rok po skončení nebo zrušení schůzky, jméno a e-mail s poslední schůzkou, na které jste mezi pozvanými.`,
   submit: 'Poslat odkaz k potvrzení',
 }
 
