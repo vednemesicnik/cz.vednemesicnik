@@ -38,6 +38,11 @@ describe('createGoogleRead', () => {
     assert.deepEqual(await ask(), { status: 'unavailable' })
     answer = calendarError(429, 'rateLimitExceeded')
     assert.deepEqual(await ask(), { status: 'unavailable' })
+    answer = Response.json(
+      { error: { code: 403, details: [{ reason: 'RATE_LIMIT_EXCEEDED' }] } },
+      { status: 403 },
+    )
+    assert.deepEqual(await ask(), { status: 'unavailable' })
     assert.deepEqual(reported, [])
 
     answer = calendarError(403, 'accessNotConfigured')

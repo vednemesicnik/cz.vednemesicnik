@@ -27,7 +27,12 @@ const OWN_FAULTS = new Set([
 ])
 
 /* A 403 with one of these passes by itself: the calendar answers so when asked too often. */
-const BUSY = new Set(['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'])
+const BUSY = new Set([
+  'RATE_LIMIT_EXCEEDED',
+  'quotaExceeded',
+  'rateLimitExceeded',
+  'userRateLimitExceeded',
+])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
