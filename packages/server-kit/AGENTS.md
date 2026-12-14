@@ -32,6 +32,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
+- **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 - **`client-address.ts`** — `clientAddress(request, environment)`, whom a limit per IP address
   counts: `Fly-Client-IP`, which holds the visitor only while the app's DNS record is not
   proxied by Cloudflare.
@@ -114,6 +115,30 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Who may sign in, how long a session lasts, the session's keys, which groups are asked, the
   controllers and the pages stay in each app.
+
+- **`app-account/`** — the one Google account an app works as (Publikace's `publikace.app@`), with
+  no API of its own:
+  - `environment.ts` — `accountTokenKey(environment, name)`, the key of its token, and
+    `accountEmail(environment, name, mailbox)`, the only address accepted, each from the variable
+    the app names;
+  - `token-cipher.server.ts` — AES-256-GCM for the refresh token in the database;
+  - `account-store.server.ts` — `createAccountStore(database, { area, key, reportError, table })`,
+    the account and its encrypted refresh token as the one row of the app's table (its shape is in
+    the module): never connected, connected or disconnected. `area` is the prefix of its log lines
+    and the area of its reports;
+  - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
+    the expected address, every scope the app needs, a refresh token;
+  - `account-address.ts` — `shortAccount()` and `accountDomain()`, the two parts of its address;
+  - `connect.server.ts` — `createAccountProvider()`, the OAuth client that asks for the account
+    offline with the app's scopes, and `connectAccount()`, which decides and stores;
+  - `connection-refusal.server.ts` — why the last return was refused, left in the session for the
+    next page to take once;
+  - `access-token.server.ts` — `createAccountToken()`, the access token the app's calls carry:
+    kept until five minutes before its expiry, one refresh for concurrent callers, dropped on a
+    `401`, and `invalid_grant` marks the account disconnected.
+
+  The scopes, the variables' names, the table and its migration, who may connect the account, the
+  routes and every sentence stay in each app.
 
 - **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
   cookies keep it.

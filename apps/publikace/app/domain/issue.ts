@@ -5,7 +5,7 @@
  * Pure, so the rules and the sentences are tested here rather than through Drive.
  */
 
-import { shortAccount } from './drive-account.ts'
+import { shortAccount } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import { formatDate, formatDayMonth, pragueYear } from './time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 

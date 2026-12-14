@@ -1,6 +1,6 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { decryptToken, encryptToken } from './token-cipher.server.ts'
 
 const KEY = Buffer.alloc(32, 1)
@@ -11,6 +11,12 @@ describe('the token cipher', () => {
     assert.ok(!stored.includes('test-refresh-token'))
     assert.notEqual(stored, encryptToken('1//test-refresh-token', KEY), 'a fresh IV every time')
     assert.equal(decryptToken(stored, KEY), '1//test-refresh-token')
+  })
+
+  /* The databases hold values of this form, so a change of the format has to fail here. */
+  it('reads a value stored in the form the databases hold', () => {
+    let stored = '4y41AteSdkHClXuO1BJ7Oekqn3gpeJxVRS4sJvtTcW1xOzJTqcVr6z3HCWn/skZH+8SB'
+    assert.equal(decryptToken(stored, KEY), '1//token-stored-earlier')
   })
 
   it('refuses a value that was altered or written under another key', () => {
