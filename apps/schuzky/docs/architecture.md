@@ -244,6 +244,12 @@ erDiagram
     text connected_by "the administrator's address"
     instant disconnected_at "Google stopped accepting the token"
   }
+  ASSOCIATION_CALENDAR {
+    int id PK "always 1, so there is one at most"
+    text calendar_id "Google's id of the calendar"
+    text name "as Google last called it"
+    instant chosen_at
+  }
 ```
 
 A user is a domain account that signed in or an administrator named in Settings, kept while they
@@ -252,7 +258,7 @@ clears `admin_since`, the moment the role was given, which orders Správci; the 
 other two. The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
-the association's calendar gets its place with its choice in Settings (#1442). A guest link stores no expiry: it is derived from the meeting
+so has the picked calendar (§ The association's calendar). A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
 (`security.md` § The open link); `arrived_via` tells who came through one, and only such an
@@ -726,8 +732,36 @@ Publikace; the scopes and the words are in `app/domain/app-account.ts`.
 - **The banner** over every screen of an administrator reads the state on each request
   (`app/middleware/app-account.server.ts`), so it goes with the state.
 
-The directory takes its access token from `createAccountToken()` in `schuzky.server.ts`; so will the
-calendar's choice (#1442) and the calendar itself (#1443).
+The directory and the list of calendars take their access token from `createAccountToken()` in
+`schuzky.server.ts`; so will the calendar itself (#1443). Both read Google through `createGoogleRead()`
+(`app/google/google-read.server.ts`), which waits for the token and the answer no longer than its
+caller and tells Google's answers apart: what is hidden, what may pass, and what is the app's own
+fault, which alone is reported.
+
+### The association's calendar
+
+An administrator picks the calendar confirmed meetings are written into in Settings › _Kalendář
+spolku_ (`16h`–`16j`). Its id and name are the one row of `association_calendar`; no row means none has
+been picked, and a pick is only ever changed. Writing into it is the calendar's adapter (#1443), which
+takes the id from `AssociationCalendarStore.find()`.
+
+- **Three questions, one answer of Google.** The dialog at `/settings/calendar`, its save and the check
+  of the picked calendar all read the account's whole list of calendars
+  (`app/calendar/google-calendars.server.ts`, 10 seconds at most) and tell from it what the app may
+  write into, what has Google Meet and what it no longer sees.
+- **Only calendars the app may write into are offered**, never one that is somebody's own
+  (`security.md` § Calendar data). The save reads the list again, so one whose sharing changed
+  meanwhile is refused. The app remembers the last list in memory, only to draw the dialog again when
+  Google does not answer the save.
+- **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting
+  with a Meet link cannot be confirmed into it.
+- **Settings never waits for Google.** The page shows the stored name and asks
+  (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name and shows at
+  most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
+  answer shows nothing.
+- **Changing the calendar moves nothing.** An event is reached by the calendar stored with it, so
+  meetings confirmed before stay in the old one, where the app changes and cancels them as long as it
+  may write there.
 
 ### Keeping the event honest
 
