@@ -4,10 +4,8 @@
  * become the account is the server kit's `decideConnection()`.
  */
 
-import {
-  type ConnectionRefusal,
-  shortAccount,
-} from '@vednemesicnik/server-kit/app-account/connection.ts'
+import { shortAccount } from '@vednemesicnik/server-kit/app-account/account-address.ts'
+import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The scope the app asks for. Anything narrower cannot create in a folder it did not create. */

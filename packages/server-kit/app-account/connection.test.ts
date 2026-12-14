@@ -1,7 +1,7 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { accountDomain, decideConnection, shortAccount } from './connection.ts'
+import { decideConnection } from './connection.ts'
 
 const EXPECTED = 'app@vednemesicnik.test'
 const TERMS = { expectedEmail: EXPECTED, scopes: ['scope/files', 'scope/people'] }
@@ -49,12 +49,5 @@ describe('decideConnection', () => {
       decideConnection({ ...GOOD, email: 'jan@vednemesicnik.test', isEmailVerified: false }, TERMS),
       { ok: false, reason: 'failed' },
     )
-  })
-})
-
-describe('the two parts of the address', () => {
-  it('splits it at the @, which stays with the name', () => {
-    assert.equal(shortAccount(EXPECTED), 'app@')
-    assert.equal(accountDomain(EXPECTED), 'vednemesicnik.test')
   })
 })

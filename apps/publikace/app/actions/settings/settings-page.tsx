@@ -20,10 +20,8 @@ import {
   roleLostMessage,
   SETTINGS_LEAD,
 } from '../../domain/access.ts'
-import {
-  accountDomain,
-  type ConnectionRefusal,
-} from '@vednemesicnik/server-kit/app-account/connection.ts'
+import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
+import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
 import {
   connectedCardText,
   connectHint,

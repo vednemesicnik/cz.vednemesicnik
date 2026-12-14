@@ -5,6 +5,8 @@ import {
   createAccountToken,
 } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
 
+import { DRIVE_TIMEOUT_MS } from './http.server.ts'
+
 /**
  * A token for one call to Drive, or why there is none. `unavailable` is what a Drive action
  * reports as _Disk teď neodpovídá_ (`11c`).
@@ -19,5 +21,5 @@ export type DriveToken = AccountToken
  * account, which also turns the account _Odpojeno_ (`14c`).
  */
 export function createDriveToken(options: Omit<AccountTokenOptions, 'area'>): DriveToken {
-  return createAccountToken({ ...options, area: 'drive' })
+  return createAccountToken({ timeoutMs: DRIVE_TIMEOUT_MS, ...options, area: 'drive' })
 }

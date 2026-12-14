@@ -127,8 +127,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the module): never connected, connected or disconnected. `area` is the prefix of its log lines
     and the area of its reports;
   - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
-    the expected address, every scope the app needs, a refresh token; and the two parts of the
-    address, `shortAccount()` and `accountDomain()`;
+    the expected address, every scope the app needs, a refresh token;
+  - `account-address.ts` — `shortAccount()` and `accountDomain()`, the two parts of its address;
   - `connect.server.ts` — `createAccountProvider()`, the OAuth client that asks for the account
     offline with the app's scopes, and `connectAccount()`, which decides and stores;
   - `connection-refusal.server.ts` — why the last return was refused, left in the session for the

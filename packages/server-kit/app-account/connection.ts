@@ -1,8 +1,8 @@
 import { normalizeEmail } from '../sign-in/access-address.ts'
 
 /**
- * Whether a return from Google may become the account an app works as, and how the app's
- * sentences and cards split its address. The sentences themselves stay in each app.
+ * Whether a return from Google may become the account an app works as. The sentences that say so
+ * stay in each app.
  */
 
 /** What came back from Google, as far as the decision needs it. */
@@ -42,16 +42,4 @@ export function decideConnection(
   }
   if (!attempt.hasRefreshToken) return { ok: false, reason: 'failed' }
   return { ok: true }
-}
-
-/** `publikace.app@`: the account as the shorter sentences name it. */
-export function shortAccount(email: string): string {
-  let at = email.indexOf('@')
-  return at === -1 ? email : email.slice(0, at + 1)
-}
-
-/** The domain part, without the `@`. */
-export function accountDomain(email: string): string {
-  let at = email.indexOf('@')
-  return at === -1 ? '' : email.slice(at + 1)
 }
