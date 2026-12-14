@@ -1,0 +1,56 @@
+# 0151. Schůzky's events stay in the calendar they were sent to, and a 404 is asked about twice
+
+- Date: 2026-12-14
+- Issues: #1449, #1443, #1300
+
+## Context
+
+The confirmation, the change and the cancellation of a date (logs 0134, 0137–0139) were built on a
+fake calendar, on what Google's documentation says and on guesses where it says nothing. #1449
+connected them to the real one, after trying each guess on events that were deleted afterwards. The
+answers are in [google-workspace.md](../../apps/schuzky/docs/google-workspace.md#calendar-events).
+
+Most guesses held: `patch` obeys `If-Match`, a private property comes back, an empty place clears the
+old one, the calendar is the organiser. Four facts were new:
+
+- an event that never existed and a calendar the app cannot see give the same 404;
+- free/busy answers for 20 calendars unless asked for more, and gives the rest an error beside an
+  empty list of busy times;
+- a deleted event refuses a change with 412, not 410;
+- Google Calendar draws the description as HTML.
+
+## Outcome
+
+**An event belongs to the calendar its attempt was sent to**: the calendar's id and name are stored
+before Google is called, and every later read, change and delete goes there, whatever is picked since.
+
+**A read that gets a 404 asks for the calendar too**, for the account's right alone. Only when the
+calendar answers is the event _missing_, which lets a retry send it again. Otherwise the calendar is
+unavailable and nothing is decided.
+
+**A failed write says what helps**: _refused_ where trying again may, _unavailable_ where somebody has
+to mend the account or the sharing, _lost_ wherever the app cannot tell, a 5xx included.
+
+**A calendar without Meet is confirmed into without Meet**, knowingly: the dialog says so before the
+click, and when Google refuses first, the app corrects what it remembers and says so then.
+
+**The description is sent escaped**, so people read in Google what the organiser typed.
+
+## What follows
+
+- What guests and colleagues see, and what a manager's edit does to the private property, is #1450. So
+  is the time of a page that waits for Google and sends many e-mails.
+- The refusal of Meet was tried with a kind of conference no calendar allows, since every calendar at
+  hand has Meet. Its 400 does not name Meet, so the adapter asks the list of calendars, and a
+  refusal it cannot explain so stays _refused_.
+- Formatting in a description would need a decision of its own: it is plain text in the app.
+
+## Turned down
+
+- **Taking a 404 for a missing event**: after a lost sharing the retry would send the event again, and
+  once the calendar is back people could be invited twice.
+- **The calendar picked now for every event**: after another pick, a change or a cancellation would
+  look for the event where it never was.
+- **Refusing to pick a calendar without Meet**: meetings in person need none.
+- **Stripping tags from the description** instead of escaping them: it would lose what somebody typed,
+  such as `<jméno>`.

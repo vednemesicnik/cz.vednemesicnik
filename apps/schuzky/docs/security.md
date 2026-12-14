@@ -262,9 +262,10 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 - **Of calendars, only those shared with the account.** To let an administrator pick the association's,
   the app reads their names, descriptions, the account's right to each and whether Meet is allowed. A
   calendar whose id is an address on the domain is somebody's own: it is left out, never offered and
-  never shown, however it is shared. The id and the name of the picked one are stored; the rest stays
+  never shown, however it is shared. The id and the name of the picked one are stored, also with each event in it, and whether it has Meet; the rest stays
   in the process's memory until the next reading, and no log line names a calendar.
-- **Its own events only.** The app reads only the events it made in the association's calendar, and keeps
+- **Its own events only.** The app reads only the events it made in the association's calendar, by
+  their ids; whether the calendar is still shared is asked without an event in the answer. It keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key.
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
