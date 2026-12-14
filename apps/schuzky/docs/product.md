@@ -356,7 +356,8 @@ Each with the limit it leaves:
   from the start of each date. Every other screen shows the times without one.
 - **One length per meeting.** All proposed dates have the same duration (`12a`).
 - **The organiser is an invitee** and votes like everybody else.
-- **Groups expand when invited.** Later changes in the group do not change the invitees.
+- **Groups expand when invited.** Later changes in the group do not change the invitees. Only a group
+  whose members the whole domain may see can be invited; the people of any other are invited one by one.
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted

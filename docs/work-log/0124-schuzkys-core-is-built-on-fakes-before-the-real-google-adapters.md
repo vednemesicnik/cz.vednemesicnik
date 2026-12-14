@@ -1,6 +1,7 @@
 # 0124. Schůzky's core is built on fakes before the real Google adapters
 
 - Date: 2026-12-09
+- Later: 0148
 - Issues: #1303, #1298, #1299
 
 ## Context

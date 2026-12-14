@@ -154,7 +154,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0121](0121-uctys-public-form-answers-a-bot-as-it-answers-a-person.md) | Účty's public form answers a bot as it answers a person, and does nothing | 2026-12-08 |  |
 | [0122](0122-esc-presses-a-dialogs-own-way-out-and-the-backdrop-does-nothing.md) | Esc presses a dialog's own way out, and the backdrop does nothing | 2026-12-08 |  |
 | [0123](0123-each-icon-the-remix-apps-draw-is-a-component-of-its-own.md) | Each icon the Remix apps draw is a component of its own | 2026-12-08 |  |
-| [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 |  |
+| [0124](0124-schuzkys-core-is-built-on-fakes-before-the-real-google-adapters.md) | Schůzky's core is built on fakes before the real Google adapters | 2026-12-09 | [0148](0148-schuzky-invites-only-groups-that-show-their-members-to-the-whole-domain.md) |
 | [0125](0125-schuzky-asks-whether-someone-may-organise-lazily-and-keeps-the-answer-ten-minutes.md) | Schůzky asks whether someone may organise lazily, and keeps the answer ten minutes | 2026-12-09 |  |
 | [0126](0126-schuzky-counts-its-mailer-limits-from-notices-written-with-the-meeting.md) | Schůzky counts its mailer limits from notices written with the meeting | 2026-12-09 | [0145](0145-schuzky-renders-its-e-mails-and-hands-them-straight-to-the-mail-service.md), [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) |
 | [0127](0127-schuzkys-vote-answers-every-date-and-hidden-votes-never-leave-the-domain-function.md) | Schůzky's vote answers every date, and hidden votes never leave the domain function | 2026-12-10 |  |
@@ -178,3 +178,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0145](0145-schuzky-renders-its-e-mails-and-hands-them-straight-to-the-mail-service.md) | Schůzky renders its e-mails and hands them straight to the mail service | 2026-12-14 |  |
 | [0146](0146-schuzkys-night-jobs-read-the-calendar-before-they-close-and-delete-by-conditions-in-the-statement.md) | Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement | 2026-12-14 |  |
 | [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) | Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar | 2026-12-14 |  |
+| [0148](0148-schuzky-invites-only-groups-that-show-their-members-to-the-whole-domain.md) | Schůzky invites only groups that show their members to the whole domain | 2026-12-14 |  |

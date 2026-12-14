@@ -261,7 +261,9 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 ### Directory
 
 - The invitee search offers people on the domain (minus the app accounts) and only the groups on
-  the allow-list in Settings (`16a`), so private or technical groups never show. The Groups API
+  the allow-list in Settings (`16a`), so private or technical groups never show. The app
+  reads groups as an ordinary user, so a group that hides its members from the domain cannot be
+  invited and Schůzky never gives its membership away (log 0148). The Groups API
   call is made by the app, so the allow-list is enforced by the app before anything is returned,
   and a save refuses a group not on it, whatever the form sent: an address on the domain that the
   directory names as nobody is asked for as a group, so a group's address typed as a person is

@@ -7,18 +7,18 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 
 ## Summary
 
-| Need                                 | Works?                           | How                                                                               | Check first                                                                                                                                                                           |
-| ------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in for domain users             | yes                              | OAuth client of type **Internal**                                                 | the client lives in a Cloud project owned by the organisation                                                                                                                         |
-| Guests sign in                       | no, and not needed               | an Internal client refuses anyone outside the org (`org_internal`)                | —                                                                                                                                                                                     |
-| Free/busy of domain users            | **yes, if the domain shares it** | `freeBusy.query` as `schuzky.app@`                                                | Admin › Calendar › Sharing › internal default is not _No sharing_                                                                                                                     |
-| Search people                        | yes                              | People API `searchDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                                                                                                                             |
-| Search groups and expand members     | **probably**                     | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`    | _test_ (#1298, after the core is built on fakes): does a non-admin `groups.search` see every allowed group, and list each one's members, nested groups and external members included? |
-| Who may organise (group membership)  | yes                              | existing `SCRIPT__Auth__Group_Membership` (admin@)                                | add the organiser groups to its `allowedGroups`                                                                                                                                       |
-| Event in the association's calendar  | yes                              | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                                                                                                                     |
-| Invitations to external guests       | yes                              | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                                                                                                                   |
-| Google Meet link                     | yes                              | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet`                                                                                                    |
-| App e-mails (invitations, reminders) | yes                              | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                  | the mailbox and its mail service exist                                                                                                                                                |
+| Need                                 | Works?                             | How                                                                               | Check first                                                                        |
+| ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Sign-in for domain users             | yes                                | OAuth client of type **Internal**                                                 | the client lives in a Cloud project owned by the organisation                      |
+| Guests sign in                       | no, and not needed                 | an Internal client refuses anyone outside the org (`org_internal`)                | —                                                                                  |
+| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query` as `schuzky.app@`                                                | Admin › Calendar › Sharing › internal default is not _No sharing_                  |
+| Search people                        | yes                                | People API `searchDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                          |
+| Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`    | the group shows its members to the whole organisation (§ Directory)                |
+| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                                | add the organiser groups to its `allowedGroups`                                    |
+| Event in the association's calendar  | yes                                | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                  |
+| Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                |
+| Google Meet link                     | yes                                | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet` |
+| App e-mails (invitations, reminders) | yes                                | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                  | the mailbox and its mail service exist                                             |
 
 ## Sign-in
 
@@ -28,8 +28,8 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
   [2](https://support.google.com/cloud/answer/15549945))
 - The `hd` request parameter is a hint. The server checks the `hd` claim of the verified ID
   token; no claim means not a Workspace account. ([3](https://developers.google.com/identity/openid-connect/openid-connect))
-- The admin can still mark the app Trusted, Limited or Blocked in API controls; mark it
-  **Trusted**. ([4](https://support.google.com/a/answer/13152743))
+- The admin can still mark the app Trusted, Limited or Blocked in API controls. Our tenant needs no
+  mark: _Trust internal apps_ is on for the whole organisation and no Google service is restricted. ([4](https://support.google.com/a/answer/13152743))
 
 ## Free/busy
 
@@ -57,20 +57,50 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 
 Three APIs, three different permission models:
 
-| API                                | Non-admin can                                                     | Groups | Used for                                                                                                                                               |
-| ---------------------------------- | ----------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| People API `searchDirectoryPeople` | yes, with Contact sharing on                                      | no     | the people in the invitee search ([9](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople))                                    |
-| Cloud Identity Groups API          | read groups and memberships by default, subject to group settings | yes    | groups in the invitee search, expanding a group ([10](https://docs.cloud.google.com/identity/docs/concepts/auth))                                      |
-| Admin SDK Directory API            | users in the public view only; groups need admin rights           | yes    | membership checks, through the membership script under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
+| API                                | Non-admin can                                                                         | Groups | Used for                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| People API `searchDirectoryPeople` | yes, with Contact sharing on                                                          | no     | the people in the invitee search ([9](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople))                                    |
+| Cloud Identity Groups API          | read the groups and members that each group's settings show to the whole organisation | yes    | groups in the invitee search, expanding a group ([10](https://docs.cloud.google.com/identity/docs/concepts/auth))                                      |
+| Admin SDK Directory API            | users in the public view only; groups need admin rights                               | yes    | membership checks, through the membership script under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
 
-- Groups may hold **external addresses** when the org policy allows it; they come back as
-  members with their e-mail (_inferred_). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
-- **If the Cloud Identity test fails**, groups are searched and expanded by a script under
-  `admin@`, as the estate already does its admin-only lookups (decided 5 Dec 2026). A **custom
-  admin role** with read-only Users and Groups privileges on `schuzky.app@`
-  ([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
-  was turned down: it would make the app account an administrator, which the estate avoids
-  (log 0037: an app identity is neither a mailbox nor an admin).
+**What an ordinary user reads of groups** was tried in our tenant on 14 Dec 2026 as `schuzky.app@`
+(#1298) and compared with the Admin console:
+
+- **The group's own settings decide.** _Who can view members_ set to the whole organisation: the
+  members are listed. Set to the group's members: `memberships.list` answers 403, and some such
+  groups are missing from `groups.search` as well. Their `groups:lookup` is a 403 too, whose
+  message says that the group may not exist, so the two cannot be told apart.
+- **Only a group that shows its members to the whole organisation can be invited** (log 0148). The
+  app shows a group's members to the organiser, and those invited see each other, so it must not
+  know more than the group tells the domain. The groups of the association's leadership and of the
+  newsroom keep their members to themselves today, so their people are invited one by one until
+  such a group is opened (§ Admin console checklist, step 4).
+- **Nested groups** come back as members of type `GROUP` and are expanded by listing each in turn.
+  One that refuses its members makes the whole group one that cannot be expanded: the app never
+  invites a group in part. `searchTransitiveMemberships` answers as well, although Google documents
+  it for the Enterprise and Cloud Identity Premium editions
+  ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
+  the app does not lean on it.
+- **External members** are still _inferred_ to come back with their e-mail: no group that can be
+  read has one. ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+
+What the adapter (#1300) has to know:
+
+- `groups.search` takes `parent == 'customers/{id}' && 'cloudidentity.googleapis.com/groups.discussion_forum' in labels`.
+  The id is the organisation's own, starting with `C`; `customers/my_customer` is a 400. The Admin
+  console shows it under Account settings, and `groups.get` returns it as `parent`.
+- `display_name.contains('…')` matches from the start of a word whatever the case, but with the
+  diacritics typed exactly: _clenstvi_ does not find _Členství_.
+- `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page). It has no
+  names, which come from the People API, and a group carries no member count, so the count is the
+  length of the list.
+
+**The script under `admin@`**, kept since 5 Dec 2026 for the case that a non-admin cannot read
+groups, is not built: it would show members a group hides from the domain. A **custom admin role**
+with read-only Users and Groups privileges on `schuzky.app@`
+([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
+stays turned down: it would make the app account an administrator, which the estate avoids (log
+0037: an app identity is neither a mailbox nor an admin).
 
 ## Calendar events
 
@@ -136,12 +166,13 @@ already does in the estate: sending from a mailbox and admin-only directory look
 
 ## Admin console checklist
 
-1. Cloud project owned by the organisation; OAuth consent screen **Internal**; client marked
-   **Trusted** in API controls.
+1. Cloud project owned by the organisation; OAuth consent screen **Internal**; the Cloud Identity
+   API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark.
 2. Calendar › Sharing: internal default _Only free/busy information_.
 3. Directory › Contact sharing on.
-4. Groups: confirm the policy on external members and who may view each allowed group's
-   members; test `groups.search` and the member list of every allowed group as `schuzky.app@`.
+4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
+   whole organisation. That shows its members, external addresses included, to everybody on the domain,
+   so a group is opened only when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
 6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
