@@ -19,6 +19,7 @@ import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
+import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { CHANGE_DATE_TEXT } from './change-date-text.ts'
@@ -27,14 +28,7 @@ import { datedWindow } from './date-window.ts'
 import { DETAILS_TEXT } from './edit-details-text.ts'
 import { EDIT_TEXT } from './edit-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
-import {
-  actionsStyle,
-  columnStyle,
-  headStyle,
-  messageStyle,
-  noteStyle,
-  partStyle,
-} from './form-style.ts'
+import { actionsStyle, columnStyle, headStyle, noteStyle, partStyle } from './form-style.ts'
 import { FreshOnReturn } from './public/fresh-on-return.tsx'
 
 export type TextErrors = Pick<MeetingFormErrors, 'description' | 'place' | 'title'>

@@ -19,10 +19,10 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { longDay, wallTime } from '../../domain/time.ts'
 import type { SlotTotals } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
+import { messageStyle } from '../../ui/message-style.ts'
 import { CHANGE_DATE_TEXT, votersText } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
-import { messageStyle } from './form-style.ts'
 import { totalsText } from './totals-text.ts'
 
 /** The field of the new date, by the proposed date's id. */

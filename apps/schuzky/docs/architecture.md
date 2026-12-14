@@ -749,19 +749,19 @@ takes the id from `AssociationCalendarStore.find()`.
   of the picked calendar all read the account's whole list of calendars
   (`app/calendar/google-calendars.server.ts`, 10 seconds at most) and tell from it what the app may
   write into, what has Google Meet and what it no longer sees.
-- **Only calendars the app may write into are offered**, never one that is somebody's own
+- **Only calendars the app may write into are offered**, never a member's own
   (`security.md` § Calendar data). The save reads the list again, so one whose sharing changed
   meanwhile is refused. The app remembers the last list in memory, only to draw the dialog again when
-  Google does not answer the save.
+  Google does not answer the save and to name a calendar that is gone from the list.
 - **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting
   with a Meet link cannot be confirmed into it.
 - **Settings never waits for Google.** The page shows the stored name and asks
   (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name and shows at
   most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
   answer shows nothing.
-- **Changing the calendar moves nothing.** An event is reached by the calendar stored with it, so
-  meetings confirmed before stay in the old one, where the app changes and cancels them as long as it
-  may write there.
+- **Changing the calendar moves nothing.** Meetings confirmed before stay in the old one, where the app
+  changes and cancels them as long as it may write there. For that an event has to be reached by the
+  calendar stored with it, which comes with the calendar's adapter (#1443).
 
 ### Keeping the event honest
 

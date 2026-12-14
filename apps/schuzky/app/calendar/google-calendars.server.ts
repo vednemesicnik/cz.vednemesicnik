@@ -14,8 +14,9 @@ const LIST_TIMEOUT_MS = 10_000
 const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAccess'])
 
 /**
- * A calendar of the list, or `null` for one that is somebody's own: its id is their address, the
- * account's own included. The association's calendar is never a person's, whatever they share.
+ * A calendar of the list, or `null` for one that belongs to somebody on the domain: its id is
+ * their address, the account's own included. The association's calendar is never a member's, whatever
+ * they share.
  */
 function readCalendar(record: Record<string, unknown>, domain: string): SharedCalendar | null {
   let id = textIn(record['id'])

@@ -49,7 +49,10 @@ describe('calendarNotice', () => {
   it('names the right that is missing before a missing Meet', () => {
     let notice = textOf([calendar('spolek', { canWrite: false, hasMeet: false, name: 'Nový' })])
     assert.equal(notice?.tone, 'error')
-    assert.match(notice?.text ?? '', /kalendáře „Nový“ .*„Provádět změny událostí“/)
+    assert.match(
+      notice?.text ?? '',
+      /kalendáře „Nový“ .*„Provádět změny a zobrazit všechny podrobnosti událostí“/,
+    )
   })
 
   it('warns of a calendar without Meet, where only a part does not work', () => {

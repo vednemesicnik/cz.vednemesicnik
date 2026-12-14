@@ -7,6 +7,7 @@ import {
   calendarOptions,
   isWritable,
   notWritableText,
+  pickedIdShown,
   PICK_CALENDAR_TEXT,
 } from '../../../domain/association-calendar.ts'
 import { now } from '../../../domain/time.ts'
@@ -61,17 +62,19 @@ export function createPickCalendarActions({
     state: Partial<Pick<CalendarQuestion, 'error' | 'isMissing' | 'selected'>> = {},
   ): Promise<CalendarQuestion> {
     let picked = await associationCalendar.find()
+    let options = calendars === null ? null : calendarOptions(calendars, picked)
     return {
       current:
         picked === null
           ? null
           : {
+              idShown: pickedIdShown(options ?? [], picked),
               isWritable: calendars === null || isWritable(calendars, picked.id),
               name: picked.name,
             },
       error: null,
       isMissing: false,
-      options: calendars === null ? null : calendarOptions(calendars, picked),
+      options,
       selected: null,
       ...state,
     }
@@ -120,8 +123,9 @@ export function createPickCalendarActions({
       if (lost !== undefined) {
         return refuse({ ...asked, error: notWritableText(lost.name, count > 0) })
       }
-      // A single calendar is no choice, so there is nothing to have missed.
-      return refuse({ ...asked, isMissing: count > 1 })
+      // A single calendar is no choice, so there is nothing to have missed; unless it is not the one
+      // that was sent, which the app can no longer name.
+      return refuse({ ...asked, isMissing: count > 1 || selected !== '' })
     },
   })
 

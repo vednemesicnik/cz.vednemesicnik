@@ -23,7 +23,7 @@ import {
   shareCalendarText,
 } from '../../domain/association-calendar.ts'
 import { routes } from '../../routes.ts'
-import { messageStyle } from '../meetings/form-style.ts'
+import { messageStyle } from '../../ui/message-style.ts'
 import { CALENDAR_ID } from './calendar-section.tsx'
 
 /** The field of the picked calendar, by Google's id. */
@@ -31,8 +31,9 @@ export const CALENDAR_FIELD = 'calendar'
 
 /** `16i`: the calendars to pick from, with the sentence after a save that did not go through. */
 export type CalendarQuestion = {
-  /** The calendar picked before, and whether the app may write into it now. */
-  current: { isWritable: boolean; name: string } | null
+  /** The calendar picked before: its id where the name is not enough, and whether the app may write
+      into it now. */
+  current: { idShown: string | null; isWritable: boolean; name: string } | null
   /** Why the calendars did not load, or the last save did not go through. */
   error: string | null
   /** The form came without a calendar. */
@@ -72,9 +73,13 @@ const onlyStyle = css({
 
 const noteStyle = css({
   color: 'var(--text-secondary)',
+  display: 'block',
   fontSize: '13px',
   fontWeight: 'var(--font-weight-regular)',
 })
+
+/* An id has no space to break at. */
+const idStyle = css({ overflowWrap: 'anywhere' })
 
 /** What a calendar is picked by, a line each. */
 function detailsOf({ description, hasMeet, id, needsId }: CalendarOption): string[] {
@@ -152,6 +157,9 @@ export function CalendarDialog(handle: Handle<CalendarDialogProps>) {
           {current === null ? null : (
             <DialogText>
               Dosavadní kalendář: <span mix={nameStyle}>{current.name}</span>
+              {current.idShown === null ? null : (
+                <span mix={[noteStyle, idStyle]}>{current.idShown}</span>
+              )}
             </DialogText>
           )}
           {hasOptions ? (

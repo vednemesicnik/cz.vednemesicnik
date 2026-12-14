@@ -105,6 +105,24 @@ describe('the fake app', () => {
     )
   })
 
+  it('switches the calendars shared with the app’s account', async () => {
+    let post = (path: string, fields: Record<string, string> = {}) =>
+      fakeApp.fetch(
+        new Request(new URL(`${CONTROLS_PATH}/shared-calendars${path}`, 'http://127.0.0.1:44310'), {
+          body: new URLSearchParams(fields),
+          method: 'POST',
+        }),
+      )
+    let controls = async () => (await fetchPath(CONTROLS_PATH)).text()
+    let id = 'akce-spolku@group.calendar.vednemesicnik.test'
+
+    assert.equal((await post('', { mode: 'unavailable' })).status, 303)
+    assert.equal((await post('/change', { change: 'rename', id })).status, 303)
+    assert.match(await controls(), /Akce spolku \(přejmenovaný\)/)
+    assert.equal((await post('/none')).status, 303)
+    assert.equal((await post('/nothing')).status, 404)
+  })
+
   it('switches Účty and the day a request waits since', async () => {
     await fakeApp.fetch(
       new Request(new URL(`${CONTROLS_PATH}/ucty`, 'http://127.0.0.1:44310'), {

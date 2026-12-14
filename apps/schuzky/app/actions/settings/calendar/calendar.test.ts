@@ -11,6 +11,8 @@ const BACK = `${SETTINGS_PATH}#calendar`
 const ACCOUNTS = `${SETTINGS_PATH}#accounts`
 const EVENTS_ID = 'akce-spolku@group.calendar.vednemesicnik.test'
 const TRIAL_ID = 'zkusebni@group.calendar.vednemesicnik.test'
+const SAME_NAME_ID =
+  'c_0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9@group.calendar.vednemesicnik.test'
 
 let testApp: TestApp
 
@@ -150,8 +152,20 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     let marie = await administrator()
     let refused = await pick(marie, 'eva.mala@vednemesicnik.test')
     assert.equal(refused.status, 400)
-    assert.doesNotMatch(await textOf(refused), /eva\.mala@/)
+    let html = await textOf(refused)
+    assert.doesNotMatch(html, /eva\.mala@/)
+    assert.match(html, /Vyberte kalendář\./)
     assert.match(await section(marie), /Zatím žádný\./)
+  })
+
+  it('tells two calendars of one name apart by their ids, the picked one included', async () => {
+    let marie = await administrator()
+    await pick(marie, FAKE_CALENDAR_ID)
+    testApp.sharedCalendars.change(SAME_NAME_ID, { sharing: 'write' })
+    let dialog = await dialogOf(marie.get(DIALOG_PATH))
+    for (let id of [FAKE_CALENDAR_ID, SAME_NAME_ID]) {
+      assert.ok(dialog.includes(`>${id}</span>`), id)
+    }
   })
 
   it('keeps the choice in the dialog when Google does not answer the save', async () => {
@@ -174,7 +188,7 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     assert.match(await section(marie), /Zatím žádný\./)
   })
 
-  it('leads to the account while it is not connected, also when asking found it out', async () => {
+  it('leads to the account while it is not connected', async () => {
     let marie = await administrator({ isConnected: false })
     let html = await section(marie)
     assert.match(html, /Vybrat ho půjde, až bude připojený účet schuzky\.app@\./)
@@ -187,8 +201,10 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     let marie = await administrator()
     await pick(marie, FAKE_CALENDAR_ID)
     testApp.sharedCalendars.setMode('unavailable')
-    testApp.consent.revokeTokens()
-    await testApp.app.refreshAccount()
+    testApp.sharedCalendars.beforeAnswer(async () => {
+      testApp.consent.revokeTokens()
+      await testApp.app.refreshAccount()
+    })
     assert.equal((await marie.get(DIALOG_PATH)).headers.get('Location'), ACCOUNTS)
     let html = await section(marie)
     assert.match(html, />Schůzky spolku</)

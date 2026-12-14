@@ -9,7 +9,7 @@ import type { SharedCalendar } from '../calendar/shared-calendars.server.ts'
  */
 
 /** What Google Calendar calls the right to change events, in its own Czech. */
-const WRITING_RIGHT = '„Provádět změny událostí“'
+const WRITING_RIGHT = '„Provádět změny a zobrazit všechny podrobnosti událostí“'
 
 /** A calendar the dialog offers. */
 export type CalendarOption = {
@@ -38,6 +38,11 @@ export function calendarOptions(
     name,
     needsId: names.filter((other) => other === name).length > 1,
   }))
+}
+
+/** The id of the picked calendar when one on offer has its name, so that the two can be told apart. */
+export function pickedIdShown(options: readonly CalendarOption[], picked: Picked): string | null {
+  return options.some(({ name }) => name === picked.name) ? picked.id : null
 }
 
 /** Whether the app may write into the calendar `id`; not into one it does not see. */
