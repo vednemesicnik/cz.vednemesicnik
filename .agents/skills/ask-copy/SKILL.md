@@ -126,9 +126,10 @@ needs an argument against the drawing. The clipboard may hold something of the u
 runs only after a yes. After a no, say that the prompt waits in `tmp/copy/join-room.md` and skip to
 the question about the paste.
 
-Then put it there. This shell has no locale, so force UTF-8 on **both** ends — a bare
-`pbpaste` shows mojibake for a clipboard that is fine — and check the thread code survived, which
-the first lines alone cannot show:
+Then put it there **with exactly these commands**. This shell has no locale, so a bare `pbcopy`
+puts garbled Czech into the clipboard, and a bare `pbpaste` hides it by garbling it back. Force
+UTF-8 on **both** ends, and check the thread code survived, which the first lines alone cannot
+show:
 
 ```sh
 LC_ALL=cs_CZ.UTF-8 pbcopy < tmp/copy/join-room.md
