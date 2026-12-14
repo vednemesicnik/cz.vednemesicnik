@@ -473,6 +473,30 @@ describe('confirming a pending vote (17f)', () => {
     assert.equal((await links.resolve(meeting, token, AT)).status, 'unknown')
   })
 
+  it('knows nothing of somebody removed, whose row’s id goes to nobody else', async () => {
+    let { linkKey, meeting } = await created()
+    for (let email of [KLARA, EVA]) {
+      let { pendingId, token } = await sent(
+        pending.submit({ at: AT, ballot: ballotOf(meeting, email), linkKey, meeting }),
+      )
+      let opening = { at: AT, domain: DOMAIN, meeting, token }
+      assert.equal((await links.confirm(opening)).status, 'recorded')
+      let found = (await meetings.find(meeting.key, AT))!
+      let inviteeId = found.invitees.find((each) => each.email === email)!.id
+      assert.equal(await meetings.removeJoined({ at: AT, inviteeId, key: meeting.key }), 'removed')
+
+      assert.deepEqual(await rows(sql`SELECT id FROM pending_votes WHERE email = ${email}`), [])
+      assert.deepEqual(await links.confirm(opening), { status: 'none' })
+      assert.equal((await links.resolve(meeting, token, AT)).status, 'unknown')
+
+      /* The removed person's browser still holds the id (`17e`). */
+      let stranger = `host-${email}`
+      await sent(pending.submit({ at: AT, ballot: ballotOf(meeting, stranger), linkKey, meeting }))
+      assert.equal(await pending.find(pendingId, meeting.key), null)
+      assert.equal(await pending.resend({ at: AT, id: pendingId, meeting }), null)
+    }
+  })
+
   it('writes no vote once every date it was for is gone, and lets the person in', async () => {
     let { linkKey, meeting } = await created()
     let result = await sent(

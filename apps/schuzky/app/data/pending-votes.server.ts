@@ -6,7 +6,13 @@ import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { type SharedLinkEnd, votingEndOf } from '../domain/shared-link-end.ts'
 import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
 import type { Limit } from './limits.server.ts'
-import { hashToken, type Meeting, newToken, type VoteValue } from './meetings.server.ts'
+import {
+  hashToken,
+  type Meeting,
+  newToken,
+  newUnusedId,
+  type VoteValue,
+} from './meetings.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
 import { confirmationsSince } from './notices.server.ts'
 import { findLink } from './open-links.server.ts'
@@ -174,9 +180,10 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
     )
     let token = newToken()
     let inserted = await db.exec(
-      sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at)
-        VALUES (${link.id}, ${ballot.email}, ${ballot.name}, ${choicesJson(ballot.choices)},
-          ${hashToken(token)}, ${stamp(at)})
+      sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash,
+          created_at)
+        VALUES (${newUnusedId()}, ${link.id}, ${ballot.email}, ${ballot.name},
+          ${choicesJson(ballot.choices)}, ${hashToken(token)}, ${stamp(at)})
         RETURNING id`,
     )
     let notice = await db.exec(

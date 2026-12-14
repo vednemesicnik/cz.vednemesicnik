@@ -350,7 +350,7 @@ describe('deleting after 12 months', () => {
     assert.deepEqual(await values(names), [])
   })
 
-  it('deletes the votes that can no longer be confirmed, and no other', async () => {
+  it('deletes the votes that can no longer be confirmed or whose address is not invited, and no other', async () => {
     let links = await values(sql`SELECT id FROM open_links`)
     let revoked = await created('Redakční rada')
     await execute(sql`UPDATE open_links SET revoked_at = '2026-12-02T09:00:00.000Z'
@@ -359,17 +359,18 @@ describe('deleting after 12 months', () => {
     let add = (
       name: string,
       link: unknown,
-      marks: { at?: string; confirmed?: string; replaced?: string } = {},
+      marks: { at?: string; confirmed?: string; email?: string; replaced?: string } = {},
     ) =>
       execute(
         sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at,
             replaced_at, confirmed_at)
-          VALUES (${Number(link)}, ${`${name}@external.test`}, ${name}, '{}', ${name},
+          VALUES (${Number(link)}, ${marks.email ?? `${name}@external.test`}, ${name}, '{}', ${name},
             ${marks.at ?? '2026-12-02T09:00:00.000Z'}, ${marks.replaced ?? null},
             ${marks.confirmed ?? null})`,
       )
     let stampText = '2026-12-02T09:30:00.000Z'
-    await add('confirmed', links[0], { confirmed: stampText })
+    await add('confirmed', links[0], { confirmed: stampText, email: GUEST })
+    await add('not-invited', links[0], { confirmed: stampText })
     await add('replaced', links[0], { replaced: stampText })
     /* Its link still says for a week that a newer one took its place. */
     await add('recent', links[0], { at: '2026-12-03T09:00:00.000Z', replaced: stampText })

@@ -25,6 +25,7 @@ const PENDING_VOTE_KEPT = Temporal.Duration.from({ hours: 7 * 24 })
  * - A vote through the open link that can no longer be confirmed, a week after it was sent:
  *   replaced by a newer one, sent through a link turned off, or left behind when voting ended with
  *   no date ahead to extend it for.
+ * - A confirmed vote through the open link whose address the meeting does not invite.
  */
 export function deleteExpired(database: Database, at: Temporal.Instant): Promise<void> {
   let before = pragueWallClock(at).subtract({ months: KEPT_MONTHS })
@@ -57,6 +58,13 @@ export function deleteExpired(database: Database, at: Temporal.Instant): Promise
                   OR (${effectiveState(today)} = 'pick' AND NOT EXISTS (
                     SELECT 1 FROM slots WHERE slots.meeting_key = meetings.key
                       AND date(slots.starts_at) > ${today.toString()})))))`,
+      )
+      await db.exec(
+        sql`DELETE FROM pending_votes
+          WHERE confirmed_at IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM open_links JOIN invitees ON invitees.meeting_key = open_links.meeting_key
+            WHERE open_links.id = pending_votes.open_link_id
+              AND invitees.email = pending_votes.email)`,
       )
     }),
   )

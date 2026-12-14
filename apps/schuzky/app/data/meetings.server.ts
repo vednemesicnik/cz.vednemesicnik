@@ -324,8 +324,8 @@ export type MeetingStore = {
   reminderState(query: { at: Temporal.Instant; key: string }): Promise<ReminderState>
   /**
    * Removes somebody who came through the open link (`17h`), while voting: their votes, links and
-   * notices go with them, and their unconfirmed votes through the meeting's links are marked
-   * replaced, so an e-mail still in their inbox cannot add them back.
+   * notices go with them, and so do their pending votes through the meeting's links, confirmed or
+   * not. Nothing here keeps their address, and an e-mail still in their inbox cannot add them back.
    */
   removeJoined(removal: {
     at: Temporal.Instant
@@ -362,12 +362,12 @@ export function hashToken(token: string): string {
 }
 
 /**
- * The id of a new proposed date, random so that none is ever used again: an open page, a vote
- * waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it, and would
- * otherwise act on the date that took its number. At most 15 digits, which `parseChoices` and
- * `readEditForm` read.
+ * The id of a new proposed date or pending vote, random so that none is ever used again. An open
+ * page, a vote waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it,
+ * and a visitor's session a deleted pending vote: each would otherwise reach the row that took
+ * its number. At most 15 digits, which `parseChoices` and `readEditForm` read.
  */
-function newSlotId(): number {
+export function newUnusedId(): number {
   return randomInt(1, 2 ** 48)
 }
 
@@ -379,7 +379,7 @@ async function insertSlots(
   for (let start of starts) {
     await db.exec(
       sql`INSERT INTO slots (id, meeting_key, starts_at)
-        VALUES (${newSlotId()}, ${key}, ${wallClock(start)})`,
+        VALUES (${newUnusedId()}, ${key}, ${wallClock(start)})`,
     )
   }
 }
@@ -929,8 +929,8 @@ export function createMeetingStore(database: Database): MeetingStore {
 
           await db.exec(sql`DELETE FROM invitees WHERE id = ${inviteeId}`)
           await db.exec(
-            sql`UPDATE pending_votes SET replaced_at = ${stamp(at)}
-              WHERE email = ${email} AND confirmed_at IS NULL AND replaced_at IS NULL
+            sql`DELETE FROM pending_votes
+              WHERE email = ${email}
                 AND open_link_id IN (SELECT id FROM open_links WHERE meeting_key = ${key})`,
           )
           return 'removed'
