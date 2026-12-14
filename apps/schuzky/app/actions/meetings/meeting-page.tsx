@@ -290,7 +290,6 @@ const descriptionStyle = css({
   whiteSpace: 'pre-line',
 })
 
-/* The box of the dates, each date a row parted by a hairline (`13a`). */
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /* The guest's name above the dates, as wide as a name needs (`13b`); a visitor's address under
