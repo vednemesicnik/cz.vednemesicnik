@@ -761,7 +761,7 @@ calendar and then decides in one transaction that reads the meeting again (log 0
 The 12 months count on Prague's clock from the end of the event as the row holds it, or from
 `cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
 meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
-A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting; the removal (`17h`) deletes it already.
+A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.

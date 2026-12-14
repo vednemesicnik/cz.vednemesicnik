@@ -9,8 +9,9 @@ import { effectiveState } from './meeting-moves.server.ts'
 const KEPT_MONTHS = 12
 
 /**
- * How long an unconfirmed vote stays at least: its link is what tells a visitor who opens the
- * e-mail late that the vote did not count (`17g`), and the limit per address counts the row.
+ * How long the retention leaves an unconfirmed vote at least: its link is what tells a visitor who
+ * opens the e-mail late that the vote did not count (`17g`), and the limit per address counts the
+ * row.
  */
 const PENDING_VOTE_KEPT = Temporal.Duration.from({ hours: 7 * 24 })
 

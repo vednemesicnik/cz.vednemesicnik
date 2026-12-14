@@ -370,6 +370,11 @@ describe('deleting after 12 months', () => {
       )
     let stampText = '2026-12-02T09:30:00.000Z'
     await add('confirmed', links[0], { confirmed: stampText, email: GUEST })
+    /* Invited to the other meeting alone. */
+    await execute(sql`INSERT INTO people (email, kind)
+      VALUES ('not-invited@external.test', 'guest')`)
+    await execute(sql`INSERT INTO invitees (meeting_key, email)
+      VALUES (${revoked}, 'not-invited@external.test')`)
     await add('not-invited', links[0], { confirmed: stampText })
     await add('replaced', links[0], { replaced: stampText })
     /* Its link still says for a week that a newer one took its place. */

@@ -455,7 +455,7 @@ describe('confirming a pending vote (17f)', () => {
     )
   })
 
-  it('skips a date removed since the send, and answers a removed guest’s link as unknown', async () => {
+  it('skips a date removed since the send, and adds nobody back by a row confirmed before', async () => {
     let { linkKey, meeting } = await created()
     let { token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, KLARA), linkKey, meeting }),
