@@ -241,6 +241,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       users,
     }),
   )
+  let invitableGroups = createInvitableGroupStore(database)
   router.map(
     routes.meetings,
     createMeetingsController({
@@ -255,7 +256,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       freeBusy: dependencies.freeBusy,
       guestCookie: createGuestCookie(environment),
       guestLinks: createGuestLinkStore(database),
-      invitableGroups: createInvitableGroupStore(database),
+      invitableGroups,
       limits: createLimitStore(database),
       meetingQueue: dependencies.meetingQueue,
       meetings,
@@ -274,8 +275,10 @@ export function createAppRouter(dependencies: AppDependencies) {
     createSettingsController({
       account: dependencies.account,
       checkMembership,
+      directory: dependencies.directory,
       domain,
       groups,
+      invitableGroups,
       jobRuns: dependencies.jobRuns,
       users,
     }),

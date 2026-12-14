@@ -13,65 +13,43 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
+import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import type { ChangeResult, UserStore } from '../../data/users.server.ts'
+import type { Directory } from '../../directory/directory.server.ts'
 import { now } from '../../domain/time.ts'
 import { JOBS } from '../../jobs/jobs.ts'
 import type { AppAccount } from '../../middleware/app-account.server.ts'
-import {
-  requireAdministrator,
-  ROLE_LOST_MESSAGE,
-  type SignedInUser,
-} from '../../middleware/auth.server.ts'
-import type { AppContext } from '../../router.ts'
+import { requireAdministrator, type SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
+import { formText, idParam, type PageContext, roleLost } from './change-steps.ts'
+import { createInvitableGroupChanges } from './invitable-groups.ts'
+import type { RefusedInvitableGroup } from './invitable-groups-section.tsx'
 import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
 
 export type SettingsDependencies = {
   account: AppAccount
   /** The membership service, its group names recorded as it answers. */
   checkMembership: MembershipCheck
+  directory: Pick<Directory, 'members'>
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
+  invitableGroups: InvitableGroupStore
   jobRuns: JobRunStore
   users: UserStore
 }
 
-type PageState = { addForm?: AddForm; question?: RemovalQuestion }
-
-/*
- * What the page's helpers read of an action's context. Loose on purpose: the actions' contexts
- * differ in their params, and the session and the form are read back by their keys.
- */
-type PageContext = {
-  get(key: unknown): unknown
-  render: AppContext['render']
-}
-
-function formText(context: PageContext, name: string): string {
-  let value = (context.get(FormData) as FormData).get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-/** A row's id from the address, or `null` for anything that cannot be one. */
-function idParam(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
+type PageState = {
+  addForm?: AddForm
+  question?: RemovalQuestion
+  refusedInvitable?: RefusedInvitableGroup
 }
 
 function backToSettings(): Response {
   return redirect(routes.settings.index.href(), 303)
-}
-
-/**
- * A change refused because its sender is no longer an administrator: Settings is not theirs to
- * see, so they go to `/` with the error toast (`16a`).
- */
-function roleLost(context: PageContext): Response {
-  flashToast(context, { message: ROLE_LOST_MESSAGE, tone: 'error' })
-  return redirect(routes.home.href(), 303)
 }
 
 /** The answer to a removal the store refused: the role lost, or the page as it now stands. */
@@ -83,14 +61,17 @@ function afterRemoval(context: PageContext, result: ChangeResult): Response {
 
 /**
  * Nastavení (`16a`, `16b`): the administrators and the organiser groups, with their add form and
- * their removals, the app's accounts, and how the background jobs are. Every action is an administrator's; the stores check it again
- * inside the change, so a role lost meanwhile is seen.
+ * their removals, the groups to invite, the app's accounts, and how the background jobs are. Every
+ * action is an administrator's; the stores check it again inside the change, so a role lost
+ * meanwhile is seen.
  */
 export default function createSettingsController({
   account,
   checkMembership,
+  directory,
   domain,
   groups,
+  invitableGroups,
   jobRuns,
   users,
 }: SettingsDependencies) {
@@ -104,9 +85,10 @@ export default function createSettingsController({
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
-    let [administrators, organiserGroups, { status }, jobsSummary] = await Promise.all([
+    let [administrators, organiserGroups, invitable, { status }, jobsSummary] = await Promise.all([
       users.listAdministrators(),
       groups.list(),
+      invitableGroups.list(),
       account.store.state(),
       readJobsSummary(jobRuns, JOBS, today),
     ])
@@ -117,8 +99,10 @@ export default function createSettingsController({
         administrators={administrators}
         domain={domain}
         groups={organiserGroups}
+        invitableGroups={invitable}
         jobsSummary={jobsSummary}
         question={state.question}
+        refusedInvitable={state.refusedInvitable}
         toast={takeToast(context)}
         today={today}
         user={user}
@@ -126,6 +110,15 @@ export default function createSettingsController({
       init,
     )
   }
+
+  let invitableChanges = createInvitableGroupChanges({
+    account,
+    directory,
+    domain,
+    invitableGroups,
+    renderRefused: (context, user, refusedInvitable) =>
+      renderSettings(context, user, { refusedInvitable }, { status: 400 }),
+  })
 
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
@@ -222,6 +215,14 @@ export default function createSettingsController({
         let id = idParam(context.params.id)
         if (id === null) return backToSettings()
         return afterRemoval(context, await groups.remove(context.auth.identity.email, id))
+      },
+
+      addInvitableGroup(context) {
+        return invitableChanges.add(context, context.auth.identity)
+      },
+
+      removeInvitableGroup(context) {
+        return invitableChanges.remove(context, context.auth.identity, context.params.id)
       },
     },
   })
