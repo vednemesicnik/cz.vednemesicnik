@@ -4,10 +4,8 @@ import {
   optionalVariable as optional,
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
-import {
-  appOrigin as signInOrigin,
-  authorizedDomain,
-} from '@vednemesicnik/server-kit/sign-in/environment.ts'
+import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-account/environment.ts'
+import { appOrigin as signInOrigin } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import type { TokenAudiences } from './identity-token.server.ts'
 
@@ -43,42 +41,14 @@ export function appOrigin(environment: Environment): string {
   return signInOrigin(environment, 'http://localhost:44100')
 }
 
-/*
- * Development only: a fixed key, so a local database keeps working across restarts. Production
- * refuses to start without its own.
- */
-const DEVELOPMENT_DRIVE_TOKEN_KEY = Buffer.alloc(32, 7)
-
-/**
- * The key the refresh token of the Drive account is encrypted with: base64 of 32 bytes.
- *
- * A key of another length is refused even outside production, because it would encrypt nothing
- * the production key could read and hide the mistake until the deployment.
- */
+/** The key the refresh token of the Drive account is encrypted with (`DRIVE_TOKEN_KEY`). */
 export function driveTokenKey(environment: Environment): Buffer {
-  let value = isProduction(environment)
-    ? required(environment, 'DRIVE_TOKEN_KEY')
-    : optional(environment, 'DRIVE_TOKEN_KEY')
-  if (value === '') return DEVELOPMENT_DRIVE_TOKEN_KEY
-
-  let key = Buffer.from(value, 'base64')
-  if (key.length !== 32) {
-    throw new Error('Proměnná DRIVE_TOKEN_KEY musí být base64 32 bajtů.')
-  }
-  return key
+  return accountTokenKey(environment, 'DRIVE_TOKEN_KEY')
 }
 
-/**
- * The only account the app accepts as its account on Drive, `publikace.app@`. Outside
- * production it is that name on the configured domain.
- */
+/** The only account the app accepts as its account on Drive, `publikace.app@` (`DRIVE_ACCOUNT_EMAIL`). */
 export function driveAccountEmail(environment: Environment): string {
-  if (isProduction(environment)) return required(environment, 'DRIVE_ACCOUNT_EMAIL').toLowerCase()
-  return optional(
-    environment,
-    'DRIVE_ACCOUNT_EMAIL',
-    `publikace.app@${authorizedDomain(environment)}`,
-  ).toLowerCase()
+  return accountEmail(environment, 'DRIVE_ACCOUNT_EMAIL', 'publikace.app')
 }
 
 /**

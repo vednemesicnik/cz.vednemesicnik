@@ -20,15 +20,12 @@ import {
 } from '../../domain/access.ts'
 import { type DriveFileIds, driveFileRows, driveFilesIntro } from '../../domain/drive-files.ts'
 import { JOBS } from '../../domain/jobs.ts'
+import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { now } from '../../domain/time.ts'
 import { Access } from '../../middleware/access.server.ts'
 import { type Person, requireEditor } from '../../middleware/auth.server.ts'
-import {
-  DriveAccount,
-  type DriveAccountContext,
-  takeConnectRefusal,
-} from '../../middleware/drive-account.server.ts'
+import { DriveAccount, type DriveAccountContext } from '../../middleware/drive-account.server.ts'
 import { flashToast, Toasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
@@ -110,7 +107,7 @@ async function renderSettings(
       driveAccount={{
         expectedEmail: driveAccount.expectedEmail,
         hasRegistry,
-        refusal: takeConnectRefusal(context.get(Session) as Session | undefined),
+        refusal: takeConnectionRefusal(context.get(Session) as Session | undefined),
         state: driveState,
       }}
       editor={editor}

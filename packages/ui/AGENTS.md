@@ -161,7 +161,9 @@ types too; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
 `AccessMeta` and `AccessEnd`, and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
-`data-kind`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+`data-kind`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
+`AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
+`AccountCardAction` and `AccountCardHint`; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its

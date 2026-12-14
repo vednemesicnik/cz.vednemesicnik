@@ -1,5 +1,6 @@
 import { createGoogleAuthProvider } from 'remix/auth'
 
+import { logLine } from '../log-line.ts'
 import type { GoogleCredentials } from './environment.ts'
 
 /** The OAuth client, where the app is reached and the path Google sends the browser back to. */
@@ -68,12 +69,5 @@ export function googleProfile(claims: Record<string, unknown>): GoogleProfile {
  */
 export function failedFinishLine(error: unknown): string {
   let message = error instanceof Error ? error.message : 'unknown error'
-  return [...message]
-    .map((char) => {
-      let code = char.codePointAt(0) ?? 0
-      let isBreaking = code < 0x20 || (code >= 0x7f && code <= 0x9f)
-      return isBreaking || code === 0x2028 || code === 0x2029 ? ' ' : char
-    })
-    .join('')
-    .slice(0, 200)
+  return logLine(message)
 }

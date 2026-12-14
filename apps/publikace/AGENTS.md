@@ -377,12 +377,14 @@ factory, the database's opening and migrating, the environment rule, the release
 the session storage, the OAuth provider, `localPath`, the membership client, the access list's
 address check and field errors), the signed envelope and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
-the logo and `houseEnding`, every e-mail's ending), the background jobs' records, states and
-words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
+the logo and `houseEnding`, every e-mail's ending), the account an app works as (`app-account/`: its
+store, the encryption of its token, the trip to Google that connects it, its access token), the
+background jobs' records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
 `app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`,
-`app/auth/environment.server.ts` and `app/domain/access.ts` keep only Publikace's defaults and policy and re-export the
-rest. A mechanism here that another Remix app comes to need moves into the package in the issue
+`app/auth/environment.server.ts`, `app/data/drive-account.server.ts`,
+`app/drive/access-token.server.ts` and `app/domain/access.ts` keep only Publikace's defaults and
+policy and re-export the rest. A mechanism here that another Remix app comes to need moves into the package in the issue
 that needs it, never copied; its policy stays here.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`

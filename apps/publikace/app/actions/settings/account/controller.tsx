@@ -1,68 +1,27 @@
-import { createGoogleAuthProvider, finishExternalAuth, startExternalAuth } from 'remix/auth'
+import { finishExternalAuth, startExternalAuth } from 'remix/auth'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
+import {
+  connectAccount,
+  type ConnectionReturn,
+  createAccountProvider,
+} from '@vednemesicnik/server-kit/app-account/connect.server.ts'
+import { flashConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { failedFinishLine } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
 
 import type { GoogleCredentials } from '../../../auth/environment.server.ts'
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
-import {
-  connectedToast,
-  type ConnectionRefusal,
-  decideConnection,
-  DRIVE_SCOPE,
-} from '../../../domain/drive-account.ts'
+import { connectedToast, DRIVE_SCOPE } from '../../../domain/drive-account.ts'
 import { now } from '../../../domain/time.ts'
 import { Access } from '../../../middleware/access.server.ts'
 import { type Person, requireEditor } from '../../../middleware/auth.server.ts'
-import {
-  DriveAccount,
-  type DriveAccountContext,
-  flashConnectRefusal,
-} from '../../../middleware/drive-account.server.ts'
+import { DriveAccount, type DriveAccountContext } from '../../../middleware/drive-account.server.ts'
 import { flashToast } from '../../../middleware/toasts.server.ts'
 import { routes } from '../../../routes.ts'
 
 /** The OAuth client and the origin Google sends the browser back to. */
 export type DriveAccountClient = { credentials: GoogleCredentials | null; origin: string }
-
-/**
- * The Google client asking for the Drive account, or `null` when no client is configured outside
- * production. Built once per domain and account, the two things it is asked with.
- *
- * The same OAuth client as the sign-in, with its own return address and the `drive` scope.
- * `login_hint` makes Google offer `publikace.app@` first, because the account it would otherwise
- * offer is the one signed in in the browser — the editor-in-chief's own (`14h`). `offline` and
- * `consent` make it hand over a refresh token every time, also to an account connected before.
- */
-function createProvider({ credentials, origin }: DriveAccountClient) {
-  let cached: { key: string; provider: ReturnType<typeof createGoogleAuthProvider> } | undefined
-
-  return (domain: string, expectedEmail: string) => {
-    if (credentials === null) return null
-
-    let key = [domain, expectedEmail].join('\n')
-    if (cached?.key !== key) {
-      cached = {
-        key,
-        provider: createGoogleAuthProvider({
-          authorizationParams: {
-            access_type: 'offline',
-            hd: domain,
-            login_hint: expectedEmail,
-            prompt: 'consent',
-          },
-          clientId: credentials.clientId,
-          clientSecret: credentials.clientSecret,
-          redirectUri: new URL(routes.settings.account.callback.href(), origin),
-          scopes: ['openid', 'email', DRIVE_SCOPE],
-        }),
-      }
-    }
-
-    return cached.provider
-  }
-}
 
 function backToAccounts(): Response {
   return redirect(`${routes.settings.index.href()}#accounts`, 303)
@@ -75,13 +34,6 @@ function backToAccounts(): Response {
  */
 type ConnectContext = { get(key: unknown): unknown }
 
-/** What the return from Google carries, as far as connecting needs it. */
-export type DriveConnectionReturn = {
-  claims: Record<string, unknown>
-  refreshToken: string | undefined
-  scopes: readonly string[]
-}
-
 /**
  * What happens once Google answered; exported so it is tested without Google.
  *
@@ -91,39 +43,23 @@ export type DriveConnectionReturn = {
 export async function completeDriveConnection(
   context: ConnectContext,
   editor: Person,
-  returned: DriveConnectionReturn,
+  returned: ConnectionReturn,
 ): Promise<Response> {
   let { expectedEmail, store } = context.get(DriveAccount) as DriveAccountContext
   let session = context.get(Session) as Session
-  let email = typeof returned.claims.email === 'string' ? returned.claims.email : ''
 
-  let decision = decideConnection(
-    {
-      email,
-      hasRefreshToken: returned.refreshToken !== undefined && returned.refreshToken !== '',
-      isEmailVerified: returned.claims.email_verified === true,
-      scopes: returned.scopes,
-    },
-    expectedEmail,
-  )
-
-  if (!decision.ok || returned.refreshToken === undefined) {
-    let refusal: ConnectionRefusal = { reason: 'failed' }
-    if (!decision.ok) {
-      let { ok: _ok, ...rest } = decision
-      refusal = rest
-    }
-    flashConnectRefusal(session, refusal)
-    return backToAccounts()
-  }
-
-  await store.connect({
+  let decision = await connectAccount(store, returned, {
     at: now(),
     by: editor.email,
-    email: expectedEmail,
-    refreshToken: returned.refreshToken,
+    expectedEmail,
+    scopes: [DRIVE_SCOPE],
   })
-  flashToast({ get: () => session }, connectedToast(expectedEmail))
+  if (decision.ok) {
+    flashToast({ get: () => session }, connectedToast(expectedEmail))
+  } else {
+    let { ok: _ok, ...refusal } = decision
+    flashConnectionRefusal(session, refusal)
+  }
   return backToAccounts()
 }
 
@@ -131,7 +67,11 @@ export default function createDriveAccountController(
   signedInUntil: SignedInUntilCookie,
   client: DriveAccountClient,
 ) {
-  let provider = createProvider(client)
+  let provider = createAccountProvider({
+    ...client,
+    callbackPath: routes.settings.account.callback.href(),
+    scopes: [DRIVE_SCOPE],
+  })
 
   return createController(routes.settings.account, {
     /* An expired sign-in comes back to Settings, not to the callback: its code is spent once
@@ -141,7 +81,7 @@ export default function createDriveAccountController(
       async connect(context) {
         let google = provider(context.get(Access).domain, context.get(DriveAccount).expectedEmail)
         if (google === null) {
-          flashConnectRefusal(context.get(Session), { reason: 'failed' })
+          flashConnectionRefusal(context.get(Session), { reason: 'failed' })
           return backToAccounts()
         }
 
@@ -151,7 +91,7 @@ export default function createDriveAccountController(
       async callback(context) {
         let google = provider(context.get(Access).domain, context.get(DriveAccount).expectedEmail)
         if (google === null) {
-          flashConnectRefusal(context.get(Session), { reason: 'failed' })
+          flashConnectionRefusal(context.get(Session), { reason: 'failed' })
           return backToAccounts()
         }
 
@@ -164,8 +104,8 @@ export default function createDriveAccountController(
              Google being down — can only be tried again. */
           console.error(`[drive] connecting the account did not finish: ${failedFinishLine(error)}`)
           let isCancelled = context.url.searchParams.get('error') === 'access_denied'
-          flashConnectRefusal(context.get(Session), {
-            reason: isCancelled ? 'no-drive-scope' : 'failed',
+          flashConnectionRefusal(context.get(Session), {
+            reason: isCancelled ? 'missing-scope' : 'failed',
           })
           return backToAccounts()
         }

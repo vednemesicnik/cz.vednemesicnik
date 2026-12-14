@@ -116,7 +116,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
   `__end` into `public/access-end/`, and the add form under the list into `access-add-form/`;
-  `.vdm-email-address` and its `__domain` into `public/email-address/`. A block
+  `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
+  `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
+  `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
+  `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
+  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and

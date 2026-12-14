@@ -22,14 +22,15 @@ import {
 } from '../../domain/access.ts'
 import {
   accountDomain,
-  connectedCardText,
   type ConnectionRefusal,
+} from '@vednemesicnik/server-kit/app-account/connection.ts'
+import {
+  connectedCardText,
   connectHint,
   disconnectedCardText,
   MAILBOX_CARD_TEXT,
   NOT_CONNECTED_CARD_TEXT,
   refusalMessage,
-  shortAccount,
 } from '../../domain/drive-account.ts'
 import {
   DRIVE_FILES_TITLE,
@@ -53,6 +54,13 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { AccountCardAction } from '@vednemesicnik/ui/public/account-card-action/component.tsx'
+import { AccountCardHead } from '@vednemesicnik/ui/public/account-card-head/component.tsx'
+import { AccountCardHint } from '@vednemesicnik/ui/public/account-card-hint/component.tsx'
+import { AccountCardName } from '@vednemesicnik/ui/public/account-card-name/component.tsx'
+import { AccountCardText } from '@vednemesicnik/ui/public/account-card-text/component.tsx'
+import { AccountCard } from '@vednemesicnik/ui/public/account-card/component.tsx'
+import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
@@ -170,45 +178,6 @@ const metaStyle = css({
   fontSize: '13px',
   lineHeight: 1.5,
   margin: 0,
-})
-
-/* The cards of Účty Publikace: `.acct` and `.hintline` in `14-Nastaveni-ucet.dc.html`. */
-const cardsStyle = css({
-  display: 'grid',
-  gap: '16px',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-})
-
-const cardStyle = css({
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-lg)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '10px',
-  minWidth: 0,
-  padding: '16px',
-})
-
-const cardHeadStyle = css({
-  alignItems: 'flex-start',
-  display: 'flex',
-  gap: '12px',
-  justifyContent: 'space-between',
-})
-
-const cardNameStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  minWidth: 0,
-  '& strong': { fontSize: '15px', fontWeight: 600 },
-})
-
-const hintStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  lineHeight: 1.5,
-  margin: 0,
-  overflowWrap: 'anywhere',
 })
 
 const readOnlyListStyle = css({
@@ -449,15 +418,6 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   }
 }
 
-function CardName(handle: Handle<{ email: string }>) {
-  return () => (
-    <span mix={cardNameStyle}>
-      <strong>{shortAccount(handle.props.email)}</strong>
-      <span mix={metaStyle}>{accountDomain(handle.props.email)}</span>
-    </span>
-  )
-}
-
 const TAGS = {
   connected: { label: 'Připojeno', tone: 'done' },
   disconnected: { label: 'Odpojeno', tone: 'problem' },
@@ -478,11 +438,11 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
     let message = refusal === null ? null : refusalMessage(refusal, expectedEmail, isConnected)
 
     return (
-      <div mix={cardStyle}>
-        <div mix={cardHeadStyle}>
-          <CardName email={expectedEmail} />
+      <AccountCard>
+        <AccountCardHead>
+          <AccountCardName email={expectedEmail} />
           <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
-        </div>
+        </AccountCardHead>
         {isConnected ? (
           <>
             {message === null ? null : (
@@ -490,15 +450,15 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
                 <p style={{ margin: 0 }}>{message}</p>
               </Callout>
             )}
-            <p mix={metaStyle}>{connectedCardText(hasRegistry)}</p>
+            <AccountCardText>{connectedCardText(hasRegistry)}</AccountCardText>
           </>
         ) : (
           <>
-            <p mix={metaStyle}>
+            <AccountCardText>
               {state.status === 'not-connected'
                 ? NOT_CONNECTED_CARD_TEXT
                 : disconnectedCardText(hasRegistry)}
-            </p>
+            </AccountCardText>
             {message === null ? null : (
               <Callout tone="error">
                 <p style={{ margin: 0 }}>{message}</p>
@@ -506,16 +466,18 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
             )}
             {/* A whole-page navigation, like the sign-in: the answer sends the browser to
                 accounts.google.com, which the client runtime's fetch could not follow. */}
-            <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
-              <CsrfField />
-              <Button size="sm" type="submit">
-                {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
-              </Button>
-            </form>
-            <p mix={hintStyle}>{connectHint(expectedEmail)}</p>
+            <AccountCardAction>
+              <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
+                <CsrfField />
+                <Button size="sm" type="submit">
+                  {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
+                </Button>
+              </form>
+            </AccountCardAction>
+            <AccountCardHint>{connectHint(expectedEmail)}</AccountCardHint>
           </>
         )}
-      </div>
+      </AccountCard>
     )
   }
 }
@@ -523,12 +485,12 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
 /** The mailbox `publikace@`: the app never connects it, so it has no state (`14a`). */
 function MailboxCard(handle: Handle<{ email: string }>) {
   return () => (
-    <div mix={cardStyle}>
-      <div mix={cardHeadStyle}>
-        <CardName email={handle.props.email} />
-      </div>
-      <p mix={metaStyle}>{MAILBOX_CARD_TEXT}</p>
-    </div>
+    <AccountCard>
+      <AccountCardHead>
+        <AccountCardName email={handle.props.email} />
+      </AccountCardHead>
+      <AccountCardText>{MAILBOX_CARD_TEXT}</AccountCardText>
+    </AccountCard>
   )
 }
 
@@ -825,10 +787,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
               <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
-              <div mix={cardsStyle}>
+              <AccountList>
                 <DriveAccountCard view={driveAccount} />
                 <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
-              </div>
+              </AccountList>
             </DetailSection>
 
             <ProofreadersPart

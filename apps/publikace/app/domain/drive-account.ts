@@ -1,63 +1,17 @@
 /**
- * Connecting the account the app acts as on Drive, and the words `14g`, `14h` and `14c` give it.
- * The wording went through the copywriter (`fxmhsx1r`).
- *
- * Pure, so the decision and the sentences are tested here rather than through Google.
+ * The account the app acts as on Drive: the scope it needs and the words `14g`, `14h` and `14c`
+ * give it. The wording went through the copywriter (`fxmhsx1r`). Whether a return from Google may
+ * become the account is the server kit's `decideConnection()`.
  */
 
-import { normalizeEmail } from './access.ts'
+import {
+  type ConnectionRefusal,
+  shortAccount,
+} from '@vednemesicnik/server-kit/app-account/connection.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The scope the app asks for. Anything narrower cannot create in a folder it did not create. */
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
-
-/** What came back from Google, as far as the decision needs it. */
-export type ConnectionAttempt = {
-  email: string
-  hasRefreshToken: boolean
-  /** Google's `email_verified`. An address Google does not vouch for names nobody. */
-  isEmailVerified: boolean
-  scopes: readonly string[]
-}
-
-export type ConnectionRefusal =
-  | { email: string; reason: 'wrong-account' }
-  | { reason: 'failed' }
-  | { reason: 'no-drive-scope' }
-
-export type ConnectionDecision = ({ ok: false } & ConnectionRefusal) | { ok: true }
-
-/**
- * Whether a return from Google may become the app's account on Drive.
- *
- * Another account is said first: the Drive permission of the wrong account would not help, and
- * the address it names is what the person has to change (`14h`). A missing refresh token cannot
- * happen with `prompt=consent`; if it does, there is nothing to store and nothing to tell but to
- * try again. Neither can an address Google does not vouch for, which is not named back.
- */
-export function decideConnection(
-  attempt: ConnectionAttempt,
-  expectedEmail: string,
-): ConnectionDecision {
-  if (!attempt.isEmailVerified) return { ok: false, reason: 'failed' }
-  let email = normalizeEmail(attempt.email)
-  if (email !== normalizeEmail(expectedEmail)) return { email, ok: false, reason: 'wrong-account' }
-  if (!attempt.scopes.includes(DRIVE_SCOPE)) return { ok: false, reason: 'no-drive-scope' }
-  if (!attempt.hasRefreshToken) return { ok: false, reason: 'failed' }
-  return { ok: true }
-}
-
-/** `publikace.app@`: the account as the shorter sentences name it. */
-export function shortAccount(email: string): string {
-  let at = email.indexOf('@')
-  return at === -1 ? email : email.slice(0, at + 1)
-}
-
-/** The domain part, for the meta line under the name on the card. */
-export function accountDomain(email: string): string {
-  let at = email.indexOf('@')
-  return at === -1 ? '' : email.slice(at + 1)
-}
 
 export const NOT_CONNECTED_CARD_TEXT = tied`Připojte účet, aby aplikace mohla zakládat vydání a pracovat se soubory na Disku.`
 
@@ -113,7 +67,7 @@ export function refusalMessage(
   switch (refusal.reason) {
     case 'wrong-account':
       return tied`Vyberte v Googlu účet ${expectedEmail}. Účet ${refusal.email} připojit nejde.`
-    case 'no-drive-scope':
+    case 'missing-scope':
       return tied`Povolte v Googlu aplikaci pracovat se soubory na Disku. Bez tohoto povolení účet připojit nejde.`
     case 'failed':
       return 'Zkuste účet připojit znovu.'
