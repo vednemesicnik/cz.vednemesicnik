@@ -362,7 +362,8 @@ or one whose owner has signed in to Schůzky. Any other is asked for as a group.
 is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
 would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
 address and for a group that hides its members. While the directory does not answer, the address is
-saved as typed. Dates are kept in time order. The meeting, its people and a
+saved as typed, unless it is on the allow-list. In _Pozvat další_ somebody already invited is not
+asked about: they are skipped anyway. Dates are kept in time order. The meeting, its people and a
 pending notice for each invitation are written in one transaction, which counts the day's meetings
 and e-mails first; the invitations go after it commits, eight at a time (§ E-mail), and a failed one
 never undoes the meeting: its notice is marked failed and the toast says how many sends were not
@@ -689,7 +690,7 @@ the account read is in `google-workspace.md` § Directory.
 - **A group is always read in full and anew** when it is added in Settings, shown by a name in the
   form or expanded at save: its members by pages, nested groups one by one, everybody once. One
   reading has 10 seconds altogether, and one save 15 for all of its groups, so it ends within the
-  proxy's minute. A member that is neither a person nor a group with an address,
+  proxy's minute; a form drawn again waits for its groups' members for 5. A member that is neither a person nor a group with an address,
   such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
 - **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
   and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the

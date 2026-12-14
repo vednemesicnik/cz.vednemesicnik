@@ -148,13 +148,15 @@ export function createInviteeResolver({
         }
       }
 
-      /* A group's address typed or pasted as a person is still a group: one on the allow-list
-         without asking anybody, and an address on the domain the directory has no person for is asked for as a group, and one it lists goes with the
-         groups, to the allow-list and the expansion. One that is neither could not vote, so it is
-         refused, unless its owner has signed in here, which a new account may do before Google
-         puts it into the directory. While the directory does not answer, typed addresses are saved
-         as they are. */
+      /* A group's address typed or pasted as a person is still a group. One on the allow-list goes
+         with the groups without asking anybody. */
       for (let email of people) if (allowed.has(email)) moveToGroups(email)
+
+      /* Any other address on the domain that the directory has no person for is asked for as a
+         group, and one it lists goes with the groups too, to the allow-list. One that is neither
+         could not vote, so it is refused, unless its owner has signed in here, which a new account
+         may do before Google puts it into the directory. An address the directory does not answer
+         about is saved as it is. */
       let domainPeople = people.filter(
         (email) => isOnDomainOf(email, domain) && !invited.has(email),
       )
@@ -163,7 +165,7 @@ export function createInviteeResolver({
         for (let email of domainPeople) {
           if (known.has(email)) continue
           let answer = await directory.members(email, deadline)
-          if (answer.status === 'unavailable') break
+          if (answer.status === 'unavailable') continue
           if (answer.status === 'unknown-group') {
             if ((await users.find(email))?.lastSignedInAt != null) continue
             return {

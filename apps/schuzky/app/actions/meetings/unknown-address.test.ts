@@ -52,6 +52,19 @@ describe('An address on the domain the directory does not know', () => {
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
   })
 
+  it('is refused also after an address the directory did not answer about', async (t) => {
+    let jakub = await organiser()
+    let { members } = testApp.directory.directory
+    t.mock.method(testApp.directory.directory, 'members', (email: string) =>
+      email === 'prvni@vednemesicnik.test'
+        ? Promise.resolve({ status: 'unavailable' })
+        : members(email),
+    )
+    let invitee = ['prvni@vednemesicnik.test', 'preklep@vednemesicnik.test']
+    let response = await create(jakub, { group: [], invitee })
+    assertSays(await textOf(response), unknownAddressMessage('preklep@vednemesicnik.test'))
+  })
+
   it('is surely a group when it is listed, or when another group in it is closed', async () => {
     let jakub = await organiser()
     testApp.directory.close(WEB)

@@ -55,7 +55,10 @@ export function createSuggestedGroups({
     let answer = ask(email, listedName)
     kept.set(email, { answer, until: now().add(KEPT) })
     // A reading that broke is nothing to remember.
-    answer.catch(() => kept.delete(email))
+    answer.catch(() => {
+      kept.delete(email)
+      console.error('[directory] The size of a group to invite could not be read')
+    })
     return answer
   }
 
