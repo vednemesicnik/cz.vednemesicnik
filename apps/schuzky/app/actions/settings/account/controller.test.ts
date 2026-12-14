@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it, type TestContext } from 'remix/tes
 
 import { ANOTHER_ACCOUNT, type FakeConsentMode } from '../../../app-account/fake-consent.server.ts'
 import { createSignedInUntilCookie } from '../../../auth/session.server.ts'
+import { APP_ACCOUNT_SCOPES } from '../../../domain/app-account.ts'
 import { stamp } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import {
@@ -163,6 +164,24 @@ describe('Účty Schůzek (16a, 16c)', () => {
 
     assert.match(await accountsHtml(browser), /Zkuste účet připojit znovu\./)
     assert.equal(storedAccount(), undefined)
+  })
+
+  it('stores nothing without a refresh token and logs why', async (t) => {
+    let lines = errorLines(t)
+    t.mock.method(testApp.consent.consent, 'finish', async () => ({
+      ok: true,
+      returned: {
+        claims: { email: APP_ACCOUNT, email_verified: true },
+        refreshToken: undefined,
+        scopes: APP_ACCOUNT_SCOPES,
+      },
+    }))
+    let browser = await signedIn()
+    await connect(browser)
+
+    assert.match(await accountsHtml(browser), /Zkuste účet připojit znovu\./)
+    assert.equal(storedAccount(), undefined)
+    assert.match(lines.join('\n'), /^\[account\] .*Google sent no refresh token/)
   })
 
   it('leaves a connected account as it was after every refusal, and says it still is', async (t) => {

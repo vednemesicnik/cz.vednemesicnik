@@ -13,7 +13,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
  * narrowest that Google's reference accepts for what it is asked for.
  */
 export const APP_ACCOUNT_SCOPES = [
-  /* Free/busy of the members. `calendar.freebusy` covers only the account's own calendars. */
+  /* Free/busy of the members. Google describes `calendar.freebusy` as the
+     availability in one's own calendars. */
   'https://www.googleapis.com/auth/calendar.events.freebusy',
   /* The events in the association's calendar. `calendar.events.owned` would not do: the calendar
      is shared with the account, not owned by it. */

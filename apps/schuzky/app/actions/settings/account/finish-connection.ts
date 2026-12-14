@@ -58,6 +58,9 @@ export function createFinishConnectionAction(account: AppAccount, consent: Accou
         let missing = APP_ACCOUNT_SCOPES.filter((scope) => !returned.scopes.includes(scope))
         logUnfinished(`Google did not grant ${missing.join(', ')}`)
       }
+      if (decision.reason === 'failed') {
+        logUnfinished('Google sent no refresh token, or an address it does not vouch for')
+      }
       let { ok: _ok, ...refusal } = decision
       flashConnectionRefusal(session, refusal)
       return backToAccounts()
