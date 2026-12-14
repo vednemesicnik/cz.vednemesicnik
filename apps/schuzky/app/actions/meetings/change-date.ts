@@ -57,6 +57,7 @@ function changeDateQuestion(
   let leading = leadingSlots(totals)
   return {
     ...answer,
+    calendarName: event.calendar.name,
     current: { endsAt: event.endsAt, isMoved: event.isMoved, startsAt: event.startsAt },
     dates: slots.map((slot) => {
       let { maybe, no, yes } = totals.find(({ slotId }) => slotId === slot.id)!

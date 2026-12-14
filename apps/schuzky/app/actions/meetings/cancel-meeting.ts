@@ -34,6 +34,7 @@ function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
       event === null
         ? null
         : {
+            calendarName: event.calendar.name,
             guests: meeting.invitees.filter((each) => each.kind === 'guest').length,
             invited: meeting.invitees.length,
             window: dateWindow(event.startsAt, event.endsAt),

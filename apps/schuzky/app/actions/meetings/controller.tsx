@@ -253,6 +253,8 @@ export default function createMeetingsController({
   })
   let { askExtend, extend } = createExtendActions({ meetings, organisedAt, renderMeeting })
   let { askConfirm, confirm } = createConfirmActions({
+    associationCalendar,
+    calendarEvents,
     confirmation,
     meetings,
     organisedAt,

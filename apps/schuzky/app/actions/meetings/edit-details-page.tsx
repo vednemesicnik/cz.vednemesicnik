@@ -22,6 +22,7 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
+import { CalendarName } from './calendar-name.tsx'
 import { CHANGE_DATE_TEXT } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { datedWindow } from './date-window.ts'
@@ -162,14 +163,16 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
               />
 
               <div mix={[partStyle, buttonsStyle]}>
-                <p mix={noteStyle}>
-                  {tied`Pokud něco změníte, změna se při uložení zapíše i do kalendáře `}
-                  <strong>Schůzky spolku</strong>
-                  {/* Nobody but the organiser is invited: Google has no guest to tell. */}
-                  {invited === 1
-                    ? '.'
-                    : tied`. Kalendář Google ji pošle ${eventGuestsText({ guests, invited })}.`}
-                </p>
+                {event === null ? null : (
+                  <p mix={noteStyle}>
+                    {tied`Pokud něco změníte, změna se při uložení zapíše i do kalendáře `}
+                    <CalendarName name={event.calendar.name} />
+                    {/* Nobody but the organiser is invited: Google has no guest to tell. */}
+                    {invited === 1
+                      ? '.'
+                      : tied`. Kalendář Google ji pošle ${eventGuestsText({ guests, invited })}.`}
+                  </p>
+                )}
                 <div mix={actionsStyle}>
                   <PendingSubmit label="Uložit schůzku" pendingLabel="Ukládá se…" size="md" />
                   <ButtonLink href={back} tone="neutral" variant="ghost">

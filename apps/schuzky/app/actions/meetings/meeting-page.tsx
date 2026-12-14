@@ -69,6 +69,7 @@ import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { datedWindow, dateWindow } from './date-window.ts'
 import { ESTIMATE_TEXT } from './estimate-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
+import { NoCalendarDialog, type NoCalendarQuestion } from './no-calendar-dialog.tsx'
 import { OpenLinkBlock } from './open-link-block.tsx'
 import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
@@ -171,6 +172,7 @@ export type MeetingQuestion =
   | CancelQuestion
   | ChangeDateQuestion
   | ConfirmQuestion
+  | NoCalendarQuestion
   | ExtendQuestion
   | OpenLinkQuestion
   | RemoveInviteeQuestion
@@ -517,6 +519,8 @@ function questionDialog(meetingKey: string, question: MeetingQuestion | undefine
       return <ChangeDateDialog meetingKey={meetingKey} question={question} />
     case 'confirm':
       return <ConfirmDialog meetingKey={meetingKey} question={question} />
+    case 'no-calendar':
+      return <NoCalendarDialog meetingKey={meetingKey} />
     case 'extend':
       return <ExtendDialog meetingKey={meetingKey} question={question} />
     case 'remove':

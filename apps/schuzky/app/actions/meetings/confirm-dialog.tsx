@@ -14,6 +14,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { longDay, wallTime } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
+import { CalendarName } from './calendar-name.tsx'
+import { CONFIRM_TEXT } from './confirm-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
 
 /** The field of `14c`'s Meet box. */
@@ -21,10 +23,15 @@ export const MEET_FIELD = 'meet'
 
 /** `14c`: the date chosen under _Vybrat_, with `14k`'s sentence after a confirmation that did not go through. */
 export type ConfirmQuestion = {
+  /** Where the event goes, and whether a Meet link can be made there (`14ae`). */
+  calendar: { hasMeet: boolean; name: string }
   endsAt: Temporal.PlainDateTime
   /** Why the last confirmation did not go through, or that it still runs (`14k`). */
   error?: { message: string; tone: 'error' | 'info' }
-  /** The Meet box as the meeting asked for it, or as the refused send left it. */
+  /**
+   * The Meet box as the meeting asked for it, or as the refused send left it. In a calendar without
+   * Meet the box is locked, and this says that the organiser wanted it.
+   */
   hasMeet: boolean
   /** Everybody the event invites, the organiser included. */
   invited: number
@@ -48,10 +55,18 @@ export function confirmTitle(startsAt: Temporal.PlainDateTime, endsAt: Temporal.
  * _Potvrdit termín_ (`14c`, `14k`): the date, where the event goes, Meet, and who Google invites.
  * Until #1357 the event goes to the association's calendar alone, so the dialog names it instead
  * of offering a choice. A confirmation that did not go through says why at the top of the body.
+ *
+ * In a calendar without Meet (`14ae`) the box is locked, so nothing is sent for it, and whoever
+ * wanted the link confirms without it in so many words.
  */
 export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
   return () => {
     let { meetingKey, question } = handle.props
+    let { calendar } = question
+    let isMeetMissed = question.hasMeet && !calendar.hasMeet
+    let callout =
+      question.error ??
+      (isMeetMissed ? { message: CONFIRM_TEXT.meetWanted, tone: 'warning' as const } : null)
     return (
       <Dialog maxWidth="520px">
         <form
@@ -65,16 +80,20 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
           <CsrfField />
           <DialogTitle>{confirmTitle(question.startsAt, question.endsAt)}</DialogTitle>
           <DialogBody>
-            {question.error === undefined ? null : (
-              <Callout tone={question.error.tone}>{question.error.message}</Callout>
-            )}
+            {callout === null ? null : <Callout tone={callout.tone}>{callout.message}</Callout>}
             <DialogText>
               {tied`Událost se zapíše do kalendáře `}
-              <strong>Schůzky spolku</strong>
+              <CalendarName name={calendar.name} />
               {tied`. Uvidí ji všichni s účtem na doméně.`}
             </DialogText>
-            <Check defaultChecked={question.hasMeet} name={MEET_FIELD} value="on">
-              Přidat odkaz na Google Meet
+            <Check
+              defaultChecked={question.hasMeet && calendar.hasMeet}
+              disabled={!calendar.hasMeet}
+              hint={calendar.hasMeet ? undefined : CONFIRM_TEXT.meetNotAllowed}
+              name={MEET_FIELD}
+              value="on"
+            >
+              {CONFIRM_TEXT.meet}
             </Check>
             <DialogText>
               {tied`Kalendář Google pošle pozvánku ${eventGuestsText(question)}. Na pozvánku odpovídají v kalendáři.`}
@@ -85,8 +104,8 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
               Zpět
             </DialogCancel>
             <PendingSubmit
-              label="Potvrdit a pozvat"
-              pendingLabel={tied`Termín se potvrzuje…`}
+              label={isMeetMissed ? CONFIRM_TEXT.actionWithoutMeet : CONFIRM_TEXT.action}
+              pendingLabel={CONFIRM_TEXT.pending}
               size="sm"
             />
           </DialogActions>

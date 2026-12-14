@@ -49,14 +49,11 @@ export type KeptHonest = 'cancelled' | 'changed' | 'silent' | 'unchanged'
 /** The calendar a newly confirmed meeting's event goes into, `null` before one is picked. */
 export type ConfirmingCalendar = Pick<AssociationCalendarStore, 'find' | 'recordWithoutMeet'>
 
+type ConfirmRequest = { at: Temporal.Instant; hasMeet: boolean; key: string; slotId: number }
+
 export type DateConfirmation = {
   /** Confirms `slotId` of meeting `key` for its organiser, who the caller has checked. */
-  confirm(request: {
-    at: Temporal.Instant
-    hasMeet: boolean
-    key: string
-    slotId: number
-  }): Promise<ConfirmResult>
+  confirm(request: ConfirmRequest): Promise<ConfirmResult>
   /**
    * Reads a confirmed meeting's event and takes what changed there: the new time of a moved
    * event, the tombstone of a deleted one, and what became of a delete that lost its answer.
@@ -114,66 +111,76 @@ export function createDateConfirmation(dependencies: {
     return true
   }
 
-  return {
-    async confirm({ at, hasMeet, key, slotId }) {
-      let picked = await associationCalendar.find()
-      if (picked === null) return { reason: 'unavailable', status: 'failed' }
-      let request = { at, calendar: picked, hasMeet, key, slotId }
-      let begun = await events.begin(request)
+  async function confirm({ at, hasMeet, key, slotId }: ConfirmRequest): Promise<ConfirmResult> {
+    let picked = await associationCalendar.find()
+    if (picked === null) return { reason: 'unavailable', status: 'failed' }
+    let request = { at, calendar: picked, hasMeet, key, slotId }
+    let retaken: string | null = null
+    let begun = await events.begin(request)
 
-      if (begun.status === 'pending') {
-        /* An earlier attempt lost its answer: the event it asked for may exist. */
-        let read = await calendar.read(referenceTo(begun.attempt), null)
-        if (read.status === 'found') return finished(key, read.event, at)
-        if (read.status === 'missing') {
+    if (begun.status === 'pending') {
+      /* An earlier attempt lost its answer: the event it asked for may exist. */
+      let read = await calendar.read(referenceTo(begun.attempt), null)
+      if (read.status === 'found') return finished(key, read.event, at)
+      if (read.status === 'missing') {
+        /*
+         * Google never made it, or its insert is still on the way: send it again as it was, so
+         * either way the calendar holds one event, on the earlier attempt's date.
+         */
+        retaken = begun.attempt.eventId
+        begun = await events.begin({ ...request, retaking: retaken })
+      } else if (read.status === 'deleted') {
+        await events.drop(key, begun.attempt.eventId)
+        begun = await events.begin(request)
+      } else {
+        /* Until the earlier attempt is known, whatever fails speaks as its lost answer did. */
+        return { status: 'lost' }
+      }
+    }
+    if (begun.status !== 'started') {
+      return begun.status === 'pending' ? { status: 'in-flight' } : { status: begun.status }
+    }
+
+    let { attempt } = begun
+    /* Read once the attempt stands: from then on no edit changes the meeting under it. */
+    let meeting = await meetings.find(key, at)
+    if (meeting === null) return { status: 'not-open' }
+    let event: CalendarEvent = {
+      attendees: meeting.invitees.map((invitee) => invitee.email),
+      calendarId: attempt.calendar.id,
+      description: eventDescription(meeting, origin),
+      end: attempt.endsAt,
+      guestsCanSeeOtherGuests: !(await events.hadOpenLink(key)),
+      hasMeet: attempt.hasMeet,
+      id: attempt.eventId,
+      place: meeting.place,
+      requestId: attempt.requestId,
+      start: attempt.startsAt,
+      title: meeting.title,
+    }
+    let inserted = await calendar.insert(event)
+    switch (inserted.status) {
+      case 'created':
+        return finished(key, inserted.event, at)
+      case 'failed':
+        await events.drop(key, attempt.eventId)
+        if (inserted.reason === 'no-meet') {
+          await associationCalendar.recordWithoutMeet(attempt.calendar.id)
           /*
-           * Google never made it, or its insert is still on the way: send it again as it was, so
-           * either way the calendar holds one event, on the earlier attempt's date.
+           * What was refused is the earlier attempt. Asked for now without a link, or with another
+           * calendar picked since, the date may go through.
            */
-          begun = await events.begin({ ...request, retaking: begun.attempt.eventId })
-        } else if (read.status === 'deleted') {
-          await events.drop(key, begun.attempt.eventId)
-          begun = await events.begin(request)
-        } else {
-          /* Until the earlier attempt is known, whatever fails speaks as its lost answer did. */
-          return { status: 'lost' }
+          let isOther = !hasMeet || attempt.calendar.id !== picked.id
+          if (attempt.eventId === retaken && isOther) return confirm({ at, hasMeet, key, slotId })
         }
-      }
-      if (begun.status !== 'started') {
-        return begun.status === 'pending' ? { status: 'in-flight' } : { status: begun.status }
-      }
+        return { reason: inserted.reason, status: 'failed' }
+      case 'lost':
+        return { status: 'lost' }
+    }
+  }
 
-      let { attempt } = begun
-      /* Read once the attempt stands: from then on no edit changes the meeting under it. */
-      let meeting = await meetings.find(key, at)
-      if (meeting === null) return { status: 'not-open' }
-      let event: CalendarEvent = {
-        attendees: meeting.invitees.map((invitee) => invitee.email),
-        calendarId: attempt.calendar.id,
-        description: eventDescription(meeting, origin),
-        end: attempt.endsAt,
-        guestsCanSeeOtherGuests: !(await events.hadOpenLink(key)),
-        hasMeet: attempt.hasMeet,
-        id: attempt.eventId,
-        place: meeting.place,
-        requestId: attempt.requestId,
-        start: attempt.startsAt,
-        title: meeting.title,
-      }
-      let inserted = await calendar.insert(event)
-      switch (inserted.status) {
-        case 'created':
-          return finished(key, inserted.event, at)
-        case 'failed':
-          await events.drop(key, attempt.eventId)
-          if (inserted.reason === 'no-meet') {
-            await associationCalendar.recordWithoutMeet(attempt.calendar.id)
-          }
-          return { reason: inserted.reason, status: 'failed' }
-        case 'lost':
-          return { status: 'lost' }
-      }
-    },
+  return {
+    confirm,
 
     async keepHonest(meeting, at) {
       let { confirmedEvent: event, key } = meeting

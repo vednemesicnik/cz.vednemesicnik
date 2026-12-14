@@ -264,6 +264,35 @@ describe('confirming a date', () => {
     assert.equal(meeting.confirmedEvent?.hasMeet, true)
   })
 
+  it('confirms without the link once the earlier attempt’s is refused, and asks no more', async () => {
+    let { key, slots } = await created()
+    fake.setMode('loses')
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let first = fake.events[0]!.asked.id
+    fake.forget(first)
+
+    let withoutMeet = createFakeCalendar({ accessTo: () => ({ canWrite: true, hasMeet: false }) })
+    let recorded: string[] = []
+    let later = createDateConfirmation({
+      associationCalendar: {
+        find: FAKE_PICK.find,
+        recordWithoutMeet: async (id) => void recorded.push(id),
+      },
+      calendar: withoutMeet.calendar,
+      eventDeletes,
+      events,
+      meetings,
+      origin: ORIGIN,
+    })
+    let request = { at: AT.add(IN_FLIGHT), hasMeet: false, key, slotId: slots[1]! }
+    assert.equal((await later.confirm(request)).status, 'confirmed')
+    assert.deepEqual(recorded, [FAKE_CALENDAR.id])
+    assert.equal(withoutMeet.events.length, 1)
+    assert.notEqual(withoutMeet.events[0]!.asked.id, first)
+    let meeting = (await meetings.find(key, AT.add(IN_FLIGHT)))!
+    assert.equal(meeting.confirmedEvent?.slotId, slots[1])
+  })
+
   it('answers in flight to a second request sending the same attempt again', async () => {
     let { key, slots } = await created()
     fake.setMode('loses')
