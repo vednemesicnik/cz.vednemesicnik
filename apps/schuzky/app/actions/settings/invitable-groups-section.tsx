@@ -42,7 +42,8 @@ const noteTextStyle = css({ margin: 0 })
 
 /**
  * _Odebrat_ without a question: what was invited through the group stays, and adding it again takes
- * one address (`16b`).
+ * one address (`16b`). A whole page loads (`data-rmx-document`), so that the way back ends at this
+ * part; within the page, the client runtime would scroll to the top.
  */
 function RemoveGroupForm(handle: Handle<{ group: InvitableGroup }>) {
   return () => {
@@ -50,6 +51,7 @@ function RemoveGroupForm(handle: Handle<{ group: InvitableGroup }>) {
     return (
       <form
         action={routes.settings.removeInvitableGroup.href({ id: String(group.id) })}
+        data-rmx-document
         method="post"
       >
         <CsrfField />
