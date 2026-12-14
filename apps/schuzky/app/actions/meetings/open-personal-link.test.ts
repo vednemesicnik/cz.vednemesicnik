@@ -154,6 +154,37 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.doesNotMatch(after, /<input checked name="slot-\d+" value="maybe"/)
   })
 
+  it('leads a removed guest’s link to the choice card, confirmed or not', async () => {
+    let { jakub, key, path } = await meetingWithLink()
+    await visitorSend(testApp.browser(), path)
+    let confirmed = confirmationPath()
+    await testApp.browser().get(confirmed)
+    /* Another vote for the same address, past the 5 minutes between two e-mails, whose link is not
+       opened before the removal. */
+    await write(sql`UPDATE pending_votes SET created_at = '2026-01-01T00:00:00.000Z'`)
+    await visitorSend(testApp.browser(), path)
+    let waiting = confirmationPath()
+    assert.notEqual(waiting, confirmed)
+
+    let page = await textOf(jakub.get(`/m/${key}`))
+    let id = new RegExp(`/m/${key}/invitees/(\\d+)/remove`).exec(page)?.[1] ?? ''
+    await answerDialog(
+      jakub,
+      routes.meetings.askRemoveInvitee.href({ id, key }),
+      routes.meetings.removeInvitee.href({ id, key }),
+    )
+    assert.ok(!(await inviteeEmails(key)).includes(VISITOR))
+
+    for (let link of [confirmed, waiting]) {
+      let browser = testApp.browser()
+      let opened = await browser.get(link)
+      assert.equal(opened.status, 303)
+      assert.equal(opened.headers.get('Location'), `/m/${key}`)
+      assert.match(await textOf(browser.get(`/m/${key}`)), /Schůzka je jen pro pozvané/)
+    }
+    assert.ok(!(await inviteeEmails(key)).includes(VISITOR))
+  })
+
   it('takes a domain address through the sign-in without the token, and says so after it', async () => {
     let { key, path } = await meetingWithLink()
     await visitorSend(testApp.browser(), path, { email: EVA.email })

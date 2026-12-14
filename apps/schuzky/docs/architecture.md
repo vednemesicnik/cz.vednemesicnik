@@ -249,7 +249,7 @@ when the link is opened (`security.md` § Guests and their links). An open link 
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
 (`security.md` § The open link); `arrived_via` tells who came through one, and only such an
 invitee is deleted (`17h`): the row takes its votes, guest links and notices with it, and the
-address's unconfirmed pending votes for the meeting are marked replaced in the same transaction. A pending vote is what a
+address's pending votes for the meeting, confirmed or not, are deleted in the same transaction. A pending vote is what a
 visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only
@@ -261,7 +261,8 @@ no invitee yet, so it has none; it counts the open link's 100 a day and never th
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
 an edit gets a random id, never one a removed date had: an open page, a pending vote or a
-confirmation names a date by its id and would otherwise reach another one (log 0135). Free/busy is
+confirmation names a date by its id and would otherwise reach another one (log 0135). A pending
+vote's id is random too: the visitor's session names it. Free/busy is
 never stored (§ Free/busy). The overview and the archive read a person's meetings by their invitee address,
 indexed for it, and the tag follows the meeting's state as it is read.
 
@@ -682,14 +683,14 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                                                        |
-| ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser        |
-| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                  |
-| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day     |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                             |
-| Retention          | every day 3:10 | deletes meetings with all that is theirs 12 months after the end, people no meeting invites, and pending votes that can no longer be confirmed, not even after an extension |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                        |
+| Job                | When           | Does                                                                                                                                                                                                                                  |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                  |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                            |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                               |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                                                                                       |
+| Retention          | every day 3:10 | deletes meetings with all that is theirs 12 months after the end, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                  |
 
 A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
@@ -760,7 +761,7 @@ calendar and then decides in one transaction that reads the meeting again (log 0
 The 12 months count on Prague's clock from the end of the event as the row holds it, or from
 `cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
 meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
-A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`).
+A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.
