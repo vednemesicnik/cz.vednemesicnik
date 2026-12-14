@@ -14,7 +14,10 @@ export type FakeDirectoryGroup = {
 }
 
 /** Whether the fake directory answers, switched on `/_fake`. */
-export type FakeDirectoryMode = 'answers' | 'unavailable'
+export type FakeDirectoryMode = 'answers' | 'answers-late' | 'unavailable'
+
+/** How long `answers-late` takes, so that the wait in Settings can be seen. */
+const LATE_MS = 4_000
 
 export type FakeDirectoryData = {
   groups: Readonly<Record<string, FakeDirectoryGroup>>
@@ -96,9 +99,15 @@ export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
   let names = new Map(data.people.map((person) => [person.email, person.name]))
   let onDomain = data.people.filter((person) => isOnDomainOf(person.email, domain))
 
+  /** Whether the directory answers, once it would. */
+  async function isAnswering(): Promise<boolean> {
+    if (mode === 'answers-late') await new Promise((resolve) => setTimeout(resolve, LATE_MS))
+    return mode !== 'unavailable'
+  }
+
   let directory: Directory = {
     async lookup(emails) {
-      if (mode === 'unavailable') return null
+      if (!(await isAnswering())) return null
       return new Map(
         onDomain
           .filter((person) => emails.includes(person.email))
@@ -107,7 +116,7 @@ export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
     },
 
     async members(group): Promise<GroupMembers> {
-      if (mode === 'unavailable') return { status: 'unavailable' }
+      if (!(await isAnswering())) return { status: 'unavailable' }
       let emails = new Set<string>()
       let waiting = [group]
       for (let email of waiting) {
@@ -128,7 +137,7 @@ export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
     },
 
     async searchPeople(query) {
-      return mode === 'unavailable' ? null : matching(onDomain, query)
+      return (await isAnswering()) ? matching(onDomain, query) : null
     },
   }
 

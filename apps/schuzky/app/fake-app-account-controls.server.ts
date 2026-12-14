@@ -24,8 +24,8 @@ export function appAccountSection(consent: FakeConsent) {
   return html`<section>
     <h2>The app's account</h2>
     <p>
-      What <em>Připojit účet</em> in Settings comes back with next. Nothing in the app uses the
-      account yet, so the button below also uses it once: a connected account turns
+      What <em>Připojit účet</em> in Settings comes back with next. The directory below is a fake
+      that needs no token, so the button below also uses the account once: a connected one turns
       <em>Odpojeno</em>, and connecting it again mends it.
     </p>
     <ul>

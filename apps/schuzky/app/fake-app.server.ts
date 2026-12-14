@@ -105,6 +105,7 @@ const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
 
 const DIRECTORY_MODES: readonly { key: FakeDirectoryMode; label: string }[] = [
   { key: 'answers', label: 'Answers as the people and groups below say' },
+  { key: 'answers-late', label: 'Answers the same after 4 seconds' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
 ]
 
