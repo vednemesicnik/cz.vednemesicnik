@@ -18,7 +18,7 @@ export const CONFIRM_MESSAGES = {
 
 /** `14c`'s button, the Meet box and what `14ae` says when the picked calendar has no Meet. */
 export const CONFIRM_TEXT = {
-  action: 'Potvrdit a pozvat',
+  action: tied`Potvrdit a pozvat`,
   actionWithoutMeet: tied`Potvrdit bez Meetu`,
   meet: tied`Přidat odkaz na Google Meet`,
   meetNotAllowed: tied`Pro tento kalendář teď nejde přidat odkaz na Meet.`,

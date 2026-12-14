@@ -154,7 +154,8 @@ export function createFakeCalendar({
       }
       if (mode === 'loses') return { status: 'lost' }
       if (isCurrent) return { event: entry.stored, status: 'changed' }
-      return { status: entry.isDeleted ? 'gone' : 'conflict' }
+      /* Of a deleted event too. */
+      return { status: 'conflict' }
     },
 
     async delete(reference) {
@@ -173,10 +174,10 @@ export function createFakeCalendar({
     async insert(event) {
       if (!canWrite(event.calendarId)) return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
-      if (event.hasMeet && !accessTo(event.calendarId)?.hasMeet) {
-        return { reason: 'no-meet', status: 'failed' }
-      }
       if (mode === 'drops') return { status: 'lost' }
+      if (event.hasMeet && !accessTo(event.calendarId)?.hasMeet) {
+        return mode === 'loses' ? { status: 'lost' } : { reason: 'no-meet', status: 'failed' }
+      }
       /* Google's 409 for an id it holds, deleted or not. */
       if (entries.has(event.id)) return { status: 'lost' }
       let stored: StoredEvent = {

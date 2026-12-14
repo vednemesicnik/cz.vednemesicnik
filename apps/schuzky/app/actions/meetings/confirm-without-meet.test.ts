@@ -11,6 +11,7 @@ import {
   assertSays,
   confirmDate,
   create,
+  drawnFields,
   eventRowOf,
   keyOf,
   organiser,
@@ -27,7 +28,7 @@ const EVENTS_ID = 'akce-spolku@group.calendar.vednemesicnik.test'
 
 /** The Meet box, locked and not checked. */
 const meetLocked = new RegExp(
-  `<input(?=[^>]*name="${MEET_FIELD}")(?=[^>]*disabled)(?![^>]*checked)[^>]*>`,
+  `<input(?=[^>]*name="${MEET_FIELD}")(?=[^>]* disabled[ =/>])(?![^>]* checked[ =/>])[^>]*>`,
 )
 
 function assertSilent(html: string, sentence: string): void {
@@ -69,6 +70,19 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     }
   }
 
+  /** Sends the drawn dialog as it is. */
+  function sendDrawn(html: string, key: string, slot: number): Promise<Response> {
+    let action = routes.meetings.confirm.href({ key, slot: String(slot) })
+    return jakub.post(action, drawnFields(html, action))
+  }
+
+  /** Has Settings ask Google about the picked calendar, as its page does once it stands. */
+  async function checkSettings(): Promise<void> {
+    let marie = await signedIn(MARIE)
+    let _csrf = await marie.csrfToken(routes.settings.index.href())
+    assert.equal((await marie.post(routes.settings.calendar.check.href(), { _csrf })).status, 200)
+  }
+
   it('locks the box, and has whoever wanted the link confirm without it', async () => {
     testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: false })
     let { ask, first, key } = await voting({ [MEET_FIELD]: 'on' })
@@ -77,8 +91,10 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     assertSays(dialog, CONFIRM_TEXT.meetNotAllowed)
     assertSays(dialog, CONFIRM_TEXT.meetWanted)
     assertSays(dialog, CONFIRM_TEXT.actionWithoutMeet)
+    /* The runtime would keep a live box checked; a new document does not. */
+    assert.match(dialog, /<form(?=[^>]*\/confirm\/)(?=[^>]*data-rmx-document)/)
 
-    assert.equal((await confirmDate(jakub, key, first, false)).status, 303)
+    assert.equal((await sendDrawn(dialog, key, first)).status, 303)
     assert.equal(await stateOf(key), 'confirmed')
     assert.equal(testApp.calendar.events[0]?.asked.hasMeet, false)
   })
@@ -113,14 +129,58 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     assert.equal(await stateOf(key), 'confirmed')
   })
 
-  it('keeps the button of who wanted the link after another refusal', async () => {
+  it('keeps the button of who wanted the link after another refusal, also when only the dialog asked for it', async () => {
+    let { first, key } = await voting()
+    await pick(FAKE_CALENDAR_ID)
     testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: false })
-    let { first, key } = await voting({ [MEET_FIELD]: 'on' })
+    let dialog = await textOf(confirmDate(jakub, key, first))
+    assertSays(dialog, CONFIRM_MESSAGES.noMeet)
+
     testApp.calendar.setMode('refuses')
-    let dialog = await textOf(confirmDate(jakub, key, first, false))
-    assertSays(dialog, CONFIRM_MESSAGES.refused)
-    assertSilent(dialog, CONFIRM_TEXT.meetWanted)
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      dialog = await textOf(sendDrawn(dialog, key, first))
+      assertSays(dialog, CONFIRM_MESSAGES.refused)
+      assertSilent(dialog, CONFIRM_TEXT.meetWanted)
+      assert.match(dialog, meetLocked)
+      assertSays(dialog, CONFIRM_TEXT.actionWithoutMeet)
+    }
+  })
+
+  it('says that an earlier attempt is still unknown when only its second sending was refused', async () => {
+    let { first, key } = await voting({ [MEET_FIELD]: 'on' })
+    await pick(FAKE_CALENDAR_ID)
+    testApp.calendar.setMode('drops')
+    await confirmDate(jakub, key, first)
+    testApp.calendar.setMode('answers')
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: false })
+
+    let twoMinutesAgo = Temporal.Now.instant().subtract({ minutes: 2 }).toString()
+    await write(sql`UPDATE calendar_events SET attempted_at = ${twoMinutesAgo}`)
+    let dialog = await textOf(confirmDate(jakub, key, first))
+    assertSays(dialog, CONFIRM_MESSAGES.lost)
+    assertSilent(dialog, CONFIRM_MESSAGES.noMeet)
+    assert.match(dialog, meetLocked)
     assertSays(dialog, CONFIRM_TEXT.actionWithoutMeet)
+
+    await write(sql`UPDATE calendar_events SET attempted_at = '2026-01-01T00:00:00Z'`)
+    assert.equal((await sendDrawn(dialog, key, first)).status, 303)
+    assert.equal(testApp.calendar.events.length, 1)
+    assert.equal(testApp.calendar.events[0]?.asked.hasMeet, false)
+  })
+
+  it('offers the link again once Settings has seen that the calendar allows Meet', async () => {
+    let { ask } = await voting({ [MEET_FIELD]: 'on' })
+    await pick(FAKE_CALENDAR_ID)
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: false })
+    await checkSettings()
+    assert.match(await textOf(jakub.get(ask)), meetLocked)
+
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: true })
+    assert.match(await textOf(jakub.get(ask)), meetLocked)
+    await checkSettings()
+    let dialog = await textOf(jakub.get(ask))
+    assert.doesNotMatch(dialog, meetLocked)
+    assertSays(dialog, CONFIRM_TEXT.action)
   })
 
   it('confirms nothing until a calendar is picked', async () => {
@@ -178,7 +238,11 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     testApp.sharedCalendars.change(EVENTS_ID, { sharing: 'write' })
     await pick(EVENTS_ID)
 
-    assert.match(await textOf(jakub.get(ask)), />Schůzky spolku<\/strong>/)
+    /* The picked one has no Meet, which says nothing of the one named. */
+    let dialog = await textOf(jakub.get(ask))
+    assert.match(dialog, />Schůzky spolku<\/strong>/)
+    assert.doesNotMatch(dialog, meetLocked)
+    assertSilent(dialog, CONFIRM_TEXT.meetNotAllowed)
     await write(sql`UPDATE calendar_events SET attempted_at = '2026-01-01T00:00:00Z'`)
     assert.equal((await confirmDate(jakub, key, first)).status, 303)
     assert.equal(testApp.calendar.events.length, 1)

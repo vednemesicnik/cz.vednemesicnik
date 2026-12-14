@@ -12,7 +12,7 @@ import { canConfirm } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
-import { type ConfirmQuestion, MEET_FIELD } from './confirm-dialog.tsx'
+import { type ConfirmQuestion, MEET_FIELD, MEET_WANTED_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { NoCalendarQuestion } from './no-calendar-dialog.tsx'
@@ -109,8 +109,11 @@ export function createConfirmActions({
     let picked = await associationCalendar.find()
     if (picked === null) return { kind: 'no-calendar' }
     let attempt = await calendarEvents.pending(key)
-    let name = attempt?.calendar.name ?? picked.name
-    return { ...asked, calendar: { hasMeet: picked.hasMeet, name } }
+    if (attempt !== null && attempt.calendar.id !== picked.id) {
+      /* Whether that one has Meet is not known any more, so the box stays open. */
+      return { ...asked, calendar: { hasMeet: true, name: attempt.calendar.name } }
+    }
+    return { ...asked, calendar: { hasMeet: picked.hasMeet, name: picked.name } }
   }
 
   return {
@@ -143,7 +146,9 @@ export function createConfirmActions({
         let at = now()
         let asked = askedDate(meeting, context.params.slot, at)
         if (asked === null) return confirmRefused(context, meeting, context.params.slot)
-        let hasMeet = context.get(FormData).get(MEET_FIELD) === 'on'
+        let form = context.get(FormData)
+        let hasMeet = form.get(MEET_FIELD) === 'on'
+        let isMeetWanted = hasMeet || form.get(MEET_WANTED_FIELD) === 'on'
         let result = await confirmation.confirm({
           at,
           hasMeet,
@@ -165,11 +170,7 @@ export function createConfirmActions({
           return confirmRefused(context, current ?? meeting, context.params.slot)
         }
         /* Read after the attempt, which may have learnt that the calendar has no Meet. */
-        let question = await questionOf({ ...asked, error, hasMeet }, meeting.key)
-        if (question.kind === 'confirm' && !question.calendar.hasMeet) {
-          /* A locked box sends nothing: whether Meet was wanted, the meeting says too. */
-          question.hasMeet ||= asked.hasMeet
-        }
+        let question = await questionOf({ ...asked, error, hasMeet: isMeetWanted }, meeting.key)
         /* Under 500, or the browser's runtime drops the page and its sentence with it. */
         return renderMeeting(
           context,

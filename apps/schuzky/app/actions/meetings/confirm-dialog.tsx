@@ -21,6 +21,9 @@ import { eventGuestsText } from './event-guests-text.ts'
 /** The field of `14c`'s Meet box. */
 export const MEET_FIELD = 'meet'
 
+/** Sent in place of the locked Meet box by whoever wanted the link (`14ae`). */
+export const MEET_WANTED_FIELD = 'meet_wanted'
+
 /** `14c`: the date chosen under _Vybrat_, with `14k`'s sentence after a confirmation that did not go through. */
 export type ConfirmQuestion = {
   /** Where the event goes, and whether a Meet link can be made there (`14ae`). */
@@ -57,7 +60,8 @@ export function confirmTitle(startsAt: Temporal.PlainDateTime, endsAt: Temporal.
  * of offering a choice. A confirmation that did not go through says why at the top of the body.
  *
  * In a calendar without Meet (`14ae`) the box is locked, so nothing is sent for it, and whoever
- * wanted the link confirms without it in so many words.
+ * wanted the link confirms without it in so many words. That they wanted it is sent beside, so the
+ * dialog says the same after another failure.
  */
 export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
   return () => {
@@ -69,15 +73,19 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
       (isMeetMissed ? { message: CONFIRM_TEXT.meetWanted, tone: 'warning' as const } : null)
     return (
       <Dialog maxWidth="520px">
+        {/* A whole page loads (`data-rmx-document`): `autofocus` only takes effect when a document
+            loads, and the runtime would leave a checked box checked once it is locked. */}
         <form
           action={routes.meetings.confirm.href({
             key: meetingKey,
             slot: String(question.slotId),
           })}
+          data-rmx-document
           method="post"
           mix={formStyle}
         >
           <CsrfField />
+          {isMeetMissed ? <input name={MEET_WANTED_FIELD} type="hidden" value="on" /> : null}
           <DialogTitle>{confirmTitle(question.startsAt, question.endsAt)}</DialogTitle>
           <DialogBody>
             {callout === null ? null : <Callout tone={callout.tone}>{callout.message}</Callout>}
