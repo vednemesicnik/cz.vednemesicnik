@@ -349,8 +349,9 @@ sequenceDiagram
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
 with a fake in the suite and on `/_fake`; until the real directory comes (#1300) production gets an
 adapter that answers _unavailable_. Only a group on the allow-list is offered or expanded, and only one
-that shows its members to the whole domain can be read at all (`google-workspace.md` § Directory); a group's
-address typed as a person is expanded as a group, and a group the directory cannot expand at save
+that shows its members to the whole domain can be read at all (`google-workspace.md` § Directory); such a group's
+address typed as a person is expanded as a group, while the address of one that cannot be read is
+taken for a person's; and a group the directory cannot expand at save
 stops the save with nothing stored. Dates are kept in time order. The meeting, its people and a
 pending notice for each invitation are written in one transaction, which counts the day's meetings
 and e-mails first; the invitations go after it commits, eight at a time (§ E-mail), and a failed one

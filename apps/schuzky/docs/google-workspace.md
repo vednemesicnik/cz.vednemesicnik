@@ -91,9 +91,13 @@ What the adapter (#1300) has to know:
   console shows it under Account settings, and `groups.get` returns it as `parent`.
 - `display_name.contains('…')` matches from the start of a word whatever the case, but with the
   diacritics typed exactly: _clenstvi_ does not find _Členství_.
-- `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page). It has no
+- `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page, so the
+  list is read by pages). It has no
   names, which come from the People API, and a group carries no member count, so the count is the
   length of the list.
+- A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
+  answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
+  to try again. Settings and the search offer only a group whose members can all be listed.
 
 **The script under `admin@`**, kept since 5 Dec 2026 for the case that a non-admin cannot read
 groups, is not built: it would show members a group hides from the domain. A **custom admin role**
