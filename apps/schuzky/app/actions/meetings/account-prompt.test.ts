@@ -27,7 +27,7 @@ import {
 import { meetingWithLink } from './open-link-steps.server.ts'
 import { ACCOUNT_PROMPT_TEXT } from './public/account-prompt-text.ts'
 
-const NUDGE = plain(`${ACCOUNT_PROMPT_TEXT.nudgeLead} ${ACCOUNT_PROMPT_TEXT.nudge}`)
+const NUDGE = plain(ACCOUNT_PROMPT_TEXT.nudge)
 const WAITS = `Žádost s kontaktním e-mailem ${GUEST} čeká na vyřízení od 23. 11. 2026.`
 
 /** What a page says, without the markup. */

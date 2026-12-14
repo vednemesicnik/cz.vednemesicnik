@@ -16,9 +16,6 @@ export type AccountNudgeProps = {
   dismissHref: string
 }
 
-/* Who may ask for an account, in the paragraph's own line. */
-const leadStyle = css({ fontWeight: 'var(--font-weight-semibold)' })
-
 /* Putting it away is the browser's work, so without JavaScript there is nothing to press. */
 const dismissStyle = css({ '@media (scripting: none)': { display: 'none' } })
 
@@ -54,7 +51,6 @@ export const AccountNudge = clientEntry(
     return () =>
       isDismissed ? null : (
         <Callout tone="info">
-          <strong mix={leadStyle}>{ACCOUNT_PROMPT_TEXT.nudgeLead}</strong>{' '}
           {ACCOUNT_PROMPT_TEXT.nudge}
           <CalloutActions>
             <ButtonLink

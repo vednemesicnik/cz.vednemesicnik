@@ -5,6 +5,5 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 export const ACCOUNT_PROMPT_TEXT = {
   ask: tied`Požádat o účet`,
   dismiss: tied`Teď ne`,
-  nudge: tied`Schůzky, na které vás pozvou na tuto adresu, uvidíte v jednom přehledu.`,
-  nudgeLead: tied`Členové spolku a šéfredaktoři mohou požádat o účet @vednemesicnik.cz.`,
+  nudge: tied`Členové spolku a šéfredaktoři mohou požádat o účet @vednemesicnik.cz. Schůzky, na které vás pozvou na tuto adresu, uvidíte v jednom přehledu.`,
 }
