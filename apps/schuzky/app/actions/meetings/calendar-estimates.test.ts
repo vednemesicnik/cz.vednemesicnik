@@ -32,7 +32,6 @@ import {
   yesterday,
 } from './meeting-steps.server.ts'
 import { meetingWithLink, visitorSend } from './open-link-steps.server.ts'
-import { ACCOUNT_PROMPT_TEXT } from './public/account-prompt-text.ts'
 
 /* Every word the page has for what a calendar says; the open link's form names the calendar's
    invitation too. */
@@ -254,8 +253,7 @@ describe('A calendar’s estimate and a viewer outside the domain (security.md �
   /** Neither the page nor a call to the calendar tells the viewer anything. */
   function assertTellsNothing(html: string): void {
     assert.match(html, /Eva Malá/)
-    // The nudge to ask for an account speaks of the reader's own calendar, and of no one's day.
-    assert.doesNotMatch(html.replace(plain(ACCOUNT_PROMPT_TEXT.nudge), ''), ESTIMATE_WORDS)
+    assert.doesNotMatch(html, ESTIMATE_WORDS)
     assert.deepEqual(testApp.calendar.busyCalls, [])
   }
 

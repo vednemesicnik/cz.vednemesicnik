@@ -16,7 +16,7 @@ export type AccountNudgeProps = {
   dismissHref: string
 }
 
-/* What the account is good for, in the paragraph's own line. */
+/* Who may ask for an account, in the paragraph's own line. */
 const leadStyle = css({ fontWeight: 'var(--font-weight-semibold)' })
 
 /* Putting it away is the browser's work, so without JavaScript there is nothing to press. */

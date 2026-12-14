@@ -13,14 +13,12 @@ import {
   KAREL,
   keyOf,
   organiser,
-  plain,
   signedIn,
   startMeetings,
   testApp,
   vote,
   votesOf,
 } from './meeting-steps.server.ts'
-import { ACCOUNT_PROMPT_TEXT } from './public/account-prompt-text.ts'
 import { changedMessage, votedMessage } from './vote-text.ts'
 
 describe('Voting (13a, 13d, 13e, 13f)', () => {
@@ -131,10 +129,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.match(await textOf(marie.get(`/m/${key}`)), /Ondra Černý/)
     let guestsView = await textOf(guest.get(`/m/${key}`))
     assert.match(guestsView, /Marie Horáková[\s\S]*?bez hlasu/)
-    assert.doesNotMatch(
-      guestsView.replace(plain(ACCOUNT_PROMPT_TEXT.nudge), ''),
-      /volno|obsazeno|nevíme/,
-    )
+    assert.doesNotMatch(guestsView, /volno|obsazeno|nevíme/)
   })
 
   it('sends a guest’s form that lost its token back to the meeting', async () => {

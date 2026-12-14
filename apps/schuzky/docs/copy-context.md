@@ -47,6 +47,8 @@ k pozvání neobjevují.
 - **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
   odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
 - **Účet nezakládá.** O účet se žádá v Účtech; Schůzky jen ukážou, že žádost čeká, a od kdy.
+- **Nový účet neotevře schůzku, na kterou byl člověk pozvaný jako host.** Ta zůstává na osobním
+  odkazu; v přehledu uvidí jen schůzky, na které ho někdo pozve adresou účtu.
 - **Skupina se rozbalí při pozvání.** Kdo do skupiny přibude později, pozvánku nedostane.
 - **Zrušení je konečné a důvod aplikace nezná.** Zrušenou schůzku vidí pozvaní ještě 12 měsíců,
   host přes osobní odkaz 14 dní. Otevřený odkaz dál ukazuje, že je schůzka zrušená.
