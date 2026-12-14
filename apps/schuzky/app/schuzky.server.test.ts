@@ -10,7 +10,7 @@ import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
 import { directoryUnavailable } from './directory/directory.server.ts'
-import { noticesUnavailable } from './mail/send-notice.server.ts'
+import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
 
 /** Every variable production requires, fictional. */
@@ -20,6 +20,8 @@ const PRODUCTION: Environment = {
   DATABASE_PATH: ':memory:',
   GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
   GAS_GROUP_MEMBERSHIP_URL: 'https://script.google.test/macros/s/membership/exec',
+  GAS_MAIL_SEND_SECRET: 'fake-mail-secret',
+  GAS_MAIL_SEND_URL: 'https://script.google.test/macros/s/mail/exec',
   GOOGLE_CLIENT_ID: 'fake-client-id',
   GOOGLE_CLIENT_SECRET: 'fake-client-secret',
   INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
@@ -147,6 +149,12 @@ describe('createSchuzky', () => {
     )
   })
 
+  it('refuses production without the mail service of schuzky@', async () => {
+    for (let name of ['GAS_MAIL_SEND_SECRET', 'GAS_MAIL_SEND_URL']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, [name]: undefined }), new RegExp(name))
+    }
+  })
+
   it('never runs the fake Google or the fake membership service as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { checkMembership: async () => ({ status: 'unavailable' }) }),
@@ -199,7 +207,7 @@ describe('createSchuzky', () => {
       /Falešný adresář/,
     )
     await assert.rejects(
-      createSchuzky(PRODUCTION, { sendNotice: noticesUnavailable }),
+      createSchuzky(PRODUCTION, { sendNotice: createFakeNotices().send }),
       /Falešná pošta/,
     )
     await assert.rejects(

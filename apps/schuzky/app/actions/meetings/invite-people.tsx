@@ -227,7 +227,7 @@ export function createInviteActions({
 
         let { failed, sent } = await sendInvitations(
           { email: user.email, name: user.displayName },
-          noticeMeetingOf(await current()),
+          noticeMeetingOf(await current(), at),
           result.invitations,
         )
         flashToast(context, invitedToast(sent, failed.length, result.skipped))

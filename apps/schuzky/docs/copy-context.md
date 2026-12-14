@@ -73,7 +73,7 @@ k pozvání neobjevují.
 | **účet na doméně**, **účet**                 | Účet `@vednemesicnik.cz`.                                                                                                                                                                                                                                                                                                                                   |
 | **volno**, **obsazeno**, **nevíme**          | Odhad z kalendáře u termínu. Nikdy „hlas“.                                                                                                                                                                                                                                                                                                                  |
 | **bez hlasu**                                | Pozvaný, který hlas neodeslal. Ne „nehlasoval“: nese rod.                                                                                                                                                                                                                                                                                                   |
-| **konec hlasování**                          | Den, do kterého se hlasuje. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.                                                                                                                                                                                                                                                                 |
+| **konec hlasování**                          | Den, do kterého se hlasuje, celý a včetně; text to říká slovem _včetně_. Den před ním aplikace připomene hlasování těm, kdo nehlasovali.                                                                                                                                                                                                                    |
 | **kalendář spolku**                          | Sdílený kalendář _Schůzky spolku_. Lidé na doméně ho jen vidí, zapisuje do něj aplikace; jeho správce v něm ale událost může posunout nebo smazat a aplikace to převezme. _Můj kalendář_ organizátora v první verzi není a na žádné obrazovce se neobjeví.                                                                                                  |
 | **správce**                                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                                                                                                                                                                                                                                     |
 | **úlohy na pozadí**                          | Co aplikace dělá sama v pevný čas: každou hodinu, v noci nebo ráno (úklid, připomínky). Jména úloh jsou štítky v Nastavení.                                                                                                                                                                                                                                 |
@@ -105,7 +105,7 @@ v Publikaci).
 ## Hlas
 
 - **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
-- **E-maily mluví za spolek** a smějí mít _my_ („Vaše jméno a hlas smažeme rok po schůzce.“).
+- **E-maily mluví za spolek** a smějí mít _my_ („Rok po schůzce smažeme schůzku i všechny hlasy.“).
   Hlášky aplikace _my_ nemají.
 - **Organizátor je v e-mailu pozvaným jmenovaný.** Pozvaní ho často znají; e-mail říká, kdo schůzku
   svolává, hned v první větě. E-mail organizátorovi začíná tím, co se schůzkou udělat.
@@ -123,11 +123,11 @@ v Publikaci).
 
 - **Datum se píše podle toho, co z něj čtenář vyčte.** Kdy se sejít (termín schůzky) a dokdy
   může něco udělat (živá lhůta): dnem v týdnu a měsícem slovem, _úterý 1. prosince 2026,
-  18:00–19:30_, v řádku a v e-mailu zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
-  smí stát _út 1. 12._ a _do pá 27. 11._
+  18:00–19:30_, v řádku zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu včetně_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
+  smí stát _út 1. 12._ a _do pá 27. 11. včetně_
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
-- Všechny časy jsou pražské a píšou se bez pásma; e-mail to řekne jednou větou: _Časy jsou
-  pražské._
+- Všechny časy jsou pražské. Obrazovka je píše bez pásma, e-mail ho uvádí jen u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový termín):
+  _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_. Věta _Časy jsou pražské._ se nepoužívá.
 - Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _ve 20:02_, _v 8:00_.
   Konvence Publikace.
 - Časové okno se píše rozsahem: _18:00–19:30_.

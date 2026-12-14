@@ -35,7 +35,7 @@ import { createAvailabilityAt } from './date-availability.ts'
 import { createDismissAccountPromptAction } from './dismiss-account-prompt.ts'
 import { createEditDetailsActions } from './edit-details.tsx'
 import { createEditActions } from './edit-meeting.tsx'
-import { createEmailSending } from '../../mail/email-sending.ts'
+import { createEmailSending, PAGE_LAST_START_MS } from '../../mail/email-sending.ts'
 import { createExtendActions } from './extend-voting.ts'
 import { createInviteActions } from './invite-people.tsx'
 import { limitSecretOf } from './limit-key.ts'
@@ -179,6 +179,7 @@ export default function createMeetingsController({
     readCalendar,
   })
   let { deliver, sendInvitations } = createEmailSending({
+    lastStartMs: PAGE_LAST_START_MS,
     notices,
     origin,
     reportError,

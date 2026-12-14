@@ -32,4 +32,22 @@ describe('the ending of an e-mail', () => {
     assert.match(html, /v\u00a0&lt;noci&gt;\./)
     assert.doesNotMatch(html, /color|opacity|background/)
   })
+
+  it('says when the data is deleted between the question and the association', () => {
+    let html = houseEnding({
+      question: 'Otázka.',
+      reason: 'Proto.',
+      retention: ['Smažeme je v pátek.'],
+      signOff: 'S pozdravem',
+    })
+    let order = ['Otázka.', 'Smažeme je v\u00a0pátek.', 'IČO:', 'Proto.'].map((part) =>
+      html.indexOf(part),
+    )
+    assert.ok(order.every((at, index) => at > (order[index - 1] ?? -1)))
+  })
+
+  it('leaves lines the e-mail tied itself as they are', () => {
+    let html = houseEnding({ areTied: true, reason: 'Schůzka Co s tím.', signOff: 'Ahoj' })
+    assert.match(html, /Schůzka Co s tím\./)
+  })
 })

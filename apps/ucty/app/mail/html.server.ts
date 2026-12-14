@@ -10,9 +10,5 @@ export const SENDER_NAME = 'Účty Vedneměsíčník'
 export { escapeHtml, htmlDocument } from '@vednemesicnik/server-kit/mail/document.server.ts'
 export { houseEnding } from '@vednemesicnik/server-kit/mail/house-ending.server.ts'
 
-/*
- * Text sets no colour, so a mail client in dark mode has nothing to invert; a muted label is
- * muted by opacity. Only a filled area, the button and the quote (`11b`, `11d`), sets a ground,
- * and always its text's colour with it, so the pair stays readable in either mode.
- */
-export const PARAGRAPH_STYLE = 'margin:0 0 16px;font-size:15px;line-height:1.6'
+/* The paragraph and the button of every app's e-mails, and what holds for their colours. */
+export { emailButton, PARAGRAPH_STYLE } from '@vednemesicnik/server-kit/mail/body.server.ts'

@@ -15,7 +15,7 @@ import {
 import { canChangeEvent } from '../../domain/event-change.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { hasUnsavedChange, unsavedTexts } from '../../domain/unsaved-edit.ts'
-import { now, pragueDate, shortDay, stamp, wallTime } from '../../domain/time.ts'
+import { now, pragueDate, shortDay, wallTime } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -39,6 +39,7 @@ import {
 import type { EmailSending } from '../../mail/email-sending.ts'
 import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
+import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import { flashUnreached } from './unreached.ts'
@@ -149,11 +150,11 @@ export function createEditActions({
     saved: Extract<EditResult, { status: 'saved' }>,
     at: Temporal.Instant,
   ): Promise<{ failed: number[]; sent: number }> {
-    let carried = noticeMeetingOf(meeting)
+    let carried = noticeMeetingOf(meeting, at)
     let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
     return deliver(meeting.key, 'Changed dates', saved.changes, (change, link) => ({
       added,
-      idempotencyKey: `${meeting.key}:dates-changed:${change.inviteeId}:${stamp(at)}`,
+      idempotencyKey: noticeKey(meeting.key, 'dates-changed', change.noticeId),
       isGuest: change.isGuest,
       keepsVote: change.keepsVote,
       kind: 'dates-changed',

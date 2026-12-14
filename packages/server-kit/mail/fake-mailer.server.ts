@@ -1,8 +1,8 @@
-import type { Mailer, MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import type { Mailer, MailMessage } from './mailer.server.ts'
 
 /**
- * The mail service for the suite and the fake app: it keeps every message it was handed, so a
- * test or a person on `/_fake` can read the code, and it can be made to fail as the real one
+ * The mail service for an app's suite and its fake app: it keeps every message it was handed, so a
+ * test or a person on `/_fake` can read it, and it can be made to fail as the real one
  * does, with `ok: false` and nothing sent, or to answer slowly, so a page's wait can be seen.
  */
 export type FakeMailer = {

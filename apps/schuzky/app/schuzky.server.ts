@@ -1,4 +1,5 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import {
@@ -34,13 +35,15 @@ import {
   groupMembershipEndpoint,
   initialAdminEmail,
   isProduction,
+  mailSendEndpoint,
   uctyOrigin,
   uctyStatusSecret,
 } from './environment.server.ts'
 import { createJobRunner } from './jobs/job-runner.server.ts'
 import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
-import { noticesUnavailable, type SendNotice } from './mail/send-notice.server.ts'
+import { createNoticeLine } from './mail/notice-line.server.ts'
+import type { SendNotice } from './mail/send-notice.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
@@ -93,7 +96,8 @@ const JOBS_TICK_MS = 60_000
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  * @param host.sendNotice The mail line for the suite and the fake app; a host never passes it, and
- *   until the app has the real one (#1302) every e-mail fails and is recorded as failed.
+ *   the app sends through `schuzky@`'s mail service (`GAS_MAIL_SEND_URL`) or, outside production
+ *   without it, not at all: every e-mail is then recorded as failed.
  */
 export async function createSchuzky(
   environment: Environment,
@@ -165,7 +169,10 @@ export async function createSchuzky(
         ? requestStatusUnavailable
         : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
 
-    let sendNotice = host.sendNotice ?? noticesUnavailable
+    let mailbox = mailSendEndpoint(environment)
+    let sendNotice =
+      host.sendNotice ??
+      createNoticeLine(mailbox === null ? mailerUnavailable : createMailer(mailbox))
     let meetingQueue = createMeetingQueue()
     let jobRuns = createJobRunStore(database.database)
     let jobRunner = createJobRunner({

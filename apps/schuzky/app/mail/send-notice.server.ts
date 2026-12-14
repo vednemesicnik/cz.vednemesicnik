@@ -1,30 +1,25 @@
 /*
  * The line the app's e-mails leave by, as Schůzky asks it: each e-mail as data, which the line
- * renders and hands to the mail service of `schuzky@` (`architecture.md` § E-mail). The suite and the fake app hand in `createFakeNotices()`;
- * production answers `noticesUnavailable` until the real line arrives (#1302).
+ * renders and hands to the mail service of `schuzky@` (`architecture.md` § E-mail). The app's is
+ * `createNoticeLine()`; the suite and the fake app hand in `createFakeNotices()`.
  */
 
-/** A meeting as an invitation carries it. Dates and times are the Prague wall clock. */
+/**
+ * A meeting as an e-mail carries it: the title is all an e-mail says of its texts. Dates and times
+ * are the Prague wall clock.
+ */
 export type NoticeMeeting = {
   /** The last day of voting, `2026-11-27`. */
   deadline: string
-  description: string
   durationMinutes: number
-  hasMeet: boolean
   key: string
-  place: string
-  /** The proposed starts, `2026-12-01T18:00`, in the order of the meeting. */
+  /** The proposed starts still to come, `2026-12-01T18:00`, in the order of the meeting. */
   slots: string[]
-  timeZone: 'Europe/Prague'
   title: string
 }
 
 /** One invitation to vote, for one invitee. */
 export type Invitation = {
-  /**
-   * The same for every attempt at the same e-mail, `{key}:invitation:{invitee}`, so a line that
-   * retries never delivers it twice.
-   */
   idempotencyKey: string
   /** A guest has no account: the link is their only way in. */
   isGuest: boolean
@@ -42,7 +37,6 @@ export type Invitation = {
  * It counts against the organiser's e-mails of the day like an invitation.
  */
 export type LinkAgain = {
-  /** `{key}:link-again:{notice}`: every request is an e-mail of its own. */
   idempotencyKey: string
   isGuest: true
   kind: 'link-again'
@@ -61,7 +55,6 @@ export type LinkAgain = {
  * against the meeting's own budget of the open link, never the organiser's e-mails of the day.
  */
 export type VoteConfirmation = {
-  /** `{key}:vote-confirmation:{notice}`: every send is an e-mail of its own. */
   idempotencyKey: string
   kind: 'vote-confirmation'
   /** A personal link, `/m/{key}/i/{token}`, whose first opening records the vote. */
@@ -78,7 +71,6 @@ export type VoteConfirmation = {
  * counts against the organiser's e-mails of the day like an invitation.
  */
 export type Reminder = {
-  /** `{key}:reminder:{notice}`: every reminder is an e-mail of its own, sent again or not. */
   idempotencyKey: string
   isGuest: boolean
   kind: 'reminder'
@@ -98,9 +90,6 @@ export type Reminder = {
 export type DatesChanged = {
   /** The starts the save added, in the order of the meeting. */
   added: string[]
-  /**
-   * `{key}:dates-changed:{invitee}:{savedAt}`: one save is one e-mail.
-   */
   idempotencyKey: string
   isGuest: boolean
   /** Whether the reader still has a vote at one of the dates that stayed. */
@@ -129,7 +118,6 @@ export type Cancellation = {
    * was to. Empty once every date has begun.
    */
   dates: { end: string; start: string }[]
-  /** `{key}:cancellation:{invitee}`: a meeting is cancelled once. */
   idempotencyKey: string
   isGuest: boolean
   kind: 'cancellation'
@@ -149,7 +137,6 @@ export type Cancellation = {
 export type PickDate = {
   /** The proposed dates still to come, in the order of the meeting. */
   dates: { end: string; start: string }[]
-  /** `{key}:pick-date:{notice}`: every reminder is an e-mail of its own, sent again or not. */
   idempotencyKey: string
   kind: 'pick-date'
   /** The meeting's page, where the organiser chooses the date. */
@@ -166,7 +153,6 @@ export type PickDate = {
 export type CancellationWarning = {
   /** The day in whose night the meeting is cancelled, `2026-12-16`. */
   cancelsOn: string
-  /** `{key}:cancellation-warning:{notice}`. */
   idempotencyKey: string
   kind: 'cancellation-warning'
   /** The meeting's page. */
@@ -175,7 +161,7 @@ export type CancellationWarning = {
   to: string
 }
 
-/** Every e-mail the app hands the line. */
+/** Every e-mail the app hands the line, each under its `noticeKey()`. */
 export type Notice =
   | Cancellation
   | CancellationWarning
@@ -190,6 +176,3 @@ export type SendResult = { ok: true } | { ok: false; reason: 'refused' | 'unavai
 
 /** Sends one e-mail. Never throws: a failure is an answer of its own. */
 export type SendNotice = (notice: Notice) => Promise<SendResult>
-
-/** The line while the app has none: nothing leaves. */
-export const noticesUnavailable: SendNotice = async () => ({ ok: false, reason: 'unavailable' })

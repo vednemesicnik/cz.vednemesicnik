@@ -52,13 +52,18 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
     `escapeHtml()`;
+  - `body.server.ts` — `PARAGRAPH_STYLE` and `emailButton(href, label)`, a paragraph and the one
+    button of an e-mail;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
-    one shape: the sign-off, the magazine, the line about answering
-    where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
-    why the e-mail came.
+    one shape: the sign-off, the magazine, the line about answering and when the reader's data is
+    deleted, where there are any, the association with its IČO (`ASSOCIATION_NAME`,
+    `ASSOCIATION_ID`) and why the e-mail came; `areTied` leaves the lines as the app tied them, for
+    one that quotes a title somebody typed;
+  - `fake-mailer.server.ts` — `createFakeMailer()`, the mail service of an app's suite and fake: what
+    it took, a repeated key dropped as the real one does, and switches that make it fail or slow.
 
-  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the styles
-  of its body and the cap's default stay in each app.
+  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the other
+  styles of its body and the cap's default stay in each app.
 
 - **`jobs/`** — an app's background jobs: their record, their words and what the screens of
   `packages/ui` (`jobs-table/`, `job-detail/`, `public/jobs-banner/`, `public/jobs-summary/`) draw:

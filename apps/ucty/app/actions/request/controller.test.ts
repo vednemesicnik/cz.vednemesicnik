@@ -14,7 +14,10 @@ import {
 
 import { FORM_STAMP_PURPOSE } from '../../domain/request-form.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
-import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
+import {
+  createFakeMailer,
+  type FakeMailer,
+} from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
 

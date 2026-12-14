@@ -39,8 +39,9 @@ voter can fill the form in by their own (#1412); while creating or editing a mee
 sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
 an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
-fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
-and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
+fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
+sends them through the mail service of `schuzky@` (#1302), the directory and the calendar answer
+_unavailable_ in production until #1300, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
@@ -83,7 +84,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, the Google sign-in and its
-  sessions, the membership script's client, the background jobs' records and words, and later the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  sessions, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it
@@ -106,7 +107,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   in memory, and the page of controls where each fake the app calls has its switches: the Google
   sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, which of them may be invited,
-  `unavailable`), the mail line (its outbox, or every e-mail failing) and the calendar (its
+  `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
+  every e-mail failing) and the calendar (its
   events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there

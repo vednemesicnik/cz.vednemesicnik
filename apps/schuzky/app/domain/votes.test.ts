@@ -127,7 +127,7 @@ describe('leadingSlots', () => {
 describe('meetingStatusFor', () => {
   it('waits for an invitee’s vote and runs once it is sent', () => {
     assert.deepEqual(meetingStatusFor(meeting(), EVA), {
-      detail: 'do pátku 27. listopadu',
+      detail: 'do pátku 27. listopadu včetně',
       label: 'Čeká na váš hlas',
       tone: 'waiting',
     })
@@ -143,7 +143,7 @@ describe('meetingStatusFor', () => {
 
   it('shows the organiser Hlasuje se before their own vote', () => {
     assert.deepEqual(meetingStatusFor(meeting(), JAKUB), {
-      detail: 'do pátku 27. listopadu',
+      detail: 'do pátku 27. listopadu včetně',
       label: 'Hlasuje se',
       tone: 'running',
     })
@@ -152,14 +152,20 @@ describe('meetingStatusFor', () => {
   it('waits again for a date added after the vote (`13f`)', () => {
     let votes: Vote[] = [{ inviteeId: 2, slotId: 10, value: 'yes' }]
     let one = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })], votes })
-    assert.equal(meetingStatusFor(one, EVA).detail, 'u\u00a0nového termínu, do pátku 27. listopadu')
+    assert.equal(
+      meetingStatusFor(one, EVA).detail,
+      'u\u00a0nového termínu, do pátku 27. listopadu včetně',
+    )
 
     let two = meeting({
       invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
       slots: [...one.slots, { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }],
       votes,
     })
-    assert.equal(meetingStatusFor(two, EVA).detail, 'u\u00a0nových termínů, do pátku 27. listopadu')
+    assert.equal(
+      meetingStatusFor(two, EVA).detail,
+      'u\u00a0nových termínů, do pátku 27. listopadu včetně',
+    )
   })
 
   it('names the later states as `product.md` does', () => {
