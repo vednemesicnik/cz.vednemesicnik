@@ -9,7 +9,7 @@ import {
   noticeMessage,
   prose,
 } from './notice-parts.server.ts'
-import { CANCELLED_RETENTION_LINE } from './retention-line.ts'
+import { CANCELLED_RETENTION_LINES } from './retention-lines.ts'
 import type { Cancellation } from './send-notice.server.ts'
 
 /** The meeting is cancelled (`14u`); once every date has begun there is none to free. */
@@ -28,7 +28,7 @@ export function cancellationEmail(notice: Cancellation): MailMessage {
         : []),
     ],
     reason: invitedReason(meeting),
-    retention: isGuest ? CANCELLED_RETENTION_LINE : undefined,
+    retention: isGuest ? CANCELLED_RETENTION_LINES : undefined,
     subject: `Zrušeno: ${meeting.title}`,
     under: [accessNote(notice)],
   })

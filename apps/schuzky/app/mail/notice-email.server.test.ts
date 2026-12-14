@@ -156,10 +156,44 @@ describe('the invitation', () => {
     let guest = linesOf({ ...INVITATION, isGuest: true, to: PETR }).join('\n')
     let member = linesOf(INVITATION).join('\n')
     assert.match(guest, /Tento osobní odkaz platí jen pro vás/)
-    assert.match(guest, /požádat o účet @vednemesicnik\.cz/)
-    assert.match(guest, /smažeme schůzku i všechny hlasy/)
+    assert.match(guest, /po otevření osobního odkazu požádat o účet @vednemesicnik\.cz/)
+    assert.match(guest, /Schůzku i všechny hlasy smažeme rok po jejím skončení nebo zrušení\./)
     assert.doesNotMatch(guest, /Přihlásíte se/)
     assert.doesNotMatch(member, /osobní odkaz|smažeme|požádat o účet/)
+  })
+})
+
+describe('the reminder', () => {
+  it('says that the vote is missing, over the dates still to come', () => {
+    let reminder: Notice = { ...INVITATION, kind: 'reminder' }
+    assert.equal(noticeEmail(reminder).subject, 'Připomínka hlasování: Redakční rada · prosinec')
+    says(
+      reminder,
+      'Marie Horáková hledá termín schůzky Redakční rada · prosinec. Zatím od vás nemáme hlas.',
+      'Navržené termíny:',
+      'út 1. prosince, 18:00–19:30',
+      'Hlasovat můžete do pátku 27. listopadu. Časy jsou pražské.',
+      'Hlasovat o termínech',
+    )
+    let one = { ...reminder, meeting: { ...MEETING, slots: MEETING.slots.slice(0, 1) } }
+    assert.ok(linesOf(one).includes('Navržený termín:'))
+  })
+})
+
+describe('the personal link again', () => {
+  it('replaces the one before and asks for no vote, since voting may be over', () => {
+    let notice: Notice = { ...INVITATION, isGuest: true, kind: 'link-again', to: PETR }
+    assert.equal(
+      noticeEmail(notice).subject,
+      'Nový osobní odkaz na schůzku: Redakční rada · prosinec',
+    )
+    says(
+      notice,
+      'posíláme vám nový osobní odkaz na schůzku Redakční rada · prosinec, kterou organizuje Marie Horáková. Předchozí osobní odkaz už neplatí.',
+      'Otevřít schůzku',
+      'Tento osobní odkaz platí jen pro vás a pro tuto schůzku. Nepřeposílejte ho.',
+    )
+    assert.ok(!linesOf(notice).some((line) => /prosince|Hlasovat/.test(line)))
   })
 })
 
@@ -239,6 +273,8 @@ describe('the confirmation of a vote from the open link', () => {
       'tuto adresu někdo zadal při hlasování o termínu schůzky Redakční rada · prosinec, kterou organizuje Marie Horáková.',
       'Potvrdit hlas',
       'Pokud jste formulář nevyplnili, e-mail smažte. Bez potvrzení se hlas z formuláře nezaznamená.',
+      'Bez potvrzení smažeme jméno, e-mail i hlas z formuláře v noci, až hlas nepůjde potvrdit. Nejdřív ale týden po odeslání tohoto e-mailu.',
+      'Po potvrzení smažeme schůzku i hlas rok po jejím skončení nebo zrušení. Jméno a e-mail smažeme spolu s poslední schůzkou, na které jste mezi pozvanými.',
       'Tento e-mail byl odeslán, protože někdo zadal tuto adresu na stránce schůzky „Redakční rada · prosinec“.',
     )
     assert.ok(!linesOf(CONFIRMATION).some((line) => line.includes('mezi jejíž pozvané patříte')))

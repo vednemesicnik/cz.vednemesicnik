@@ -37,7 +37,7 @@ describe('the ending of an e-mail', () => {
     let html = houseEnding({
       question: 'Otázka.',
       reason: 'Proto.',
-      retention: 'Smažeme je v pátek.',
+      retention: ['Smažeme je v pátek.'],
       signOff: 'S pozdravem',
     })
     let order = ['Otázka.', 'Smažeme je v\u00a0pátek.', 'IČO:', 'Proto.'].map((part) =>

@@ -2,6 +2,7 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { noticeMessage, prose, smallProse } from './notice-parts.server.ts'
+import { UNCONFIRMED_VOTE_RETENTION_LINES } from './retention-lines.ts'
 import type { VoteConfirmation } from './send-notice.server.ts'
 
 /**
@@ -17,7 +18,7 @@ export function voteConfirmationEmail(notice: VoteConfirmation): MailMessage {
       prose`Pokud jste formulář vyplnili vy, potvrďte svůj hlas. Pokud už jste hlas odeslali dřív, potvrzením ho nahradíte.`,
     ],
     reason: tied`Tento e-mail byl odeslán, protože někdo zadal tuto adresu na stránce schůzky „${meeting.title}“.`,
-    retention: tied`Po potvrzení smažeme jméno, e-mail i hlas rok po schůzce, bez potvrzení smažeme hlas, jakmile odkaz z tohoto e-mailu přestane platit.`,
+    retention: UNCONFIRMED_VOTE_RETENTION_LINES,
     subject: `Potvrďte hlas · ${meeting.title}`,
     under: [
       smallProse`Tento odkaz je jen pro vás a pro tuto schůzku. Nepřeposílejte ho.`,

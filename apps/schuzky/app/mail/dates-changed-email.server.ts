@@ -12,7 +12,7 @@ import {
   noticeMessage,
   prose,
 } from './notice-parts.server.ts'
-import { RETENTION_LINE } from './retention-line.ts'
+import { RETENTION_LINES } from './retention-lines.ts'
 import type { DatesChanged } from './send-notice.server.ts'
 
 const CHOICES = { maybe: 'Když to bude nutné', no: 'Nemůžu', yes: 'Můžu' } as const
@@ -57,7 +57,7 @@ export function datesChangedEmail(notice: DatesChanged): MailMessage {
       prose`${keepOneLetterWords(sentences.join(' '))}`,
     ],
     reason: invitedReason(meeting),
-    retention: isGuest ? RETENTION_LINE : undefined,
+    retention: isGuest ? RETENTION_LINES : undefined,
     subject: `Změna termínů: ${meeting.title}`,
     under: [accessNote(notice)],
   })

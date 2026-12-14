@@ -89,7 +89,7 @@ export function noticeMessage(
     middle: readonly string[]
     reason: string
     /** When the reader's data is deleted, for a reader without an account. */
-    retention?: string
+    retention?: readonly string[]
     subject: string
     under: readonly string[]
   },

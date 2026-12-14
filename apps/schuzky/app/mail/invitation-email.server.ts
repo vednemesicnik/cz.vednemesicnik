@@ -6,11 +6,12 @@ import {
   dateLine,
   dateOf,
   invitedReason,
+  label,
   list,
   noticeMessage,
   prose,
 } from './notice-parts.server.ts'
-import { RETENTION_LINE } from './retention-line.ts'
+import { RETENTION_LINES } from './retention-lines.ts'
 import type { Invitation, NoticeMeeting, Reminder } from './send-notice.server.ts'
 
 /** The dates to vote about and until when, as the invitation and the reminder end. */
@@ -31,13 +32,13 @@ export function invitationEmail(notice: Invitation): MailMessage {
       ...datesToVote(meeting),
     ],
     reason: invitedReason(meeting),
-    retention: isGuest ? RETENTION_LINE : undefined,
+    retention: isGuest ? RETENTION_LINES : undefined,
     subject: `Kdy můžete? ${meeting.title}`,
     under: [
       accessNote(notice),
       ...(isGuest
         ? [
-            prose`Členové spolku a šéfredaktoři mohou požádat o účet @vednemesicnik.cz. Schůzky, na které vás pozvou na tuto adresu, uvidíte v jednom přehledu.`,
+            prose`Členové spolku a šéfredaktoři mohou po otevření osobního odkazu požádat o účet @vednemesicnik.cz. Schůzky, na které vás pozvou na adresu účtu, uvidíte v jednom přehledu.`,
           ]
         : []),
     ],
@@ -50,11 +51,12 @@ export function reminderEmail(notice: Reminder): MailMessage {
   return noticeMessage(notice, {
     button: 'Hlasovat o termínech',
     middle: [
-      prose`${organiser.name} hledá termín schůzky ${meeting} a váš hlas zatím chybí. Navrhuje:`,
+      prose`${organiser.name} hledá termín schůzky ${meeting}. Zatím od vás nemáme hlas.`,
+      label`${meeting.slots.length === 1 ? 'Navržený termín:' : 'Navržené termíny:'}`,
       ...datesToVote(meeting),
     ],
     reason: invitedReason(meeting),
-    retention: isGuest ? RETENTION_LINE : undefined,
+    retention: isGuest ? RETENTION_LINES : undefined,
     subject: `Připomínka hlasování: ${meeting.title}`,
     under: [accessNote(notice)],
   })

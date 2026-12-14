@@ -22,16 +22,16 @@ export type HouseEndingLines = {
   /** Where an answer goes; an e-mail nobody should answer has none. */
   question?: string
   reason: string
-  /** When the reader's data is deleted, for a reader whose data the app keeps. */
-  retention?: string
+  /** When the reader's data is deleted, a paragraph each, for a reader whose data the app keeps. */
+  retention?: readonly string[]
   signOff: string
 }
 
 /**
- * The ending of every e-mail of the apps, in the shape of the donation confirmation:
- * the sign-off and the magazine's name, the line about questions, when the reader's data is
- * deleted, the association with its IČO, and why the e-mail came. One shape for every app: its small lines set no colour and no
- * opacity, so a mail client in dark mode has nothing to invert.
+ * The ending of every e-mail of the apps, in the shape of the donation confirmation: the
+ * sign-off and the magazine's name, the line about questions, when the reader's data is deleted,
+ * the association with its IČO, and why the e-mail came. One shape for every app: its small lines
+ * set no colour and no opacity, so a mail client in dark mode has nothing to invert.
  */
 export function houseEnding(lines: HouseEndingLines): string {
   let keep = lines.areTied === true ? (text: string) => text : keepOneLetterWords
@@ -41,7 +41,7 @@ export function houseEnding(lines: HouseEndingLines): string {
     `<p style="margin:24px 0 0;font-size:15px;line-height:1.6">${escapeHtml(keep(lines.signOff))}</p>`,
     `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;font-weight:600">Vedneměsíčník</p>`,
     lines.question === undefined ? '' : small(keep(lines.question)),
-    lines.retention === undefined ? '' : small(keep(lines.retention)),
+    ...(lines.retention ?? []).map((line) => small(keep(line))),
     small(`${ASSOCIATION_NAME} IČO: ${ASSOCIATION_ID}`),
     small(keep(lines.reason)),
   ].join('')

@@ -1,7 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import { accessNote, invitedReason, noticeMessage, prose } from './notice-parts.server.ts'
-import { RETENTION_LINE } from './retention-line.ts'
+import { RETENTION_LINES } from './retention-lines.ts'
 import type { LinkAgain } from './send-notice.server.ts'
 
 /**
@@ -13,11 +13,11 @@ export function linkAgainEmail(notice: LinkAgain): MailMessage {
   return noticeMessage(notice, {
     button: 'Otevřít schůzku',
     middle: [
-      prose`posíláme vám nový odkaz na schůzku ${meeting}, kterou organizuje ${organiser.name}. Předchozí odkaz už neplatí.`,
+      prose`posíláme vám nový osobní odkaz na schůzku ${meeting}, kterou organizuje ${organiser.name}. Předchozí osobní odkaz už neplatí.`,
     ],
     reason: invitedReason(meeting),
-    retention: RETENTION_LINE,
-    subject: `Nový odkaz na schůzku: ${meeting.title}`,
+    retention: RETENTION_LINES,
+    subject: `Nový osobní odkaz na schůzku: ${meeting.title}`,
     under: [accessNote(notice)],
   })
 }
