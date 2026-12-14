@@ -78,6 +78,11 @@ export function shortDay(date: Temporal.PlainDate): string {
   return `${date.toLocaleString('cs', { weekday: 'short' })} ${date.day}. ${date.month}.`
 }
 
+/** `út 1. prosince`, a date in a line of an e-mail. */
+export function lineDay(date: Temporal.PlainDate): string {
+  return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'short' })
+}
+
 /** `úterý 1. prosince`, as the deadline's error names the first date (`12a`). */
 export function longDay(date: Temporal.PlainDate): string {
   return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'long' })
@@ -91,18 +96,17 @@ export function untilDay(date: Temporal.PlainDate): string {
   return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
 }
 
-/* The day of the week after _v_ or _ve_, in the accusative, with the preposition it takes. */
-const WEEKDAY_ON = [
-  'v pondělí',
-  'v úterý',
-  've středu',
-  've čtvrtek',
-  'v pátek',
-  'v sobotu',
-  'v neděli',
-]
+const WEEKDAY_ACCUSATIVE = ['pondělí', 'úterý', 'středu', 'čtvrtek', 'pátek', 'sobotu', 'neděli']
+
+/** `středu 16. prosince`, the day something is planned _na_ (`cancellation-warning`). */
+export function forDay(date: Temporal.PlainDate): string {
+  return `${WEEKDAY_ACCUSATIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+}
+
+/* Wednesday and Thursday take _ve_, every other day _v_. */
+const VE_DAYS: readonly number[] = [3, 4]
 
 /** `ve středu 2. prosince`: when something can happen next, the day in words (`14i`, `14j`). */
 export function onDay(date: Temporal.PlainDate): string {
-  return `${WEEKDAY_ON[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+  return `${VE_DAYS.includes(date.dayOfWeek) ? 've' : 'v'} ${forDay(date)}`
 }

@@ -7,6 +7,7 @@ import { createTimedNoticeStore } from '../data/timed-notices.server.ts'
 import { createUserStore } from '../data/users.server.ts'
 import { datesToCome } from '../domain/cancellation.ts'
 import { createEmailSending } from '../mail/email-sending.ts'
+import { noticeKey } from '../mail/notice-key.ts'
 import { noticeMeetingOf } from '../mail/notice-meeting.ts'
 import { createOrganiserNameOf } from '../mail/organiser-name.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
@@ -54,10 +55,10 @@ export function createReminders({
     }
     if (result.reminders.length === 0) return result.unsettled
     let meeting = await meetingAt(key, at)
-    let carried = noticeMeetingOf(meeting)
+    let carried = noticeMeetingOf(meeting, at)
     let organiser = { email: meeting.organiser, name: await organiserNameOf(meeting) }
     let { failed } = await deliver(key, 'Reminder', result.reminders, (reminder, link) => ({
-      idempotencyKey: `${key}:reminder:${reminder.noticeId}`,
+      idempotencyKey: noticeKey(key, 'reminder', reminder.noticeId),
       isGuest: reminder.isGuest,
       kind: 'reminder',
       link,
@@ -76,18 +77,18 @@ export function createReminders({
     let meeting = await meetingAt(key, at)
     let name = notice.kind === 'pick-date' ? 'Choosing a date' : 'Cancellation warning'
     let { failed } = await deliver(key, name, [notice.email], (email, link) => {
-      let shared = { link, meeting: noticeMeetingOf(meeting), to: email.email }
+      let shared = { link, meeting: noticeMeetingOf(meeting, at), to: email.email }
       return notice.kind === 'pick-date'
         ? {
             ...shared,
             dates: carriedDates(meeting, at),
-            idempotencyKey: `${key}:pick-date:${email.noticeId}`,
+            idempotencyKey: noticeKey(key, 'pick-date', email.noticeId),
             kind: 'pick-date',
           }
         : {
             ...shared,
             cancelsOn: notice.cancelsOn.toString(),
-            idempotencyKey: `${key}:cancellation-warning:${email.noticeId}`,
+            idempotencyKey: noticeKey(key, 'cancellation-warning', email.noticeId),
             kind: 'cancellation-warning',
           }
     })

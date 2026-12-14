@@ -4,6 +4,7 @@ import {
   optionalVariable,
   requiredVariable,
 } from '@vednemesicnik/server-kit/environment.ts'
+import { mailSendEndpoint } from '@vednemesicnik/server-kit/mail/environment.ts'
 import { checkAddress, normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import {
   authorizedDomain,
@@ -21,6 +22,7 @@ export {
   isProduction,
   isUnreleased,
 } from '@vednemesicnik/server-kit/environment.ts'
+export { mailSendEndpoint } from '@vednemesicnik/server-kit/mail/environment.ts'
 export {
   authorizedDomain,
   type GoogleCredentials,
@@ -103,6 +105,7 @@ export function checkConfiguration(environment: Environment): void {
   sessionSecrets(environment)
   groupMembershipEndpoint(environment)
   initialAdminEmail(environment)
+  mailSendEndpoint(environment)
   uctyOrigin(environment)
   uctyStatusSecret(environment)
 }

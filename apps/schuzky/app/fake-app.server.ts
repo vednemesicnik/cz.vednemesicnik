@@ -22,18 +22,14 @@ import { accountsSection, changeAccounts } from './fake-accounts-controls.server
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
 import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
 import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
+import { changeMail, mailSection, shownMail } from './fake-mail-controls.server.ts'
 import {
   createFakeMembership,
   type FakeGroup,
   type FakeMembership,
   type FakeMembershipMode,
 } from './fake-membership.server.ts'
-import {
-  createFakeNotices,
-  type FakeNotices,
-  type FakeNoticesMode,
-} from './mail/fake-notices.server.ts'
-import type { Notice } from './mail/send-notice.server.ts'
+import { createFakeNotices, type FakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
@@ -110,11 +106,6 @@ const DIRECTORY_MODES: readonly { key: FakeDirectoryMode; label: string }[] = [
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
 ]
 
-const MAIL_MODES: readonly { key: FakeNoticesMode; label: string }[] = [
-  { key: 'answers', label: 'Takes every e-mail into the outbox' },
-  { key: 'fails', label: 'Fails every e-mail' },
-]
-
 export type FakeApp = {
   /** The controls and the app's first page, as absolute addresses. */
   addresses(): { app: string; controls: string }
@@ -154,64 +145,6 @@ function directorySection(directory: FakeDirectory) {
     <ul>
       ${people}
     </ul>
-  </section>`
-}
-
-/**
- * What an e-mail says of the dates, which no screen shows: `+` added and `−` removed ones, the
- * ones a cancellation or a choice names, and the day of an automatic cancellation.
- */
-function datesOf(notice: Notice): string {
-  if (notice.kind === 'cancellation-warning') return `cancelled on ${notice.cancelsOn}`
-  if (notice.kind === 'cancellation' || notice.kind === 'pick-date') {
-    return notice.dates.map(({ end, start }) => `${start}–${end.slice(11)}`).join(', ')
-  }
-  if (notice.kind !== 'dates-changed') return ''
-  let removed = notice.removed.map(({ start, vote }) => `−${start} (${vote ?? 'no vote'})`)
-  return [...notice.added.map((start) => `+${start}`), ...removed].join(', ')
-}
-
-function mailSection(notices: FakeNotices) {
-  let sent = [...notices.outbox].reverse().map(
-    (notice) =>
-      html`<tr>
-        <td>${notice.kind}</td>
-        <td><code>${notice.to}</code>${'isGuest' in notice && notice.isGuest ? ' (guest)' : ''}</td>
-        <td>${'organiser' in notice ? html`<code>${notice.organiser.email}</code>` : ''}</td>
-        <td>${notice.meeting.title}</td>
-        <td>${datesOf(notice)}</td>
-        <td><code>${notice.link}</code></td>
-      </tr>`,
-  )
-  return html`<section>
-    <h2>Mail</h2>
-    <p>
-      The e-mails the app hands its mail line, newest first: what each says as data, which the app
-      will render (#1302).
-    </p>
-    <ul>
-      ${choiceList(`${CONTROLS_PATH}/mail`, 'mode', MAIL_MODES, notices.mode)}
-    </ul>
-    <h3>Outbox</h3>
-    ${
-      sent.length === 0
-        ? html`<p>Nothing sent yet.</p>`
-        : html`<table>
-            <thead>
-              <tr>
-                <th>Kind</th>
-                <th>To</th>
-                <th>Reply-To</th>
-                <th>Meeting</th>
-                <th>Dates</th>
-                <th>Link</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${sent}
-            </tbody>
-          </table>`
-    }
   </section>`
 }
 
@@ -345,10 +278,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
 
       if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {
-        let key = await formField(request, 'mode')
-        let mode = MAIL_MODES.find((candidate) => candidate.key === key)
-        if (mode !== undefined) notices.setMode(mode.key)
+        await changeMail(request, notices)
         return backToControls()
+      }
+
+      if (pathname.startsWith(`${CONTROLS_PATH}/mail/`) && request.method === 'GET') {
+        return shownMail(pathname, notices)
       }
 
       if (pathname === `${CONTROLS_PATH}/ucty` && request.method === 'POST') {

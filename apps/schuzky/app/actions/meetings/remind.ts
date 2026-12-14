@@ -7,6 +7,7 @@ import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
+import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import {
   partlyRemindedMessage,
@@ -62,13 +63,13 @@ export function createRemindAction({
       }
 
       let organiser = { email: meeting.organiser, name: organiserName }
-      let carried = noticeMeetingOf(meeting)
+      let carried = noticeMeetingOf(meeting, now())
       let { failed, sent } = await deliver(
         meeting.key,
         'Reminder',
         result.reminders,
         (reminder, link) => ({
-          idempotencyKey: `${meeting.key}:reminder:${reminder.noticeId}`,
+          idempotencyKey: noticeKey(meeting.key, 'reminder', reminder.noticeId),
           isGuest: reminder.isGuest,
           kind: 'reminder',
           link,

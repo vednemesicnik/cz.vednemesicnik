@@ -150,7 +150,12 @@ describe('reminding of a vote that ends', () => {
     )
     /* Until then the run says of it that it is not confirmed. */
     assert.deepEqual(await run(on(6, '08:14')), { error: 'E-mails not confirmed: 1', sent: [] })
-    assert.deepEqual(await run(on(6, '08:15')), { error: null, sent: [`reminder ${GUEST}`] })
+    /* It had arrived, so the mail service knows its key: confirmed now, and mailed to nobody. */
+    assert.deepEqual(await run(on(6, '08:15')), { error: null, sent: [] })
+    let left = await opened!.database.exec(
+      sql`SELECT id FROM notices WHERE kind = 'reminder' AND status <> 'sent'`,
+    )
+    assert.equal(left.rows?.length, 0)
   })
 
   it('sends again an e-mail already counted in a day that is over the cap', async () => {
