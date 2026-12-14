@@ -23,14 +23,22 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Availability } from '../../calendar/free-busy.server.ts'
 import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
 import { choicesByCalendar } from '../../domain/estimate.ts'
-import { atTime, calendarDate, longDay, pragueInstant, timeRange } from '../../domain/time.ts'
+import {
+  atTime,
+  calendarDate,
+  longDay,
+  pragueInstant,
+  sharedZoneName,
+  timeRange,
+  zoneName,
+} from '../../domain/time.ts'
 import {
   choiceName,
   czechList,
@@ -47,6 +55,7 @@ import { GuestLayout } from '../../ui/guest-layout/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
+import { VoteDates } from '../../ui/vote-dates/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
 import { AccountPrompt, type AccountPromptProps } from './account-prompt.tsx'
@@ -281,13 +290,6 @@ const descriptionStyle = css({
   whiteSpace: 'pre-line',
 })
 
-/* The box of the dates, each date a row parted by a hairline (`13a`). */
-const boxStyle = css({
-  backgroundColor: 'var(--bg-primary)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-lg)',
-})
-
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /* The guest's name above the dates, as wide as a name needs (`13b`); a visitor's address under
@@ -329,6 +331,16 @@ const hiddenStyle = css({
   lineHeight: 1.55,
   margin: 0,
 })
+
+/** `18:00–19:30`, with its own zone when the dates share none (`13k`). */
+function voteTime(
+  start: Temporal.PlainDateTime,
+  minutes: number,
+  sharedZone: string | null,
+): string {
+  let time = timeRange(start, minutes)
+  return sharedZone === null ? `${time}${NBSP}${zoneName(start)}` : time
+}
 
 /**
  * Beside the votes' title: `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them
@@ -553,6 +565,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     /* The organiser's form folds into a line, opened at its own address (`14a`); anybody else's
        stands open while voting runs (`13a`). */
     let isFormShown = isVoteFormShown(meeting, organiserParts)
+    let zone = sharedZoneName(meeting.slots.map((slot) => slot.startsAt))
     let isLineShown =
       !isFormShown && viewer.kind !== 'visitor' && (isVoting || meeting.state === 'pick')
     let changeItems: ActionMenuItem[] = [
@@ -843,7 +856,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 </Field>
               ) : null}
               {viewer.kind === 'visitor' ? visitorFields(meeting, viewer) : null}
-              <div mix={boxStyle}>
+              <VoteDates zone={zone}>
                 {meeting.slots.map((slot) => (
                   <VoteRow
                     calendar={ballot.calendar.get(slot.id)}
@@ -853,10 +866,10 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                     hasFocus={slot.id === firstMissing}
                     isWithoutVote={ballot.withoutVote.has(slot.id)}
                     slotId={slot.id}
-                    time={timeRange(slot.startsAt, meeting.durationMinutes)}
+                    time={voteTime(slot.startsAt, meeting.durationMinutes, zone)}
                   />
                 ))}
-              </div>
+              </VoteDates>
               {viewer.kind === 'visitor' ? (
                 <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy}</p>
               ) : null}
