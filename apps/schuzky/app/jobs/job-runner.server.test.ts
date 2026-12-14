@@ -1,0 +1,155 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { afterEach, beforeEach, describe, it } from 'remix/test'
+
+import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import { createJobRunStore, type JobRunStore } from '../data/job-runs.server.ts'
+import { createJobRunner, type JobRunner } from './job-runner.server.ts'
+import { type JobKey, JOBS } from './jobs.ts'
+
+const MARIE = { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáková' }
+
+/* 10:20 on 14 December in Prague. */
+const START = Temporal.Instant.from('2026-12-14T09:20:00Z')
+
+let opened: OpenDatabase
+let runs: JobRunStore
+let clock: Temporal.Instant
+let worked: JobKey[]
+let errors: unknown[]
+let work: (job: JobKey) => Promise<unknown>
+
+function runnerNow(): JobRunner {
+  let recorded = (job: JobKey) => () => {
+    worked.push(job)
+    return work(job)
+  }
+  return createJobRunner({
+    jobs: JOBS,
+    now: () => clock,
+    reportError: (error) => errors.push(error),
+    runs,
+    work: { 'limit-sweep': recorded('limit-sweep'), 'session-sweep': recorded('session-sweep') },
+  })
+}
+
+/** Looks at the clock at that moment, as the app does every minute, and lets the jobs finish. */
+async function tickAt(runner: JobRunner, at: string): Promise<readonly JobKey[]> {
+  clock = Temporal.Instant.from(at)
+  worked = []
+  await runner.runDue()
+  for (let job of JOBS) {
+    while ((await runs.latest(job.key))?.finishedAt === null) {
+      await new Promise((resolve) => setTimeout(resolve, 1))
+    }
+  }
+  return worked
+}
+
+describe('the runner of the background jobs', () => {
+  beforeEach(async () => {
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    runs = createJobRunStore(opened.database)
+    clock = START
+    worked = []
+    errors = []
+    work = async () => {}
+  })
+
+  afterEach(async () => {
+    await opened.close()
+  })
+
+  it('waits for the first time of a job that never ran, then runs it once', async () => {
+    let runner = runnerNow()
+    assert.deepEqual(await tickAt(runner, '2026-12-14T09:59:59Z'), [])
+    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-14T10:01:10Z'), [])
+    /* 3:00 in Prague. */
+    assert.deepEqual(await tickAt(runner, '2026-12-15T02:00:10Z'), ['session-sweep', 'limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-15T02:01:10Z'), [])
+  })
+
+  it('makes up once for the times missed while the process was down', async () => {
+    let before = runnerNow()
+    await tickAt(before, '2026-12-15T02:00:10Z')
+    await before.stop()
+
+    clock = Temporal.Instant.from('2026-12-18T07:30:00Z')
+    let after = runnerNow()
+    assert.deepEqual(await tickAt(after, '2026-12-18T07:30:00Z'), ['session-sweep', 'limit-sweep'])
+    assert.deepEqual(await tickAt(after, '2026-12-18T07:31:00Z'), [])
+  })
+
+  it('records how a run ended, and a throw as a failure that is reported', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let runner = runnerNow()
+    await runner.runScheduled('session-sweep')
+    let good = await runs.latest('session-sweep')
+    assert.equal(good?.outcome, 'ok')
+    assert.equal(good?.intervalMinutes, 1440)
+    assert.equal(good?.startedBy, null)
+
+    work = async () => {
+      throw new Error('disk I/O error')
+    }
+    clock = clock.add({ minutes: 1 })
+    await runner.runScheduled('session-sweep')
+    let failed = await runs.latest('session-sweep')
+    assert.equal(failed?.outcome, 'failed')
+    assert.equal(failed?.error, 'disk I/O error')
+    assert.equal(errors.length, 1)
+  })
+
+  it('names who started a run by hand, and still runs the job at its time', async () => {
+    let runner = runnerNow()
+    await runner.runNow('limit-sweep', MARIE)
+    await tickAt(runner, '2026-12-14T09:59:00Z')
+    assert.deepEqual((await runs.latest('limit-sweep'))?.startedBy, MARIE)
+    assert.equal(await runs.latestScheduled('limit-sweep'), null)
+    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['limit-sweep'])
+  })
+
+  it('never runs a job twice at once, and waits for it before it stops', async () => {
+    let finish = () => {}
+    work = () =>
+      new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    let runner = runnerNow()
+    await runner.runNow('limit-sweep', MARIE)
+    while (worked.length === 0) await new Promise((resolve) => setTimeout(resolve, 1))
+    await runner.runNow('limit-sweep', MARIE)
+    clock = Temporal.Instant.from('2026-12-14T10:00:10Z')
+    await runner.runDue()
+    assert.deepEqual(worked, ['limit-sweep'])
+
+    let isStopped = false
+    let stopping = runner.stop().then(() => {
+      isStopped = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    assert.equal(isStopped, false)
+    finish()
+    await stopping
+    assert.equal((await runs.latest('limit-sweep'))?.outcome, 'ok')
+
+    await runner.runNow('session-sweep', MARIE)
+    await runner.runDue()
+    assert.deepEqual(worked, ['limit-sweep'])
+  })
+
+  it('forgets the runs older than the history shows', async () => {
+    let runner = runnerNow()
+    await runner.runNow('session-sweep', MARIE)
+    await runner.runScheduled('limit-sweep')
+    await tickAt(runner, '2026-12-14T09:30:00Z')
+    clock = START.add({ hours: 24 * 31 })
+    await runner.runScheduled('session-sweep')
+    let kept = await runs.history('session-sweep', START.subtract({ hours: 1 }))
+    assert.deepEqual(
+      kept.map((run) => run.startedBy),
+      [null],
+    )
+  })
+})

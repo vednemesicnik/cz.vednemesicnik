@@ -1,4 +1,5 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import {
   createMembershipCheck,
@@ -21,6 +22,7 @@ import {
   openDatabase,
 } from './data/database.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
+import { createJobRunStore } from './data/job-runs.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import { type Directory, directoryUnavailable } from './directory/directory.server.ts'
 import { now } from './domain/time.ts'
@@ -33,12 +35,18 @@ import {
   uctyOrigin,
   uctyStatusSecret,
 } from './environment.server.ts'
+import { createJobRunner } from './jobs/job-runner.server.ts'
+import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { noticesUnavailable, type SendNotice } from './mail/send-notice.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Schuzky = {
-  /** Closes the asset server and the database. A second call does nothing. */
+  /**
+   * Waits for the background jobs that run, then closes the asset server and the database. A
+   * second call does nothing.
+   */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
@@ -47,7 +55,12 @@ export type Schuzky = {
    * at the next page; a host never needs it.
    */
   forgetFreeBusy(): void
+  /** Runs a background job once as its schedule would, for the fake app and the suite. */
+  runJob(job: JobKey): Promise<void>
 }
+
+/** How often the app looks whether a background job's time has come. */
+const JOBS_TICK_MS = 60_000
 
 /**
  * Starts the app on the variables it is handed and resolves once it can answer.
@@ -67,6 +80,8 @@ export type Schuzky = {
  *   outside production without it, a service that never knows.
  * @param host.directory The directory for the suite and the fake app; a host never passes it, and
  *   until the app reads the real one (#1300) the invitee search answers that it is unavailable.
+ * @param host.failsJob Which background jobs fail instead of doing their work, for the suite and the
+ *   fake app; a host never passes it.
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.invitableGroups The groups a meeting may invite, put on the allow-list at start for the
  *   suite and the fake app until Settings lists them (#1300); a host never passes them.
@@ -82,6 +97,7 @@ export async function createSchuzky(
     calendar?: Calendar
     checkMembership?: MembershipCheck
     directory?: Directory
+    failsJob?: (job: JobKey) => boolean
     fakeGoogle?: FakeGoogle
     invitableGroups?: readonly string[]
     reportError?: ReportError
@@ -105,6 +121,9 @@ export async function createSchuzky(
   }
   if (host.directory !== undefined && isProduction(environment)) {
     throw new Error('Falešný adresář nikdy neběží jako produkce.')
+  }
+  if (host.failsJob !== undefined && isProduction(environment)) {
+    throw new Error('Úloha, která selže schválně, nikdy neběží jako produkce.')
   }
   if (host.invitableGroups !== undefined && isProduction(environment)) {
     throw new Error('Skupiny k pozvání vybírají správci v Nastavení, ne hostitel.')
@@ -141,6 +160,15 @@ export async function createSchuzky(
         ? requestStatusUnavailable
         : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
 
+    let jobRuns = createJobRunStore(database.database)
+    let jobRunner = createJobRunner({
+      jobs: JOBS,
+      now,
+      reportError,
+      runs: jobRuns,
+      work: failingWork(createJobWork(database.database), host.failsJob),
+    })
+
     assets = await createAssets(environment)
     let router = createAppRouter({
       askRequestStatus,
@@ -152,16 +180,30 @@ export async function createSchuzky(
       environment,
       fakeGoogle: host.fakeGoogle,
       freeBusy,
+      jobRunner,
+      jobRuns,
       reportError,
       sendNotice: host.sendNotice ?? noticesUnavailable,
+    })
+
+    let ticking = startPeriodicJob(jobRunner.runDue, {
+      failure: 'The background jobs were not looked at',
+      intervalMs: JOBS_TICK_MS,
+      reportError,
     })
 
     let openAssets = assets
     let closing: Promise<void> | null = null
 
+    /* The jobs first: one that runs still writes into the database. */
+    async function close(): Promise<void> {
+      await Promise.allSettled([ticking.stop(), jobRunner.stop()])
+      await Promise.allSettled([openAssets.close(), database.close()])
+    }
+
     return {
       close() {
-        closing ??= Promise.allSettled([openAssets.close(), database.close()]).then(() => {})
+        closing ??= close()
         return closing
       },
       async fetch(request) {
@@ -177,11 +219,25 @@ export async function createSchuzky(
         }
       },
       forgetFreeBusy: freeBusy.forget,
+      runJob: jobRunner.runScheduled,
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
   }
+}
+
+/** The jobs' work with the jobs `fails` names throwing in its place. */
+function failingWork(work: JobWork, fails: ((job: JobKey) => boolean) | undefined): JobWork {
+  if (fails === undefined) return work
+  let entries = JOBS.map(({ key }) => [
+    key,
+    async (at: Temporal.Instant) => {
+      if (fails(key)) throw new Error('The job failed on purpose')
+      return work[key](at)
+    },
+  ])
+  return Object.fromEntries(entries) as JobWork
 }
 
 /**

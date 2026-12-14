@@ -26,6 +26,7 @@ import type { AskRequestStatus } from './accounts/request-status.server.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
+import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
 import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
@@ -41,6 +42,7 @@ import { createLimitStore } from './data/limits.server.ts'
 import { createCalendarEventStore } from './data/calendar-events.server.ts'
 import { createEventDeleteStore } from './data/event-delete.server.ts'
 import { createEventDetailChangeStore } from './data/event-detail-changes.server.ts'
+import type { JobRunStore } from './data/job-runs.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
@@ -57,8 +59,10 @@ import {
   googleCredentials,
   uctyOrigin,
 } from './environment.server.ts'
+import type { JobRunner } from './jobs/job-runner.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
+import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
@@ -102,6 +106,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
     ReturnType<typeof loadCurrentMeetings>,
+    ReturnType<typeof loadFailingJobs>,
   ]
 >
 
@@ -128,6 +133,10 @@ export type AppDependencies = {
   fakeGoogle?: FakeGoogle
   /** The reader of the members' free/busy over `calendar`. */
   freeBusy: FreeBusy
+  /** _Spustit teď_ of the background jobs. */
+  jobRunner: JobRunner
+  /** The runs of the background jobs. */
+  jobRuns: JobRunStore
   reportError?: ReportError
   /** The line the app's e-mails leave by, or its fake. */
   sendNotice: SendNotice
@@ -175,6 +184,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
      *   - `loadCurrentMeetings()` after `csrf()`, so a refused token costs no read, and after
      *     `loadUser()`, whose user it reads the meetings of,
+     *   - `loadFailingJobs()` beside it, for the banner over the administrators' screens.
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
@@ -201,6 +211,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
       loadCurrentMeetings(meetings),
+      loadFailingJobs(dependencies.jobRuns),
     ],
   })
 
@@ -244,7 +255,20 @@ export function createAppRouter(dependencies: AppDependencies) {
       users,
     }),
   )
-  router.map(routes.settings, createSettingsController({ checkMembership, domain, groups, users }))
+  router.map(
+    routes.settings,
+    createSettingsController({
+      checkMembership,
+      domain,
+      groups,
+      jobRuns: dependencies.jobRuns,
+      users,
+    }),
+  )
+  router.map(
+    routes.settings.jobs,
+    createJobsController({ runner: dependencies.jobRunner, runs: dependencies.jobRuns }),
+  )
 
   return router
 }

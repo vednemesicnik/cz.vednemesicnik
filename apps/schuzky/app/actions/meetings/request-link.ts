@@ -79,10 +79,8 @@ export function createRequestLinkAction({
       }
 
       /* Both limits count every well-formed address, invited or not, so neither the card
-         nor the limit's sentence tells who is invited. A counted request older than the
-         longest window counts for nothing, swept by every request, refused or not. */
+         nor the limit's sentence tells who is invited. */
       let at = now()
-      await limits.sweep(at.subtract(LINK_CLIENT_LIMIT.window))
       let checks: [kind: 'link-address' | 'link-client', key: string, limit: Limit][] = [
         ['link-address', limitKey(limitSecret, `${meeting.key}:${email}`), LINK_ADDRESS_LIMIT],
         [

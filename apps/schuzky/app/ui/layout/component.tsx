@@ -5,6 +5,7 @@ import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { JobsBanner } from '../jobs-banner/component.tsx'
 import { PageToasts } from '../page-toasts/component.tsx'
 import { Panel, type PanelSection } from '../panel/component.tsx'
 import type { PageToast } from '../toast.server.ts'
@@ -31,7 +32,10 @@ const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 /* The meeting's page grows with its overview of votes (`31a`). */
 const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
 
-/** A page of the signed-in: Schůzky's panel beside the page, on the shared shell. */
+/**
+ * A page of the signed-in: Schůzky's panel beside the page, on the shared shell, and above the page
+ * an administrator's banner of the background jobs.
+ */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
     let { active, children, isGrowing = false, isInert, title, toast, user } = handle.props
@@ -43,6 +47,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         title={title}
       >
         <main mix={isGrowing ? growingMainStyle : mainStyle}>
+          <JobsBanner />
           {children}
           <PageToasts toast={toast} />
         </main>
