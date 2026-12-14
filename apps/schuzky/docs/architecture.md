@@ -250,8 +250,8 @@ A user is a domain account that signed in or an administrator named in Settings,
 have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
 clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
 other two. The organiser groups and the groups offered for invitation have a table each, a
-list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
-no group that is not on it. The app account has a table of one row (§ Connecting the app's account);
+list with names as Publikace's groups are; Settings writes both, and a meeting invites
+no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
 the association's calendar gets its place with its choice in Settings (#1442). A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
@@ -355,12 +355,14 @@ sequenceDiagram
 ```
 
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
-with a fake in the suite and on `/_fake`; until the real directory comes (#1300) production gets an
-adapter that answers _unavailable_. Only a group on the allow-list is offered or expanded, and only one
-that shows its members to the whole domain can be read at all (`google-workspace.md` § Directory); such a group's
-address typed as a person is expanded as a group, while the address of one that cannot be read is
-taken for a person's; and a group the directory cannot expand at save
-stops the save with nothing stored. Dates are kept in time order. The meeting, its people and a
+with a fake in the suite and on `/_fake`; how the real directory is read is in § The directory. Only a
+group on the allow-list is offered or expanded, and a group the directory cannot expand at save stops
+the save with nothing stored. **An address on the domain has to be somebody**: one the directory names,
+or one whose owner has signed in to Schůzky. Any other is asked for as a group. One on the allow-list
+is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
+would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
+address and for a group that hides its members. While the directory does not answer, the address is
+saved as typed. Dates are kept in time order. The meeting, its people and a
 pending notice for each invitation are written in one transaction, which counts the day's meetings
 and e-mails first; the invitations go after it commits, eight at a time (§ E-mail), and a failed one
 never undoes the meeting: its notice is marked failed and the toast says how many sends were not
@@ -672,6 +674,33 @@ was only slow has answered the reader. Neither answer stores anything. Without a
 plain 401, not the sign-in page: nobody would see its word that the sign-in ran out, and the form's
 save would then have nothing left to say (`refusedForm` in `app/router.ts`).
 
+### The directory
+
+`createGoogleDirectory()` (`app/directory/google-directory.server.ts`) answers three questions as
+`schuzky.app@`: who matches a search, who an address is, and who is in a group. What Google lets
+the account read is in `google-workspace.md` § Directory.
+
+- **People are listed, not searched.** The domain's people are read whole, by pages, and searched in
+  the app, word by word and without diacritics. Only a person's main address counts, since nobody
+  signs in with another, and the apps' own accounts are left out (`app/domain/app-accounts.ts`).
+- **The list is kept in memory for 10 minutes**, never in the database, and callers at once share one
+  reading. After a failure nobody asks for a minute. A list of nobody counts as no answer:
+  the account itself is in it, so an empty one means that Contact sharing is off.
+- **A group is always read in full and anew** when it is added in Settings, shown by a name in the
+  form or expanded at save: its members by pages, nested groups one by one, everybody once. One
+  reading has 10 seconds altogether. A member that is neither a person nor a group with an address,
+  such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
+- **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
+  and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the
+  app's own trouble, a disabled API or a missing permission, is the second (`unavailable`), and is
+  reported. A log line says what was asked for by kind, never an address or a query.
+- **The search offers the groups of the allow-list** by name and address, with their size, from an
+  answer kept 10 minutes (`suggested-groups.server.ts`); one that cannot be read is left out.
+
+In Settings › _Skupiny k pozvání_ a group is added only after its members were read, so the form is
+drawn only while the account is connected. Removing a group leaves earlier meetings alone: its
+members became invitees when those were saved.
+
 ### Connecting the app's account
 
 Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
@@ -692,8 +721,8 @@ Publikace; the scopes and the words are in `app/domain/app-account.ts`.
 - **The banner** over every screen of an administrator reads the state on each request
   (`app/middleware/app-account.server.ts`), so it goes with the state.
 
-Nothing uses the account yet: the directory (#1441), the calendar's choice (#1442) and the calendar
-itself (#1443) take their access token from `createAccountToken()` in `schuzky.server.ts`.
+The directory takes its access token from `createAccountToken()` in `schuzky.server.ts`; so will the
+calendar's choice (#1442) and the calendar itself (#1443).
 
 ### Keeping the event honest
 

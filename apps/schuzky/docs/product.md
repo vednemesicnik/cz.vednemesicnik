@@ -357,7 +357,11 @@ Each with the limit it leaves:
 - **One length per meeting.** All proposed dates have the same duration (`12a`).
 - **The organiser is an invitee** and votes like everybody else.
 - **Groups expand when invited.** Later changes in the group do not change the invitees. Only a group
-  whose members the whole domain may see can be invited; the people of any other are invited one by one.
+  whose members the whole domain may see can be invited, and only once an administrator listed it in
+  Settings › _Skupiny k pozvání_ (`16a`); the people of any other are invited one by one.
+- **An address on the domain has to be somebody.** One the directory does not know is refused at the
+  field: an invitation to it would reach nobody who can vote (`architecture.md` § An organiser
+  creates a meeting).
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted

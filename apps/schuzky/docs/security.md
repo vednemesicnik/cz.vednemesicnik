@@ -284,10 +284,14 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   call is made by the app, so the allow-list is enforced by the app before anything is returned,
   and a save refuses a group not on it, whatever the form sent: an address on the domain that the
   directory names as nobody is asked for as a group, so a group's address typed as a person is
-  still a group. The address of a group that cannot be read stays a person's: the invitation goes to
-  the group's address and none of its members is named. While the directory does not answer, a typed address is saved as it is, since
-  nothing can tell it apart. The list is a table of its own
-  (`invitable_groups`); until Settings picks it (#1300) only the fake app and the suite fill it.
+  still a group. An address that is neither somebody nor a group that can be read is refused, and
+  the sentence does not say which it is, because the app does not know. While the directory does
+  not answer, a typed address is saved as it is, since nothing can tell it apart. The list is a table
+  of its own (`invitable_groups`), which only an administrator writes, in Settings, and whose every
+  group was read in full when it was added.
+- The names and addresses of the domain's people, which everybody on the domain can look up in
+  Google, are held in memory for at most 10 minutes. They are never stored, and no log line names
+  a person, a group or a query.
 - The search's text is a name somebody typed: the request log leaves its query out.
 - Search needs a session of a user who may organise; a guest never reaches it.
 
