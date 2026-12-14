@@ -14,22 +14,22 @@ export type ScheduledJob = Job & { key: JobKey; schedule: ExactTimes }
 
 export const JOBS: readonly ScheduledJob[] = [
   {
-    failedCallout: tied`Úloha skončila s chybou. Záznamy, které měla smazat, zůstaly a smaže je příští běh.`,
+    failedCallout: tied`Úloha skončila s chybou. Některé záznamy mohly v aplikaci zůstat.`,
     failedEvent: tied`Skončila s chybou`,
     failingBanner: tied`Záznamy o přihlášeních, která už neplatí, se teď nemusejí smazat.`,
     key: 'session-sweep',
     name: 'Úklid přihlášení',
     schedule: { hour: 3, minute: 0 },
-    summary: tied`maže přihlášení, která už neplatí, a lidi bez přihlášení, schůzky a role`,
+    summary: tied`maže záznamy o neplatných přihlášeních a nepotřebné údaje o uživatelích`,
   },
   {
-    failedCallout: tied`Úloha skončila s chybou. Záznamy, které měla smazat, zůstaly a smaže je příští běh.`,
+    failedCallout: tied`Úloha skončila s chybou. Záznamy starší než hodinu se při tomto běhu nesmazaly.`,
     failedEvent: tied`Skončila s chybou`,
-    failingBanner: tied`Záznamy o žádostech o odkaz se teď nemusejí včas smazat.`,
+    failingBanner: tied`Záznamy pro limity odesílání teď mohou v aplikaci zůstávat déle, než mají.`,
     key: 'limit-sweep',
-    name: tied`Úklid žádostí o odkaz`,
+    name: 'Úklid záznamů pro limity odesílání',
     schedule: { minute: 0 },
-    summary: tied`maže záznamy, podle kterých se hlídá počet žádostí o odkaz`,
+    summary: tied`maže záznamy starší než hodinu, které se už do limitů nepočítají`,
   },
 ]
 

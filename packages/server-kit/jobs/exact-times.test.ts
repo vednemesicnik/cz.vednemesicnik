@@ -76,7 +76,7 @@ describe('a job with exact times', () => {
     let state = stateOfJob(NIGHTLY, run(NIGHT, 'failed'), MORNING)
     assert.equal(
       plain(failedCalloutText(NIGHTLY, state, MORNING)),
-      'Úloha skončila s chybou. Další běh proběhne zítra ve 3:00. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
+      'Úloha skončila s chybou. Další běh je naplánovaný na zítřek ve 3:00. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
   })
 })

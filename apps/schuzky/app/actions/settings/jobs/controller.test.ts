@@ -100,7 +100,7 @@ describe('Úlohy na pozadí (16d)', () => {
     await fail('session-sweep', 1)
     let html = await textOf(browser.get(SESSIONS_PATH))
     assert.match(html, /Úloha skončila s chybou\./)
-    assert.match(html, /Další běh proběhne (zítra )?ve 3:00\./)
+    assert.match(html, /Další běh je naplánovaný na (zítřek ve )?3:00\./)
     assert.match(html, /The job failed on purpose/)
     assert.doesNotMatch(html, BANNER_ACTION)
   })

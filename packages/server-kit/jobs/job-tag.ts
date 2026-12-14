@@ -84,8 +84,13 @@ export function hourWindowText(next: Temporal.Instant): string {
 }
 
 /** _zítra ve 3:00_, or _ve 3:00_ when it is today: the next run of a job with exact times. */
-export function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
+function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
   return unbroken(formatDay(next, today) === 'dnes' ? atTime(next) : `zítra ${atTime(next)}`)
+}
+
+/** _zítřek ve 3:00_, or _3:00_ when it is today, after _naplánovaný na_ (the copywriter's `e02sd7h6`). */
+export function exactPlanText(next: Temporal.Instant, today: Temporal.Instant): string {
+  return unbroken(formatDay(next, today) === 'dnes' ? clockTime(next) : `zítřek ${atTime(next)}`)
 }
 
 /** The next run, after _další_: how it is said follows from how exactly it is known (`14d`). */
