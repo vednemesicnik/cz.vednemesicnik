@@ -12,13 +12,9 @@ const NOTICE: PickDate = {
   link: 'https://schuzky.vednemesicnik.test/m/k1',
   meeting: {
     deadline: '2026-11-27',
-    description: '',
     durationMinutes: 90,
-    hasMeet: false,
     key: 'k1',
-    place: '',
     slots: ['2026-12-01T18:00'],
-    timeZone: 'Europe/Prague',
     title: 'Redakční rada',
   },
   to: 'jakub.novak@vednemesicnik.test',

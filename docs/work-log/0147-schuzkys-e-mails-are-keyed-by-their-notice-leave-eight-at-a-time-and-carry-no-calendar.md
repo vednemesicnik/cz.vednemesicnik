@@ -19,10 +19,13 @@ the way that the issue had only in part:
 
 - **Every key is `{key}:{kind}:{noticeId}`.** `notices.id` is `AUTOINCREMENT`, so it is never given
   twice, and each e-mail has exactly one row there.
-- **Eight e-mails leave at a time, and none starts after 40 seconds.** What is left is recorded as
-  failed, like any e-mail the service did not take.
+- **Eight e-mails leave at a time.** A page starts none later than 30 seconds after its first; what is
+  left is recorded as failed, like any e-mail the service did not take. The reminders, which nobody
+  waits for, have no such limit: a voter skipped in the morning would have no later day.
 - **No e-mail carries free/busy.** The app stores none, and an e-mail would keep it in a mailbox for
   good; it would also ask for the calendar of everybody invited before anything is sent.
+- **An e-mail names the time zone at each date** (_18:00–19:30 SEČ_), in place of the drawn sentence
+  _Časy jsou pražské._; the screens stay without a zone.
 
 ## What follows
 

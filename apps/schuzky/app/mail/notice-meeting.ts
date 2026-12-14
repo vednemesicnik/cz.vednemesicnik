@@ -6,15 +6,11 @@ import type { NoticeMeeting } from './send-notice.server.ts'
 export function noticeMeetingOf(meeting: Meeting, at: Temporal.Instant): NoticeMeeting {
   return {
     deadline: meeting.deadline.toString(),
-    description: meeting.description,
     durationMinutes: meeting.durationMinutes,
-    hasMeet: meeting.hasMeet,
     key: meeting.key,
-    place: meeting.place,
     slots: datesToCome(meeting, at).map(({ startsAt }) =>
       startsAt.toString({ smallestUnit: 'minute' }),
     ),
-    timeZone: 'Europe/Prague',
     title: meeting.title,
   }
 }

@@ -6,14 +6,14 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 
 ## What is worth protecting
 
-| Asset                           | Why it matters                                                          | Where it lives                                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                               |
-| Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
-| Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                 |
-| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
-| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months); the address shown to the organiser alone         |
-| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                             |
+| Asset                           | Why it matters                                                          | Where it lives                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                                                         |
+| Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie                           |
+| Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                                           |
+| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                                                  |
+| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the last meeting they are invited to (12 months after it); the address shown to the organiser alone |
+| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                                                       |
 
 ## Trust boundaries
 
@@ -176,8 +176,9 @@ flowchart TB
 
 ### The app as a mailer
 
-Any organiser can make the app send e-mail with their own title and description to any address.
-That makes Schůzky a possible phishing relay from the association's mailbox (review finding S-01).
+Any organiser can make the app send e-mail with their own title and name to any address; the
+description reaches a mailbox only in the calendar event's invitation, which Google sends. That
+makes Schůzky a possible phishing relay from the association's mailbox (review finding S-01).
 
 - Title one line, max 120 characters; description plain text, max 1 000 characters, no links
   turned into anchors; both escaped in HTML.
@@ -272,7 +273,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest                                                                                                                                                  |
 | Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | with the last meeting they are invited to, which goes 12 months after it ended or was cancelled                                                                                                                                                             |
 | Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | until it is known how the change ended; one nobody knows the end of goes with its event, at most 12 months after the meeting ended                                                                                                                          |
-| Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                                                                                                           |
+| Votes                                                 | finding a date                                                                         | 12 months after the meeting ended or was cancelled                                                                                                                                                                                                          |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation, whether a reminder is still due                  | with their meeting                                                                                                                                                                                                                                          |
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then, a week after it was sent at the earliest, the nightly retention deletes it; until then its link says that the vote did not count. A confirmed one is a guest's data |
 | The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                                                                                                        |

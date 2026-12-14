@@ -180,13 +180,9 @@ export function createNewMeetingActions({
           { email: user.email, name: user.displayName },
           {
             deadline: draft.deadline.toString(),
-            description: draft.description,
             durationMinutes: draft.durationMinutes,
-            hasMeet: draft.hasMeet,
             key: result.key,
-            place: draft.place,
             slots: draft.slots.map((start) => start.toString({ smallestUnit: 'minute' })),
-            timeZone: 'Europe/Prague',
             title: draft.title,
           },
           result.invitations,

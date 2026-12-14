@@ -9,17 +9,22 @@ import { guestLink, meetingLink } from '../meetings/links.ts'
 export type EmailSending = ReturnType<typeof createEmailSending>
 
 /*
- * A page waits for its e-mails, and the proxy in front of the app closes a connection that stays
- * silent for a minute. One send takes the mail service a few seconds and gives up after 15, so 59
- * of them go several at once, well under the 30 that Apps Script runs side by side for one
- * account, and none starts so late that the page would not answer in time.
+ * One send takes the mail service a few seconds, and a meeting may have 59 of them, so several go
+ * at once: well under the 30 that Apps Script runs side by side for one account.
  */
 const SENDS_AT_ONCE = 8
-const LAST_START_MS = 40_000
+
+/**
+ * How long after the first e-mail a page still starts another. The proxy in front of the app
+ * closes a connection that stays silent for a minute; the last send gives up after 15 seconds, and
+ * the rest is for what the page does before its e-mails.
+ */
+export const PAGE_LAST_START_MS = 30_000
 
 /** The sending of a meeting's e-mails to many people, with a record of each. */
 export function createEmailSending({
   clock = () => performance.now(),
+  lastStartMs = Infinity,
   notices,
   origin,
   reportError,
@@ -27,6 +32,8 @@ export function createEmailSending({
 }: {
   /** Milliseconds that only grow; the suite hands in its own. */
   clock?: () => number
+  /** When the last e-mail may start, for a page that waits; left out where nobody does. */
+  lastStartMs?: number
   notices: Pick<NoticeStore, 'mark'>
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
@@ -35,8 +42,8 @@ export function createEmailSending({
 }) {
   /**
    * Sends e-mails several at once and records how the line answered each; never throws. One whose
-   * turn comes too late is not sent and counts as failed. `name` says in a report what did not
-   * leave, beside the meeting alone: never an address or a link.
+   * turn comes after `lastStartMs` is not sent and counts as failed. `name` says in a report what
+   * did not leave, beside the meeting alone: never an address or a link.
    */
   async function deliver<Pending extends PendingEmail>(
     key: string,
@@ -53,10 +60,15 @@ export function createEmailSending({
         let link =
           email.token === null ? meetingLink(origin, key) : guestLink(origin, key, email.token)
         let answer: SendResult | { ok: false; reason: 'too late' } =
-          clock() - startedAt > LAST_START_MS
+          clock() - startedAt > lastStartMs
             ? { ok: false, reason: 'too late' }
             : await sendNotice(noticeOf(email, link))
-        await notices.mark(email.noticeId, answer.ok ? 'sent' : 'failed')
+        try {
+          await notices.mark(email.noticeId, answer.ok ? 'sent' : 'failed')
+        } catch {
+          /* The others go on; without its record this one reads as not confirmed. */
+          reportError(new Error(`${name} of meeting ${key}: its record was not saved`), 'mail')
+        }
         if (answer.ok) continue
         failed.add(email.noticeId)
         reportError(new Error(`${name} of meeting ${key} not sent: ${answer.reason}`), 'mail')

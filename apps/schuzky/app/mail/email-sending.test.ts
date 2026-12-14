@@ -2,18 +2,14 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { PendingEmail } from '../data/meetings.server.ts'
-import { createEmailSending } from './email-sending.ts'
+import { createEmailSending, PAGE_LAST_START_MS } from './email-sending.ts'
 import type { NoticeMeeting, SendNotice } from './send-notice.server.ts'
 
 const MEETING: NoticeMeeting = {
   deadline: '2026-11-27',
-  description: '',
   durationMinutes: 90,
-  hasMeet: false,
   key: 'k1',
-  place: '',
   slots: ['2026-12-01T18:00'],
-  timeZone: 'Europe/Prague',
   title: 'Redakční rada',
 }
 
@@ -29,13 +25,18 @@ function pending(count: number): PendingEmail[] {
   }))
 }
 
-function sendingOver(sendNotice: SendNotice, clock?: () => number) {
+function sendingOver(
+  sendNotice: SendNotice,
+  limit: { clock?: () => number; lastStartMs?: number } = {},
+  isMarkFailing: (id: number) => boolean = () => false,
+) {
   let marks = new Map<number, string>()
   let reports: string[] = []
   let { sendInvitations } = createEmailSending({
-    clock,
+    ...limit,
     notices: {
       async mark(id, status) {
+        if (isMarkFailing(id)) throw new Error('database is locked')
         marks.set(id, status)
       },
     },
@@ -88,6 +89,29 @@ describe("sending a meeting's e-mails", () => {
     ])
   })
 
+  it('sends the rest when one record cannot be saved', async () => {
+    let { marks, reports, send } = sendingOver(
+      async () => ({ ok: true }),
+      {},
+      (id) => id === 101,
+    )
+    assert.deepEqual(await send(20), { failed: [], sent: 20 })
+    assert.equal(marks.size, 19)
+    assert.deepEqual(reports, ['Error: Invitation of meeting k1: its record was not saved'])
+  })
+
+  it('sends everything, however long it takes, where nobody waits', async () => {
+    let time = 0
+    let { send } = sendingOver(
+      async () => {
+        time += 6_000
+        return { ok: true }
+      },
+      { clock: () => time },
+    )
+    assert.deepEqual(await send(59), { failed: [], sent: 59 })
+  })
+
   it('starts nothing once the page has waited too long, and counts it as failed', async () => {
     let time = 0
     let asked = 0
@@ -97,7 +121,7 @@ describe("sending a meeting's e-mails", () => {
         time += 6_000
         return { ok: true }
       },
-      () => time,
+      { clock: () => time, lastStartMs: PAGE_LAST_START_MS },
     )
 
     let { failed, sent } = await send(20)

@@ -347,11 +347,11 @@ sequenceDiagram
 
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
 with a fake in the suite and on `/_fake`; until the real directory comes (#1300) production gets an
-adapter that answers _unavailable_. Only a group on the allow-list is offered or expanded, a
-group's address typed as a person is expanded as a group, and a group the directory cannot expand
-at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
-people and a pending notice for each invitation are written in one transaction, which counts the
-day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
+adapter that answers _unavailable_. Only a group on the allow-list is offered or expanded, a group's
+address typed as a person is expanded as a group, and a group the directory cannot expand at save
+stops the save with nothing stored. Dates are kept in time order. The meeting, its people and a
+pending notice for each invitation are written in one transaction, which counts the day's meetings
+and e-mails first; the invitations go after it commits, eight at a time (§ E-mail), and a failed one
 never undoes the meeting: its notice is marked failed and the toast says how many sends were not
 confirmed. A form sent twice carries the same submission key and lands on the meeting the first
 saved.
@@ -778,26 +778,27 @@ e-mail's data and its words are apart:
   `unavailable` when the service may take it later, and never throws.
 
 An invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
-address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and the dates
-still to come as Prague wall-clock times with the zone beside them, and the link (a guest's personal
-one, or the meeting's page). A reminder carries the same. A change of dates adds the added starts,
-the removed ones with how the recipient had voted there and whether they still have a vote at a date
-that stayed; a guest's link in it is a new personal one beside the invitation's. A cancellation adds
-the dates that fall through, each with its own start and end; a confirmed meeting has none, unless
-its event was gone before the cancellation. It is written past the organiser's 300, as the
+address (for Reply-To), the meeting's title, length, deadline and the dates still to come as Prague
+wall-clock times with the zone beside them, and the link (a guest's personal one, or the meeting's
+page). A reminder carries the same. A change of dates adds the added starts, the removed ones, also
+one that has begun, with how the recipient had voted there and whether they still have a vote at a
+date that stayed; a guest's link in it is a new personal one beside the invitation's. A cancellation
+adds the dates that fall through, each with its own start and end; a confirmed meeting has none,
+unless its event was gone before the cancellation. It is written past the organiser's 300, as the
 organiser's own two e-mails below are (`security.md` § The app as a mailer). The open link's vote
-confirmation carries only the recipient, the organiser, the meeting and the link: nothing the visitor
-typed. The organiser's two e-mails carry the meeting and the link: the choice of a date the dates
-still to come, and the warning the day the meeting is cancelled. They name no organiser and set no
-Reply-To, since the organiser is their reader.
+confirmation carries only the recipient, the organiser, the meeting and the link: nothing the
+visitor typed. The organiser's two e-mails carry the meeting and the link: the choice of a date the
+dates still to come, and the warning the day the meeting is cancelled. They name no organiser and
+set no Reply-To, since the organiser is their reader.
 
 **Every e-mail's idempotency key is `{key}:{kind}:{noticeId}`** (`app/mail/notice-key.ts`, log 0147):
 the id of its row in `notices`, which SQLite never gives again, not even after the row is deleted. A
 repeat under the same key is the same e-mail, which the mail service drops while it remembers the key.
 
-**Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`), because the page that asked for them
-waits. After 40 seconds no other one starts, and what is left is recorded as failed, so the page
-answers before the proxy closes the silent connection.
+**Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`). A page waits for its own, so it
+starts no other one 30 seconds after the first, and what is left is recorded as failed: the page
+answers before the proxy closes the silent connection. The reminders have nobody waiting and send
+every one.
 
 **No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep
 it (`security.md` § Calendar data).

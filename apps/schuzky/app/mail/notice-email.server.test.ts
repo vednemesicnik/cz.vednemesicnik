@@ -13,13 +13,9 @@ import type {
 
 const MEETING: NoticeMeeting = {
   deadline: '2026-11-27',
-  description: 'Popis, který e-mail nenese',
   durationMinutes: 90,
-  hasMeet: true,
   key: 'k1',
-  place: 'Redakce',
   slots: ['2026-12-01T18:00', '2026-12-03T17:30'],
-  timeZone: 'Europe/Prague',
   title: 'Redakční rada · prosinec',
 }
 
@@ -113,7 +109,6 @@ describe('every e-mail', () => {
         !isToOrganiser,
       )
       assert.equal(message.htmlBody.split(`href="${notice.link}"`).length - 1, 1)
-      assert.ok(!message.htmlBody.includes(MEETING.description))
     }
   })
 

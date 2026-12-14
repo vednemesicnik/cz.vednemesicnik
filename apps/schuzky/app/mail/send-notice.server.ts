@@ -4,18 +4,17 @@
  * `createNoticeLine()`; the suite and the fake app hand in `createFakeNotices()`.
  */
 
-/** A meeting as an invitation carries it. Dates and times are the Prague wall clock. */
+/**
+ * A meeting as an e-mail carries it: the title is all an e-mail says of its texts. Dates and times
+ * are the Prague wall clock.
+ */
 export type NoticeMeeting = {
   /** The last day of voting, `2026-11-27`. */
   deadline: string
-  description: string
   durationMinutes: number
-  hasMeet: boolean
   key: string
-  place: string
   /** The proposed starts still to come, `2026-12-01T18:00`, in the order of the meeting. */
   slots: string[]
-  timeZone: 'Europe/Prague'
   title: string
 }
 
