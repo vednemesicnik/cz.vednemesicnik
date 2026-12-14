@@ -1,7 +1,6 @@
 /*
- * The line the app's e-mails leave by, as Schůzky asks it. The app hands over data, never HTML:
- * the meeting notice script renders every e-mail from it and sends it from `schuzky@`
- * (`architecture.md` § E-mail). The suite and the fake app hand in `createFakeNotices()`;
+ * The line the app's e-mails leave by, as Schůzky asks it: each e-mail as data, which the line
+ * renders and hands to the mail service of `schuzky@` (`architecture.md` § E-mail). The suite and the fake app hand in `createFakeNotices()`;
  * production answers `noticesUnavailable` until the real line arrives (#1302).
  */
 
@@ -74,12 +73,12 @@ export type VoteConfirmation = {
 }
 
 /**
- * A reminder to vote, after the organiser's _Připomenout_ (`14a`), to an invitee who has not
- * voted. A guest's carries a new personal link beside the invitation's, which keeps holding. It
+ * A reminder to vote to an invitee who has not voted: after the organiser's _Připomenout_
+ * (`14a`), or from the job _Připomínky_ the day before voting ends. A guest's carries a new personal link beside the invitation's, which keeps holding. It
  * counts against the organiser's e-mails of the day like an invitation.
  */
 export type Reminder = {
-  /** `{key}:reminder:{notice}`: every reminder is an e-mail of its own. */
+  /** `{key}:reminder:{notice}`: every reminder is an e-mail of its own, sent again or not. */
   idempotencyKey: string
   isGuest: boolean
   kind: 'reminder'
@@ -100,8 +99,7 @@ export type DatesChanged = {
   /** The starts the save added, in the order of the meeting. */
   added: string[]
   /**
-   * `{key}:dates-changed:{invitee}:{savedAt}`: one save is one e-mail. Not the notice's id, which
-   * another notice may get once its invitee is removed.
+   * `{key}:dates-changed:{invitee}:{savedAt}`: one save is one e-mail.
    */
   idempotencyKey: string
   isGuest: boolean
@@ -143,12 +141,48 @@ export type Cancellation = {
   to: string
 }
 
+/**
+ * Voting ended and no date is chosen: the job _Připomínky_ asks the organiser to choose one, on
+ * the first morning and every 2 days while a proposed date is still to come. `to` is the
+ * organiser, so the e-mail names no organiser to answer.
+ */
+export type PickDate = {
+  /** The proposed dates still to come, in the order of the meeting. */
+  dates: { end: string; start: string }[]
+  /** `{key}:pick-date:{notice}`: every reminder is an e-mail of its own, sent again or not. */
+  idempotencyKey: string
+  kind: 'pick-date'
+  /** The meeting's page, where the organiser chooses the date. */
+  link: string
+  meeting: NoticeMeeting
+  to: string
+}
+
+/**
+ * The app cancels the meeting the next night, since no date was confirmed in the 14 days after
+ * the last proposed one: the job _Připomínky_ warns the organiser, `to`, once. Nobody else is told, nor
+ * when it is cancelled.
+ */
+export type CancellationWarning = {
+  /** The day in whose night the meeting is cancelled, `2026-12-16`. */
+  cancelsOn: string
+  /** `{key}:cancellation-warning:{notice}`. */
+  idempotencyKey: string
+  kind: 'cancellation-warning'
+  /** The meeting's page. */
+  link: string
+  meeting: NoticeMeeting
+  to: string
+}
+
 /** Every e-mail the app hands the line. */
 export type Notice =
   | Cancellation
+  | CancellationWarning
   | DatesChanged
   | Invitation
   | LinkAgain
+  | PickDate
   | Reminder
   | VoteConfirmation
 

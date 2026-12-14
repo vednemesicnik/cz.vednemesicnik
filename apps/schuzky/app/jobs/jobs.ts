@@ -8,11 +8,31 @@ import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-export type JobKey = 'limit-sweep' | 'session-sweep'
+import { reminderFailureNote, reminderRunCallout, reminderRunEvent } from './reminder-run.ts'
+
+export type JobKey = 'limit-sweep' | 'reminders' | 'session-sweep'
 
 export type ScheduledJob = Job & { key: JobKey; schedule: ExactTimes }
 
+const REMINDERS_FAILED = tied`Úloha skončila s chybou. Některé připomínky nemusely odejít.`
+
 export const JOBS: readonly ScheduledJob[] = [
+  {
+    failedCallout: REMINDERS_FAILED,
+    /* Its own sentence stands for the general one; when the job runs next follows either. */
+    failedCalloutOf: (run, generic) => ({
+      text: generic.replace(REMINDERS_FAILED, reminderRunCallout(run) ?? REMINDERS_FAILED),
+      title: null,
+    }),
+    failedEvent: tied`Skončila s chybou`,
+    failingBanner: tied`Připomínky k hlasování a výběru termínu teď nemusejí odejít.`,
+    failureNote: reminderFailureNote,
+    key: 'reminders',
+    name: 'Připomínky',
+    runEvent: reminderRunEvent,
+    schedule: { hour: 8, minute: 0 },
+    summary: tied`připomene hlasování těm, kdo nehlasovali, a organizátorům výběr termínu`,
+  },
   {
     failedCallout: tied`Úloha skončila s chybou. Některé záznamy mohly v aplikaci zůstat.`,
     failedEvent: tied`Skončila s chybou`,

@@ -158,11 +158,12 @@ function directorySection(directory: FakeDirectory) {
 }
 
 /**
- * What an e-mail says of the dates, which no screen shows: `+` added and `−` removed ones, and the
- * ones a cancellation names.
+ * What an e-mail says of the dates, which no screen shows: `+` added and `−` removed ones, the
+ * ones a cancellation or a choice names, and the day of an automatic cancellation.
  */
 function datesOf(notice: Notice): string {
-  if (notice.kind === 'cancellation') {
+  if (notice.kind === 'cancellation-warning') return `cancelled on ${notice.cancelsOn}`
+  if (notice.kind === 'cancellation' || notice.kind === 'pick-date') {
     return notice.dates.map(({ end, start }) => `${start}–${end.slice(11)}`).join(', ')
   }
   if (notice.kind !== 'dates-changed') return ''
@@ -176,7 +177,7 @@ function mailSection(notices: FakeNotices) {
       html`<tr>
         <td>${notice.kind}</td>
         <td><code>${notice.to}</code>${'isGuest' in notice && notice.isGuest ? ' (guest)' : ''}</td>
-        <td><code>${notice.organiser.email}</code></td>
+        <td>${'organiser' in notice ? html`<code>${notice.organiser.email}</code>` : ''}</td>
         <td>${notice.meeting.title}</td>
         <td>${datesOf(notice)}</td>
         <td><code>${notice.link}</code></td>
@@ -185,8 +186,8 @@ function mailSection(notices: FakeNotices) {
   return html`<section>
     <h2>Mail</h2>
     <p>
-      The e-mails the app hands its mail line, newest first: what it sends as data, which the
-      meeting notice script will render (#1302).
+      The e-mails the app hands its mail line, newest first: what each says as data, which the app
+      will render (#1302).
     </p>
     <ul>
       ${choiceList(`${CONTROLS_PATH}/mail`, 'mode', MAIL_MODES, notices.mode)}

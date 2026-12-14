@@ -27,6 +27,7 @@ import { createUserStore } from './data/users.server.ts'
 import { type Directory, directoryUnavailable } from './directory/directory.server.ts'
 import { now } from './domain/time.ts'
 import {
+  appOrigin,
   checkConfiguration,
   type Environment,
   groupMembershipEndpoint,
@@ -55,8 +56,11 @@ export type Schuzky = {
    * at the next page; a host never needs it.
    */
   forgetFreeBusy(): void
-  /** Runs a background job once as its schedule would, for the fake app and the suite. */
-  runJob(job: JobKey): Promise<void>
+  /**
+   * Runs a background job once as its schedule would, for the fake app and the suite; with
+   * `workAt`, as if it were that moment.
+   */
+  runJob(job: JobKey, workAt?: Temporal.Instant): Promise<void>
 }
 
 /** How often the app looks whether a background job's time has come. */
@@ -160,13 +164,22 @@ export async function createSchuzky(
         ? requestStatusUnavailable
         : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
 
+    let sendNotice = host.sendNotice ?? noticesUnavailable
     let jobRuns = createJobRunStore(database.database)
     let jobRunner = createJobRunner({
       jobs: JOBS,
       now,
       reportError,
       runs: jobRuns,
-      work: failingWork(createJobWork(database.database), host.failsJob),
+      work: failingWork(
+        createJobWork({
+          database: database.database,
+          origin: appOrigin(environment),
+          reportError,
+          sendNotice,
+        }),
+        host.failsJob,
+      ),
     })
 
     assets = await createAssets(environment)
@@ -183,7 +196,7 @@ export async function createSchuzky(
       jobRunner,
       jobRuns,
       reportError,
-      sendNotice: host.sendNotice ?? noticesUnavailable,
+      sendNotice,
     })
 
     let ticking = startPeriodicJob(jobRunner.runDue, {

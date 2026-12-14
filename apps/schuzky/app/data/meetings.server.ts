@@ -384,7 +384,7 @@ async function insertSlots(
  * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
  * transaction, which has counted it in the daily cap where the cap holds it back.
  */
-async function writeNotice(
+export async function writeNotice(
   db: Database,
   notice: {
     at: Temporal.Instant
@@ -392,7 +392,13 @@ async function writeNotice(
     inviteeId: number
     isGuest: boolean
     key: string
-    kind: 'cancellation' | 'dates-changed' | 'invitation' | 'reminder'
+    kind:
+      | 'cancellation'
+      | 'cancellation-warning'
+      | 'dates-changed'
+      | 'invitation'
+      | 'pick-date'
+      | 'reminder'
     organiser: string
   },
 ): Promise<PendingEmail> {

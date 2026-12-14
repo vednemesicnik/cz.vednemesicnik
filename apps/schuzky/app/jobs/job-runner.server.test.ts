@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createJobRunStore, type JobRunStore } from '../data/job-runs.server.ts'
 import { createJobRunner, type JobRunner } from './job-runner.server.ts'
+import type { JobReport } from './job-work.server.ts'
 import { type JobKey, JOBS } from './jobs.ts'
 
 const MARIE = { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáková' }
@@ -16,19 +17,23 @@ let runs: JobRunStore
 let clock: Temporal.Instant
 let worked: JobKey[]
 let errors: unknown[]
-let work: (job: JobKey) => Promise<unknown>
+let work: (job: JobKey, at: Temporal.Instant) => Promise<JobReport | undefined>
 
 function runnerNow(): JobRunner {
-  let recorded = (job: JobKey) => () => {
+  let recorded = (job: JobKey) => (at: Temporal.Instant) => {
     worked.push(job)
-    return work(job)
+    return work(job, at)
   }
   return createJobRunner({
     jobs: JOBS,
     now: () => clock,
     reportError: (error) => errors.push(error),
     runs,
-    work: { 'limit-sweep': recorded('limit-sweep'), 'session-sweep': recorded('session-sweep') },
+    work: {
+      'limit-sweep': recorded('limit-sweep'),
+      reminders: recorded('reminders'),
+      'session-sweep': recorded('session-sweep'),
+    },
   })
 }
 
@@ -42,6 +47,8 @@ async function tickAt(runner: JobRunner, at: string): Promise<readonly JobKey[]>
       await new Promise((resolve) => setTimeout(resolve, 1))
     }
   }
+  /* A job counts as running until its old runs are deleted, which follows the record of its end. */
+  await new Promise((resolve) => setTimeout(resolve, 5))
   return worked
 }
 
@@ -53,7 +60,7 @@ describe('the runner of the background jobs', () => {
     clock = START
     worked = []
     errors = []
-    work = async () => {}
+    work = async () => undefined
   })
 
   afterEach(async () => {
@@ -120,6 +127,29 @@ describe('the runner of the background jobs', () => {
     assert.equal(errors.length, 1)
   })
 
+  it('records what a run says of itself, and that it failed without throwing', async () => {
+    let runner = runnerNow()
+    work = async () => ({ error: 'E-mails not confirmed: 2', summary: '{"unconfirmed":2}' })
+    await runner.runScheduled('reminders')
+    let run = await runs.latest('reminders')
+    assert.equal(run?.outcome, 'failed')
+    assert.equal(run?.error, 'E-mails not confirmed: 2')
+    assert.equal(run?.summary, '{"unconfirmed":2}')
+    assert.deepEqual(errors, [])
+  })
+
+  it('lets a job work as if it were another moment, and records the run at the present', async () => {
+    let workedAt: Temporal.Instant | null = null
+    work = async (_job, at) => {
+      workedAt = at
+      return undefined
+    }
+    let later = START.add({ hours: 48 })
+    await runnerNow().runScheduled('reminders', later)
+    assert.deepEqual(workedAt, later)
+    assert.deepEqual((await runs.latest('reminders'))?.startedAt, START)
+  })
+
   it('names who started a run by hand, and still runs the job at its time', async () => {
     let runner = runnerNow()
     await runner.runNow('limit-sweep', MARIE)
@@ -132,8 +162,8 @@ describe('the runner of the background jobs', () => {
   it('never runs a job twice at once, and waits for it before it stops', async () => {
     let finish = () => {}
     work = () =>
-      new Promise<void>((resolve) => {
-        finish = resolve
+      new Promise<undefined>((resolve) => {
+        finish = () => resolve(undefined)
       })
     let runner = runnerNow()
     await runner.runNow('limit-sweep', MARIE)

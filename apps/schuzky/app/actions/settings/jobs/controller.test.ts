@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { JOBS } from '../../../jobs/jobs.ts'
 import { routes } from '../../../routes.ts'
 import { EVA, MARIE, startTestApp, type TestApp, textOf } from '../../../test-app.server.ts'
 
@@ -50,10 +51,9 @@ describe('Úlohy na pozadí (16d)', () => {
 
   it('sums the jobs up in Settings, with the way to them', async () => {
     let browser = await signedIn()
-    await testApp.app.runJob('session-sweep')
-    await testApp.app.runJob('limit-sweep')
+    for (let { key } of JOBS) await testApp.app.runJob(key)
     let html = await textOf(browser.get(routes.settings.index.href()))
-    assert.match(html, /2 úlohy · obě v pořádku\./)
+    assert.match(html, /3 úlohy · všechny v pořádku\./)
     assert.ok(html.includes(`href="${JOBS_PATH}"`))
   })
 

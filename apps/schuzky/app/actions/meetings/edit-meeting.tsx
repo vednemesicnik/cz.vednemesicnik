@@ -36,10 +36,10 @@ import {
   VOTING_OVER_MESSAGE,
   votingOverText,
 } from './edit-text.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import { flashUnreached } from './unreached.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'

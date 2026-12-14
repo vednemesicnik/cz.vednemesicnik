@@ -30,7 +30,7 @@ flowchart TB
     OAUTH[Google sign-in<br/>Internal OAuth client]
     CAL[Calendar API]
     DIR["Membership script (GAS, admin@)"]
-    MAIL["Meeting notice script → mail service (GAS)"]
+    MAIL["Mail service of schuzky@ (GAS)"]
   end
   ACC["Účty<br/>apps/ucty"]
   G -- HTTPS, cookie for one meeting --> APP
@@ -214,10 +214,16 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   (§ The open link).
 - The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
   recipient knows who wrote it.
-- The meeting notice script accepts only Schůzky's six templates (invitation, reminder, link
-  again, cancellation, change of dates, the open link's vote confirmation) and renders them itself, as Users Notice does; the app sends data, not
-  HTML, and the script enforces the per-meeting and per-day limits a second time. It counts a
-  cancellation in the day like the app does, and never refuses it.
+- **The app's own reminders** go to the meeting's invitees and its organiser alone, at most once in 24
+  hours to each voter, and count in the organiser's 300. The voters' reminder is refused whole when it
+  would not fit; the organiser's choice of a date and the warning before a cancellation are never held
+  back, at most one a day per meeting. Nothing anybody opens or types sets them off: only the clock
+  and an administrator's _Spustit teď_, and a second run sends only what nobody confirmed.
+- **The app renders its e-mails and signs them to the mail service of `schuzky@`** (log 0145). Whoever
+  holds that key can send anything from the mailbox to anybody, as with Účty's, and the limits above
+  are checked in the app alone. Accepted: a script between them would render what the same app hands
+  it, under a key kept in the same place. The mailbox is Schůzky's own, so its reputation and its daily
+  quota are all a misuse can spend.
 
 ### Calendar data
 
@@ -281,12 +287,12 @@ link's button, with no checkbox, as the web's and Účty's public forms do.
 
 ## Secrets
 
-| Secret                                                    | Where                                            |
-| --------------------------------------------------------- | ------------------------------------------------ |
-| Google OAuth client ID and secret                         | `fly secrets`                                    |
-| `TOKEN_KEY` (encrypts the app account's refresh token)    | `fly secrets`                                    |
-| `SESSION_SECRET`                                          | `fly secrets`                                    |
-| Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
-| `UCTY_STATUS_SECRET` (signs the status call to Účty)      | `fly secrets` of both apps, the same value       |
+| Secret                                                     | Where                                            |
+| ---------------------------------------------------------- | ------------------------------------------------ |
+| Google OAuth client ID and secret                          | `fly secrets`                                    |
+| `TOKEN_KEY` (encrypts the app account's refresh token)     | `fly secrets`                                    |
+| `SESSION_SECRET`                                           | `fly secrets`                                    |
+| Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
+| `UCTY_STATUS_SECRET` (signs the status call to Účty)       | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

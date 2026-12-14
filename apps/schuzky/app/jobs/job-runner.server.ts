@@ -5,7 +5,7 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { HISTORY_DAYS } from '@vednemesicnik/ui/public/job-labels.ts'
 
 import type { JobRunStore } from '../data/job-runs.server.ts'
-import type { JobWork } from './job-work.server.ts'
+import type { JobReport, JobWork } from './job-work.server.ts'
 import type { JobKey, ScheduledJob } from './jobs.ts'
 
 /**
@@ -21,11 +21,17 @@ export type JobRunner = {
   runDue(): Promise<void>
   /** _Spustit teď_: starts the job once and records who asked. Nothing when it already runs. */
   runNow(job: JobKey, by: StartedBy): Promise<void>
-  /** Runs the job once as its schedule would and waits for its end. */
-  runScheduled(job: JobKey): Promise<void>
+  /**
+   * Runs the job once as its schedule would and waits for its end. `workAt` is the moment the job
+   * works as if it were, the present without it; the run is recorded at the present either way.
+   */
+  runScheduled(job: JobKey, workAt?: Temporal.Instant): Promise<void>
   /** Starts nothing more and waits for what runs, so the database can close after it. */
   stop(): Promise<void>
 }
+
+/** `startKey` names the start by hand the run answers, `workAt` the moment the job works at. */
+type RunStart = { startKey?: string; workAt?: Temporal.Instant }
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -53,18 +59,20 @@ export function createJobRunner({
     reportError(error, 'jobs')
   }
 
-  /** The run's outcome: what the job threw, or `null`. */
-  async function attempt(job: JobKey, at: Temporal.Instant): Promise<string | null> {
+  /** What the job says of its run, or what it threw. */
+  async function attempt(job: JobKey, at: Temporal.Instant): Promise<JobReport> {
     try {
-      await work[job](at)
-      return null
+      return (await work[job](at)) ?? { error: null, summary: null }
     } catch (error) {
       reportFailure(`${job} failed`, error)
-      return errorText(error)
+      return { error: errorText(error), summary: null }
     }
   }
 
-  async function perform({ key, schedule }: ScheduledJob, startKey?: string): Promise<void> {
+  async function perform(
+    { key, schedule }: ScheduledJob,
+    { startKey, workAt }: RunStart,
+  ): Promise<void> {
     let runKey = randomUUID()
     let at = now()
     let isOpened = false
@@ -77,11 +85,12 @@ export function createJobRunner({
         startKey,
       })
       if (!isOpened) return
-      let error = await attempt(key, at)
+      let { error, summary } = await attempt(key, workAt ?? at)
       await runs.finish(key, runKey, {
         at: now(),
         error,
         outcome: error === null ? 'ok' : 'failed',
+        summary,
       })
     } catch (error) {
       /* The record itself failed: the page says an opened run never reported, the log says why. */
@@ -106,9 +115,9 @@ export function createJobRunner({
   }
 
   /** The run started, or `null` while the job runs or the app stops. */
-  function launch(job: ScheduledJob, startKey?: string): Promise<void> | null {
+  function launch(job: ScheduledJob, start: RunStart = {}): Promise<void> | null {
     if (isStopped || running.has(job.key)) return null
-    let run = perform(job, startKey).finally(() => running.delete(job.key))
+    let run = perform(job, start).finally(() => running.delete(job.key))
     running.set(job.key, run)
     return run
   }
@@ -150,11 +159,11 @@ export function createJobRunner({
       })
       if (!isRequested) return
       /* The schedule may have started the job while the request was written. */
-      if (launch(job, startKey) === null) await runs.markStartFailed(startKey, now())
+      if (launch(job, { startKey }) === null) await runs.markStartFailed(startKey, now())
     },
 
-    async runScheduled(key) {
-      await launch(jobOf(key))
+    async runScheduled(key, workAt) {
+      await launch(jobOf(key), { workAt })
     },
 
     async stop() {

@@ -5,9 +5,9 @@ import type { MeetingStore } from '../../data/meetings.server.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import {
   partlyRemindedMessage,
   REMIND_MESSAGES,
