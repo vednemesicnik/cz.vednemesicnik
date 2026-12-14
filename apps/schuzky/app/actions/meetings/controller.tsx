@@ -163,7 +163,7 @@ export default function createMeetingsController({
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)
 
-  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups })
+  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups, users })
   let organiserNameOf = createOrganiserNameOf({ users })
   let { endedLink, meetingAt, organisedAt, viewerFor, whoIsAt } = createMeetingAccess({
     guestCookie,

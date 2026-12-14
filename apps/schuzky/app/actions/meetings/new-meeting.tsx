@@ -21,6 +21,7 @@ import {
   partlySentMessage,
   REMIND_UNREACHED,
   sentMessage,
+  unknownAddressMessage,
 } from './invitation-text.ts'
 import { emptyMeetingForm, type FormCallout, NewMeetingPage } from './new-meeting-page.tsx'
 import {
@@ -129,6 +130,9 @@ export function createNewMeetingActions({
         values.invitees = asked.invitees
         if (outcome.status === 'refused') {
           return refuse({ errors: { invitees: groupRefusedMessage(outcome.group) }, listed })
+        }
+        if (outcome.status === 'unknown-address') {
+          return refuse({ errors: { invitees: unknownAddressMessage(outcome.email) }, listed })
         }
         if (outcome.status === 'unavailable') {
           return refuse({ formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE }, listed })

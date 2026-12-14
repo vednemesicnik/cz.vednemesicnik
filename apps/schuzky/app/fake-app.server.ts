@@ -117,12 +117,13 @@ export type FakeApp = {
 }
 
 function directorySection(directory: FakeDirectory) {
-  let allowed = new Set(FAKE_INVITABLE_GROUPS)
+  let allowed = new Set(FAKE_INVITABLE_GROUPS.map((group) => group.email))
   let groups = Object.entries(FAKE_DIRECTORY.groups).map(
     ([email, group]) =>
       html`<li>
         <code>${email}</code>${group.name === null ? '' : html` — ${group.name}`}
-        ${allowed.has(email) ? html`<strong>(may be invited)</strong>` : '(not on the allow-list)'}:
+        ${group.isClosed === true ? html`<strong>(hides its members from the domain)</strong>` : ''}
+        ${allowed.has(email) ? html`<strong>(may be invited at start)</strong>` : ''}:
         ${group.members.join(', ')}
       </li>`,
   )
@@ -133,8 +134,9 @@ function directorySection(directory: FakeDirectory) {
     <h2>Directory</h2>
     <p>
       What the invitee search of <em>Nová schůzka</em> finds and how a group expands when a meeting
-      is saved. Only the groups on the allow-list are offered; the allow-list is seeded here until
-      Settings picks it (#1300).
+      is saved, and which groups <em>Nastavení</em> lets an administrator add. Only the groups on
+      the list in Settings are offered; some are on it from the start. Any address that is not below
+      is nobody and no group.
     </p>
     <ul>
       ${choiceList(`${CONTROLS_PATH}/directory`, 'mode', DIRECTORY_MODES, directory.mode)}

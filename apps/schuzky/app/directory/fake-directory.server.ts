@@ -1,13 +1,17 @@
-import type {
-  Directory,
-  DirectoryGroup,
-  DirectoryPerson,
-  DirectorySearch,
-  GroupMembers,
-} from './directory.server.ts'
+import { isOnDomainOf } from '../domain/public/invitees.ts'
+import { matching } from '../domain/people-search.ts'
+import type { Directory, DirectoryPerson, GroupMembers } from './directory.server.ts'
 
-/** A group the fake directory knows: its name and its members' addresses. */
-export type FakeDirectoryGroup = { members: readonly string[]; name: string | null }
+/**
+ * A group the fake directory knows: its name and its members' addresses, a group's among them for
+ * one nested in it.
+ */
+export type FakeDirectoryGroup = {
+  /** Its members are not for everybody on the domain, so it reads as one that does not exist. */
+  isClosed?: boolean
+  members: readonly string[]
+  name: string | null
+}
 
 /** Whether the fake directory answers, switched on `/_fake`. */
 export type FakeDirectoryMode = 'answers' | 'unavailable'
@@ -20,8 +24,8 @@ export type FakeDirectoryData = {
 
 /*
  * The association as the suite and the fake app know it. One group has a member outside the
- * domain, one is not on the allow-list the fake app seeds, so the search must leave it out, and
- * one has no members.
+ * domain, one has no members, one is closed and one has it nested. Šéfredakce and the last two are
+ * not on the allow-list the fake app seeds, so the search leaves them out.
  */
 export const FAKE_DIRECTORY: FakeDirectoryData = {
   groups: {
@@ -51,6 +55,19 @@ export const FAKE_DIRECTORY: FakeDirectoryData = {
       name: 'Šéfredakce',
     },
     'korektury@vednemesicnik.test': { members: [], name: 'Korektury' },
+    'vedeni@vednemesicnik.test': {
+      isClosed: true,
+      members: ['marie.horakova@vednemesicnik.test', 'jakub.novak@vednemesicnik.test'],
+      name: 'Vedení spolku',
+    },
+    'vsichni@vednemesicnik.test': {
+      members: [
+        'redakcni-rada@vednemesicnik.test',
+        'web@vednemesicnik.test',
+        'vedeni@vednemesicnik.test',
+      ],
+      name: 'Všichni ve spolku',
+    },
   },
   people: [
     { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáková' },
@@ -66,60 +83,52 @@ export const FAKE_DIRECTORY: FakeDirectoryData = {
 }
 
 /** The groups of `FAKE_DIRECTORY` the fake app and the suite put on the allow-list. */
-export const FAKE_INVITABLE_GROUPS: readonly string[] = [
-  'redakcni-rada@vednemesicnik.test',
-  'web@vednemesicnik.test',
-  'korektury@vednemesicnik.test',
+export const FAKE_INVITABLE_GROUPS: readonly { email: string; name: string }[] = [
+  { email: 'redakcni-rada@vednemesicnik.test', name: 'Redakční rada' },
+  { email: 'web@vednemesicnik.test', name: 'Redakce webu' },
+  { email: 'korektury@vednemesicnik.test', name: 'Korektury' },
 ]
 
-/** Folds diacritics and case, so `redl` finds _Redl_ and `kral` finds _Králová_. */
-function folded(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
-
-/**
- * The directory for the suite and the fake app: its people and groups fixed, its answer switched.
- * A search finds people on `domain` and groups whose name or address contains the text.
- */
+/** The directory for the suite and the fake app: its people and groups fixed, its answer switched. */
 export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
   let mode: FakeDirectoryMode = 'answers'
   let groups = new Map(Object.entries(data.groups))
   let names = new Map(data.people.map((person) => [person.email, person.name]))
+  let onDomain = data.people.filter((person) => isOnDomainOf(person.email, domain))
 
   let directory: Directory = {
     async lookup(emails) {
       if (mode === 'unavailable') return null
-      let found = new Map<string, string>()
-      for (let email of emails) {
-        let name = names.get(email)
-        if (name !== undefined && name !== null) found.set(email, name)
-      }
-      return found
+      return new Map(
+        onDomain
+          .filter((person) => emails.includes(person.email))
+          .map((person) => [person.email, person.name]),
+      )
     },
 
     async members(group): Promise<GroupMembers> {
       if (mode === 'unavailable') return { status: 'unavailable' }
-      let known = groups.get(group)
-      if (known === undefined) return { status: 'unknown-group' }
+      let emails = new Set<string>()
+      let waiting = [group]
+      for (let email of waiting) {
+        let known = groups.get(email)
+        if (known === undefined || known.isClosed === true) {
+          return { closedGroup: email === group ? null : email, status: 'unknown-group' }
+        }
+        for (let member of known.members) {
+          if (!groups.has(member)) emails.add(member)
+          else if (!waiting.includes(member)) waiting.push(member)
+        }
+      }
       return {
-        members: known.members.map((email) => ({ email, name: names.get(email) ?? null })),
-        name: known.name,
+        members: [...emails].map((email) => ({ email, name: names.get(email) ?? null })),
+        name: groups.get(group)?.name ?? null,
         status: 'ok',
       }
     },
 
-    async search(query): Promise<DirectorySearch> {
-      if (mode === 'unavailable') return { status: 'unavailable' }
-      let text = folded(query.trim())
-      let matches = (...values: (string | null)[]) =>
-        values.some((value) => value !== null && folded(value).includes(text))
-      let people = data.people.filter(
-        (person) => person.email.endsWith(`@${domain}`) && matches(person.name, person.email),
-      )
-      let found: DirectoryGroup[] = [...groups]
-        .filter(([email, group]) => matches(group.name, email))
-        .map(([email, group]) => ({ email, memberCount: group.members.length, name: group.name }))
-      return { groups: found, people, status: 'ok' }
+    async searchPeople(query) {
+      return mode === 'unavailable' ? null : matching(onDomain, query)
     },
   }
 
@@ -132,6 +141,11 @@ export function createFakeDirectory(data: FakeDirectoryData, domain: string) {
     },
     get mode() {
       return mode
+    },
+    /** Closes a group's members to the domain, as its owner would in Google Workspace. */
+    close(group: string) {
+      let known = groups.get(group)
+      if (known !== undefined) groups.set(group, { ...known, isClosed: true })
     },
     /** Gives a group these members, as if Google Workspace had them now. */
     setMembers(group: string, members: readonly string[]) {

@@ -30,7 +30,8 @@ import {
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { createUserStore } from './data/users.server.ts'
-import { type Directory, directoryUnavailable } from './directory/directory.server.ts'
+import type { Directory } from './directory/directory.server.ts'
+import { createGoogleDirectory } from './directory/google-directory.server.ts'
 import { now } from './domain/time.ts'
 import {
   appAccountEmail,
@@ -83,6 +84,9 @@ export type Schuzky = {
 /** How often the app looks whether a background job's time has come. */
 const JOBS_TICK_MS = 60_000
 
+/** How long Google may take to hand out an access token; a page waits for it. */
+const TOKEN_TIMEOUT_MS = 10_000
+
 /**
  * Starts the app on the variables it is handed and resolves once it can answer.
  *
@@ -100,14 +104,14 @@ const JOBS_TICK_MS = 60_000
  *   passes it, and the app calls `SCRIPT__Auth__Group_Membership` (`GAS_GROUP_MEMBERSHIP_URL`) or,
  *   outside production without it, a service that never knows.
  * @param host.directory The directory for the suite and the fake app; a host never passes it, and
- *   until the app reads the real one (#1300) the invitee search answers that it is unavailable.
+ *   the app reads the association's as its connected account.
  * @param host.failsJob Which background jobs fail instead of doing their work, for the suite and the
  *   fake app; a host never passes it.
  * @param host.fakeConsent Google's consent for the app's account and its token endpoint, for the suite
  *   and the fake app; a host never passes it.
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.invitableGroups The groups a meeting may invite, put on the allow-list at start for the
- *   suite and the fake app until Settings lists them (#1300); a host never passes them.
+ *   suite and the fake app; a host never passes them, since administrators list them in Settings.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  * @param host.sendNotice The mail line for the suite and the fake app; a host never passes it, and
@@ -124,7 +128,7 @@ export async function createSchuzky(
     failsJob?: (job: JobKey) => boolean
     fakeConsent?: FakeConsent
     fakeGoogle?: FakeGoogle
-    invitableGroups?: readonly string[]
+    invitableGroups?: readonly { email: string; name: string }[]
     reportError?: ReportError
     sendNotice?: SendNotice
   } = {},
@@ -171,7 +175,9 @@ export async function createSchuzky(
     await migrateDatabase(database.database)
     await seedAdministrator(database, environment)
     let invitable = createInvitableGroupStore(database.database)
-    for (let group of host.invitableGroups ?? []) await invitable.add(group, null, now())
+    for (let { email, name } of host.invitableGroups ?? []) {
+      await invitable.seed(email, name, now())
+    }
 
     let endpoint = groupMembershipEndpoint(environment)
     let checkMembership =
@@ -196,7 +202,16 @@ export async function createSchuzky(
       fetch: host.fakeConsent?.fetch,
       now,
       store: account.store,
+      timeoutMs: TOKEN_TIMEOUT_MS,
     })
+    let directory =
+      host.directory ??
+      createGoogleDirectory({
+        account: accountToken,
+        domain: authorizedDomain(environment),
+        now,
+        reportError,
+      })
 
     let calendar = host.calendar ?? calendarUnavailable
     let freeBusy = createFreeBusy({ calendar, now, reportError })
@@ -241,7 +256,7 @@ export async function createSchuzky(
       calendar,
       checkMembership,
       database: database.database,
-      directory: host.directory ?? directoryUnavailable,
+      directory,
       environment,
       fakeGoogle: host.fakeGoogle,
       freeBusy,

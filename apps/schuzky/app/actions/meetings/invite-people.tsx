@@ -29,6 +29,7 @@ import {
   REMIND_UNREACHED,
   sentMessage,
   skippedText,
+  unknownAddressMessage,
 } from './invitation-text.ts'
 import { type InviteCallout, InvitePage } from './invite-page.tsx'
 import type { MeetingAccess } from './meeting-access.tsx'
@@ -182,6 +183,9 @@ export function createInviteActions({
         listed = resolved.listed
         if (resolved.outcome.status === 'refused') {
           return refuse({ error: groupRefusedMessage(resolved.outcome.group) })
+        }
+        if (resolved.outcome.status === 'unknown-address') {
+          return refuse({ error: unknownAddressMessage(resolved.outcome.email) })
         }
         if (resolved.outcome.status === 'unavailable') {
           return refuse({

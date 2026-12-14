@@ -40,6 +40,14 @@ export function groupRefusedMessage(email: string): string {
   return tied`Odeberte z pozvaných skupinu „${email}“. Tuto skupinu nelze pozvat.`
 }
 
+/**
+ * At the field, where an address on the domain is nobody in the directory. Google says the same of
+ * a typing error and of a group that keeps its members to itself, so the sentence is true of both.
+ */
+export function unknownAddressMessage(email: string): string {
+  return tied`Zkontrolujte adresu ${email}. V adresáři spolku pod ní není nikdo, koho jde pozvat. Jestli je to adresa skupiny, zvěte lidi z ní jednotlivě.`
+}
+
 export const INVITE_TEXT = {
   alreadyCancelled: tied`Schůzka je už zrušená. Žádná pozvánka neodešla.`,
   alreadyConfirmed: tied`Schůzka je už potvrzená. Žádná pozvánka k hlasování neodešla.`,

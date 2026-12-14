@@ -1,5 +1,6 @@
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { NewInvitee } from '../../data/meetings.server.ts'
+import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
   type ChosenPerson,
@@ -26,6 +27,8 @@ export type ResolvedInvitees = {
     | { people: ChosenPerson[]; status: 'resolved' }
     /** Not on the allow-list, or no group at all: it may not be invited. */
     | { group: string; status: 'refused' }
+    /** On the domain, and neither a person in the directory nor a group whose members it shows. */
+    | { email: string; status: 'unknown-address' }
     | { status: 'unavailable' }
 }
 
@@ -54,11 +57,13 @@ export function createInviteeResolver({
   directory,
   domain,
   invitableGroups,
+  users,
 }: {
   directory: Directory
   /** Without the `@`. */
   domain: string
-  invitableGroups: InvitableGroupStore
+  invitableGroups: Pick<InvitableGroupStore, 'emails'>
+  users: Pick<UserStore, 'find'>
 }): InviteeResolver {
   return {
     async choicesOf(asked, listed) {
@@ -103,7 +108,7 @@ export function createInviteeResolver({
       let onDomain = people
         .map((person) => person.email)
         .filter((email) => isOnDomainOf(email, domain))
-      let names = (await directory.lookup(onDomain)) ?? new Map<string, string>()
+      let names = (await directory.lookup(onDomain)) ?? new Map<string, string | null>()
       return people.map(({ email, name, viaGroup }): NewInvitee => {
         let isDomain = isOnDomainOf(email, domain)
         return {
@@ -119,16 +124,30 @@ export function createInviteeResolver({
       let listed: ListedGroups = new Map()
 
       /* A group's address typed or pasted as a person is still a group: an address on the domain
-         the directory names as nobody is asked for as a group, and one it lists goes with the
-         groups, to the allow-list and the expansion. While the directory does not answer, typed
-         addresses are saved as they are. */
+         the directory has no person for is asked for as a group, and one it lists goes with the
+         groups, to the allow-list and the expansion. One that is neither could not vote, so it is
+         refused, unless its owner has signed in here, which a new account may do before Google
+         puts it into the directory. While the directory does not answer, typed addresses are saved
+         as they are. */
       let domainPeople = people.filter((email) => isOnDomainOf(email, domain))
+      let allowed = await invitableGroups.emails()
       let known = domainPeople.length === 0 ? null : await directory.lookup(domainPeople)
       if (known !== null) {
         for (let email of domainPeople) {
           if (known.has(email)) continue
           let answer = await directory.members(email)
-          if (answer.status !== 'ok') continue
+          if (answer.status === 'unavailable') continue
+          if (answer.status === 'unknown-group') {
+            if ((await users.find(email))?.lastSignedInAt != null) continue
+            let isSurelyGroup = answer.closedGroup !== null || allowed.has(email)
+            return {
+              asked,
+              listed,
+              outcome: isSurelyGroup
+                ? { group: email, status: 'refused' }
+                : { email, status: 'unknown-address' },
+            }
+          }
           people = people.filter((person) => person !== email)
           if (!groups.includes(email)) groups = [...groups, email]
           asked = {
@@ -140,7 +159,6 @@ export function createInviteeResolver({
         }
       }
 
-      let allowed = await invitableGroups.emails()
       for (let group of groups) {
         let answer = allowed.has(group) ? await directory.members(group) : null
         if (answer === null || answer.status === 'unknown-group') {
