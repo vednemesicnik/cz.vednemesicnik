@@ -6,6 +6,11 @@ import {
   membershipUnavailable,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
+import {
+  type AskRequestStatus,
+  createRequestStatus,
+  requestStatusUnavailable,
+} from './accounts/request-status.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
@@ -25,6 +30,8 @@ import {
   groupMembershipEndpoint,
   initialAdminEmail,
   isProduction,
+  uctyOrigin,
+  uctyStatusSecret,
 } from './environment.server.ts'
 import { noticesUnavailable, type SendNotice } from './mail/send-notice.server.ts'
 import { createAppRouter } from './router.ts'
@@ -50,6 +57,8 @@ export type Schuzky = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Schůzky alone.
  *
+ * @param host.askRequestStatus Účty for the suite and the fake app; a host never passes it, and the
+ *   app asks Účty itself (`UCTY_ORIGIN`) or, without `UCTY_STATUS_SECRET`, never asks.
  * @param host.calendar The association's calendar for the suite and the fake app; a host never
  *   passes it, and until the app writes the real one (#1300) every confirmation fails as
  *   unavailable.
@@ -69,6 +78,7 @@ export type Schuzky = {
 export async function createSchuzky(
   environment: Environment,
   host: {
+    askRequestStatus?: AskRequestStatus
     calendar?: Calendar
     checkMembership?: MembershipCheck
     directory?: Directory
@@ -83,6 +93,9 @@ export async function createSchuzky(
   checkConfiguration(environment)
   if (host.fakeGoogle !== undefined && isProduction(environment)) {
     throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.askRequestStatus !== undefined && isProduction(environment)) {
+    throw new Error('Falešné Účty nikdy neběží jako produkce.')
   }
   if (host.calendar !== undefined && isProduction(environment)) {
     throw new Error('Falešný kalendář nikdy neběží jako produkce.')
@@ -121,8 +134,16 @@ export async function createSchuzky(
     let calendar = host.calendar ?? calendarUnavailable
     let freeBusy = createFreeBusy({ calendar, now, reportError })
 
+    let secret = uctyStatusSecret(environment)
+    let askRequestStatus =
+      host.askRequestStatus ??
+      (secret === null
+        ? requestStatusUnavailable
+        : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
+
     assets = await createAssets(environment)
     let router = createAppRouter({
+      askRequestStatus,
       assets,
       calendar,
       checkMembership,

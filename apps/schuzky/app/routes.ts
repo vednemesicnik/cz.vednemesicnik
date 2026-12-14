@@ -46,6 +46,9 @@ export const routes = route({
     sendInvite: post('/m/:key/invite'),
     /* An invitee's vote, whole; under the meeting's path, where a guest's cookie reaches. */
     vote: post('/m/:key/vote'),
+    /* _Teď ne_ under the nudge to ask for an account (`13b`); a guest's only, sent in the
+       background. */
+    dismissAccountPrompt: post('/m/:key/account-prompt'),
     /* The organiser's vote form (`14a`): the page with the form in place of the folded line.
        Anybody else is sent to the meeting, where the form always stands. */
     editVote: get('/m/:key/vote'),

@@ -172,3 +172,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0139](0139-schuzky-owns-a-confirmed-meetings-texts-and-knows-its-own-change-by-an-id-on-the-event.md) | Schůzky owns a confirmed meeting's texts, and knows its own change by an id on the event | 2026-12-12 |  |
 | [0140](0140-schuzky-reads-free-busy-by-whole-months-into-memory-and-only-for-a-viewer-signed-in-on-the-domain.md) | Schůzky reads free/busy by whole months into memory, and only for a viewer signed in on the domain | 2026-12-13 |  |
 | [0141](0141-schuzkys-first-version-writes-no-event-into-an-organisers-own-calendar.md) | Schůzky's first version writes no event into an organiser's own calendar | 2026-12-13 |  |
+| [0142](0142-schuzky-asks-ucty-only-for-a-proven-guest-while-drawing-the-page-and-keeps-no-answer.md) | Schůzky asks Účty only for a proven guest, while drawing the page, and keeps no answer | 2026-12-13 |  |

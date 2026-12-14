@@ -1,6 +1,10 @@
+import { Auth } from 'remix/middleware/auth'
+
+import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { MeetingStore, VoteValue } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
+import { hasAccountPrompt } from '../../domain/account-prompt.ts'
 import { canChangeDate } from '../../domain/date-change.ts'
 import { canChangeEvent } from '../../domain/event-change.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
@@ -28,17 +32,23 @@ export type RenderMeeting = ReturnType<typeof createRenderMeeting>
 
 /** The drawing of a meeting's page for whoever the meeting lets in. */
 export function createRenderMeeting({
+  askRequestStatus,
   estimatesFor,
   meetings,
   notices,
   origin,
+  uctyOrigin,
 }: {
+  /** Whether a guest's request for an account waits in Účty (`13d`). */
+  askRequestStatus: AskRequestStatus
   /** What the calendars say of who has not voted, as far as the viewer may see it. */
   estimatesFor: EstimatesFor
   meetings: Pick<MeetingStore, 'reminderState'>
   notices: Pick<NoticeStore, 'failedAddresses'>
   /** Where the app is reached, which the open link starts with. */
   origin: string
+  /** Where Účty is reached, for the link to ask for an account (`13b`). */
+  uctyOrigin: string
 }) {
   /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `14s`, `17b`). */
   async function organiserPartsOf(
@@ -119,13 +129,23 @@ export function createRenderMeeting({
     /* One clock read, so the overview's begun dates and the page's sentences agree. */
     let at = now()
     let organiserParts = await organiserPartsOf(context, found, question, isVoteFormOpen)
-    let { estimates, own } = await estimatesFor({
-      at,
+    let auth = context.get(Auth) as { ok: boolean } | undefined
+    let hasPrompt = hasAccountPrompt({
       invitee,
-      isFormShown: isVoteFormShown(meeting, organiserParts),
-      meeting,
-      viewer,
+      isSignedIn: auth?.ok === true,
+      state: meeting.state,
+      viewer: viewer.kind,
     })
+    let [{ estimates, own }, request] = await Promise.all([
+      estimatesFor({
+        at,
+        invitee,
+        isFormShown: isVoteFormShown(meeting, organiserParts),
+        meeting,
+        viewer,
+      }),
+      hasPrompt ? askRequestStatus(invitee.email) : null,
+    ])
     let ballot: OwnBallot = {
       calendar: own,
       choices: refused?.choices ?? sent,
@@ -136,6 +156,16 @@ export function createRenderMeeting({
     }
     return context.render(
       <MeetingPage
+        accountPrompt={
+          request === null
+            ? undefined
+            : {
+                email: invitee.email,
+                isDismissed: invitee.promptDismissedAt !== null,
+                request,
+                uctyOrigin,
+              }
+        }
         at={at}
         ballot={ballot}
         meeting={meeting}

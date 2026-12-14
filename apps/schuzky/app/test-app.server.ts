@@ -6,6 +6,7 @@ import {
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
+import { createFakeRequestStatus } from './accounts/fake-request-status.server.ts'
 import { createFakeCalendar } from './calendar/fake-calendar.server.ts'
 import {
   createFakeDirectory,
@@ -20,8 +21,8 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
 /*
  * The app as the suite drives it: on a database file of its own, a fake Google, a fake membership
- * service, a fake directory, a fake mail line and a fake calendar, with a browser that keeps cookies and follows no
- * redirect.
+ * service, a fake directory, a fake mail line, a fake calendar and a fake Účty, with a browser that
+ * keeps cookies and follows no redirect.
  */
 
 export const ORIGIN = 'http://127.0.0.1:44310'
@@ -73,10 +74,12 @@ export async function startTestApp(prefix: string) {
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()
   let calendar = createFakeCalendar()
+  let ucty = createFakeRequestStatus()
   let errors: { area: string; error: unknown }[] = []
   let app: Schuzky = await createSchuzky(
     { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
     {
+      askRequestStatus: ucty.ask,
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: fakeDirectory.directory,
@@ -102,6 +105,7 @@ export async function startTestApp(prefix: string) {
     google,
     membership,
     notices,
+    ucty,
   }
 }
 

@@ -32,6 +32,7 @@ flowchart TB
     DIR["Membership script (GAS, admin@)"]
     MAIL["Meeting notice script → mail service (GAS)"]
   end
+  ACC["Účty<br/>apps/ucty"]
   G -- HTTPS, cookie for one meeting --> APP
   U -- HTTPS, session cookie --> APP
   U -- consent --> OAUTH
@@ -39,6 +40,7 @@ flowchart TB
   APP -- OAuth token of schuzky.app@ --> CAL
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
+  APP -- signed request, a guest's address --> ACC
 ```
 
 ## Threats and controls
@@ -67,6 +69,12 @@ flowchart TB
   hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
   address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after
   the answer, so an invited address does not answer slower than a stranger's.
+- **The state of an account request is told only to its address.** Whether a request waits in Účty is
+  asked and shown for a guest whose personal link proves the address, never for one a visitor of the
+  open link typed, whose form would otherwise tell anybody who has asked for an account. A forwarded
+  link shows it too, with the same risk as the vote. The address travels in the signed body of the
+  call, over `https` in production, and is in no URL, log line or error report; the link to Účty
+  carries only `?from=schuzky`.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
@@ -261,6 +269,8 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
 | The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                        |
 | Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | an hour; swept at the next request until #1301                                                                                                                              |
+| A request's state in Účty                             | the status in place of the nudge (`13d`)                                               | not stored                                                                                                                                                                  |
+| When a guest put the nudge away                       | not showing it again in that meeting                                                   | with their meeting                                                                                                                                                          |
 | Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                  |
 | Logs                                                  | operations                                                                             | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
 
@@ -276,5 +286,6 @@ link's button, with no checkbox, as the web's and Účty's public forms do.
 | `TOKEN_KEY` (encrypts the app account's refresh token)    | `fly secrets`                                    |
 | `SESSION_SECRET`                                          | `fly secrets`                                    |
 | Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
+| `UCTY_STATUS_SECRET` (signs the status call to Účty)      | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

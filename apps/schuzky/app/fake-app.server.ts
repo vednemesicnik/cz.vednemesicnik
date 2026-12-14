@@ -5,6 +5,10 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { html } from 'remix/html-template'
 
+import {
+  createFakeRequestStatus,
+  type FakeRequestStatus,
+} from './accounts/fake-request-status.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './calendar/fake-calendar.server.ts'
 import {
   createFakeDirectory,
@@ -14,6 +18,7 @@ import {
   type FakeDirectoryMode,
 } from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
+import { accountsSection, changeAccounts } from './fake-accounts-controls.server.ts'
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
 import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
 import {
@@ -36,7 +41,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
  * its switches on this page: the Google sign-in, the membership service, the directory, the mail
- * line and the calendars, the association's and everybody's own.
+ * line, the calendars, the association's and everybody's own, and Účty.
  */
 
 export { CONTROLS_PATH } from './fake-controls.server.ts'
@@ -214,6 +219,7 @@ function controlsPage(
   directory: FakeDirectory,
   notices: FakeNotices,
   calendar: FakeCalendar,
+  ucty: FakeRequestStatus,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -250,7 +256,8 @@ function controlsPage(
         </ul>
         <p>Any other address is a group it does not know (<code>unknown-group</code>).</p>
       </section>
-      ${directorySection(directory)} ${mailSection(notices)} ${calendarSection(calendar)}`,
+      ${directorySection(directory)} ${mailSection(notices)} ${calendarSection(calendar)}
+      ${accountsSection(ucty)}`,
   )
 }
 
@@ -272,6 +279,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
   let calendar = createFakeCalendar()
+  let ucty = createFakeRequestStatus()
   let app: Schuzky = await createSchuzky(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -280,6 +288,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       DATABASE_PATH: ':memory:',
     },
     {
+      askRequestStatus: ucty.ask,
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: directory.directory,
@@ -299,7 +308,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership, directory, notices, calendar)
+        return controlsPage(current, membership, directory, notices, calendar, ucty)
       }
 
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
@@ -334,6 +343,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let key = await formField(request, 'mode')
         let mode = MAIL_MODES.find((candidate) => candidate.key === key)
         if (mode !== undefined) notices.setMode(mode.key)
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/ucty` && request.method === 'POST') {
+        await changeAccounts(request, ucty)
         return backToControls()
       }
 

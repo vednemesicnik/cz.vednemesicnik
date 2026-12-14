@@ -49,6 +49,7 @@ import type { PageToast } from '../../ui/toast.server.ts'
 import { VoteOverview } from '../../ui/vote-overview/component.tsx'
 import { VoteRow } from '../../ui/vote-row/component.tsx'
 import { Document } from '../document.tsx'
+import { AccountPrompt, type AccountPromptProps } from './account-prompt.tsx'
 import { CancelAttemptCallout } from './cancel-attempt-callout.tsx'
 import { CancelDialog, type CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancelledDateText } from './cancel-text.ts'
@@ -166,6 +167,8 @@ export type MeetingQuestion =
   | RemoveInviteeQuestion
 
 export type MeetingPageProps = {
+  /** The nudge to ask for an account or the state of the request (`13b`), where there is either. */
+  accountPrompt?: Omit<AccountPromptProps, 'meetingKey'>
   /** The moment the page is drawn for: which dates have begun, whether the event is over. */
   at: Temporal.Instant
   ballot: OwnBallot
@@ -520,8 +523,18 @@ function questionDialog(meetingKey: string, question: MeetingQuestion | undefine
  */
 export function MeetingPage(handle: Handle<MeetingPageProps>) {
   return () => {
-    let { at, ballot, meeting, organiserName, organiserParts, overview, status, toast, viewer } =
-      handle.props
+    let {
+      accountPrompt,
+      at,
+      ballot,
+      meeting,
+      organiserName,
+      organiserParts,
+      overview,
+      status,
+      toast,
+      viewer,
+    } = handle.props
     let where = placeText(meeting.place, meeting.hasMeet)
     let event = meeting.state === 'confirmed' ? meeting.confirmedEvent : null
     let deleted = meeting.state === 'pick' ? meeting.deletedEvent : null
@@ -869,6 +882,10 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               </div>
             </form>
           </DetailSection>
+        )}
+
+        {accountPrompt === undefined ? null : (
+          <AccountPrompt {...accountPrompt} meetingKey={meeting.key} />
         )}
 
         <DetailSection data-overview-section="">

@@ -22,6 +22,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { AskRequestStatus } from './accounts/request-status.server.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
@@ -54,6 +55,7 @@ import {
   authorizedDomain,
   type Environment,
   googleCredentials,
+  uctyOrigin,
 } from './environment.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
@@ -69,6 +71,9 @@ const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
 /* Where an open form asks by itself who is free: `/new/availability` and `/m/{key}/availability`. */
 const AVAILABILITY_PATH = /^\/(?:new|m\/[A-Za-z0-9_-]{1,64})\/availability$/
 
+/* Where a guest's page writes by itself that the nudge was put away. */
+const ACCOUNT_PROMPT_PATH = /^\/m\/[A-Za-z0-9_-]{1,64}\/account-prompt$/
+
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
  * anybody else a plain 401 to what a page asked by itself, the open link's form when it was that
@@ -77,10 +82,11 @@ const AVAILABILITY_PATH = /^\/(?:new|m\/[A-Za-z0-9_-]{1,64})\/availability$/
  */
 function refusedForm(context: RequestContext): Response | Promise<Response> {
   if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
-  if (AVAILABILITY_PATH.test(context.url.pathname)) return unauthorized()
+  let path = context.url.pathname
+  if (AVAILABILITY_PATH.test(path) || ACCOUNT_PROMPT_PATH.test(path)) return unauthorized()
   /* A visitor's form goes back to the link, which draws it again with a token. */
-  if (SHARED_FORM_PATH.test(context.url.pathname)) return redirect(context.url.pathname, 303)
-  let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
+  if (SHARED_FORM_PATH.test(path)) return redirect(path, 303)
+  let meeting = MEETING_FORM_PATH.exec(path)
   if (meeting !== null) {
     return redirect(routes.meetings.show.href({ key: meeting[1] ?? '' }), 303)
   }
@@ -107,6 +113,8 @@ declare module 'remix' {
 }
 
 export type AppDependencies = {
+  /** Whether a request for an account waits in Účty, or its fake. */
+  askRequestStatus: AskRequestStatus
   assets: Assets
   /** The association's calendar as `schuzky.app@` writes it, or its fake. */
   calendar: Calendar
@@ -212,6 +220,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.meetings,
     createMeetingsController({
+      askRequestStatus: dependencies.askRequestStatus,
       calendar: dependencies.calendar,
       calendarEvents: createCalendarEventStore(database),
       detailChanges: createEventDetailChangeStore(database),
@@ -231,6 +240,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
+      uctyOrigin: uctyOrigin(environment),
       users,
     }),
   )

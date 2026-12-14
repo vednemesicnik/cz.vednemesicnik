@@ -25,6 +25,7 @@ const PRODUCTION: Environment = {
   INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
   SESSION_SECRET: 'fake-session-secret',
+  UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -159,6 +160,29 @@ describe('createSchuzky', () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { fakeGoogle: createFakeGoogle(marie) }),
       /Falešné přihlášení Googlem/,
+    )
+  })
+
+  it('refuses production without an address of Účty, or with one that is not https', async () => {
+    for (let origin of [undefined, 'ucty', 'http://ucty.vednemesicnik.test']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, UCTY_ORIGIN: origin }), /UCTY_ORIGIN/)
+    }
+  })
+
+  it('refuses a short secret of Účty and starts without one', async () => {
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, UCTY_STATUS_SECRET: 'short' }),
+      /UCTY_STATUS_SECRET musí mít aspoň 32 znaků\./,
+    )
+    await withApp({ ...PRODUCTION, UCTY_STATUS_SECRET: undefined }, async (fetch) => {
+      assert.equal((await fetch('/')).status, 404)
+    })
+  })
+
+  it('never runs the fake Účty as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { askRequestStatus: async () => ({ kind: 'none' }) }),
+      /Falešné Účty/,
     )
   })
 
