@@ -236,6 +236,14 @@ erDiagram
     text place "null when not changed"
     instant sent_at
   }
+  APP_ACCOUNT {
+    int id PK "always 1, so there is one at most"
+    text email
+    text refresh_token "encrypted"
+    instant connected_at
+    text connected_by "the administrator's address"
+    instant disconnected_at "Google stopped accepting the token"
+  }
 ```
 
 A user is a domain account that signed in or an administrator named in Settings, kept while they
@@ -243,8 +251,8 @@ have a session, a meeting or the role (§ Background jobs, Session sweep). Remov
 clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
 other two. The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
-no group that is not on it. The app account's token and the association's calendar ID live in a
-`settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
+no group that is not on it. The app account has a table of one row (§ Connecting the app's account);
+the association's calendar gets its place with its choice in Settings (#1442). A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
 (`security.md` § The open link); `arrived_via` tells who came through one, and only such an
@@ -664,6 +672,29 @@ was only slow has answered the reader. Neither answer stores anything. Without a
 plain 401, not the sign-in page: nobody would see its word that the sign-in ran out, and the form's
 save would then have nothing left to say (`refusedForm` in `app/router.ts`).
 
+### Connecting the app's account
+
+Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
+Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
+Publikace; the scopes and the words are in `app/domain/app-account.ts`.
+
+- **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
+  `/settings#accounts`**, for administrators only, both ways. How it went travels in the session,
+  never in the address. A sign-in that ran out meanwhile comes back to Settings, since Google's
+  code works once.
+- **One account and every scope, or nothing.** Only `APP_ACCOUNT_EMAIL` with all the scopes is
+  stored (`google-workspace.md` § The app account's scopes); any other return writes nothing and
+  leaves a connected account as it was. A missing permission and a cancelled consent get the same
+  sentence; which scope was missing is in the log.
+- **The state is the row**: none is _Nepřipojeno_, `disconnected_at` is _Odpojeno_. Google answering
+  `invalid_grant` to the stored token sets it, and so does a token that no longer decrypts. Any
+  other failure of Google changes nothing.
+- **The banner** over every screen of an administrator reads the state on each request
+  (`app/middleware/app-account.server.ts`), so it goes with the state.
+
+Nothing uses the account yet: the directory (#1441), the calendar's choice (#1442) and the calendar
+itself (#1443) take their access token from `createAccountToken()` in `schuzky.server.ts`.
+
 ### Keeping the event honest
 
 After confirmation Google Calendar is the source of the date. When an invitee or the organiser
@@ -854,9 +885,9 @@ meetings that are still running.
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                                                         |
 | `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither                                   |
-| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                                                             |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts; required in production                                     |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
-| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token, sessions                                                                       |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token (base64 of 32 bytes), sessions; both required in production                     |
 | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
 | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                     |
 | `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |

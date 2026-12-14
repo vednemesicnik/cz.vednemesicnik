@@ -11,11 +11,11 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
 | ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Sign-in for domain users             | yes                                | OAuth client of type **Internal**                                                 | the client lives in a Cloud project owned by the organisation                      |
 | Guests sign in                       | no, and not needed                 | an Internal client refuses anyone outside the org (`org_internal`)                | —                                                                                  |
-| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query` as `schuzky.app@`                                                | Admin › Calendar › Sharing › internal default is not _No sharing_                  |
+| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query`, scope `calendar.events.freebusy`, as `schuzky.app@`             | Admin › Calendar › Sharing › internal default is not _No sharing_                  |
 | Search people                        | yes                                | People API `searchDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                          |
 | Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`    | the group shows its members to the whole organisation (§ Directory)                |
 | Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                                | add the organiser groups to its `allowedGroups`                                    |
-| Event in the association's calendar  | yes                                | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                  |
+| Event in the association's calendar  | yes                                | `events.insert`, scope `calendar.events`, as `schuzky.app@`, `sendUpdates=all`    | `schuzky.app@` has _Make changes to events_ on it                                  |
 | Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                |
 | Google Meet link                     | yes                                | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet` |
 | App e-mails (invitations, reminders) | yes                                | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                  | the mailbox and its mail service exist                                             |
@@ -158,6 +158,25 @@ stays turned down: it would make the app account an administrator, which the est
 - `schuzky.app@` takes a seat; Nonprofits is free up to 2 000 users (300 until support raises it).
   ([18](https://knowledge.workspace.google.com/admin/getting-started/editions/google-workspace-for-nonprofits-edition))
 
+## The app account's scopes
+
+Settings asks for all of them in one consent, so the account is connected once. Checked against
+Google's reference on 14 Dec 2026; each is under `https://www.googleapis.com/auth/`.
+
+| For                             | Scope                            | Why not a narrower one                                                                                       |
+| ------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Free/busy of domain users       | `calendar.events.freebusy`       | `calendar.freebusy` is described as the availability in one's own calendars                                  |
+| Events, their changes and reads | `calendar.events`                | `calendar.events.owned` and `calendar.app.created` leave out a calendar that is only shared with the account |
+| The calendars to choose from    | `calendar.calendarlist.readonly` | —                                                                                                            |
+| People                          | `directory.readonly`             | the only one `searchDirectoryPeople` takes                                                                   |
+| Groups and their members        | `cloud-identity.groups.readonly` | —                                                                                                            |
+
+`freeBusy.query` accepts both free/busy scopes; that a colleague's calendar answers under the chosen
+one is proven by the first real query (#1443). A change of the list means connecting the account
+again. ([26](https://developers.google.com/workspace/calendar/api/auth),
+[27](https://developers.google.com/people/api/rest/v1/people/searchDirectoryPeople),
+[28](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/list))
+
 ## Apps Script
 
 Quotas for a Workspace account ([19](https://developers.google.com/apps-script/guides/services/quotas)):
@@ -171,7 +190,9 @@ already does in the estate: sending from a mailbox and admin-only directory look
 ## Admin console checklist
 
 1. Cloud project owned by the organisation; OAuth consent screen **Internal**; the Cloud Identity
-   API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark.
+   API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
+   OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
+   `<APP_ORIGIN>/settings/account/callback`.
 2. Calendar › Sharing: internal default _Only free/busy information_.
 3. Directory › Contact sharing on.
 4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the

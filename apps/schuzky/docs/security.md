@@ -232,6 +232,23 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   it, under a key kept in the same place. The mailbox is Schůzky's own, so its reputation and its daily
   quota are all a misuse can spend.
 
+### The app's account
+
+- **An administrator connects it**, and the app accepts one address, `APP_ACCOUNT_EMAIL`, vouched for
+  by Google. The role is asked on the way to Google and on the way back, the form carries the CSRF
+  token and the return its `state`, so nobody can bring an administrator's browser back with an
+  account or a consent of their own.
+- **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
+  carries no access. It leaves the store only for the exchange with Google, and no page, log or
+  address holds it. A changed `TOKEN_KEY` disconnects the account.
+- **The callback's query is left out of the request log**, and a refusal, which can name an account,
+  travels in the session.
+- **The scopes are not what keeps people's events unread.** `calendar.events` reaches every calendar
+  the account can see, and no narrower scope writes into a calendar shared with it
+  (`google-workspace.md` § The app account's scopes). What keeps them unread is how people share:
+  the domain's default is free/busy only, so somebody who opens their calendar to the whole domain
+  opens it to this account too. And the app never asks (§ Calendar data).
+
 ### Calendar data
 
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
