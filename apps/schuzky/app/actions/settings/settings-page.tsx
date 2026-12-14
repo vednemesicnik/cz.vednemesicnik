@@ -41,6 +41,8 @@ import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
 import { AccountsSection, type AccountView } from './accounts-section.tsx'
+import { CalendarDialog, type CalendarQuestion } from './calendar-dialog.tsx'
+import { CalendarSection, type CalendarView } from './calendar-section.tsx'
 import { GroupRow } from './group-row.tsx'
 import { InvitableGroupsSection, type RefusedInvitableGroup } from './invitable-groups-section.tsx'
 
@@ -50,12 +52,15 @@ export type AddForm = { error: string; kind: AccessKind; value: string }
 /** The removal asked about, drawn as a dialog over the page (`16b`). */
 export type RemovalQuestion =
   | { administrator: Administrator; kind: 'administrator' }
-  | { group: OrganiserGroup; kind: 'group' }
+  | { group: OrganiserGroup; isLast: boolean; kind: 'group' }
 
 export type SettingsPageProps = {
   account: AccountView
   addForm?: AddForm
   administrators: readonly Administrator[]
+  calendar: CalendarView
+  /** The dialog of the calendar, over the page (`16i`). */
+  calendarQuestion?: CalendarQuestion
   /** Without the `@`. */
   domain: string
   groups: readonly OrganiserGroup[]
@@ -69,8 +74,6 @@ export type SettingsPageProps = {
   user: SignedInUser
 }
 
-/* The page's lead names all five parts of Settings, as the canvas does; the others come with the
-   issues that build them. */
 const SETTINGS_LEAD = tied`Kdo může zakládat schůzky, kdo spravuje Nastavení a které skupiny lze pozvat. Najdete tu také účty Schůzek, kalendář spolku a úlohy na pozadí.`
 
 /* `16f`: the code holds no group and the first administrator comes with the deployment, so this is
@@ -188,6 +191,15 @@ function RemoveLink(handle: Handle<{ href: string }>) {
   )
 }
 
+function removalText(question: RemovalQuestion): string {
+  if (question.kind === 'administrator') {
+    return tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
+  }
+  return question.isLast
+    ? tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Žádná další skupina v seznamu není. Dokud nějakou nepřidáte, nemůže schůzku založit nikdo. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+    : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+}
+
 /** `16b`, the two removal dialogs, at their own address over the page. */
 function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
@@ -214,11 +226,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
             <strong mix={removalNameStyle}>{name ?? <EmailAddress email={email} />}</strong>
             {name === null ? null : <EmailAddress email={email} mix={removalAddressStyle} />}
           </DialogText>
-          <DialogText>
-            {isAdministrator
-              ? tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
-              : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`}
-          </DialogText>
+          <DialogText>{removalText(question)}</DialogText>
         </DialogBody>
         <DialogActionsForm action={action}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
@@ -235,9 +243,10 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 }
 
 /**
- * Nastavení (`16a`) with the parts this app has so far: _Přístup_, which is the organiser groups,
- * the administrators and the add form, with the removal's question over it (`16b`), _Skupiny k
- * pozvání_, _Účty Schůzek_ and the sentence of _Úlohy na pozadí_. Only an administrator reaches it.
+ * Nastavení (`16a`): _Přístup_, which is the organiser groups, the administrators and the add form,
+ * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Účty Schůzek_, _Kalendář
+ * spolku_ with its dialog (`16i`), and the sentence of _Úlohy na pozadí_. Only an administrator
+ * reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -245,6 +254,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       account,
       addForm,
       administrators,
+      calendar,
+      calendarQuestion,
       domain,
       groups,
       invitableGroups,
@@ -261,7 +272,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       <Document title="Nastavení">
         <Layout
           active="settings"
-          isInert={question !== undefined}
+          isInert={question !== undefined || calendarQuestion !== undefined}
           title="Nastavení"
           toast={toast}
           user={user}
@@ -335,6 +346,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <AccountsSection account={account} mix={partStyle} />
 
+            <CalendarSection account={account} calendar={calendar} mix={partStyle} />
+
             <JobsSummary
               href={routes.settings.jobs.index.href()}
               mix={partStyle}
@@ -343,6 +356,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
+        {calendarQuestion === undefined ? null : (
+          <CalendarDialog accountEmail={account.expectedEmail} question={calendarQuestion} />
+        )}
       </Document>
     )
   }

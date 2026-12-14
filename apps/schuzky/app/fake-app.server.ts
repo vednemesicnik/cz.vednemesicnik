@@ -11,6 +11,7 @@ import {
 } from './accounts/fake-request-status.server.ts'
 import { createFakeConsent, type FakeConsent } from './app-account/fake-consent.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './calendar/fake-calendar.server.ts'
+import { createFakeCalendars, type FakeCalendars } from './calendar/fake-calendars.server.ts'
 import {
   createFakeDirectory,
   FAKE_DIRECTORY,
@@ -22,6 +23,11 @@ import type { Environment } from './environment.server.ts'
 import { accountsSection, changeAccounts } from './fake-accounts-controls.server.ts'
 import { appAccountSection, changeAppAccount } from './fake-app-account-controls.server.ts'
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
+import {
+  changeSharedCalendars,
+  SHARED_CALENDARS_PATH,
+  sharedCalendarsSection,
+} from './fake-calendars-controls.server.ts'
 import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
 import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
 import { changeMail, mailSection, shownMail } from './fake-mail-controls.server.ts'
@@ -40,7 +46,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
  * its switches on this page: the Google sign-in, the consent for the app's account, the membership service, the directory, the mail
- * line, the calendars, the association's and everybody's own, and Účty; and the background jobs.
+ * line, the calendars shared with the account, the association's and everybody's own, and Účty; and the background jobs.
  */
 
 export { CONTROLS_PATH } from './fake-controls.server.ts'
@@ -159,6 +165,7 @@ function controlsPage(
   membership: FakeMembership,
   directory: FakeDirectory,
   notices: FakeNotices,
+  sharedCalendars: FakeCalendars,
   calendar: FakeCalendar,
   ucty: FakeRequestStatus,
   jobFailures: FakeJobFailures,
@@ -199,7 +206,8 @@ function controlsPage(
         </ul>
         <p>Any other address is a group it does not know (<code>unknown-group</code>).</p>
       </section>
-      ${directorySection(directory)} ${mailSection(notices)} ${calendarSection(calendar)}
+      ${directorySection(directory)} ${mailSection(notices)}
+      ${sharedCalendarsSection(sharedCalendars)} ${calendarSection(calendar)}
       ${accountsSection(ucty)} ${jobsSection(jobFailures)}`,
   )
 }
@@ -222,6 +230,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let membership = createFakeMembership(FAKE_GROUPS)
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
+  let sharedCalendars = createFakeCalendars()
   let calendar = createFakeCalendar()
   let ucty = createFakeRequestStatus()
   let jobFailures: FakeJobFailures = new Set()
@@ -241,6 +250,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       fakeConsent: consent,
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
+      listCalendars: sharedCalendars.list,
       sendNotice: notices.send,
     },
   )
@@ -261,6 +271,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           membership,
           directory,
           notices,
+          sharedCalendars,
           calendar,
           ucty,
           jobFailures,
@@ -313,6 +324,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
 
       if (pathname === `${CONTROLS_PATH}/ucty` && request.method === 'POST') {
         await changeAccounts(request, ucty)
+        return backToControls()
+      }
+
+      if (pathname.startsWith(SHARED_CALENDARS_PATH) && request.method === 'POST') {
+        if (!(await changeSharedCalendars(pathname, request, sharedCalendars))) {
+          return new Response('Not Found', { status: 404 })
+        }
         return backToControls()
       }
 

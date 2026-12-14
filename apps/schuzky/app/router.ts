@@ -27,6 +27,7 @@ import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
 import createAccountController from './actions/settings/account/controller.ts'
+import createCalendarController from './actions/settings/calendar/controller.ts'
 import createInvitableGroupsController from './actions/settings/invitable-groups/controller.ts'
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
@@ -53,6 +54,8 @@ import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
+import { createAssociationCalendarStore } from './data/association-calendar.server.ts'
+import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
 import type { FreeBusy } from './calendar/free-busy.server.ts'
 import type { MeetingQueue } from './calendar/meeting-queue.server.ts'
@@ -139,6 +142,8 @@ export type AppDependencies = {
   database: Database
   /** The association's directory as `schuzky.app@` reads it, or its fake. */
   directory: Directory
+  /** The calendars shared with `schuzky.app@`, or their fake. */
+  listCalendars: ListCalendars
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
@@ -272,8 +277,10 @@ export function createAppRouter(dependencies: AppDependencies) {
       users,
     }),
   )
+  let associationCalendar = createAssociationCalendarStore(database)
   let renderSettings = createRenderSettings({
     account: dependencies.account,
+    associationCalendar,
     domain,
     groups,
     invitableGroups,
@@ -299,6 +306,15 @@ export function createAppRouter(dependencies: AppDependencies) {
     createAccountController({
       account: dependencies.account,
       consent: dependencies.accountConsent,
+    }),
+  )
+  router.map(
+    routes.settings.calendar,
+    createCalendarController({
+      account: dependencies.account,
+      associationCalendar,
+      listCalendars: dependencies.listCalendars,
+      renderSettings,
     }),
   )
   router.map(

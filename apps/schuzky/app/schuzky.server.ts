@@ -19,7 +19,9 @@ import type { FakeConsent } from './app-account/fake-consent.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
+import { createGoogleCalendars } from './calendar/google-calendars.server.ts'
 import { createMeetingQueue } from './calendar/meeting-queue.server.ts'
+import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import { ACCOUNT_AREA, createAppAccountStore } from './data/app-account.server.ts'
 import {
   databasePath,
@@ -112,6 +114,8 @@ const TOKEN_TIMEOUT_MS = 10_000
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.invitableGroups The groups a meeting may invite, put on the allow-list at start for the
  *   suite and the fake app; a host never passes them, since administrators list them in Settings.
+ * @param host.listCalendars The calendars shared with the app's account for the suite and the fake app;
+ *   a host never passes them, and the app reads the account's list in Google Calendar.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  * @param host.sendNotice The mail line for the suite and the fake app; a host never passes it, and
@@ -129,6 +133,7 @@ export async function createSchuzky(
     fakeConsent?: FakeConsent
     fakeGoogle?: FakeGoogle
     invitableGroups?: readonly { email: string; name: string }[]
+    listCalendars?: ListCalendars
     reportError?: ReportError
     sendNotice?: SendNotice
   } = {},
@@ -159,6 +164,9 @@ export async function createSchuzky(
   }
   if (host.invitableGroups !== undefined && isProduction(environment)) {
     throw new Error('Skupiny k pozvání vybírají správci v Nastavení, ne hostitel.')
+  }
+  if (host.listCalendars !== undefined && isProduction(environment)) {
+    throw new Error('Falešný seznam kalendářů nikdy neběží jako produkce.')
   }
   if (host.sendNotice !== undefined && isProduction(environment)) {
     throw new Error('Falešná pošta nikdy neběží jako produkce.')
@@ -213,6 +221,14 @@ export async function createSchuzky(
         reportError,
       })
 
+    let listCalendars =
+      host.listCalendars ??
+      createGoogleCalendars({
+        account: accountToken,
+        domain: authorizedDomain(environment),
+        reportError,
+      })
+
     let calendar = host.calendar ?? calendarUnavailable
     let freeBusy = createFreeBusy({ calendar, now, reportError })
 
@@ -262,6 +278,7 @@ export async function createSchuzky(
       freeBusy,
       jobRunner,
       jobRuns,
+      listCalendars,
       meetingQueue,
       reportError,
       sendNotice,

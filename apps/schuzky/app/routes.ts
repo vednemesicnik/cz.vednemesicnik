@@ -117,6 +117,13 @@ export const routes = route({
       connect: post('/settings/account/connect'),
       callback: get('/settings/account/callback'),
     },
+    /* _Kalendář spolku_: the dialog at its own address (`16i`) and the question the page asks about
+       the picked calendar once it stands (`16j`). */
+    calendar: {
+      ask: get('/settings/calendar'),
+      save: post('/settings/calendar'),
+      check: post('/settings/calendar/check'),
+    },
     /* _Úlohy na pozadí_ (`16d`) and _Spustit teď_. */
     jobs: {
       index: get('/settings/jobs'),
