@@ -48,14 +48,18 @@ export function createJobRunner({
   let running = new Map<JobKey, Promise<void>>()
   let isStopped = false
 
+  function reportFailure(message: string, error: unknown): void {
+    console.error(`[jobs] ${message}`, error)
+    reportError(error, 'jobs')
+  }
+
   /** The run's outcome: what the job threw, or `null`. */
   async function attempt(job: JobKey, at: Temporal.Instant): Promise<string | null> {
     try {
       await work[job](at)
       return null
     } catch (error) {
-      console.error(`[jobs] ${job} failed`, error)
-      reportError(error, 'jobs')
+      reportFailure(`${job} failed`, error)
       return errorText(error)
     }
   }
@@ -63,8 +67,9 @@ export function createJobRunner({
   async function perform({ key, schedule }: ScheduledJob, startKey?: string): Promise<void> {
     let runKey = randomUUID()
     let at = now()
+    let isOpened = false
     try {
-      let isOpened = await runs.start({
+      isOpened = await runs.start({
         at,
         intervalMinutes: schedule.hour === undefined ? 60 : 24 * 60,
         job: key,
@@ -78,11 +83,25 @@ export function createJobRunner({
         error,
         outcome: error === null ? 'ok' : 'failed',
       })
+    } catch (error) {
+      /* The record itself failed: the page says an opened run never reported, the log says why. */
+      reportFailure(`A run of ${key} was not recorded`, error)
+      if (startKey !== undefined && !isOpened) await giveUpStart(startKey)
+      return
+    }
+    try {
       await runs.prune(key, at.subtract({ hours: 24 * HISTORY_DAYS }))
     } catch (error) {
-      /* The record itself failed: the page says the run never reported, the log says why. */
-      console.error(`[jobs] A run of ${key} was not recorded`, error)
-      reportError(error, 'jobs')
+      reportFailure(`The old runs of ${key} were not deleted`, error)
+    }
+  }
+
+  /** A start by hand that opened no run stops waiting for one, so the job can be started again. */
+  async function giveUpStart(startKey: string): Promise<void> {
+    try {
+      await runs.markStartFailed(startKey, now())
+    } catch (error) {
+      reportFailure('A start by hand was not given up', error)
     }
   }
 

@@ -60,6 +60,25 @@ describe('the runner of the background jobs', () => {
     await opened.close()
   })
 
+  it('lets a job be started again when its start could not open a run', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let store = runs
+    let isBroken = true
+    runs = {
+      ...store,
+      start: (run) => (isBroken ? Promise.reject(new Error('disk full')) : store.start(run)),
+    }
+    let runner = runnerNow()
+    await runner.runNow('limit-sweep', MARIE)
+    await runner.stop()
+    assert.equal(errors.length, 1)
+    isBroken = false
+    let next = runnerNow()
+    await next.runNow('limit-sweep', MARIE)
+    await next.stop()
+    assert.deepEqual(worked, ['limit-sweep'])
+  })
+
   it('waits for the first time of a job that never ran, then runs it once', async () => {
     let runner = runnerNow()
     assert.deepEqual(await tickAt(runner, '2026-12-14T09:59:59Z'), [])
