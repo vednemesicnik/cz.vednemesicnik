@@ -1,4 +1,4 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import * as assert from '../assert.ts'
 import { describe, it } from 'remix/test'
 
 import { startPeriodicJob } from './periodic.server.ts'

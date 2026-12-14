@@ -8,7 +8,8 @@
  * article handed over on Monday that nobody took is in every digest until somebody does.
  */
 
-import type { DailyWindow, JobRunRecord } from './job-run.ts'
+import type { DailyWindow } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import type { JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { compareIds } from './row-id.ts'
 

@@ -1,6 +1,6 @@
 /**
- * _Úlohy na pozadí_ (`14d`, `14e`): the jobs that report to the app and what a person reads of
- * them. The wording outside the drawing went through the copywriter (`zwo233qd`).
+ * _Úlohy na pozadí_ (`14d`, `14e`): the jobs that report to the app, each in its own
+ * words. What every app's jobs page shares is the kit's (`jobs/`). The wording outside the drawing went through the copywriter (`zwo233qd`).
  */
 
 import {
@@ -15,21 +15,10 @@ import {
   commentDigestRunEvent,
   readCommentDigestRun,
   recipientGroups,
-  type RecipientGroup,
   UNCONFIRMED_COMMENTS_TEXT,
   unconfirmedCalloutTitle,
 } from './article-comments.ts'
-import {
-  type DailyWindow,
-  type HourlyWindows,
-  isInJobsBanner,
-  isOverdue,
-  type JobRun,
-  type JobRunRecord,
-  type JobState,
-  type JobStateFacts,
-  jobState,
-} from './job-run.ts'
+import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import {
   DIGEST_BANNER,
   DIGEST_WINDOW,
@@ -55,56 +44,7 @@ import {
   PRINT_HANDOFF_SUMMARY,
 } from './print-handoff.ts'
 import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
-import { atTime, clockTime, formatDate, formatDay, formatDayMonth, pragueYear } from './time.ts'
-import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
-
-export type Job = {
-  /** What a reported failure left behind, in the history and over it: the job's own words. */
-  failedCallout: string
-  failedEvent: string
-  /**
-   * The sentence over every editor screen once the job failed twice in a row or stopped reporting
-   * (`14i`): its name as the subject and one consequence the editors can check, the shape every
-   * job's takes (`acs9lly8`). It names the consequence, not the cause, so it holds for both.
-   */
-  failingBanner: string
-  /** As `job_runs` names it, and as its address does. */
-  key: string
-  name: string
-  /** The line under the name: what the job does. */
-  summary: string
-  /**
-   * For a job that runs once a day at an hour Google picks the minute of: its window, which is
-   * its schedule and decides when it is _Neběží_ (`14d`). Without it, the reported interval does.
-   */
-  window?: DailyWindow
-  /**
-   * For a job that runs every few hours at an hour Google picks the minute of: its windows, which
-   * are its schedule and decide when it is _Neběží_ (`14d`).
-   */
-  windows?: HourlyWindows
-  /** The job's own words for a run that ended, from what it reported (`14e`). */
-  runEvent?(run: JobRunRecord): string | null
-  /** What a failed run adds to the tag's line, after the last run (`14d`). */
-  failureNote?(run: JobRunRecord): string | null
-  /** Whether this one run already puts the job in the banner (`14i`); else two failures do. */
-  isAlarm?(run: JobRunRecord): boolean
-  /**
-   * The Callout over the history after a failed run, when the job says more (`14e`); `generic` is
-   * the one every job gets, for a job that only adds to it, and `canStart` whether the page offers
-   * _Spustit teď_. `null` shows none.
-   */
-  failedCalloutOf?(run: JobRunRecord, generic: string, canStart: boolean): FailedCallout | null
-  /** The Callout's text while the job is _Neběží_, for a job with a window (`14e`). */
-  stoppedText?: string
-}
-
-/** What a job's own Callout says after a failed run, and whom it was about (`14e`). */
-export type FailedCallout = {
-  groups?: readonly RecipientGroup[]
-  text: string
-  title: string | null
-}
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
  * The jobs that report their runs through the app's API, in the order `14d` lists them. A job that
@@ -147,7 +87,7 @@ export const JOBS: readonly Job[] = [
     failedCalloutOf(run, generic) {
       let digest = readCommentDigestRun(run.summary)
       if (digest === null) return { text: generic, title: null }
-      let groups = recipientGroups(digest)
+      let groups = recipientGroups(digest).map(({ articles, lead }) => ({ items: articles, lead }))
       if (digest.hasFailed) return { groups, text: generic, title: null }
       return { groups, text: UNCONFIRMED_COMMENTS_TEXT, title: unconfirmedCalloutTitle(digest) }
     },
@@ -163,8 +103,8 @@ export const JOBS: readonly Job[] = [
       let digest = readCommentDigestRun(run.summary)
       return digest === null ? null : commentDigestRunEvent(digest)
     },
+    schedule: ARTICLE_COMMENTS_WINDOWS,
     summary: ARTICLE_COMMENTS_SUMMARY,
-    windows: ARTICLE_COMMENTS_WINDOWS,
   },
   {
     failedCallout: UNCONFIRMED_CALLOUT_TEXT,
@@ -189,371 +129,12 @@ export const JOBS: readonly Job[] = [
       let digest = readDigestRun(run.summary)
       return digest === null ? null : digestRunEvent(digest)
     },
+    schedule: DIGEST_WINDOW,
     stoppedText: STOPPED_DIGEST_TEXT,
     summary: PROOFREADING_DIGEST_SUMMARY,
-    window: DIGEST_WINDOW,
   },
 ]
 
 export function jobByKey(key: string | undefined): Job | null {
   return JOBS.find((job) => job.key === key) ?? null
-}
-
-export const JOBS_TITLE = 'Úlohy na pozadí'
-export const SHOW_JOBS_LABEL = 'Zobrazit úlohy'
-export const SHOW_JOB_LABEL = 'Zobrazit'
-export const DETAILS_LABEL = 'Zobrazit podrobnosti'
-
-/** The banner when more than one job keeps failing: their sentences would not fit one Callout. */
-export const MANY_FAILING_JOBS_BANNER = tied`U několika úloh na pozadí chybí potvrzení, že proběhly v pořádku.`
-
-/** The sentence of the banner over every editor screen for these jobs (`14i`). */
-export function failingJobsBanner(jobs: readonly Job[]): string {
-  let [only, ...others] = jobs
-  return only !== undefined && others.length === 0 ? only.failingBanner : MANY_FAILING_JOBS_BANNER
-}
-
-/** How far back the history reaches (`14e`). */
-export const HISTORY_DAYS = 30
-export const HISTORY_FOOT = `Historie ukazuje posledních ${HISTORY_DAYS} dní.`
-
-/** Who started a run its trigger started (`14e`). */
-export const TRIGGER_WHO = 'systém'
-
-/** Who started the run, as the history names them: the person by hand, else the trigger. */
-export function historyWho(run: JobRunRecord): string {
-  return run.startedBy?.name ?? TRIGGER_WHO
-}
-
-/** Starts a job once, by hand (`14d`, `14e`). */
-export const START_LABEL = 'Spustit teď'
-
-/**
- * By the button while the job is _Neběží_, which it reads as its description: a run by hand mends
- * no trigger (`14e`, `fbxo52ix`, the copywriter's `u2498dj6`).
- */
-export const START_ONCE_TEXT = tied`Jeden běh beze změny plánu.`
-
-/** The script did not take the start; the row stays as it was (`11c`). */
-export const START_FAILED_TOAST = tied`Zkuste úlohu spustit za chvíli znovu.`
-
-/**
- * The _Kdy_ column, from the interval the job last reported. A rhythm, not a promise: Google picks
- * the minute (`14d`).
- */
-export function scheduleText(
-  intervalMinutes: number,
-  window?: DailyWindow,
-  windows?: HourlyWindows,
-): string {
-  if (window !== undefined) return `denně ${window.fromHour}:00–${window.toHour}:00`
-  if (windows !== undefined) return `každé ${windows.everyHours} h od ${windows.fromHour}:00`
-  if (intervalMinutes === 1) return 'každou minutu'
-  if (intervalMinutes === 60) return 'každou hodinu'
-  if (intervalMinutes % 60 === 0) return `každých ${intervalMinutes / 60} h`
-  return `každých ${intervalMinutes} min`
-}
-
-/**
- * The tag's line sits in a column of about 170 px. It may break between its parts, never inside
- * one: the preposition stays with its time, and _další kolem 9:30_ stays whole (`14d`). A word
- * joiner after a hyphen keeps _e-mail_ whole, which a no-break space alone does not.
- */
-function unbroken(text: string): string {
-  return text.replaceAll(' ', NBSP).replaceAll('-', `-${WORD_JOINER}`)
-}
-
-const WORD_JOINER = String.fromCodePoint(0x2060)
-
-/**
- * _v 9:00_ today, _14. 11. v 9:00_ on another day, with the year in another year. The preposition
- * stays with its time, in the tag's column and in a sentence alike (`14d`, `14e`).
- */
-function lastReportedAt(startedAt: Temporal.Instant, today: Temporal.Instant): string {
-  let time = unbroken(atTime(startedAt))
-  if (formatDay(startedAt, today) === 'dnes') return time
-  let date =
-    pragueYear(startedAt) === pragueYear(today) ? formatDayMonth(startedAt) : formatDate(startedAt)
-  return `${date} ${time}`
-}
-
-/** _Poslední běh v 9:00_ today, _Poslední běh 14. 11. v 9:00_ on another day. */
-export function lastRunText(startedAt: Temporal.Instant, today: Temporal.Instant): string {
-  return `Poslední běh ${lastReportedAt(startedAt, today)}`
-}
-
-/**
- * _Poslední běh podle plánu v 9:00_, under _Neběží_: the time is the trigger's last run, so a
- * later run by hand, in the history, does not read as the reason for the tag (`8huj7wqi`).
- */
-function scheduledRunText(startedAt: Temporal.Instant, today: Temporal.Instant): string {
-  return `Poslední běh podle plánu ${lastReportedAt(startedAt, today)}`
-}
-
-/** The tone stays with the page, which knows the design system's tones. */
-export type JobTag = { detail?: string; label: string }
-
-/**
- * The tag of the job's latest run, by its own rules: its window, and what its runs report. `facts`
- * carry the latest scheduled run and a start by hand that waits for its run (`JobStateFacts`).
- */
-export function stateOfJob(
-  job: Job,
-  latest: JobRunRecord | null,
-  now: Temporal.Instant,
-  facts: JobStateFacts = {},
-): JobState {
-  return jobState(latest, now, job.window ?? job.windows, facts)
-}
-
-/** Whether the job stands in the banner over every editor screen (`14i`), by its own rules. */
-export function isJobInBanner(
-  job: Job,
-  runs: readonly JobRunRecord[],
-  now: Temporal.Instant,
-  scheduled?: JobRun | null,
-): boolean {
-  return isInJobsBanner(runs, now, {
-    isAlarm: job.isAlarm,
-    scheduled,
-    window: job.window ?? job.windows,
-  })
-}
-
-/**
- * _další se očekává zítra mezi 7:00 a 8:00_, or without _zítra_ after midnight (`14d`). It may
- * break only before _mezi_, so each part stays whole.
- */
-function windowNextText(
-  window: DailyWindow,
-  next: Temporal.Instant,
-  today: Temporal.Instant,
-): string {
-  let isTomorrow = formatDay(next, today) !== 'dnes'
-  let expected = unbroken(isTomorrow ? 'další se očekává zítra' : 'další se očekává')
-  return `${expected} ${unbroken(`mezi ${window.fromHour}:00 a ${window.toHour}:00`)}`
-}
-
-/** _mezi 12:00 a 13:00_: the hour Google picks the minute in, whole on its line (`14d`). */
-function hourWindowText(next: Temporal.Instant): string {
-  let end = next.add({ hours: 1 })
-  return unbroken(`mezi ${clockTime(next)} a ${clockTime(end)}`)
-}
-
-/** What a failed run adds to its tag, in the job's own words (`14d`), or `null`. */
-function tagNote(job: Job, latest: JobRunRecord | null): string | null {
-  return latest === null ? null : (job.failureNote?.(latest) ?? null)
-}
-
-/** The tag and its line, as `14d`'s table defines each. */
-export function jobTag(
-  state: JobState,
-  today: Temporal.Instant,
-  job?: Job,
-  latest?: JobRunRecord | null,
-): JobTag {
-  switch (state.kind) {
-    case 'never':
-      return { label: 'Zatím se neohlásila' }
-    case 'stopped':
-      return { detail: scheduledRunText(state.lastStartedAt, today), label: 'Neběží' }
-    case 'running':
-      return { detail: `spuštěno ${unbroken(atTime(state.startedAt))}`, label: 'Běží' }
-    case 'failed': {
-      let last = lastRunText(state.lastStartedAt, today)
-      let note = job === undefined ? null : tagNote(job, latest ?? null)
-      return {
-        detail: note === null ? last : `${last}${NBSP}· ${unbroken(note)}`,
-        label: tied`S chybou`,
-      }
-    }
-    case 'ok': {
-      let last = lastRunText(state.lastStartedAt, today)
-      if (state.next === null) return { detail: last, label: tied`V pořádku` }
-      let next =
-        job?.window !== undefined
-          ? windowNextText(job.window, state.next, today)
-          : job?.windows !== undefined
-            ? `další ${hourWindowText(state.next)}`
-            : unbroken(`další kolem ${clockTime(state.next)}`)
-      return { detail: `${last}${NBSP}· ${next}`, label: tied`V pořádku` }
-    }
-  }
-}
-
-/**
- * _Zobrazit_ only where somebody first needs to know why: _S chybou_ and _Neběží_ (`14d`). Of the
- * other tags, _V pořádku_ and _Zatím se neohlásila_ carry _Spustit teď_ (`canStartFromList`).
- */
-export function isWorthShowing(state: JobState): boolean {
-  return state.kind === 'failed' || state.kind === 'stopped'
-}
-
-/**
- * _Spustit teď_ in the list: only on a job that does not run and that nobody first needs to look
- * at (`14d`). _Neběží_ has it on its own page, by the sentence that it runs the job once (`14e`).
- */
-export function canStartFromList(state: JobState): boolean {
-  return state.kind === 'ok' || state.kind === 'never'
-}
-
-/** _Spustit teď_ on the job's page: in every state but _Běží_ (`14e`). */
-export function canStartFromPage(state: JobState): boolean {
-  return state.kind !== 'running'
-}
-
-/** A job as the summary in Settings reads it: its latest run and the tag that run gives. */
-export type JobSummaryRow = { job: Job; latest: JobRunRecord | null; state: JobState }
-
-/** A piece of the summary; the job names stand apart, for the page's `<em>` (`14a`). */
-export type SummaryPart = { isName: boolean; text: string }
-
-/** _1 úloha_, _2 úlohy_, _5 úloh_ (`14a`). */
-function jobsCount(count: number): string {
-  if (count === 1) return '1 úloha'
-  if (count >= 2 && count <= 4) return `${count} úlohy`
-  return `${count} úloh`
-}
-
-/**
- * What the summary says of a job that is not _V pořádku_: the tag's note as `14d` gives it, else
- * the tag itself with its capital, which reads as the table's label and so needs no agreement
- * with the name (`14a`, the copywriter's `acjaw50m`). It never breaks, as in `14d`.
- */
-function summaryState(
-  row: JobSummaryRow,
-  today: Temporal.Instant,
-): { hasNote: boolean; text: string } | null {
-  if (row.state.kind === 'ok') return null
-  let note = row.state.kind === 'failed' ? tagNote(row.job, row.latest) : null
-  return { hasNote: note !== null, text: unbroken(note ?? jobTag(row.state, today).label) }
-}
-
-/* The space before the middle dot holds, so no line of the summary starts with it (`14a`). */
-const SUMMARY_DOT = `${NBSP}· `
-
-/**
- * The sentence under _Úlohy na pozadí_ in Settings (`14a`, `bfc8qtjy`, `acjaw50m`): the number of
- * jobs, then every job that is not _V pořádku_ by its name with its state, and _ostatní
- * v pořádku_ while one is. Jobs with the same state stand once, their names joined by commas
- * only, since a name carries _a_ of its own; groups keep the order of `14d`. When all of them
- * share one state without a note, _společný stav_ stands for the names. Nothing is shortened:
- * the banner (`14i`) leaves the names out, and this is where they are read.
- */
-export function settingsSummary(
-  rows: readonly JobSummaryRow[],
-  today: Temporal.Instant,
-): readonly SummaryPart[] {
-  let lead = `${jobsCount(rows.length)}${SUMMARY_DOT}`
-  let text = (value: string): SummaryPart => ({ isName: false, text: value })
-  let exceptions = rows.flatMap((row) => {
-    let state = summaryState(row, today)
-    return state === null ? [] : [{ name: row.job.name, ...state }]
-  })
-  let [first] = exceptions
-  if (first === undefined) {
-    /* `tied` ties a one-letter word only after a space of the template, never after a value. */
-    if (rows.length === 1) return [text(tied`${jobsCount(1)}${NBSP}· v pořádku.`)]
-    return [text(tied`${lead}${rows.length === 2 ? 'obě' : 'všechny'} v pořádku.`)]
-  }
-  let isShared =
-    rows.length >= 2 &&
-    exceptions.length === rows.length &&
-    exceptions.every((each) => !each.hasNote && each.text === first.text)
-  if (isShared) return [text(`${lead}společný stav: ${first.text}.`)]
-
-  let groups = new Map<string, string[]>()
-  for (let each of exceptions) groups.set(each.text, [...(groups.get(each.text) ?? []), each.name])
-  let parts: SummaryPart[] = [text(lead)]
-  for (let [state, names] of groups) {
-    if (parts.length > 1) parts.push(text(SUMMARY_DOT))
-    names.forEach((name, at) => {
-      if (at > 0) parts.push(text(', '))
-      parts.push({ isName: true, text: name })
-    })
-    parts.push(text(`: ${state}`))
-  }
-  let isAnyFine = exceptions.length < rows.length
-  parts.push(text(isAnyFine ? tied`${NBSP}· ostatní v pořádku.` : '.'))
-  return parts
-}
-
-/**
- * A run in the history, newest first (`14e`). One started by hand says so first, with the words
- * a scheduled run would get after it as they are: some have no verb or another subject, so one
- * full stop fits every job (`u2498dj6`).
- */
-export function historyEvent(job: Job, run: JobRunRecord, now: Temporal.Instant): string {
-  let event = scheduledEvent(job, run, now)
-  return (run.startedBy ?? null) === null ? event : `Spuštěno ručně. ${event}`
-}
-
-function scheduledEvent(job: Job, run: JobRunRecord, now: Temporal.Instant): string {
-  if (run.finishedAt === null) return isOverdue(run, now) ? 'Neohlásila výsledek' : 'Právě běží'
-  let own = job.runEvent?.(run) ?? null
-  if (own !== null) return own
-  return run.outcome === 'failed' ? job.failedEvent : 'Skončila bez chyby'
-}
-
-/** `14. 11. 2026 9:00`: the history's own column, with the year and without _v_. */
-export function historyTime(instant: Temporal.Instant): string {
-  return `${formatDate(instant)} ${clockTime(instant)}`
-}
-
-/**
- * The Callout over the history while the job is _S chybou_ (`14e`). It says what holds, because
- * nothing in the app mends a job: what the failure left, the next run while there is one to
- * expect, and who to turn to when it keeps failing.
- */
-export function failedCalloutText(job: Job, state: JobState): string | null {
-  if (state.kind !== 'failed') return null
-  let parts = [
-    state.isUnreported ? 'Úloha neohlásila, jak poslední běh skončil.' : job.failedCallout,
-  ]
-  /* A job that runs in windows promises the window, not a minute (`0a92jylv`). */
-  if (state.next !== null && job.windows !== undefined) {
-    parts.push(`Další běh se očekává ${hourWindowText(state.next)}.`)
-  } else if (state.next !== null) {
-    parts.push(`Další běh proběhne kolem ${clockTime(state.next)}.`)
-  }
-  parts.push('Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.')
-  return parts.join(' ')
-}
-
-/** _každé 3 hodiny_, in words where the column has _každé 3 h od 0:00_ (`0a92jylv`). */
-function everyHoursText(windows: HourlyWindows): string {
-  let hours = windows.everyHours
-  if (hours === 1) return 'každou hodinu'
-  if (hours <= 4) return `každé ${hours} hodiny`
-  return `každých ${hours} hodin`
-}
-
-/** The title of the Callout over the history while the job is _Neběží_ (`14e`): the step first. */
-export const STOPPED_CALLOUT_TITLE = 'Dejte vědět tomu, kdo má úlohu na starosti.'
-
-/**
- * The Callout's text under that title (`14e`, the copywriter's `8ltizgsg`, `8huj7wqi`). It says
- * only what the app knows: how often the job should run and when a run its trigger started last
- * reported, which a later run by hand does not change. Whether the job stopped
- * running or its reports stopped arriving, the app cannot tell, so neither is claimed. That
- * _Spustit teď_ runs the job once stands by the button, not here (`START_ONCE_TEXT`).
- */
-export function stoppedCalloutText(
-  state: JobState,
-  intervalMinutes: number,
-  today: Temporal.Instant,
-  job?: Job,
-): string | null {
-  if (state.kind !== 'stopped') return null
-  if (job?.stoppedText !== undefined) return job.stoppedText
-  let when = lastReportedAt(state.lastStartedAt, today)
-  if (job?.windows !== undefined) {
-    return tied`Úloha má běžet ${everyHoursText(job.windows)}. Z běhu podle plánu se naposledy ohlásila ${when}. Příčinu aplikace nezná.`
-  }
-  return tied`Úloha má běžet ${scheduleText(intervalMinutes)}. Z běhu podle plánu se naposledy ohlásila ${when}. Příčinu aplikace nezná.`
-}
-
-/** The history of a job that never reported (`13c`, the same sentence over the queue). */
-export function neverReportedText(job: Job): string {
-  return `Úloha ${job.name} se zatím neohlásila.`
 }

@@ -1,16 +1,19 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { randomUUID } from 'node:crypto'
+
+import * as assert from '../assert.ts'
+import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import { createTestApp } from '../test-app.server.ts'
+import { jobsDatabase } from '../fixtures/jobs-database.ts'
 import { createJobRunStore } from './job-runs.server.ts'
 
 const AT = Temporal.Instant.from('2026-11-19T08:00:00Z')
 
 describe('the job run store', () => {
   it('reads the latest run with how it ended, and an open one as open', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       assert.equal(await runs.latest('artwork-replies'), null)
 
       await runs.start({ at: AT, intervalMinutes: 30, job: 'artwork-replies', runKey: 'r-1' })
@@ -46,9 +49,9 @@ describe('the job run store', () => {
   })
 
   it('gives the history since a moment, the newest first, and only of that job', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       let old = AT.subtract({ hours: 24 * 31 })
       await runs.start({ at: old, intervalMinutes: 30, job: 'artwork-replies', runKey: 'r-0' })
       await runs.start({ at: AT, intervalMinutes: 30, job: 'artwork-replies', runKey: 'r-1' })
@@ -67,9 +70,9 @@ describe('the job run store', () => {
   })
 
   it('gives the latest runs up to a limit, the newest first, and only of that job', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       assert.deepEqual(await runs.latestRuns('artwork-replies', 3), [])
       let starts = [0, 30, 60, 90].map((minutes) => AT.add({ minutes }))
       for (let [index, at] of starts.entries()) {
@@ -93,9 +96,9 @@ describe('the job run store', () => {
   })
 
   it('opens one run for a start by hand, of its own job, and names who asked for it', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       let marie = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
       let since = AT.subtract({ minutes: 10 })
       let request = { at: AT, by: marie, pendingSince: since }
@@ -144,9 +147,9 @@ describe('the job run store', () => {
   })
 
   it('lets a start the script refused wait no more, and a new one be asked for', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
       let since = AT.subtract({ minutes: 10 })
       await runs.requestStart({
@@ -185,9 +188,9 @@ describe('the job run store', () => {
   })
 
   it('opens two runs started at once, one after the other', async () => {
-    let app = await createTestApp()
+    let app = await jobsDatabase()
     try {
-      let runs = createJobRunStore(app.database)
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
       let started = await Promise.all([
         runs.start({ at: AT, intervalMinutes: 30, job: 'artwork-replies', runKey: 'r-1' }),
         runs.start({ at: AT, intervalMinutes: 30, job: 'article-approvals', runKey: 'r-2' }),
@@ -196,6 +199,43 @@ describe('the job run store', () => {
       assert.deepEqual(started, [true, true])
       assert.ok((await runs.isOpen('artwork-replies', 'r-1')) === true)
       assert.ok((await runs.isOpen('article-approvals', 'r-2')) === true)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('prunes the old runs of a job with who started them, but never the ones its tag reads', async () => {
+    let app = await jobsDatabase()
+    try {
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
+      let job = 'session-sweep'
+      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
+      let days = (count: number) => AT.subtract({ hours: 24 * count })
+      let byHand = async (at: Temporal.Instant, key: string) => {
+        await runs.requestStart({ at, by, job, pendingSince: at, startKey: `s-${key}` })
+        await runs.start({ at, intervalMinutes: 1440, job, runKey: key, startKey: `s-${key}` })
+      }
+      await runs.start({ at: days(50), intervalMinutes: 1440, job, runKey: 'r-1' })
+      await byHand(days(45), 'r-2')
+      await runs.start({ at: days(40), intervalMinutes: 1440, job, runKey: 'r-3' })
+      await byHand(days(35), 'r-4')
+      await runs.start({ at: days(45), intervalMinutes: 60, job: 'other', runKey: 'r-5' })
+
+      await runs.prune(job, days(30))
+      assert.deepEqual(
+        (await runs.history(job, days(99))).map((run) => run.startedAt),
+        [days(35), days(40)],
+      )
+      assert.equal((await runs.history('other', days(99))).length, 1)
+
+      await runs.start({ at: AT, intervalMinutes: 1440, job, runKey: 'r-6' })
+      await runs.prune(job, days(30))
+      assert.deepEqual(
+        (await runs.history(job, days(99))).map((run) => run.startedAt),
+        [AT],
+      )
+      let starts = await app.database.exec(sql`SELECT count(*) AS n FROM job_starts`)
+      assert.equal(Number(starts.rows?.[0]?.['n']), 0)
     } finally {
       await app.close()
     }

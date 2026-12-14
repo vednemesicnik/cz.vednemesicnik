@@ -28,7 +28,7 @@ import {
   revisedCalloutText,
 } from '../../domain/final-version-replacement.ts'
 import type { Issue } from '../../domain/issue.ts'
-import type { JobHealth } from '../../domain/job-run.ts'
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { signaturesLabel } from '../../domain/proofreading-queue.ts'
 import { formatMoment, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'

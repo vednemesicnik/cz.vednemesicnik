@@ -37,7 +37,8 @@ import {
   type DriveFileValue,
   READ_ONLY_TAG,
 } from '../../domain/drive-files.ts'
-import { JOBS_TITLE, SHOW_JOBS_LABEL, type SummaryPart } from '../../domain/jobs.ts'
+import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
+import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { formatDate, formatDay } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -84,8 +85,6 @@ import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/compon
 import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
 import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
 import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
-import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
-import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
@@ -165,8 +164,6 @@ const partStyle = css({
 
 /* Each access list stands 8 px further from what is above it than the section's gap. */
 const listHeadStyle = css({ marginTop: '8px' })
-
-const partLinkStyle = css({ fontSize: '14px' })
 
 const metaStyle = css({
   color: 'var(--text-secondary)',
@@ -841,19 +838,11 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               isAdmin={editor.isAdmin}
             />
 
-            <DetailSection mix={partStyle}>
-              <DetailSectionHead>
-                <DetailSectionTitle>{JOBS_TITLE}</DetailSectionTitle>
-                <DetailSectionActions>
-                  <Link href={routes.settings.jobs.index.href()} mix={partLinkStyle}>
-                    {SHOW_JOBS_LABEL}
-                  </Link>
-                </DetailSectionActions>
-              </DetailSectionHead>
-              <p mix={metaStyle}>
-                {jobsSummary.map((part) => (part.isName ? <em>{part.text}</em> : part.text))}
-              </p>
-            </DetailSection>
+            <JobsSummary
+              href={routes.settings.jobs.index.href()}
+              mix={partStyle}
+              parts={jobsSummary}
+            />
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

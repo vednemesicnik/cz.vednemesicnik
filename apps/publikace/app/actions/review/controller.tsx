@@ -30,7 +30,7 @@ import {
   replyExcerpt,
 } from '../../domain/artwork.ts'
 import { alreadyReplacedToast } from '../../domain/final-version-replacement.ts'
-import { type JobHealth, jobHealth, jobState } from '../../domain/job-run.ts'
+import { type JobHealth, jobHealth, jobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { REPLY_CHECK_JOB } from '../../domain/reply-check.ts'
 import {
   ARCHIVE_FAILED_TAG,

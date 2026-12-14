@@ -1,4 +1,4 @@
-import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import type { ReportError } from '../report.ts'
 
 export type PeriodicJob = {
   /** Stops the timer and waits for a run in progress, so the database can close after it. */
@@ -6,9 +6,8 @@ export type PeriodicJob = {
 }
 
 /**
- * Runs `run` once now and then every `intervalMs`, in the app's process (architecture
- * § Background work). A failure is logged and reported, and the next run tries again; the timer
- * never keeps the process alive.
+ * Runs `run` once now and then every `intervalMs`, in the app's process. A failure is
+ * logged and reported, and the next run tries again; the timer never keeps the process alive.
  *
  * @param failure The log line's words for what did not happen.
  */

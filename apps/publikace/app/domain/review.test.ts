@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import type { JobHealth, JobState } from './job-run.ts'
+import type { JobHealth, JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import {
   archiveFailedText,
   articleKindLine,

@@ -26,7 +26,7 @@ import {
 import { type ArtworkFilter, driveFileUrl } from '../../domain/artwork.ts'
 import type { FixCallout } from '../../domain/issue-fixes.ts'
 import type { Issue } from '../../domain/issue.ts'
-import { jobHealth } from '../../domain/job-run.ts'
+import { jobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { checkAuthors, type FieldError } from '../../domain/public/article-form.ts'
 import { clockTime, formatMoment, now, parseStamp, stamp } from '../../domain/time.ts'
 import { editAuthors, type EditAuthorsFixOutcome } from '../../drive/article-fixes.server.ts'

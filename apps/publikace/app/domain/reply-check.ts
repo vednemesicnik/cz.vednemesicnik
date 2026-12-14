@@ -8,7 +8,7 @@
  */
 
 import { type BatchStatus, mayArchive } from './artwork.ts'
-import { RUN_LIMIT_MINUTES } from './job-run.ts'
+import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job of the reply check, as `job_runs` names it, and what a person reads of it (`14d`). */

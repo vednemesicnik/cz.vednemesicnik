@@ -153,7 +153,7 @@ import {
   type FinalVersionDialogProps,
 } from '../../ui/final-version-dialog/component.tsx'
 import { SHOW_REPLY_LABEL } from '../../domain/approvals.ts'
-import { DETAILS_LABEL } from '../../domain/jobs.ts'
+import { DETAILS_LABEL } from '@vednemesicnik/ui/public/job-labels.ts'
 import { spreadsheetUrl } from '../../domain/record.ts'
 import {
   groupMenuLabel,

@@ -3,7 +3,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { ANSWER_LABEL } from '../../domain/answer.ts'
-import { JOBS_TITLE } from '../../domain/jobs.ts'
+import { JOBS_TITLE } from '@vednemesicnik/ui/public/job-labels.ts'
 import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'

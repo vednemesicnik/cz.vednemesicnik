@@ -2,9 +2,12 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { testRowId } from '../test-row-id.ts'
-import type { JobRunRecord } from './job-run.ts'
-import { jobHealth } from './job-run.ts'
-import { isJobInBanner, jobByKey, jobTag, scheduleText, stateOfJob } from './jobs.ts'
+import type { JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { jobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { isJobInBanner, stateOfJob } from '@vednemesicnik/server-kit/jobs/job.ts'
+import { jobByKey } from './jobs.ts'
+import { jobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
 import {
   DIGEST_WINDOW,
   type DigestCandidate,
