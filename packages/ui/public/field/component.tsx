@@ -48,6 +48,16 @@ const fieldStyle = css({
   flexDirection: 'column',
   fontFamily: 'var(--font-family)',
   gap: '6px',
+
+  /* The field's lines are the row's tracks (subgrid), one each for the label, the control, the
+     error when there is one and the hint. The row's gap is the field's own 6 px: a subgrid with
+     another gap pads its tracks, and the submit would sit lower than the control. */
+  '[data-field-row] > &': {
+    display: 'grid',
+    gridRow: 'span 3',
+    gridTemplateRows: 'subgrid',
+    '&:has([data-field-error])': { gridRow: 'span 4' },
+  },
 })
 
 /**

@@ -62,6 +62,19 @@ describe('Button', () => {
     assert.doesNotMatch(html, /Uložit/)
   })
 
+  it('keeps its label through the wait where the pending one would widen it', async () => {
+    let html = await renderToString(
+      <Button isLabelKept isPending pendingLabel="Adresa se ověřuje…" type="submit">
+        Přidat
+      </Button>,
+    )
+    assert.match(html, /<button [^>]*data-label-kept=""[^>]*disabled/)
+    assert.match(html, /data-spinner=""[^>]*><\/span>Přidat<\/button>/)
+
+    let ready = await renderToString(<Button isLabelKept>Přidat</Button>)
+    assert.doesNotMatch(ready, /<button [^>]*data-label-kept/)
+  })
+
   it('is locked without a spinner when only disabled', async () => {
     let html = await renderToString(
       <Button disabled size="sm" variant="ghost">
