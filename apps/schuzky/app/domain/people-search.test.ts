@@ -25,6 +25,11 @@ describe('matching', () => {
     assert.deepEqual(matching(PEOPLE, 'recepce'), [NAMELESS])
   })
 
+  it('looks at the domain only for a word with an @', () => {
+    assert.deepEqual(matching(PEOPLE, 'vedne'), [])
+    assert.deepEqual(matching(PEOPLE, 'hana.kralova@vedne'), [HANA])
+  })
+
   it('finds nobody for a query of spaces', () => {
     assert.deepEqual(matching(PEOPLE, '  '), [])
   })

@@ -14,6 +14,7 @@ import {
   testApp,
   WEB,
 } from './meeting-steps.server.ts'
+import { GROUPS_UNAVAILABLE_MESSAGE } from './new-meeting-text.ts'
 
 const CLOSED = 'vedeni@vednemesicnik.test'
 
@@ -66,6 +67,28 @@ describe('An address on the domain the directory does not know', () => {
     assert.equal((await create(jakub, { group: [], invitee: [lenka.email] })).status, 400)
     await testApp.browser().signIn(lenka)
     assert.equal((await create(jakub, { group: [], invitee: [lenka.email] })).status, 303)
+  })
+
+  it('is skipped in Pozvat další when its owner is invited already', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMode('unavailable')
+    let key = keyOf(await create(jakub, { group: [], invitee: [CLOSED] }))
+    testApp.directory.setMode('answers')
+    let token = await jakub.csrfToken(routes.meetings.invite.href({ key }))
+    let response = await jakub.post(routes.meetings.sendInvite.href({ key }), {
+      _csrf: token,
+      invitee: [CLOSED, EVA.email],
+    })
+    assert.equal(response.status, 303)
+    assert.deepEqual(await inviteeEmails(key), [JAKUB.email, CLOSED, EVA.email])
+  })
+
+  it('is a group without the directory when it is listed', async () => {
+    let jakub = await organiser()
+    testApp.directory.setMode('unavailable')
+    let response = await create(jakub, { group: [], invitee: [WEB] })
+    assert.equal(response.status, 400)
+    assertSays(await textOf(response), GROUPS_UNAVAILABLE_MESSAGE)
   })
 
   it('is taken as typed while the directory does not answer', async () => {

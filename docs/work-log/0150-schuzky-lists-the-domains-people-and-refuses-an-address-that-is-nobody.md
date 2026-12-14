@@ -30,6 +30,9 @@ person's address asked for as a group.
 - An account Google has not put into the directory yet cannot be invited until it appears there, or
   until its owner signs in once. Organisers who meet this often would be a reason to warn instead.
 - Somebody's second address is refused as well: nobody signs in with it.
+- A group with a member who cannot be invited, such as the whole domain, is refused with the same
+  sentence as a closed one, which is not quite true of it. Nobody has such a group to invite now.
+- After the account is connected, the search may leave the groups out for up to a minute.
 - A person who left or joined shows in the search up to 10 minutes late.
 - The calendar of #1442 and #1443 tells its own 403s apart the same way.
 - How the directory is read: [architecture.md](../../apps/schuzky/docs/architecture.md#the-directory).

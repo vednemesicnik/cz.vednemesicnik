@@ -13,6 +13,15 @@ import {
   normalizeAddress,
 } from '../../domain/public/invitees.ts'
 
+/**
+ * How long one save may spend reading groups, however many it names, so that it ends within the
+ * proxy's minute with the list of people, a new token and the form drawn again beside it.
+ */
+const RESOLVE_TIMEOUT_MS = 15_000
+
+/** How long a form drawn again waits for its groups' members; a group without them is still drawn. */
+const CHOICES_TIMEOUT_MS = 5_000
+
 /** The members of each group the directory has listed, by the group's address. */
 export type ListedGroups = Map<string, { members: InvitedPerson[]; name: string | null }>
 
@@ -43,12 +52,14 @@ export type InviteeResolver = {
   named(people: readonly ChosenPerson[]): Promise<NewInvitee[]>
   /**
    * Everybody `people` and `groups` bring, each once, every group expanded now. `asked` is the
-   * form they were read from.
+   * form they were read from. `invited` are already in the meeting: they are skipped later, so
+   * nobody asks whether the directory still knows them.
    */
   resolve(
     people: readonly string[],
     groups: readonly string[],
     asked: AskedInvitees,
+    invited?: ReadonlySet<string>,
   ): Promise<ResolvedInvitees>
 }
 
@@ -72,11 +83,12 @@ export function createInviteeResolver({
       let names = (await directory.lookup(onDomain.slice(0, MAX_INVITEES))) ?? new Map()
       let groups = [...new Set(asked.groups.map(normalizeAddress))].filter(isAddressShaped)
       let allowed = await invitableGroups.emails()
+      let deadline = AbortSignal.timeout(CHOICES_TIMEOUT_MS)
       let groupChoices: InviteeChoice[] = []
       for (let email of groups) {
         let known = listed.get(email)
         if (known === undefined && allowed.has(email)) {
-          let answer = await directory.members(email)
+          let answer = await directory.members(email, deadline)
           if (answer.status === 'ok') {
             known = {
               members: answer.members.map((member) => ({
@@ -120,47 +132,56 @@ export function createInviteeResolver({
       })
     },
 
-    async resolve(people, groups, asked) {
+    async resolve(people, groups, asked, invited = new Set()) {
       let listed: ListedGroups = new Map()
+      let deadline = AbortSignal.timeout(RESOLVE_TIMEOUT_MS)
+      let allowed = await invitableGroups.emails()
 
-      /* A group's address typed or pasted as a person is still a group: an address on the domain
-         the directory has no person for is asked for as a group, and one it lists goes with the
+      function moveToGroups(email: string): void {
+        people = people.filter((person) => person !== email)
+        if (!groups.includes(email)) groups = [...groups, email]
+        asked = {
+          groups: asked.groups.some((value) => normalizeAddress(value) === email)
+            ? asked.groups
+            : [...asked.groups, email],
+          invitees: asked.invitees.filter((value) => normalizeAddress(value) !== email),
+        }
+      }
+
+      /* A group's address typed or pasted as a person is still a group: one on the allow-list
+         without asking anybody, and an address on the domain the directory has no person for is asked for as a group, and one it lists goes with the
          groups, to the allow-list and the expansion. One that is neither could not vote, so it is
          refused, unless its owner has signed in here, which a new account may do before Google
          puts it into the directory. While the directory does not answer, typed addresses are saved
          as they are. */
-      let domainPeople = people.filter((email) => isOnDomainOf(email, domain))
-      let allowed = await invitableGroups.emails()
+      for (let email of people) if (allowed.has(email)) moveToGroups(email)
+      let domainPeople = people.filter(
+        (email) => isOnDomainOf(email, domain) && !invited.has(email),
+      )
       let known = domainPeople.length === 0 ? null : await directory.lookup(domainPeople)
       if (known !== null) {
         for (let email of domainPeople) {
           if (known.has(email)) continue
-          let answer = await directory.members(email)
-          if (answer.status === 'unavailable') continue
+          let answer = await directory.members(email, deadline)
+          if (answer.status === 'unavailable') break
           if (answer.status === 'unknown-group') {
             if ((await users.find(email))?.lastSignedInAt != null) continue
-            let isSurelyGroup = answer.closedGroup !== null || allowed.has(email)
             return {
               asked,
               listed,
-              outcome: isSurelyGroup
-                ? { group: email, status: 'refused' }
-                : { email, status: 'unknown-address' },
+              // Only a group can have another one nested in it.
+              outcome:
+                answer.closedGroup === null
+                  ? { email, status: 'unknown-address' }
+                  : { group: email, status: 'refused' },
             }
           }
-          people = people.filter((person) => person !== email)
-          if (!groups.includes(email)) groups = [...groups, email]
-          asked = {
-            groups: asked.groups.some((value) => normalizeAddress(value) === email)
-              ? asked.groups
-              : [...asked.groups, email],
-            invitees: asked.invitees.filter((value) => normalizeAddress(value) !== email),
-          }
+          moveToGroups(email)
         }
       }
 
       for (let group of groups) {
-        let answer = allowed.has(group) ? await directory.members(group) : null
+        let answer = allowed.has(group) ? await directory.members(group, deadline) : null
         if (answer === null || answer.status === 'unknown-group') {
           return { asked, listed, outcome: { group, status: 'refused' } }
         }

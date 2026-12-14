@@ -111,9 +111,17 @@ describe('createGoogleDirectory: people', () => {
 
   it('takes a directory of nobody for one that does not answer', async (t) => {
     let lines = errorLines(t)
-    let { directory } = start({ people: [] })
+    let { directory, google, later, reported } = start({ people: [] })
     assert.equal(await directory.lookup([EVA.email]), null)
     assert.match(lines.join('\n'), /Contact sharing is off/)
+
+    google.answerWith('listDirectoryPeople', () => googleError(403))
+    later({ seconds: 60 })
+    assert.equal(await directory.lookup([EVA.email]), null)
+    assert.deepEqual(reported, [
+      'Google listed nobody: Contact sharing is off',
+      'Google hides the list of people',
+    ])
   })
 
   it('answers as soon as the account is connected', async () => {
@@ -133,7 +141,7 @@ describe('createGoogleDirectory: groups', () => {
           members: [
             { email: EVA.email },
             { email: `web@${DOMAIN}`, type: 'GROUP' },
-            { email: 'petra.dvorakova@external.test' },
+            { email: 'publikace@external.test' },
           ],
           name: 'Redakční rada',
         },
@@ -150,7 +158,7 @@ describe('createGoogleDirectory: groups', () => {
       },
     })
     assert.deepEqual(await directory.members('Rada@Vednemesicnik.test'), {
-      members: [EVA, { email: 'petra.dvorakova@external.test', name: null }, JAKUB],
+      members: [EVA, { email: 'publikace@external.test', name: null }, JAKUB],
       name: 'Redakční rada',
       status: 'ok',
     })
@@ -172,6 +180,14 @@ describe('createGoogleDirectory: groups', () => {
       status: 'unknown-group',
     })
     assert.deepEqual([lines, reported], [[], []])
+  })
+
+  it('logs a reason it does not know, and still takes the group for a closed one', async (t) => {
+    let lines = errorLines(t)
+    let { directory, google } = start({ groups: { [RADA]: { members: [] } } })
+    google.answerWith('memberships', () => googleError(403, 'BILLING_DISABLED'))
+    assert.equal((await directory.members(RADA)).status, 'unknown-group')
+    assert.deepEqual(lines, ['[directory] Google hid the members of a group: BILLING_DISABLED'])
   })
 
   it('takes no group in part: a member that is nobody in particular refuses it', async () => {

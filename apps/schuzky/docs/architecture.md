@@ -688,14 +688,18 @@ the account read is in `google-workspace.md` § Directory.
   the account itself is in it, so an empty one means that Contact sharing is off.
 - **A group is always read in full and anew** when it is added in Settings, shown by a name in the
   form or expanded at save: its members by pages, nested groups one by one, everybody once. One
-  reading has 10 seconds altogether. A member that is neither a person nor a group with an address,
+  reading has 10 seconds altogether, and one save 15 for all of its groups, so it ends within the
+  proxy's minute. A member that is neither a person nor a group with an address,
   such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
 - **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
   and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the
   app's own trouble, a disabled API or a missing permission, is the second (`unavailable`), and is
-  reported. A log line says what was asked for by kind, never an address or a query.
+  reported. Any other reason Google gives with a 403 is logged. A log line says what was asked for by
+  kind, never an address or a query.
 - **The search offers the groups of the allow-list** by name and address, with their size, from an
-  answer kept 10 minutes (`suggested-groups.server.ts`); one that cannot be read is left out.
+  answer kept 10 minutes (`suggested-groups.server.ts`), which also keeps their listed names current;
+  one that cannot be read is left out, and so is one still being read after 2 seconds, until the next
+  search.
 
 In Settings › _Skupiny k pozvání_ a group is added only after its members were read, so the form is
 drawn only while the account is connected. Removing a group leaves earlier meetings alone: its

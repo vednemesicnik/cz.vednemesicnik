@@ -35,12 +35,15 @@ const GROUP_ADDRESS = /^[a-z0-9._'+-]+@[a-z0-9.-]+$/
  * such as the whole domain, are all `unknown-group`.
  */
 export function createGoogleGroups({
+  domain,
   read,
   timeoutMs = EXPANSION_TIMEOUT_MS,
 }: {
+  /** Without the `@`. */
+  domain: string
   read: ReadGoogle
   timeoutMs?: number
-}): (group: string) => Promise<GroupAddresses> {
+}): (group: string, deadline?: AbortSignal) => Promise<GroupAddresses> {
   /** The group's name in the API, such as `groups/01abc`, which every other question is asked by. */
   async function resourceOf(
     email: string,
@@ -91,8 +94,9 @@ export function createGoogleGroups({
     return { groups, people, status: 'ok' }
   }
 
-  return async (group) => {
-    let signal = AbortSignal.timeout(timeoutMs)
+  return async (group, deadline) => {
+    let ownTime = AbortSignal.timeout(timeoutMs)
+    let signal = deadline === undefined ? ownTime : AbortSignal.any([ownTime, deadline])
     let name: string | null = null
     let emails = new Set<string>()
     let waiting = [group]
@@ -117,7 +121,7 @@ export function createGoogleGroups({
       if (direct.status === 'unavailable') return { status: 'unavailable' }
 
       if (!isNested) name = ownName
-      for (let person of direct.people) if (!isAppAccount(person)) emails.add(person)
+      for (let person of direct.people) if (!isAppAccount(person, domain)) emails.add(person)
       for (let nested of direct.groups) {
         if (seen.has(nested)) continue
         seen.add(nested)

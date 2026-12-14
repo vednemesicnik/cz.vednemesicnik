@@ -27,8 +27,8 @@ export function createGoogleDirectory({
   reportError: ReportError
 }): Directory {
   let read = createGoogleRead({ account, reportError })
-  let everybody = createGooglePeople({ domain, now, read })
-  let membersOf = createGoogleGroups({ read })
+  let everybody = createGooglePeople({ domain, now, read, reportError })
+  let membersOf = createGoogleGroups({ domain, read })
 
   return {
     async lookup(emails) {
@@ -42,8 +42,11 @@ export function createGoogleDirectory({
       return found
     },
 
-    async members(group) {
-      let [answer, people] = await Promise.all([membersOf(normalizeAddress(group)), everybody()])
+    async members(group, deadline) {
+      let [answer, people] = await Promise.all([
+        membersOf(normalizeAddress(group), deadline),
+        everybody(),
+      ])
       if (answer.status !== 'ok') return answer
       return {
         members: answer.emails.map((email) => ({ email, name: people?.get(email) ?? null })),

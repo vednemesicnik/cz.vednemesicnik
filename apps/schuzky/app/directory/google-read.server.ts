@@ -11,7 +11,7 @@ export type GoogleAnswer =
   /** Anything else that may pass or be mended: no answer, the app's own fault. */
   | { status: 'unavailable' }
 
-/** Reads one address of Google's APIs as the app's account. Never throws. */
+/** Reads one address of Google's APIs as the app's account. Whatever Google does is an answer. */
 export type ReadGoogle = (what: string, url: URL, signal: AbortSignal) => Promise<GoogleAnswer>
 
 /* A 403 with one of these is about the app, not about what it asked for. */
@@ -52,6 +52,8 @@ export function createGoogleRead({
   }
 
   return async (what, url, signal) => {
+    // The token has a time of its own, so nobody waits for it once the caller's is up.
+    if (signal.aborted) return { status: 'unavailable' }
     let token = await account.token()
     // The token's own log line, or the account's state in Settings, says why there is none.
     if (!token.ok) return { status: token.reason === 'unavailable' ? 'unavailable' : 'no-account' }
@@ -83,6 +85,8 @@ export function createGoogleRead({
     let reason = reasonOf(body)
     let isOwnFault = reason !== null && OWN_FAULTS.has(reason)
     if (response.status === 404 || (response.status === 403 && !isOwnFault)) {
+      // A reason Google gives may still be about the app, which nobody would learn otherwise.
+      if (reason !== null) console.error(`[directory] Google hid ${what}: ${reason}`)
       return { status: 'hidden' }
     }
     let detail = reason === null ? '' : ` ${reason}`

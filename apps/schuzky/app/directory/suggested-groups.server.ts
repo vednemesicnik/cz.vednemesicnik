@@ -9,6 +9,9 @@ const KEPT = Temporal.Duration.from({ minutes: 10 })
 /** How long a group that could not be read is left out before it is asked about again. */
 const PAUSE = Temporal.Duration.from({ seconds: 60 })
 
+/** How long a search waits for groups being read; one that comes later serves the next search. */
+const WAIT_MS = 2_000
+
 type GroupSize = Omit<SuggestedGroup, 'email'>
 
 type Read = { answer: Promise<GroupSize | null>; until: Temporal.Instant }
@@ -19,16 +22,19 @@ type Read = { answer: Promise<GroupSize | null>; until: Temporal.Instant }
  * counts no members. What is remembered serves the suggestions alone: choosing a group and saving
  * a meeting read it again.
  *
- * A group that cannot be read now is left out, since it could not be invited either.
+ * A group that cannot be read now is left out, since it could not be invited either, and so is one
+ * whose reading takes long, so that the people found do not wait for it.
  */
 export function createSuggestedGroups({
   directory,
   invitableGroups,
   now,
+  waitMs = WAIT_MS,
 }: {
   directory: Pick<Directory, 'members'>
   invitableGroups: Pick<InvitableGroupStore, 'list' | 'recordName'>
   now: () => Temporal.Instant
+  waitMs?: number
 }): (query: string) => Promise<SuggestedGroup[]> {
   let kept = new Map<string, Read>()
 
@@ -48,17 +54,27 @@ export function createSuggestedGroups({
     if (known !== undefined && Temporal.Instant.compare(now(), known.until) < 0) return known.answer
     let answer = ask(email, listedName)
     kept.set(email, { answer, until: now().add(KEPT) })
+    // A reading that broke is nothing to remember.
+    answer.catch(() => kept.delete(email))
     return answer
   }
 
   return async (query) => {
     let listed = await invitableGroups.list()
-    let groups = await Promise.all(
-      listed.map(async ({ email, name }) => {
-        let size = await sizeOf(email, name)
-        return size === null ? [] : [{ email, ...size }]
-      }),
-    )
-    return matching(groups.flat(), query)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let tooLate = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), waitMs)
+    })
+    try {
+      let groups = await Promise.all(
+        listed.map(async ({ email, name }) => {
+          let size = await Promise.race([sizeOf(email, name), tooLate])
+          return size === null ? [] : [{ email, ...size }]
+        }),
+      )
+      return matching(groups.flat(), query)
+    } finally {
+      clearTimeout(timer)
+    }
   }
 }

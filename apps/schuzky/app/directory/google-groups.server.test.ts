@@ -24,10 +24,22 @@ describe('createGoogleGroups', () => {
       },
     }
     let membersOf = (timeoutMs: number) =>
-      createGoogleGroups({ read: createGoogleRead({ account, reportError() {} }), timeoutMs })
+      createGoogleGroups({
+        domain: 'vednemesicnik.test',
+        read: createGoogleRead({ account, reportError() {} }),
+        timeoutMs,
+      })
 
     assert.equal((await membersOf(5_000)('rada@vednemesicnik.test')).status, 'ok')
     // Each call fits the limit; the two groups after one another do not.
     assert.equal((await membersOf(80)('rada@vednemesicnik.test')).status, 'unavailable')
+
+    // The caller's own time ends it too, and nothing is asked once it is up.
+    let deadline = AbortSignal.timeout(80)
+    let group = membersOf(5_000)
+    assert.equal((await group('rada@vednemesicnik.test', deadline)).status, 'unavailable')
+    let asked = google.asked.length
+    assert.equal((await group('web@vednemesicnik.test', deadline)).status, 'unavailable')
+    assert.equal(google.asked.length, asked)
   })
 })

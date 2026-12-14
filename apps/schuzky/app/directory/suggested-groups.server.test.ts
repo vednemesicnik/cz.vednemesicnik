@@ -19,7 +19,7 @@ function members(count: number, name: string | null): GroupMembers {
   return { members: people, name, status: 'ok' }
 }
 
-function start(answers: Record<string, GroupMembers>) {
+function start(answers: Record<string, GroupMembers | Promise<GroupMembers>>) {
   let at = START
   let asked: string[] = []
   let recorded: string[][] = []
@@ -39,6 +39,7 @@ function start(answers: Record<string, GroupMembers>) {
       recordName: async (email, name) => void recorded.push([email, name]),
     },
     now: () => at,
+    waitMs: 20,
   })
   return {
     answers,
@@ -90,6 +91,27 @@ describe('createSuggestedGroups', () => {
     answers['web@vednemesicnik.test'] = members(2, 'Redakce webu')
     assert.deepEqual(await search('web'), [])
     later({ seconds: 60 })
+    assert.equal((await search('web')).length, 1)
+  })
+
+  it('does not wait for a slow group, whose answer serves the next search', async () => {
+    let slow = Promise.withResolvers<GroupMembers>()
+    let { asked, search } = start({
+      'clenove@vednemesicnik.test': members(3, 'Členové'),
+      'web@vednemesicnik.test': slow.promise,
+    })
+    assert.equal((await search('e')).length, 1)
+    slow.resolve(members(2, 'Redakce webu'))
+    assert.equal((await search('e')).length, 2)
+    assert.equal(asked.length, 2)
+  })
+
+  it('does not remember a reading that broke', async () => {
+    let broken = Promise.reject<GroupMembers>(new Error('database is locked'))
+    broken.catch(() => {})
+    let { answers, search } = start({ 'web@vednemesicnik.test': broken })
+    await assert.rejects(() => search('web'), /locked/)
+    answers['web@vednemesicnik.test'] = members(2, 'Redakce webu')
     assert.equal((await search('web')).length, 1)
   })
 })

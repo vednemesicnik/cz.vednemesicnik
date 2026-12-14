@@ -17,7 +17,8 @@ export type GroupMembers =
   | { status: 'unavailable' }
   /**
    * No group whose members everybody on the domain can see. Google answers the same for one that
-   * does not exist and for one that keeps its members to itself.
+   * does not exist and for one that keeps its members to itself; one with a member who cannot be
+   * invited, such as the whole domain, is here too.
    */
   | {
       /** The nested group whose members cannot be read; `null` when it is the group asked for. */
@@ -31,7 +32,8 @@ export type Directory = {
    * directory gives; `null` when it did not answer.
    */
   lookup(emails: readonly string[]): Promise<Map<string, string | null> | null>
-  members(group: string): Promise<GroupMembers>
+  /** @param deadline Ends the reading as `unavailable`, beside the directory's own time for a group. */
+  members(group: string, deadline?: AbortSignal): Promise<GroupMembers>
   /**
    * People on the domain whose name or address has every word of the query, the best match first
    * and the apps' own accounts left out; `null` when the directory did not answer.

@@ -99,7 +99,8 @@ How the app reads it (`architecture.md` § The directory):
   length of the list. Service accounts, devices and shared drives among the members are left out.
 - A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
   answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
-  to try again. Settings and the search offer only a group whose members can all be listed.
+  to try again. The exception is a 403 that names the app's own fault, such as an API that is not
+  enabled: it says nothing of the group. Settings and the search offer only a group whose members can all be listed.
 
 **The script under `admin@`**, kept since 5 Dec 2026 for the case that a non-admin cannot read
 groups, is not built: it would show members a group hides from the domain. A **custom admin role**

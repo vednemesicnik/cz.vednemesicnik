@@ -177,7 +177,7 @@ export function createInviteActions({
           refuse({ error: tied`${tooManyText(invited.size, values.groups.length > 0)}` })
         if (isTooMany(people)) return refuseTooMany()
 
-        let resolved = await inviteeResolver.resolve(people, groups, values)
+        let resolved = await inviteeResolver.resolve(people, groups, values, invited)
         /* A group typed as a person is drawn back as the group it is, counted. */
         values = { ...values, ...resolved.asked }
         listed = resolved.listed

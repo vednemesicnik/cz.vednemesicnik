@@ -9,7 +9,8 @@ const CZECH = new Intl.Collator('cs')
 
 /**
  * Who of `people` a typed query finds: everybody whose name or address has each of its words,
- * without regard to diacritics and case. Those with every word at the start of a name's or an
+ * without regard to diacritics and case. The domain, which everybody shares, counts only for a word
+ * with an `@` in it. Those with every word at the start of a name's or an
  * address's part come first, and people who match alike stand in Czech order.
  */
 export function matching<T extends Named>(people: readonly T[], query: string): T[] {
@@ -18,9 +19,11 @@ export function matching<T extends Named>(people: readonly T[], query: string): 
 
   let found: { person: T; startsParts: boolean }[] = []
   for (let person of people) {
-    let text = folded(`${person.name ?? ''} ${person.email}`)
-    if (!words.every((word) => text.includes(word))) continue
-    let parts = text.split(/[\s.@_-]+/)
+    let email = folded(person.email)
+    let text = `${folded(person.name ?? '')} ${email.slice(0, email.indexOf('@'))}`
+    let has = (word: string) => (word.includes('@') ? email : text).includes(word)
+    if (!words.every(has)) continue
+    let parts = [email, ...text.split(/[\s._-]+/)]
     found.push({
       person,
       startsParts: words.every((word) => parts.some((part) => part.startsWith(word))),
