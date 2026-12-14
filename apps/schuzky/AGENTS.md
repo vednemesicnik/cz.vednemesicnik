@@ -19,8 +19,9 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299) and _Účty Schůzek_, where an administrator connects `schuzky.app@`, which
-nothing uses yet (#1440), the overview of one's meetings at `/` and the archive at `/past`
+organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
+and _Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
+people and groups is read (#1441), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
 meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
@@ -41,8 +42,8 @@ sees beside each date how many are free and who is busy (#1413). A guest is poin
 an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
-sends them through the mail service of `schuzky@` (#1302), the directory and the calendar answer
-_unavailable_ in production until #1441 and #1443, and the host does not serve the app yet
+sends them through the mail service of `schuzky@` (#1302), the calendar answers
+_unavailable_ in production until #1443, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
@@ -108,8 +109,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   in memory, and the page of controls where each fake the app calls has its switches: the Google
   sign-in (who comes back, or a failed return), the consent for the app's account (the expected account, another, a missing
   permission, a cancelled or a failed consent, and Google no longer accepting the token), the membership script (its groups, `unavailable`,
-  `unknown-group`), the directory (its people and groups, which of them may be invited,
-  `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
+  `unknown-group`), the directory (its people and groups, one of them closed and one with it inside, which
+  may be invited at the start, an answer after 4 seconds, `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
   every e-mail failing) and the calendar (its
   events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
@@ -118,7 +119,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   or no answer, and whom the app asked about), and the background jobs (each runs at once as its
   schedule would, also as if some days later, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
-  as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  as the organiser. _Skupiny k pozvání_ takes a group only once she has connected the app's account. The fake app listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and

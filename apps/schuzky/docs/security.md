@@ -29,6 +29,8 @@ flowchart TB
   subgraph Google["Google Workspace"]
     OAUTH[Google sign-in<br/>Internal OAuth client]
     CAL[Calendar API]
+    PEOPLE[People API]
+    GROUPS[Cloud Identity Groups API]
     DIR["Membership script (GAS, admin@)"]
     MAIL["Mail service of schuzky@ (GAS)"]
   end
@@ -38,6 +40,8 @@ flowchart TB
   U -- consent --> OAUTH
   APP -- ID token check, hd claim --> OAUTH
   APP -- OAuth token of schuzky.app@ --> CAL
+  APP -- OAuth token of schuzky.app@ --> PEOPLE
+  APP -- OAuth token of schuzky.app@ --> GROUPS
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
   APP -- signed request, a guest's address --> ACC
@@ -284,10 +288,15 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   call is made by the app, so the allow-list is enforced by the app before anything is returned,
   and a save refuses a group not on it, whatever the form sent: an address on the domain that the
   directory names as nobody is asked for as a group, so a group's address typed as a person is
-  still a group. The address of a group that cannot be read stays a person's: the invitation goes to
-  the group's address and none of its members is named. While the directory does not answer, a typed address is saved as it is, since
-  nothing can tell it apart. The list is a table of its own
-  (`invitable_groups`); until Settings picks it (#1300) only the fake app and the suite fill it.
+  still a group. An address that is neither somebody nor a group that can be read is refused, and
+  the sentence does not say which it is, because the app does not know. While the directory does
+  not answer, a typed address is saved as it is, unless it is on the allow-list and so a group's. The
+  list is a table of its own (`invitable_groups`): only an administrator adds to it and removes from
+  it, in Settings, every group in it was read in full when it was added, and a search keeps its
+  groups' names as Google has them now.
+- The names and addresses of the domain's people, which everybody on the domain can look up in
+  Google, are kept in memory and read again after 10 minutes. They are never stored, and no log line names
+  a person, a group or a query.
 - The search's text is a name somebody typed: the request log leaves its query out.
 - Search needs a session of a user who may organise; a guest never reaches it.
 
@@ -307,6 +316,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 | Who connected the app's account: e-mail               | knowing who gave the app its access                                                    | until the account is connected again, whatever becomes of that administrator                                                                                                                                                                                                                                                                                                                                                                           |
 | A request's state in Účty                             | the status in place of the nudge (`13d`)                                               | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | When a guest put the nudge away                       | not showing it again in that meeting                                                   | with their meeting                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Names and addresses of the domain's people            | finding and naming invitees                                                            | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Logs                                                  | operations                                                                             | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail`                                                                                                                                                                                                                                                                            |
 

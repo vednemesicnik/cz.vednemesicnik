@@ -5,6 +5,11 @@ import { type ButtonLook, buttonAttributes, withButtonStyle } from '../button-st
 
 export type ButtonProps = Omit<Props<'button'>, 'class'> &
   ButtonLook & {
+    /**
+     * The label stays through the wait and the spinner stands at the button's edge, for a button
+     * beside a field, which a longer sentence would narrow. `pendingLabel` is then not drawn.
+     */
+    isLabelKept?: boolean
     /** Draws the spinner and `pendingLabel` in place of the label, and locks the button. */
     isPending?: boolean
     /** What the button says while it waits, `Ukládá se…`. */
@@ -26,6 +31,13 @@ const spinnerStyle = css({
   flex: 'none',
   height: '0.75em',
   width: '0.75em',
+  // Inside the side padding, the border included, so the label neither moves nor is covered.
+  '[data-label-kept] > &': {
+    boxSizing: 'border-box',
+    insetInlineStart: '6px',
+    position: 'absolute',
+  },
+  '[data-label-kept][data-size="sm"] > &': { insetInlineStart: '2px' },
   '@media (prefers-reduced-motion: reduce)': { animationDuration: '2.4s' },
   '@media (forced-colors: active)': { forcedColorAdjust: 'none' },
 })
@@ -45,6 +57,7 @@ export function Button(handle: Handle<ButtonProps>) {
       children,
       disabled,
       isFullWidth,
+      isLabelKept = false,
       isPending = false,
       mix,
       pendingLabel,
@@ -59,6 +72,7 @@ export function Button(handle: Handle<ButtonProps>) {
       <button
         {...attributes}
         {...buttonAttributes({ isFullWidth, size, tone, variant })}
+        data-label-kept={isPending && isLabelKept ? '' : undefined}
         disabled={isPending || disabled === true ? true : undefined}
         mix={withButtonStyle(mix)}
         type={type}
@@ -66,7 +80,7 @@ export function Button(handle: Handle<ButtonProps>) {
         {isPending ? (
           <>
             <span aria-hidden="true" data-spinner="" mix={spinnerStyle}></span>
-            {pendingLabel}
+            {isLabelKept ? children : pendingLabel}
           </>
         ) : (
           children

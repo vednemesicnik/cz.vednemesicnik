@@ -1,0 +1,82 @@
+import { Session } from 'remix/session'
+import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
+import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
+
+import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
+import type { JobRunStore } from '../../data/job-runs.server.ts'
+import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
+import type { UserStore } from '../../data/users.server.ts'
+import { now } from '../../domain/time.ts'
+import { JOBS } from '../../jobs/jobs.ts'
+import { AccountStatus, type AppAccount } from '../../middleware/app-account.server.ts'
+import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { takeToast } from '../../ui/toast.server.ts'
+import type { PageContext } from './change-steps.ts'
+import type { RefusedInvitableGroup } from './invitable-groups-section.tsx'
+import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
+
+type PageState = {
+  addForm?: AddForm
+  question?: RemovalQuestion
+  refusedInvitable?: RefusedInvitableGroup
+}
+
+/** Draws Settings, with a form as it was refused or a removal's question over it. */
+export type RenderSettings = (
+  context: PageContext,
+  user: SignedInUser,
+  state?: PageState,
+  init?: ResponseInit,
+) => Promise<Response>
+
+/** The page of Settings (`16a`), for every action that answers with it. */
+export function createRenderSettings({
+  account,
+  domain,
+  groups,
+  invitableGroups,
+  jobRuns,
+  users,
+}: {
+  account: AppAccount
+  /** Without the `@`. */
+  domain: string
+  groups: OrganiserGroupStore
+  invitableGroups: InvitableGroupStore
+  jobRuns: JobRunStore
+  users: UserStore
+}): RenderSettings {
+  return async (context, user, state = {}, init) => {
+    let today = now()
+    /* Taken before the page is drawn: the page is a stream, and the session is written back with its
+       first part. */
+    let refusal = takeConnectionRefusal(context.get(Session) as Session)
+    let [administrators, organiserGroups, invitable, { status }, jobsSummary] = await Promise.all([
+      users.listAdministrators(),
+      groups.list(),
+      invitableGroups.list(),
+      account.store.state(),
+      readJobsSummary(jobRuns, JOBS, today),
+    ])
+    // The banner over the page and its card say the same, also when the request itself found out
+    // that the account is gone.
+    context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
+    return context.render(
+      <SettingsPage
+        account={{ expectedEmail: account.expectedEmail, refusal, status }}
+        addForm={state.addForm}
+        administrators={administrators}
+        domain={domain}
+        groups={organiserGroups}
+        invitableGroups={invitable}
+        jobsSummary={jobsSummary}
+        question={state.question}
+        refusedInvitable={state.refusedInvitable}
+        toast={takeToast(context)}
+        today={today}
+        user={user}
+      />,
+      init,
+    )
+  }
+}

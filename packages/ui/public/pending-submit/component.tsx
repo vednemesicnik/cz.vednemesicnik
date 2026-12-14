@@ -28,6 +28,11 @@ export type PendingSubmitProps = {
    */
   changedLabel?: { drawn: string; field: string; label: string; stored: string }
   /**
+   * As `Button`'s: the label stays and the spinner stands at the button's edge, for a submit beside
+   * its field. Only the status line says `pendingLabel` then.
+   */
+  isLabelKept?: boolean
+  /**
    * Locked while every field and choice of its form holds what the server drew, as _Uložit
    * změnu_ after a sent vote (Schůzky's `13d`); the first change unlocks it. Without the browser
    * runtime it stays usable.
@@ -259,6 +264,7 @@ export const PendingSubmit = clientEntry(
         accessibleLabel,
         cancel,
         changedLabel,
+        isLabelKept,
         isLockedUntilChange,
         label,
         pendingLabel,
@@ -296,6 +302,7 @@ export const PendingSubmit = clientEntry(
             aria-label={isWaiting ? undefined : accessibleLabel}
             disabled={isLockedByOther || (isUnchanged && !isWaiting)}
             isFullWidth={size === 'full-width'}
+            isLabelKept={isLabelKept}
             isPending={isWaiting}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form

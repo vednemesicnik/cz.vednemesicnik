@@ -81,7 +81,8 @@ design-system component is drawn through the package's component). Neither does 
 `vdm/no-design-system-class` (`lint/plugin.ts`) fails on a `vdm-*` class in either. A link that
 is not a part of another component is one of three: `public/link/` (a text link),
 `public/button-link/` (a link drawn as a button) and `public/parent-link/` (the way one level
-up). A button is `public/button/` (`Button`, with the look of its wait); the look of one on a
+up). A button is `public/button/` (`Button`, with the look of its wait, which keeps its label where
+`isLabelKept` says so); the look of one on a
 label's face, for a hidden file input, is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
 `public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`
 classes (#1278): `variant` is how a button is drawn (solid, outline, ghost) and `tone` its
@@ -140,6 +141,8 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-field-hint`, `data-field-error`, `data-replaced-by-no-answer`) and its marks
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),
+`FieldRow` (`data-field-row`, which `Field` selects as its container) for a form of one field with
+its submit beside it in `FieldRowEnd`,
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
