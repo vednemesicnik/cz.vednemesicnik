@@ -779,17 +779,17 @@ e-mail's data and its words are apart:
 
 An invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
 address (for Reply-To), the meeting's title, length, deadline and the dates still to come as Prague
-wall-clock times with the zone beside them, and the link (a guest's personal one, or the meeting's
-page). A reminder carries the same. A change of dates adds the added starts, the removed ones, also
-one that has begun, with how the recipient had voted there and whether they still have a vote at a
-date that stayed; a guest's link in it is a new personal one beside the invitation's. A cancellation
-adds the dates that fall through, each with its own start and end; a confirmed meeting has none,
-unless its event was gone before the cancellation. It is written past the organiser's 300, as the
-organiser's own two e-mails below are (`security.md` § The app as a mailer). The open link's vote
-confirmation carries only the recipient, the organiser, the meeting and the link: nothing the
-visitor typed. The organiser's two e-mails carry the meeting and the link: the choice of a date the
-dates still to come, and the warning the day the meeting is cancelled. They name no organiser and
-set no Reply-To, since the organiser is their reader.
+wall-clock times, and the link (a guest's personal one, or the meeting's page). A reminder carries
+the same. A change of dates adds the added starts, the removed ones, also one that has begun, with
+how the recipient had voted there and whether they still have a vote at a date that stayed; a
+guest's link in it is a new personal one beside the invitation's. A cancellation adds the dates that
+fall through, each with its own start and end; a confirmed meeting has none, unless its event was
+gone before the cancellation. It is written past the organiser's 300, as the organiser's own two
+e-mails below are (`security.md` § The app as a mailer). The open link's vote confirmation carries
+only the recipient, the organiser, the meeting and the link: nothing the visitor typed. The
+organiser's two e-mails carry the meeting and the link: the choice of a date the dates still to
+come, and the warning the day the meeting is cancelled. They name no organiser and set no Reply-To,
+since the organiser is their reader.
 
 **Every e-mail's idempotency key is `{key}:{kind}:{noticeId}`** (`app/mail/notice-key.ts`, log 0147):
 the id of its row in `notices`, which SQLite never gives again, not even after the row is deleted. A

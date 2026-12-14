@@ -3,13 +3,13 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
 import { untilDay } from '../domain/time.ts'
 import {
   accessNote,
-  dateLine,
   dateOf,
   invitedReason,
   label,
   list,
   noticeMessage,
   prose,
+  voteDateLine,
 } from './notice-parts.server.ts'
 import { RETENTION_LINES } from './retention-lines.ts'
 import type { Invitation, NoticeMeeting, Reminder } from './send-notice.server.ts'
@@ -17,7 +17,7 @@ import type { Invitation, NoticeMeeting, Reminder } from './send-notice.server.t
 /** The dates to vote about and until when, as the invitation and the reminder end. */
 function datesToVote(meeting: NoticeMeeting): string[] {
   return [
-    list(meeting.slots.map((start) => dateLine(dateOf(meeting, start)))),
+    list(meeting.slots.map((start) => voteDateLine(dateOf(meeting, start)))),
     prose`Hlasovat můžete do ${untilDay(Temporal.PlainDate.from(meeting.deadline))}.`,
   ]
 }

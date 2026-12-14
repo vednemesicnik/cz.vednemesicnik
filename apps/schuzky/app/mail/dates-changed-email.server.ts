@@ -11,6 +11,7 @@ import {
   list,
   noticeMessage,
   prose,
+  voteDateLine,
 } from './notice-parts.server.ts'
 import { RETENTION_LINES } from './retention-lines.ts'
 import type { DatesChanged } from './send-notice.server.ts'
@@ -24,7 +25,7 @@ const CHOICES = { maybe: 'Když to bude nutné', no: 'Nemůžu', yes: 'Můžu' }
 export function datesChangedEmail(notice: DatesChanged): MailMessage {
   let { added, isGuest, keepsVote, meeting, organiser, removed } = notice
   let lines = {
-    added: added.map((start) => dateLine(dateOf(meeting, start))),
+    added: added.map((start) => voteDateLine(dateOf(meeting, start))),
     removed: removed.map(({ start, vote }) => {
       let line = dateLine(dateOf(meeting, start))
       return vote === null ? line : `${line} · hlasovali jste ${CHOICES[vote]}`

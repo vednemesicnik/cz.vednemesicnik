@@ -24,8 +24,9 @@ the way that the issue had only in part:
   waits for, have no such limit: a voter skipped in the morning would have no later day.
 - **No e-mail carries free/busy.** The app stores none, and an e-mail would keep it in a mailbox for
   good; it would also ask for the calendar of everybody invited before anything is sent.
-- **An e-mail names the time zone at each date** (_18:00–19:30 SEČ_), in place of the drawn sentence
-  _Časy jsou pražské._; the screens stay without a zone.
+- **An e-mail names the time zone only at a date to vote on** (_18:00–19:30 SEČ_), in place of the
+  drawn sentence _Časy jsou pražské._, which nobody says. A confirmed date needs none: the reader's
+  calendar shows it in their own time.
 
 ## What follows
 

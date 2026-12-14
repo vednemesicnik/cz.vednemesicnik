@@ -46,11 +46,19 @@ export const smallProse = proseIn(SMALL_STYLE)
 /** The line that introduces a list of dates. */
 export const label = proseIn(LABEL_STYLE)
 
-/** `út 1. prosince, 18:00–19:30 SEČ`: a proposed date in a list. */
+/** `út 1. prosince, 18:00–19:30`: a proposed date in a list. */
 export function dateLine({ end, start }: { end: string; start: string }): string {
   let startsAt = Temporal.PlainDateTime.from(start)
   let endsAt = Temporal.PlainDateTime.from(end)
-  return `${lineDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}\u00a0${zoneName(startsAt)}`
+  return `${lineDay(startsAt.toPlainDate())}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
+}
+
+/**
+ * `út 1. prosince, 18:00–19:30 SEČ`: a date the reader is to vote on. Only here does the zone help:
+ * once a date is confirmed, the event shows it in the reader's own time.
+ */
+export function voteDateLine(date: { end: string; start: string }): string {
+  return `${dateLine(date)}\u00a0${zoneName(Temporal.PlainDateTime.from(date.start))}`
 }
 
 /** A date that starts at `start` and lasts as long as the meeting is to. */
