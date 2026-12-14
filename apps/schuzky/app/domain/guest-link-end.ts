@@ -6,7 +6,7 @@ import { pragueInstant } from './time.ts'
 /**
  * When a meeting's guest links stop holding (`security.md` § Guests and their links): the end of
  * the confirmed date as the calendar holds it, moved or not, or 14 days after a cancellation or
- * after the last proposed date. Nothing of it is stored; it follows from the meeting each time a
+ * after the last proposed date, whose links the app's own cancellation then leaves ended. Nothing of it is stored; it follows from the meeting each time a
  * link is opened.
  */
 
@@ -28,6 +28,7 @@ const CANCELLED_LINK_DAYS = 14
 type EndingMeeting = Pick<Meeting, 'deadline' | 'durationMinutes' | 'slots' | 'state'> & {
   cancelledAt?: Temporal.Instant | null
   confirmedEvent?: Pick<ConfirmedEvent, 'endsAt'> | null
+  isAbandoned?: boolean
 }
 
 /** Whether the meeting's guest links still hold at `at`, and until when or why not. */
@@ -38,7 +39,9 @@ export function guestLinkEnd(meeting: EndingMeeting, at: Temporal.Instant): Gues
   switch (meeting.state) {
     case 'cancelled': {
       let endsAt = meeting.cancelledAt?.add({ hours: CANCELLED_LINK_DAYS * 24 })
-      return endsAt !== undefined && Temporal.Instant.compare(at, endsAt) < 0
+      return meeting.isAbandoned !== true &&
+        endsAt !== undefined &&
+        Temporal.Instant.compare(at, endsAt) < 0
         ? { endsAt, status: 'open' }
         : { ending: { reason: 'cancelled' }, status: 'ended' }
     }

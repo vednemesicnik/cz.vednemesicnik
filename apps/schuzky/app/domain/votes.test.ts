@@ -54,6 +54,7 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
     description: '',
     durationMinutes: 90,
     hasMeet: false,
+    isAbandoned: false,
     invitees: [
       invitee(1, JAKUB, { name: 'Jakub Novák' }),
       invitee(2, EVA, { name: 'Eva Králová' }),

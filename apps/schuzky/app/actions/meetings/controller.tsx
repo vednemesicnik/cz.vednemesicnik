@@ -9,7 +9,7 @@ import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.
 import { createDateChange } from '../../calendar/change-date.server.ts'
 import { createDetailsChange } from '../../calendar/change-details.server.ts'
 import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
-import { createMeetingQueue } from '../../calendar/meeting-queue.server.ts'
+import type { MeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../../data/event-delete.server.ts'
 import type { EventDetailChangeStore } from '../../data/event-detail-changes.server.ts'
@@ -81,6 +81,8 @@ export type MeetingsDependencies = {
   guestLinks: GuestLinkStore
   invitableGroups: InvitableGroupStore
   limits: LimitStore
+  /** The one the night's closing waits in too. */
+  meetingQueue: MeetingQueue
   meetings: MeetingStore
   notices: NoticeStore
   openLinks: OpenLinkStore
@@ -112,6 +114,7 @@ export default function createMeetingsController({
   guestLinks,
   invitableGroups,
   limits,
+  meetingQueue: queue,
   meetings,
   notices,
   openLinks,
@@ -129,7 +132,6 @@ export default function createMeetingsController({
     meetings,
     origin,
   })
-  let queue = createMeetingQueue()
   let cancellation = createMeetingCancellation({
     calendar,
     confirmation,

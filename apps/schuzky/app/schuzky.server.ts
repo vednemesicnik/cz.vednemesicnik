@@ -15,6 +15,7 @@ import {
 import { type Assets, createAssets } from './assets.ts'
 import { type Calendar, calendarUnavailable } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
+import { createMeetingQueue } from './calendar/meeting-queue.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -165,6 +166,7 @@ export async function createSchuzky(
         : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
 
     let sendNotice = host.sendNotice ?? noticesUnavailable
+    let meetingQueue = createMeetingQueue()
     let jobRuns = createJobRunStore(database.database)
     let jobRunner = createJobRunner({
       jobs: JOBS,
@@ -173,7 +175,9 @@ export async function createSchuzky(
       runs: jobRuns,
       work: failingWork(
         createJobWork({
+          calendar,
           database: database.database,
+          meetingQueue,
           origin: appOrigin(environment),
           reportError,
           sendNotice,
@@ -195,6 +199,7 @@ export async function createSchuzky(
       freeBusy,
       jobRunner,
       jobRuns,
+      meetingQueue,
       reportError,
       sendNotice,
     })

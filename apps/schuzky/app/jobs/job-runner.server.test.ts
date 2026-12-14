@@ -12,6 +12,9 @@ const MARIE = { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáko
 /* 10:20 on 14 December in Prague. */
 const START = Temporal.Instant.from('2026-12-14T09:20:00Z')
 
+/* An hourly job, a nightly one and the one that is taken up again. */
+const KEYS: readonly JobKey[] = ['limit-sweep', 'reminders', 'session-sweep']
+
 let opened: OpenDatabase
 let runs: JobRunStore
 let clock: Temporal.Instant
@@ -28,7 +31,7 @@ function runnerNow(): JobRunner {
     return work(job, at)
   }
   return createJobRunner({
-    jobs: JOBS,
+    jobs: JOBS.filter(({ key }) => KEYS.includes(key)),
     now: () => clock,
     reportError: (error) => errors.push(error),
     runs: {
@@ -49,8 +52,11 @@ function runnerNow(): JobRunner {
       },
     },
     work: {
+      closing: recorded('closing'),
+      'event-check': recorded('event-check'),
       'limit-sweep': recorded('limit-sweep'),
       reminders: recorded('reminders'),
+      retention: recorded('retention'),
       'session-sweep': recorded('session-sweep'),
     },
   })

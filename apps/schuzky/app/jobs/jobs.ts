@@ -11,7 +11,13 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { NOTICE_SETTLES_AFTER } from '../data/timed-notices.server.ts'
 import { reminderFailureNote, reminderRunCallout, reminderRunEvent } from './reminder-run.ts'
 
-export type JobKey = 'limit-sweep' | 'reminders' | 'session-sweep'
+export type JobKey =
+  | 'closing'
+  | 'event-check'
+  | 'limit-sweep'
+  | 'reminders'
+  | 'retention'
+  | 'session-sweep'
 
 export type ScheduledJob = Job & {
   key: JobKey
@@ -45,6 +51,24 @@ export const JOBS: readonly ScheduledJob[] = [
     summary: tied`připomene hlasování těm, kdo nehlasovali, a organizátorům výběr termínu`,
   },
   {
+    failedCallout: tied`Úloha skončila s chybou. U některých schůzek se nepodařilo ověřit, jestli se událost v Kalendáři Google přesunula nebo smazala.`,
+    failedEvent: tied`Skončila s chybou`,
+    failingBanner: tied`Změny z Kalendáře Google se teď u potvrzených schůzek nemusejí projevit.`,
+    key: 'event-check',
+    name: 'Kontrola událostí',
+    schedule: { hour: 2, minute: 0 },
+    summary: tied`porovná potvrzené schůzky s jejich událostmi v Kalendáři Google`,
+  },
+  {
+    failedCallout: tied`Úloha skončila s chybou. Některé schůzky se nemusely uzavřít nebo zrušit.`,
+    failedEvent: tied`Skončila s chybou`,
+    failingBanner: tied`Proběhlé schůzky se teď nemusejí uzavřít a nepotvrzené se po lhůtě nemusejí zrušit.`,
+    key: 'closing',
+    name: tied`Uzavírání a rušení schůzek`,
+    schedule: { hour: 2, minute: 30 },
+    summary: tied`uzavře proběhlé schůzky a nepotvrzené zruší 14 dní po posledním navrženém termínu`,
+  },
+  {
     failedCallout: tied`Úloha skončila s chybou. Některé záznamy mohly v aplikaci zůstat.`,
     failedEvent: tied`Skončila s chybou`,
     failingBanner: tied`Záznamy o přihlášeních, která už neplatí, se teď nemusejí smazat.`,
@@ -61,6 +85,15 @@ export const JOBS: readonly ScheduledJob[] = [
     name: 'Úklid záznamů pro limity odesílání',
     schedule: { minute: 0 },
     summary: tied`maže záznamy starší než hodinu, které se už do limitů nepočítají`,
+  },
+  {
+    failedCallout: tied`Úloha skončila s chybou. Některé schůzky, hlasy nebo jména hostů mohly v aplikaci zůstat.`,
+    failedEvent: tied`Skončila s chybou`,
+    failingBanner: tied`Schůzky, hlasy a jména hostů se teď po 12 měsících nemusejí smazat.`,
+    key: 'retention',
+    name: tied`Mazání po 12 měsících`,
+    schedule: { hour: 3, minute: 10 },
+    summary: tied`smaže schůzky, hlasy a jména hostů rok po skončení`,
   },
 ]
 

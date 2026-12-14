@@ -59,6 +59,7 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
                     detail={entry.status.detail}
                     href={routes.meetings.show.href({ key: entry.key })}
                     line={entry.line}
+                    note={entry.note}
                     phoneLine={entry.phoneLine}
                     status={entry.status}
                     title={entry.title}

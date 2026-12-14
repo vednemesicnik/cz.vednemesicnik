@@ -150,6 +150,11 @@ export type CalendarEventStore = {
    * organiser's own delete of the event waits for its answer: such an event ends the meeting.
    */
   tombstone(gone: { at: Temporal.Instant; eventId: string; key: string }): Promise<boolean>
+  /**
+   * The meetings whose event the app may not know as it is: every confirmed one, and every one with
+   * an attempt to confirm that has no answer.
+   */
+  toRead(): Promise<{ confirmed: string[]; pending: string[] }>
 }
 
 /** An event id Google takes: 20 random bytes in base32hex (`0-9a-v`), 32 characters. */
@@ -429,6 +434,21 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
         let isMoved = await move(db, key, 'pick', at)
         if (!isMoved) throw NOT_MOVED
       })
+    },
+
+    async toRead() {
+      let found = await database.exec(
+        sql`SELECT meetings.key, calendar_events.status FROM meetings
+          JOIN calendar_events ON calendar_events.meeting_key = meetings.key
+          WHERE calendar_events.deleted_at IS NULL
+            AND (meetings.state = 'confirmed' OR calendar_events.status = 'pending')
+          ORDER BY calendar_events.starts_at, meetings.key`,
+      )
+      let keysOf = (status: string) =>
+        (found.rows ?? [])
+          .filter((row) => row['status'] === status)
+          .map((row) => String(row['key']))
+      return { confirmed: keysOf('created'), pending: keysOf('pending') }
     },
   }
 }

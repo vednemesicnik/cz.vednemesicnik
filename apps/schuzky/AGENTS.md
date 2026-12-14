@@ -38,7 +38,7 @@ and so does everybody invited who is signed in on the domain unless the organise
 voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
 sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
 an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
-na pozadí_ shows how (#1301); so far they are the morning reminders (#1428), the nightly session sweep and the hourly limit sweep. The core is built on
+na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
 and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
 (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.

@@ -79,7 +79,8 @@ flowchart TB
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
   moved dates change it with nothing to keep in step. A cancelled meeting counts its 14 days from
-  the stored time of the cancellation.
+  the stored time of the cancellation; one the app cancelled by itself has none, since its links ended
+  14 days after the last proposed date already.
 
 ### The open link
 
@@ -272,7 +273,7 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
 | Changes of a confirmed meeting's texts                | knowing the app's own change after a lost answer                                       | until it is known how the change ended; one nobody knows the end of goes with its event, at most 12 months after the meeting ended                                          |
 | Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
 | Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation, whether a reminder is still due                  | with their meeting                                                                                                                                                          |
-| Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
+| Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it. A confirmed one is a guest's data                  |
 | The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                        |
 | Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | counted for an hour, then the hourly sweep deletes them (at most two hours)                                                                                                 |
 | Who started a background job by hand: e-mail, name    | the job's history in Settings                                                          | 30 days, then the job's next run deletes it (at most 31 days while the job runs)                                                                                            |
