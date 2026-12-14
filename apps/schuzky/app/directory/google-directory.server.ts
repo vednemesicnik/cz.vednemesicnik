@@ -6,7 +6,7 @@ import { matching } from '../domain/people-search.ts'
 import type { Directory } from './directory.server.ts'
 import { createGoogleGroups } from './google-groups.server.ts'
 import { createGooglePeople } from './google-people.server.ts'
-import { createGoogleRead } from './google-read.server.ts'
+import { createGoogleRead } from '../google/google-read.server.ts'
 
 /**
  * The association's directory in Google Workspace, read as the app's account (`architecture.md`
@@ -26,7 +26,7 @@ export function createGoogleDirectory({
   now: () => Temporal.Instant
   reportError: ReportError
 }): Directory {
-  let read = createGoogleRead({ account, reportError })
+  let read = createGoogleRead({ account, area: 'directory', reportError })
   let everybody = createGooglePeople({ domain, now, read, reportError })
   let membersOf = createGoogleGroups({ domain, read })
 

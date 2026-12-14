@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createFakeWorkspace } from './fake-workspace.server.ts'
 import { createGoogleGroups } from './google-groups.server.ts'
-import { createGoogleRead } from './google-read.server.ts'
+import { createGoogleRead } from '../google/google-read.server.ts'
 
 describe('createGoogleGroups', () => {
   it('gives a group and everything in it one time limit together', async (t) => {
@@ -26,7 +26,7 @@ describe('createGoogleGroups', () => {
     let membersOf = (timeoutMs: number) =>
       createGoogleGroups({
         domain: 'vednemesicnik.test',
-        read: createGoogleRead({ account, reportError() {} }),
+        read: createGoogleRead({ account, area: 'directory', reportError() {} }),
         timeoutMs,
       })
 

@@ -1,7 +1,10 @@
-import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
+import type {
+  AccessToken,
+  AccountToken,
+} from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
-/** What one read of Google's directory came to. */
+/** What one read of Google's APIs came to. */
 export type GoogleAnswer =
   | { body: Record<string, unknown>; status: 'ok' }
   /** What was asked for is not there, or Google does not show it to the domain; it says one for both. */
@@ -14,47 +17,76 @@ export type GoogleAnswer =
 /** Reads one address of Google's APIs as the app's account. Whatever Google does is an answer. */
 export type ReadGoogle = (what: string, url: URL, signal: AbortSignal) => Promise<GoogleAnswer>
 
-/* A 403 with one of these is about the app, not about what it asked for. */
-const OWN_FAULTS = new Set(['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'SERVICE_DISABLED'])
+/* A 403 with one of these is about the app, not about what it asked for. Google's older APIs, the
+   calendar's among them, name the same two in camel case. */
+const OWN_FAULTS = new Set([
+  'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+  'SERVICE_DISABLED',
+  'accessNotConfigured',
+  'insufficientPermissions',
+])
+
+/* A 403 with one of these passes by itself: the calendar answers so when asked too often. */
+const BUSY = new Set(['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The machine-readable reason of an error as Google's APIs write it, such as `SERVICE_DISABLED`. */
+/**
+ * The machine-readable reason of an error as Google's APIs write it, such as `SERVICE_DISABLED`
+ * in `details`, or as the older ones do, such as `rateLimitExceeded` in `errors`.
+ */
 function reasonOf(body: unknown): string | null {
-  let error = isRecord(body) ? body['error'] : null
-  let details = isRecord(error) ? error['details'] : null
-  if (!Array.isArray(details)) return null
-  for (let detail of details) {
-    let reason = isRecord(detail) ? detail['reason'] : null
-    if (typeof reason === 'string' && /^[A-Z0-9_]{1,63}$/.test(reason)) return reason
+  let error = recordIn(recordIn(body)['error'])
+  for (let detail of [...recordsIn(error['details']), ...recordsIn(error['errors'])]) {
+    let reason = detail['reason']
+    if (typeof reason === 'string' && /^\w{1,63}$/.test(reason)) return reason
   }
   return null
 }
 
+/** Waits for the token no longer than `signal` lasts; its own request goes on for the next caller. */
+async function tokenWithin(
+  account: AccountToken,
+  signal: AbortSignal,
+): Promise<AccessToken | null> {
+  let { promise: timeUp, resolve } = Promise.withResolvers<null>()
+  let end = () => resolve(null)
+  signal.addEventListener('abort', end, { once: true })
+  if (signal.aborted) end()
+  try {
+    return await Promise.race([timeUp, account.token()])
+  } finally {
+    signal.removeEventListener('abort', end)
+  }
+}
+
 /**
- * The directory's way to Google. A failure is logged by its kind alone: the URL carries a group's
- * address, and Google's message may repeat it. One that asks for somebody's hand, such as an API
+ * The app's way to what Google's APIs hold. A failure is logged by its kind alone: the URL may
+ * carry a group's address, and Google's message may repeat it. One that asks for somebody's hand, such as an API
  * that is not enabled, is reported as well.
  */
 export function createGoogleRead({
   account,
+  area,
   reportError,
 }: {
   account: AccountToken
+  /** What is read, for the log's lines and the error reports: `calendar` or `directory`. */
+  area: string
   reportError: ReportError
 }): ReadGoogle {
   function failed(what: string, isOurs: boolean): GoogleAnswer {
-    console.error(`[directory] ${what}`)
-    if (isOurs) reportError(new Error(what), 'directory')
+    console.error(`[${area}] ${what}`)
+    if (isOurs) reportError(new Error(what), area)
     return { status: 'unavailable' }
   }
 
   return async (what, url, signal) => {
-    // The token has a time of its own, so nobody waits for it once the caller's is up.
     if (signal.aborted) return { status: 'unavailable' }
-    let token = await account.token()
+    let token = await tokenWithin(account, signal)
+    if (token === null) return failed(`Google gave no token in time for ${what}`, false)
     // The token's own log line, or the account's state in Settings, says why there is none.
     if (!token.ok) return { status: token.reason === 'unavailable' ? 'unavailable' : 'no-account' }
 
@@ -84,15 +116,16 @@ export function createGoogleRead({
 
     let reason = reasonOf(body)
     let isOwnFault = reason !== null && OWN_FAULTS.has(reason)
-    if (response.status === 404 || (response.status === 403 && !isOwnFault)) {
+    let isBusy = response.status === 429 || (reason !== null && BUSY.has(reason))
+    if (response.status === 404 || (response.status === 403 && !isOwnFault && !isBusy)) {
       // A reason Google gives may still be about the app, which nobody would learn otherwise.
-      if (reason !== null) console.error(`[directory] Google hid ${what}: ${reason}`)
+      if (reason !== null) console.error(`[${area}] Google hid ${what}: ${reason}`)
       return { status: 'hidden' }
     }
     let detail = reason === null ? '' : ` ${reason}`
     return failed(
       `Google answered ${what} with HTTP ${response.status}${detail}`,
-      isOwnFault || (response.status < 500 && response.status !== 401 && response.status !== 429),
+      isOwnFault || (response.status < 500 && response.status !== 401 && !isBusy),
     )
   }
 }
