@@ -11,15 +11,18 @@ function plain(text: string | undefined): string {
 describe('closedGroupRefusal', () => {
   it('asks for the address to be checked and calls the group closed only on a condition', () => {
     let { error, note } = closedGroupRefusal(null)
-    assert.match(plain(error), /^Zkontrolujte adresu skupiny\./)
-    assert.match(plain(note?.title), /^Když je adresa správně,/)
-    assert.match(plain(note?.text), /^Lidi z ní zvěte jednotlivě\. Otevřít ji může/)
+    assert.match(plain(error), /^Zkontrolujte adresu\. Buď nepatří skupině, nebo/)
+    assert.match(plain(note?.title), /^Když je skupina zavřená$/)
+    assert.match(
+      plain(note?.text),
+      /^Lidi z ní zvěte jednotlivě\. Některé skupiny mají zůstat zavřené\./,
+    )
   })
 
   it('names the nested group, whose address is right, and repeats no step in the note', () => {
     let { error, note } = closedGroupRefusal('vedeni@vednemesicnik.test')
-    assert.match(plain(error), /^Zvěte lidi .* skupina vedeni@vednemesicnik\.test,/)
-    assert.match(plain(note?.text), /^Otevřít ji může/)
+    assert.match(plain(error), /^Zvěte lidi .* i skupina vedeni@vednemesicnik\.test\./)
+    assert.match(plain(note?.text), /^Některé skupiny mají zůstat zavřené\./)
   })
 })
 

@@ -85,8 +85,8 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     let marie = await administrator()
     for (let email of ['vedeni@vednemesicnik.test', 'preklep@vednemesicnik.test', EVA.email]) {
       let html = await refused(marie, email)
-      assert.match(html, /Google pod ní neukazuje žádnou skupinu/)
-      assert.match(html, /Když je adresa správně, skupina je zavřená/)
+      assert.match(html, /Buď nepatří skupině, nebo členy skupiny nevidí celá doména\./)
+      assert.match(html, /Když je skupina zavřená/)
       assert.match(html, /aria-describedby="[^"]* invitable-group-note"/)
     }
     assert.doesNotMatch(await section(marie), /vedeni@|preklep@/)
@@ -94,7 +94,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
 
   it('names the closed group nested in the one refused', async () => {
     let html = await refused(await administrator(), 'vsichni@vednemesicnik.test')
-    assert.match(html, /Patří do ní skupina vedeni@vednemesicnik\.test, jejíž členy/)
+    assert.match(html, /patří i skupina vedeni@vednemesicnik\.test\. Její členy nevidí/)
     assert.match(html, /Skupina uvnitř je zavřená/)
   })
 
@@ -130,7 +130,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     )
 
     for (let name of ['Redakční rada', 'Redakce webu', 'Korektury']) await removeGroup(marie, name)
-    assert.match(await section(marie), /Zatím žádná\. Pozvat jde zatím jen jednotlivé lidi\./)
+    assert.match(await section(marie), /Zatím žádná\. Pozvat jde jen jednotlivé lidi\./)
   })
 
   it('opens the form of Přístup on a group while none may create meetings', async () => {

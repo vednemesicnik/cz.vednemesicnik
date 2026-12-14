@@ -42,10 +42,11 @@ export function groupRefusedMessage(email: string): string {
 
 /**
  * At the field, where an address on the domain is nobody in the directory. Google says the same of
- * a typing error and of a group that keeps its members to itself, so the sentence is true of both.
+ * a typing error, of somebody's second address and of a group that keeps its members to itself, so
+ * the sentence claims nothing and says what to do about each.
  */
 export function unknownAddressMessage(email: string): string {
-  return tied`Zkontrolujte adresu ${email}. V adresáři spolku pod ní není nikdo, koho jde pozvat. Jestli je to adresa skupiny, zvěte lidi z ní jednotlivě.`
+  return tied`Zkontrolujte adresu ${email}. U člověka použijte jeho hlavní e-mailovou adresu. Pokud jde o skupinu, zvěte lidi z ní jednotlivě.`
 }
 
 export const INVITE_TEXT = {
