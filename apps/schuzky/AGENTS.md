@@ -85,7 +85,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, the Google sign-in and its
-  sessions, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  sessions, the account the app works as with its token, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it

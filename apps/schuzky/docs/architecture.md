@@ -49,8 +49,8 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   Publikace and Účty.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
-  environment rule, the release gate, the Google sign-in and its sessions, and the client of the
-  membership script. Schůzky keeps only its defaults and its policy.
+  environment rule, the release gate, the Google sign-in and its sessions, the account the app works
+  as with its token, and the client of the membership script. Schůzky keeps only its defaults and its policy.
 - **Background jobs in the app process**: every minute the app starts the jobs whose time has come
   (§ Background jobs). No job needs Apps Script triggers.
 
