@@ -44,8 +44,8 @@ an account, and sees since when their request waits there (#1359). The backgroun
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
 sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
-Calendar, events into the picked one (#1449), what guests and colleagues see of an event is still to be
-tried (#1450), and the host does not serve the app yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
+Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
+the real Google (#1450); the host does not serve the app yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
