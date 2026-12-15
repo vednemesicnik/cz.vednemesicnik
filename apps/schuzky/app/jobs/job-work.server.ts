@@ -34,6 +34,7 @@ export function createJobWork({
   associationCalendar,
   calendar,
   database,
+  domain,
   meetingQueue,
   origin,
   reportError,
@@ -42,6 +43,8 @@ export function createJobWork({
   associationCalendar: ConfirmingCalendar
   calendar: Calendar
   database: Database
+  /** `AUTHORIZED_DOMAIN`, whose members stay on a past meeting's event. */
+  domain: string
   /** The one the organisers' changes of an event wait in. */
   meetingQueue: MeetingQueue
   /** Where the app is reached, which every link in an e-mail starts with. */
@@ -73,7 +76,7 @@ export function createJobWork({
       return undefined
     },
     reminders: createReminders({ database, origin, reportError, sendNotice }),
-    retention: createRetention({ calendar, database, queue: meetingQueue, reportError }),
+    retention: createRetention({ calendar, database, domain, queue: meetingQueue, reportError }),
     'session-sweep': async (at) => {
       await sweepSessions(database, at)
       return undefined

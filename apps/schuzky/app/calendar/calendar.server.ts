@@ -118,6 +118,16 @@ export type DeleteResult =
   | { reason: 'refused' | 'unavailable'; status: 'failed' }
   | { status: 'deleted' | 'gone' | 'lost' }
 
+/**
+ * What stripping an event came to. `bare` is an event with nothing left to take off, to which
+ * nothing was sent. `gone` is an event deleted, or one the calendar answers without. `conflict` is
+ * an event changed between the read and the patch (412): nothing was written. `lost` means the
+ * patch may or may not have been made; the next strip reads which.
+ */
+export type StripResult =
+  | { reason: 'refused' | 'unavailable'; status: 'failed' }
+  | { status: 'bare' | 'conflict' | 'gone' | 'lost' | 'stripped' }
+
 /** A stretch of time somebody is busy in: `end` is the first moment they are free again. */
 export type BusyTime = { end: Temporal.Instant; start: Temporal.Instant }
 
@@ -166,4 +176,11 @@ export type Calendar = {
   insert(event: CalendarEvent): Promise<InsertResult>
   /** `events.get`, with `If-None-Match: etag` when one is given. */
   read(reference: EventReference, etag: string | null): Promise<ReadResult>
+  /**
+   * Keeps the event as the association's record of a past meeting (`architecture.md`
+   * § Background jobs): `events.get`, then `events.patch` with `If-Match` and `sendUpdates=none`
+   * that takes off every guest `isKept` refuses and the description, telling nobody. A booked room
+   * is no guest and stays; the kept guests stay as Google holds them, their answers included.
+   */
+  strip(reference: EventReference, isKept: (email: string) => boolean): Promise<StripResult>
 }

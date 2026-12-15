@@ -115,7 +115,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   every e-mail failing), the calendars shared with the app's account (each to make changes, to see only or
   not at all, with or without Meet, renamed, none shared, an answer after 4 seconds, `unavailable`, and whether a date
   can be confirmed before a calendar is picked, as it can at the start) and the calendar (its
-  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
+  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change, a strip or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
   also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
