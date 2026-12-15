@@ -181,6 +181,14 @@ jobs:
             --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
             --connect-to ucty.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
             https://ucty.vednemesicnik.cz/admin/sign-in
+      # Schůzky's sign-in on its own certificate through the same origin: it answers only once
+      # createSchuzky started, so missing secrets fail the deploy here instead of a 503 nobody sees.
+      - name: Smoke test Schůzky on the Fly origin
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
+            --connect-to schuzky.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
+            https://schuzky.vednemesicnik.cz/sign-in
       - name: Show app status
         if: always()
         run: flyctl status --app cz-vednemesicnik
