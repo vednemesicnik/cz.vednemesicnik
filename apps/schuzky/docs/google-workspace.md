@@ -80,9 +80,12 @@ marked _inferred_ was not stated by Google and must be tried in our tenant; what
   - **Unshared while the domain still sees the details**, the calendar is listed as `reader`, and
     Settings asks for the right to make changes. **With the domain's view taken away too**, it leaves the
     list, and Settings asks to share it again.
-  - **Every calendar of the tenant allows Meet**, a new one included, so a calendar without it is not
-    to be had here; its refusal was tried with a kind of conference no calendar allows (§ Calendar
-    events, #1454).
+  - **Every calendar the account sees allows Meet**, a new one included, and so does Google's public
+    calendar of holidays, which nobody in the tenant owns (tried on 15 Dec 2026, #1454). What the list
+    gives seems to follow what the account may use, not whose calendar it is (_inferred_), so a calendar
+    without Meet is not to be had short of turning Meet off for `schuzky.app@` in the Admin console,
+    which would take it from every meeting. The refusal was tried with a kind of conference no calendar
+    allows (§ Calendar events).
 - Asked too often, the Calendar API answers 403 as well as 429, with the reason in `errors`
   (`rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded`); that is a busy Google, not a lost
   right. ([31](https://developers.google.com/workspace/calendar/api/guides/errors))
@@ -115,8 +118,10 @@ Three APIs, three different permission models:
   it for the Enterprise and Cloud Identity Premium editions
   ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
   the app does not lean on it.
-- **External members** are still _inferred_ to come back with their e-mail: no group that can be
-  read has one (#1454). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+- **External members** come back with their e-mail, but as type `OTHER`, not `USER` (tried on
+  15 Dec 2026 with a group made for the test and deleted since, which showed its members and their
+  addresses to the whole organisation, #1454). The app counts such a member as a person and invites
+  them as a guest. ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
 
 How the app reads it (`architecture.md` § The directory):
 
@@ -130,7 +135,8 @@ How the app reads it (`architecture.md` § The directory):
 - `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page, so the
   list is read by pages). It has no
   names, which come from the People API, and a group carries no member count, so the count is the
-  length of the list. Service accounts, devices and shared drives among the members are left out.
+  length of the list. Service accounts, devices and shared drives among the members are left out; a
+  member of type `OTHER` is a person when it has an address, and refuses the group when it has none.
 - A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
   answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
   to try again. The exception is a 403 that names the app's own fault, such as an API that is not
