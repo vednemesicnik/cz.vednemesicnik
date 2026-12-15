@@ -172,11 +172,17 @@ COPY apps/web/documents apps/web/documents
 COPY apps/publikace/package.json apps/publikace/tsconfig.json apps/publikace/remix.json apps/publikace/.browserslistrc apps/publikace/
 COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
-# Účty runs from its sources the same way, from the same files.
+# Účty runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
 COPY apps/ucty/package.json apps/ucty/tsconfig.json apps/ucty/remix.json apps/ucty/.browserslistrc apps/ucty/
 COPY apps/ucty/app apps/ucty/app
 COPY apps/ucty/db/migrations apps/ucty/db/migrations
-# Schůzky the same way.
+# Schůzky runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
 COPY apps/schuzky/package.json apps/schuzky/tsconfig.json apps/schuzky/remix.json apps/schuzky/.browserslistrc apps/schuzky/
 COPY apps/schuzky/app apps/schuzky/app
 COPY apps/schuzky/db/migrations apps/schuzky/db/migrations
