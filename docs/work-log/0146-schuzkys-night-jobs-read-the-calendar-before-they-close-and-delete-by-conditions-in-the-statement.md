@@ -1,6 +1,7 @@
 # 0146. Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement
 
 - Date: 2026-12-14
+- Later: 0153
 - Issues: #1360, #1429
 
 ## Context
