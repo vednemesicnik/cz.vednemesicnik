@@ -8,6 +8,8 @@ import type { SharedCalendars } from './shared-calendars.server.ts'
 
 const CALENDAR_ID = 'c_spolek@group.calendar.vednemesicnik.test'
 const REFERENCE = { calendarId: CALENDAR_ID, eventId: 'udalost1' }
+/** A delete Google tells the guests of, as cancelling sends it. */
+const TOLD = { areGuestsTold: true }
 const EVENT_PATH = `/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events/udalost1`
 const ETAG = '"1"'
 
@@ -248,7 +250,7 @@ describe('createGoogleCalendar', () => {
       let change = { changeId: 'zmena', title: 'Jinak' }
       assert.deepEqual(await calendar.insert({ ...ASKED, hasMeet: false }), result)
       assert.deepEqual(await calendar.change(REFERENCE, change, ETAG), result)
-      assert.deepEqual(await calendar.delete(REFERENCE), result)
+      assert.deepEqual(await calendar.delete(REFERENCE, TOLD), result)
       assert.equal(reported.length, isReported ? 3 : 0)
       assert.doesNotMatch(lines.join('\n'), /secret|@|udalost1/)
     })
@@ -266,7 +268,10 @@ describe('createGoogleCalendar', () => {
 
   it('may be asked again when Google gave no token', async (t) => {
     let { calendar, sent } = start(t, [], { token: { ok: false, reason: 'unavailable' } })
-    assert.deepEqual(await calendar.delete(REFERENCE), { reason: 'refused', status: 'failed' })
+    assert.deepEqual(await calendar.delete(REFERENCE, TOLD), {
+      reason: 'refused',
+      status: 'failed',
+    })
     assert.deepEqual(sent, [])
   })
 
@@ -312,7 +317,7 @@ describe('createGoogleCalendar', () => {
   })
 
   it('tells an event changed since from one deleted before', async (t) => {
-    let { calendar } = start(t, [
+    let { calendar, sent } = start(t, [
       () => refusal(412, 'failedPrecondition'),
       () => refusal(410, 'deleted'),
       () => refusal(410, 'deleted'),
@@ -321,8 +326,13 @@ describe('createGoogleCalendar', () => {
     let change = { changeId: 'zmena', title: 'Jinak' }
     assert.deepEqual(await calendar.change(REFERENCE, change, ETAG), { status: 'conflict' })
     assert.deepEqual(await calendar.change(REFERENCE, change, ETAG), { status: 'gone' })
-    assert.deepEqual(await calendar.delete(REFERENCE), { status: 'gone' })
-    assert.deepEqual(await calendar.delete(REFERENCE), { status: 'deleted' })
+    assert.deepEqual(await calendar.delete(REFERENCE, TOLD), { status: 'gone' })
+    assert.deepEqual(await calendar.delete(REFERENCE, { areGuestsTold: false }), {
+      status: 'deleted',
+    })
+    assert.equal(sent[2]!.method, 'DELETE')
+    assert.equal(sent[2]!.url.searchParams.get('sendUpdates'), 'all')
+    assert.equal(sent[3]!.url.searchParams.get('sendUpdates'), 'none')
   })
 
   it('reads an event, one that has not changed and one deleted in the calendar', async (t) => {

@@ -94,7 +94,7 @@ export function createMeetingCancellation({
     if (sent === null) return { status: 'moved-on' }
     let { earlier, sentAt } = sent
     let isEarlierUnknown = earlier !== null && earlier.failedAt === null
-    let deleted = await calendar.delete(referenceTo(event))
+    let deleted = await calendar.delete(referenceTo(event), { areGuestsTold: true })
     switch (deleted.status) {
       case 'deleted':
       case 'gone': {

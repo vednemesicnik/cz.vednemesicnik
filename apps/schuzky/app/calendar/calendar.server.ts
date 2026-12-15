@@ -157,8 +157,11 @@ export type Calendar = {
    * event, and refuses to write over a change the app has not read.
    */
   change(reference: EventReference, change: EventChange, etag: string): Promise<ChangeResult>
-  /** `events.delete` with `sendUpdates=all`: Google tells every guest of the event. */
-  delete(reference: EventReference): Promise<DeleteResult>
+  /**
+   * `events.delete`, with `sendUpdates=all` when the guests are told, so Google e-mails every guest
+   * of the event, and `sendUpdates=none` when they are not.
+   */
+  delete(reference: EventReference, options: { areGuestsTold: boolean }): Promise<DeleteResult>
   /** `events.insert` with `sendUpdates=all` and, for Meet, `conferenceDataVersion=1`. */
   insert(event: CalendarEvent): Promise<InsertResult>
   /** `events.get`, with `If-None-Match: etag` when one is given. */

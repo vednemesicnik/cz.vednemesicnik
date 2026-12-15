@@ -26,6 +26,11 @@ export type FakeCalendarEntry = {
   /** How many changes the app made, of each of which Google tells the guests once. */
   changes: number
   isDeleted: boolean
+  /**
+   * Whether the app's delete had Google tell the guests; `null` while the app has not deleted the
+   * event.
+   */
+  isDeleteTold: boolean | null
   stored: StoredEvent
   /** The texts as they stand now, which the app never reads back. */
   texts: EventTexts
@@ -158,7 +163,7 @@ export function createFakeCalendar({
       return { status: 'conflict' }
     },
 
-    async delete(reference) {
+    async delete(reference, { areGuestsTold }) {
       if (!canWrite(reference.calendarId)) return { reason: 'unavailable', status: 'failed' }
       if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
       if (mode === 'drops') return { status: 'lost' }
@@ -166,6 +171,7 @@ export function createFakeCalendar({
       /* Google's 404. */
       if (entry === undefined) return { reason: 'unavailable', status: 'failed' }
       let wasDeleted = entry.isDeleted
+      if (!wasDeleted) entry.isDeleteTold = areGuestsTold
       entry.isDeleted = true
       if (mode === 'loses') return { status: 'lost' }
       return { status: wasDeleted ? 'gone' : 'deleted' }
@@ -195,6 +201,7 @@ export function createFakeCalendar({
         asked: event,
         changes: 0,
         isDeleted: false,
+        isDeleteTold: null,
         stored,
         texts: { description, place, title },
       })

@@ -165,9 +165,9 @@ export function createGoogleCalendar({
       return writeFailure(what, reply)
     },
 
-    async delete(reference) {
+    async delete(reference, { areGuestsTold }) {
       let url = eventUrl(reference)
-      url.searchParams.set('sendUpdates', 'all')
+      url.searchParams.set('sendUpdates', areGuestsTold ? 'all' : 'none')
       let what = 'a delete of an event'
       let reply = await call(what, {
         method: 'DELETE',
