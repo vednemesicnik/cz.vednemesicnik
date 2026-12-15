@@ -447,7 +447,8 @@ export const VISITOR_TEXT = {
   hidden: tied`Váš hlas uvidí jen organizátor schůzky.`,
   nameHidden: tied`Vaše jméno uvidí jen organizátor schůzky.`,
   nameVisible: tied`Pod tímto jménem vás uvidí každý, kdo má otevřený odkaz.`,
-  privacy: tied`Do potvrzení termínu uvidí váš e-mail jen organizátor schůzky. Po potvrzení termínu ho v kalendáři uvidí všichni s účtem @vednemesicnik.cz, ostatní hosté ne. Na tuto adresu se posílají jen zprávy k této schůzce včetně odkazu k potvrzení hlasu. Bez potvrzení se údaje z formuláře smažou nejdřív týden po odeslání formuláře. Zpravidla až po skončení hlasování, když už ho nepůjde prodloužit. Potvrzený hlas se smaže rok po skončení nebo zrušení schůzky, jméno a e-mail s poslední schůzkou, na které jste mezi pozvanými.`,
+  privacy: (domain: string) =>
+    tied`Do potvrzení termínu uvidí váš e-mail jen organizátor schůzky. Po potvrzení termínu ho v kalendáři uvidí všichni s účtem @${domain}, ostatní hosté ne. Na tuto adresu se posílají jen zprávy k této schůzce včetně odkazu k potvrzení hlasu. Bez potvrzení se údaje z formuláře smažou nejdřív týden po odeslání formuláře. Zpravidla až po skončení hlasování, když už ho nepůjde prodloužit. Potvrzený hlas se smaže rok po skončení nebo zrušení schůzky, jméno a e-mail s poslední schůzkou, na které jste mezi pozvanými.`,
   submit: 'Poslat odkaz k potvrzení',
 }
 
@@ -875,7 +876,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 ))}
               </VoteDates>
               {viewer.kind === 'visitor' ? (
-                <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy}</p>
+                <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy(viewer.domain)}</p>
               ) : null}
               <div mix={actionsStyle}>
                 {viewer.kind === 'visitor' ? (
