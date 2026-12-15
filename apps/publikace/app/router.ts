@@ -412,7 +412,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     token while the page is drawn,
      *   - `render()` above everything a controller uses, so every one has `context.render`, and
      *     `provideRunningVersion()` beside it, for the version line in the panel's foot,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
+     *     that will not parse reads as an empty form, which `csrf()` then refuses, rather than
+     *     a 500 reported for every bot that sends one,
      *   - `session()` before `csrf()`, whose token lives in it, and before `loadAuth()`, which
      *     reads the person out of it,
      *   - `loadAccess()` before `loadAuth()`, whose ten-minute check asks the access list, and
@@ -438,7 +440,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(dependencies.environment, 'publikace')),
-      formData(),
+      formData({ suppressErrors: true }),
       skipWithoutSession(session(sessionCookie, createSqliteSessionStorage(dependencies.database))),
       loadAccess({
         checkMembership,

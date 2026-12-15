@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
 
 import type { Environment } from './auth/environment.server.ts'
@@ -135,6 +136,27 @@ describe('createPublikace', () => {
       assert.equal(reported.length, 1)
       assert.ok(reported[0]?.[0] instanceof Error)
       assert.equal(reported[0]?.[1], 'request')
+    })
+  })
+
+  it('refuses a form whose body is not UTF-8 without a 500 or a report', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let environment: Environment = {
+        DATABASE_PATH: join(directory, 'publikace.sqlite'),
+        NODE_ENV: 'test',
+      }
+      let reported: unknown[] = []
+      let publikace = await createPublikace(environment, {
+        reportError: (error) => reported.push(error),
+      })
+      try {
+        let response = await publikace.fetch(garbledForm('http://localhost:44100/'))
+
+        assert.equal(response.status, 303)
+        assert.deepEqual(reported, [])
+      } finally {
+        await publikace.close()
+      }
     })
   })
 })
