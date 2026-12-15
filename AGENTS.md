@@ -11,7 +11,7 @@ application has its own guide, read when the work is inside it:
 - **Účty** — [apps/ucty/AGENTS.md](apps/ucty/AGENTS.md): where people ask for an account on the
   domain, Remix 3 on `packages/ui`; first released as `ucty-v1.0.0` (#1174).
 - **Schůzky** — [apps/schuzky/AGENTS.md](apps/schuzky/AGENTS.md): the association agrees on a
-  meeting date, Remix 3 on `packages/ui`; being built behind its release gate (#1303).
+  meeting date, Remix 3 on `packages/ui`; first released as `schuzky-v1.0.0` (#1303).
 
 ## Repository Layout
 
@@ -30,7 +30,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   first released as `ucty-v1.0.0` (#1174). The host serves it on `ucty.vednemesicnik.cz` from
   its sources, with its variables prefixed `UCTY_`.
 - **Schůzky lives in `apps/schuzky`** (package `schuzky`): a Remix 3 app on the same stack and
-  tools, being built behind its release gate until `schuzky-v1.0.0` (#1303). The host serves it
+  tools, first released as `schuzky-v1.0.0` (#1303). The host serves it
   on `schuzky.vednemesicnik.cz` from its sources, with its variables prefixed `SCHUZKY_`.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its

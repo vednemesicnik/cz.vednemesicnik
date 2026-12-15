@@ -11,7 +11,7 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Being built, behind its release gate.** The written design was settled on 5 Dec 2026, every
+**Built, and released as `schuzky-v1.0.0`.** The written design was settled on 5 Dec 2026, every
 open question of [docs/review-2026-11-23.md](docs/review-2026-11-23.md) decided, and the canvas
 carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The work is the epic
 [#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303), on the board
@@ -45,7 +45,7 @@ na pozadí_ shows how (#1301); they are the morning reminders (#1428), the night
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
 sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
 Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
-the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), and answers 503 there until the production setup sets its secrets. Until `schuzky-v1.0.0` every path answers 404 in production.
+the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), set up for production in #1467, and every deploy asks its sign-in through the Fly origin (#1468).
 
 ## Commands
 
@@ -72,7 +72,7 @@ never edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.m
 Schůzky too). `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
-## What the app will be
+## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
   `cz-vednemesicnik`, in the same process as the web, Publikace and Účty, with its own SQLite file
@@ -144,31 +144,33 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `schuzky`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
-  against **reaching `schuzky-v1.0.0`**: before it nobody uses the app, so what counts is what
-  holds the build up.
-  - **Urgent** — `dev` or CI is broken for Schůzky, so no issue of the epic can land;
-  - **High** — it blocks the next issue in the epic's build order, or leaves a door
-    [docs/security.md](docs/security.md) does not guard;
-  - **Medium** — in the scope of v1, and nothing waits on it yet;
-  - **Low** — polish, a departure from the drawing that misleads nobody, or anything after v1.
+  against **the live app doing its job**, since `schuzky-v1.0.0`: an organiser creates a meeting
+  and confirms a date into the association's calendar, the invited vote, and the e-mails reach
+  them.
+  - **Urgent** — production is broken: a member cannot sign in, an invitee cannot vote, a date
+    cannot be confirmed, or an e-mail does not go; the fix goes out as a hotfix;
+  - **High** — it loses or corrupts data, sends a wrong e-mail, writes a wrong event, or leaves a
+    door [docs/security.md](docs/security.md) does not guard;
+  - **Medium** — an organiser, an invitee or an administrator meets it and it misleads or slows
+    them, nothing waits on it;
+  - **Low** — can wait: polish, a departure from the drawing that misleads nobody, a second way to
+    do what works.
 
   Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
   Priority and Effort itself, opens it with `--label schuzky` and adds it to the board
-  [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6), which holds no priority, and
-  into the milestone `schuzky-v1.0.0` when v1 needs it.
+  [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6), which holds no priority.
 
   A version moves as Účty's does: a **patch** carries only fixes or only gated work, a **minor**
   turns on something new nobody has to change for, a **major** is something its users have to
-  relearn. Only a major is planned, as a milestone
-  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
+  relearn. Patches and minors are not planned: a release names the next one by what it carries.
+  Only a major is planned, as a milestone (`schuzky-v2.0.0`) that the first issue whose work needs
+  it creates ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
 
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   re-exported by `app/environment.server.ts`, true only where `NODE_ENV` is `development` or
-  `test`. Until `schuzky-v1.0.0` the whole app is gated: `releaseGate()`
-  (`app/middleware/release-gate.server.ts`) stands under the logger and answers 404 on every
-  path in production, files and assets included. The PR that releases the first version takes
-  it out of the router; after that, work not to be released yet is gated where it is drawn and
-  served, and its route or action answers 404 in production.
+  `test`. It takes the environment `createSchuzky` was handed, since nothing under `app/` reads
+  `process.env`. Work not to be released yet is gated by it where it is drawn and served, and its
+  route or action answers 404 in production.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules
