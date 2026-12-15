@@ -149,6 +149,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   `remix/assert` in them. What stays blind to times is in Publikace's
   [AGENTS.md](../../apps/publikace/AGENTS.md) § Things that will bite you.
 
+- **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
+  field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
+  without a 500 or a report.
+
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child

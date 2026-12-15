@@ -196,7 +196,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
+     *     that will not parse reads as an empty form, which `csrf()` then refuses, rather than
+     *     a 500 reported for every bot that sends one,
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
@@ -218,7 +220,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'schuzky')),
-      formData(),
+      formData({ suppressErrors: true }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadUser(users, { origin, signedInUntil }),
       provideOrganising(organising),

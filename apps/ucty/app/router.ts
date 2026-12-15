@@ -122,7 +122,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
      *     on the status API, which reads its own body under a smaller cap
-     *     (`outside-api.server.ts`),
+     *     (`outside-api.server.ts`); a body that will not parse reads as an empty form, refused
+     *     as one sent empty is, rather than a 500 reported for every bot that sends one,
      *   - `session()` before `loadAdministrator()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
      *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
@@ -140,7 +141,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'ucty')),
-      outsideApi(formData()),
+      outsideApi(formData({ suppressErrors: true })),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
       onlyForAdmin(loadAdministrator(administrators, { origin, signedInUntil })),
       onlyForAdmin(
