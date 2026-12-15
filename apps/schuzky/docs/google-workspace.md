@@ -2,7 +2,7 @@
 
 What Schůzky needs from Google, what Google allows, and what has to be checked in the Admin
 console before anything is built. Researched 23 Nov 2026 from Google's documentation; a fact
-marked _inferred_ was not stated by Google and must be tried in our tenant. The association runs
+marked _inferred_ was not stated by Google and must be tried in our tenant; what _was tried_ says when. The association runs
 **Google Workspace for Nonprofits**.
 
 ## Summary
@@ -37,18 +37,23 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
   free/busy. ([5](https://developers.google.com/workspace/calendar/api/concepts/sharing))
 - What a colleague may see is the domain default in **Admin console › Calendar › Sharing
   settings › Internal sharing options for primary calendars**: _No sharing_, _Only free/busy
-  information_ or _Share all information_. A user can override it for their own calendar. With
+  information_ or _Share all information_, which ours is. A user can override it for their own calendar. With
   _No sharing_ the calendar estimate disappears for everybody who did not share by hand.
   ([6](https://knowledge.workspace.google.com/admin/calendar/set-google-calendar-sharing-options))
 - At most **50 calendars per query**; a meeting may have up to 60 invitees, so the app splits the
   query. A calendar the caller cannot see comes back with an error for that calendar only
-  (`notFound`, _inferred_ for unshared calendars), and the app shows that person as _nevíme_. The
+  (`notFound`, the same for an address nobody has), and the app shows that person as _nevíme_. The
   address of a group is expanded instead: the answer lists its members under `groups` and their
   busy times beside the calendars asked for, 50 of them at most (`calendarExpansionMax`). The app
   asks about people only, but a group's address may be saved as a person while
   the directory does not answer, so the adapter leaves out `groups` and every calendar it did not
   ask for (#1300). Such an address is _nevíme_.
   ([7](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query))
+- **Tried on 14 Dec 2026** as `schuzky.app@` (#1449): a colleague's calendar answers. Without
+  `calendarExpansionMax` Google answers for **20 calendars** and gives each of the others
+  `tooManyCalendarsRequested`, beside an empty `busy`, so the errors are read first; with 50 all of
+  them answer. Addresses come back in lower case and times in UTC. A range of 17 months is a 400
+  (`timeRangeTooLong`); the app asks by the month. The address of a real group was not tried.
 - Quota: 600 requests per minute per user and project. The app asks for whole
   months and caches each for 10 minutes, so drawing a page again costs none of it.
   ([8](https://developers.google.com/workspace/calendar/api/guides/quota))
@@ -129,14 +134,17 @@ stays turned down: it would make the app account an administrator, which the est
 
 - `events.insert` takes `calendar.events`; `sendUpdates=all` e-mails every guest, external ones
   too. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **What was tried**, on 14 Dec 2026 in the association's calendar with two events deleted since, one
+  without guests and one that invited a single account on the domain (#1449), is said at each point
+  below. What other people and guests see and get is still to be tried (#1450).
 - **In the association's calendar** the calendar itself is the organiser and `schuzky.app@` the
-  creator (_inferred_). The meeting's organiser is a guest of the event and, without edit rights on
+  creator (tried). The meeting's organiser is a guest of the event and, without edit rights on
   the calendar, changes it only through Schůzky.
 - **Who sees the guests' answers**: whoever manages that calendar and, by Google's guides, the
   guests, since an answer is passed on to every guest's copy and `guestsCanSeeOtherGuests` is true
   unless the event says otherwise. An event of a meeting that had an open link says otherwise.
   The Android help adds that the guest list is hidden above 50 guests. What an invited organiser
-  sees is to be checked with the real calendar (#1300).
+  sees is to be checked with the real calendar (#1450).
   ([23](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events),
   [24](https://support.google.com/calendar/answer/37161))
 - A service account without domain-wide delegation **cannot add attendees**; that, and the reach
@@ -144,26 +152,41 @@ stays turned down: it would make the app account an administrator, which the est
   account. ([15](https://knowledge.workspace.google.com/admin/apps/control-api-access-with-domain-wide-delegation))
 - **The app chooses the event's `id`** and saves it before `events.insert`: base32hex (`a–v`,
   `0–9`), 5 to 1024 characters, unique in the calendar, and a second insert under it is refused
-  with 409, deleted events included. That is the retry key after a lost answer: the app reads the
+  with 409 (`duplicate`), deleted events included (tried). That is the retry key after a lost answer: the app reads the
   id with `events.get` before it inserts again. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **`events.get`** (tried) answers 304 to the event's `etag` in `If-None-Match`, also when only some
+  `fields` are asked for. A deleted event is a 200 with the status `cancelled`, even to its last `etag`.
+  **An id that was never used and a calendar the account cannot see give the same 404**, so the app then
+  asks the calendar itself: `events.list` with `maxResults=1&fields=accessRole` reads no event and
+  answers 200 with the account's right, or 404. A right to free/busy only does not count: an event may
+  be there unseen.
+- **The description is HTML to Google Calendar** (tried): `<b>` in it makes the text bold and the tag is not shown, although
+  the API returns it as it was sent. The app sends `&`, `<` and `>` escaped, so people read what the
+  organiser typed; line breaks stay and an address becomes a link. Google's e-mails of the invitation, the
+  change and the cancellation draw it the same way in Gmail (tried); what a calendar other than Google's makes of the
+  escaped text is to be checked (#1450). The title is plain text to the app.
 - **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
-  scope; a success has no body. A deleted event answers 410, and Google does not say who deleted it
+  scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
   it counts as a failure. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
   stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
-  `etag`, Google answers 412 when the event has changed since. The guide names updates and deletes; that
-  `patch` obeys it, and what a new time does to the guests' answers, is to be checked with the real
-  adapter (#1300). An empty `location` should clear the place. ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+  `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
+  and deletes, and `patch` obeys it too (tried). An event deleted meanwhile is a 412 as well, not a 410. A
+  new time keeps Meet, and an empty `location` clears the place (both tried). What a new time does to the
+  guests' answers is to be checked (#1450). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
 - **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
   up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
   without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
   carry. A change of the texts carries its id there, which is how the app knows it after a
-  lost answer. The guide does not say more: that a `patch` stores it, that `events.get` returns it, and that it survives an edit by a
-  manager of the calendar is to be checked with the real adapter (#1300).
+  lost answer. A `patch` stores it and `events.get` returns it (tried); that it survives an edit by a
+  manager of the calendar is to be checked (#1450).
   ([22](https://developers.google.com/workspace/calendar/api/guides/extended-properties))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
-  creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
+  creation is asynchronous (`pending` → `success`). The link was in the answer to the insert each time it
+  was tried, about a second later; the event's `etag` changes once more right after. A calendar that does not allow
+  the kind of conference asked for refuses the whole event with a 400 (`invalid`), which says nothing of
+  Meet, so the app then asks the list of calendars (tried with a kind no calendar allows). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.
 - Calendar use limits: about 2 000 e-mails to external guests per day and account, stricter and
   unpublished for Nonprofits. Schůzky stays far below. ([16](https://knowledge.workspace.google.com/admin/calendar/avoid-calendar-use-limits))
@@ -173,6 +196,9 @@ stays turned down: it would make the app account an administrator, which the est
 - **Internal** clients do not get the 7-day refresh-token expiry of External apps in Testing. A
   token still dies when revoked, **after 6 months unused**, when the admin restricts the service,
   or past 100 tokens per account and client. ([17](https://developers.google.com/identity/protocols/oauth2))
+- **Google may take more than 5 seconds to give an access token**: so it did in 2 of some 15 tries on
+  14 Dec 2026, otherwise within a fraction of a second. A read of the calendar then counts as unanswered, while
+  the request for the token goes on and serves the next one. A token is kept in memory until shortly before it ends.
 - `schuzky.app@` is used every day, so its token stays alive. It is the only token the app keeps.
 - `schuzky.app@` takes a seat; Nonprofits is free up to 2 000 users (300 until support raises it).
   ([18](https://knowledge.workspace.google.com/admin/getting-started/editions/google-workspace-for-nonprofits-edition))
@@ -190,8 +216,8 @@ Google's reference on 14 Dec 2026; each is under `https://www.googleapis.com/aut
 | People                          | `directory.readonly`             | the only one `listDirectoryPeople` takes                                                                     |
 | Groups and their members        | `cloud-identity.groups.readonly` | —                                                                                                            |
 
-`freeBusy.query` accepts both free/busy scopes; that a colleague's calendar answers under the chosen
-one is proven by the first real query (#1443). A change of the list means connecting the account
+`freeBusy.query` accepts both free/busy scopes; a colleague's calendar answers under the chosen
+one (tried on 14 Dec 2026). A change of the list means connecting the account
 again. ([26](https://developers.google.com/workspace/calendar/api/auth),
 [27](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople),
 [28](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/list))
@@ -212,7 +238,8 @@ already does in the estate: sending from a mailbox and admin-only directory look
    API, the People API and the Google Calendar API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
    OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
    `<APP_ORIGIN>/settings/account/callback`.
-2. Calendar › Sharing: internal default _Only free/busy information_.
+2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
+   every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
 3. Directory › Contact sharing on.
 4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
    whole organisation. That shows its members, external addresses included, to everybody on the domain,

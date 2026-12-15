@@ -8,7 +8,10 @@ import type { FreeBusy } from '../../calendar/free-busy.server.ts'
 import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
 import { createDateChange } from '../../calendar/change-date.server.ts'
 import { createDetailsChange } from '../../calendar/change-details.server.ts'
-import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import {
+  type ConfirmingCalendar,
+  createDateConfirmation,
+} from '../../calendar/confirm-date.server.ts'
 import type { MeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { EventDeleteStore } from '../../data/event-delete.server.ts'
@@ -65,7 +68,8 @@ import { createWhileVoting } from './while-voting.ts'
 export type MeetingsDependencies = {
   /** Whether a guest's request for an account waits in Účty (`13d`). */
   askRequestStatus: AskRequestStatus
-  /** The association's calendar, where a confirmed date becomes an event (`14c`). */
+  /** The calendar a confirmed date becomes an event in (`14c`). */
+  associationCalendar: ConfirmingCalendar
   calendar: Calendar
   calendarEvents: CalendarEventStore
   detailChanges: EventDetailChangeStore
@@ -102,6 +106,7 @@ export type MeetingsDependencies = {
  */
 export default function createMeetingsController({
   askRequestStatus,
+  associationCalendar,
   calendar,
   calendarEvents,
   detailChanges,
@@ -126,6 +131,7 @@ export default function createMeetingsController({
   users,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
+    associationCalendar,
     calendar,
     eventDeletes,
     events: calendarEvents,
@@ -247,6 +253,8 @@ export default function createMeetingsController({
   })
   let { askExtend, extend } = createExtendActions({ meetings, organisedAt, renderMeeting })
   let { askConfirm, confirm } = createConfirmActions({
+    associationCalendar,
+    calendarEvents,
     confirmation,
     meetings,
     organisedAt,

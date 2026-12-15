@@ -155,7 +155,7 @@ describe('Changing a confirmed meeting’s texts', () => {
     await confirmedMeeting({ invitee: [], open_link: 'on' })
     assert.match(
       await textOf(jakub.get(form)),
-      /zapíše i do kalendáře <strong>Schůzky spolku<\/strong>\.<\/p>/,
+      /zapíše i do kalendáře <strong[^>]*>Schůzky spolku<\/strong>\.<\/p>/,
     )
     await send(await openForm(), { place: 'Kavárna' })
     let page = await textOf(jakub.get(show))

@@ -2,7 +2,8 @@ import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { isOnDomainOf } from '../domain/public/invitees.ts'
-import { createGoogleRead, recordIn, recordsIn, textIn } from '../google/google-read.server.ts'
+import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
+import { createGoogleRead } from '../google/google-read.server.ts'
 import type { ListCalendars, SharedCalendar } from './shared-calendars.server.ts'
 
 const LIST_ENDPOINT = 'https://www.googleapis.com/calendar/v3/users/me/calendarList'
@@ -10,8 +11,8 @@ const LIST_ENDPOINT = 'https://www.googleapis.com/calendar/v3/users/me/calendarL
 /** How long the whole list may take, however many pages it has (`16i`). */
 const LIST_TIMEOUT_MS = 10_000
 
-/* The rights that let the account change events. */
-const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAccess'])
+/** The rights that let the account change events. */
+export const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAccess'])
 
 /**
  * A calendar of the list, or `null` for one that belongs to somebody on the domain: its id is

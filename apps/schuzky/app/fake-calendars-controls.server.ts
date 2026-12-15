@@ -28,6 +28,11 @@ const SHARINGS: readonly { key: FakeSharing; label: string }[] = [
   { key: 'not-shared', label: 'Not shared, or not accepted' },
 ]
 
+const BEFORE_PICK = [
+  { key: 'confirms', label: 'Before the pick, dates are confirmed into the first one' },
+  { key: 'needs-pick', label: 'Before the pick, no date can be confirmed, as in production' },
+] as const
+
 function changeButton(id: string, change: string, label: string, isNow = false) {
   return html`<form method="post" action="${SHARED_CALENDARS_PATH}/change">
     <input type="hidden" name="id" value="${id}" />
@@ -53,11 +58,19 @@ export function sharedCalendarsSection(calendars: FakeCalendars) {
     <h2>Calendars shared with the app's account</h2>
     <p>
       What <em>Kalendář spolku</em> in <em>Nastavení</em> offers, and what it says of the picked one
-      when its sharing or Google Meet changes. Events are still written into the one fake calendar
-      below, whichever is picked.
+      when its sharing or Google Meet changes. Events are written into the picked one, and the fake
+      calendar below refuses what its sharing or Meet does not allow.
     </p>
     <ul>
       ${choiceList(SHARED_CALENDARS_PATH, 'mode', MODES, calendars.mode)}
+    </ul>
+    <ul>
+      ${choiceList(
+        `${SHARED_CALENDARS_PATH}/before-pick`,
+        'state',
+        BEFORE_PICK,
+        calendars.needsPick ? 'needs-pick' : 'confirms',
+      )}
     </ul>
     <table>
       <thead>
@@ -101,6 +114,9 @@ export async function changeSharedCalendars(
       if (mode !== undefined) calendars.setMode(mode.key)
       return true
     }
+    case '/before-pick':
+      calendars.setNeedsPick(field('state') === 'needs-pick')
+      return true
     case '/change':
       changeOne(calendars, field('id'), field('change'))
       return true

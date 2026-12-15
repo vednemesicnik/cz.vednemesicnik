@@ -211,7 +211,8 @@ erDiagram
     text meeting_key FK
     int slot_id FK
     text calendar "always association"
-    text calendar_id
+    text calendar_id "the calendar it was sent to"
+    text calendar_name "as Google last called it"
     text event_id "chosen by the app"
     text request_id "Meet's"
     text status "pending, created"
@@ -248,6 +249,7 @@ erDiagram
     int id PK "always 1, so there is one at most"
     text calendar_id "Google's id of the calendar"
     text name "as Google last called it"
+    bool has_meet "as Google last said"
     instant chosen_at
   }
 ```
@@ -472,6 +474,12 @@ sequenceDiagram
   Note over C: Google e-mails every guest, external ones too
 ```
 
+**The event goes into the picked calendar** (§ The association's calendar), which the dialog names.
+Without one, or without the app's account, nothing is sent and the dialog says whom to turn to
+(`14af` before anything is asked). The attempt stores the calendar's id and name before the call,
+and the event keeps them: every later read, change and delete goes to that calendar, and its dialogs
+name it, whatever is picked since.
+
 If `events.insert` fails, nothing changes in the database and nothing is sent: the dialog shows
 the error (`14k`). The event is created first and the state changed second, with an event `id` the
 app chooses saved as a pending row before the call: a retry first reads that id, finishes the
@@ -479,15 +487,36 @@ confirmation when the event exists and inserts only when Google says it does not
 `requestId` keeps the conference from being made twice. An id Google has never held (the
 event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
 still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
-that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
-calendar (410 or `cancelled`) frees the attempt for a new id. A 404 for the calendar itself is
-_unavailable_, never a deleted event. While that read fails, the retry answers as the lost answer
+that date has begun, a new attempt takes the date asked for now. An event deleted in the
+calendar (410 or `cancelled`) frees the attempt for a new id at once. Google's refusal of it, or its date
+having begun, frees it only five minutes after the last sending whose answer was lost: until then that
+sending may still land, and the dialog says what it says of a lost answer. A 404 for the calendar itself is
+_unavailable_, never a deleted event; Google answers both alike, so the adapter asks for the calendar
+after every 404 of a read. While that read fails, the retry answers as the lost answer
 did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
 (60 s), a resent one included, is still in flight, and a second confirmation from another tab
 calls nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
-the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
-drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
+the button inserts. The dialog's errors are drawn with a 4xx status, as a refused form's are. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
+
+What Google's answer to a write means is decided in one place, `createGoogleCalendar()`
+(`app/calendar/google-calendar.server.ts`, log 0151):
+
+| Google                                                              | What it means                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 2xx                                                                 | done; with a body the app cannot read, lost                                          |
+| 409 to an insert                                                    | lost: the id is taken, so the event is looked for                                    |
+| 412, 410                                                            | the event has changed since, the event is deleted                                    |
+| 404, 403 without the right, the app's own fault, no account         | unavailable: nothing was written and somebody has to mend the account or the sharing |
+| 400, 401, 429, 403 for too many calls, no token in time             | refused: nothing was written and trying again may help                               |
+| 400 to an insert with Meet, into a calendar whose list says no Meet | no Meet: nothing was written, and the date can be confirmed without the link         |
+| 5xx, a broken connection, 20 seconds without an answer              | lost: the next read tells                                                            |
+
+**A calendar without Google Meet** (`14ae`) is known ahead from `has_meet`: the dialog locks the
+checkbox and the button reads _Potvrdit bez Meetu_. When Google refuses Meet although the app thought it
+allowed, the refusal says so and `has_meet` is corrected. An earlier attempt with a link, sent again and
+refused so, gives way to a confirmation without one once it can no longer land; when another calendar has
+been picked since, the dialog names that one first and the organiser confirms again.
 
 Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar
 about a pending attempt (log 0135). An event that exists confirms the meeting and nothing is saved,
@@ -664,8 +693,10 @@ never reach it, so there is nothing to leave out of them.
 
 - **The unit is one person and one whole month**, Prague time, from today on. Another date or length
   in the same month asks Google nothing. A question reaches 12 months at most.
-- **One call carries at most 50 people**, Google's limit, and two pages at once share it.
-- **An answer is kept 10 minutes.** A calendar that did not answer is asked again after a minute.
+- **One call carries at most 50 people**, Google's limit, and two pages at once share it. Only the
+  addresses asked about are taken from the answer.
+- **An answer is kept 10 minutes.** One in which any calendar did not answer is asked again after a
+  minute.
 - **A page waits 2 seconds**, then draws _nevíme_; the call itself runs on for at most 15 and a late
   answer serves the next page. The reader knows a calendar that is not shared from one that did not
   answer, and the page says so under the overview.
@@ -732,18 +763,21 @@ Publikace; the scopes and the words are in `app/domain/app-account.ts`.
 - **The banner** over every screen of an administrator reads the state on each request
   (`app/middleware/app-account.server.ts`), so it goes with the state.
 
-The directory and the list of calendars take their access token from `createAccountToken()` in
-`schuzky.server.ts`; so will the calendar itself (#1443). Both read Google through `createGoogleRead()`
-(`app/google/google-read.server.ts`), which waits for the token and the answer no longer than its
-caller and tells Google's answers apart: what is hidden, what may pass, and what is the app's own
-fault, which alone is reported.
+The directory, the list of calendars and the calendar itself take their access token from
+`createAccountToken()` in `schuzky.server.ts`. All call Google through `createGoogleCall()`
+(`app/google/google-call.server.ts`), which waits for the token and the answer no longer than its
+caller and says whether anything was sent. The first two read through `createGoogleRead()`
+(`app/google/google-read.server.ts`) above it, which tells Google's answers apart: what is hidden, what
+may pass, and what is the app's own fault, which alone is reported. The calendar also writes, so it
+reads the answers itself (§ Confirming a date).
 
 ### The association's calendar
 
 An administrator picks the calendar confirmed meetings are written into in Settings › _Kalendář
-spolku_ (`16h`–`16j`). Its id and name are the one row of `association_calendar`; no row means none has
-been picked, and a pick is only ever changed. Writing into it is the calendar's adapter (#1443), which
-takes the id from `AssociationCalendarStore.find()`.
+spolku_ (`16h`–`16j`). Its id, its name and whether it has Meet are the one row of `association_calendar`; no row means none has
+been picked, and a pick is only ever changed. A confirmation reads it with `AssociationCalendarStore.find()`
+(§ Confirming a date). The fake app and the suite may confirm before a pick, into
+`host.unpickedCalendar`, which production refuses.
 
 - **Three questions, one answer of Google.** The dialog at `/settings/calendar`, its save and the check
   of the picked calendar all read the account's whole list of calendars
@@ -756,12 +790,15 @@ takes the id from `AssociationCalendarStore.find()`.
 - **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting
   with a Meet link cannot be confirmed into it.
 - **Settings never waits for Google.** The page shows the stored name and asks
-  (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name and shows at
-  most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
+  (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name, also with the events in
+  that calendar, and whether it has Meet, and shows at most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
   answer shows nothing.
 - **Changing the calendar moves nothing.** Meetings confirmed before stay in the old one, where the app
-  changes and cancels them as long as it may write there. For that an event has to be reached by the
-  calendar stored with it, which comes with the calendar's adapter (#1443).
+  changes and cancels them as long as it may write there, by the calendar stored with each event.
+- **A calendar lost for good leaves its meetings as they were.** The app cannot tell a deleted calendar
+  from one it no longer sees, so it decides nothing: a meeting confirmed there can be neither moved nor
+  cancelled, an attempt there holds its meeting back, and the nightly jobs report the failure until
+  the calendar is shared again (log 0151).
 
 ### Keeping the event honest
 

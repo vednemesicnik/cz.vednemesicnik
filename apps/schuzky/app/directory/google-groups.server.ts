@@ -1,6 +1,7 @@
 import { isAppAccount } from '../domain/app-accounts.ts'
 import { isAddressShaped, normalizeAddress } from '../domain/public/invitees.ts'
-import { type ReadGoogle, recordIn, recordsIn, textIn } from '../google/google-read.server.ts'
+import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
+import type { ReadGoogle } from '../google/google-read.server.ts'
 
 const API = 'https://cloudidentity.googleapis.com/v1'
 

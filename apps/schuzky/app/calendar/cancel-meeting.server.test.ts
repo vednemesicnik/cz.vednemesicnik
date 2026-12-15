@@ -14,7 +14,7 @@ import { isCancellationPending } from '../domain/cancellation.ts'
 import type { Calendar, DeleteResult } from './calendar.server.ts'
 import { createMeetingCancellation, type MeetingCancellation } from './cancel-meeting.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 import { createMeetingQueue } from './meeting-queue.server.ts'
 
 /* Cancelling a confirmed meeting (`14q`–`14s`): its event first, its state second. */
@@ -95,6 +95,7 @@ async function restart(): Promise<void> {
   eventDeletes = createEventDeleteStore(opened.database)
   fake = createFakeCalendar()
   confirmation = createDateConfirmation({
+    associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     eventDeletes,
     events: createCalendarEventStore(opened.database),

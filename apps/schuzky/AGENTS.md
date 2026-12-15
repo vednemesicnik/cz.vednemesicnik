@@ -22,7 +22,7 @@ the Google sign-in of domain users, the panel and Settings › _Přístup_ (admi
 organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
 _Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
 people and groups is read (#1441), and _Kalendář spolku_, where one picks the calendar confirmed
-meetings are to be written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
+meetings are written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
 meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
@@ -43,9 +43,9 @@ sees beside each date how many are free and who is busy (#1413). A guest is poin
 an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
-sends them through the mail service of `schuzky@` (#1302), the calendar answers
-_unavailable_ in production and ignores the picked calendar until #1443, and the host does not serve the app yet
-(#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
+sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
+Calendar, events into the picked one (#1449), what guests and colleagues see of an event is still to be
+tried (#1450), and the host does not serve the app yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -113,7 +113,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   `unknown-group`), the directory (its people and groups, one of them closed and one with it inside, which
   may be invited at the start, an answer after 4 seconds, `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
   every e-mail failing), the calendars shared with the app's account (each to make changes, to see only or
-  not at all, with or without Meet, renamed, none shared, an answer after 4 seconds, `unavailable`) and the calendar (its
+  not at all, with or without Meet, renamed, none shared, an answer after 4 seconds, `unavailable`, and whether a date
+  can be confirmed before a calendar is picked, as it can at the start) and the calendar (its
   events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there

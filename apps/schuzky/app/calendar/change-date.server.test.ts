@@ -14,7 +14,7 @@ import type { Calendar, ChangeResult } from './calendar.server.ts'
 import { createMeetingCancellation, type MeetingCancellation } from './cancel-meeting.server.ts'
 import { createDateChange, type DateChange } from './change-date.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 import { createMeetingQueue } from './meeting-queue.server.ts'
 
 /* Moving a confirmed meeting to another of its dates: its event first, its date second. */
@@ -104,6 +104,7 @@ beforeEach(async () => {
   eventDeletes = createEventDeleteStore(opened.database)
   fake = createFakeCalendar()
   confirmation = createDateConfirmation({
+    associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     eventDeletes,
     events,

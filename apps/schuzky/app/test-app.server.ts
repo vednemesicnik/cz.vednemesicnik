@@ -81,7 +81,7 @@ export async function startTestApp(prefix: string) {
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()
   let sharedCalendars = createFakeCalendars()
-  let calendar = createFakeCalendar()
+  let calendar = createFakeCalendar({ accessTo: sharedCalendars.accessTo })
   let ucty = createFakeRequestStatus()
   let failingJobs = new Set<JobKey>()
   let errors: { area: string; error: unknown }[] = []
@@ -99,6 +99,7 @@ export async function startTestApp(prefix: string) {
       listCalendars: sharedCalendars.list,
       reportError: (error, area) => errors.push({ area, error }),
       sendNotice: notices.send,
+      unpickedCalendar: sharedCalendars.unpicked,
     },
   )
 

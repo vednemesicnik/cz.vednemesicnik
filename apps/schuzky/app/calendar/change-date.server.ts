@@ -7,6 +7,7 @@ import { pragueInstant } from '../domain/time.ts'
 import type { Calendar } from './calendar.server.ts'
 import type { DateConfirmation } from './confirm-date.server.ts'
 import { createReadConfirmed } from './confirmed-now.server.ts'
+import { referenceTo } from './event-reference.ts'
 import type { MeetingQueue } from './meeting-queue.server.ts'
 
 /**
@@ -120,7 +121,7 @@ export function createDateChange({
     /* An event never read whole has nothing to guard the change with. */
     if (etag === null) return { isCalendarAnswering, reason: 'unavailable', status: 'failed' }
     let end = slot.startsAt.add({ minutes: meeting.durationMinutes })
-    let result = await calendar.change({ eventId }, { end, start: slot.startsAt }, etag)
+    let result = await calendar.change(referenceTo(event), { end, start: slot.startsAt }, etag)
     switch (result.status) {
       case 'changed':
         await events.takeFound({ event: result.event, key, previousEtag: etag })

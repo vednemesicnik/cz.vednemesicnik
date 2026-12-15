@@ -18,7 +18,7 @@ import { move, stateIn } from './meeting-moves.server.ts'
  */
 
 /**
- * How long an attempt may still be waiting for Google's answer: the adapter gives up after it.
+ * How long an attempt may still be waiting for Google's answer: the adapter gives up well before it.
  * A pending attempt younger than this is in flight, and a second confirmation calls nothing.
  */
 export const IN_FLIGHT = Temporal.Duration.from({ seconds: 60 })
@@ -46,8 +46,16 @@ async function unlessNotMoved(
  */
 export const ATTEMPT_SETTLES_AFTER = Temporal.Duration.from({ minutes: 5 })
 
+/** The calendar an event is in, or was asked for in: the picked one at that time. */
+export type EventCalendar = {
+  /** Google's id of it. */
+  id: string
+  name: string
+}
+
 /** What an attempt asks Google for, as written before the call. */
 export type Attempt = {
+  calendar: EventCalendar
   endsAt: Temporal.PlainDateTime
   eventId: string
   hasMeet: boolean
@@ -56,8 +64,12 @@ export type Attempt = {
   startsAt: Temporal.PlainDateTime
 }
 
+/** An attempt with when it was last sent. */
+export type SentAttempt = Attempt & { attemptedAt: Temporal.Instant }
+
 /** A confirmed meeting's event as the page draws it (`14e`). */
 export type ConfirmedEvent = {
+  calendar: EventCalendar
   /** The last attempt to cancel the meeting by deleting the event (`14s`); `null` for none. */
   cancelAttempt: CancelAttempt | null
   confirmedAt: Temporal.Instant
@@ -96,7 +108,8 @@ export type DeletedEvent = {
  * `begun` a date whose start has come.
  */
 export type BeginResult =
-  | { attempt: Attempt; status: 'pending' | 'started' }
+  | { attempt: SentAttempt; status: 'pending' }
+  | { attempt: Attempt; status: 'started' }
   | { status: 'begun' | 'in-flight' | 'not-open' | 'unknown-slot' }
 
 /**
@@ -113,11 +126,13 @@ export type CalendarEventStore = {
    */
   begin(attempt: {
     at: Temporal.Instant
+    /** Where the event goes; an attempt sent again goes where it was sent first. */
+    calendar: EventCalendar
     hasMeet: boolean
     key: string
     /**
      * The pending attempt to send again, whose id Google has never held: it is asked for again
-     * exactly as it was (its date, its Meet, its id), so an insert of it still on its way lands as
+     * exactly as it was (its calendar, its date, its Meet, its id), so an insert of it still on its way lands as
      * the same event. Not while another request has just sent it again (`in-flight`), and not once
      * its date has begun, when a new attempt takes the date asked for now.
      */
@@ -127,6 +142,16 @@ export type CalendarEventStore = {
   /** Removes an attempt that Google refused or that turned out never to exist. */
   drop(key: string, eventId: string): Promise<void>
   /**
+   * Takes back that the attempt was sent again at `resentAt`, which Google refused: it waits for
+   * the answer to its sending at `attemptedAt`, as before.
+   */
+  takeBack(refused: {
+    attemptedAt: Temporal.Instant
+    eventId: string
+    key: string
+    resentAt: Temporal.Instant
+  }): Promise<void>
+  /**
    * Records the event Google answered with and confirms the meeting in one transaction; voting
    * ends that day when it would have ended later, and an earlier tombstone goes. `false` when the
    * attempt is gone or the meeting moved on first.
@@ -135,7 +160,7 @@ export type CalendarEventStore = {
   /** Whether the meeting has ever had an open link, revoked or not (#1371). */
   hadOpenLink(key: string): Promise<boolean>
   /** The meeting's pending attempt, if any. */
-  pending(key: string): Promise<(Attempt & { attemptedAt: Temporal.Instant }) | null>
+  pending(key: string): Promise<SentAttempt | null>
   /**
    * Takes the event as the calendar holds it, read or just changed: its times, links and `etag`,
    * written only over the `etag` it was read or changed with, so two readers write once. An event
@@ -168,14 +193,26 @@ function wallClock(time: Temporal.PlainDateTime): string {
   return time.toString({ smallestUnit: 'minute' })
 }
 
+function calendarOf(row: Record<string, unknown>): EventCalendar {
+  return { id: String(row['calendar_id'] ?? ''), name: String(row['calendar_name']) }
+}
+
 function attemptOf(row: Record<string, unknown>): Attempt {
   return {
+    calendar: calendarOf(row),
     endsAt: Temporal.PlainDateTime.from(String(row['ends_at'])),
     eventId: String(row['event_id']),
     hasMeet: row['has_meet'] === 1,
     requestId: String(row['request_id']),
     slotId: typeof row['slot_id'] === 'number' ? row['slot_id'] : null,
     startsAt: Temporal.PlainDateTime.from(String(row['starts_at'])),
+  }
+}
+
+function sentAttemptOf(row: Record<string, unknown>): SentAttempt {
+  return {
+    ...attemptOf(row),
+    attemptedAt: parseStamp(row['attempted_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
   }
 }
 
@@ -203,6 +240,7 @@ export async function eventsOf(
       deleted ??= { deletedAt, endsAt, slotId, startsAt }
     } else {
       event = {
+        calendar: calendarOf(row),
         cancelAttempt: cancelAttemptOf(row),
         confirmedAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
         endsAt,
@@ -263,7 +301,7 @@ export const CONFIRMED_EVENT_JOIN = sql`LEFT JOIN calendar_events AS confirmed
 
 export function createCalendarEventStore(database: Database): CalendarEventStore {
   return {
-    begin({ at, hasMeet, key, retaking, slotId }) {
+    begin({ at, calendar, hasMeet, key, retaking, slotId }) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<BeginResult> => {
           let state = await stateIn(db, key, at)
@@ -275,14 +313,10 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           let row = live.rows?.[0]
           if (row !== undefined) {
             if (row['status'] !== 'pending') return { status: 'not-open' }
-            let attemptedAt = parseStamp(row['attempted_at'])
-            if (
-              attemptedAt !== null &&
-              Temporal.Instant.compare(at, attemptedAt.add(IN_FLIGHT)) < 0
-            ) {
+            let earlier = sentAttemptOf(row)
+            if (Temporal.Instant.compare(at, earlier.attemptedAt.add(IN_FLIGHT)) < 0) {
               return { status: 'in-flight' }
             }
-            let earlier = attemptOf(row)
             if (row['event_id'] !== retaking) return { attempt: earlier, status: 'pending' }
             if (Temporal.Instant.compare(pragueInstant(earlier.startsAt), at) > 0) {
               await db.exec(
@@ -311,6 +345,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           }
 
           let attempt: Attempt = {
+            calendar: { id: calendar.id, name: calendar.name },
             endsAt: startsAt.add({ minutes: Number(slot.rows?.[0]?.['duration_minutes']) }),
             eventId: newEventId(),
             hasMeet,
@@ -319,10 +354,11 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             startsAt,
           }
           await db.exec(
-            sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, event_id, request_id,
-                status, starts_at, ends_at, has_meet, attempted_at)
-              VALUES (${key}, ${slotId}, 'association', ${attempt.eventId}, ${attempt.requestId},
-                'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
+            sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, calendar_id,
+                calendar_name, event_id, request_id, status, starts_at, ends_at, has_meet,
+                attempted_at)
+              VALUES (${key}, ${slotId}, 'association', ${calendar.id}, ${calendar.name},
+                ${attempt.eventId}, ${attempt.requestId}, 'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
                 ${hasMeet ? 1 : 0}, ${stamp(at)})`,
           )
           return { attempt, status: 'started' }
@@ -342,7 +378,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
     finish({ at, event, key }) {
       return unlessNotMoved(database, async (db) => {
         let updated = await db.exec(
-          sql`UPDATE calendar_events SET status = 'created', calendar_id = ${event.calendarId},
+          sql`UPDATE calendar_events SET status = 'created',
                 etag = ${event.etag}, html_link = ${event.htmlLink}, meet_link = ${event.meetLink},
                 starts_at = ${wallClock(event.start)}, ends_at = ${wallClock(event.end)},
                 created_at = ${stamp(at)}
@@ -379,11 +415,17 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
           WHERE meeting_key = ${key} AND status = 'pending' AND deleted_at IS NULL`,
       )
       let row = found.rows?.[0]
-      if (row === undefined) return null
-      return {
-        ...attemptOf(row),
-        attemptedAt: parseStamp(row['attempted_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-      }
+      return row === undefined ? null : sentAttemptOf(row)
+    },
+
+    async takeBack({ attemptedAt, eventId, key, resentAt }) {
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE calendar_events SET attempted_at = ${stamp(attemptedAt)}
+            WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'pending'
+              AND attempted_at = ${stamp(resentAt)}`,
+        ),
+      )
     },
 
     takeFound({ event, key, previousEtag }) {

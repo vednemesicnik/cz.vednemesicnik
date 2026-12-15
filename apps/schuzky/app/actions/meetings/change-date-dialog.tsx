@@ -20,6 +20,7 @@ import { longDay, wallTime } from '../../domain/time.ts'
 import type { SlotTotals } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { messageStyle } from '../../ui/message-style.ts'
+import { CalendarName } from './calendar-name.tsx'
 import { CHANGE_DATE_TEXT, votersText } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
@@ -44,6 +45,8 @@ export type ChangeDateOption = {
 
 /** `14w`: the dates to move a confirmed meeting to, with `14x`'s sentence after a change that failed. */
 export type ChangeDateQuestion = {
+  /** The calendar the event is in, which may no longer be the picked one. */
+  calendarName: string
   /** The date as the refused send left it; nothing is chosen on arrival. */
   chosen: number | null
   /** When the event stands, and whether somebody moved it there in the calendar. */
@@ -201,7 +204,7 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
             </FieldGroup>
             <DialogText>
               {tied`Událost se přesune v kalendáři `}
-              <strong>Schůzky spolku</strong>
+              <CalendarName name={question.calendarName} />
               {/* Nobody but the organiser is invited: Google has no guest to tell. */}
               {question.invited === 1
                 ? '.'

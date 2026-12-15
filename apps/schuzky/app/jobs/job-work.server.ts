@@ -2,7 +2,7 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
 import type { Calendar } from '../calendar/calendar.server.ts'
-import { createDateConfirmation } from '../calendar/confirm-date.server.ts'
+import { type ConfirmingCalendar, createDateConfirmation } from '../calendar/confirm-date.server.ts'
 import type { MeetingQueue } from '../calendar/meeting-queue.server.ts'
 import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { createEventDeleteStore } from '../data/event-delete.server.ts'
@@ -31,6 +31,7 @@ export type JobWork = Readonly<
 >
 
 export function createJobWork({
+  associationCalendar,
   calendar,
   database,
   meetingQueue,
@@ -38,6 +39,7 @@ export function createJobWork({
   reportError,
   sendNotice,
 }: {
+  associationCalendar: ConfirmingCalendar
   calendar: Calendar
   database: Database
   /** The one the organisers' changes of an event wait in. */
@@ -50,6 +52,7 @@ export function createJobWork({
   let events = createCalendarEventStore(database)
   let meetings = createMeetingStore(database)
   let confirmation = createDateConfirmation({
+    associationCalendar,
     calendar,
     eventDeletes: createEventDeleteStore(database),
     events,

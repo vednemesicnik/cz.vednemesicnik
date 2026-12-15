@@ -11,6 +11,7 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../routes.ts'
+import { CalendarName } from './calendar-name.tsx'
 import { CANCEL_TEXT, cancelOpenLinkText, cancelRecipientsText } from './cancel-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
 
@@ -23,6 +24,8 @@ export type CancelQuestion = {
    * before a date is confirmed, when the app writes to the recipients.
    */
   event: {
+    /** The calendar the event is in, which may no longer be the picked one. */
+    calendarName: string
     /** Of those invited, the ones outside the domain. */
     guests: number
     /** Everybody the event invites, the organiser included. */
@@ -80,7 +83,7 @@ export function CancelDialog(handle: Handle<CancelDialogProps>) {
               ) : (
                 <>
                   {tied`Událost se smaže z kalendáře `}
-                  <strong>Schůzky spolku</strong>
+                  <CalendarName name={question.event.calendarName} />
                   {/* Nobody but the organiser is invited: Google has no guest to tell. */}
                   {question.event.invited === 1
                     ? '.'
