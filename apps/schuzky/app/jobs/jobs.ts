@@ -48,7 +48,7 @@ export const JOBS: readonly ScheduledJob[] = [
     resumesAfter: NOTICE_SETTLES_AFTER,
     runEvent: reminderRunEvent,
     schedule: { hour: 8, minute: 0 },
-    summary: tied`připomene hlasování těm, kdo nehlasovali, a organizátorům výběr termínu`,
+    summary: tied`hlasování připomene pozvaným bez hlasu jen den před koncem, výběr termínu pak organizátorovi obden`,
   },
   {
     failedCallout: tied`Úloha skončila s chybou. U některých schůzek se nepodařilo ověřit, jestli se událost v Kalendáři Google přesunula nebo smazala.`,
