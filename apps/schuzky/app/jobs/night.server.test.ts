@@ -402,6 +402,7 @@ describe('deleting after 12 months', () => {
     })
     assert.equal((await cancellation.cancel(key)).status, 'cancelled')
     assert.equal(fake.events[0]!.isDeleteTold, true)
+    assert.deepEqual(await values(sql`SELECT deleted_at IS NOT NULL FROM calendar_events`), [1])
     assert.equal(await run('retention', '2027-12-09T09:59'), null)
     assert.equal(await stateOf(), 'cancelled')
     assert.equal(await run('retention', '2027-12-09T10:00'), null)
