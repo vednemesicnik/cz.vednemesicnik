@@ -201,7 +201,7 @@ describe('createGoogleDirectory: groups', () => {
       },
     })
     assert.equal((await directory.members(RADA)).status, 'unknown-group')
-    // Google gives `OTHER` only to a member outside the domain.
+    // Only a member outside the domain has been seen as `OTHER`; one on the domain is refused until it is.
     assert.equal((await directory.members(`web@${DOMAIN}`)).status, 'unknown-group')
   })
 
