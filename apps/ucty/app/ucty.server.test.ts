@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
 
 import type { Environment } from './environment.server.ts'
@@ -196,6 +197,22 @@ describe('createUcty', () => {
       createUcty(PRODUCTION, { mailer: async () => ({ ok: true }) }),
       /Falešná pošta/,
     )
+  })
+
+  it('refuses a form whose body is not UTF-8 without a 500 or a report', async () => {
+    let reported: unknown[] = []
+    let app = await createUcty(
+      { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
+      { reportError: (error) => reported.push(error) },
+    )
+    try {
+      let response = await app.fetch(garbledForm('http://localhost/'))
+
+      assert.equal(response.status, 303)
+      assert.deepEqual(reported, [])
+    } finally {
+      await app.close()
+    }
   })
 
   it('closes once, however often it is asked', async () => {
