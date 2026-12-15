@@ -146,7 +146,6 @@ describe("sending a meeting's e-mails", () => {
     })
 
     let { failed, sent } = await sendInvitations(MARIE, MEETING, pending(20), 0)
-    assert.ok(sent > 0 && sent < 8)
-    assert.equal(failed.length, 20 - sent)
+    assert.deepEqual({ failed: failed.length, sent }, { failed: 19, sent: 1 })
   })
 })
