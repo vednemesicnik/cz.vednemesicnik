@@ -87,13 +87,13 @@ export const JOBS: readonly ScheduledJob[] = [
     summary: tied`maže záznamy starší než hodinu, které se už do limitů nepočítají`,
   },
   {
-    failedCallout: tied`Úloha skončila s chybou. Některé schůzky, hlasy nebo jména hostů mohly v aplikaci zůstat.`,
+    failedCallout: tied`Úloha skončila s chybou. V aplikaci mohly zůstat některé schůzky, hlasy nebo jména hostů. V kalendáři spolku mohly zůstat i události těchto schůzek.`,
     failedEvent: tied`Skončila s chybou`,
     failingBanner: tied`Schůzky, hlasy a jména hostů se teď po 12 měsících nemusejí smazat.`,
     key: 'retention',
     name: tied`Mazání po 12 měsících`,
     schedule: { hour: 3, minute: 10 },
-    summary: tied`smaže schůzky, hlasy a jména hostů rok po skončení`,
+    summary: tied`smaže schůzky, jejich události v kalendáři spolku, hlasy a jména hostů bez schůzek`,
   },
 ]
 
