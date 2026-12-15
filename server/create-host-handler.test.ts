@@ -4,13 +4,14 @@ import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
-import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
+import { PUBLIKACE_HOSTS, SCHUZKY_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
 import { createHostHandler } from './create-host-handler.ts'
 
 const ORIGIN = 'http://web.localhost'
 const UNKNOWN_ORIGIN = 'http://unknown.test'
 const PUBLIKACE_ORIGIN = 'http://publikace.localhost'
 const UCTY_ORIGIN = 'https://ucty.vednemesicnik.cz'
+const SCHUZKY_ORIGIN = 'https://schuzky.vednemesicnik.cz'
 const LARGE_SCRIPT = `export const text = '${'a'.repeat(4096)}'\n`
 
 let clientDirectory: string
@@ -36,18 +37,27 @@ const setUp = () => {
   )
   const publikaceHandler = vi.fn(async () => new Response('publikace'))
   const uctyHandler = vi.fn(async () => new Response('ucty'))
+  const schuzkyHandler = vi.fn(async () => new Response('schuzky'))
   const log = vi.fn()
   const handler = createHostHandler({
     apps: [
       { fetch: publikaceHandler, hosts: PUBLIKACE_HOSTS },
       { fetch: uctyHandler, hosts: UCTY_HOSTS },
+      { fetch: schuzkyHandler, hosts: SCHUZKY_HOSTS },
     ],
     clientDirectory,
     log,
     webHandler,
   })
 
-  return { handler, log, publikaceHandler, uctyHandler, webHandler }
+  return {
+    handler,
+    log,
+    publikaceHandler,
+    schuzkyHandler,
+    uctyHandler,
+    webHandler,
+  }
 }
 
 describe('createHostHandler', () => {
@@ -194,14 +204,34 @@ describe('createHostHandler', () => {
     expect(webHandler).not.toHaveBeenCalled()
   })
 
+  test('hands a request for Schůzky to Schůzky alone', async () => {
+    const {
+      handler,
+      publikaceHandler,
+      schuzkyHandler,
+      uctyHandler,
+      webHandler,
+    } = setUp()
+    const request = new Request(`${SCHUZKY_ORIGIN}/`)
+
+    const response = await handler(request)
+
+    expect(await response.text()).toBe('schuzky')
+    expect(schuzkyHandler).toHaveBeenCalledWith(request)
+    expect(publikaceHandler).not.toHaveBeenCalled()
+    expect(uctyHandler).not.toHaveBeenCalled()
+    expect(webHandler).not.toHaveBeenCalled()
+  })
+
   test('keeps a request for the web away from every app', async () => {
-    const { handler, publikaceHandler, uctyHandler } = setUp()
+    const { handler, publikaceHandler, schuzkyHandler, uctyHandler } = setUp()
 
     const response = await handler(new Request(`${ORIGIN}/articles`))
 
     expect(await response.text()).toBe('web')
     expect(publikaceHandler).not.toHaveBeenCalled()
     expect(uctyHandler).not.toHaveBeenCalled()
+    expect(schuzkyHandler).not.toHaveBeenCalled()
   })
 
   test('answers 404 to Publikace’s hosts when it is not served', async () => {
