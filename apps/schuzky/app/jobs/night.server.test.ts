@@ -14,6 +14,7 @@ import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createEventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
+import { stamp } from '../domain/time.ts'
 import { createFakeNotices, type FakeNotices } from '../mail/fake-notices.server.ts'
 import { createJobWork, type JobWork } from './job-work.server.ts'
 
@@ -116,6 +117,7 @@ beforeEach(async () => {
     associationCalendar: FAKE_PICK,
     calendar: fake.calendar,
     database,
+    domain: 'vednemesicnik.test',
     meetingQueue: queue,
     origin: ORIGIN,
     reportError: () => {},
@@ -321,38 +323,58 @@ describe('deleting after 12 months', () => {
     || '/' || (SELECT COUNT(*) FROM guest_links) || '/' || (SELECT COUNT(*) FROM notices)
     || '/' || (SELECT COUNT(*) FROM calendar_events) || '/' || (SELECT COUNT(*) FROM open_links)`
 
-  it('deletes a meeting with everything of its own 12 months after its event ended', async () => {
+  it('keeps the event without its guest from outside the domain and its description, and deletes the meeting', async () => {
     await confirm()
     await run('closing', '2026-12-11T02:30')
     await run('retention', '2027-12-10T19:29')
     assert.equal(await stateOf(), 'past')
-    assert.equal(fake.events[0]!.isDeleted, false)
+    assert.equal(fake.events[0]!.isStripped, false)
     assert.equal(await run('retention', '2027-12-10T19:30'), null)
-    assert.equal(fake.events[0]!.isDeleted, true)
-    assert.equal(fake.events[0]!.isDeleteTold, false)
+    let [event] = fake.events
+    assert.equal(event!.isDeleted, false)
+    assert.equal(event!.isStripped, true)
+    assert.deepEqual([...event!.attendees].sort(), [EVA, JAKUB])
+    assert.equal(event!.texts.description, '')
+    assert.equal(event!.texts.title, 'Schůze výboru')
     assert.equal(await stateOf(), undefined)
     assert.deepEqual(await values(COUNTS), ['0/0/0/0/0/0'])
     assert.deepEqual(await values(sql`SELECT email FROM people`), [])
   })
 
-  const UNDELETED = [
+  it('lets a meeting go without a patch when its event has nothing left to take off', async () => {
+    await confirm()
+    await run('closing', '2026-12-11T02:30')
+    fake.setMode('loses')
+    assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
+    let { etag } = fake.events[0]!.stored
+    fake.setMode('answers')
+    assert.equal(await run('retention', '2027-12-11T03:10'), null)
+    assert.equal(await stateOf(), undefined)
+    assert.equal(fake.events[0]!.stored.etag, etag)
+  })
+
+  const UNSTRIPPED = [
     { mode: 'unavailable', what: 'the calendar does not answer' },
-    { mode: 'refuses', what: 'the calendar refuses to delete the event' },
-    { mode: 'loses', what: 'the answer to the delete is lost' },
+    { mode: 'refuses', what: 'the calendar refuses the patch' },
+    { mode: 'drops', what: 'the patch never reaches the calendar' },
+    { mode: 'loses', what: 'the answer to the patch is lost' },
+    { mode: 'conflict', what: 'the event changed since it was read' },
   ] as const
 
-  for (let { mode, what } of UNDELETED) {
+  for (let { mode, what } of UNSTRIPPED) {
     it(`keeps a meeting until the next night when ${what}`, async () => {
       await confirm()
       await run('closing', '2026-12-11T02:30')
-      fake.setMode(mode)
+      if (mode === 'conflict') fake.conflictNext()
+      else fake.setMode(mode)
       assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
       assert.equal(await stateOf(), 'past')
       assert.deepEqual(await values(sql`SELECT email FROM people WHERE email = ${GUEST}`), [GUEST])
       fake.setMode('answers')
       assert.equal(await run('retention', '2027-12-11T03:10'), null)
       assert.equal(await stateOf(), undefined)
-      assert.equal(fake.events[0]!.isDeleted, true)
+      assert.equal(fake.events[0]!.isDeleted, false)
+      assert.equal(fake.events[0]!.attendees.includes(GUEST), false)
     })
   }
 
@@ -386,7 +408,19 @@ describe('deleting after 12 months', () => {
     await execute(sql`UPDATE meetings SET state = 'past'`)
     await run('retention', '2026-12-11T03:10')
     assert.equal(await stateOf(), 'past')
-    assert.equal(fake.events[0]!.isDeleted, false)
+    assert.equal(fake.events[0]!.isStripped, false)
+  })
+
+  it('deletes the event of a cancelled meeting that still has one, and strips nothing', async () => {
+    await confirm()
+    await execute(
+      sql`UPDATE meetings SET state = 'cancelled', cancelled_at = ${stamp(on('2026-12-09T10:00'))}`,
+    )
+    assert.equal(await run('retention', '2027-12-09T10:00'), null)
+    assert.equal(await stateOf(), undefined)
+    assert.equal(fake.events[0]!.isDeleted, true)
+    assert.equal(fake.events[0]!.isDeleteTold, false)
+    assert.equal(fake.events[0]!.isStripped, false)
   })
 
   it('deletes a meeting cancelled after its date was confirmed, from its cancellation', async () => {
