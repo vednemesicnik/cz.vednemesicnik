@@ -415,11 +415,11 @@ a started Schůzky answers 404 on every path behind its release gate.
 `SCHUZKY_GOOGLE_CLIENT_SECRET`, `SCHUZKY_SESSION_SECRET`, `SCHUZKY_TOKEN_KEY`,
 `SCHUZKY_GAS_GROUP_MEMBERSHIP_URL`, `SCHUZKY_GAS_GROUP_MEMBERSHIP_SECRET`,
 `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`, all required in production;
-`SCHUZKY_INITIAL_ADMIN_EMAIL`, read while Schůzky has no administrator, without which a first
-start with none refuses; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are
-set, Schůzky's start is refused and `schuzky.vednemesicnik.cz` answers 503**, with one
-`[schuzky]` line in the log and one Sentry event (`app: schuzky`, `area: startup`) at each
-machine start. **The database starts empty** at `/data/schuzky.sqlite` at Schůzky's first start.
+`SCHUZKY_INITIAL_ADMIN_EMAIL` is required at the first start, while Schůzky has no
+administrator, and read only then; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the
+same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are set, Schůzky's start is
+refused and `schuzky.vednemesicnik.cz` answers 503**, with one `[schuzky]` line in the log and
+one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts empty** at `/data/schuzky.sqlite` at Schůzky's first start.
 
 ### Before the go-live
 
