@@ -19,10 +19,10 @@ association", not "is a member".
 | Who               | Identity                                                      | Can                                                                                                                           |
 | ----------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Domain user**   | Google sign-in, account on `AUTHORIZED_DOMAIN`                | see the meetings they organise or are invited to, vote with their calendar beside the dates, organise (if allowed, see below) |
-| **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date and the calendar, cancel                                     |
+| **Organiser**     | a domain user who created the meeting                         | everything above, plus invite more people, edit, choose the date, cancel                                                      |
 | **Guest**         | the address the invitation went to, proven by a personal link | vote in that one meeting, change the vote, follow a link to request a domain account                                          |
 | **Visitor**       | anybody who holds the open link, nothing proven               | send a name, an address and a vote, which count only once the address is confirmed                                            |
-| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs                               |
+| **Administrator** | a named domain user (`INITIAL_ADMIN_EMAIL`, then Settings)    | connect the app account, pick the association's calendar, decide who may organise, see job runs and start a job               |
 
 A guest gives their name with their first vote; the other invitees see it beside the vote, or
 only the organiser does when the votes are hidden. It is kept for the guest's later meetings,
@@ -67,7 +67,7 @@ flowchart LR
   G -. optional .-> H[Request a domain account<br/>Účty, 15e]
   F --> I[Organiser sees votes<br/>14a]
   G --> I
-  I --> J[Organiser confirms date<br/>and calendar 14c]
+  I --> J[Organiser confirms date<br/>14c]
   J --> K[Google Calendar event<br/>with guests and Meet 14e]
   K --> L[Google sends invitations;<br/>RSVP lives in the calendar]
 ```
@@ -82,7 +82,7 @@ stateDiagram-v2
   PickDate --> Voting: deadline extended
   Voting --> Confirmed: organiser confirms (14c)
   PickDate --> Confirmed: organiser confirms (14c)
-  Confirmed --> Confirmed: date changed, same event (14e)
+  Confirmed --> Confirmed: date or texts changed, same event (14e)
   Confirmed --> PickDate: event deleted in Google Calendar
   Voting --> Cancelled: organiser cancels
   PickDate --> Cancelled: organiser cancels / 14 days after the last proposed date
@@ -125,23 +125,49 @@ reminder included, only while voting runs, and to all of them or nobody: when th
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
 of which no e-mail was confirmed does not start the 24 hours.
 
-**Cancelling** (`14q`–`14v`): the organiser cancels the meeting from ⋯ at `/m/{key}/cancel`, while it
-votes or waits for its date. Nothing asks for a reason, and a cancelled meeting cannot be brought
-back. Its dates and votes stay to read, as does the date it had when its event was deleted in the
-calendar. Everybody invited but the organiser gets one e-mail, whether they voted or not, naming the
-dates they may free: the date the meeting had, or every proposed date still to come. A failed e-mail
-does not stop the cancellation; the organiser sees the addresses once, right after it. The page then
-says _Schůzka se nekoná._ to everybody alike and asks nobody for anything. An edit or an invitation
-sent from a page drawn before saves and sends nothing, and says the meeting is cancelled. While a
-confirmation has no answer (`14k`), the meeting is not cancelled, since its event could outlive it.
-Cancelling a confirmed meeting is still to come (#1383).
+**Cancelling** (`14q`–`14v`): the organiser cancels the meeting from ⋯ at `/m/{key}/cancel`, while
+it votes or waits for its date, and once confirmed until its event ends. Nothing asks for a reason,
+and a cancelled meeting cannot be brought back. Its dates and votes stay to read, as does the date
+it had once one was confirmed. Before a date is confirmed, everybody invited but the organiser gets
+one e-mail, whether they voted or not, naming the dates they may free: the date the meeting had, or
+every proposed date still to come. A failed e-mail does not stop the cancellation; the organiser
+sees the addresses once, right after it. The page then says _Schůzka se nekoná._ to everybody alike
+and asks nobody for anything. An edit or an invitation sent from a page drawn before saves and sends
+nothing, and says the meeting is cancelled. While a confirmation has no answer (`14k`), the meeting
+is not cancelled, since its event could outlive it.
+
+**Cancelling a confirmed meeting** deletes its event from the calendar first and changes the meeting
+second. Google Calendar tells everybody the event invites, so the app sends nothing; only when
+somebody had already deleted the event in the calendar, maybe without telling anybody, does the app
+send its own e-mail. A delete that failed changes nothing, and the dialog says so and can be sent
+again (`14r`). When its answer was lost, nobody knows yet whether the event is gone: the meeting
+stays confirmed, and the organiser alone reads that on its page (`14s`). The next visit that finds
+the event deleted finishes the cancellation, also after the date has passed; an event still there
+5 minutes after the attempt means the attempt failed, and the organiser's page says so until they
+try again or change the meeting, or the meeting ends. A confirmation without an answer that turns out to have made its
+event is cancelled the same way.
+
+**Changing a confirmed date**: the organiser moves a confirmed meeting from ⋯ at `/m/{key}/date` to
+another of its proposed dates still to come, until its event ends (`14w`). A date that was not
+proposed means cancelling and starting again. The same event moves in the calendar first and the
+meeting second, so Google Calendar tells everybody the event invites, and the app sends nothing. A
+change that failed moves neither, and the dialog says so (`14x`). When its answer was lost, the app
+looks at the event once: on the new date the change is done, otherwise the dialog says that it is
+not known yet. The change can be sent again at once, and the next visit takes the date the calendar
+holds. The dialog carries the date the organiser saw: when the event has moved since, nothing is
+sent and the dialog comes back with the date that holds now and nothing chosen. Nothing is chosen on
+arrival either, since sending writes to everybody invited. With no other date ahead, or while a
+cancellation waits for the calendar's answer, ⋯ does not offer it. An event that stands exactly on a
+proposed date has that date for the chosen one (_Vybraný termín_), whoever moved it; at any other
+time the page says _změněno v kalendáři_. The votes and the dates stay as they were, and the guests'
+personal links end with the new date.
 
 The overview at `/` (`11a`) lists the meetings a signed-in user organises or is invited to by
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
 se termín_ while the meeting is voting or its date is being picked, and _Potvrzené_ once
 confirmed; within a group, meetings still voting come before those whose voting ended, each by
 the soonest deadline. The panel counts _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
-(`11d`) only, the latest first by the day they took place or were cancelled, twenty to a page. A guest's meetings do not show there (`15d`).
+(`11d`) only, the latest first by the day they took place or were cancelled, twenty to a page. A meeting the app cancelled by itself says there why: nobody confirmed a date within 14 days of the last proposed one. One that had a date whose event was deleted does not. A guest's meetings do not show there (`15d`).
 
 ## Votes and what stands in for one
 
@@ -151,9 +177,10 @@ vote that leaves a date without a choice is refused, and a date added after it w
 invitee's choice (`13f`). Invitees see how the others voted, below their own vote; the organiser can
 turn that off for a meeting (`12a`), and then only the organiser sees the votes (`13e`). Turning it
 back on is possible only before the first vote, so a vote sent while votes were hidden is never
-shown to the others later. A guest's address is the organiser's alone: to every other invitee, and
-to whoever comes through the open link, a guest whose name the app does not know yet stands as
-_Host_.
+shown to the others later. In the app a guest's address is the organiser's alone: to every other
+invitee, and to whoever comes through the open link, a guest whose name the app does not know yet
+stands as _Host_. Once a date is confirmed, everybody on the domain sees the guests' addresses and
+answers in the association's calendar (`security.md` § Calendar data).
 
 **With the open link on, the votes are hidden by default**, since anybody may hold the link:
 checking it in `12a` unchecks _Pozvaní vidí, jak hlasovali ostatní_ unless the organiser has
@@ -167,12 +194,40 @@ the length and the time of every proposed date are locked, since votes hold for 
 added, or removed with its votes, and a date at another time is another date. One date still to
 come has to remain. One e-mail per save goes to everyone who had voted (the organiser excepted),
 listing the added dates and the removed ones with how that person voted. Changing the title,
-description, place or deadline sends nothing. When the first vote, the removal of the last one or
-hidden votes changed what is locked while the form stood open, nothing is saved and the form comes
-back over the meeting as it is now, with everything typed that still applies. When voting ended
-meanwhile, the form comes back as typed while voting can be extended (`14g`); once it cannot, or a
-date is confirmed, the page shows what was not saved as text, or only a toast says so when nothing
-typed is worth keeping. A confirmed meeting is changed in Google Calendar, not in Schůzky (`14e`).
+description, place or deadline sends nothing. A save writes only what the organiser changed in the
+form, by the values it was drawn with. With the form open in two tabs, everything the second save
+left as it was drawn stays as the first one saved it: the title, description, place, length,
+deadline and whether the votes are visible, a date the first added, and a date it removed, which
+does not come back. Where both changed the same value, the later save wins. A date is the same one
+by its time: a removed date is gone although another tab changed the length meanwhile, and a date
+that each tab moved to another time leaves both new dates. When the first vote or the removal of the
+last one changed what is locked while the form stood open and the organiser changed the length or a
+date, or when they ask to show votes that somebody has sent while they were hidden, nothing is
+saved. A form that was not saved comes back over the meeting as it is now, with everything typed
+that still applies. When voting ended meanwhile, a changed form comes back as typed while voting can
+be extended (`14g`); once it cannot, or a date is confirmed, the page shows what was not saved as
+text. Where nothing typed is worth keeping, the meeting's page opens and a toast says what happened.
+An edit that came too late, or waits for a confirmation to settle, calls changes unsaved only when
+the organiser made some, an emptied text included; what another tab has changed since does not count
+as theirs.
+
+**Changing a confirmed meeting's title, description and place** (`14z`, `14aa`, `14ab`): once a date is confirmed, the
+organiser changes these three from ⋯ at `/m/{key}/details`, until the event ends. The date stands
+over the form as text, with a link to _Změnit termín_ while another proposed date is left (§ Meeting
+states), and nobody is invited there. The same event changes in the calendar
+first and the meeting second, so Google Calendar tells everybody the event invites, and the app sends
+nothing; the form says so before it is saved. Only the fields the
+organiser changed are sent. A save without a change leaves the calendar alone and tells nobody, and
+a text that another tab saved, or that somebody who manages the calendar rewrote there, stays unless
+the organiser typed over it. A save that failed changes neither, and the form comes back as typed and
+can be sent again. When its answer was lost, the app looks at the event once: with the change in it
+the meeting is saved, with another change in it the app tries again, otherwise the form says that it is
+not known yet, and the next visit that finds
+the change in the event takes it. While a cancellation waits for the calendar's answer, ⋯ does not
+offer the form and a save is refused with everything typed kept. Once the event was deleted, or the
+meeting cancelled or over, nothing is saved and the page shows what was typed as text, or,
+where there is nothing to show, the meeting's page opens. From the confirmation on, the calendar is
+the source of the date and Schůzky of the texts: a text rewritten in the calendar does not come back.
 
 **Inviting more people** (`14l`, `14m`): while voting, the organiser invites people and groups at
 `/m/{key}/invite`, up to the meeting's 60, as long as they may still create meetings. Only those new
@@ -186,14 +241,29 @@ event may exist, and its retry would otherwise invite people to a date the edit 
 asks the calendar first; when the event exists the meeting is confirmed, and five minutes after the
 attempt a missing event no longer holds anything.
 
-Before a domain user votes, the overview shows what their calendar says: **volno** or
-**obsazeno**. It is an estimate, never counted as a vote. A guest who has not voted shows
-**nevíme**.
+Before a domain user votes, the overview shows what their calendar says at every date ahead:
+**volno** or **obsazeno**, and **nevíme** when it is not shared or does not answer. It is an
+estimate, never counted as a vote: it ends once the vote is sent, and in every state other than
+_Hlasuje se_ and _Vyberte termín_. A guest who has not voted shows **nevíme**. A note under the
+overview says what the words mean, and says so when a calendar did not answer.
+
+The vote form says the same of the voter's own calendar beside each date (_váš kalendář: volno_), and
+_Vyplnit podle kalendáře_ chooses _Můžu_ where they are free and _Nemůžu_ where they are busy. It
+only fills the form in; the vote is sent as ever. When nothing is known of the voter's calendar, the
+form says nothing of it and has no button; a date it does not know beside dates it does says
+_váš kalendář: nevíme_ and keeps its choice.
+
+While an organiser creates or edits a meeting, each date they propose shows how many of the invitees
+are _volno_, _obsazeno_ and _nevíme_ then, the organiser among them, and who is busy. A guest counts
+as _nevíme_. The numbers follow the dates, the length and the invitees as the form changes; they only
+advise, and a meeting is saved with or without them.
 
 **Who sees the calendar estimate** (review finding P-04): the organiser and invitees with a
 domain account, who could read the same free/busy in Google Calendar anyway. A guest sees a
 domain user who has not voted as _bez hlasu_, because Workspace shares free/busy only inside
-the domain and the app must not widen that.
+the domain and the app must not widen that. What counts is how the viewer came in: a visitor of the
+open link and anybody on a personal link see no estimate either. While the organiser hides the votes,
+the others' estimates are hidden with them and a voter sees only their own.
 
 _Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když to
 bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
@@ -201,22 +271,30 @@ Nothing is marked while no date has a single _Můžu_.
 
 ## Notifications
 
-| Event                                                         | To                               | Channel                                            | Sender                                                       |
-| ------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| Meeting created                                               | every invitee but the organiser  | e-mail from the app (`10b`)                        | meeting notice script → mail service, Reply-To the organiser |
-| Invitee added later                                           | that invitee                     | e-mail from the app                                | same                                                         |
-| Date added or removed while voting                            | invitees who already voted       | e-mail from the app                                | same                                                         |
-| One day before the voting deadline                            | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| _Připomenout_ by the organiser (once in 24 hours, `14j`)      | invitees who have not voted      | e-mail from the app                                | same                                                         |
-| Voting deadline passed, no date chosen                        | the organiser, then every 2 days | e-mail from the app                                | same                                                         |
-| Date confirmed, changed, meeting cancelled after confirmation | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                       |
-| Meeting cancelled before confirmation                         | every invitee but the organiser  | e-mail from the app                                | same                                                         |
-| Personal link requested again (`10c`)                         | that address, if invited         | e-mail from the app                                | same                                                         |
-| A visitor sends the open link's form (`17c`, `17f`)           | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                          |
+| Event                                                           | To                               | Channel                                            | Sender                                                 |
+| --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| Meeting created                                                 | every invitee but the organiser  | e-mail from the app (`10b`)                        | the mail service of `schuzky@`, Reply-To the organiser |
+| Invitee added later                                             | that invitee                     | e-mail from the app                                | same                                                   |
+| Date added or removed while voting                              | invitees who already voted       | e-mail from the app                                | same                                                   |
+| One day before the voting deadline, at 8:00                     | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| Voting deadline passed, no date chosen, at 8:00                 | the organiser, then every 2 days | e-mail from the app                                | same mail service, no Reply-To                         |
+| The meeting will be cancelled the next night, at 8:00           | the organiser, once              | e-mail from the app                                | same mail service, no Reply-To                         |
+| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                 |
+| Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                   |
+| Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                   |
+| A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                    |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody
-reads.
+reads; the two e-mails to the organiser say nothing of a reply.
+
+**What the app sends by itself** goes out in the morning (`architecture.md` § Background jobs).
+Somebody who voted and lacks a choice at a date added later is not reminded: the e-mail about the
+change told them. The organiser is asked to choose a date only while a proposed one is still to
+come. After that there is nothing to choose, so the next e-mail is the warning, 14 days after the
+last proposed date. The cancellation that follows e-mails nobody: every date has long passed and
+there is none to free.
 
 ## The account on the domain — Účty
 
@@ -225,6 +303,23 @@ Requesting an account is **not part of Schůzky** (decided 23 Nov 2026). It is
 admission and for the editors-in-chief. Schůzky is the only app that links to it (`13b`, `15e`),
 and asks it whether a request from an address is pending, to swap the nudge for the request's
 status (`13d`).
+
+**Who sees it.** A guest on the page their personal link opens, while voting, while the organiser
+picks the date and once the date is confirmed, as the last thing above the others' votes. A cancelled
+meeting has neither. A visitor of the open link has only typed an address, so the app neither shows
+them the nudge nor asks Účty about it; somebody signed in on the domain has an account and sees
+neither, also on a personal link sent to the address they had before it.
+
+| The request when the page opens       | _Teď ne_ | In the nudge's place |
+| ------------------------------------- | -------- | -------------------- |
+| waits                                 | either   | the request's status |
+| does not wait, or Účty did not answer | no       | the nudge            |
+| does not wait, or Účty did not answer | yes      | nothing              |
+
+_Teď ne_ puts the nudge away in that one meeting, for good; the next meeting has it again. It
+disappears at once, without loading the page, so a vote made and not sent stays. Účty opens in a new
+tab for the same reason. The account the nudge is for opens later meetings the person is invited to
+by the new address; this one stays with the personal link (§ Not in the first version).
 
 What Schůzky needs from it, all in Účty's design ([its canvas](https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), page 30):
 
@@ -238,7 +333,7 @@ What Schůzky needs from it, all in Účty's design ([its canvas](https://claude
 
 ## Not in the first version
 
-Decided 5 Dec 2026, each with the limit it leaves:
+Each with the limit it leaves:
 
 - **Taking over a guest's meetings** (`15d`). A guest who gets an account keeps voting through
   the personal link in running meetings, which do not show in their overview (`11a`); if an
@@ -247,16 +342,30 @@ Decided 5 Dec 2026, each with the limit it leaves:
 - **Co-organisers** (`P-08`). When the organiser is away, nobody picks the date; the meeting is
   cancelled 14 days after its last proposed date, which only tidies up after the dates have
   passed.
+- **The organiser's own calendar** (`14d`, #1357, not needed). Every confirmed date goes to the association's
+  calendar, where everybody on the domain sees the event. The organiser is among its guests, so
+  Google invites them too, and in their own calendar they see the other guests and their answers
+  (tried, #1450). In a meeting that had an open link the guest list is hidden from guests, so they see
+  the answers in the association's calendar instead.
 
 ## Rules that are easy to forget
 
-- **Time zone.** Every date is Europe/Prague and is shown without a zone. A guest abroad is
-  rare enough for a line in the invitation: _Časy jsou pražské._
+- **Time zone.** Every date is Europe/Prague. The zone is named only where somebody votes, since
+  they may be abroad: an e-mail that asks for a vote names it at each date to vote on,
+  _18:00–19:30 SEČ_, in summer _SELČ_, and the vote form says it once above its dates, _Časy v SEČ_,
+  or at each time when the dates lie on both sides of a clock change (`13a`, `13k`). The zone comes
+  from the start of each date. Every other screen shows the times without one.
 - **One length per meeting.** All proposed dates have the same duration (`12a`).
 - **The organiser is an invitee** and votes like everybody else.
-- **Groups expand when invited.** Later changes in the group do not change the invitees.
+- **Groups expand when invited.** Later changes in the group do not change the invitees. Only a group
+  whose members the whole domain may see can be invited, and only once an administrator listed it in
+  Settings › _Skupiny k pozvání_ (`16a`); the people of any other are invited one by one.
+- **An address on the domain has to be somebody.** One the directory does not know is refused at the
+  field: an invitation to it would reach nobody who can vote (`architecture.md` § An organiser
+  creates a meeting).
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted
-  12 months after it ended. A guest's name remembered for later meetings goes with the last
+  12 months after it ended or was cancelled; a past meeting's event leaves the association's calendar
+  first, with no e-mail to its guests. A guest's name remembered for later meetings goes with the last
   meeting that used it.

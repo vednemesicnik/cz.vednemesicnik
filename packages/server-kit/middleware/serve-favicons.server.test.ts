@@ -1,7 +1,7 @@
-import * as assert from 'remix/assert'
 import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { serveFavicons } from './serve-favicons.server.ts'
 
 describe('serveFavicons', () => {

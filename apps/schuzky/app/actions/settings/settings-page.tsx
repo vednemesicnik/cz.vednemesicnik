@@ -3,7 +3,6 @@ import { css } from 'remix/component'
 import { AccessAddForm, type AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
-import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
@@ -24,10 +23,15 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
+import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
 import type { Administrator } from '../../data/users.server.ts'
 import { calendarDate, dayOf } from '../../domain/time.ts'
@@ -36,6 +40,11 @@ import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
+import { AccountsSection, type AccountView } from './accounts-section.tsx'
+import { CalendarDialog, type CalendarQuestion } from './calendar-dialog.tsx'
+import { CalendarSection, type CalendarView } from './calendar-section.tsx'
+import { GroupRow } from './group-row.tsx'
+import { InvitableGroupsSection, type RefusedInvitableGroup } from './invitable-groups-section.tsx'
 
 /** What the add form was sent with, when the server refused it (`16a`). */
 export type AddForm = { error: string; kind: AccessKind; value: string }
@@ -43,23 +52,33 @@ export type AddForm = { error: string; kind: AccessKind; value: string }
 /** The removal asked about, drawn as a dialog over the page (`16b`). */
 export type RemovalQuestion =
   | { administrator: Administrator; kind: 'administrator' }
-  | { group: OrganiserGroup; kind: 'group' }
+  | { group: OrganiserGroup; isLast: boolean; kind: 'group' }
 
 export type SettingsPageProps = {
+  account: AccountView
   addForm?: AddForm
   administrators: readonly Administrator[]
+  calendar: CalendarView
+  /** The dialog of the calendar, over the page (`16i`). */
+  calendarQuestion?: CalendarQuestion
   /** Without the `@`. */
   domain: string
   groups: readonly OrganiserGroup[]
+  invitableGroups: readonly InvitableGroup[]
+  /** The sentence under _Úlohy na pozadí_. */
+  jobsSummary: readonly SummaryPart[]
   question?: RemovalQuestion
+  refusedInvitable?: RefusedInvitableGroup
   toast?: PageToast
   today: Temporal.Instant
   user: SignedInUser
 }
 
-/* The page's lead names all five parts of Settings, as the canvas does; the others come with the
-   issues that build them. */
 const SETTINGS_LEAD = tied`Kdo může zakládat schůzky, kdo spravuje Nastavení a které skupiny lze pozvat. Najdete tu také účty Schůzek, kalendář spolku a úlohy na pozadí.`
+
+/* `16f`: the code holds no group and the first administrator comes with the deployment, so this is
+   how the part stands until somebody adds one. */
+const NO_ORGANISER_GROUP = tied`Zatím žádná. Dokud nějakou nepřidáte, nemůže schůzku založit nikdo, ani správce.`
 
 function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
@@ -160,37 +179,9 @@ function AdministratorRow(handle: Handle<AdministratorRowProps>) {
   }
 }
 
-/** `16a`, _Skupiny Google_: a group by its name over its address, or by its address alone. */
-function GroupRow(handle: Handle<{ group: OrganiserGroup }>) {
-  return () => {
-    let { group } = handle.props
-
-    return (
-      <AccessRow>
-        <AccessWho>
-          <AccessGroupIcon />
-          <AccessText>
-            <AccessName>
-              {group.name === null ? <EmailAddress email={group.email} /> : group.name}
-            </AccessName>
-            {group.name === null ? null : (
-              <AccessMeta>
-                <EmailAddress email={group.email} />
-              </AccessMeta>
-            )}
-          </AccessText>
-        </AccessWho>
-        <AccessEnd>
-          <RemoveLink href={routes.settings.askRemoveGroup.href({ id: String(group.id) })} />
-        </AccessEnd>
-      </AccessRow>
-    )
-  }
-}
-
 /**
  * The way to a removal's question. A whole page (`data-rmx-document`), since `autofocus` on
- * _Zrušit_ in the question only takes effect when a document loads.
+ * _Zpět_ in the question only takes effect when a document loads.
  */
 function RemoveLink(handle: Handle<{ href: string }>) {
   return () => (
@@ -198,6 +189,15 @@ function RemoveLink(handle: Handle<{ href: string }>) {
       Odebrat
     </ButtonLink>
   )
+}
+
+function removalText(question: RemovalQuestion): string {
+  if (question.kind === 'administrator') {
+    return tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
+  }
+  return question.isLast
+    ? tied`Odebíráte poslední skupinu v seznamu. Nejpozději do 10 minut už nebude moct zakládat schůzky nikdo, ani správce. Schůzky půjde znovu zakládat po přidání skupiny do seznamu. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+    : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
 }
 
 /** `16b`, the two removal dialogs, at their own address over the page. */
@@ -226,16 +226,12 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
             <strong mix={removalNameStyle}>{name ?? <EmailAddress email={email} />}</strong>
             {name === null ? null : <EmailAddress email={email} mix={removalAddressStyle} />}
           </DialogText>
-          <DialogText>
-            {isAdministrator
-              ? tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
-              : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`}
-          </DialogText>
+          <DialogText>{removalText(question)}</DialogText>
         </DialogBody>
         <DialogActionsForm action={action}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             Odebrat
@@ -247,20 +243,36 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 }
 
 /**
- * Nastavení (`16a`) with the part this app has so far, _Přístup_: the organiser groups, the
- * administrators and the add form, and the removal's question over it (`16b`). Only an
- * administrator reaches it.
+ * Nastavení (`16a`): _Přístup_, which is the organiser groups, the administrators and the add form,
+ * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Účty Schůzek_, _Kalendář
+ * spolku_ with its dialog (`16i`), and the sentence of _Úlohy na pozadí_. Only an administrator
+ * reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { addForm, administrators, domain, groups, question, toast, today, user } = handle.props
+    let {
+      account,
+      addForm,
+      administrators,
+      calendar,
+      calendarQuestion,
+      domain,
+      groups,
+      invitableGroups,
+      jobsSummary,
+      question,
+      refusedInvitable,
+      toast,
+      today,
+      user,
+    } = handle.props
     let isLast = administrators.length <= 1
 
     return (
       <Document title="Nastavení">
         <Layout
           active="settings"
-          isInert={question !== undefined}
+          isInert={question !== undefined || calendarQuestion !== undefined}
           title="Nastavení"
           toast={toast}
           user={user}
@@ -282,10 +294,18 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   {tied`Členové těchto skupin mohou zakládat schůzky. Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se každých 10 minut.`}
                 </AccessLead>
               </div>
-              {groups.length === 0 ? null : (
+              {groups.length === 0 ? (
+                <EmptyState>
+                  <EmptyStateText>{NO_ORGANISER_GROUP}</EmptyStateText>
+                </EmptyState>
+              ) : (
                 <AccessList>
                   {groups.map((group) => (
-                    <GroupRow group={group} />
+                    <GroupRow group={group}>
+                      <RemoveLink
+                        href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
+                      />
+                    </GroupRow>
                   ))}
                 </AccessList>
               )}
@@ -310,13 +330,35 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 action={routes.settings.addAccess.href()}
                 domain={domain}
                 error={addForm?.error}
-                kind={addForm?.kind}
+                // Without a group nobody may create a meeting, so a group is what is added first.
+                kind={addForm?.kind ?? (groups.length === 0 ? 'group' : 'account')}
                 value={addForm?.value}
               />
             </DetailSection>
+
+            <InvitableGroupsSection
+              account={account}
+              domain={domain}
+              groups={invitableGroups}
+              mix={partStyle}
+              refused={refusedInvitable}
+            />
+
+            <AccountsSection account={account} mix={partStyle} />
+
+            <CalendarSection account={account} calendar={calendar} mix={partStyle} />
+
+            <JobsSummary
+              href={routes.settings.jobs.index.href()}
+              mix={partStyle}
+              parts={jobsSummary}
+            />
           </div>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
+        {calendarQuestion === undefined ? null : (
+          <CalendarDialog accountEmail={account.expectedEmail} question={calendarQuestion} />
+        )}
       </Document>
     )
   }

@@ -3,28 +3,35 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
+import { createFakeConsent } from './app-account/fake-consent.server.ts'
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
-import { directoryUnavailable } from './directory/directory.server.ts'
-import { noticesUnavailable } from './mail/send-notice.server.ts'
+import { createFakeDirectory, FAKE_DIRECTORY } from './directory/fake-directory.server.ts'
+import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
+  APP_ACCOUNT_EMAIL: 'schuzky.app@vednemesicnik.test',
   APP_ORIGIN: 'https://schuzky.vednemesicnik.test',
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
   GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
   GAS_GROUP_MEMBERSHIP_URL: 'https://script.google.test/macros/s/membership/exec',
+  GAS_MAIL_SEND_SECRET: 'fake-mail-secret',
+  GAS_MAIL_SEND_URL: 'https://script.google.test/macros/s/mail/exec',
   GOOGLE_CLIENT_ID: 'fake-client-id',
   GOOGLE_CLIENT_SECRET: 'fake-client-secret',
   INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
   SESSION_SECRET: 'fake-session-secret',
+  TOKEN_KEY: Buffer.alloc(32, 3).toString('base64'),
+  UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -146,6 +153,28 @@ describe('createSchuzky', () => {
     )
   })
 
+  it('refuses production without the mail service of schuzky@', async () => {
+    for (let name of ['GAS_MAIL_SEND_SECRET', 'GAS_MAIL_SEND_URL']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, [name]: undefined }), new RegExp(name))
+    }
+  })
+
+  it('refuses production without the app’s account or the key of its token', async () => {
+    for (let name of ['APP_ACCOUNT_EMAIL', 'TOKEN_KEY']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, [name]: undefined }), new RegExp(name))
+    }
+    await assert.rejects(createSchuzky({ ...PRODUCTION, TOKEN_KEY: 'c2hvcnQ=' }), /TOKEN_KEY/)
+  })
+
+  it('never runs the fake consent as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, {
+        fakeConsent: createFakeConsent('schuzky.app@vednemesicnik.test'),
+      }),
+      /Falešný souhlas Googlu/,
+    )
+  })
+
   it('never runs the fake Google or the fake membership service as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { checkMembership: async () => ({ status: 'unavailable' }) }),
@@ -162,19 +191,76 @@ describe('createSchuzky', () => {
     )
   })
 
+  it('refuses production without an address of Účty, or with one that is not https', async () => {
+    for (let origin of [undefined, 'ucty', 'http://ucty.vednemesicnik.test']) {
+      await assert.rejects(createSchuzky({ ...PRODUCTION, UCTY_ORIGIN: origin }), /UCTY_ORIGIN/)
+    }
+  })
+
+  it('refuses a short secret of Účty and starts without one', async () => {
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, UCTY_STATUS_SECRET: 'short' }),
+      /UCTY_STATUS_SECRET musí mít aspoň 32 znaků\./,
+    )
+    await withApp({ ...PRODUCTION, UCTY_STATUS_SECRET: undefined }, async (fetch) => {
+      assert.equal((await fetch('/')).status, 404)
+    })
+  })
+
+  it('never runs the fake Účty as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { askRequestStatus: async () => ({ kind: 'none' }) }),
+      /Falešné Účty/,
+    )
+  })
+
+  it('never makes a background job fail as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { failsJob: () => true }),
+      /Úloha, která selže schválně/,
+    )
+  })
+
+  it('never lists fake calendars as production', async () => {
+    await assert.rejects(
+      createSchuzky(PRODUCTION, { listCalendars: async () => ({ status: 'unavailable' }) }),
+      /Falešný seznam kalendářů/,
+    )
+  })
+
   it('never runs the fake directory, the fake mail or a seeded allow-list as production', async () => {
     await assert.rejects(
-      createSchuzky(PRODUCTION, { directory: directoryUnavailable }),
+      createSchuzky(PRODUCTION, {
+        directory: createFakeDirectory(FAKE_DIRECTORY, 'vednemesicnik.test').directory,
+      }),
       /Falešný adresář/,
     )
     await assert.rejects(
-      createSchuzky(PRODUCTION, { sendNotice: noticesUnavailable }),
+      createSchuzky(PRODUCTION, { sendNotice: createFakeNotices().send }),
       /Falešná pošta/,
     )
     await assert.rejects(
-      createSchuzky(PRODUCTION, { invitableGroups: ['web@vednemesicnik.test'] }),
+      createSchuzky(PRODUCTION, {
+        invitableGroups: [{ email: 'web@vednemesicnik.test', name: 'Redakce webu' }],
+      }),
       /Skupiny k pozvání/,
     )
+  })
+
+  it('refuses a form whose body is not UTF-8 without a 500 or a report', async () => {
+    let reported: unknown[] = []
+    let app = await createSchuzky(
+      { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
+      { reportError: (error) => reported.push(error) },
+    )
+    try {
+      let response = await app.fetch(garbledForm('http://localhost/'))
+
+      assert.equal(response.status, 303)
+      assert.deepEqual(reported, [])
+    } finally {
+      await app.close()
+    }
   })
 
   it('closes once, however often it is asked', async () => {

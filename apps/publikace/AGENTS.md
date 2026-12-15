@@ -377,11 +377,14 @@ factory, the database's opening and migrating, the environment rule, the release
 the session storage, the OAuth provider, `localPath`, the membership client, the access list's
 address check and field errors), the signed envelope and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
-the logo and `houseEnding`, every e-mail's ending) are there
+the logo and `houseEnding`, every e-mail's ending), the account an app works as (`app-account/`: its
+store, the encryption of its token, the trip to Google that connects it, its access token), the
+background jobs' records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
 `app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`,
-`app/auth/environment.server.ts` and `app/domain/access.ts` keep only Publikace's defaults and policy and re-export the
-rest. A mechanism here that another Remix app comes to need moves into the package in the issue
+`app/auth/environment.server.ts`, `app/data/drive-account.server.ts`,
+`app/drive/access-token.server.ts` and `app/domain/access.ts` keep only Publikace's defaults and
+policy and re-export the rest. A mechanism here that another Remix app comes to need moves into the package in the issue
 that needs it, never copied; its policy stays here.
 
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`
@@ -460,6 +463,11 @@ element the class wins whatever the order. Put the mix on a wrapper, or the valu
 
 **A hydrated island's `<input value>` is controlled.** Typing into it is undone on the next
 render. An island's inputs take `defaultValue`.
+
+**A test imports `assert` from `@vednemesicnik/server-kit/assert.ts`.** The lint refuses
+`remix/assert` in a `*.test.ts` or `*.test.tsx`, since its `deepEqual` takes any two `Temporal` values
+of one type as equal. It does not see `node:assert`, which has the same trap, or a test's helper file,
+and `expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay blind to times everywhere.
 
 **The API is public, so every call proves who made it.** A call from a script carries a Google
 ID token, checked for its signature, its audience and the e-mail of `publikace.app@`. A call from the app to a script's `doPost` or to the Mailer is signed

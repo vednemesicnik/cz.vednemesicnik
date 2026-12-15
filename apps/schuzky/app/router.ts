@@ -22,10 +22,17 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { AskRequestStatus } from './accounts/request-status.server.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
+import createAccountController from './actions/settings/account/controller.ts'
+import createCalendarController from './actions/settings/calendar/controller.ts'
+import createInvitableGroupsController from './actions/settings/invitable-groups/controller.ts'
+import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
+import { createRenderSettings } from './actions/settings/render-settings.tsx'
+import type { AccountConsent } from './app-account/consent.server.ts'
 import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
@@ -38,24 +45,37 @@ import { createGuestLinkStore } from './data/guest-links.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createCalendarEventStore } from './data/calendar-events.server.ts'
+import { createEventDeleteStore } from './data/event-delete.server.ts'
+import { createEventDetailChangeStore } from './data/event-detail-changes.server.ts'
+import type { JobRunStore } from './data/job-runs.server.ts'
 import { createMeetingStore } from './data/meetings.server.ts'
 import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
 import { createUserStore } from './data/users.server.ts'
+import { createAssociationCalendarStore } from './data/association-calendar.server.ts'
+import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
+import type { ConfirmingCalendar } from './calendar/confirm-date.server.ts'
+import type { FreeBusy } from './calendar/free-busy.server.ts'
+import type { MeetingQueue } from './calendar/meeting-queue.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import {
   appOrigin,
   authorizedDomain,
   type Environment,
   googleCredentials,
+  uctyOrigin,
 } from './environment.server.ts'
+import type { JobRunner } from './jobs/job-runner.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
-import { loadUser, signInRedirect } from './middleware/auth.server.ts'
+import { type AppAccount, loadAccountStatus } from './middleware/app-account.server.ts'
+import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
+import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
@@ -63,16 +83,25 @@ import { routes } from './routes.ts'
 /* A meeting's own paths, where a guest without a sign-in has forms: `/m/{key}/…`. */
 const MEETING_FORM_PATH = /^\/m\/([A-Za-z0-9_-]{1,64})\/[^/]+$/
 
+/* Where an open form asks by itself who is free: `/new/availability` and `/m/{key}/availability`. */
+const AVAILABILITY_PATH = /^\/(?:new|m\/[A-Za-z0-9_-]{1,64})\/availability$/
+
+/* Where a guest's page writes by itself that the nudge was put away. */
+const ACCOUNT_PROMPT_PATH = /^\/m\/[A-Za-z0-9_-]{1,64}\/account-prompt$/
+
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in; for
- * anybody else the open link's form when it was that form, the meeting's page when the form was a
- * meeting's, since a guest has no sign-in to go back to, and the sign-in page otherwise.
+ * anybody else a plain 401 to what a page asked by itself, the open link's form when it was that
+ * form, the meeting's page when the form was a meeting's, since a guest has no sign-in to go back
+ * to, and the sign-in page otherwise.
  */
 function refusedForm(context: RequestContext): Response | Promise<Response> {
   if (context.get(Auth)?.ok === true) return new Response('Forbidden', { status: 403 })
+  let path = context.url.pathname
+  if (AVAILABILITY_PATH.test(path) || ACCOUNT_PROMPT_PATH.test(path)) return unauthorized()
   /* A visitor's form goes back to the link, which draws it again with a token. */
-  if (SHARED_FORM_PATH.test(context.url.pathname)) return redirect(context.url.pathname, 303)
-  let meeting = MEETING_FORM_PATH.exec(context.url.pathname)
+  if (SHARED_FORM_PATH.test(path)) return redirect(path, 303)
+  let meeting = MEETING_FORM_PATH.exec(path)
   if (meeting !== null) {
     return redirect(routes.meetings.show.href({ key: meeting[1] ?? '' }), 303)
   }
@@ -88,6 +117,8 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof session>,
     ReturnType<typeof loadUser>,
     ReturnType<typeof loadCurrentMeetings>,
+    ReturnType<typeof loadAccountStatus>,
+    ReturnType<typeof loadFailingJobs>,
   ]
 >
 
@@ -99,17 +130,38 @@ declare module 'remix' {
 }
 
 export type AppDependencies = {
+  /** The account the app calls Google's APIs as. */
+  account: AppAccount
+  /** Google's consent for `account`, or its fake. */
+  accountConsent: AccountConsent
+  /** Whether a request for an account waits in Účty, or its fake. */
+  askRequestStatus: AskRequestStatus
   assets: Assets
-  /** The association's calendar as `schuzky.app@` writes it, or its fake. */
+  /** Google Calendar as `schuzky.app@` reaches it, or its fake. */
   calendar: Calendar
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
   checkMembership: MembershipCheck
   database: Database
   /** The association's directory as `schuzky.app@` reads it, or its fake. */
   directory: Directory
+  /**
+   * The calendar confirmed meetings are written into: the one picked in Settings, and in the suite
+   * and the fake app their own before the pick, which Settings does not show.
+   */
+  confirmingCalendar: ConfirmingCalendar
+  /** The calendars shared with `schuzky.app@`, or their fake. */
+  listCalendars: ListCalendars
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** The reader of the members' free/busy over `calendar`. */
+  freeBusy: FreeBusy
+  /** _Spustit teď_ of the background jobs. */
+  jobRunner: JobRunner
+  /** The runs of the background jobs. */
+  jobRuns: JobRunStore
+  /** Where the changes of one meeting's event wait for one another, the jobs' among them. */
+  meetingQueue: MeetingQueue
   reportError?: ReportError
   /** The line the app's e-mails leave by, or its fake. */
   sendNotice: SendNotice
@@ -136,9 +188,10 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
-     *     saw, a refusal and a static file included; Google's callback and the invitee search
+     *     saw, a refusal and a static file included; Google's callbacks and the invitee search
      *     lose their query there, and a guest's link its token,
-     *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
+     *   - `markRequestStart()` right under it, so a page's e-mails count from the request's start,
+     *   - `releaseGate()` under that, so in production nothing of the app answers, not even
      *     a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
@@ -151,18 +204,23 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body,
+     *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
+     *     that will not parse reads as an empty form, which `csrf()` then refuses, rather than
+     *     a 500 reported for every bot that sends one,
      *   - `session()` before `loadUser()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadUser()` before `csrf()`, so a refused form can tell a lost sign-in apart,
      *   - `loadCurrentMeetings()` after `csrf()`, so a refused token costs no read, and after
      *     `loadUser()`, whose user it reads the meetings of,
+     *   - `loadAccountStatus()` and `loadFailingJobs()` beside it, for the banners over the
+     *     administrators' screens.
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
      * live in an anonymous session beside the meeting cookie, which alone says who they are.
      */
     middleware: [
       logRequests(),
+      markRequestStart(),
       releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
@@ -171,7 +229,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'schuzky')),
-      formData(),
+      formData({ suppressErrors: true }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadUser(users, { origin, signedInUntil }),
       provideOrganising(organising),
@@ -183,6 +241,8 @@ export function createAppRouter(dependencies: AppDependencies) {
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
       loadCurrentMeetings(meetings),
+      loadAccountStatus(dependencies.account),
+      loadFailingJobs(dependencies.jobRuns),
     ],
   })
 
@@ -199,18 +259,25 @@ export function createAppRouter(dependencies: AppDependencies) {
       users,
     }),
   )
+  let invitableGroups = createInvitableGroupStore(database)
   router.map(
     routes.meetings,
     createMeetingsController({
+      askRequestStatus: dependencies.askRequestStatus,
+      associationCalendar: dependencies.confirmingCalendar,
       calendar: dependencies.calendar,
       calendarEvents: createCalendarEventStore(database),
+      detailChanges: createEventDetailChangeStore(database),
       directory: dependencies.directory,
       domain,
       environment,
+      eventDeletes: createEventDeleteStore(database),
+      freeBusy: dependencies.freeBusy,
       guestCookie: createGuestCookie(environment),
       guestLinks: createGuestLinkStore(database),
-      invitableGroups: createInvitableGroupStore(database),
+      invitableGroups,
       limits: createLimitStore(database),
+      meetingQueue: dependencies.meetingQueue,
       meetings,
       notices: createNoticeStore(database),
       openLinks: createOpenLinkStore(database),
@@ -218,10 +285,54 @@ export function createAppRouter(dependencies: AppDependencies) {
       pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
+      uctyOrigin: uctyOrigin(environment),
       users,
     }),
   )
-  router.map(routes.settings, createSettingsController({ checkMembership, domain, groups, users }))
+  let associationCalendar = createAssociationCalendarStore(database)
+  let renderSettings = createRenderSettings({
+    account: dependencies.account,
+    associationCalendar,
+    domain,
+    groups,
+    invitableGroups,
+    jobRuns: dependencies.jobRuns,
+    users,
+  })
+  router.map(
+    routes.settings,
+    createSettingsController({ checkMembership, domain, groups, renderSettings, users }),
+  )
+  router.map(
+    routes.settings.invitableGroups,
+    createInvitableGroupsController({
+      account: dependencies.account,
+      directory: dependencies.directory,
+      domain,
+      invitableGroups,
+      renderSettings,
+    }),
+  )
+  router.map(
+    routes.settings.account,
+    createAccountController({
+      account: dependencies.account,
+      consent: dependencies.accountConsent,
+    }),
+  )
+  router.map(
+    routes.settings.calendar,
+    createCalendarController({
+      account: dependencies.account,
+      associationCalendar,
+      listCalendars: dependencies.listCalendars,
+      renderSettings,
+    }),
+  )
+  router.map(
+    routes.settings.jobs,
+    createJobsController({ runner: dependencies.jobRunner, runs: dependencies.jobRuns }),
+  )
 
   return router
 }

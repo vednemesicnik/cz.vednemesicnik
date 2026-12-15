@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797064535-c21e`** on 12 December 2026.
+**Copied from version `1797236884-8ceb`** on 14 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -57,7 +57,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
   which `public/waiting-count/`, `public/state-filter/` and the panel's count in
   `public/panel-item/` draw with; `.vdm-statefilter*` into `public/state-filter/`; `.vdm-table` into
-  `public/table/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
+  `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
@@ -84,8 +84,12 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
-  `--no` into `public/radio-tile/`; `.vdm-votecell`, `__icon` and its six tones into
-  `public/vote-cell/`; `.vdm-badge` and its five
+  `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
+  `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
+  `public/radio-row-tag/` and `__detail` into `public/radio-row-detail/`; `.vdm-votecell`, `__icon` and its six tones into
+  `public/vote-cell/`; `.vdm-tally` into `public/tally/`, `__count`, its three tones and `__open` into
+  `public/tally-count-style.ts`, which `public/tally-count/` and `public/tally-open/` draw with, `__note` into `public/tally-note/`, `__who` into
+  `public/tally-who/`, and its rule on `.vdm-waitline` is `WaitLine`'s `edge`; `.vdm-badge` and its five
   colour tones into `public/badge/`; `.vdm-queue` into `public/queue/`, `.vdm-queue-item` and
   `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
   and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`
@@ -112,9 +116,13 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
   `__end` into `public/access-end/`, and the add form under the list into `access-add-form/`;
-  `.vdm-email-address` and its `__domain` into `public/email-address/`. A block
+  `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
+  `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
+  `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
+  `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
+  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
-  without `--tile`, `.vdm-field--grow`, `__hint--error`,
+  without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,

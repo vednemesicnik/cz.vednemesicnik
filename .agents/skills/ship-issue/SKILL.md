@@ -103,6 +103,10 @@ One ranked report, most-severe first.
 List what you applied, what you decided and what waits on the user. After all edits run the
 app's **Gates**; every one must pass.
 
+**No copy thread of this issue goes into the PR open.** When the issue adds or changes Czech text,
+call `ask_list` with `kind: "copy"` and close each of its threads whose wording is settled
+(`/ask-copy` § 6); one still unsettled means the text is working copy and the PR waits.
+
 ### Phase B — Commit & open the PR
 
 Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the repository's rules:
@@ -118,7 +122,8 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
   title.
 - Title and body **in English**, from `.github/pull_request_template.md` (`release.md` and
   `hotfix.md` are for the other directions). Summary, changes, `Closes #<n>`; tick only the
-  boxes that are true and delete the ones for an app the diff does not touch.
+  boxes that are true and delete the ones for an app the diff does not touch. A sub-issue's PR
+  closes that sub-issue alone and names the parent without a closing keyword, the last one too.
 - **Fill the sidebar in the same command**, so the PR is found the way its issue is:
   - `--assignee @me`, the user. Never `@`-mention them or refer to them in the third person:
     comments post under their account.
@@ -140,7 +145,8 @@ Once the PR exists:
   `gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f status='In review' --jq .status.name`,
   unless it is already there.
 - **Retire the plan**: `rm ~/.claude/plans/plan-issue-<number>-*.md` and name the file. No
-  match means the branch was built without `/plan-issue` — move on silently.
+  match means the branch was built without `/plan-issue`, or from its parent's plan, which the
+  other sub-issues still need — move on silently.
 
 ### Phase C — Copilot review loop
 

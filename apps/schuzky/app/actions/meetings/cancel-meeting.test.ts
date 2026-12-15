@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -16,7 +16,7 @@ import {
   cancelOpenLinkText,
   cancelRecipientsText,
 } from './cancel-text.ts'
-import { ALREADY_CANCELLED_MESSAGE } from './edit-text.ts'
+import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE, notSavedText } from './edit-text.ts'
 import { INVITE_TEXT } from './invitation-text.ts'
 import { UNREACHED_TEXT } from './unreached-text.ts'
 import {
@@ -278,29 +278,6 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assert.equal(cancellations().length, 1)
   })
 
-  it('cancels nothing once the calendar says the pending confirmation made its event', async () => {
-    let jakub = await organiser()
-    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    let [first] = await slotIdsOf(jakub, key)
-    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
-    testApp.calendar.setMode('loses')
-    await confirmDate(jakub, key, first!)
-
-    let answer = await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
-    assert.equal(answer.status, 303)
-    assert.equal(await stateOf(key), 'confirmed')
-    assert.equal(cancellations().length, 0)
-    let show = routes.meetings.show.href({ key })
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.confirmed)
-
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
-    await cancelMeeting(jakub, key, show)
-    assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.over)
-  })
-
   it('tells everybody even with no e-mail of the day left', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
@@ -341,15 +318,20 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     })
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
-    assertSays(html, ALREADY_CANCELLED_MESSAGE)
+    assertSays(html, notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.match(html, /Rozpočet a tábor/)
     assert.match(html, /17:00/)
 
-    /* Nothing typed is worth keeping: the page says it alone. */
+    /* Nothing was changed, so nothing is called unsaved. */
     let show = routes.meetings.show.href({ key })
     await jakub.get(show)
-    assert.equal((await saveEdit(jakub, key, drawn, {})).status, 303)
-    assertSays(await textOf(jakub.get(show)), ALREADY_CANCELLED_MESSAGE)
+    assert.equal((await saveEdit(jakub, key, drawn)).status, 303)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, ALREADY_CANCELLED_MESSAGE)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+    /* An emptied text is a change with nothing to show. */
+    assert.equal((await saveEdit(jakub, key, drawn, { title: '' })).status, 303)
+    assertSays(await textOf(jakub.get(show)), notSavedText(ALREADY_CANCELLED_MESSAGE))
     assert.equal(testApp.notices.outbox.length, sent)
   })
 

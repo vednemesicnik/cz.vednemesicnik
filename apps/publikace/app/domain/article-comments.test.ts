@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import {
@@ -13,16 +13,16 @@ import {
   unconfirmedCalloutTitle,
   writeCommentDigestRun,
 } from './article-comments.ts'
-import { jobHealth, type JobRunRecord, nextHourlyWindow } from './job-run.ts'
+import { jobHealth, type JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { nextHourlyWindow } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import {
   failedCalloutText,
-  isJobInBanner,
-  jobByKey,
-  jobTag,
-  scheduleText,
-  stateOfJob,
   stoppedCalloutText,
-} from './jobs.ts'
+} from '@vednemesicnik/server-kit/jobs/job-callout.ts'
+import { isJobInBanner, stateOfJob } from '@vednemesicnik/server-kit/jobs/job.ts'
+import { jobByKey } from './jobs.ts'
+import { jobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
 
 /* 20 November 2026, Prague is UTC+1: the run at 9:12 falls in the window of 9:00. */
 const RUN_AT = Temporal.Instant.from('2026-11-20T08:12:00Z')
@@ -122,7 +122,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e, 14i)', () => {
   let job = jobByKey(ARTICLE_COMMENTS_JOB)!
 
   it('runs every three hours from midnight, which is its schedule', () => {
-    assert.equal(scheduleText(180, job.window, job.windows), 'každé 3 h od 0:00')
+    assert.equal(scheduleText(180, job.schedule), 'každé 3 h od 0:00')
     let ok = run(digest({ sent: 2 }))
     assert.equal(
       plain(jobTag(stateOfJob(job, ok, AFTER), AFTER, job, ok).detail),
@@ -145,7 +145,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e, 14i)', () => {
       digest({ hasFailed: true, unconfirmed: [{ articleName: 'A', email: KRALOVA }] }),
     )
     let state = stateOfJob(job, failed, AFTER)
-    let generic = failedCalloutText(job, state)
+    let generic = failedCalloutText(job, state, AFTER)
     assert.equal(
       plain(generic),
       'Úloha skončila s chybou. Některá upozornění na připomínky možná neodešla. Další běh se očekává mezi 12:00 a 13:00. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
@@ -156,7 +156,10 @@ describe('Připomínky ke článkům among the jobs (14d, 14e, 14i)', () => {
     assert.equal(own?.groups?.length, 1)
     /* Once the window passed without a run, the sentence about it goes. */
     let late = Temporal.Instant.from('2026-11-20T12:30:00Z')
-    assert.doesNotMatch(failedCalloutText(job, stateOfJob(job, failed, late)) ?? '', /Další běh/)
+    assert.doesNotMatch(
+      failedCalloutText(job, stateOfJob(job, failed, late), late) ?? '',
+      /Další běh/,
+    )
   })
 
   it('is Neběží after two windows without a run, in words of hours', () => {

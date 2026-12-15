@@ -1,28 +1,29 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { writeCommentDigestRun } from './article-comments.ts'
-import type { JobRunRecord, JobState } from './job-run.ts'
+import type { JobRunRecord, JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { PROOFREADING_DIGEST_JOB, writeDigestRun } from './proofreading-digest.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import {
   canStartFromList,
   canStartFromPage,
-  failedCalloutText,
   failingJobsBanner,
+} from '@vednemesicnik/server-kit/jobs/job.ts'
+import {
+  failedCalloutText,
+  STOPPED_CALLOUT_TITLE,
+  stoppedCalloutText,
+} from '@vednemesicnik/server-kit/jobs/job-callout.ts'
+import {
   historyEvent,
   historyWho,
   historyTime,
-  jobByKey,
-  jobTag,
-  type JobTag,
-  JOBS,
-  scheduleText,
-  settingsSummary,
-  STOPPED_CALLOUT_TITLE,
-  stoppedCalloutText,
-  type SummaryPart,
-} from './jobs.ts'
+} from '@vednemesicnik/server-kit/jobs/job-history.ts'
+import { jobByKey, JOBS } from './jobs.ts'
+import { jobTag, type JobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
+import { settingsSummary, type SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 
 /* 9:00 and 9:13 in Prague. */
 const LAST = Temporal.Instant.from('2026-11-19T08:00:00Z')
@@ -289,24 +290,32 @@ describe('the history of a job (14e)', () => {
 
   it('tells a reported failure from a run that never said how it ended', () => {
     assert.equal(
-      failedCalloutText(JOB, {
-        isUnreported: false,
-        kind: 'failed',
-        lastStartedAt: LAST,
-        next: NEXT,
-      }),
+      failedCalloutText(
+        JOB,
+        {
+          isUnreported: false,
+          kind: 'failed',
+          lastStartedAt: LAST,
+          next: NEXT,
+        },
+        TODAY,
+      ),
       'Úloha skončila s\u00a0chybou. Na dílech se nic nezměnilo. Další běh proběhne kolem 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
     assert.equal(
-      failedCalloutText(JOB, {
-        isUnreported: true,
-        kind: 'failed',
-        lastStartedAt: LAST,
-        next: null,
-      }),
+      failedCalloutText(
+        JOB,
+        {
+          isUnreported: true,
+          kind: 'failed',
+          lastStartedAt: LAST,
+          next: null,
+        },
+        TODAY,
+      ),
       'Úloha neohlásila, jak poslední běh skončil. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
-    assert.equal(failedCalloutText(JOB, { kind: 'stopped', lastStartedAt: LAST }), null)
+    assert.equal(failedCalloutText(JOB, { kind: 'stopped', lastStartedAt: LAST }, TODAY), null)
   })
 
   it('says of a job that went quiet how often it should run and when it last reported', () => {

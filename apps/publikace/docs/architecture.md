@@ -58,9 +58,10 @@ flowchart LR
   system's light or dark mode through the design system's `light-dark()` roles, and has no
   switch of its own.
 - **The server code the Remix apps share** — the asset server's factory, the database's opening
-  and migrating, the environment rule and the release gate — comes from the workspace package
-  `@vednemesicnik/server-kit` (`packages/server-kit`), as the UI comes from `@vednemesicnik/ui`.
-  Publikace keeps its defaults (its root, its database file, its migrations) and its policy.
+  and migrating, the environment rule, the release gate, and the store and the tokens of the
+  Google account an app works as — comes from the workspace package `@vednemesicnik/server-kit`
+  (`packages/server-kit`), as the UI comes from `@vednemesicnik/ui`. Publikace keeps its defaults
+  (its root, its database file, its migrations) and its policy.
 - **`createPublikace(environment)`** in `app/publikace.server.ts` is the whole app as
   `{ fetch, close }`. It owns no process. A misconfiguration rejects before anything is opened.
   `server.ts` is the host for working on this repository alone (port 44100).

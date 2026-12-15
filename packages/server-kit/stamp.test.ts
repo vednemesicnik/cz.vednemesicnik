@@ -1,6 +1,6 @@
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import * as assert from './assert.ts'
 import { parseStamp, stamp } from './stamp.ts'
 
 describe('stamps', () => {

@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { MeetingState } from './meeting-state.ts'
@@ -68,6 +68,18 @@ describe('guestLinkEnd', () => {
         status: 'ended',
       })
     }
+  })
+
+  it('leaves the links ended of a meeting the app cancelled by itself', () => {
+    let abandoned = {
+      ...meeting('cancelled', ['2026-11-05T18:00']),
+      cancelledAt: BEFORE,
+      isAbandoned: true,
+    }
+    assert.deepEqual(guestLinkEnd(abandoned, BEFORE), {
+      ending: { reason: 'cancelled' },
+      status: 'ended',
+    })
   })
 
   it('ends a past meeting’s links at once', () => {

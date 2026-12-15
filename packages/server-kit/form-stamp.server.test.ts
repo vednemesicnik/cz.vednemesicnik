@@ -1,4 +1,3 @@
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import {
@@ -6,6 +5,7 @@ import {
   STAMP_FIELD,
 } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
+import * as assert from './assert.ts'
 import { isPersonsSend, signFormStamp } from './form-stamp.server.ts'
 
 const PURPOSE = 'test-form-drawn:'

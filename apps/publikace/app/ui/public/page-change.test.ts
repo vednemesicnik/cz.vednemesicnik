@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { WAIT_DELAY_MS } from '@vednemesicnik/ui/public/own-wait.ts'

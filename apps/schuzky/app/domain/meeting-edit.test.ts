@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import {
@@ -11,8 +11,8 @@ import {
   readEditForm,
   redrawnForm,
   storedForm,
-  unsavedTexts,
 } from './meeting-edit.ts'
+import { drawnValueFields, drawnValuesOf, startValue } from './drawn-edit.ts'
 import { MESSAGES } from './meeting-form.ts'
 
 /* Tuesday 1 December 2026, 9:00 in Prague. */
@@ -42,8 +42,6 @@ function fieldsOf(drawn: EditableMeeting): Fields {
   let shared: Fields = {
     deadline: drawn.deadline.toString(),
     description: drawn.description,
-    drawn_slot: drawn.slots.map((slot) => String(slot.id)),
-    drawn_visible: drawn.areVotesVisible ? '1' : null,
     drawn_voted: drawn.hasVotes ? '1' : null,
     place: drawn.place,
     title: drawn.title,
@@ -63,6 +61,7 @@ function fieldsOf(drawn: EditableMeeting): Fields {
 /* What a form drawn from `drawn` sends with `fields` changed. */
 function sent(fields: Fields, drawn: EditableMeeting): EditFormValues {
   let data = new FormData()
+  for (let { name, value } of drawnValueFields(drawnValuesOf(drawn))) data.append(name, value)
   for (let [name, value] of Object.entries({ ...fieldsOf(drawn), ...fields })) {
     if (value === null) continue
     for (let one of Array.isArray(value) ? value : [value]) data.append(name, one)
@@ -186,7 +185,7 @@ describe('planEdit after the first vote (14f)', () => {
       edit(
         {
           duration: '30',
-          remove_slot: String(FIRST.id),
+          remove_slot: startValue(FIRST.startsAt),
           slot_day: '2026-12-10',
           slot_time: '17:30',
         },
@@ -200,7 +199,7 @@ describe('planEdit after the first vote (14f)', () => {
 
   it('points a new date at the time of a removed one to Vrátit', () => {
     let check = edit(
-      { remove_slot: String(FIRST.id), slot_day: '2026-12-08', slot_time: '18:00' },
+      { remove_slot: startValue(FIRST.startsAt), slot_day: '2026-12-08', slot_time: '18:00' },
       { current },
     )
     assert.equal(errorsOf(check).slotRows?.[0]?.message, MESSAGES.slotBeingRemoved)
@@ -215,24 +214,27 @@ describe('planEdit after the first vote (14f)', () => {
     let added = { id: 103, startsAt: Temporal.PlainDateTime.from('2026-12-10T17:30') }
     let plan = planOf(
       edit(
-        { remove_slot: String(FIRST.id), slot_day: '2026-12-10', slot_time: '17:30' },
+        { remove_slot: startValue(FIRST.startsAt), slot_day: '2026-12-10', slot_time: '17:30' },
         { current: meeting({ hasVotes: true, slots: [added, SECOND] }), drawn: current },
       ),
     )
     assert.deepEqual([plan.added, plan.removed], [[], []])
   })
 
-  it('ignores an id that is no date of the meeting', () => {
-    assert.deepEqual(planOf(edit({ remove_slot: ['999', 'x'] }, { current })).removed, [])
+  it('ignores a mark that is no date of the meeting', () => {
+    assert.deepEqual(
+      planOf(edit({ remove_slot: ['2026-12-24T18:00', 'x'] }, { current })).removed,
+      [],
+    )
   })
 
   it('needs one date still to come to remain', () => {
     let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let withBegun = meeting({ hasVotes: true, slots: [begun, FIRST] })
-    let check = edit({ remove_slot: String(FIRST.id) }, { current: withBegun })
+    let check = edit({ remove_slot: startValue(FIRST.startsAt) }, { current: withBegun })
     assert.equal(errorsOf(check).slots, MESSAGES.noSlotAhead)
     assert.deepEqual(
-      planOf(edit({ remove_slot: String(begun.id) }, { current: withBegun })).removed,
+      planOf(edit({ remove_slot: startValue(begun.startsAt) }, { current: withBegun })).removed,
       [begun.id],
     )
   })
@@ -280,23 +282,17 @@ describe('planEdit when the locks changed meanwhile', () => {
 
   it('refuses changed dates once the only voter is gone', () => {
     assert.equal(
-      edit({ remove_slot: String(FIRST.id) }, { current: open, drawn: voted }).status,
+      edit({ remove_slot: startValue(FIRST.startsAt) }, { current: open, drawn: voted }).status,
       'locks-changed',
     )
     assert.equal(edit({ title: 'Porada' }, { current: open, drawn: voted }).status, 'planned')
   })
 
-  it('refuses to show again the votes hidden in another tab', () => {
+  it('refuses to show the votes once somebody voted while they were hidden', () => {
     let hidden = meeting({ areVotesVisible: false, hasVotes: true })
-    assert.equal(
-      edit({ title: 'Porada' }, { current: hidden, drawn: voted }).status,
-      'locks-changed',
-    )
-    assert.equal(
-      edit({ votes_visible: 'on' }, { current: hidden, drawn: open }).status,
-      'locks-changed',
-    )
-    assert.equal(edit({ votes_visible: null }, { current: hidden, drawn: voted }).status, 'planned')
+    let drawn = meeting({ areVotesVisible: false })
+    assert.equal(edit({ votes_visible: 'on' }, { current: hidden, drawn }).status, 'locks-changed')
+    assert.equal(edit({ title: 'Porada' }, { current: hidden, drawn }).status, 'planned')
   })
 
   it('gives the errors that still hold over the form drawn again', () => {
@@ -318,9 +314,12 @@ describe('planEdit when the locks changed meanwhile', () => {
       errorsOver({ ...rewritten, deadline: '2026-12-08' }, voted, open).deadline,
       undefined,
     )
-    /* Hidden votes leave the marks, and with them what is wrong about the dates. */
-    let everyDate = { remove_slot: [String(FIRST.id), String(SECOND.id)] }
-    assert.equal(errorsOver(everyDate, hidden, voted).slots, MESSAGES.noSlot)
+    /* Over hidden votes the dates are as they were, and so is what is wrong about them. */
+    let showing = { deadline: '2026-12-08', votes_visible: 'on' }
+    assert.equal(
+      errorsOver(showing, hidden, meeting({ areVotesVisible: false })).deadline,
+      MESSAGES.deadlineAfterFirst(Temporal.PlainDate.from('2026-12-08')),
+    )
   })
 })
 
@@ -347,7 +346,7 @@ describe('a form drawn again', () => {
   it('keeps the rows, the length and the errors of an ordinary refusal', () => {
     let form = sent({ duration: '60', slot_time: ['19:00', '18:00'], title: '' }, before)
     let errors = { slotRows: { 1: { field: 'day' as const, message: 'x' } }, title: 'y' }
-    let again = redrawnForm(before, form, errors, true)
+    let again = redrawnForm(before, form, errors)
     assert.deepEqual(again.values.slots, form.slots.slice(0, 2))
     assert.equal(again.values.duration, '60')
     assert.equal(again.errors.title, 'y')
@@ -358,10 +357,10 @@ describe('a form drawn again', () => {
       { duration: '60', slot_time: ['19:30', '18:00'], title: 'Porada redakce' },
       before,
     )
-    let { values } = redrawnForm(voted, form, {}, false)
+    let { values } = redrawnForm(voted, form, {})
     assert.equal(values.duration, '90')
     assert.equal(values.title, 'Porada redakce')
-    assert.deepEqual(values.removedSlots, [])
+    assert.deepEqual(values.removedStarts, [])
     /* The proposed dates are lines again, so the rows hold only the rewritten time. */
     assert.deepEqual(values.slots, [{ day: '2026-12-08', time: '19:30' }])
     assert.equal(values.drawn.hasVotes, true)
@@ -369,9 +368,9 @@ describe('a form drawn again', () => {
   })
 
   it('lists every date as a row again once nobody has a vote, the marks gone', () => {
-    let form = sent({ ...added, remove_slot: String(FIRST.id) }, voted)
-    let { values } = redrawnForm(before, form, {}, false)
-    assert.deepEqual(values.removedSlots, [])
+    let form = sent({ ...added, remove_slot: startValue(FIRST.startsAt) }, voted)
+    let { values } = redrawnForm(before, form, {})
+    assert.deepEqual(values.removedStarts, [])
     assert.deepEqual(
       values.slots.map((row) => row.day),
       ['2026-12-08', '2026-12-15', '2026-12-10'],
@@ -380,20 +379,20 @@ describe('a form drawn again', () => {
   })
 
   it('keeps the marks while the locks are the same, but not of a date that is gone', () => {
-    let form = sent({ remove_slot: [String(FIRST.id), '999'] }, voted)
-    assert.deepEqual(redrawnForm(voted, form, {}, true).values.removedSlots, [FIRST.id])
+    let form = sent({ remove_slot: [startValue(FIRST.startsAt), '2026-12-24T18:00'] }, voted)
+    assert.deepEqual(redrawnForm(voted, form, {}).values.removedStarts, [FIRST.startsAt])
   })
 
   it('moves the error of a row with its row', () => {
     let form = sent({ ...added, slot_time: '' }, voted)
     let error = { field: 'time' as const, message: 'x' }
-    let { errors } = redrawnForm(before, form, { slotRows: { 0: error } }, false)
+    let { errors } = redrawnForm(before, form, { slotRows: { 0: error } })
     assert.deepEqual(errors.slotRows, { 2: error })
   })
 
   it('never draws the votes visible again once they are locked hidden', () => {
     let hidden = meeting({ areVotesVisible: false, hasVotes: true })
-    assert.equal(redrawnForm(hidden, sent({}, voted), {}, false).values.areVotesVisible, false)
+    assert.equal(redrawnForm(hidden, sent({}, voted), {}).values.areVotesVisible, false)
   })
 
   it('calls only a date given another start rewritten', () => {
@@ -403,33 +402,5 @@ describe('a form drawn again', () => {
       slot_time: ['18:00', '18:00', '19:00'],
     }
     assert.equal(hasRewrittenDate(voted, sent(more, before)), false)
-  })
-})
-
-describe('what an edit that can be saved no more had typed (14n)', () => {
-  it('lists the changed texts and the new dates in time order', () => {
-    let form = sent(
-      {
-        place: 'Kavárna',
-        slot_day: ['2026-12-20', '2026-12-10'],
-        slot_time: ['18:00', '19:00'],
-        title: 'Porada',
-      },
-      meeting({ hasVotes: true }),
-    )
-    let unsaved = unsavedTexts(meeting({ hasVotes: true }), form)
-    assert.deepEqual(
-      [unsaved.title, unsaved.place, unsaved.description],
-      ['Porada', 'Kavárna', undefined],
-    )
-    assert.deepEqual(unsaved.starts.map(String), ['2026-12-10T19:00:00', '2026-12-20T18:00:00'])
-  })
-
-  it('has nothing to keep from an untouched form or an emptied text', () => {
-    let unsaved = unsavedTexts(meeting(), sent({ place: '' }, meeting()))
-    assert.deepEqual(
-      [unsaved.title, unsaved.place, unsaved.description, unsaved.starts],
-      [undefined, undefined, undefined, []],
-    )
   })
 })

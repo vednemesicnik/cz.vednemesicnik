@@ -84,11 +84,18 @@ Report what each step did or why it was a no-op.
    acceptance-criteria checkboxes the merge verified. Closed, its status is _Done_
    (`gh api repos/{owner}/{repo}/issues/<n> --jq .status.name`); if it is not, set it with
    `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f status=Done --jq .status.name`.
-5. **Close the parent epic when its last child lands.** `gh issue view <n> --json parent`, then
-   the epic's `subIssues`. While any is open, name it. When all are closed, **offer** to close
-   the epic with a comment on what it covered — the decision is the user's.
+5. **Close the parent when its last child lands.** `gh issue view <n> --json parent`, then
+   the parent's `subIssues`; tick the child in the parent's text when it lists its issues. While
+   any is open, name the next one. When all are closed:
+   - an issue split by its plan ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md)
+     § Splitting an issue) is done: tick the acceptance criteria its parts met and close it with a
+     comment naming their PRs. A criterion no part met keeps it open, and you say which. Once it is
+     closed, look at its own parent the same way;
+   - for an epic, **offer** to close it with a comment on what it covered — the decision is the
+     user's.
 6. **Retire the plan file** if `/ship-issue` did not: `rm ~/.claude/plans/plan-issue-<n>-*.md`,
-   and name it. No match → move on silently.
+   and name it. A split issue's plan goes with the parent, once the last part has landed. No
+   match → move on silently.
 7. **Name the leftovers** this issue created outside git, which a fresh window would not know
    about: test rows in a local database, files on Drive or in the Tigris bucket, a Fly secret,
    a deployed Apps Script version. Clean up only unambiguous test debris; **ask before

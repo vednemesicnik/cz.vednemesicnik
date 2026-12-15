@@ -19,7 +19,10 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299), the overview of one's meetings at `/` and the archive at `/past`
+organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
+_Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
+people and groups is read (#1441), and _Kalendář spolku_, where one picks the calendar confirmed
+meetings are written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
 meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
 the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
@@ -28,13 +31,21 @@ sent again (#1352); the organiser can share one open link, through which a signe
 (#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375); the
 organiser reads every vote, reminds who has not voted and extends voting once its deadline has
 passed, edits the meeting and invites more people while it votes (#1356), cancels it before its date
-is confirmed (#1383), and a meeting moves
+is confirmed (#1383) or after, together with its event (#1396), and a meeting moves
 between its states through one transition table (#1354); the organiser confirms a date, which creates the event in the association's calendar first and
 confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
-there (#1355). The core is built on
-fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the directory, the mail
-and the calendar answer _unavailable_ in production until #1300 and #1302, and the host does not serve the app yet
-(#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
+there (#1355); the organiser moves a confirmed meeting, and the same event with it, to another of its
+proposed dates (#1381), and changes its title, description and place in the event and the meeting
+alike (#1386). Until a member votes, the organiser sees what that member's calendar says of each date,
+and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
+voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
+sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
+an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
+na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
+fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
+sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
+Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
+the real Google (#1450); the host does not serve the app yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -76,7 +87,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
   environment rule, the release gate, the favicons' middleware, the Google sign-in and its
-  sessions, the membership script's client, and later the mail client ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
+  sessions, the account the app works as with its token, the membership script's client, the background jobs' records and words, and the mail client with an e-mail's document, button and ending ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)).
   Schůzky keeps only its defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **It works as its own account**, `schuzky.app@vednemesicnik.cz`: the directory, free/busy, the
   association's calendar and the groups to invite go through it
@@ -97,13 +108,21 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
   in memory, and the page of controls where each fake the app calls has its switches: the Google
-  sign-in (who comes back, or a failed return), the membership script (its groups, `unavailable`,
-  `unknown-group`), the directory (its people and groups, which of them may be invited,
-  `unavailable`), the mail line (its outbox, or every e-mail failing) and the calendar (its
-  events with _an hour later_, _a day later_ and _delete_, and an insert that is refused, loses
-  its answer or finds the calendar unavailable). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
+  sign-in (who comes back, or a failed return), the consent for the app's account (the expected account, another, a missing
+  permission, a cancelled or a failed consent, and Google no longer accepting the token), the membership script (its groups, `unavailable`,
+  `unknown-group`), the directory (its people and groups, one of them closed and one with it inside, which
+  may be invited at the start, an answer after 4 seconds, `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
+  every e-mail failing), the calendars shared with the app's account (each to make changes, to see only or
+  not at all, with or without Meet, renamed, none shared, an answer after 4 seconds, `unavailable`, and whether a date
+  can be confirmed before a calendar is picked, as it can at the start) and the calendar (its
+  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
+  loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
+  busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
+  also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
+  or no answer, and whom the app asked about), and the background jobs (each runs at once as its
+  schedule would, also as if some days later, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
-  as the organiser. It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  as the organiser. _Skupiny k pozvání_ takes a group only once she has connected the app's account. The fake app listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and
@@ -218,8 +237,9 @@ package.
 **`oxfmt` formats Markdown too.** The pre-commit hook globs only code, so run `pnpm format` after
 a change in `docs/` or the push fails on `format:check`.
 
+**A test imports `assert` from `@vednemesicnik/server-kit/assert.ts`**,
 **`css()` loses to `vdm-sr-only` on the same element**, and **a hydrated island's
-`<input value>` is controlled**: Publikace's § Things that will bite you has both.
+`<input value>` is controlled**: Publikace's § Things that will bite you has all three.
 
 ## Data rules
 

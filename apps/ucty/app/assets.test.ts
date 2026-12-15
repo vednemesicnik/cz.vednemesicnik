@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { floorTarget } from '@vednemesicnik/server-kit/browser-target.ts'
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import { type Assets, createAssets } from './assets.ts'

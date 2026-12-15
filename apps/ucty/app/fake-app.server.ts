@@ -1,4 +1,9 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import {
+  createFakeMailer,
+  type FakeMailer,
+  SLOW_MAIL_MS,
+} from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { html } from 'remix/html-template'
@@ -10,7 +15,6 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
-import { createFakeMailer, type FakeMailer, SLOW_MAIL_MS } from './mail/fake-mailer.server.ts'
 import { routes } from './routes.ts'
 import { createUcty, type Ucty } from './ucty.server.ts'
 

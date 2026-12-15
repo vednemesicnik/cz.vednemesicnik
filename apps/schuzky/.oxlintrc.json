@@ -26,15 +26,25 @@
     {
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
-        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }]
+        "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "remix/assert",
+                "message": "Its deepEqual takes any two Temporal values of one type as equal. Import @vednemesicnik/server-kit/assert.ts instead."
+              }
+            ]
+          }
+        ]
       }
     },
     {
       "files": [
         "app/actions/meetings/meeting-page.tsx",
         "app/actions/meetings/public/invitee-picker.tsx",
-        "app/data/meetings.server.ts",
-        "app/fake-app.server.ts"
+        "app/data/meetings.server.ts"
       ],
       "rules": { "max-lines": "off" }
     }

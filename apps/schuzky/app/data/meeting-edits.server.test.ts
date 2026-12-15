@@ -1,8 +1,9 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
-import type { EditFormValues } from '../domain/meeting-edit.ts'
+import { FAKE_CALENDAR } from '../calendar/fake-calendar.server.ts'
+import { type EditFormValues, editableOf, storedForm } from '../domain/meeting-edit.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
@@ -60,30 +61,7 @@ async function vote(email: string, values: (VoteValue | null)[]): Promise<void> 
 
 /** The form as it would come back untouched, drawn from the meeting as it is now. */
 async function formOf(changes: Partial<EditFormValues> = {}): Promise<EditFormValues> {
-  let meeting = await found()
-  let hasVotes = meeting.invitees.some((invitee) => invitee.votedAt !== null)
-  return {
-    areVotesVisible: meeting.areVotesVisible,
-    deadline: meeting.deadline.toString(),
-    description: meeting.description,
-    drawn: {
-      areVotesVisible: meeting.areVotesVisible,
-      hasVotes,
-      slotIds: meeting.slots.map((slot) => slot.id),
-    },
-    duration: String(meeting.durationMinutes),
-    durationOther: '',
-    place: meeting.place,
-    removedSlots: [],
-    slots: hasVotes
-      ? []
-      : meeting.slots.map((slot) => ({
-          day: slot.startsAt.toPlainDate().toString(),
-          time: slot.startsAt.toPlainTime().toString({ smallestUnit: 'minute' }),
-        })),
-    title: meeting.title,
-    ...changes,
-  }
+  return { ...storedForm(editableOf(await found())), ...changes }
 }
 
 async function edit(changes: Partial<EditFormValues> = {}) {
@@ -171,7 +149,7 @@ describe('editing a meeting while voting', () => {
     await vote(GUEST, ['no', null])
     let [first, second] = (await found()).slots
     let result = await edit({
-      removedSlots: [first!.id],
+      removedStarts: [first!.startsAt],
       slots: [{ day: '2026-12-15', time: '18:00' }],
     })
     if (result.status !== 'saved') throw new Error(result.status)
@@ -202,7 +180,7 @@ describe('editing a meeting while voting', () => {
 
   it('says nothing of a vote to somebody whose choice the removed date lacks', async () => {
     await vote(EVA, [null, 'yes'])
-    let result = await edit({ removedSlots: [(await found()).slots[0]!.id] })
+    let result = await edit({ removedStarts: [(await found()).slots[0]!.startsAt] })
     assert.equal(result.status === 'saved' && result.changes[0]?.removed[0]?.vote, null)
   })
 
@@ -222,7 +200,7 @@ describe('editing a meeting while voting', () => {
   it('writes one e-mail however often the same form comes', async () => {
     await vote(EVA, ['yes', 'no'])
     let form = await formOf({
-      removedSlots: [(await found()).slots[0]!.id],
+      removedStarts: [(await found()).slots[0]!.startsAt],
       slots: [{ day: '2026-12-15', time: '18:00' }],
     })
     let change = { at: AT, dropping: null, form, key }
@@ -234,8 +212,10 @@ describe('editing a meeting while voting', () => {
 
   it('never gives a new date the id of a removed one', async () => {
     await vote(EVA, ['yes', 'no'])
-    let newest = Math.max(...(await found()).slots.map((slot) => slot.id))
-    await edit({ removedSlots: [newest], slots: [{ day: '2026-12-15', time: '18:00' }] })
+    let { slots } = await found()
+    let newest = Math.max(...slots.map((slot) => slot.id))
+    let { startsAt } = slots.find((slot) => slot.id === newest)!
+    await edit({ removedStarts: [startsAt], slots: [{ day: '2026-12-15', time: '18:00' }] })
     let meeting = await found()
     assert.ok(meeting.slots.every((slot) => slot.id !== newest))
     assert.equal(
@@ -357,7 +337,7 @@ describe('a confirmation that is not settled', () => {
   async function attempt(at: Temporal.Instant) {
     let events = createCalendarEventStore(opened!.database)
     let slotId = (await found()).slots[0]!.id
-    await events.begin({ at, hasMeet: false, key, slotId })
+    await events.begin({ at, calendar: FAKE_CALENDAR, hasMeet: false, key, slotId })
     let pending = await events.pending(key)
     if (pending === null) throw new Error('no attempt')
     return { events, pending, slotId }
@@ -381,7 +361,14 @@ describe('a confirmation that is not settled', () => {
     let { events, pending, slotId } = await attempt(AT)
     let dropping = { attemptedAt: pending.attemptedAt, eventId: pending.eventId }
     let later = AT.add(IN_FLIGHT)
-    await events.begin({ at: later, hasMeet: false, key, retaking: pending.eventId, slotId })
+    await events.begin({
+      at: later,
+      calendar: FAKE_CALENDAR,
+      hasMeet: false,
+      key,
+      retaking: pending.eventId,
+      slotId,
+    })
 
     let form = await formOf({ title: 'Porada' })
     assert.deepEqual(await meetings.edit({ at: later, dropping, form, key }), {

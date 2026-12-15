@@ -10,13 +10,15 @@ export type ProposedDate = {
   label: string
   /** What saving does to it once it is marked: that it goes, and how many votes with it. */
   removal: string
+  /** What its mark sends. */
+  value: string
   /** How the votes stand at it. */
   votes: string
 }
 
 export type ProposedDatesProps = {
   dates: ProposedDate[]
-  /** The field that carries the id of a date marked _Odebrat_. */
+  /** The field that carries the `value` of a date marked _Odebrat_. */
   name: string
 }
 
@@ -97,9 +99,9 @@ function toggleOnEnter(event: KeyboardEvent & { currentTarget: HTMLInputElement 
 /**
  * _Navržené termíny_ once somebody has voted (`14f`, `14g`): lines of text, since a vote holds for
  * a time. _Odebrat_ marks a date, and the form says what saving will do to it; _Vrátit_ takes the
- * mark back. The mark is a checkbox that sends the date's id under `name`, so it works before the
- * browser runtime, and the CSS reads it. Its name stays _Odebrat_ while the face says _Vrátit_,
- * since a screen reader says the state too and checked means removed.
+ * mark back. The mark is a checkbox that sends the date's `value` under `name`, so it works before
+ * the browser runtime, and the CSS reads it. Its name stays _Odebrat_ while the face says
+ * _Vrátit_, since a screen reader says the state too and checked means removed.
  */
 export const ProposedDates = clientEntry(
   import.meta.url,
@@ -132,7 +134,7 @@ export const ProposedDates = clientEntry(
                   mix={[inputStyle, on('keydown', toggleOnEnter)]}
                   name={name}
                   type="checkbox"
-                  value={date.id}
+                  value={date.value}
                 />
                 <span mix={cellStyle}>
                   <span data-when="kept">Odebrat</span>

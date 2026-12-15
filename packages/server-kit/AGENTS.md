@@ -32,6 +32,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
+- **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 - **`client-address.ts`** — `clientAddress(request, environment)`, whom a limit per IP address
   counts: `Fly-Client-IP`, which holds the visitor only while the app's DNS record is not
   proxied by Cloudflare.
@@ -52,13 +53,36 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
     `escapeHtml()`;
+  - `body.server.ts` — `PARAGRAPH_STYLE` and `emailButton(href, label)`, a paragraph and the one
+    button of an e-mail;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
-    one shape: the sign-off, the magazine, the line about answering
-    where there is one, the association with its IČO (`ASSOCIATION_NAME`, `ASSOCIATION_ID`) and
-    why the e-mail came.
+    one shape: the sign-off, the magazine, the line about answering and when the reader's data is
+    deleted, where there are any, the association with its IČO (`ASSOCIATION_NAME`,
+    `ASSOCIATION_ID`) and why the e-mail came; `areTied` leaves the lines as the app tied them, for
+    one that quotes a title somebody typed;
+  - `fake-mailer.server.ts` — `createFakeMailer()`, the mail service of an app's suite and fake: what
+    it took, a repeated key dropped as the real one does, and switches that make it fail or slow.
 
-  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the styles
-  of its body and the cap's default stay in each app.
+  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the other
+  styles of its body and the cap's default stay in each app.
+
+- **`jobs/`** — an app's background jobs: their record, their words and what the screens of
+  `packages/ui` (`jobs-table/`, `job-detail/`, `public/jobs-banner/`, `public/jobs-summary/`) draw:
+  - `job-runs.server.ts` — `createJobRunStore(database, { newId })`, the runs and the starts by
+    hand in the app's `job_runs` and `job_starts` tables; `prune()` forgets the old ones;
+  - `job-run.ts` — a job's state and whether it failed twice in a row or stopped;
+  - `job-schedule.ts` — when a job runs: the windows in which Apps Script fires (Publikace) or the
+    exact Prague times of an app that runs its own (Schůzky);
+  - `job.ts`, `job-tag.ts`, `job-callout.ts`, `job-history.ts`, `jobs-summary.ts`,
+    `schedule-text.ts` — the type `Job`, which an app's list of jobs fills, and the sentences said
+    of one;
+  - `job-screens.server.ts` — reads the store into what the pages, the Settings' sentence and the
+    banner take;
+  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often.
+
+  Which jobs there are, when they run, what they do and who may see them stay in each app.
+
+- **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
@@ -75,6 +99,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `session-storage.server.ts` — sessions as rows of the app's `sessions` table (its shape is in
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;
+  - `session-sweep.server.ts` — `sweepExpiredSessions()`, which an app's job calls;
   - `google.server.ts` — the OAuth provider for a Workspace domain, the profile read off the
     verified token, and the one-line log of a return that did not finish;
   - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows;
@@ -91,8 +116,42 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   Who may sign in, how long a session lasts, the session's keys, which groups are asked, the
   controllers and the pages stay in each app.
 
+- **`app-account/`** — the one Google account an app works as (Publikace's `publikace.app@`), with
+  no API of its own:
+  - `environment.ts` — `accountTokenKey(environment, name)`, the key of its token, and
+    `accountEmail(environment, name, mailbox)`, the only address accepted, each from the variable
+    the app names;
+  - `token-cipher.server.ts` — AES-256-GCM for the refresh token in the database;
+  - `account-store.server.ts` — `createAccountStore(database, { area, key, reportError, table })`,
+    the account and its encrypted refresh token as the one row of the app's table (its shape is in
+    the module): never connected, connected or disconnected. `area` is the prefix of its log lines
+    and the area of its reports;
+  - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
+    the expected address, every scope the app needs, a refresh token;
+  - `account-address.ts` — `shortAccount()` and `accountDomain()`, the two parts of its address;
+  - `connect.server.ts` — `createAccountProvider()`, the OAuth client that asks for the account
+    offline with the app's scopes, and `connectAccount()`, which decides and stores;
+  - `connection-refusal.server.ts` — why the last return was refused, left in the session for the
+    next page to take once;
+  - `access-token.server.ts` — `createAccountToken()`, the access token the app's calls carry:
+    kept until five minutes before its expiry, one refresh for concurrent callers, dropped on a
+    `401`, and `invalid_grant` marks the account disconnected.
+
+  The scopes, the variables' names, the table and its migration, who may connect the account, the
+  routes and every sentence stay in each app.
+
 - **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
   cookies keep it.
+
+- **`assert.ts`** — `remix/assert` for the tests: its `deepEqual`, `partialDeepEqual` and
+  `notDeepEqual` compare `Temporal` values, which the originals take as equal. Only tests import
+  it, the package's own by its relative path, and the lint of the package and of each app refuses
+  `remix/assert` in them. What stays blind to times is in Publikace's
+  [AGENTS.md](../../apps/publikace/AGENTS.md) § Things that will bite you.
+
+- **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
+  field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
+  without a 500 or a report.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

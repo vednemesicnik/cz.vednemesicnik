@@ -6,9 +6,7 @@ import { now, pragueDate } from '../../domain/time.ts'
 import { lastExtensionDay } from '../../domain/voting-extension.ts'
 import type { SignedInUser, signInRedirect } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
-import type { ReadCalendar } from './calendar-reading.ts'
-import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import { flashFinished, type ReadCalendar } from './calendar-reading.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { PageContext } from './page-context.ts'
 
@@ -44,9 +42,7 @@ export function createWhileVoting({
     let read = await readCalendar(found.meeting.key)
     let meeting = read.isChanged ? await meetings.find(found.meeting.key, now()) : found.meeting
     if (found.viewer.kind !== 'domain' || meeting?.state !== 'voting') {
-      if (read.isResolved) {
-        flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
-      }
+      flashFinished(context, found.meeting, read)
       return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
     }
     return { meeting, user: found.viewer.user }

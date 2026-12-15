@@ -1,4 +1,4 @@
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MeetingSummary } from '../data/meetings.server.ts'
 import { calendarDay, longDay, shortDay, untilDay, wallTime } from './time.ts'
@@ -29,6 +29,8 @@ export type OverviewEntry = {
   key: string
   /** The line under the title on a computer. */
   line: string
+  /** Why the app cancelled the meeting by itself (`11d`); `null` for any other. */
+  note: string | null
   /** The same line on a phone (`11c`): shorter dates, _Organizujete_ without _vy_. */
   phoneLine: string
   status: MeetingStatus
@@ -37,6 +39,9 @@ export type OverviewEntry = {
 
 /** Where a confirmed meeting's event is, as its row says (`11a`, `11d`). */
 const CALENDAR_NAME = tied`v kalendáři spolku`
+
+/** Why a meeting is in the archive that nobody cancelled (`11d`). */
+export const ABANDONED_NOTE = tied`Do 14 dnů po posledním navrženém termínu nebyl žádný termín potvrzen.`
 
 /** Why a meeting is back with its organiser: its event was deleted (`11f`; copy `qid6ne56`). */
 export const DELETED_EVENT = { line: tied`událost smazaná v kalendáři`, phone: 'událost smazána' }
@@ -97,12 +102,19 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
     ? tied`hlasovalo ${summary.voted} z ${summary.invited}`
     : null
   let dates = dateCount(summary.slots)
-  let entry = { group: groupOf(status), key: summary.key, status, title: summary.title }
+  let entry = {
+    group: groupOf(status),
+    key: summary.key,
+    note: null,
+    status,
+    title: summary.title,
+  }
 
   switch (summary.state) {
     case 'voting': {
       let until = tied`do ${untilDay(summary.deadline)}`
-      let phoneUntil = tied`do ${shortDay(summary.deadline)}`
+      /* Whole on a phone's second line when it does not fit the first (`11c`). */
+      let phoneUntil = `do ${shortDay(summary.deadline)} včetně`.replaceAll(' ', NBSP)
       if (isOrganiser) {
         return {
           ...entry,
@@ -175,6 +187,7 @@ export function overviewEntry(summary: MeetingSummary, viewerEmail: string): Ove
       return {
         ...entry,
         line: line(proposed, who),
+        note: summary.isAbandoned ? ABANDONED_NOTE : null,
         phoneLine: line(proposed, phoneWho),
       }
     }

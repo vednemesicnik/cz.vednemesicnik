@@ -1,6 +1,6 @@
-import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { addedGroupMessage, checkAddress, duplicateMessage } from './access-address.ts'
 
 describe('checkAddress', () => {

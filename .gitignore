@@ -23,6 +23,7 @@ node_modules/
 
 /.claude/*
 !/.claude/agents/
+!/.claude/settings.json
 *storybook.log
 
 # Scratch drafts (/ask-copy questions and the join prompt)

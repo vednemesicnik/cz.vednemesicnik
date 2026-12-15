@@ -26,9 +26,10 @@ import { linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
 import { checkGuestName } from './guest-name.ts'
 import { limitKey } from './limit-key.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeKey } from '../../mail/notice-key.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import { keepOpenVote, openVoteOf } from './open-vote.ts'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'
 import { renderSent } from './render-sent.tsx'
 import { type RenderVisitor, VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
@@ -108,7 +109,6 @@ export function createSharedSendAction({
     context: PageContext & { request: Request },
     at: Temporal.Instant,
   ): Promise<string | null> {
-    await limits.sweep(at.subtract(CONFIRMATION_CLIENT_LIMIT.window))
     let key = limitKey(limitSecret, clientAddress(context.request, environment))
     if (await limits.reserve('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)) return null
     let free = await limits.nextFreeAt('open-client', key, CONFIRMATION_CLIENT_LIMIT, at)
@@ -125,10 +125,10 @@ export function createSharedSendAction({
     sent: Extract<SubmitResult, { status: 'sent' }>,
   ): Promise<void> {
     let notice: VoteConfirmation = {
-      idempotencyKey: `${meeting.key}:vote-confirmation:${sent.noticeId}`,
+      idempotencyKey: noticeKey(meeting.key, 'vote-confirmation', sent.noticeId),
       kind: 'vote-confirmation',
       link: guestLink(origin, meeting.key, sent.token),
-      meeting: noticeMeetingOf(meeting),
+      meeting: noticeMeetingOf(meeting, now()),
       organiser: { email: meeting.organiser, name: await organiserNameOf(meeting) },
       to: email,
     }

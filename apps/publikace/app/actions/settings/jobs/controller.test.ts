@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
@@ -561,6 +561,21 @@ describe('Spustit teď (14d, 14e)', () => {
       })
       assert.equal((await proofreader.post(START, {}, '/proofreading')).status, 403)
       assert.equal(app.jobStarts.length, 0)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+describe('the banner of the Drive account over the jobs pages (14g)', () => {
+  it('leads to the card in Settings, which these pages do not hold', async () => {
+    let { app, browser } = await setup()
+    try {
+      for (let path of ['/settings/jobs', '/settings/jobs/artwork-replies']) {
+        let html = await (await browser.get(path)).text()
+        assert.match(html, /href="\/settings#accounts"[^>]*>Do Nastavení/, path)
+        assert.ok(!html.includes('href="#accounts"'), path)
+      }
     } finally {
       await app.close()
     }

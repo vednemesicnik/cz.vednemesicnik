@@ -1,4 +1,6 @@
-import { atClock } from '@vednemesicnik/ui/public/typography.ts'
+import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
+
+import { TIME_ZONE } from './public/prague-clock.ts'
 
 /** The current instant; the one place the app asks the clock, so a test can stand in for it. */
 export function now(): Temporal.Instant {
@@ -8,28 +10,16 @@ export function now(): Temporal.Instant {
 /* `2026-12-09T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
 export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
-/* The association's clock, whatever the server's. */
-const TIME_ZONE = 'Europe/Prague'
-
-function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
-  return instant.toZonedDateTimeISO(TIME_ZONE)
-}
-
-/** `21:40`, as the screens write a time. */
-export function clockTime(instant: Temporal.Instant): string {
-  let time = inPrague(instant)
-  return `${time.hour}:${String(time.minute).padStart(2, '0')}`
-}
-
-/** `ve 14:38`, `v 9:12`: the time with its preposition, as Publikace writes it (`atClock`). */
-export function atTime(instant: Temporal.Instant): string {
-  return atClock(inPrague(instant).hour, clockTime(instant))
-}
-
-/** `1. 12. 2026`, as the screens write a date; a month is never a word. */
-export function calendarDate(instant: Temporal.Instant): string {
-  return calendarDay(inPrague(instant).toPlainDate())
-}
+/*
+ * The times and dates every Remix app's screens write alike: `clockTime` (`21:40`), `atTime`
+ * (`ve 14:38`), `calendarDate` (`1. 12. 2026`) and `dayOf` (_dnes_, _včera_ or the date).
+ */
+export {
+  atTime,
+  clockTime,
+  formatDate as calendarDate,
+  formatDay as dayOf,
+} from '@vednemesicnik/server-kit/prague-time.ts'
 
 /** `1. 12. 2026`: a Prague day as `calendarDate` writes it. */
 export function calendarDay(date: Temporal.PlainDate): string {
@@ -39,6 +29,16 @@ export function calendarDay(date: Temporal.PlainDate): string {
 /** The Prague calendar day `instant` falls on. */
 export function pragueDate(instant: Temporal.Instant): Temporal.PlainDate {
   return inPrague(instant).toPlainDate()
+}
+
+/** What the clock in Prague shows at `instant`. */
+export function pragueWallClock(instant: Temporal.Instant): Temporal.PlainDateTime {
+  return inPrague(instant).toPlainDateTime()
+}
+
+/** The Prague calendar month `instant` falls in. */
+export function pragueMonth(instant: Temporal.Instant): Temporal.PlainYearMonth {
+  return pragueDate(instant).toPlainYearMonth()
 }
 
 /**
@@ -73,9 +73,27 @@ export function timeRange(start: Temporal.PlainDateTime, minutes: number): strin
   return `${wallTime(start)}–${wallTime(start.add({ minutes }))}`
 }
 
+/** `SEČ` or `SELČ`: the Prague clock's name on the day of `start`, for a reader who may be abroad. */
+export function zoneName(start: Temporal.PlainDateTime): string {
+  let { offset } = start.toZonedDateTime(TIME_ZONE, { disambiguation: 'compatible' })
+  return offset === '+02:00' ? 'SELČ' : 'SEČ'
+}
+
+/** The zone all of `starts` are in, or `null` when they lie on both sides of a clock change (`13k`). */
+export function sharedZoneName(starts: readonly Temporal.PlainDateTime[]): string | null {
+  let names = new Set(starts.map(zoneName))
+  let [name] = names
+  return names.size === 1 && name !== undefined ? name : null
+}
+
 /** `út 1. 12.`, a date in a column's narrow head (`13a`). */
 export function shortDay(date: Temporal.PlainDate): string {
   return `${date.toLocaleString('cs', { weekday: 'short' })} ${date.day}. ${date.month}.`
+}
+
+/** `út 1. prosince`, a date in a line of an e-mail. */
+export function lineDay(date: Temporal.PlainDate): string {
+  return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'short' })
 }
 
 /** `úterý 1. prosince`, as the deadline's error names the first date (`12a`). */
@@ -86,33 +104,25 @@ export function longDay(date: Temporal.PlainDate): string {
 /* The day of the week after _do_, in the genitive, which `Intl` does not give. */
 const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty', 'neděle']
 
-/** `pátku 27. listopadu`, the last day of voting after _do_ (`13a`). */
+/**
+ * `pátku 27. listopadu včetně`, the last day of voting after _do_ (`13a`). Voting runs the whole of
+ * it, which the date alone leaves open (copy thread `7obbsfp7`).
+ */
 export function untilDay(date: Temporal.PlainDate): string {
-  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })} včetně`
 }
 
-/* The day of the week after _v_ or _ve_, in the accusative, with the preposition it takes. */
-const WEEKDAY_ON = [
-  'v pondělí',
-  'v úterý',
-  've středu',
-  've čtvrtek',
-  'v pátek',
-  'v sobotu',
-  'v neděli',
-]
+const WEEKDAY_ACCUSATIVE = ['pondělí', 'úterý', 'středu', 'čtvrtek', 'pátek', 'sobotu', 'neděli']
+
+/** `středu 16. prosince`, the day something is planned _na_ (`cancellation-warning`). */
+export function forDay(date: Temporal.PlainDate): string {
+  return `${WEEKDAY_ACCUSATIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
+}
+
+/* Wednesday and Thursday take _ve_, every other day _v_. */
+const VE_DAYS: readonly number[] = [3, 4]
 
 /** `ve středu 2. prosince`: when something can happen next, the day in words (`14i`, `14j`). */
 export function onDay(date: Temporal.PlainDate): string {
-  return `${WEEKDAY_ON[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })}`
-}
-
-/** _dnes_, _včera_, or the date, as the access list says when somebody last signed in (`16a`). */
-export function dayOf(instant: Temporal.Instant, today: Temporal.Instant): string {
-  let day = inPrague(instant).toPlainDate()
-  let current = inPrague(today).toPlainDate()
-
-  if (day.equals(current)) return 'dnes'
-  if (day.equals(current.subtract({ days: 1 }))) return 'včera'
-  return calendarDate(instant)
+  return `${VE_DAYS.includes(date.dayOfWeek) ? 've' : 'v'} ${forDay(date)}`
 }

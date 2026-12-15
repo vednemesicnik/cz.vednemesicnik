@@ -119,8 +119,9 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let email = String(pending['email'])
           let kind: PersonKind = isOnDomainOf(email, domain) ? 'domain' : 'guest'
           if (pending['confirmed_at'] !== null) {
-            /* A guest's link is in `guest_links` once confirmed; without it they were removed
-               since, which the resolver answers. */
+            /* A guest's link is in `guest_links` once confirmed; a row without it is of somebody
+               the meeting does not invite, kept until the next retention, and the resolver
+               answers it. */
             return kind === 'domain' ? { email, status: 'domain-again' } : { status: 'none' }
           }
 

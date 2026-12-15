@@ -98,7 +98,7 @@ application can ship on its own: one behaviour on its surfaces, one job, one fix
 
 - **Too big** when it ships in parts that each work alone, or joins surfaces that do not need
   each other — a screen and a script in another repository, two unrelated flows. Split it; when
-  the parts serve one aim, they are sub-issues of an epic.
+  the parts serve one aim, they are sub-issues of one issue (§ Splitting an issue).
 - **Too small** when it needs no plan of its own: a string, a token, a few lines. It goes into
   the open issue nearest to it, or is made when a change next touches that file. Nothing is filed
   to sweep such things across the app.
@@ -111,6 +111,53 @@ The answer is the issue's **Effort** (§ Priority and effort): work bigger than 
 § For the workflow skills, **Issue weighing**, says how. The answer is the issue's **Priority**
 (§ Priority and effort). The skill filing it sets Priority and Effort itself and says why in a
 sentence.
+
+## Splitting an issue
+
+**Work that ships in more than one PR gets a sub-issue for each.** The board then shows every
+finished part as _Done_, and a PR closes exactly what it did. One issue with "PR A" and "PR B" in
+its text stays _In progress_ while half of it is already on `dev`. `/review-idea` splits work it can
+see is too big; `/plan-issue` splits an issue whose plan turns out to need more than one PR.
+
+**Where to cut.** Each part merges on its own and leaves `dev` working, and a reviewer reads it in
+one sitting. A part somebody can use or see is better than a layer of code; a part that only
+prepares the ground is worth its own issue when two later parts need it. Two or three parts are
+usual; with more, look again whether it is one aim.
+
+**Not split:**
+
+- one PR with several commits, however many steps its plan has;
+- a pure refactoring in stacked PRs ([\_branching-model.md](_branching-model.md) § Stacked PRs),
+  which changes nothing anybody sees;
+- a part that could not be merged without the next one: the cut is in the wrong place.
+
+**The parent** keeps what is true of the whole: the problem, the design and the plan, one file for
+all its parts. It is not built itself. It takes Effort _High_, moves to _In progress_ with its first
+part, and is closed after the last one. An issue of an epic is split the same way and stays in the
+epic, its parts listed under it in the epic's text.
+
+**Each sub-issue** stands on its own, because a session builds it without reading the others:
+
+- a title that names its own problem, never "part 1 of …";
+- its own acceptance criteria. Every criterion of the parent is in exactly one part, or is named in
+  each part that meets a piece of it;
+- _Not in scope_ names what the other parts carry, and _Waits on_ the part that has to be merged
+  first, by its number;
+- its own type and Effort, and the parent's label, milestone, Priority and board.
+
+The parts are filed in the order they are built, each in one go:
+
+```sh
+# with --milestone "<title>" when the parent has one
+url=$(gh issue create --type Feature --label <app> --title "…" --body-file <file>)
+n=${url##*/}
+gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues \
+  -F sub_issue_id="$(gh api repos/{owner}/{repo}/issues/$n --jq .id)" --jq .number
+gh project item-add <board> --owner vednemesicnik --url "$url"
+```
+
+Priority and Effort follow as § Priority and effort shows. `sub_issue_id` is the issue's `id`, not
+its number.
 
 ## Priority and effort
 
@@ -137,8 +184,9 @@ there; the shape is shared:
 | _Medium_ | one issue from plan to merge, along the whole line of skills       |
 | _High_   | a large PR, at the edge of what a reviewer reads in one sitting    |
 
-Work bigger than _High_ is an epic, split into sub-issues. An epic takes the Priority of its most
-pressing open sub-issue and Effort _High_; its sub-issues carry their own sizes.
+Work bigger than _High_ is split into sub-issues (§ Splitting an issue), under an epic when it is
+bigger than one plan. An epic takes the Priority of its most pressing open sub-issue and Effort
+_High_; its sub-issues carry their own sizes.
 
 - **Setting them.** Whoever files an issue sets both (§ Filing an issue). `/plan-issue` corrects
   Effort once the plan shows the size; a plan bigger than _High_ is a reason to split the issue,

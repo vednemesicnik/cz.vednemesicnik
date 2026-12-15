@@ -5,7 +5,10 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createLimitStore } from '../data/limits.server.ts'
 import { createRequestStore, OUTCOME_KEPT_FOR } from '../data/requests.server.ts'
 import { now } from '../domain/time.ts'
-import { type PeriodicJob, startPeriodicJob } from './periodic.server.ts'
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 
 export const UNVERIFIED_SWEEP_INTERVAL_MS = 60 * 60 * 1000
 

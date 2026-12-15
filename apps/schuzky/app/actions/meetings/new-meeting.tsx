@@ -13,14 +13,16 @@ import {
 import { type InvitedPerson, MAX_INVITEES } from '../../domain/public/invitees.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,
   partlySentMessage,
   REMIND_UNREACHED,
   sentMessage,
+  unknownAddressMessage,
 } from './invitation-text.ts'
 import { emptyMeetingForm, type FormCallout, NewMeetingPage } from './new-meeting-page.tsx'
 import {
@@ -72,14 +74,16 @@ export function createNewMeetingActions({
     init?: ResponseInit,
   ): Promise<Response> {
     let values = state.values
+    let at = now()
     /* What was typed and not yet a chip stays typed, the addresses the form read included. */
     return context.render(
       <NewMeetingPage
+        at={at}
         choices={await inviteeResolver.choicesOf(values, state.listed ?? new Map())}
         domain={domain}
         errors={state.errors ?? {}}
         formCallout={state.formCallout}
-        minDay={pragueDate(now()).toString()}
+        minDay={pragueDate(at).toString()}
         organiser={organiserOf(user)}
         toast={takeToast(context)}
         user={user}
@@ -127,6 +131,9 @@ export function createNewMeetingActions({
         values.invitees = asked.invitees
         if (outcome.status === 'refused') {
           return refuse({ errors: { invitees: groupRefusedMessage(outcome.group) }, listed })
+        }
+        if (outcome.status === 'unknown-address') {
+          return refuse({ errors: { invitees: unknownAddressMessage(outcome.email) }, listed })
         }
         if (outcome.status === 'unavailable') {
           return refuse({ formCallout: { message: GROUPS_UNAVAILABLE_MESSAGE }, listed })
@@ -178,16 +185,13 @@ export function createNewMeetingActions({
           { email: user.email, name: user.displayName },
           {
             deadline: draft.deadline.toString(),
-            description: draft.description,
             durationMinutes: draft.durationMinutes,
-            hasMeet: draft.hasMeet,
             key: result.key,
-            place: draft.place,
             slots: draft.slots.map((start) => start.toString({ smallestUnit: 'minute' })),
-            timeZone: 'Europe/Prague',
             title: draft.title,
           },
           result.invitations,
+          context.get(RequestStart),
         )
         flashToast(
           context,

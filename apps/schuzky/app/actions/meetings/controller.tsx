@@ -1,10 +1,21 @@
 import { createController } from 'remix/router'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { Calendar } from '../../calendar/calendar.server.ts'
-import { createDateConfirmation } from '../../calendar/confirm-date.server.ts'
+import type { FreeBusy } from '../../calendar/free-busy.server.ts'
+import { createMeetingCancellation } from '../../calendar/cancel-meeting.server.ts'
+import { createDateChange } from '../../calendar/change-date.server.ts'
+import { createDetailsChange } from '../../calendar/change-details.server.ts'
+import {
+  type ConfirmingCalendar,
+  createDateConfirmation,
+} from '../../calendar/confirm-date.server.ts'
+import type { MeetingQueue } from '../../calendar/meeting-queue.server.ts'
 import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
+import type { EventDeleteStore } from '../../data/event-delete.server.ts'
+import type { EventDetailChangeStore } from '../../data/event-detail-changes.server.ts'
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { LimitStore } from '../../data/limits.server.ts'
@@ -14,21 +25,29 @@ import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import type { PendingVoteStore } from '../../data/pending-votes.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
+import { now } from '../../domain/time.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
 import type { SendNotice } from '../../mail/send-notice.server.ts'
 import { routes } from '../../routes.ts'
+import { createEstimatesFor } from './calendar-estimates.ts'
 import { createReadCalendar } from './calendar-reading.ts'
 import { createCancelActions } from './cancel-meeting.ts'
+import { createChangeDateActions } from './change-date.ts'
 import { createConfirmActions } from './confirm-date.ts'
+import { createAvailabilityAt } from './date-availability.ts'
+import { createDismissAccountPromptAction } from './dismiss-account-prompt.ts'
+import { createEditDetailsActions } from './edit-details.tsx'
 import { createEditActions } from './edit-meeting.tsx'
-import { createEmailSending } from './email-sending.ts'
+import { createEmailSending, PAGE_LAST_START_MS } from '../../mail/email-sending.ts'
 import { createExtendActions } from './extend-voting.ts'
 import { createInviteActions } from './invite-people.tsx'
 import { limitSecretOf } from './limit-key.ts'
 import { createMeetingAccess } from './meeting-access.tsx'
+import { createMeetingAvailabilityAction } from './meeting-availability.ts'
+import { createNewAvailabilityAction } from './new-meeting-availability.ts'
 import { createNewMeetingActions } from './new-meeting.tsx'
 import { createPersonalLinkAction } from './open-personal-link.ts'
-import { createOrganiserNameOf } from './organiser-name.ts'
+import { createOrganiserNameOf } from '../../mail/organiser-name.ts'
 import { createRemindAction } from './remind.ts'
 import { createRemoveInviteeActions } from './remove-invitee.ts'
 import { createRenderChoice } from './render-choice.tsx'
@@ -47,18 +66,27 @@ import { createVoteActions } from './vote.ts'
 import { createWhileVoting } from './while-voting.ts'
 
 export type MeetingsDependencies = {
-  /** The association's calendar, where a confirmed date becomes an event (`14c`). */
+  /** Whether a guest's request for an account waits in Účty (`13d`). */
+  askRequestStatus: AskRequestStatus
+  /** The calendar a confirmed date becomes an event in (`14c`). */
+  associationCalendar: ConfirmingCalendar
   calendar: Calendar
   calendarEvents: CalendarEventStore
+  detailChanges: EventDetailChangeStore
   directory: Directory
   /** Without the `@`. */
   domain: string
   /** Which client a request comes from, for the limit per IP address. */
   environment: Environment
+  eventDeletes: EventDeleteStore
+  /** Who is free at a meeting's dates, as their own calendars say (`13a`). */
+  freeBusy: FreeBusy
   guestCookie: GuestCookie
   guestLinks: GuestLinkStore
   invitableGroups: InvitableGroupStore
   limits: LimitStore
+  /** The one the night's closing waits in too. */
+  meetingQueue: MeetingQueue
   meetings: MeetingStore
   notices: NoticeStore
   openLinks: OpenLinkStore
@@ -67,6 +95,8 @@ export type MeetingsDependencies = {
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
+  /** Where Účty is reached, for the link to ask for an account (`13b`). */
+  uctyOrigin: string
   users: UserStore
 }
 
@@ -75,15 +105,21 @@ export type MeetingsDependencies = {
  * of its own, and hands them what they need. Who an action lets in is its own check.
  */
 export default function createMeetingsController({
+  askRequestStatus,
+  associationCalendar,
   calendar,
   calendarEvents,
+  detailChanges,
   directory,
   domain,
   environment,
+  eventDeletes,
+  freeBusy,
   guestCookie,
   guestLinks,
   invitableGroups,
   limits,
+  meetingQueue: queue,
   meetings,
   notices,
   openLinks,
@@ -91,18 +127,49 @@ export default function createMeetingsController({
   pendingVotes,
   reportError,
   sendNotice,
+  uctyOrigin,
   users,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
+    associationCalendar,
     calendar,
+    eventDeletes,
     events: calendarEvents,
     meetings,
     origin,
   })
+  let cancellation = createMeetingCancellation({
+    calendar,
+    confirmation,
+    eventDeletes,
+    meetings,
+    now,
+    queue,
+  })
+  let dateChange = createDateChange({
+    calendar,
+    confirmation,
+    eventDeletes,
+    events: calendarEvents,
+    meetings,
+    now,
+    queue,
+  })
+  let detailsChange = createDetailsChange({
+    calendar,
+    confirmation,
+    detailChanges,
+    eventDeletes,
+    events: calendarEvents,
+    meetings,
+    now,
+    origin,
+    queue,
+  })
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)
 
-  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups })
+  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups, users })
   let organiserNameOf = createOrganiserNameOf({ users })
   let { endedLink, meetingAt, organisedAt, viewerFor, whoIsAt } = createMeetingAccess({
     guestCookie,
@@ -118,17 +185,26 @@ export default function createMeetingsController({
     readCalendar,
   })
   let { deliver, sendInvitations } = createEmailSending({
+    lastStartMs: PAGE_LAST_START_MS,
     notices,
     origin,
     reportError,
     sendNotice,
   })
-  let renderMeeting = createRenderMeeting({ meetings, notices, origin })
+  let renderMeeting = createRenderMeeting({
+    askRequestStatus,
+    estimatesFor: createEstimatesFor({ freeBusy }),
+    meetings,
+    notices,
+    origin,
+    uctyOrigin,
+  })
+  let availabilityAt = createAvailabilityAt({ freeBusy })
   let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })
   let renderChoice = createRenderChoice({ domain })
 
   let { askCancel, cancel } = createCancelActions({
-    confirmation,
+    cancellation,
     deliver,
     meetings,
     organisedAt,
@@ -143,6 +219,12 @@ export default function createMeetingsController({
     organisedAt,
     pastVoting,
     votingOrganisedAt,
+  })
+  let { editDetails, saveDetails } = createEditDetailsActions({
+    detailsChange,
+    meetings,
+    organisedAt,
+    readCalendar,
   })
   let { invite, sendInvite } = createInviteActions({
     confirmation,
@@ -171,7 +253,15 @@ export default function createMeetingsController({
   })
   let { askExtend, extend } = createExtendActions({ meetings, organisedAt, renderMeeting })
   let { askConfirm, confirm } = createConfirmActions({
+    associationCalendar,
+    calendarEvents,
     confirmation,
+    meetings,
+    organisedAt,
+    renderMeeting,
+  })
+  let { askChangeDate, changeDate } = createChangeDateActions({
+    dateChange,
     meetings,
     organisedAt,
     renderMeeting,
@@ -188,13 +278,18 @@ export default function createMeetingsController({
     actions: {
       new: newMeeting.new,
       directory: createDirectoryAction({ directory, invitableGroups }),
+      newAvailability: createNewAvailabilityAction({ availabilityAt, domain }),
       create: newMeeting.create,
       show: createShowAction({ readCalendar, renderChoice, renderMeeting, viewerFor }),
       edit,
       saveEdit,
+      availability: createMeetingAvailabilityAction({ availabilityAt, meetingAt }),
+      editDetails,
+      saveDetails,
       invite,
       sendInvite,
       vote,
+      dismissAccountPrompt: createDismissAccountPromptAction({ meetings, viewerFor }),
       editVote,
       openLink: createPersonalLinkAction({ domain, endedLink, guestCookie, guestLinks, meetingAt }),
       requestLink: createRequestLinkAction({
@@ -246,6 +341,8 @@ export default function createMeetingsController({
       extend,
       askCancel,
       cancel,
+      askChangeDate,
+      changeDate,
       askConfirm,
       confirm,
       askRemoveInvitee,

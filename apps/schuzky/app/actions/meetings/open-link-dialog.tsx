@@ -38,7 +38,7 @@ function votesHint(hasVotes: boolean): string {
 }
 
 /**
- * `17a`'s dialog from ⋯ and `17b`'s two red ones. Focus starts on _Zrušit_, so Enter on arrival
+ * `17a`'s dialog from ⋯ and `17b`'s two red ones. Focus starts on _Zpět_, so Enter on arrival
  * changes nothing; the red ones carry the link they replace or turn off, so a second tab writes
  * nothing.
  */
@@ -48,7 +48,7 @@ export function OpenLinkDialog(handle: Handle<OpenLinkDialogProps>) {
     let back = routes.meetings.show.href({ key: meetingKey })
     let cancel = (
       <DialogCancel autofocus href={back}>
-        Zrušit
+        Zpět
       </DialogCancel>
     )
 

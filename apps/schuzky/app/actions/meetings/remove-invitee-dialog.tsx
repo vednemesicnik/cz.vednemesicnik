@@ -28,7 +28,7 @@ const whoStyle = css({ fontWeight: 'var(--font-weight-semibold)', overflowWrap: 
 
 /**
  * _Odebrat z pozvaných?_ (`17h`; copy `uc6129by`). The title names nobody, so no name has to be
- * declined; focus starts on _Zrušit_, so Enter on arrival removes nobody.
+ * declined; focus starts on _Zpět_, so Enter on arrival removes nobody.
  */
 export function RemoveInviteeDialog(handle: Handle<RemoveInviteeDialogProps>) {
   return () => {
@@ -54,7 +54,7 @@ export function RemoveInviteeDialog(handle: Handle<RemoveInviteeDialogProps>) {
           })}
         >
           <DialogCancel autofocus href={routes.meetings.show.href({ key: meetingKey })}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             Odebrat

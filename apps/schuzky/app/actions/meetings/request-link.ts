@@ -17,8 +17,9 @@ import { LINK_EMAIL_MESSAGES, linkClientLimitMessage, linkLimitMessage } from '.
 import { limitKey } from './limit-key.ts'
 import { LINK_SENT_SESSION_KEY } from './link-sent.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import { noticeKey } from '../../mail/notice-key.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { RenderChoice } from './render-choice.tsx'
 
 /** _Poslat odkaz znovu_ once per 5 minutes for each typed address, invited or not (`10c`). */
@@ -79,10 +80,8 @@ export function createRequestLinkAction({
       }
 
       /* Both limits count every well-formed address, invited or not, so neither the card
-         nor the limit's sentence tells who is invited. A counted request older than the
-         longest window counts for nothing, swept by every request, refused or not. */
+         nor the limit's sentence tells who is invited. */
       let at = now()
-      await limits.sweep(at.subtract(LINK_CLIENT_LIMIT.window))
       let checks: [kind: 'link-address' | 'link-client', key: string, limit: Limit][] = [
         ['link-address', limitKey(limitSecret, `${meeting.key}:${email}`), LINK_ADDRESS_LIMIT],
         [
@@ -110,11 +109,11 @@ export function createRequestLinkAction({
       if (result.status === 'replaced') {
         let organiserName = await organiserNameOf(meeting)
         let notice: LinkAgain = {
-          idempotencyKey: `${meeting.key}:link-again:${result.noticeId}`,
+          idempotencyKey: noticeKey(meeting.key, 'link-again', result.noticeId),
           isGuest: true,
           kind: 'link-again',
           link: guestLink(origin, meeting.key, result.token),
-          meeting: noticeMeetingOf(meeting),
+          meeting: noticeMeetingOf(meeting, at),
           organiser: { email: meeting.organiser, name: organiserName },
           to: email,
         }

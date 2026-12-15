@@ -15,9 +15,10 @@ import { MAX_INVITEES, tooManyText } from '../../domain/public/invitees.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,
   INVITE_TEXT,
@@ -29,10 +30,11 @@ import {
   REMIND_UNREACHED,
   sentMessage,
   skippedText,
+  unknownAddressMessage,
 } from './invitation-text.ts'
 import { type InviteCallout, InvitePage } from './invite-page.tsx'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import type { InviteeResolver, ListedGroups } from './resolve-invitees.server.ts'
 import { canExtend, type WhileVoting } from './while-voting.ts'
@@ -176,12 +178,15 @@ export function createInviteActions({
           refuse({ error: tied`${tooManyText(invited.size, values.groups.length > 0)}` })
         if (isTooMany(people)) return refuseTooMany()
 
-        let resolved = await inviteeResolver.resolve(people, groups, values)
+        let resolved = await inviteeResolver.resolve(people, groups, values, invited)
         /* A group typed as a person is drawn back as the group it is, counted. */
         values = { ...values, ...resolved.asked }
         listed = resolved.listed
         if (resolved.outcome.status === 'refused') {
           return refuse({ error: groupRefusedMessage(resolved.outcome.group) })
+        }
+        if (resolved.outcome.status === 'unknown-address') {
+          return refuse({ error: unknownAddressMessage(resolved.outcome.email) })
         }
         if (resolved.outcome.status === 'unavailable') {
           return refuse({
@@ -227,8 +232,9 @@ export function createInviteActions({
 
         let { failed, sent } = await sendInvitations(
           { email: user.email, name: user.displayName },
-          noticeMeetingOf(await current()),
+          noticeMeetingOf(await current(), at),
           result.invitations,
+          context.get(RequestStart),
         )
         flashToast(context, invitedToast(sent, failed.length, result.skipped))
         return redirect(routes.meetings.show.href({ key }), 303)

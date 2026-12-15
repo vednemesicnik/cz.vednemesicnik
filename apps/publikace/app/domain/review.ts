@@ -7,7 +7,7 @@
 
 import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME } from './approvals.ts'
 import { artworksCount } from './artwork.ts'
-import type { JobHealth, JobState } from './job-run.ts'
+import type { JobHealth, JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
 import {
   clockTime,

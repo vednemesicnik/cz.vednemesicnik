@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -275,12 +275,26 @@ describe('the organiser’s results', () => {
       return { karel: await inviteeId(key, KAREL), key, linkId: link.id }
     }
 
-    it('removes somebody who came through the open link, and replaces their unconfirmed votes', async () => {
+    it('removes somebody who came through the open link with all their pending votes there', async () => {
       let { karel, key, linkId } = await joined()
-      await opened!.database.exec(
-        sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at)
-          VALUES (${linkId}, ${KAREL}, 'Karel', '{}', 'hash-karel', ${stamp(AT)})`,
-      )
+      let otherKey = await created({ hasOpenLink: true })
+      let otherLinkId = (await meetings.find(otherKey, AT))!.openLink!.id
+      let moment = stamp(AT)
+      let add = (
+        tokenHash: string,
+        row: { confirmed?: string; email?: string; link?: number; replaced?: string } = {},
+      ) =>
+        opened!.database.exec(
+          sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at,
+              replaced_at, confirmed_at)
+            VALUES (${row.link ?? linkId}, ${row.email ?? KAREL}, 'Karel', '{}', ${tokenHash},
+              ${moment}, ${row.replaced ?? null}, ${row.confirmed ?? null})`,
+        )
+      await add('confirmed', { confirmed: moment })
+      await add('replaced', { replaced: moment })
+      await add('waiting')
+      await add('somebody-else', { confirmed: moment, email: GUEST })
+      await add('other-meeting', { confirmed: moment, link: otherLinkId })
 
       assert.equal(await meetings.removeJoined({ at: AT, inviteeId: karel, key }), 'removed')
       let found = (await meetings.find(key, AT))!
@@ -288,12 +302,12 @@ describe('the organiser’s results', () => {
         found.invitees.some((invitee) => invitee.email === KAREL),
         false,
       )
-      assert.equal(
-        await count(
-          sql`SELECT COUNT(*) AS n FROM pending_votes
-            WHERE email = ${KAREL} AND replaced_at IS NOT NULL`,
-        ),
-        1,
+      let left = await opened!.database.exec(
+        sql`SELECT token_hash FROM pending_votes ORDER BY token_hash`,
+      )
+      assert.deepEqual(
+        (left.rows ?? []).map((row) => row['token_hash']),
+        ['other-meeting', 'somebody-else'],
       )
     })
 

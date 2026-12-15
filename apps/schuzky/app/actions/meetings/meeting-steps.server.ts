@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 
 import { openDatabase } from '../../data/database.server.ts'
@@ -323,4 +323,24 @@ export async function eventRowOf(key: string): Promise<Record<string, unknown> |
 /** `count` members on the domain, none of them the organiser. */
 export function members(count: number): string[] {
   return Array.from({ length: count }, (_, index) => `clen-${index + 1}@vednemesicnik.test`)
+}
+
+/** Every row of every table but when a session was last used, to tell that nothing was written. */
+export async function dump(): Promise<string> {
+  let opened = openDatabase(testApp.databaseFile)
+  try {
+    let tables = await opened.database.exec(
+      sql`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`,
+    )
+    let rows: unknown[] = []
+    for (let { name } of tables.rows ?? []) {
+      let table = String(name)
+      rows.push([table, (await opened.database.exec(`SELECT * FROM "${table}"`)).rows])
+    }
+    return JSON.stringify(rows, (name, value: unknown) =>
+      name === 'last_seen_at' ? undefined : value,
+    )
+  } finally {
+    await opened.close()
+  }
 }

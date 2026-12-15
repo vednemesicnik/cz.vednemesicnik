@@ -13,15 +13,11 @@ import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-me
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
-import {
-  requireAdministrator,
-  ROLE_LOST_MESSAGE,
-  type SignedInUser,
-} from '../../middleware/auth.server.ts'
-import type { AppContext } from '../../router.ts'
+import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, takeToast } from '../../ui/toast.server.ts'
-import { type AddForm, type RemovalQuestion, SettingsPage } from './settings-page.tsx'
+import { flashToast } from '../../ui/toast.server.ts'
+import { formText, idParam, type PageContext, roleLost } from './change-steps.ts'
+import type { RenderSettings } from './render-settings.tsx'
 
 export type SettingsDependencies = {
   /** The membership service, its group names recorded as it answers. */
@@ -29,41 +25,12 @@ export type SettingsDependencies = {
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
+  renderSettings: RenderSettings
   users: UserStore
-}
-
-type PageState = { addForm?: AddForm; question?: RemovalQuestion }
-
-/*
- * What the page's helpers read of an action's context. Loose on purpose: the actions' contexts
- * differ in their params, and the session and the form are read back by their keys.
- */
-type PageContext = {
-  get(key: unknown): unknown
-  render: AppContext['render']
-}
-
-function formText(context: PageContext, name: string): string {
-  let value = (context.get(FormData) as FormData).get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-/** A row's id from the address, or `null` for anything that cannot be one. */
-function idParam(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
 }
 
 function backToSettings(): Response {
   return redirect(routes.settings.index.href(), 303)
-}
-
-/**
- * A change refused because its sender is no longer an administrator: Settings is not theirs to
- * see, so they go to `/` with the error toast (`16a`).
- */
-function roleLost(context: PageContext): Response {
-  flashToast(context, { message: ROLE_LOST_MESSAGE, tone: 'error' })
-  return redirect(routes.home.href(), 303)
 }
 
 /** The answer to a removal the store refused: the role lost, or the page as it now stands. */
@@ -74,41 +41,17 @@ function afterRemoval(context: PageContext, result: ChangeResult): Response {
 }
 
 /**
- * Nastavení › _Přístup_ (`16a`, `16b`): the administrators and the organiser groups, with their
- * add form and their removals. Every action is an administrator's; the stores check it again
- * inside the change, so a role lost meanwhile is seen.
+ * Nastavení (`16a`, `16b`): the page, and the administrators and the organiser groups with their add
+ * form and their removals. Every action is an administrator's; the stores check it again inside the
+ * change, so a role lost meanwhile is seen.
  */
 export default function createSettingsController({
   checkMembership,
   domain,
   groups,
+  renderSettings,
   users,
 }: SettingsDependencies) {
-  async function renderSettings(
-    context: PageContext,
-    user: SignedInUser,
-    state: PageState = {},
-    init?: ResponseInit,
-  ): Promise<Response> {
-    let [administrators, organiserGroups] = await Promise.all([
-      users.listAdministrators(),
-      groups.list(),
-    ])
-    return context.render(
-      <SettingsPage
-        addForm={state.addForm}
-        administrators={administrators}
-        domain={domain}
-        groups={organiserGroups}
-        question={state.question}
-        toast={takeToast(context)}
-        today={now()}
-        user={user}
-      />,
-      init,
-    )
-  }
-
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
     actions: {
@@ -192,11 +135,12 @@ export default function createSettingsController({
         let id = idParam(context.params.id)
         if (id === null) return backToSettings()
 
-        let group = (await groups.list()).find((candidate) => candidate.id === id)
+        let listed = await groups.list()
+        let group = listed.find((candidate) => candidate.id === id)
         if (group === undefined) return backToSettings()
 
         return renderSettings(context, context.auth.identity, {
-          question: { group, kind: 'group' },
+          question: { group, isLast: listed.length === 1, kind: 'group' },
         })
       },
 

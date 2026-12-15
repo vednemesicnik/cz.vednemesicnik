@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { Meeting, MeetingInvitee, Vote } from '../data/meetings.server.ts'
@@ -36,6 +36,7 @@ function invitee(
     id,
     kind: email.endsWith('@external.test') ? 'guest' : 'domain',
     name: null,
+    promptDismissedAt: null,
     viaGroup: null,
     votedAt: null,
     ...overrides,
@@ -53,6 +54,7 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
     description: '',
     durationMinutes: 90,
     hasMeet: false,
+    isAbandoned: false,
     invitees: [
       invitee(1, JAKUB, { name: 'Jakub Novák' }),
       invitee(2, EVA, { name: 'Eva Králová' }),
@@ -125,7 +127,7 @@ describe('leadingSlots', () => {
 describe('meetingStatusFor', () => {
   it('waits for an invitee’s vote and runs once it is sent', () => {
     assert.deepEqual(meetingStatusFor(meeting(), EVA), {
-      detail: 'do pátku 27. listopadu',
+      detail: 'do pátku 27. listopadu včetně',
       label: 'Čeká na váš hlas',
       tone: 'waiting',
     })
@@ -141,7 +143,7 @@ describe('meetingStatusFor', () => {
 
   it('shows the organiser Hlasuje se before their own vote', () => {
     assert.deepEqual(meetingStatusFor(meeting(), JAKUB), {
-      detail: 'do pátku 27. listopadu',
+      detail: 'do pátku 27. listopadu včetně',
       label: 'Hlasuje se',
       tone: 'running',
     })
@@ -150,14 +152,20 @@ describe('meetingStatusFor', () => {
   it('waits again for a date added after the vote (`13f`)', () => {
     let votes: Vote[] = [{ inviteeId: 2, slotId: 10, value: 'yes' }]
     let one = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })], votes })
-    assert.equal(meetingStatusFor(one, EVA).detail, 'u\u00a0nového termínu, do pátku 27. listopadu')
+    assert.equal(
+      meetingStatusFor(one, EVA).detail,
+      'u\u00a0nového termínu, do pátku 27. listopadu včetně',
+    )
 
     let two = meeting({
       invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
       slots: [...one.slots, { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }],
       votes,
     })
-    assert.equal(meetingStatusFor(two, EVA).detail, 'u\u00a0nových termínů, do pátku 27. listopadu')
+    assert.equal(
+      meetingStatusFor(two, EVA).detail,
+      'u\u00a0nových termínů, do pátku 27. listopadu včetně',
+    )
   })
 
   it('names the later states as `product.md` does', () => {
@@ -191,7 +199,7 @@ describe('overviewFor', () => {
   })
 
   it('gives every row its cells and its note, and counts who voted', () => {
-    let overview = overviewFor(voted, EVA, 'Jakub Novák', BEFORE)
+    let overview = overviewFor(voted, EVA, 'Jakub Novák', BEFORE, null)
     assert.equal(overview.kind, 'table')
     if (overview.kind !== 'table') return
     assert.equal(overview.voted, 1)
@@ -219,7 +227,7 @@ describe('overviewFor', () => {
         invitee(5, GUEST, { arrivedVia: 'open-link', name: 'Ondra Černý', votedAt: AT }),
       ],
     })
-    let organisers = overviewFor(linked, JAKUB, 'Jakub Novák', BEFORE)
+    let organisers = overviewFor(linked, JAKUB, 'Jakub Novák', BEFORE, null)
     assert.equal(organisers.kind, 'table')
     if (organisers.kind !== 'table') return
     assert.deepEqual(
@@ -231,7 +239,7 @@ describe('overviewFor', () => {
         ['Ondra Černý', 'bez účtu · přes odkaz'],
       ],
     )
-    let evas = overviewFor(linked, EVA, 'Jakub Novák', BEFORE)
+    let evas = overviewFor(linked, EVA, 'Jakub Novák', BEFORE, null)
     assert.equal(
       evas.kind === 'table' && evas.rows.some((row) => /přes odkaz/.test(row.note)),
       false,
@@ -240,7 +248,7 @@ describe('overviewFor', () => {
 
   it('shows a guest’s address to the organiser and to the guest alone', () => {
     let rowsFor = (viewer: string) => {
-      let overview = overviewFor(voted, viewer, 'Jakub Novák', BEFORE)
+      let overview = overviewFor(voted, viewer, 'Jakub Novák', BEFORE, null)
       return overview.kind === 'table'
         ? overview.rows.map((row) => [row.name, row.isAddress, row.note])
         : []
@@ -253,12 +261,12 @@ describe('overviewFor', () => {
 
   it('awaits no vote of the viewer once the meeting is cancelled (14v)', () => {
     let cancelled: Meeting = { ...voted, cancelledAt: BEFORE, state: 'cancelled' }
-    let overview = overviewFor(cancelled, GUEST, 'Jakub Novák', BEFORE)
+    let overview = overviewFor(cancelled, GUEST, 'Jakub Novák', BEFORE, null)
     assert.equal(overview.kind === 'table' && overview.rows[2]?.note, 'vy · bez účtu · bez hlasu')
   })
 
   it('shows a visitor a guest without a name as _Host_, and a member by their address', () => {
-    let visitors = overviewFor(voted, null, 'Jakub Novák', BEFORE)
+    let visitors = overviewFor(voted, null, 'Jakub Novák', BEFORE, null)
     assert.equal(visitors.kind, 'table')
     if (visitors.kind !== 'table') return
     assert.deepEqual(
@@ -270,14 +278,14 @@ describe('overviewFor', () => {
       ],
     )
     let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })
-    let rows = overviewFor(unnamedMember, null, 'Jakub Novák', BEFORE)
+    let rows = overviewFor(unnamedMember, null, 'Jakub Novák', BEFORE, null)
     assert.equal(rows.kind === 'table' && rows.rows[1]?.name, EVA)
   })
 
   it('gives nobody but the organiser a vote when the votes are hidden', () => {
     let hidden = { ...voted, areVotesVisible: false }
-    assert.deepEqual(overviewFor(hidden, EVA, 'Jakub Novák', BEFORE), { kind: 'hidden' })
-    let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák', BEFORE)
+    assert.deepEqual(overviewFor(hidden, EVA, 'Jakub Novák', BEFORE, null), { kind: 'hidden' })
+    let organisers = overviewFor(hidden, JAKUB, 'Jakub Novák', BEFORE, null)
     assert.equal(organisers.kind, 'table')
     assert.equal(organisers.kind === 'table' && organisers.isOnlyOrganiserSees, true)
   })
@@ -292,7 +300,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
 
   it('leads only among the dates that have not begun, and says so when that changed the lead', () => {
     /* 21:00 in Prague on 1 December: the first date has begun. */
-    let overview = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', AT)
+    let overview = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', AT, null)
     assert.equal(overview.kind, 'table')
     if (overview.kind !== 'table') return
     assert.deepEqual(
@@ -304,13 +312,13 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
     )
     assert.equal(overview.isBegunSkipped, true)
 
-    let before = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', BEFORE)
+    let before = overviewFor(meeting({ state: 'pick', votes }), JAKUB, 'Jakub Novák', BEFORE, null)
     assert.equal(before.kind === 'table' && before.isBegunSkipped, false)
   })
 
   it('leads to no date of a cancelled meeting, and marks only the one it had (14v)', () => {
     let marks = (cancelled: Meeting) => {
-      let overview = overviewFor(cancelled, JAKUB, 'Jakub Novák', AT)
+      let overview = overviewFor(cancelled, JAKUB, 'Jakub Novák', AT, null)
       if (overview.kind !== 'table') return assert.fail('a table')
       assert.equal(overview.isBegunSkipped, false)
       return overview.columns.map((column) => [column.isLeading, column.chosenLabel])
@@ -333,6 +341,8 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
 
   it('tints the confirmed date in place of the leading one, as moved once moved', () => {
     let confirmedEvent = {
+      calendar: { id: 'c', name: 'Schůzky spolku' },
+      cancelAttempt: null,
       confirmedAt: BEFORE,
       endsAt: Temporal.PlainDateTime.from('2026-12-02T19:30'),
       etag: '"1"',
@@ -345,7 +355,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
       startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00'),
     }
     let confirmed = meeting({ confirmedEvent, state: 'confirmed', votes })
-    let overview = overviewFor(confirmed, EVA, 'Jakub Novák', BEFORE)
+    let overview = overviewFor(confirmed, EVA, 'Jakub Novák', BEFORE, null)
     if (overview.kind !== 'table') return assert.fail('a table')
     assert.deepEqual(
       overview.columns.map((column) => [column.isLeading, column.chosenLabel]),
@@ -359,7 +369,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
       state: 'confirmed',
       votes,
     })
-    let movedOverview = overviewFor(moved, EVA, 'Jakub Novák', BEFORE)
+    let movedOverview = overviewFor(moved, EVA, 'Jakub Novák', BEFORE, null)
     if (movedOverview.kind !== 'table') return assert.fail('a table')
     assert.equal(movedOverview.columns[1]!.chosenLabel, CHOSEN_LABELS.moved)
   })

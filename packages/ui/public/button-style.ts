@@ -164,6 +164,9 @@ export const buttonStyle = css({
     color: 'var(--vdm-btn-ink)',
   },
 
+  /* What the spinner of a wait that keeps the label stands at the edge of. */
+  '&[data-label-kept]': { position: 'relative' },
+
   '&:active:not(:disabled)': { transform: 'scale(0.98)' },
   '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
   '&:focus-visible': { boxShadow: 'var(--vdm-btn-focus, var(--focus-shadow))', outline: 'none' },

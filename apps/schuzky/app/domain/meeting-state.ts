@@ -63,9 +63,14 @@ export function canConfirm(
 }
 
 /**
- * Whether the organiser can cancel a meeting in `state` (`14q`): while it votes or waits for its
- * date. A cancellation is final, so nothing leads back.
+ * Whether the organiser can cancel the meeting at `at` (`14q`): while it votes or waits for its
+ * date, and once confirmed until its event ends. A cancellation is final, so nothing leads back.
  */
-export function canCancel(state: MeetingState): boolean {
-  return state === 'voting' || state === 'pick'
+export function canCancel(
+  meeting: { confirmedEvent: { endsAt: Temporal.PlainDateTime } | null; state: MeetingState },
+  at: Temporal.Instant,
+): boolean {
+  if (meeting.state === 'voting' || meeting.state === 'pick') return true
+  if (meeting.state !== 'confirmed' || meeting.confirmedEvent === null) return false
+  return Temporal.Instant.compare(pragueInstant(meeting.confirmedEvent.endsAt), at) > 0
 }

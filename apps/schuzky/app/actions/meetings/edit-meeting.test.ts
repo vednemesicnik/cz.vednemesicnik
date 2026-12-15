@@ -1,21 +1,25 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { MESSAGES } from '../../domain/meeting-form.ts'
+import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import { MISSING_CHOICE_MESSAGE } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { EVA, MARIE, textOf } from '../../test-app.server.ts'
-import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
-  CONFIRMED_MEANWHILE_MESSAGE,
+  confirmedMeanwhileText,
   confirmingText,
   locksChangedText,
+  NOT_SAVED_MESSAGE,
+  notSavedText,
   VOTING_ENDED_MESSAGE,
+  VOTING_ENDED_REASON,
+  VOTING_OVER_MESSAGE,
 } from './edit-text.ts'
 import { invitingWaitsText } from './invitation-text.ts'
 import {
@@ -80,6 +84,8 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
       }
     }
     assert.equal((await testApp.browser().get(edit)).status, 303)
+    /* Brought back after a save, the form is drawn anew. */
+    assert.match(await textOf(jakub.get(edit)), /fresh-on-return/)
 
     await setState(key, 'pick')
     for (let href of [edit, inviting]) {
@@ -134,7 +140,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     await saveEdit(jakub, key, await openEdit(jakub, key), {
       /* A length forged past the lock changes nothing. */
       duration: '30',
-      remove_slot: String(first),
+      remove_slot: `${inDays(7)}T18:00`,
       slot_day: inDays(20),
       slot_time: '17:00',
     })
@@ -237,7 +243,36 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assert.equal((await slotIdsOf(jakub, key)).length, 3)
   })
 
-  it('keeps the dates marked for removal when the votes were hidden meanwhile', async () => {
+  it('saves only what the organiser changed over what another tab saved meanwhile', async () => {
+    let jakub = await organiser()
+    for (let isRefusedFirst of [false, true]) {
+      let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+      let form = await openEdit(jakub, key)
+      let other = { duration: '60', place: 'Kavárna' }
+      assert.equal((await saveEdit(jakub, key, await openEdit(jakub, key), other)).status, 303)
+
+      let removing = { slot_day: inDays(7), slot_time: '18:00' }
+      if (isRefusedFirst) {
+        let refused = await saveEdit(jakub, key, form, { ...removing, title: ' ' })
+        assert.equal(refused.status, 400)
+        form = drawnFields(await textOf(refused), routes.meetings.saveEdit.href({ key }))
+        assert.deepEqual(
+          [form['duration'], form['place'], form['slot_day']],
+          [['60'], ['Kavárna'], [inDays(7)]],
+        )
+      }
+      let saved = await saveEdit(jakub, key, form, { ...removing, title: 'Porada redakce' })
+      assert.equal(saved.status, 303)
+      let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
+      assertSays(page, 'Schůzka je uložená.')
+      assert.match(page, /<h1[^>]*>Porada redakce<\/h1>/)
+      assert.match(page, /18:00–19:00/)
+      assert.match(page, /Kavárna/)
+      assert.equal((await slotIdsOf(jakub, key)).length, 1)
+    }
+  })
+
+  it('leaves the votes hidden in another tab hidden, and saves the dates marked for removal', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
     await vote(await signedIn(EVA), key, ['yes', 'no'])
@@ -245,17 +280,28 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let hiding = { ...(await openEdit(jakub, key)), votes_visible: [] }
     assert.equal((await saveEdit(jakub, key, hiding)).status, 303)
 
-    let [first] = await slotIdsOf(jakub, key)
-    let answer = await saveEdit(jakub, key, drawn, { remove_slot: String(first) })
+    assert.equal(
+      (await saveEdit(jakub, key, drawn, { remove_slot: `${inDays(7)}T18:00` })).status,
+      303,
+    )
+    assert.equal((await slotIdsOf(jakub, key)).length, 1)
+    assert.equal((await openEdit(jakub, key))['votes_visible'], undefined)
+  })
+
+  it('does not show votes hidden while somebody sent one, and keeps the rest typed', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email], votes_visible: [] }))
+    let drawn = await openEdit(jakub, key)
+    await vote(await signedIn(EVA), key, ['yes', 'no'])
+
+    let showing = { place: 'Kavárna', votes_visible: 'on' }
+    let answer = await saveEdit(jakub, key, drawn, showing)
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
-    assertSays(html, locksChangedText('votes-hidden', { hasRemoved: true, hasRewritten: false }))
+    assertSays(html, locksChangedText('votes-hidden', { hasRemoved: false, hasRewritten: false }))
     let again = drawnFields(html, routes.meetings.saveEdit.href({ key }))
-    assert.deepEqual(again['remove_slot'], [String(first)])
-    assert.equal((await slotIdsOf(jakub, key)).length, 2)
-
+    assert.deepEqual([again['place'], again['votes_visible']], [['Kavárna'], undefined])
     assert.equal((await saveEdit(jakub, key, again)).status, 303)
-    assert.equal((await slotIdsOf(jakub, key)).length, 1)
   })
 
   it('gives the errors at their fields and keeps what was typed', async () => {
@@ -284,6 +330,24 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assert.deepEqual(drawnFields(html, routes.meetings.saveEdit.href({ key }))['title'], [
       'Porada redakce',
     ])
+    /* An emptied text is a change to keep the form for. */
+    assert.equal((await saveEdit(jakub, key, drawn, { title: ' ' })).status, 409)
+
+    /* Untouched, the form has nothing to keep. */
+    let untouched = await saveEdit(jakub, key, drawn)
+    let show = routes.meetings.show.href({ key })
+    assert.deepEqual([untouched.status, untouched.headers.get('Location')], [303, show])
+    let page = await textOf(jakub.get(show))
+    assertSays(page, VOTING_ENDED_REASON)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+  })
+
+  it('names the way out of the form by where it leads', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let html = await textOf(jakub.get(routes.meetings.edit.href({ key })))
+    assert.match(html, new RegExp(`href="/m/${key}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
+    assert.doesNotMatch(html, />Zrušit</)
   })
 
   it('shows what was typed as text once the date is confirmed, or only says so (14n)', async () => {
@@ -297,16 +361,53 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
-    assertSays(html, CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(html, confirmedMeanwhileText(true))
     assert.match(html, /<dt>Název<\/dt><dd>Porada redakce<\/dd>/)
     assert.doesNotMatch(html, /Uložit schůzku/)
 
-    let untouched = await saveEdit(jakub, key, drawn)
-    assert.equal(untouched.status, 303)
-    assertSays(
-      await textOf(jakub.get(routes.meetings.show.href({ key }))),
-      ALREADY_CONFIRMED_MESSAGE,
+    let show = routes.meetings.show.href({ key })
+    assert.equal((await saveEdit(jakub, key, drawn)).status, 303)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, ALREADY_CONFIRMED_MESSAGE)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+    /* The deadline has no place in a confirmed meeting, and is a change all the same. */
+    for (let [field, value] of [
+      ['deadline', inDays(1)],
+      ['title', ' '],
+    ] as const) {
+      assert.equal((await saveEdit(jakub, key, drawn, { [field]: value })).status, 303)
+      assertSays(await textOf(jakub.get(show)), notSavedText(ALREADY_CONFIRMED_MESSAGE))
+    }
+
+    /* Once the event is over the menu has no _Upravit schůzku_, so nothing points there. */
+    await write(
+      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
+        WHERE meeting_key = ${key}`,
     )
+    let late = await textOf(saveEdit(jakub, key, drawn, { title: 'Porada redakce' }))
+    assertSays(late, confirmedMeanwhileText(false))
+    assert.doesNotMatch(late, /v nabídce/)
+  })
+
+  it('calls nothing unsaved over an untouched form once voting cannot be extended (14n)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    for (let [index, id] of (await slotIdsOf(jakub, key)).entries()) {
+      await write(sql`UPDATE slots SET starts_at = ${yesterday(`1${index}:00`)} WHERE id = ${id}`)
+    }
+    let drawn = await openEdit(jakub, key)
+    /* Another tab has renamed the meeting since: not a change of this form. */
+    await write(sql`UPDATE meetings SET title = 'Porada redakce' WHERE key = ${key}`)
+    await setDeadline(key, inDays(-1))
+    let show = routes.meetings.show.href({ key })
+    await jakub.get(show)
+
+    assert.equal((await saveEdit(jakub, key, drawn)).status, 303)
+    let page = await textOf(jakub.get(show))
+    assertSays(page, VOTING_OVER_MESSAGE)
+    assert.ok(!page.includes(plain(NOT_SAVED_MESSAGE)))
+    assert.equal((await saveEdit(jakub, key, drawn, { votes_visible: [] })).status, 303)
+    assertSays(await textOf(jakub.get(show)), notSavedText(VOTING_OVER_MESSAGE))
   })
 
   it('waits for a confirmation the calendar has not settled', async () => {
@@ -321,7 +422,12 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), confirmingText(false))
+    assertSays(await textOf(answer), confirmingText(false, true))
+    let untouched = await saveEdit(jakub, key, drawn)
+    assert.equal(untouched.status, 409)
+    let unchanged = await textOf(untouched)
+    assertSays(unchanged, confirmingText(false, false))
+    assert.ok(!unchanged.includes(plain(NOT_SAVED_MESSAGE)))
     let inviting = await invite(jakub, key, { invitee: KAREL })
     assert.equal(inviting.status, 409)
     let html = await textOf(inviting)
@@ -340,7 +446,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(await textOf(answer), confirmedMeanwhileText(true))
     assert.equal(await stateOf(key), 'confirmed')
     assert.doesNotMatch(
       await textOf(jakub.get(routes.meetings.show.href({ key }))),
@@ -359,7 +465,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
 
     let answer = await saveEdit(jakub, key, drawn, { title: 'Porada redakce' })
     assert.equal(answer.status, 409)
-    assertSays(await textOf(answer), CONFIRMED_MEANWHILE_MESSAGE)
+    assertSays(await textOf(answer), confirmedMeanwhileText(true))
     assert.equal(await stateOf(key), 'confirmed')
   })
 

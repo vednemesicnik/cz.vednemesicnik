@@ -1,14 +1,14 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import { CHOSEN_LABELS } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
-import { BEGUN_LABEL } from '../../ui/vote-overview/component.tsx'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
-import { CONFIRMED_TEXT } from './meeting-page.tsx'
+import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import {
   confirmDate,
   create,
@@ -196,7 +196,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.match(own, /, 18:00–19:30</)
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openCalendar)))
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openMeet)))
-    assert.ok(own.includes(plain(CONFIRMED_TEXT.organiser)))
+    assert.doesNotMatch(own, /mění v Kalendáři Google/)
     assert.ok(own.includes(CHOSEN_LABELS.chosen))
     assert.ok(own.includes('3 pozvaní'))
     assert.doesNotMatch(own, /aria-label="Vybrat /)
@@ -279,11 +279,13 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [GUEST] }))
     let [first] = await slotIdsOf(jakub, key)
+    testApp.calendar.setMeetLate(true)
     await confirmDate(jakub, key, first!)
     let show = routes.meetings.show.href({ key })
 
-    await write(sql`UPDATE calendar_events SET meet_link = NULL WHERE meeting_key = ${key}`)
     assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRMED_TEXT.meetPending)))
+    testApp.calendar.makeMeet(testApp.calendar.events[0]!.asked.id)
+    assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRMED_TEXT.openMeet)))
 
     let guest = await guestBrowser(key)
     assert.ok(plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))

@@ -6,15 +6,14 @@ What Schůzky protects, from whom, and how. Read with [architecture.md](architec
 
 ## What is worth protecting
 
-| Asset                           | Why it matters                                                          | Where it lives                                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Refresh token of `schuzky.app@` | reads free/busy of the whole domain, writes the association's calendar  | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                               |
-| Refresh tokens of organisers    | writes events into a person's own calendar                              | database, encrypted, one per organiser who chose _Můj kalendář_                                  |
-| Guest links                     | each one is a vote in someone's name                                    | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie |
-| Open links                      | let a member join the meeting, and anybody send its form                | in plain in the database, on the organiser's page of the meeting                                 |
-| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only | never stored; read on demand, cached 10 minutes in memory                                        |
-| Names and addresses of guests   | personal data of people outside the association                         | database, deleted with the meeting (12 months); the address shown to the organiser alone         |
-| Mail service secret             | sends e-mail from the association's mailbox to any address              | `fly secrets`, signs requests (HMAC)                                                             |
+| Asset                           | Why it matters                                                                                                                                                            | Where it lives                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refresh token of `schuzky.app@` | reads the domain's free/busy, people and groups; reads and writes events in the calendars shared with the account, as far as each is shared, the association's among them | database, encrypted (`TOKEN_KEY` in `fly secrets`)                                                                                                                                                                                         |
+| Guest links                     | each one is a vote in someone's name                                                                                                                                      | a hash in the database; the link itself in the e-mail and, signed, in the guest's meeting cookie                                                                                                                                           |
+| Open links                      | let a member join the meeting, and anybody send its form                                                                                                                  | in plain in the database, on the organiser's page of the meeting                                                                                                                                                                           |
+| Free/busy of members            | shows when a person is busy; Workspace shares it inside the domain only                                                                                                   | never stored; read on demand, cached 10 minutes in memory                                                                                                                                                                                  |
+| Names and addresses of guests   | personal data of people outside the association                                                                                                                           | database, deleted with the last meeting they are invited to (12 months after it); the address shown in the app to the organiser alone, and in a confirmed meeting's event to everybody on the domain until the event goes with its meeting |
+| Mail service secret             | sends e-mail from the association's mailbox to any address                                                                                                                | `fly secrets`, signs requests (HMAC)                                                                                                                                                                                                       |
 
 ## Trust boundaries
 
@@ -30,16 +29,22 @@ flowchart TB
   subgraph Google["Google Workspace"]
     OAUTH[Google sign-in<br/>Internal OAuth client]
     CAL[Calendar API]
+    PEOPLE[People API]
+    GROUPS[Cloud Identity Groups API]
     DIR["Membership script (GAS, admin@)"]
-    MAIL["Meeting notice script → mail service (GAS)"]
+    MAIL["Mail service of schuzky@ (GAS)"]
   end
+  ACC["Účty<br/>apps/ucty"]
   G -- HTTPS, cookie for one meeting --> APP
   U -- HTTPS, session cookie --> APP
   U -- consent --> OAUTH
   APP -- ID token check, hd claim --> OAUTH
-  APP -- OAuth token of schuzky.app@ or of the organiser --> CAL
+  APP -- OAuth token of schuzky.app@ --> CAL
+  APP -- OAuth token of schuzky.app@ --> PEOPLE
+  APP -- OAuth token of schuzky.app@ --> GROUPS
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
+  APP -- signed request, a guest's address --> ACC
 ```
 
 ## Threats and controls
@@ -68,11 +73,18 @@ flowchart TB
   hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
   address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after
   the answer, so an invited address does not answer slower than a stranger's.
+- **The state of an account request is told only to its address.** Whether a request waits in Účty is
+  asked and shown for a guest whose personal link proves the address, never for one a visitor of the
+  open link typed, whose form would otherwise tell anybody who has asked for an account. A forwarded
+  link shows it too, with the same risk as the vote. The address travels in the signed body of the
+  call, over `https` in production, and is in no URL, log line or error report; the link to Účty
+  carries only `?from=schuzky`.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or
   moved dates change it with nothing to keep in step. A cancelled meeting counts its 14 days from
-  the stored time of the cancellation.
+  the stored time of the cancellation; one the app cancelled by itself has none, since its links ended
+  14 days after the last proposed date already.
 
 ### The open link
 
@@ -92,7 +104,7 @@ flowchart TB
   form reaches the e-mail, not even the name.
 - **Limits**, a budget of their own that does not spend the organiser's 300: one confirmation
   e-mail per address per meeting every 5 minutes, counted from `pending_votes` (replaced rows
-  count); 100 a Prague day per meeting, counted from `notices` of the kind `vote-confirmation`;
+  count, those a removal deleted do not); 100 a Prague day per meeting, counted from `notices` of the kind `vote-confirmation`;
   both in the transaction that writes the pending row. And 20 sends an hour per client IP, in
   `limit_events` (`open-client`, the key an HMAC), since `notices` holds no IP. The same sentence
   answers every address.
@@ -105,9 +117,14 @@ flowchart TB
 - **Removal (`17h`)** is the organiser's alone, of an invitee who came through the open link, and
   only while voting runs; the action lets only the organiser through, and the store checks the
   other two in the transaction that deletes the row. The
-  removed person's guest links go with the row, so their meeting cookie stops opening the meeting,
-  and their unconfirmed pending votes are marked replaced, so a confirmation e-mail they still hold
-  cannot add them back.
+  removed person's guest links go with the row, so their meeting cookie stops opening the meeting.
+  Their address's pending votes for the meeting are deleted with it, confirmed or not, so a
+  confirmation e-mail they still hold is an unknown link, which leads to the choice card (`10c`) and
+  cannot add them back. A vote they sent from another address and replaced (_Zadat jinou adresu_)
+  is tied to them by nothing and goes with the nightly retention.
+- **A pending vote's id is random and never used again**, as a date's is. The visitor's session
+  names the row by it for _Poslat znovu_ and _Zadat jinou adresu_ (`17e`), and after a deletion
+  would otherwise reach the vote of whoever took the number.
 - **The confirmation token** is a personal link's: 32 random bytes, stored as SHA-256, out of the
   address bar on its first use. **`confirm` stands beside the read-only `resolve`**, and only the
   personal link's handler calls it; the meeting cookie never does, or an invitee removed in `17h`
@@ -117,7 +134,7 @@ flowchart TB
   overwritten: the e-mail never showed the typed one) and the invitee when new, marks the row confirmed and, for a guest, keeps the hash as their
   personal link. A confirmed row never writes again; a replaced row's link gets `10c` with the
   newer-link reason; a link turned off or replaced, voting over or a new address past 60 invitees
-  gets the `17g` card, which adds that the vote did not count. For a domain address the vote is
+  gets the `17g` card, which adds that the vote did not count. Once the retention has deleted the row (§ Personal data), the link is unknown and leads to the choice card (`10c`). For a domain address the vote is
   recorded when the link is opened, before the Google sign-in: opening it proves the address, since
   only that mailbox received it, and the sign-in that follows, with the meeting, never the token, in
   `redirectTo`, is how a domain user sees the meeting, never a second proof of the vote.
@@ -141,7 +158,9 @@ flowchart TB
 - **An account off the domain**, from the form's sign-in line, comes back to the form with `10a`'s
   sentence, and the form's way to vote stays open.
 - **The calendar event** of a meeting that had an open link, revoked or not, sets
-  `guestsCanSeeOtherGuests = false`, since its invitees may not know each other.
+  `guestsCanSeeOtherGuests = false`, since its invitees may not know each other. It hides the guests
+  from each other only: everybody on the domain still sees them in the association's calendar (tried,
+  #1450), which the form says above its button.
 
 ### Domain users
 
@@ -168,8 +187,9 @@ flowchart TB
 
 ### The app as a mailer
 
-Any organiser can make the app send e-mail with their own title and description to any address.
-That makes Schůzky a possible phishing relay from the association's mailbox (review finding S-01).
+Any organiser can make the app send e-mail with their own title and name to any address; the
+description reaches a mailbox only in the calendar event's invitation, which Google sends. That
+makes Schůzky a possible phishing relay from the association's mailbox (review finding S-01).
 
 - Title one line, max 120 characters; description plain text, max 1 000 characters, no links
   turned into anchors; both escaped in HTML.
@@ -196,69 +216,140 @@ That makes Schůzky a possible phishing relay from the association's mailbox (re
   not take place. It is bounded by the meeting instead: cancelling is final, so a meeting sends it
   once, to at most 59 people, and only to people already invited. Its e-mails count in the day's
   300, so everything else the organiser sends stops sooner.
+- **Google's own e-mails are outside the 300.** An invitation, a changed date, a changed title,
+  description or place and a deleted event are e-mailed by Google Calendar, and the app neither counts
+  nor limits them, so an organiser can repeat a new text to their guests by saving again and again.
+  That is accepted: the event's guests are the meeting's invitees, at most 60, each let in under the
+  limits above, so a loop reaches nobody new; nobody is invited to a confirmed meeting; and every
+  organiser was in an organiser group when they created it (log 0139).
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
-- The e-mail names the organiser in the first sentence and sets `Reply-To` to them, so a
-  recipient knows who wrote it.
-- The meeting notice script accepts only Schůzky's six templates (invitation, reminder, link
-  again, cancellation, change of dates, the open link's vote confirmation) and renders them itself, as Users Notice does; the app sends data, not
-  HTML, and the script enforces the per-meeting and per-day limits a second time. It counts a
-  cancellation in the day like the app does, and never refuses it.
+- An e-mail to an invitee names the organiser in the first sentence and sets `Reply-To` to them, so a
+  recipient knows who wrote it. The app's own two e-mails to the organiser do neither.
+- **The app's own reminders** go to the meeting's invitees and its organiser alone, at most once in 24
+  hours to each voter, and count in the organiser's 300. The voters' reminder is refused whole when it
+  would not fit; the organiser's choice of a date and the warning before a cancellation are never held
+  back, at most one a day per meeting. Nothing anybody opens or types sets them off: only the clock
+  and an administrator's _Spustit teď_, and a second run sends only what nobody confirmed.
+- **The app renders its e-mails and signs them to the mail service of `schuzky@`** (log 0145). Whoever
+  holds that key can send anything from the mailbox to anybody, as with Účty's, and the limits above
+  are checked in the app alone. Accepted: a script between them would render what the same app hands
+  it, under a key kept in the same place. The mailbox is Schůzky's own, so its reputation and its daily
+  quota are all a misuse can spend.
+
+### The app's account
+
+- **An administrator connects it**, and the app accepts one address, `APP_ACCOUNT_EMAIL`, vouched for
+  by Google. The role is asked on the way to Google and on the way back, the form carries the CSRF
+  token and the return its `state`, so nobody can bring an administrator's browser back with an
+  account or a consent of their own.
+- **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
+  carries no access. It leaves the store only for the exchange with Google, and no page, log or
+  address holds it. A changed `TOKEN_KEY` disconnects the account.
+- **The callback's query is left out of the request log**, and a refusal, which can name an account,
+  travels in the session.
+- **The scopes are not what keeps people's events unread.** `calendar.events` reaches every calendar
+  the account can see, and no narrower scope writes into a calendar shared with it
+  (`google-workspace.md` § The app account's scopes). Colleagues share their calendars with each other in full by the
+  domain's default, which is meant: within the association such things are no secret. So this account,
+  like any colleague, could read the events of everybody who has not narrowed their own sharing. **What keeps them unread is
+  that the app never asks** (§ Calendar data), and the token is guarded accordingly.
 
 ### Calendar data
 
 - **Free/busy only, for people's calendars.** The app asks `freeBusy` and never reads a person's
-  events. Nothing from it is stored.
-- **Its own events only.** The app reads only the events it made in _Schůzky spolku_, and keeps
-  their time, `etag` and links. It reads them when an invitee or the organiser opens the meeting,
-  never for somebody who only holds the meeting's key.
+  events. It stays in the process's memory for 10 minutes, as the busy times of one person and month,
+  and goes into no e-mail, which would keep it;
+  it is in no table, session or log.
+- **Of calendars, only those shared with the account.** To let an administrator pick the association's,
+  the app reads their names, descriptions, the account's right to each and whether Meet is allowed. A
+  calendar whose id is an address on the domain is somebody's own: it is left out, never offered and
+  never shown, however it is shared. The id and the name of the picked one are stored, also with each event in it, and whether it has Meet; the rest stays
+  in the process's memory until the next reading, and no log line names a calendar.
+- **Its own events only.** The app reads only the events it made in the association's calendar, by
+  their ids; whether the calendar is still shared is asked without an event in the answer. It keeps
+  their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
+  never for somebody who only holds the meeting's key. It deletes a past meeting's event before the
+  meeting, without an e-mail to the guests; a cancelled meeting's goes at the cancellation, of which
+  Google tells them (§ Personal data).
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
-  and to invitees on the domain; a guest never sees it (review finding P-04).
-- **Events** carry title, description, place, Meet link, invitees and a link back to the meeting.
-  Never votes.
-- **Organiser tokens** have the scope `calendar.events` only, are encrypted at rest, are deleted
-  when the organiser disconnects in Settings or when Google reports them revoked, and are never
-  used for anything but the events of that organiser's meetings.
+  and to invitees on the domain; a guest never sees it (review finding P-04). Whoever is not
+  signed in is a guest here whatever their address, also on a personal link to a member's row, and
+  the calendar is not asked for their page at all, so nothing of it can leak through the page or the
+  time it takes. A signed-in member who joins through the open link is invited from then on, like
+  anybody else on the domain.
+- **The forms' questions** (`POST /new/availability`, `POST /m/{key}/availability`) are answered to an
+  organiser, about a meeting that exists to its own organiser alone, and only while it votes. The
+  addresses travel in the body, so no log or URL holds them; one off the domain is counted and never
+  asked about. One question takes at most 60 people and 30 dates. An organiser can ask about anybody
+  on the domain without inviting them: they could open the same calendar in Google (`product.md`
+  § Votes and what stands in for one).
+- **Events** carry title, description, place, Meet link, invitees' addresses and a link back to the
+  meeting. Never votes, nor the name a guest gave the app.
+- **Everybody on the domain sees an event's guests.** The association's calendar is shared with the
+  domain in full, so each member sees every guest's address and answer there, invited or not (tried,
+  #1450). That is kept: the members are the association's own people, and the colleagues' overview is
+  why the calendar is shared. The confirmation says the event is seen on the domain, and the open link's
+  form tells a visitor who sees the address and from when. The other guests of an ordinary meeting see
+  each other in Google's invitation; one with an open link hides them.
+- **No person's token.** The app writes events only as `schuzky.app@` and only into the
+  association's calendar. It asks nobody for access to their calendar and stores no token of theirs (log 0141).
 
 ### Directory
 
 - The invitee search offers people on the domain (minus the app accounts) and only the groups on
-  the allow-list in Settings (`16a`), so private or technical groups never show. The Groups API
+  the allow-list in Settings (`16a`), so private or technical groups never show. The app
+  reads groups as an ordinary user, so a group that hides its members from the domain cannot be
+  invited and Schůzky never gives its membership away (log 0148). The Groups API
   call is made by the app, so the allow-list is enforced by the app before anything is returned,
   and a save refuses a group not on it, whatever the form sent: an address on the domain that the
   directory names as nobody is asked for as a group, so a group's address typed as a person is
-  still a group. While the directory does not answer, a typed address is saved as it is, since
-  nothing can tell it apart. The list is a table of its own
-  (`invitable_groups`); until Settings picks it (#1300) only the fake app and the suite fill it.
+  still a group. An address that is neither somebody nor a group that can be read is refused, and
+  the sentence does not say which it is, because the app does not know. While the directory does
+  not answer, a typed address is saved as it is, unless it is on the allow-list and so a group's. The
+  list is a table of its own (`invitable_groups`): only an administrator adds to it and removes from
+  it, in Settings, every group in it was read in full when it was added, and a search keeps its
+  groups' names as Google has them now.
+- The names and addresses of the domain's people, which everybody on the domain can look up in
+  Google, are kept in memory and read again after 10 minutes. They are never stored, and no log line names
+  a person, a group or a query.
 - The search's text is a name somebody typed: the request log leaves its query out.
 - Search needs a session of a user who may organise; a guest never reaches it.
 
 ## Personal data
 
-| Data                                                  | Purpose                                                                                | Kept                                                                                                                                                                        |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain user: e-mail, name (from Google), last sign-in | sign-in, invitee list, Settings                                                        | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest (#1301)                                                          |
-| Guest: e-mail, name                                   | invitation, vote, the name shown to other invitees, the address to the organiser alone | 12 months after the meeting ended                                                                                                                                           |
-| Votes                                                 | finding a date                                                                         | 12 months after the meeting ended                                                                                                                                           |
-| Notices: the e-mails asked for, organiser, invitee    | the daily limit, a failed invitation                                                   | with their meeting                                                                                                                                                          |
-| Pending votes: address, name, choices, token hash     | a visitor's vote until the address confirms                                            | while it can still be confirmed (voting runs, its open link holds, no newer row); then the nightly retention deletes it (#1360). A confirmed one is a guest's data          |
-| The visitor's address in their browser's session      | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                        | with the session, at most its 7 days                                                                                                                                        |
-| Limit counters: hashed address and IP                 | the limits of _Poslat odkaz znovu_ and of the open link's form                         | an hour; swept at the next request until #1301                                                                                                                              |
-| Free/busy                                             | the calendar estimate                                                                  | not stored                                                                                                                                                                  |
-| Logs                                                  | operations                                                                             | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail` |
+| Data                                                              | Purpose                                                                                                                                       | Kept                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain user: e-mail, name (from Google), last sign-in             | sign-in, invitee list, Settings                                                                                                               | while they have a session, a meeting or the administrator role; the nightly session sweep deletes the rest                                                                                                                                                                                                                                                                                                                                                                                        |
+| Guest: e-mail, name                                               | invitation, vote, the name shown to other invitees; the address to the organiser in the app, and in a confirmed meeting's event to the domain | with the last meeting they are invited to, which goes 12 months after it ended or was cancelled, later while its event cannot be deleted (row below)                                                                                                                                                                                                                                                                                                                                              |
+| A confirmed meeting's event: texts, guests' addresses and answers | the meeting in the calendar, Google's invitations                                                                                             | in Google Calendar until its meeting is deleted: a cancelled meeting's goes with the cancellation, a past one's the night its meeting reaches 12 months, deleted by the retention before the meeting and without an e-mail to the guests. While the calendar does not answer or the delete is refused or unanswered, the meeting stays with all its data and the run fails, so an administrator sees it; a calendar deleted for good or never shared again keeps its meetings until somebody acts |
+| Changes of a confirmed meeting's texts                            | knowing the app's own change after a lost answer                                                                                              | until it is known how the change ended; one nobody knows the end of goes with its meeting (row above)                                                                                                                                                                                                                                                                                                                                                                                             |
+| Votes                                                             | finding a date                                                                                                                                | with their meeting, 12 months after it ended or was cancelled, later while its event cannot be deleted (the event's row)                                                                                                                                                                                                                                                                                                                                                                          |
+| Notices: the e-mails asked for, organiser, invitee                | the daily limit, a failed invitation, whether a reminder is still due                                                                         | with their meeting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Pending votes: address, name, choices, token hash                 | a visitor's vote until the address confirms                                                                                                   | while it can still be confirmed (voting runs or can be extended, its open link holds, no newer row); then, a week after it was sent at the earliest, the nightly retention deletes it; until then its link says that the vote did not count. A confirmed one stays while its address is invited to the meeting, at most as long as the meeting; the nightly retention deletes one whose address is not. The removal (`17h`) deletes both kinds at once                                            |
+| The visitor's address in their browser's session                  | _Poslat znovu_ and _Zadat jinou adresu_ (`17e`)                                                                                               | with the session, at most its 7 days                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Limit counters: hashed address and IP                             | the limits of _Poslat odkaz znovu_ and of the open link's form                                                                                | counted for an hour, then the hourly sweep deletes them (at most two hours)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Who started a background job by hand: e-mail, name                | the job's history in Settings                                                                                                                 | 30 days, then the job's next run deletes it (at most 31 days while the job runs)                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Who connected the app's account: e-mail                           | knowing who gave the app its access                                                                                                           | until the account is connected again, whatever becomes of that administrator                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A request's state in Účty                                         | the status in place of the nudge (`13d`)                                                                                                      | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| When a guest put the nudge away                                   | not showing it again in that meeting                                                                                                          | with their meeting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Names and addresses of the domain's people                        | finding and naming invitees                                                                                                                   | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Free/busy                                                         | the calendar estimate                                                                                                                         | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Logs                                                              | operations                                                                                                                                    | 30 days, no tokens (a guest's link is written `/m/{key}/i/…`, an open link `/m/{key}/o/…`, the sign-in pages without their query), e-mails masked as in `Toolkit.maskEmail`                                                                                                                                                                                                                                                                                                                       |
 
-The association is the controller. Guests are told in the invitation footer what is kept and
-for how long, with a link to the association's privacy page; a visitor is told above the open
+The association is the controller. Every e-mail to a guest says in its footer when the
+meeting, the votes, the name and the address are deleted (`app/mail/retention-lines.ts`); a visitor is told above the open
 link's button, with no checkbox, as the web's and Účty's public forms do.
 
 ## Secrets
 
-| Secret                                                    | Where                                            |
-| --------------------------------------------------------- | ------------------------------------------------ |
-| Google OAuth client ID and secret                         | `fly secrets`                                    |
-| `TOKEN_KEY` (encrypts refresh tokens)                     | `fly secrets`                                    |
-| `SESSION_SECRET`                                          | `fly secrets`                                    |
-| Signing keys of the membership and meeting notice scripts | `fly secrets` and the scripts' Script Properties |
+| Secret                                                     | Where                                            |
+| ---------------------------------------------------------- | ------------------------------------------------ |
+| Google OAuth client ID and secret                          | `fly secrets`                                    |
+| `TOKEN_KEY` (encrypts the app account's refresh token)     | `fly secrets`                                    |
+| `SESSION_SECRET`                                           | `fly secrets`                                    |
+| Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
+| `UCTY_STATUS_SECRET` (signs the status call to Účty)       | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

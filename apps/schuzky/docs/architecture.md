@@ -23,19 +23,17 @@ flowchart LR
     PPL[People API]
     CIG[Cloud Identity<br/>Groups API]
     GM["SCRIPT__Auth__Group_Membership<br/>(admin@)"]
-    NS["Meeting notice script<br/>(web.app@, new)"]
-    MS["SCRIPT__Mail__Send<br/>(sending mailbox)"]
+    MS["SCRIPT__Mail__Send<br/>(schuzky@)"]
   end
   DU -- browser --> APP
   GU -- personal link --> APP
   AD -- Settings --> APP
   APP --> OID
-  APP -- schuzky.app@ / organiser token --> CAL
+  APP -- schuzky.app@ --> CAL
   APP -- schuzky.app@ --> PPL
   APP -- schuzky.app@ --> CIG
   APP -- signed --> GM
-  APP -- signed --> NS
-  NS -- signed --> MS
+  APP -- signed --> MS
   APP -. link, signed status call .-> ACC
 ```
 
@@ -51,20 +49,19 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   Publikace and Účty.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
-  environment rule, the release gate, the Google sign-in and its sessions, and the client of the
-  membership script. Schůzky keeps only its defaults and its policy.
-- **Background jobs in the app process**: a small queue that runs every minute, as Publikace's
-  record queue. No job needs Apps Script triggers.
+  environment rule, the release gate, the Google sign-in and its sessions, the account the app works
+  as with its token, and the client of the membership script. Schůzky keeps only its defaults and its policy.
+- **Background jobs in the app process**: every minute the app starts the jobs whose time has come
+  (§ Background jobs). No job needs Apps Script triggers.
 
 ## Identities
 
-| Identity                                                                                | Used for                                                                 | Never used for                        |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
-| The signed-in domain user                                                               | proving who they are (ID token)                                          | any Google API call                   |
-| `schuzky.app@vednemesicnik.cz`                                                          | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
-| The organiser's own token (only if they choose _Můj kalendář_)                          | the events of their meetings in their calendar                           | anything else                         |
-| `admin@` (through the membership script)                                                | group membership checks                                                  | — the app never holds its credentials |
-| The sending mailbox `schuzky@` (through the meeting notice script and its mail service) | the app's own e-mails                                                    | — the app never holds its credentials |
+| Identity                                                                        | Used for                                                                 | Never used for                        |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| The signed-in domain user                                                       | proving who they are (ID token)                                          | any Google API call                   |
+| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
+| `admin@` (through the membership script)                                        | group membership checks                                                  | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails                                                    | — the app never holds its credentials |
 
 ## Data model
 
@@ -72,18 +69,40 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
 erDiagram
   USER ||--o{ SESSION : has
   USER ||--o{ MEETING : organises
-  USER |o--o| ORGANISER_GRANT : "may have"
   MEETING ||--|{ SLOT : proposes
   MEETING ||--|{ INVITEE : invites
   INVITEE ||--o{ VOTE : casts
   SLOT ||--o{ VOTE : receives
   INVITEE |o--o| GUEST_LINK : "guest only"
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
+  CALENDAR_EVENT ||--o{ EVENT_DETAIL_CHANGE : "asked for"
   MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
   INVITEE }o--|| PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE |o--o{ NOTICE : receives
   OPEN_LINK ||--o{ PENDING_VOTE : "sent through"
+  JOB_RUN |o--o| JOB_START : "by hand only"
+  JOB_RUN {
+    text id PK
+    text job "session-sweep, limit-sweep"
+    text run_key UK
+    instant started_at
+    int interval_minutes
+    instant finished_at "null while it runs"
+    text outcome "ok, failed"
+    text error_text
+    text summary
+  }
+  JOB_START {
+    text id PK
+    text job
+    text start_key UK
+    text requested_by_email
+    text requested_by_name
+    instant requested_at
+    text run_key "the run it started"
+    instant failed_at
+  }
   LIMIT_EVENT {
     int id PK
     text kind "link-address, link-client, open-client"
@@ -122,6 +141,7 @@ erDiagram
     text state "voting, pick, confirmed, cancelled, past"
     instant created_at
     instant cancelled_at "null in every other state"
+    bool is_abandoned "cancelled by the app, not its organiser"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -183,15 +203,16 @@ erDiagram
     text meeting_key FK
     int invitee_id FK "null for vote-confirmation alone"
     text organiser_email
-    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation, pick-date, cancellation-warning"
     text status "pending, sent, failed"
     instant created_at
   }
   CALENDAR_EVENT {
     text meeting_key FK
     int slot_id FK
-    text calendar "association, organiser"
-    text calendar_id
+    text calendar "always association"
+    text calendar_id "the calendar it was sent to"
+    text calendar_name "as Google last called it"
     text event_id "chosen by the app"
     text request_id "Meet's"
     text status "pending, created"
@@ -205,37 +226,60 @@ erDiagram
     instant attempted_at
     instant created_at
     instant deleted_at
+    instant delete_sent_at "the organiser's cancellation"
+    instant delete_failed_at
   }
-  ORGANISER_GRANT {
-    text email FK
-    blob refresh_token_encrypted
-    instant granted_at
+  EVENT_DETAIL_CHANGE {
+    text id PK "random, carried by the event"
+    int calendar_event_id FK
+    text title "null when not changed"
+    text description "null when not changed"
+    text place "null when not changed"
+    instant sent_at
+  }
+  APP_ACCOUNT {
+    int id PK "always 1, so there is one at most"
+    text email
+    text refresh_token "encrypted"
+    instant connected_at
+    text connected_by "the administrator's address"
+    instant disconnected_at "Google stopped accepting the token"
+  }
+  ASSOCIATION_CALENDAR {
+    int id PK "always 1, so there is one at most"
+    text calendar_id "Google's id of the calendar"
+    text name "as Google last called it"
+    bool has_meet "as Google last said"
+    instant chosen_at
   }
 ```
 
-A user is every domain account that signed in and every administrator named in Settings; removing
-an administrator clears `admin_since`, the moment the role was given, which orders Správci, and
-keeps the user. The organiser groups and the groups offered for invitation have a table each, a
-list with names as Publikace's groups are; Settings picks the second (#1300), and a meeting invites
-no group that is not on it. The app account's token and the association's calendar ID live in a
-`settings` table, as in Publikace. A guest link stores no expiry: it is derived from the meeting
+A user is a domain account that signed in or an administrator named in Settings, kept while they
+have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
+clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
+other two. The organiser groups and the groups offered for invitation have a table each, a
+list with names as Publikace's groups are; Settings writes both, and a meeting invites
+no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
+so has the picked calendar (§ The association's calendar). A guest link stores no expiry: it is derived from the meeting
 when the link is opened (`security.md` § Guests and their links). An open link keeps its key in
 plain, so the organiser can copy it again, and a meeting has at most one unrevoked
 (`security.md` § The open link); `arrived_via` tells who came through one, and only such an
 invitee is deleted (`17h`): the row takes its votes, guest links and notices with it, and the
-address's unconfirmed pending votes for the meeting are marked replaced in the same transaction. A pending vote is what a
+address's pending votes for the meeting, confirmed or not, are deleted in the same transaction. A pending vote is what a
 visitor sent through the open link, waiting for the address to be confirmed: nobody sees it, a new
 form for the same meeting and address, _Poslat znovu_ or a send from _Zadat jinou adresu_ marks the
 previous one replaced, and only
 its confirmation link turns it into a vote. A notice is one e-mail the app asked for, written with
-the meeting before it leaves and marked sent or failed after; it is what the daily limit counts and
-the record of an invitation that failed. A `vote-confirmation` notice goes to an address that is
+the meeting before it leaves and marked sent or failed after; it is what the daily limit counts,
+the record of an invitation that failed, and what tells the reminders whether an e-mail is still due.
+An e-mail that job sends again opens its row anew, so `created_at` is then its last attempt. A `vote-confirmation` notice goes to an address that is
 no invitee yet, so it has none; it counts the open link's 100 a day and never the organiser's 300. A vote is one row per invitee
 and date, replaced whole by the next one; `voted_at` is when the invitee last sent it, kept when
 a removed date takes votes with it, so votes hidden at the first vote stay hidden. A date added by
 an edit gets a random id, never one a removed date had: an open page, a pending vote or a
-confirmation names a date by its id and would otherwise reach another one (log 0135). Free/busy is
-never stored. The overview and the archive read a person's meetings by their invitee address,
+confirmation names a date by its id and would otherwise reach another one (log 0135). A pending
+vote's id is random too: the visitor's session names it. Free/busy is
+never stored (§ Free/busy). The overview and the archive read a person's meetings by their invitee address,
 indexed for it, and the tag follows the meeting's state as it is read.
 
 **A meeting's state moves through one table.** `MEETING_MOVES` in `domain/meeting-state.ts` lists,
@@ -255,25 +299,38 @@ an import cycle.
 same transaction that moves the meeting to _Confirmed_; that move also writes `deadline =
 MIN(deadline, <the day of the confirmation>)`, so voting ends the day a date is confirmed. The row
 holds the date the calendar holds, which is what the overview, the archive's order and the guests'
-links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in the calendar leaves its row as a tombstone (`deleted_at`) beside
-the next attempt, so the organiser is told even when somebody else's visit noticed it; the next
-confirmation or an extension removes it. A cancellation keeps it for good: the meeting's page, its
-e-mail and the archive read the date the meeting had from it.
+links read; for a cancelled meeting the last two read `cancelled_at` instead. An event deleted in
+the calendar leaves its row as a tombstone (`deleted_at`) beside the next attempt, so the organiser
+is told even when somebody else's visit noticed it; the next confirmation or an extension removes
+it. A cancellation keeps it for good, and leaves one behind a confirmed meeting too: the meeting's
+page, its e-mail and the archive read the date the meeting had from it. `delete_sent_at` and
+`delete_failed_at` carry the last attempt to delete the event (§ Cancelling a confirmed meeting). A
+change of the meeting's texts is a row of `event_detail_changes` under a random id, written before
+the event is changed and deleted once it is known how the change ended; one nobody knows the end of
+goes with the event's row (§ Changing a confirmed meeting's details).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
-sent under `{key}:reminder:{noticeId}`. The time of the last reminder of a meeting that was not
+sent under `{key}:reminder:{noticeId}`, from _Připomenout_ and the job alike. A notice's id is never
+given again (`AUTOINCREMENT`), so neither is a key made of it. The time of the last reminder of a meeting that was not
 failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
 store refuses the whole reminder when they would not fit.
 
 **An edit and an invitation of more people are one transaction each**, which reads the meeting
 again and checks everything against what it read: the state, a pending confirmation, what the first
-vote locks, the 60 and the day's e-mails. The edit form says how it was drawn (with or without
-votes, with which dates), so `planEdit()` in `domain/meeting-edit.ts` tells a change the organiser
-made from one that happened meanwhile. Removed dates, their votes, new dates, a guest's new link and
-the pending notices are written together, and the e-mails leave after the commit. The addresses an
-e-mail about changed dates or a cancellation may not have reached are shown to the organiser once: the session keeps
-the notices' ids, never an address.
+vote locks, the 60 and the day's e-mails. The edit form says how it was last drawn (with or without
+votes, with which values and dates), so a change the organiser made is told from one that happened
+meanwhile: `followMeeting()` and `keptRows()` in `domain/drawn-edit.ts` take every value left as it
+was drawn, and every drawn date removed since, from the meeting as the transaction reads it.
+`planEdit()` in `domain/meeting-edit.ts` checks and saves what is left, `redrawnForm()` draws a
+refused form from it, and `hasUnsavedChange()` in `domain/unsaved-edit.ts` tells whether an edit
+that came too late had changed anything. A drawn date is known by its start, never by its id, which
+a change of the length replaces, and so is a date marked _Odebrat_. When the browser brings the page
+of a sent form back from its back/forward cache, the page loads again if the meeting has changed
+(`FreshOnReturn`): the values it was drawn with are from before the save. Removed dates, their
+votes, new dates, a guest's new link and the pending notices are written together, and the e-mails
+leave after the commit. The addresses an e-mail about changed dates or a cancellation may not have
+reached are shown to the organiser once: the session keeps the notices' ids, never an address.
 
 ## Flows
 
@@ -286,31 +343,37 @@ sequenceDiagram
   participant GM as Group membership script
   participant P as People / Groups API
   participant C as Calendar API
-  participant M as Meeting notice script
+  participant M as Mail service of schuzky@
   O->>A: GET /new
   A->>GM: is O in an organiser group? (cached 10 min)
   GM-->>A: yes
   O->>A: type "red"
   A->>P: search people and allowed groups (as schuzky.app@)
   P-->>A: Redakční rada (7), …
-  O->>A: add dates
-  A->>C: freeBusy for domain invitees, ≤50 per call
+  O->>A: add dates or people (POST /new/availability)
+  A->>C: freeBusy, the months not cached, ≤50 calendars per call
   C-->>A: busy intervals / notFound
+  A-->>O: counts per date, who is busy
   O->>A: POST /new
   A->>P: expand groups to members (now, once)
   A->>A: store meeting, slots, invitees, guest links (hashed), pending notices
-  A->>M: one invitation per invitee: data, not HTML (signed)
+  A->>M: one invitation per invitee, rendered by the app (signed)
   A->>A: mark each notice sent or failed
   A-->>O: /m/{key}, toast "Pozvánky odešly"
 ```
 
 The directory and the mail line are interfaces of the app's own (`app/directory/`, `app/mail/`),
-with a fake in the suite and on `/_fake`; until the real ones come (#1300, #1302) production gets
-adapters that answer _unavailable_. Only a group on the allow-list is offered or expanded, a
-group's address typed as a person is expanded as a group, and a group the directory cannot expand
-at save stops the save with nothing stored. Dates are kept in time order. The meeting, its
-people and a pending notice for each invitation are written in one transaction, which counts the
-day's meetings and e-mails first; the invitations go after it commits, one by one, and a failed one
+with a fake in the suite and on `/_fake`; how the real directory is read is in § The directory. Only a
+group on the allow-list is offered or expanded, and a group the directory cannot expand at save stops
+the save with nothing stored. **An address on the domain has to be somebody**: one the directory names,
+or one whose owner has signed in to Schůzky. Any other is asked for as a group. One on the allow-list
+is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
+would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
+address and for a group that hides its members. While the directory does not answer, the address is
+saved as typed, unless it is on the allow-list. In _Pozvat další_ somebody already invited is not
+asked about: they are skipped anyway. Dates are kept in time order. The meeting, its people and a
+pending notice for each invitation are written in one transaction, which counts the day's meetings
+and e-mails first; the invitations go after it commits, eight at a time (§ E-mail), and a failed one
 never undoes the meeting: its notice is marked failed and the toast says how many sends were not
 confirmed. A form sent twice carries the same submission key and lands on the meeting the first
 saved.
@@ -402,21 +465,20 @@ sequenceDiagram
 sequenceDiagram
   actor O as Organiser
   participant A as Schůzky
-  participant GO as Google sign-in
   participant C as Calendar API
   O->>A: Vybrat (14a) → dialog (14c)
-  alt association calendar
-    A->>C: events.insert as schuzky.app@, sendUpdates=all, conferenceData
-  else organiser calendar, first time
-    A->>GO: consent, scope calendar.events
-    GO-->>A: code → refresh token (encrypted, stored)
-    A->>C: events.insert as the organiser, sendUpdates=all, conferenceData
-  end
+  A->>C: events.insert as schuzky.app@, sendUpdates=all, conferenceData
   C-->>A: event id, etag, Meet pending → success
   A->>A: meeting → confirmed (only now)
   A-->>O: 14e, toast
   Note over C: Google e-mails every guest, external ones too
 ```
+
+**The event goes into the picked calendar** (§ The association's calendar), which the dialog names.
+Without one, or without the app's account, nothing is sent and the dialog says whom to turn to
+(`14af` before anything is asked). The attempt stores the calendar's id and name before the call,
+and the event keeps them: every later read, change and delete goes to that calendar, and its dialogs
+name it, whatever is picked since.
 
 If `events.insert` fails, nothing changes in the database and nothing is sent: the dialog shows
 the error (`14k`). The event is created first and the state changed second, with an event `id` the
@@ -425,21 +487,318 @@ confirmation when the event exists and inserts only when Google says it does not
 `requestId` keeps the conference from being made twice. An id Google has never held (the
 event's 404) is sent again exactly as it was, its date and Meet included, so an earlier insert
 still on its way lands as the same event and the meeting is confirmed on that attempt's date; once
-that date has begun, a new attempt takes the date asked for now. Only an event deleted in the
-calendar (410 or `cancelled`) frees the attempt for a new id. A 404 for the calendar itself is
-_unavailable_, never a deleted event. While that read fails, the retry answers as the lost answer
+that date has begun, a new attempt takes the date asked for now. An event deleted in the
+calendar (410 or `cancelled`) frees the attempt for a new id at once. Google's refusal of it, or its date
+having begun, frees it only five minutes after the last sending whose answer was lost: until then that
+sending may still land, and the dialog says what it says of a lost answer. A 404 for the calendar itself is
+_unavailable_, never a deleted event; Google answers both alike, so the adapter asks for the calendar
+after every 404 of a read. While that read fails, the retry answers as the lost answer
 did, since the earlier attempt is still unknown. An attempt younger than the adapter's timeout
 (60 s), a resent one included, is still in flight, and a second confirmation from another tab
 calls nothing. The next visit to the meeting finishes an attempt whose event turned out to exist; only
-the button inserts. The dialog's errors are drawn with a 4xx status, since the browser's runtime
-drops a 5xx page. Voting ends with the confirmation: the deadline becomes the day of it when it
+the button inserts. The dialog's errors are drawn with a 4xx status, as a refused form's are. Voting ends with the confirmation: the deadline becomes the day of it when it
 was later.
 
-Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar about a pending attempt
-(log 0135). An event that exists confirms the meeting and nothing is saved; one deleted in the
-calendar, or still missing five minutes after the attempt, lets the write through, which drops the
-attempt in its own transaction; a younger one, or a calendar that does not answer, refuses the save
-with the form as typed, or the cancellation in its dialog. The transaction checks once more that no other attempt began in between.
+What Google's answer to a write means is decided in one place, `createGoogleCalendar()`
+(`app/calendar/google-calendar.server.ts`, log 0151):
+
+| Google                                                              | What it means                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 2xx                                                                 | done; with a body the app cannot read, lost                                          |
+| 409 to an insert                                                    | lost: the id is taken, so the event is looked for                                    |
+| 412, 410                                                            | the event has changed since, the event is deleted                                    |
+| 404, 403 without the right, the app's own fault, no account         | unavailable: nothing was written and somebody has to mend the account or the sharing |
+| 400, 401, 429, 403 for too many calls, no token in time             | refused: nothing was written and trying again may help                               |
+| 400 to an insert with Meet, into a calendar whose list says no Meet | no Meet: nothing was written, and the date can be confirmed without the link         |
+| 5xx, a broken connection, 20 seconds without an answer              | lost: the next read tells                                                            |
+
+**A calendar without Google Meet** (`14ae`) is known ahead from `has_meet`: the dialog locks the
+checkbox and the button reads _Potvrdit bez Meetu_. When Google refuses Meet although the app thought it
+allowed, the refusal says so and `has_meet` is corrected. An earlier attempt with a link, sent again and
+refused so, gives way to a confirmation without one once it can no longer land; when another calendar has
+been picked since, the dialog names that one first and the organiser confirms again.
+
+Before an edit or an invitation is saved, or the meeting is cancelled, `settle()` asks the calendar
+about a pending attempt (log 0135). An event that exists confirms the meeting and nothing is saved,
+while a cancellation goes on as that of a confirmed meeting; one deleted in the calendar, or still
+missing five minutes after the attempt, lets the write through, which drops the attempt in its own
+transaction; a younger one, or a calendar that does not answer, refuses the save with the form as
+typed, or the cancellation in its dialog. The transaction checks once more that no other attempt
+began in between.
+
+### Cancelling a confirmed meeting
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Zrušit schůzku (14q)
+  A->>C: events.get, as any visit does
+  A->>A: delete_sent_at (the intent, before the call)
+  A->>C: events.delete, sendUpdates=all
+  alt deleted
+    A->>A: meeting → cancelled, the event's row a tombstone
+    A-->>O: 14v, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else failed
+    A->>A: the attempt before it put back
+    A-->>O: 14r in the dialog
+  else answer lost
+    A-->>O: 14r in the dialog, then 14s on the page
+  end
+```
+
+The event goes first and the state second, the mirror of a confirmation
+(`app/calendar/cancel-meeting.server.ts`, log 0137). The intent is written before the call, so whoever
+reads the event later knows whose deletion they see. `cancelled_at` is the time the delete was sent.
+
+| The calendar says                       | No delete of the app's unanswered                                  | The app's delete unanswered                                      |
+| --------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| read: deleted                           | _Vyberte termín_ (§ Keeping the event honest)                      | cancelled, also past the stored end; Google has told the guests  |
+| read: there                             | nothing                                                            | failed once 5 minutes (`ATTEMPT_SETTLES_AFTER`) have passed      |
+| read: missing, or no answer             | nothing                                                            | still unknown                                                    |
+| delete: done                            | cancelled; Google tells the guests                                 | the same                                                         |
+| delete: gone already (410)              | cancelled; the app sends its own e-mail, since Google may have not | cancelled; the earlier delete did it, and Google told the guests |
+| delete: refused, unavailable, not found | nothing changes, and the dialog says so                            | still unknown: the earlier one may have deleted the event        |
+| delete: no answer                       | unknown until the next read                                        | unknown until the next read                                      |
+
+A 404 is never taken for a deleted event: the app may have lost the calendar. The cancellations of
+one meeting go one after another in the process, so a second tab's knows how the first one ended. A
+delete still on its way from a process that died is the one that can overlap with another: each
+sending has a `delete_sent_at` of its own, so a refusal puts back only what it replaced, and a 410
+after it counts as that delete's work.
+
+A visit may finish the cancellation while the request still waits for Google. Whatever the request
+then learns, it answers that the meeting is cancelled; a 410, or a failure with no earlier delete
+unanswered, means that somebody deleted the event by hand, so it still writes the app's e-mails.
+When its answer is lost, nothing tells the two deletions apart: the app takes the deletion for its
+own, and nobody is told if it was not.
+
+**Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
+(`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.
+
+### Changing a confirmed date
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Změnit termín: the new date, the date seen
+  A->>C: events.get, as any visit does
+  A->>C: events.patch, sendUpdates=all, If-Match: etag
+  alt changed
+    A->>A: the event's row takes the new date
+    A-->>O: the meeting, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else changed or deleted since the read (412, 410)
+    A->>C: events.get, and the whole is decided again
+  else failed
+    A-->>O: the dialog says so
+  else answer lost
+    A->>C: events.get, once
+    A-->>O: the meeting when the event moved, else the dialog: not known yet
+  end
+```
+
+The event goes first and the date second (`app/calendar/change-date.server.ts`, log 0138). The
+meeting's state does not move. The change carries the `etag` of the event the app has just read, so
+Google refuses it once the event has changed since: a late change or a second one never overwrites a
+newer one, and no intent is written down first.
+
+| The calendar says      | What the app does                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| changed                | takes the event's times and `etag`, forgets a cancellation that had failed                                                                                            |
+| changed since (412)    | reads the event and decides again, three times at most                                                                                                                |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_                                                                                                            |
+| refused                | changes nothing; the same change can be sent again. While the event cannot be read, the dialog does not say which date holds, since an earlier change may have landed |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                    |
+| no answer              | reads the event once; on the new date it is changed, on the old one still unknown, since the change may be on its way                                                 |
+
+Nothing is sent when the event stands at another time than the form says the organiser saw, which is
+also how a second tab drawn before the first one's change ends. An event that already stands on the
+date asked for counts as changed. The changes of the date and the cancellations of one meeting wait
+for each other in the process (`app/calendar/meeting-queue.server.ts`). A change without an answer
+does not hold a cancellation back: once the event is deleted, the change gets 410 or 412.
+
+### Changing a confirmed meeting's details
+
+```mermaid
+sequenceDiagram
+  actor O as Organiser
+  participant A as Schůzky
+  participant C as Calendar API
+  O->>A: Upravit schůzku: the texts typed, the texts drawn
+  A->>C: events.get, as any visit does
+  A->>A: event_detail_changes: a random id, the changed texts
+  A->>C: events.patch with the id, sendUpdates=all, If-Match: etag
+  alt changed
+    A->>A: the event's new etag, the meeting's texts
+    A-->>O: the meeting, toast
+    Note over C: Google e-mails every guest, the app nobody
+  else changed or deleted since the read (412, 410)
+    A->>C: events.get, and the whole is decided again
+  else failed
+    A-->>O: the form as typed says so
+  else answer lost
+    A->>C: events.get, once
+    A-->>O: the meeting when the event carries the id, the form (not known yet) when it has not changed
+    Note over A: changed without it: the whole is decided again
+  end
+```
+
+The event goes first and the title, description and place second
+(`app/calendar/change-details.server.ts`, log 0139). The guard by `etag`, the three rounds after a 412
+or a 410 and the queue are those of a changed date; what differs is how the app knows its own change.
+A date shows on the event; a text does not say who wrote it, and the calendar is free to return it in
+another shape. So every change gets a random id, stored with the texts before the call and sent as a
+private property of the event. Whoever reads the event with that id, this request or a visit a week
+later, knows that the change landed.
+
+- **One place writes the texts.** `takeFound()` in `data/calendar-events.server.ts` applies them in the
+  transaction that stores the event's new `etag`, and only when that update changed a row. An `etag`
+  is never stored without the texts that came with it, so a later 304 hides nothing, and a slow read
+  does not put an older text over a newer one.
+- **Only what the organiser changed is sent.** The form carries the texts it was drawn with. A field
+  goes out when it was changed and differs from what the meeting says now. A form that comes back
+  unsaved leaves out the drawn text of the fields that were changed. While a change without an answer
+  may still land, such a field is sent even where the meeting says the same: the old text put back
+  gives the event a new `etag`, and the late change gets 412.
+- **A row of `event_detail_changes` is a change that may still land.** It was sent under the event's
+  stored `etag`, so once another is stored the change has landed or never can: `takeFound()` writes the
+  texts of the one that landed and deletes every row of the event. One the calendar refused goes at
+  once. After a lost answer the change is unknown while its row is there; without it the change is
+  saved when the meeting has its texts, and is otherwise sent again.
+- **The description in the event ends with the link back to the meeting**, which the meeting's own does
+  not have.
+
+| The calendar says      | What the app does                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| changed                | takes the `etag` and the texts, forgets a cancellation that had failed                                                                                                                       |
+| changed since (412)    | reads the event and decides again, three times at most; an answer to the invitation is such a change                                                                                         |
+| deleted (410)          | reads the event; the meeting goes back to _Vyberte termín_, and what was typed is shown as text                                                                                              |
+| refused                | changes nothing; the same texts can be sent again                                                                                                                                            |
+| unavailable, not found | changes nothing; a 404 may mean that the app has lost the calendar                                                                                                                           |
+| no answer              | reads the event once; with the change's id on it the meeting is saved, also when the event has ended meanwhile; an event changed without it is decided again, as after a 412; else not known |
+
+### Free/busy
+
+`createFreeBusy()` in `app/calendar/free-busy.server.ts` is the one place that asks the calendar who
+is free, and what it learns stays in its memory. `estimatesFor()` decides whether a page asks at
+all: **only for a viewer signed in on the domain**, and only while the meeting votes or waits for
+its date. It asks about the members without a vote, and about the viewer while their form is drawn;
+with the votes hidden, an invitee's page asks about the viewer alone. A guest's page and a visitor's
+never reach it, so there is nothing to leave out of them.
+
+- **The unit is one person and one whole month**, Prague time, from today on. Another date or length
+  in the same month asks Google nothing. A question reaches 12 months at most.
+- **One call carries at most 50 people**, Google's limit, and two pages at once share it. Only the
+  addresses asked about are taken from the answer.
+- **An answer is kept 10 minutes.** One in which any calendar did not answer is asked again after a
+  minute.
+- **A page waits 2 seconds**, then draws _nevíme_; the call itself runs on for at most 15 and a late
+  answer serves the next page. The reader knows a calendar that is not shared from one that did not
+  answer, and the page says so under the overview.
+- A restart forgets everything, and the next page asks again.
+
+The two forms that propose dates ask by themselves while they stand open, 400 ms after the last
+change: `POST /new/availability` sends the dates nothing is known of yet, the length and the
+invitees' addresses, since the meeting is not stored yet, and `POST /m/{key}/availability` sends the
+dates and the length, since the people are the meeting's. The answer names each date by the day and
+time as they were sent, because the form's rows hold nothing else that stays the same. When a
+calendar or the app did not answer, the form asks once more after 5 seconds, when a calendar that
+was only slow has answered the reader. Neither answer stores anything. Without a sign-in both get a
+plain 401, not the sign-in page: nobody would see its word that the sign-in ran out, and the form's
+save would then have nothing left to say (`refusedForm` in `app/router.ts`).
+
+### The directory
+
+`createGoogleDirectory()` (`app/directory/google-directory.server.ts`) answers three questions as
+`schuzky.app@`: who matches a search, who an address is, and who is in a group. What Google lets
+the account read is in `google-workspace.md` § Directory.
+
+- **People are listed, not searched.** The domain's people are read whole, by pages, and searched in
+  the app, word by word and without diacritics. Only a person's main address counts, since nobody
+  signs in with another, and the apps' own accounts are left out (`app/domain/app-accounts.ts`).
+- **The list is kept in memory for 10 minutes**, never in the database, and callers at once share one
+  reading. After a failure nobody asks for a minute. A list of nobody counts as no answer:
+  the account itself is in it, so an empty one means that Contact sharing is off.
+- **A group is always read in full and anew** when it is added in Settings, shown by a name in the
+  form or expanded at save: its members by pages, nested groups one by one, everybody once. One
+  reading has 10 seconds altogether, and one save 15 for all of its groups, so it ends within the
+  proxy's minute; a form drawn again waits for its groups' members for 5. A member that is neither a person nor a group with an address,
+  such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
+- **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
+  and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the
+  app's own trouble, a disabled API or a missing permission, is the second (`unavailable`), and is
+  reported. Any other reason Google gives with a 403 is logged. A log line says what was asked for by
+  kind, never an address or a query.
+- **The search offers the groups of the allow-list** by name and address, with their size, from an
+  answer kept 10 minutes (`suggested-groups.server.ts`), which also keeps their listed names current;
+  one that cannot be read is left out, and so is one still being read after 2 seconds, until the next
+  search.
+
+In Settings › _Skupiny k pozvání_ a group is added only after its members were read, so the form is
+drawn only while the account is connected. Removing a group leaves earlier meetings alone: its
+members became invitees when those were saved.
+
+### Connecting the app's account
+
+Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
+Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
+Publikace; the scopes and the words are in `app/domain/app-account.ts`.
+
+- **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
+  `/settings#accounts`**, for administrators only, both ways. How it went travels in the session,
+  never in the address. A sign-in that ran out meanwhile comes back to Settings, since Google's
+  code works once.
+- **One account and every scope, or nothing.** Only `APP_ACCOUNT_EMAIL` with all the scopes is
+  stored (`google-workspace.md` § The app account's scopes); any other return writes nothing and
+  leaves a connected account as it was. A missing permission and a cancelled consent get the same
+  sentence; which scope was missing is in the log.
+- **The state is the row**: none is _Nepřipojeno_, `disconnected_at` is _Odpojeno_. Google answering
+  `invalid_grant` to the stored token sets it, and so does a token that no longer decrypts. Any
+  other failure of Google changes nothing.
+- **The banner** over every screen of an administrator reads the state on each request
+  (`app/middleware/app-account.server.ts`), so it goes with the state.
+
+The directory, the list of calendars and the calendar itself take their access token from
+`createAccountToken()` in `schuzky.server.ts`. All call Google through `createGoogleCall()`
+(`app/google/google-call.server.ts`), which waits for the token and the answer no longer than its
+caller and says whether anything was sent. The first two read through `createGoogleRead()`
+(`app/google/google-read.server.ts`) above it, which tells Google's answers apart: what is hidden, what
+may pass, and what is the app's own fault, which alone is reported. The calendar also writes, so it
+reads the answers itself (§ Confirming a date).
+
+### The association's calendar
+
+An administrator picks the calendar confirmed meetings are written into in Settings › _Kalendář
+spolku_ (`16h`–`16j`). Its id, its name and whether it has Meet are the one row of `association_calendar`; no row means none has
+been picked, and a pick is only ever changed. A confirmation reads it with `AssociationCalendarStore.find()`
+(§ Confirming a date). The fake app and the suite may confirm before a pick, into
+`host.unpickedCalendar`, which production refuses.
+
+- **Three questions, one answer of Google.** The dialog at `/settings/calendar`, its save and the check
+  of the picked calendar all read the account's whole list of calendars
+  (`app/calendar/google-calendars.server.ts`, 10 seconds at most) and tell from it what the app may
+  write into, what has Google Meet and what it no longer sees.
+- **Only calendars the app may write into are offered**, never a member's own
+  (`security.md` § Calendar data). The save reads the list again, so one whose sharing changed
+  meanwhile is refused. The app remembers the last list in memory, only to draw the dialog again when
+  Google does not answer the save and to name a calendar that is gone from the list.
+- **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting
+  with a Meet link cannot be confirmed into it.
+- **Settings never waits for Google.** The page shows the stored name and asks
+  (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name, also with the events in
+  that calendar, and whether it has Meet, and shows at most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
+  answer shows nothing.
+- **Changing the calendar moves nothing.** Meetings confirmed before stay in the old one, where the app
+  changes and cancels them as long as it may write there, by the calendar stored with each event.
+- **A calendar lost for good leaves its meetings as they were.** The app cannot tell a deleted calendar
+  from one it no longer sees, so it decides nothing: a meeting confirmed there can be neither moved nor
+  cancelled, an attempt there holds its meeting back, and the nightly jobs report the failure until
+  the calendar is shared again (log 0151).
 
 ### Keeping the event honest
 
@@ -450,53 +809,156 @@ may have gone unnoticed. A guest whose personal link the stored end has already 
 _ended_ card without a read; the nightly check catches that move for them:
 
 - moved in the calendar → the app takes the new start and end, not the title, description or
-  place, and says _změněno v kalendáři_ (`14e`); guests' personal links then end with the new
-  time;
-- deleted in the calendar → the meeting goes back to _Vyberte termín_, the event row stays as a
+  place: those are Schůzky's, and a description may come back as HTML, with the app's own link in
+  it. Only a change of the app's own, known by its id, brings its texts (§ Changing a confirmed
+  meeting's details). Guests' personal links then end with the new time. An event that stands exactly on a
+  proposed date, start and length, has that date for the chosen one (`slot_id`), whoever moved it;
+  at any other time the page says _změněno v kalendáři_ (`is_moved`, `14e`);
+- deleted in the calendar, unless by the organiser's cancellation (§ Cancelling a confirmed meeting) →
+  the meeting goes back to _Vyberte termín_, the event row stays as a
   tombstone, and the organiser's page says so until a date is confirmed again or voting is
-  extended; once the stored end has passed, the meeting keeps the date it took place on;
-- the organiser's token is gone (`invalid_grant`) → the meeting shows _Kalendář není připojený_
-  to the organiser, the event stays as it is.
+  extended; once the stored end has passed, the meeting keeps the date it took place on.
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                      |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed → remind organiser (every 2 days)                                  |
-| Event check        | every night    | the read above for every confirmed, future meeting                                                                        |
-| Past and abandoned | every night    | confirmed and ended → _Proběhlo_; not confirmed 14 days after the last date → _Zrušeno_ (organiser warned the day before) |
-| Session sweep      | every night    | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role           |
-| Retention          | every night    | deletes meetings, votes, guest links and unused guest names 12 months after the end                                       |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour, which each request sweeps until then                                |
+| Job                | When           | Does                                                                                                                                                                                                                                                  |
+| ------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                  |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                            |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                               |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                                                                                                       |
+| Retention          | every day 3:10 | deletes meetings with their event and all that is theirs 12 months after the end, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                  |
 
-Each run is recorded and shown on _Úlohy na pozadí_ (`16d`), with the same tags as Publikace;
-Settings sums them up in one sentence (`16a`). Two failures in a row put a banner over the
-administrator's screens, as in Publikace.
+A job is one entry of `JOBS`
+(`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
+`app/jobs/job-work.server.ts`.
+
+**When a job runs.** The app looks at the clock every minute (`app/jobs/job-runner.server.ts`) and
+starts each job whose last time is later than its last scheduled run.
+
+- **A time missed while the app was down is made up for at the next start**, once, however many were
+  missed. A job that never ran waits for its first time.
+- **A job never runs twice at once**, and the jobs do not wait for one another. A run the process
+  died in is not repeated and the job runs at its next time, unless its entry says after how long it is
+  taken up again (`resumesAfter`). Only the reminders have it, 15 minutes: they send nothing twice, and
+  a voter has no later day.
+- **_Spustit teď_** starts a job once, beside its schedule, and records who asked.
+- **On shutdown** the app starts nothing more and waits for the jobs that run before it closes the
+  database.
+
+**Every run is recorded** (`job_runs`) with its start, end and outcome and shown on _Úlohy na pozadí_
+(`16d`), with the same tags as Publikace; a job's page shows its runs of the last 30 days, and older
+ones are deleted after each run. A job that throws is _S chybou_, a line in the log and an event in
+the host's Sentry. A job may also go through and say that it failed, with a summary its words on the
+page are made of (`job_runs.summary`). Settings sums the jobs up in one sentence (`16a`). Two failures in a row, or a job
+that stopped running, put a banner over the administrators' screens, as in Publikace.
+
+**The reminders** (`app/jobs/reminders.server.ts`, `app/data/timed-notices.server.ts`) write each
+meeting's e-mails in one transaction that reads the meeting again, and send them after it.
+
+- **Which day it is decides, not the hour.** A run made up for later in the day still sends. When the
+  app was down the whole day before the deadline, the voters are not reminded: _voting ends tomorrow_
+  would no longer be true.
+- **A voter is reminded once in 24 hours**, by hand or by the job. A voter who lacks a choice at a
+  date added later is not: they got the e-mail about the change.
+- **The organiser is asked to choose on the first morning after the deadline and every 2 days**, until
+  the last proposed date has begun. An extended vote starts it over.
+- **The organiser is warned in the morning of the 14th day after the last proposed date**, once
+  (`domain/abandonment.ts`). The job that cancels the meeting asks for that warning, `sent` on an
+  earlier day, so a warning that comes late or fails moves the cancellation with it.
+- **An e-mail nobody confirmed is sent again by the next run**, on the same row and under the same
+  idempotency key, which the mail service has to remember longer than a day for the repeat to be
+  dropped (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64; today it remembers one for 6 hours). One without an answer is sent again only after
+  15 minutes, since it may still be on its way; until then the run counts it as not confirmed. A guest's second attempt carries a new link, because the first
+  one's token is kept only as its hash.
+- **A voters' reminder over the organiser's 300 goes to nobody** and the run is _S chybou_. The
+  organiser's own two e-mails count in the 300 and are never held back: at most one a day per meeting.
+- **One meeting's error does not stop the others.** The run is then _S chybou_, as it is when an e-mail
+  was not confirmed.
+
+**The event check** (`app/jobs/event-check.server.ts`) does at night what a visit to the meeting does, so
+a change in the calendar shows also in a meeting nobody opened. It fails when the calendar does not
+answer.
+
+**Past and abandoned** (`app/jobs/closing.server.ts`, `app/data/meeting-closing.server.ts`) reads the
+calendar and then decides in one transaction that reads the meeting again (log 0146).
+
+- **The event is read right before the meeting is closed**, whatever the check found half an hour
+  earlier, since it may have moved to a later day. When the calendar does not answer, or the organiser's
+  delete of the event may still be on its way, the meeting waits for the next night; an unanswered
+  calendar fails the run, and so does one that does not know an event whose delete was never answered
+  (404), since that is no word of a delete. A delete that turns out to have landed makes the meeting _Zrušeno_.
+- **It waits in the meeting's queue** (`calendar/meeting-queue.server.ts`), the one the organiser's
+  changes of the event and cancellation wait in.
+- **An abandoned meeting is cancelled without an e-mail**, with `cancelled_at` and `is_abandoned`. An
+  attempt to confirm is settled first: one whose event exists confirms the meeting instead. A meeting
+  whose warning never left is never cancelled; the reminders are then _S chybou_.
+
+**Retention** (`app/jobs/retention.server.ts`, `app/data/retention.server.ts`) deletes a meeting's
+event before the meeting, then the rest in one transaction with every condition in its `DELETE`.
+The 12 months count on Prague's clock from the end of the event as the row holds it, or from
+`cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
+meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
+A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
+
+- **The event goes first** (log 0153), deleted with `sendUpdates=none`, in the meeting's queue: the
+  guests get no e-mail, and no guest's address stays in the calendar after the meeting. Only then is
+  the meeting deleted, in a `DELETE` that checks again that it is due and that the event is still its
+  live one. A cancelled meeting has no event left: the cancellation deleted it.
+- **An event already gone lets the meeting go**: a 410, or a 404 after which a read finds the event
+  deleted or the calendar answering without it (`missing`).
+- **Anything else keeps the meeting for the next night** and fails the run: a calendar that does not
+  answer or is not shared, a refused delete, a lost answer. The next night's delete of an event the
+  lost one took is a 410. A calendar deleted for good keeps its meetings, with the guests' data, until
+  somebody acts; as for moving and cancelling, nothing in the app gives such an event up (log 0151).
+
+**The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
+before it asks for their groups and writes the session, so for a moment a new user has none.
 
 ## E-mail
 
-The app never sends HTML. It posts the data of one e-mail to a new **meeting notice script**. An
-invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
-address (for Reply-To), the meeting's title, description, place, Meet, length, deadline and dates
-as Prague wall-clock times with the zone named once, the link (a guest's personal one, or the
-meeting's page), and the idempotency key `{key}:invitation:{inviteeId}`. A reminder carries the
-recipient, whether they are a guest, the organiser, the meeting and the link, under
-`{key}:reminder:{noticeId}`. A change of dates carries the same with the meeting as it was saved,
-the added starts, the removed ones with how the recipient had voted there and whether they still
-have a vote at a date that stayed, under `{key}:dates-changed:{inviteeId}:{savedAt}`; a guest's link
-in it is a new personal one beside the invitation's. A cancellation carries the same with the dates
-that fall through, each with its own start and end, under `{key}:cancellation:{inviteeId}`, since a
-meeting is cancelled once; it alone is written past the organiser's 300 (`security.md` § The app as
-a mailer). The open link's vote
-confirmation carries only the recipient, the organiser, the meeting and the link, under
-`{key}:vote-confirmation:{noticeId}`: nothing the visitor typed. The script lives under `web.app@`, shaped like
-`SCRIPT__Users__Notice_Send`: it validates, renders one of six templates (invitation,
-reminder, link again, cancellation, change of dates, vote confirmation) and delegates the send to `SCRIPT__Mail__Send` under the
-sending mailbox. The split follows the estate's rule that only the mail service sends and that a
-web app has one set of callers and recipients: this one is the only script whose recipients may
-be outside the domain, so it gets its own limits (60 recipients a meeting, 300 a day per
-organiser, which a cancellation counts in and is never refused by, and the open link's own 100 a
-day per meeting) rather than widening Users Notice.
+**The app renders its own e-mails and hands them straight to the mail service** of `schuzky@`,
+`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Účty does (log 0145). An
+e-mail's data and its words are apart:
+
+- **`app/mail/send-notice.server.ts`** is the interface the app sends through: each e-mail is data
+  (`Notice`), so no action and no job knows a sentence of it.
+- **`app/mail/notice-line.server.ts`** renders the data with `noticeEmail()`, one template a file,
+  and hands it to the mail service. It answers `refused` when the message itself is wrong and
+  `unavailable` when the service may take it later, and never throws.
+
+An invitation carries its kind, the recipient and whether they are a guest, the organiser's name and
+address (for Reply-To), the meeting's title, length, deadline and the dates still to come as Prague
+wall-clock times, and the link (a guest's personal one, or the meeting's page). A reminder carries
+the same. A change of dates adds the added starts, the removed ones, also one that has begun, with
+how the recipient had voted there and whether they still have a vote at a date that stayed; a
+guest's link in it is a new personal one beside the invitation's. A cancellation adds the dates that
+fall through, each with its own start and end; a confirmed meeting has none, unless its event was
+gone before the cancellation. It is written past the organiser's 300, as the organiser's own two
+e-mails below are (`security.md` § The app as a mailer). The open link's vote confirmation carries
+only the recipient, the organiser, the meeting and the link: nothing the visitor typed. The
+organiser's two e-mails carry the meeting and the link: the choice of a date the dates still to
+come, and the warning the day the meeting is cancelled. They name no organiser and set no Reply-To,
+since the organiser is their reader.
+
+**Every e-mail's idempotency key is `{key}:{kind}:{noticeId}`** (`app/mail/notice-key.ts`, log 0147):
+the id of its row in `notices`, which SQLite never gives again, not even after the row is deleted. A
+repeat under the same key is the same e-mail, which the mail service drops while it remembers the key.
+
+**Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`). A page waits for its own, so it
+starts no other one 40 seconds after its request began (`app/middleware/request-start.server.ts`),
+whatever the groups, the directory, a new token and the calendar took before, and what is left is
+recorded as failed: a send gives up after 15 seconds, so the page answers before the proxy closes the
+silent connection after a minute. The reminders have nobody waiting and send
+every one.
+
+**No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep
+it (`security.md` § Calendar data).
+
+The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the choice of a date
+and the warning count in and are never refused by, and the open link's own 100 a day per meeting) are the app's alone
+(`security.md` § The app as a mailer).
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
@@ -517,6 +979,20 @@ Schůzky depends on it only through:
    from an address is pending and since which day (`13d`); done, declined or never are all
    `pending: false`.
 
+**The question is asked while the guest's page is drawn** (`app/accounts/request-status.server.ts`),
+beside the calendars' estimate, so the page arrives whole and nothing moves on it afterwards. It is
+asked only where its answer would show (`hasAccountPrompt()` in `domain/account-prompt.ts`): for a
+guest with the meeting cookie and nobody signed in, until the meeting is cancelled or over. No
+answer is kept. Účty has 500 ms; after a timeout, a network error, a status other than 200 or an
+answer outside the contract the page is drawn with the nudge, unless it was put away, and for 60
+seconds the process asks nobody, so a dead Účty slows only the pages opened in the same half second,
+once a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since they
+do not pass by themselves; the rest is only logged. Without `UCTY_STATUS_SECRET` the app never asks.
+
+_Teď ne_ is an island (`AccountNudge`): it hides the nudge and posts `/m/{key}/account-prompt` in the
+background, which writes `INVITEE.prompt_dismissed_at`. The answer is awaited by nobody; a write that
+did not arrive leaves the nudge for the next visit.
+
 Taking over a guest's meetings after the account exists stays in Schůzky (`15d`), in a version
 after the first (decided 5 Dec 2026): on the first sign-in the app looks for guests with the same
 name, sends a code to the old address and, once it is entered, rewrites the invitee's address in
@@ -524,14 +1000,16 @@ meetings that are still running.
 
 ## Configuration
 
-| Variable                                                  | Meaning                                                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                       |
-| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither |
-| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts                           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                   |
-| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of refresh tokens, sessions                                                      |
-| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                              |
-| `NOTICE_SEND_URL`, `NOTICE_SEND_SECRET`                   | the meeting notice script, which renders and hands over to the mail service                 |
-| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                               |
-| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                       |
+| Variable                                                  | Meaning                                                                                                                       |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                                                         |
+| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither                                   |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts; required in production                                     |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token (base64 of 32 bytes), sessions; both required in production                     |
+| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
+| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                     |
+| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |
+| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                         |
+| `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https` |
+| `UCTY_STATUS_SECRET`                                      | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Účty, at least 32 characters; without it the app never asks    |

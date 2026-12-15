@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -86,7 +86,10 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.match(html, /<input[^>]*autocomplete="email"[^>]*name="email"[^>]*type="email"/)
     assert.match(html, /Vaše jméno uvidí jen organizátor schůzky\./)
     assert.match(html, /Na tuto adresu se odešle odkaz k potvrzení hlasu\./)
-    assert.match(html, /Nepotvrzený hlas se smaže, jakmile odkaz z e-mailu přestane platit\./)
+    assert.match(
+      html,
+      /Bez potvrzení se údaje z.formuláře smažou nejdřív týden po odeslání formuláře\./,
+    )
     assert.match(html, /Poslat odkaz k potvrzení/)
     assert.match(html, /Hlas se zaznamená, až otevřete odkaz z e-mailu\./)
     assert.match(html, /Váš hlas uvidí jen organizátor schůzky\./)

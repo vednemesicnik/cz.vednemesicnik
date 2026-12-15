@@ -123,9 +123,27 @@ export async function hasSignInExpired(context: SignInContext): Promise<boolean>
   return (await readSignInEnd(setup.signedInUntil, context.request, now())) === 'expired'
 }
 
-/** Protects a page of the signed-in: anybody else goes to the sign-in page. */
-export function requireUser() {
-  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context) })
+/**
+ * Protects a page of the signed-in: anybody else goes to the sign-in page.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
+ */
+export function requireUser({ returnTo }: { returnTo?: string } = {}) {
+  return requireAuth<SignedInUser>({ onFailure: (context) => signInRedirect(context, returnTo) })
+}
+
+/**
+ * Protects what a page asks for by itself while it stands open: anybody not signed in gets a plain
+ * 401. A redirect would have `signInRedirect` say that the sign-in ran out to nobody, and the form
+ * sent next would no longer say it.
+ */
+export function requireUserInBackground() {
+  return requireAuth<SignedInUser>({ onFailure: () => unauthorized() })
+}
+
+/** The answer to a page's own request without a sign-in. */
+export function unauthorized(): Response {
+  return new Response('Unauthorized', { status: 401 })
 }
 
 /**
@@ -133,9 +151,11 @@ export function requireUser() {
  * administer goes to `/`, where nothing is said for a page asked for and a form they sent is
  * refused with the error toast (`16a`): Settings is not theirs to see, so there is no page to
  * stay on.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
  */
-export function requireAdministrator() {
-  let signedIn = requireUser()
+export function requireAdministrator(options: { returnTo?: string } = {}) {
+  let signedIn = requireUser(options)
   let middleware: typeof signedIn = (context, next) =>
     signedIn(context, () => {
       let state = context.get(Auth)

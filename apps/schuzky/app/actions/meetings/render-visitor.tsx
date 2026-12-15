@@ -6,7 +6,7 @@ import { overviewFor, visitorStatusFor } from '../../domain/votes.ts'
 import type { sessionSecrets } from '../../environment.server.ts'
 import { takeToast } from '../../ui/toast.server.ts'
 import { MeetingPage, type OwnBallot, type Viewer, type VisitorForm } from './meeting-page.tsx'
-import type { OrganiserNameOf } from './organiser-name.ts'
+import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'
 import { sharedHeaders } from './shared-headers.ts'
 
@@ -51,6 +51,7 @@ export function createRenderVisitor({
       refusal: state.refusal,
     }
     let ballot: OwnBallot = {
+      calendar: new Map(),
       choices: state.choices ?? new Map(),
       inviteeId: null,
       missing: state.missing ?? new Set(),
@@ -64,7 +65,7 @@ export function createRenderVisitor({
         ballot={ballot}
         meeting={meeting}
         organiserName={organiserName}
-        overview={overviewFor(meeting, null, organiserName, at)}
+        overview={overviewFor(meeting, null, organiserName, at, null)}
         status={visitorStatusFor(meeting)}
         toast={takeToast(context)}
         viewer={viewer}

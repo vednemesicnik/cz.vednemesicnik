@@ -45,6 +45,12 @@ export type UserStore = {
   removeAdministrator(actor: string, id: number): Promise<ChangeResult>
   /** Makes `email` the first administrator while there is none. Answers whether it did. */
   seedInitialAdmin(email: string, when: Temporal.Instant): Promise<boolean>
+  /**
+   * Deletes the users nothing keeps (`security.md` § Personal data): no session, no meeting they
+   * organise or are invited to, and not the administrator role. One who signed in since
+   * `signedInBefore` stays, as their session may not be written yet. Answers how many went.
+   */
+  sweep(signedInBefore: Temporal.Instant): Promise<number>
 }
 
 type Row = Record<string, unknown>
@@ -162,6 +168,20 @@ export function createUserStore(database: Database): UserStore {
           return true
         }),
       )
+    },
+
+    sweep(signedInBefore) {
+      return oneAtATime(database, async () => {
+        let result = await database.exec(
+          sql`DELETE FROM users
+            WHERE admin_since IS NULL
+              AND COALESCE(last_signed_in_at, added_at) < ${stamp(signedInBefore)}
+              AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = users.email)
+              AND NOT EXISTS (SELECT 1 FROM meetings WHERE organiser_email = users.email)
+              AND NOT EXISTS (SELECT 1 FROM invitees WHERE email = users.email)`,
+        )
+        return result.affectedRows ?? 0
+      })
     },
   }
 }

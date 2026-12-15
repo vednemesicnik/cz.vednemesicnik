@@ -22,7 +22,7 @@ export type LayoutProps = {
    * The state of the Drive account, for the banner over the page while it is not connected
    * (`14g`, `14c`). Every screen of the editors-in-chief passes it.
    */
-  driveAccount: Omit<AccountBannerProps, 'isOnSettings'>
+  driveAccount: AccountBannerProps
   /**
    * Takes the page out of reach while a question is asked over it, so focus and clicks stay in
    * the question: it is drawn at its own address with no script to open it as a modal.
@@ -91,7 +91,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         <main mix={mainStyle}>
           {person.isEditor ? (
             <>
-              <AccountBanner {...handle.props.driveAccount} isOnSettings={active === 'settings'} />
+              <AccountBanner {...handle.props.driveAccount} />
               <JobsBanner />
             </>
           ) : null}

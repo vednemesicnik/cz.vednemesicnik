@@ -4,7 +4,10 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { createRequestStore } from '../data/requests.server.ts'
 import { now } from '../domain/time.ts'
-import { type PeriodicJob, startPeriodicJob } from './periodic.server.ts'
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { SWEEP_INTERVAL_MS } from './session-sweep.server.ts'
 
 /** How long a decided request is kept after the decision (product decision 7). */

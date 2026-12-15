@@ -1,6 +1,22 @@
+import type { MeetingState } from './meeting-state.ts'
 import { pragueInstant } from './time.ts'
 
-/** What a cancelled meeting says of the dates it leaves (`14u`, `14v`, `11d`). */
+/**
+ * A meeting's cancellation: whether one waits for the calendar (`14s`), and what a cancelled
+ * meeting says of the dates it leaves (`14u`, `14v`, `11d`).
+ */
+
+/**
+ * Whether the organiser has sent the delete of the meeting's event and its answer is not known.
+ * The event may be gone or go any moment, so a change of the meeting or its event waits.
+ */
+export function isCancellationPending(meeting: {
+  confirmedEvent: { cancelAttempt: { failedAt: Temporal.Instant | null } | null } | null
+  state: MeetingState
+}): boolean {
+  let attempt = meeting.state === 'confirmed' ? meeting.confirmedEvent?.cancelAttempt : null
+  return attempt != null && attempt.failedAt === null
+}
 
 type Window = { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime }
 
@@ -29,7 +45,14 @@ export function cancelledDates(
   at: Temporal.Instant,
 ): Window[] {
   let had = dateHad(meeting)
-  if (had !== null) return [{ endsAt: had.endsAt, startsAt: had.startsAt }]
+  return had === null ? datesToCome(meeting, at) : [{ endsAt: had.endsAt, startsAt: had.startsAt }]
+}
+
+/** Every proposed date that has not begun at `at`, with its end. */
+export function datesToCome(
+  meeting: { durationMinutes: number; slots: readonly { startsAt: Temporal.PlainDateTime }[] },
+  at: Temporal.Instant,
+): Window[] {
   return meeting.slots
     .filter(({ startsAt }) => Temporal.Instant.compare(pragueInstant(startsAt), at) > 0)
     .map(({ startsAt }) => ({

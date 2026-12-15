@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
@@ -52,6 +52,13 @@ describe('logRequests', () => {
   it('leaves out Google’s answer to a sign-in', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch('http://localhost/sign-in/google/callback?code=secret&state=s')
+    assert.equal(lines[0]!.includes('secret'), false)
+  })
+
+  it('leaves out Google’s answer to the consent for the app’s account', async () => {
+    let { lines, router } = loggedRouter()
+    await router.fetch('http://localhost/settings/account/callback?code=secret&state=s')
+    assert.match(lines[0]!, / GET \/settings\/account\/callback 200 /)
     assert.equal(lines[0]!.includes('secret'), false)
   })
 

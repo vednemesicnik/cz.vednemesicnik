@@ -3,9 +3,7 @@ import { createAction } from 'remix/router'
 
 import { hasSignInExpired, signInRedirect } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
-import type { ReadCalendar } from './calendar-reading.ts'
-import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import { flashFinished, type ReadCalendar } from './calendar-reading.ts'
 import { LinkSentPage } from './guest-card-page.tsx'
 import { takeLinkSent } from './link-sent.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
@@ -33,14 +31,14 @@ export function createShowAction({
         let read = await readCalendar(found.meeting.key)
         let isOrganiser =
           found.viewer.kind === 'domain' && found.viewer.user.email === found.meeting.organiser
-        if (read.isResolved && isOrganiser) {
-          flashToast(context, { message: CONFIRM_MESSAGES.confirmed, tone: 'neutral' })
+        if (isOrganiser && flashFinished(context, found.meeting, read)) {
           return redirect(routes.meetings.show.href({ key: found.meeting.key }), 303)
         }
         if (read.isChanged) {
           found = await viewerFor(context, context.params.key)
           if (found instanceof Response) return found
         }
+        if (found.viewer !== null) found = { ...found, isCalendarSilent: read.isSilent }
       }
       if (found.viewer === null) {
         let sentTo = takeLinkSent(context, found.meeting.key)

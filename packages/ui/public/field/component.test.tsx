@@ -47,6 +47,16 @@ describe('Field', () => {
     assert.doesNotMatch(unkeyed, /data-rmx-key/)
   })
 
+  it('describes the control by something else on the page too, after its own lines', async () => {
+    let html = await renderToString(
+      <Field describedBy="count" hint="Nápověda" id="day">
+        <FieldInput aria-label="Den" />
+      </Field>,
+    )
+    assert.match(html, /aria-describedby="day-hint count"/)
+    assert.doesNotMatch(html, /describedBy/)
+  })
+
   it('writes the error, then the hint, and describes the control by both in that order', async () => {
     let html = await renderToString(
       <Field error="Zadejte e-mail." hint="Pošleme na něj kód." id="email">

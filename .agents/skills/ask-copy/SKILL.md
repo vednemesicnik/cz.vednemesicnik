@@ -51,6 +51,16 @@ copy in a thread is a snapshot: a later fix to the document reaches an open thre
 
 ### Holding the watch is this side's job
 
+**While the thread is open and somebody is in it, nothing else is done here.** A person or a chat
+on the other side waits for every minute spent on the build, and the build can wait. A hook holds
+to it (`scripts/thread-guard.ts`, root `AGENTS.md` § Claude Code Hooks): while they write, only
+`ask_wait` goes through; once they have answered, only reading, checking, drafting in `tmp/copy/`,
+`ask_reply` and `ask_close`. A refusal from it means a turn is owed: take it, and do not look for
+a way around.
+
+**When nobody answers for 30 minutes, ask the user** with `AskUserQuestion` whether to keep waiting
+or close the thread. After that the work may go on, until the other side writes again.
+
 **The tool call after `ask_reply` is `ask_wait` on that thread. Not the one after that.** An index
 to upload, a commit, a report — all of it goes after the wait returns. A turn that asks something
 back owes a watch; only `closed` ends it.
@@ -109,6 +119,9 @@ else: a character budget, one candidate, a wording that must match a sibling str
 
 ## 5. Hand it over
 
+**Open the thread only when you can stay with it**: the facts an answer may ask about are read, and
+no step of the build is half done.
+
 **Open the thread, context first.** Draft the question in `tmp/copy/<YYYY-MM-DD>-<slug>.md`
 (create the folder), then `ask_open` with `kind: "copy"`, a short topic, and a body that is **the
 whole of the `<copy context>` document, then the question**. The body must stand alone.
@@ -119,9 +132,17 @@ topic. Add a per-thread note when the question is not the ordinary case — a st
 drawing carries needs an **argument**, not just a better sentence; a claim about the code you
 inferred rather than read is **marked as yours to disagree with**.
 
-Put it on the clipboard. This shell has no locale, so force UTF-8 on **both** ends — a bare
-`pbpaste` shows mojibake for a clipboard that is fine — and check the thread code survived, which
-the first lines alone cannot show:
+**Ask before the clipboard is written**, with `AskUserQuestion`: the thread's code and topic, and
+**the effort level to pick in the copywriter's chat** with a one-line reason — **medium** for a
+few strings on one screen, **high** for a whole screen or document, or for a drawn string that
+needs an argument against the drawing. The clipboard may hold something of the user's, so `pbcopy`
+runs only after a yes. After a no, say that the prompt waits in `tmp/copy/join-room.md` and skip to
+the question about the paste.
+
+Then put it there **with exactly these commands**. This shell has no locale, so a bare `pbcopy`
+puts garbled Czech into the clipboard, and a bare `pbpaste` hides it by garbling it back. Force
+UTF-8 on **both** ends, and check the thread code survived, which the first lines alone cannot
+show:
 
 ```sh
 LC_ALL=cs_CZ.UTF-8 pbcopy < tmp/copy/join-room.md
@@ -129,12 +150,16 @@ LC_ALL=cs_CZ.UTF-8 pbpaste | head -5
 LC_ALL=cs_CZ.UTF-8 pbpaste | grep <thread-id>
 ```
 
-Then report what went out, with **the effort level to pick in the copywriter's chat** and a
-one-line reason: **medium** for a few strings on one screen, **high** for a whole screen or
-document, or for a drawn string that needs an argument against the drawing. Then **ask the user
-to confirm the paste** with `AskUserQuestion` (thread code and topic in the question): a plain
-report does not reach someone working on something else, a question does. Once confirmed, **call
-`ask_wait` on the thread**.
+**Then ask for the paste**, with a second `AskUserQuestion` as the very next call (the thread's
+code and topic in the question): a plain report does not reach someone working on something else,
+a question does. Only once it is confirmed, **call `ask_wait` on the thread**.
+
+Both questions are asked every time, also in the middle of `/implement-issue` or `/ship-issue` and
+while other work goes on. Neither a note in a report nor a wait on the thread stands in for one.
+
+**The thread is open until this side closes it, and while it is open nothing else is done.** The
+answer is read and weighed as it comes (§ 6), and the choice ends with `ask_close`, before the string
+goes into the code.
 
 ## 6. `check` — what comes back is a proposal, not a decision
 

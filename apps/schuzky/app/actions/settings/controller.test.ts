@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -205,7 +205,11 @@ describe('Settings › Přístup (16a, 16b)', () => {
 
     let question = await textOf(browser.get(path))
     assert.match(question, /Odebrat skupinu\?/)
-    assert.match(question, /nejpozději do 10 minut/)
+    assert.match(question, /Odebíráte poslední skupinu v seznamu\./)
+
+    await add(browser, 'group', 'redakcni-rada@vednemesicnik.test')
+    question = await textOf(browser.get(path))
+    assert.match(question, /Kdo je členem další skupiny v tomto seznamu/)
 
     await browser.post(path, { _csrf: await browser.csrfToken(path) })
     assert.doesNotMatch(await settingsHtml(browser), /Výbor spolku/)

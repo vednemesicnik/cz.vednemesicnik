@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { testRowId } from '../test-row-id.ts'
@@ -15,7 +15,7 @@ import {
   resentClausesToast,
   sendKey,
 } from './approvals.ts'
-import type { JobHealth } from './job-run.ts'
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 
 const AT = Temporal.Instant.from('2026-11-21T08:12:00Z')
 const SENT: ClauseStatus = {

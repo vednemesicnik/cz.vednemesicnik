@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 

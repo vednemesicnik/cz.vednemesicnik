@@ -22,7 +22,14 @@ import {
   eventsOf,
   hasLiveEvent,
 } from './calendar-events.server.ts'
-import { type CancelChange, cancelMeeting, type CancelResult } from './cancel-meeting.server.ts'
+import {
+  type CancelChange,
+  type CancellationFinish,
+  cancelMeeting,
+  type CancelResult,
+  finishCancellation,
+  type FinishResult,
+} from './cancel-meeting.server.ts'
 import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
 import { noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, type OpenLink } from './open-links.server.ts'
@@ -168,6 +175,8 @@ export type MeetingInvitee = {
   id: number
   kind: PersonKind
   name: string | null
+  /** When a guest put the nudge to ask for an account away (`13b`); `null` until then. */
+  promptDismissedAt: Temporal.Instant | null
   viaGroup: string | null
   /** When they last sent their vote; `null` before the first. */
   votedAt: Temporal.Instant | null
@@ -186,6 +195,8 @@ export type Meeting = {
   description: string
   durationMinutes: number
   hasMeet: boolean
+  /** The app cancelled the meeting by itself, with no date confirmed (`domain/abandonment.ts`). */
+  isAbandoned: boolean
   /** The organiser first, then in the order they were invited. */
   invitees: MeetingInvitee[]
   key: string
@@ -215,6 +226,8 @@ export type MeetingSummary = {
   hasDeletedEvent: boolean
   /** Everybody the meeting invites, the organiser and who joined through the open link included. */
   invited: number
+  /** The app cancelled the meeting by itself, with no date confirmed (`domain/abandonment.ts`). */
+  isAbandoned: boolean
   key: string
   /** The latest proposed start, `null` for a meeting without a date. */
   lastSlot: Temporal.PlainDateTime | null
@@ -246,7 +259,18 @@ export type MeetingStore = {
   ): Promise<{ rows: MeetingSummary[]; total: number }>
   /** Cancels a meeting before its date is confirmed, for good (`cancel-meeting.server.ts`). */
   cancel(change: CancelChange): Promise<CancelResult>
+  /** Cancels a confirmed meeting whose event is gone, for good (`cancel-meeting.server.ts`). */
+  finishCancellation(finish: CancellationFinish): Promise<FinishResult>
   create(meeting: NewMeeting): Promise<CreateResult>
+  /**
+   * Puts the nudge to ask for an account away from one invitee's page of one meeting (`13b`), in
+   * whatever state the meeting is. The first time stays.
+   */
+  dismissAccountPrompt(dismissal: {
+    at: Temporal.Instant
+    inviteeId: number
+    key: string
+  }): Promise<void>
   /**
    * Saves the edit form (`14f`) while voting, whole or not at all, checked against the rows its
    * transaction reads (`planEdit`). A removed date takes its votes; when the dates change, every
@@ -300,8 +324,8 @@ export type MeetingStore = {
   reminderState(query: { at: Temporal.Instant; key: string }): Promise<ReminderState>
   /**
    * Removes somebody who came through the open link (`17h`), while voting: their votes, links and
-   * notices go with them, and their unconfirmed votes through the meeting's links are marked
-   * replaced, so an e-mail still in their inbox cannot add them back.
+   * notices go with them, and so do their pending votes through the meeting's links, confirmed or
+   * not. Nothing here keeps their address, and an e-mail still in their inbox cannot add them back.
    */
   removeJoined(removal: {
     at: Temporal.Instant
@@ -338,12 +362,12 @@ export function hashToken(token: string): string {
 }
 
 /**
- * The id of a new proposed date, random so that none is ever used again: an open page, a vote
- * waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it, and would
- * otherwise act on the date that took its number. At most 15 digits, which `parseChoices` and
- * `readEditForm` read.
+ * The id of a new proposed date or pending vote, random so that none is ever used again. An open
+ * page, a vote waiting for its confirmation or an old _Vybrat_ dialog names a removed date by it,
+ * and a visitor's session a deleted pending vote: each would otherwise reach the row that took
+ * its number. At most 15 digits, which `parseChoices` and `readEditForm` read.
  */
-function newSlotId(): number {
+export function newUnusedId(): number {
   return randomInt(1, 2 ** 48)
 }
 
@@ -355,7 +379,7 @@ async function insertSlots(
   for (let start of starts) {
     await db.exec(
       sql`INSERT INTO slots (id, meeting_key, starts_at)
-        VALUES (${newSlotId()}, ${key}, ${wallClock(start)})`,
+        VALUES (${newUnusedId()}, ${key}, ${wallClock(start)})`,
     )
   }
 }
@@ -364,7 +388,7 @@ async function insertSlots(
  * Writes the notice of one e-mail, with a new personal link for a guest, inside the caller's
  * transaction, which has counted it in the daily cap where the cap holds it back.
  */
-async function writeNotice(
+export async function writeNotice(
   db: Database,
   notice: {
     at: Temporal.Instant
@@ -372,7 +396,13 @@ async function writeNotice(
     inviteeId: number
     isGuest: boolean
     key: string
-    kind: 'cancellation' | 'dates-changed' | 'invitation' | 'reminder'
+    kind:
+      | 'cancellation'
+      | 'cancellation-warning'
+      | 'dates-changed'
+      | 'invitation'
+      | 'pick-date'
+      | 'reminder'
     organiser: string
   },
 ): Promise<PendingEmail> {
@@ -570,7 +600,7 @@ function summaries(
   let limit = page === undefined ? sql`` : sql`LIMIT ${page.limit} OFFSET ${page.offset}`
   return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at,
-      meetings.cancelled_at, me.voted_at,
+      meetings.cancelled_at, meetings.is_abandoned, me.voted_at,
       COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
       confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
       EXISTS (SELECT 1 FROM calendar_events AS deleted
@@ -613,6 +643,7 @@ function toSummary(row: Record<string, unknown>): MeetingSummary {
     deadline: Temporal.PlainDate.from(String(row['deadline'])),
     hasDeletedEvent: row['has_deleted'] === 1,
     invited: Number(row['invited']),
+    isAbandoned: row['is_abandoned'] === 1,
     key: String(row['key']),
     lastSlot:
       typeof row['last_slot'] === 'string' ? Temporal.PlainDateTime.from(row['last_slot']) : null,
@@ -675,6 +706,10 @@ export function createMeetingStore(database: Database): MeetingStore {
       return cancelMeeting(database, change, writeNotice)
     },
 
+    finishCancellation(finish) {
+      return finishCancellation(database, finish, writeNotice)
+    },
+
     create(meeting) {
       return oneAtATime(database, () =>
         database.transaction(async (db): Promise<CreateResult> => {
@@ -715,6 +750,15 @@ export function createMeetingStore(database: Database): MeetingStore {
           let pending = await addInvitees(db, { at: meeting.at, invitees, key, organiser })
           return { invitations: pending, key, status: 'created' }
         }),
+      )
+    },
+
+    async dismissAccountPrompt({ at, inviteeId, key }) {
+      await oneAtATime(database, () =>
+        database.exec(
+          sql`UPDATE invitees SET prompt_dismissed_at = ${stamp(at)}
+            WHERE id = ${inviteeId} AND meeting_key = ${key} AND prompt_dismissed_at IS NULL`,
+        ),
       )
     },
 
@@ -885,8 +929,8 @@ export function createMeetingStore(database: Database): MeetingStore {
 
           await db.exec(sql`DELETE FROM invitees WHERE id = ${inviteeId}`)
           await db.exec(
-            sql`UPDATE pending_votes SET replaced_at = ${stamp(at)}
-              WHERE email = ${email} AND confirmed_at IS NULL AND replaced_at IS NULL
+            sql`DELETE FROM pending_votes
+              WHERE email = ${email}
                 AND open_link_id IN (SELECT id FROM open_links WHERE meeting_key = ${key})`,
           )
           return 'removed'
@@ -937,7 +981,7 @@ export function createMeetingStore(database: Database): MeetingStore {
         ),
         database.exec(
           sql`SELECT invitees.id, invitees.email, invitees.via_group, invitees.voted_at,
-              invitees.arrived_via, people.name, people.kind
+              invitees.arrived_via, invitees.prompt_dismissed_at, people.name, people.kind
             FROM invitees JOIN people ON people.email = invitees.email
             WHERE invitees.meeting_key = ${key} ORDER BY invitees.id`,
         ),
@@ -960,12 +1004,14 @@ export function createMeetingStore(database: Database): MeetingStore {
         description: String(row['description']),
         durationMinutes: Number(row['duration_minutes']),
         hasMeet: row['has_meet'] === 1,
+        isAbandoned: row['is_abandoned'] === 1,
         invitees: (invitees.rows ?? []).map((invitee) => ({
           arrivedVia: invitee['arrived_via'] === 'open-link' ? 'open-link' : 'invitation',
           email: String(invitee['email']),
           id: Number(invitee['id']),
           kind: invitee['kind'] === 'guest' ? 'guest' : 'domain',
           name: typeof invitee['name'] === 'string' ? invitee['name'] : null,
+          promptDismissedAt: parseStamp(invitee['prompt_dismissed_at']),
           viaGroup: typeof invitee['via_group'] === 'string' ? invitee['via_group'] : null,
           votedAt: parseStamp(invitee['voted_at']),
         })),

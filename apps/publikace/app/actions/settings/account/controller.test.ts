@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { Session } from 'remix/session'
 import { describe, it } from 'remix/test'
 
@@ -103,7 +103,7 @@ describe('connecting publikace.app@, the return from Google (14h)', () => {
         refreshToken: 'test-refresh-token',
         scopes: ['openid', 'email'],
       })
-      assert.deepEqual([...noScope.flashed.values()], [{ reason: 'no-drive-scope' }])
+      assert.deepEqual([...noScope.flashed.values()], [{ reason: 'missing-scope' }])
 
       let noToken = returnContext(app)
       await completeDriveConnection(noToken.context, EDITOR, {

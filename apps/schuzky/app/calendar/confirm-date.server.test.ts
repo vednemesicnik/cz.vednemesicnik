@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -10,10 +10,11 @@ import {
   newEventId,
 } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
 import { createOpenLinkStore } from '../data/open-links.server.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
-import { createFakeCalendar, type FakeCalendar } from './fake-calendar.server.ts'
+import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 
 /* 1 December in Prague; voting runs until 7 December, the dates are on 10 and 11 December. */
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
@@ -26,6 +27,7 @@ const ORIGIN = 'https://schuzky.vednemesicnik.test'
 let opened: OpenDatabase | undefined
 let meetings: MeetingStore
 let events: CalendarEventStore
+let eventDeletes: EventDeleteStore
 let fake: FakeCalendar
 let confirmation: DateConfirmation
 let counter = 0
@@ -82,9 +84,12 @@ describe('confirming a date', () => {
     await migrateDatabase(opened.database)
     meetings = createMeetingStore(opened.database)
     events = createCalendarEventStore(opened.database)
+    eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -185,98 +190,19 @@ describe('confirming a date', () => {
     assert.equal(fake.events.length, 1)
   })
 
-  it('sends the earlier attempt again as it was when Google never held its id', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked
-    fake.forget(first.id)
-
-    fake.setMode('answers')
-    let result = await confirmation.confirm({
-      at: AT.add(IN_FLIGHT),
-      hasMeet: false,
-      key,
-      slotId: slots[1]!,
-    })
-    assert.equal(result.status, 'confirmed')
-    assert.equal(
-      result.status === 'confirmed' && result.startsAt.toString(),
-      first.start.toString(),
-    )
-    assert.equal(fake.events.length, 1)
-    assert.equal(fake.events[0]!.asked.id, first.id)
-    assert.equal(fake.events[0]!.asked.hasMeet, true)
-    let meeting = (await meetings.find(key, AT.add(IN_FLIGHT)))!
-    assert.equal(meeting.confirmedEvent?.slotId, slots[0])
-    assert.equal(meeting.confirmedEvent?.hasMeet, true)
-    assert.equal(await rows(key), 1)
-  })
-
-  it('makes one event when the earlier insert lands while it is sent again', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked
-    fake.forget(first.id)
-    fake.setMode('answers')
-
-    /* The earlier insert reaches Google between the read and the second insert. */
-    let late = createDateConfirmation({
-      calendar: {
-        async insert(event) {
-          await fake.calendar.insert(first)
-          return fake.calendar.insert(event)
-        },
-        read: fake.calendar.read,
-      },
-      events,
-      meetings,
-      origin: ORIGIN,
-    })
-    let later = AT.add(IN_FLIGHT)
-    let result = await late.confirm({ at: later, hasMeet: false, key, slotId: slots[1]! })
-    assert.equal(result.status, 'lost')
-    assert.equal(fake.events.length, 1)
-
-    let again = await confirmation.confirm({
-      at: later.add(IN_FLIGHT),
-      hasMeet: false,
-      key,
-      slotId: slots[1]!,
-    })
-    assert.equal(again.status, 'confirmed')
-    let meeting = (await meetings.find(key, later.add(IN_FLIGHT)))!
-    assert.equal(meeting.confirmedEvent?.startsAt.toString(), first.start.toString())
-    assert.equal(meeting.confirmedEvent?.slotId, slots[0])
-    assert.equal(meeting.confirmedEvent?.hasMeet, true)
-  })
-
-  it('answers in flight to a second request sending the same attempt again', async () => {
-    let { key, slots } = await created()
-    fake.setMode('loses')
-    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    let first = fake.events[0]!.asked.id
-    fake.forget(first)
-
-    let later = AT.add(IN_FLIGHT)
-    let request = { at: later, hasMeet: true, key, slotId: slots[0]! }
-    let one = await events.begin({ ...request, retaking: first })
-    let two = await events.begin({ ...request, retaking: first })
-    assert.equal(one.status, 'started')
-    assert.equal(two.status, 'in-flight')
-  })
-
   it('answers confirmed when a visit finished the same event while Google answered', async () => {
     let { key, slots } = await created()
     let visited = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
     })
     /* An invitee opens the meeting between Google making the event and its answer arriving. */
     let slow = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: {
         async insert(event) {
           let inserted = await fake.calendar.insert(event)
@@ -285,6 +211,7 @@ describe('confirming a date', () => {
         },
         read: fake.calendar.read,
       },
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,
@@ -331,7 +258,9 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     /* The organiser's other tab saves just before the attempt is written. */
     let raced = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
+      eventDeletes,
       events: {
         ...events,
         async begin(attempt) {
@@ -391,10 +320,10 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
     let meeting = (await meetings.find(key, AT))!
-    assert.equal(await confirmation.keepHonest(meeting, AT), false)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'unchanged')
 
     fake.move(meeting.confirmedEvent!.eventId, { hours: 1 })
-    assert.equal(await confirmation.keepHonest(meeting, AT), true)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'changed')
     let moved = (await meetings.find(key, AT))!
     assert.equal(moved.confirmedEvent?.startsAt.toString(), '2026-12-10T19:00:00')
     assert.equal(moved.confirmedEvent?.endsAt.toString(), '2026-12-10T20:30:00')
@@ -409,19 +338,63 @@ describe('confirming a date', () => {
     )
   })
 
+  it('takes the proposed date an event was moved to in the calendar for the chosen one', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let moved = async (by: Temporal.DurationLike) => {
+      let meeting = (await meetings.find(key, AT))!
+      fake.move(meeting.confirmedEvent!.eventId, by)
+      await confirmation.keepHonest(meeting, AT)
+      let { isMoved, slotId } = (await meetings.find(key, AT))!.confirmedEvent!
+      return { isMoved, slotId }
+    }
+    assert.deepEqual(await moved({ days: 1 }), { isMoved: false, slotId: slots[1] })
+    assert.deepEqual(await moved({ minutes: 15 }), { isMoved: true, slotId: slots[1] })
+    assert.deepEqual(await moved({ minutes: -15 }), { isMoved: false, slotId: slots[1] })
+    assert.deepEqual(await moved({ days: -1 }), { isMoved: false, slotId: slots[0] })
+  })
+
+  it('keeps an event moved when only its times are the same as before, or its length is not', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    let id = (await meetings.find(key, AT))!.confirmedEvent!.eventId
+    let visit = async () => {
+      await confirmation.keepHonest((await meetings.find(key, AT))!, AT)
+      let { isMoved, slotId } = (await meetings.find(key, AT))!.confirmedEvent!
+      return { isMoved, slotId }
+    }
+    fake.answer(id)
+    assert.deepEqual(await visit(), { isMoved: false, slotId: slots[0] })
+
+    fake.move(id, { hours: 1 })
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+    fake.answer(id)
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+
+    /* On the second date, an hour longer than the meeting. */
+    let { stored } = fake.events[0]!
+    let start = Temporal.PlainDateTime.from('2026-12-11T18:00')
+    await fake.calendar.change(
+      { calendarId: stored.calendarId, eventId: id },
+      { end: start.add({ hours: 2 }), start },
+      stored.etag,
+    )
+    assert.deepEqual(await visit(), { isMoved: true, slotId: slots[0] })
+  })
+
   it('leaves a tombstone for an event deleted in the calendar, until a date is confirmed again', async () => {
     let { key, slots } = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
     let meeting = (await meetings.find(key, AT))!
     fake.remove(meeting.confirmedEvent!.eventId)
 
-    assert.equal(await confirmation.keepHonest(meeting, AT), true)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'changed')
     let back = (await meetings.find(key, AT))!
     assert.equal(back.state, 'pick')
     assert.equal(back.confirmedEvent, null)
     assert.equal(back.deletedEvent?.startsAt.toString(), '2026-12-10T18:00:00')
     /* A second reader finds the work done. */
-    assert.equal(await confirmation.keepHonest(meeting, AT), false)
+    assert.equal(await confirmation.keepHonest(meeting, AT), 'unchanged')
 
     let again = await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[1]! })
     assert.equal(again.status, 'confirmed')
@@ -455,13 +428,13 @@ describe('confirming a date', () => {
 
     /* Postponed by a week before it began, and nobody opened the meeting until after. */
     fake.move(id, { days: 7 })
-    assert.equal(await confirmation.keepHonest(meeting, over), true)
+    assert.equal(await confirmation.keepHonest(meeting, over), 'changed')
     let moved = (await meetings.find(key, over))!
     assert.equal(moved.confirmedEvent?.startsAt.toString(), '2026-12-17T18:00:00')
 
     let afterward = Temporal.Instant.from('2026-12-17T18:30:00Z')
     fake.remove(id)
-    assert.equal(await confirmation.keepHonest(moved, afterward), false)
+    assert.equal(await confirmation.keepHonest(moved, afterward), 'unchanged')
     assert.equal((await stored(key)).state, 'confirmed')
   })
 
@@ -501,9 +474,12 @@ describe('settling a confirmation before an edit', () => {
     await migrateDatabase(opened.database)
     meetings = createMeetingStore(opened.database)
     events = createCalendarEventStore(opened.database)
+    eventDeletes = createEventDeleteStore(opened.database)
     fake = createFakeCalendar()
     confirmation = createDateConfirmation({
+      associationCalendar: FAKE_PICK,
       calendar: fake.calendar,
+      eventDeletes,
       events,
       meetings,
       origin: ORIGIN,

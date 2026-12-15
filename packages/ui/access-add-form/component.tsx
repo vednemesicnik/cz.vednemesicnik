@@ -5,6 +5,8 @@ import { CsrfField } from '../csrf-field/component.tsx'
 import { Button } from '../public/button/component.tsx'
 import { FieldInput } from '../public/field-input/component.tsx'
 import { FieldLabel } from '../public/field-label/component.tsx'
+import { FieldRowEnd } from '../public/field-row-end/component.tsx'
+import { FieldRow } from '../public/field-row/component.tsx'
 import { Field } from '../public/field/component.tsx'
 import { SegmentedChoiceOption } from '../public/segmented-choice-option/component.tsx'
 import { SegmentedChoice } from '../public/segmented-choice/component.tsx'
@@ -42,28 +44,6 @@ const formStyle = css({
 
 const choiceStyle = css({ alignSelf: 'flex-start' })
 
-/*
- * The field's lines are the row's tracks (subgrid), one each for the label, the input, the error
- * when there is one and the hint, so _Přidat_ stays level with the input whatever stands under it.
- * The row's gap is the field's own 6 px: a subgrid with another gap pads its tracks, and the button
- * would sit lower than the input.
- */
-const rowStyle = css({
-  columnGap: '8px',
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 380px) auto',
-  rowGap: '6px',
-})
-
-const fieldStyle = css({
-  display: 'grid',
-  gridRow: 'span 3',
-  gridTemplateRows: 'subgrid',
-  '&:has([data-field-error])': { gridRow: 'span 4' },
-})
-
-const buttonStyle = css({ alignSelf: 'end', gridColumn: 2, gridRow: 2 })
-
 /**
  * The design system's adding under an access list: _Účet_ or _Skupinu_, the address and
  * _Přidat_, without a dialog, since adding takes nothing away.
@@ -87,7 +67,7 @@ export function AccessAddForm(handle: Handle<AccessAddFormProps>) {
             Skupinu
           </SegmentedChoiceOption>
         </SegmentedChoice>
-        <div mix={rowStyle}>
+        <FieldRow>
           <Field
             error={error}
             hint={
@@ -96,7 +76,6 @@ export function AccessAddForm(handle: Handle<AccessAddFormProps>) {
                 <span data-kind="group">Skupina Google na doméně {domain}.</span>
               </>
             }
-            mix={fieldStyle}
           >
             <FieldLabel>
               <span data-kind="account">Adresa účtu</span>
@@ -115,12 +94,12 @@ export function AccessAddForm(handle: Handle<AccessAddFormProps>) {
               value={value}
             />
           </Field>
-          <div mix={buttonStyle}>
+          <FieldRowEnd>
             <Button type="submit" variant="outline">
               Přidat
             </Button>
-          </div>
-        </div>
+          </FieldRowEnd>
+        </FieldRow>
       </form>
     )
   }

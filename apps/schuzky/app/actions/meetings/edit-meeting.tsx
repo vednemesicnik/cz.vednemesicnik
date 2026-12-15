@@ -11,12 +11,14 @@ import {
   readEditForm,
   redrawnForm,
   storedForm,
-  unsavedTexts,
 } from '../../domain/meeting-edit.ts'
+import { canChangeEvent } from '../../domain/event-change.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
-import { now, pragueDate, shortDay, stamp, wallTime } from '../../domain/time.ts'
+import { hasUnsavedChange, unsavedTexts } from '../../domain/unsaved-edit.ts'
+import { now, pragueDate, shortDay, wallTime } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
@@ -25,17 +27,21 @@ import {
   ALREADY_CONFIRMED_MESSAGE,
   changesCapText,
   changesSentText,
-  CONFIRMED_MEANWHILE_MESSAGE,
+  confirmedMeanwhileText,
   confirmingText,
   EDIT_TEXT,
   locksChangedText,
+  notSavedText,
   VOTING_ENDED_MESSAGE,
+  VOTING_ENDED_REASON,
   VOTING_OVER_MESSAGE,
   votingOverText,
 } from './edit-text.ts'
-import type { EmailSending } from './email-sending.ts'
+import type { EmailSending } from '../../mail/email-sending.ts'
+import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeMeetingOf } from './notice-meeting.ts'
+import { noticeKey } from '../../mail/notice-key.ts'
+import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import { flashUnreached } from './unreached.ts'
 import { UnsavedEditPage } from './unsaved-edit-page.tsx'
@@ -63,7 +69,6 @@ export function createEditActions({
     user: SignedInUser,
     meeting: Meeting,
     refused?: {
-      areDatesKept?: boolean
       errors?: EditFormErrors
       form: EditFormValues
       formCallout?: EditCallout
@@ -76,7 +81,7 @@ export function createEditActions({
     let { errors, values } =
       refused === undefined
         ? { errors: {}, values: storedForm(current) }
-        : redrawnForm(current, refused.form, refused.errors ?? {}, refused.areDatesKept ?? true)
+        : redrawnForm(current, refused.form, refused.errors ?? {})
     return context.render(
       <EditMeetingPage
         at={at}
@@ -94,9 +99,9 @@ export function createEditActions({
   }
 
   /**
-   * An edit sent for a meeting that no longer votes: the form again while voting can be extended
-   * (`14g`), else what was typed as text, or only a toast when nothing typed is worth keeping
-   * (`14n`).
+   * An edit sent for a meeting that no longer votes: a changed form again while voting can be
+   * extended (`14g`), else what was typed as text, or only a toast when nothing typed is worth
+   * keeping (`14n`).
    */
   function editTooLate(
     context: PageContext,
@@ -104,34 +109,35 @@ export function createEditActions({
     meeting: Meeting,
     form: EditFormValues,
   ): Promise<Response> | Response {
-    if (canExtend(meeting)) {
+    let current = editableOf(meeting)
+    let hasChange = hasUnsavedChange(current, form)
+    let isExtendable = canExtend(meeting)
+    if (isExtendable && hasChange) {
       let formCallout: EditCallout = { message: VOTING_ENDED_MESSAGE, tone: 'error' }
       return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
     }
     let isConfirmed = meeting.state === 'confirmed'
     let isCancelled = meeting.state === 'cancelled'
-    let { description, place, starts, title } = unsavedTexts(editableOf(meeting), form)
+    let { starts, ...texts } = unsavedTexts(current, form)
     let dates = isConfirmed
       ? undefined
       : starts.map((start) => `${shortDay(start.toPlainDate())}, ${wallTime(start)}`).join('\n')
     let unsaved = [
-      { label: 'Název', text: title },
-      { label: 'Popis', text: description },
-      { label: 'Místo', text: place },
-      { label: 'Nové termíny', text: dates },
-    ].flatMap(({ label, text }) => (text === undefined || text === '' ? [] : [{ label, text }]))
+      ...labelledTexts(texts),
+      ...(dates === undefined || dates === '' ? [] : [{ label: 'Nové termíny', text: dates }]),
+    ]
     if (unsaved.length === 0) {
-      let message = VOTING_OVER_MESSAGE
-      if (isConfirmed) message = ALREADY_CONFIRMED_MESSAGE
-      if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
-      flashToast(context, { message, tone: 'error' })
+      let reason = isExtendable ? VOTING_ENDED_REASON : VOTING_OVER_MESSAGE
+      if (isConfirmed) reason = ALREADY_CONFIRMED_MESSAGE
+      if (isCancelled) reason = ALREADY_CANCELLED_MESSAGE
+      flashToast(context, { message: hasChange ? notSavedText(reason) : reason, tone: 'error' })
       return redirect(routes.meetings.show.href({ key: meeting.key }), 303)
     }
     let at = now()
     let hasDateAhead = meeting.slots.some((slot) => canConfirm(meeting.state, slot.startsAt, at))
     let message = votingOverText(hasDateAhead)
-    if (isConfirmed) message = CONFIRMED_MEANWHILE_MESSAGE
-    if (isCancelled) message = ALREADY_CANCELLED_MESSAGE
+    if (isConfirmed) message = confirmedMeanwhileText(canChangeEvent(meeting, at))
+    if (isCancelled) message = notSavedText(ALREADY_CANCELLED_MESSAGE)
     return context.render(
       <UnsavedEditPage meeting={meeting} message={message} unsaved={unsaved} user={user} />,
       { status: 409 },
@@ -144,24 +150,31 @@ export function createEditActions({
     organiser: { email: string; name: string },
     saved: Extract<EditResult, { status: 'saved' }>,
     at: Temporal.Instant,
+    startedAt: number | undefined,
   ): Promise<{ failed: number[]; sent: number }> {
-    let carried = noticeMeetingOf(meeting)
+    let carried = noticeMeetingOf(meeting, at)
     let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
-    return deliver(meeting.key, 'Changed dates', saved.changes, (change, link) => ({
-      added,
-      idempotencyKey: `${meeting.key}:dates-changed:${change.inviteeId}:${stamp(at)}`,
-      isGuest: change.isGuest,
-      keepsVote: change.keepsVote,
-      kind: 'dates-changed',
-      link,
-      meeting: carried,
-      organiser,
-      removed: change.removed.map(({ startsAt, vote }) => ({
-        start: startsAt.toString({ smallestUnit: 'minute' }),
-        vote,
-      })),
-      to: change.email,
-    }))
+    return deliver(
+      meeting.key,
+      'Changed dates',
+      saved.changes,
+      (change, link) => ({
+        added,
+        idempotencyKey: noticeKey(meeting.key, 'dates-changed', change.noticeId),
+        isGuest: change.isGuest,
+        keepsVote: change.keepsVote,
+        kind: 'dates-changed',
+        link,
+        meeting: carried,
+        organiser,
+        removed: change.removed.map(({ startsAt, vote }) => ({
+          start: startsAt.toString({ smallestUnit: 'minute' }),
+          vote,
+        })),
+        to: change.email,
+      }),
+      startedAt,
+    )
   }
 
   return {
@@ -189,11 +202,13 @@ export function createEditActions({
 
         let settlement = await confirmation.settle(key, at)
         if (settlement.status === 'waiting') {
+          let meeting = await current()
+          let hasChange = hasUnsavedChange(editableOf(meeting), form)
           let formCallout: EditCallout = {
-            message: confirmingText(settlement.isCalendarAnswering),
+            message: confirmingText(settlement.isCalendarAnswering, hasChange),
             tone: 'error',
           }
-          return renderEdit(context, user, await current(), { form, formCallout, status: 409 })
+          return renderEdit(context, user, meeting, { form, formCallout, status: 409 })
         }
         let dropping = settlement.status === 'clear' ? settlement.dropping : null
         let result = await meetings.edit({ at, dropping, form, key })
@@ -210,18 +225,19 @@ export function createEditActions({
           case 'confirming':
             return renderEdit(context, user, meeting, {
               form,
-              formCallout: { message: confirmingText(true), tone: 'error' },
+              formCallout: {
+                message: confirmingText(true, hasUnsavedChange(editableOf(meeting), form)),
+                tone: 'error',
+              },
               status: 409,
             })
           case 'locks-changed':
             return renderEdit(context, user, meeting, {
-              /* Hidden votes lock no date, so the marks and the new dates stay. */
-              areDatesKept: result.change === 'votes-hidden',
               errors: result.errors,
               form,
               formCallout: {
                 message: locksChangedText(result.change, {
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   hasRewritten: hasRewrittenDate(editableOf(meeting), form),
                 }),
                 tone: 'error',
@@ -234,7 +250,7 @@ export function createEditActions({
               formCallout: {
                 message: changesCapText({
                   hasAdded: form.slots.length > 0,
-                  hasRemoved: form.removedSlots.length > 0,
+                  hasRemoved: form.removedStarts.length > 0,
                   recipients: result.recipients,
                   remaining: result.remaining,
                   tomorrow: votingTomorrow(meeting, pragueDate(at)),
@@ -248,7 +264,13 @@ export function createEditActions({
         }
 
         let organiser = { email: user.email, name: user.displayName }
-        let { failed, sent } = await sendChanges(meeting, organiser, result, at)
+        let { failed, sent } = await sendChanges(
+          meeting,
+          organiser,
+          result,
+          at,
+          context.get(RequestStart),
+        )
         flashUnreached(context, key, { about: 'dates-changed', noticeIds: failed })
         flashToast(context, {
           detail: sent > 0 ? changesSentText(sent) : undefined,

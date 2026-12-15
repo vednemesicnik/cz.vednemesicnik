@@ -1,7 +1,8 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
+import { FAKE_CALENDAR } from '../calendar/fake-calendar.server.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
@@ -171,7 +172,7 @@ describe('cancelling beside a confirmation that is not settled', () => {
   async function attempt() {
     let events = createCalendarEventStore(opened!.database)
     let slotId = (await found()).slots[0]!.id
-    await events.begin({ at: AT, hasMeet: false, key, slotId })
+    await events.begin({ at: AT, calendar: FAKE_CALENDAR, hasMeet: false, key, slotId })
     let pending = await events.pending(key)
     if (pending === null) throw new Error('no attempt')
     let dropping = { attemptedAt: pending.attemptedAt, eventId: pending.eventId }
@@ -191,7 +192,14 @@ describe('cancelling beside a confirmation that is not settled', () => {
   it('cancels nothing when the attempt was sent again after the caller settled it', async () => {
     let { dropping, events, slotId } = await attempt()
     let later = AT.add(IN_FLIGHT)
-    await events.begin({ at: later, hasMeet: false, key, retaking: dropping.eventId, slotId })
+    await events.begin({
+      at: later,
+      calendar: FAKE_CALENDAR,
+      hasMeet: false,
+      key,
+      retaking: dropping.eventId,
+      slotId,
+    })
 
     assert.deepEqual(await meetings.cancel({ at: later, dropping, key }), { status: 'confirming' })
     assert.equal((await found()).state, 'voting')
@@ -202,7 +210,7 @@ describe('cancelling beside a confirmation that is not settled', () => {
     let events = createCalendarEventStore(opened!.database)
     let slotId = (await found()).slots[0]!.id
     await cancel()
-    let begun = await events.begin({ at: AT, hasMeet: false, key, slotId })
+    let begun = await events.begin({ at: AT, calendar: FAKE_CALENDAR, hasMeet: false, key, slotId })
     assert.equal(begun.status, 'not-open')
     assert.equal(await events.pending(key), null)
   })

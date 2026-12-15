@@ -32,9 +32,15 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
-  fonts of `ds/`, and `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
-  component owns. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
+  fonts of `ds/`, `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
+  component owns, and the `@property` of a custom property a component animates, which cannot
+  stand in a `css()`. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
   the package and denies its tests.
+- **`prototype/`** — a page that tries a component out before any app draws it (`pnpm
+  ui:prototype`, http://127.0.0.1:44900), with a small server of its own. No app mounts it. It
+  shows `RollingNumber` (`public/rolling-number/`), a number whose digits roll to a new value.
+  The design system has no such component yet, so an app that wants it asks the design first
+  (`/ask-design`).
 - **`tokens/`** — `generate.ts`, which writes `public/tokens.css` from `ds/tokens.json` and the
   composites of `ds/components/bundle.css`, each value that differs by theme as one
   `light-dark()` (`pnpm ui:tokens`), and its test, which fails while the file is behind the copy.
@@ -42,7 +48,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
-  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`,
+  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
   `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
@@ -75,7 +81,8 @@ design-system component is drawn through the package's component). Neither does 
 `vdm/no-design-system-class` (`lint/plugin.ts`) fails on a `vdm-*` class in either. A link that
 is not a part of another component is one of three: `public/link/` (a text link),
 `public/button-link/` (a link drawn as a button) and `public/parent-link/` (the way one level
-up). A button is `public/button/` (`Button`, with the look of its wait); the look of one on a
+up). A button is `public/button/` (`Button`, with the look of its wait, which keeps its label where
+`isLabelKept` says so); the look of one on a
 label's face, for a hidden file input, is `public/label-button/`. These, `ButtonLink` and the package's own triggers draw with
 `public/button-style.ts`, a `css()` of their own instead of the design system's `vdm-btn`
 classes (#1278): `variant` is how a button is drawn (solid, outline, ghost) and `tone` its
@@ -106,9 +113,12 @@ context, `DetailSectionHead` and `DetailSectionActions`, the counts
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
+the background jobs' screens, `jobs-table/` (`JobsTable`) and `job-detail/` (`JobDetail`) at the
+top, since their _Spustit teď_ carries the token, with `JobsBanner`, `JobsSummary` and their words
+in `public/job-labels.ts`,
 `StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
-rows and bands select as their container), `TableRow` (`data-head`, `data-muted`, `data-last`,
+rows and bands select as their container, and `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
 `data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
 (`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
@@ -131,10 +141,18 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 (`data-field-hint`, `data-field-error`, `data-replaced-by-no-answer`) and its marks
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),
+`FieldRow` (`data-field-row`, which `Field` selects as its container) for a form of one field with
+its submit beside it in `FieldRowEnd`,
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
-`data-tone`, `yes`, `maybe` or `no`, on the chosen tile), the overview's `VoteCell`
-(`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), and
+`data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
+(`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`
+(`data-radio-row-tag`) and `RadioRowDetail` (`data-radio-row-detail`), for a choice made by what
+stands under its name, the overview's `VoteCell`
+(`data-vote-cell`, `data-tone`: an answer, the calendar's `free` or `busy`, or `unknown`), the
+`Tally` (`data-tally`) of how a group stands at one option, with `TallyCount` and `TallyOpen`
+(`data-tally-count`, `data-tone`: `free`, `busy` or `unknown`), `TallyNote` (`data-tally-note`) in
+their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
 with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
@@ -146,7 +164,9 @@ types too; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
 `AccessMeta` and `AccessEnd`, and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
-`data-kind`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+`data-kind`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
+`AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
+`AccountCardAction` and `AccountCardHint`; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
@@ -175,6 +195,7 @@ Here in `packages/ui`, or from the root as `pnpm ui:<name>`:
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm tokens           # public/tokens.css from ds/tokens.json (tokens/generate.ts)
+pnpm prototype        # the page that tries a component out (prototype/)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check

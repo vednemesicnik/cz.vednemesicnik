@@ -21,8 +21,9 @@ import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PageToast } from '../../ui/toast.server.ts'
+import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
-import { actionsStyle, columnStyle, headStyle, messageStyle, noteStyle } from './form-style.ts'
+import { actionsStyle, columnStyle, headStyle, noteStyle } from './form-style.ts'
 import { INVITE_TEXT } from './invitation-text.ts'
 import { InviteePicker } from './public/invitee-picker.tsx'
 import { PeopleBox } from './public/people-box.tsx'
@@ -144,7 +145,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
                     <div mix={actionsStyle}>
                       <PendingSubmit label="Pozvat" pendingLabel="Odesílá se…" size="md" />
                       <ButtonLink href={back} tone="neutral" variant="ghost">
-                        Zrušit
+                        Zpět na schůzku
                       </ButtonLink>
                     </div>
                   </div>

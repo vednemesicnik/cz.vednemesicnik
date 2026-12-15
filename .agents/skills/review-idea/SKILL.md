@@ -126,8 +126,8 @@ describes, then give the verdict.
   and which review finding it resolves: the documents change in the same PR as the code. Before
   writing, put the three questions of § Filing an issue to it: an open issue that carries the work
   gets a comment instead (its title rewritten if the scope widens); work the size of two PRs is
-  two issues, or an epic; and whether the release needs it is answered as the app's **Issue
-  weighing** says.
+  two issues, sub-issues of one (§ Splitting an issue), or an epic; and whether the
+  release needs it is answered as the app's **Issue weighing** says.
 - **Ask design first.** 6 or 7 unresolved → `/ask-design`, and come back here with the answer —
   not to `/plan-issue`.
 - **Change the plan.** The proposal is right and the code already does it, or nothing in the code

@@ -1,8 +1,8 @@
-import * as assert from 'remix/assert'
 import { sql } from 'remix/data-table'
 import type { Session } from 'remix/session'
 import { describe, it } from 'remix/test'
 
+import * as assert from '../assert.ts'
 import { oneAtATime, openDatabase } from '../database.server.ts'
 import { createSqliteSessionStorage } from './session-storage.server.ts'
 

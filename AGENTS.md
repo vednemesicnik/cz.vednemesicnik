@@ -41,7 +41,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
   holds the server code the Remix apps share, the same way: the asset server's factory, the
   database's opening and migrating, the environment rule, the release gate, the shape of
-  error reporting and the mechanism of the Google sign-in and the session (`sign-in/`)
+  error reporting, the mechanism of the Google sign-in and the session (`sign-in/`), the Google
+  account an app works as with its token (`app-account/`) and the background jobs' records, schedules and words (`jobs/`)
   ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
   A generic component goes into `packages/ui` from the start, as its guide says. **Code written
@@ -139,9 +140,21 @@ skills at once and an application's (`apps/web/.claude/skills/`, `apps/publikace
 once it reads or edits a file in that folder; a session started inside an application sees both.
 The application's `CLAUDE.md` loads the same way.
 
+### Claude Code Hooks
+
+The project's hooks are in `.claude/settings.json`, tracked so that worktrees have them. There is
+one, `scripts/thread-guard.ts`: while somebody in the shared room (`vdm-dev-exchange`) waits on a
+thread this session opened or answers in, it refuses every call but the one that takes the
+session's turn, and the end of the turn with it; no pull request is opened or merged while such a
+thread is open. Subagents and sessions without a thread are not held. When it refuses, answer or
+close the thread; when the room itself is out of reach, tell the user with `AskUserQuestion`. The
+threads a session follows are in `tmp/thread-guard/`, one file per session. A session started
+inside an application's folder may not load the hook, so the rule of `/ask-copy` holds there by
+itself.
+
 ### Claude Code Subagents
 
-Project subagents are committed in `.claude/agents/` (the one tracked path under `.claude/`),
+Project subagents are committed in `.claude/agents/`,
 so worktrees and cloud environments have them without a link step. A session started at the
 root reads them from the root only, so there is one of each for every application. A subagent
 cannot ask the user anything, so only self-contained work that changes nothing in the
@@ -205,7 +218,7 @@ The repository's documents are in `docs/`; each application documents itself in 
 `docs/`.
 
 - `docs/_branching-model.md` - Branching model, unreleased work behind a gate, merge methods, stacked PRs, versions (tags, Releases, the `release-version` gate), hotfix procedure
-- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, priority and effort, planning a version, where each stops, where the skills live
+- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, splitting one into sub-issues, priority and effort, planning a version, where each stops, where the skills live
 - `docs/_deploy-to-fly.md` - Deployment instructions
 - `docs/_manual-database-backup.md` - Database backup procedures
 - `docs/_manual-database-restore.md` - Database restore procedures

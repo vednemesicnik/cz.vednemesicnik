@@ -19,15 +19,13 @@ import {
   unknownGroupMessage,
 } from '../../domain/access.ts'
 import { type DriveFileIds, driveFileRows, driveFilesIntro } from '../../domain/drive-files.ts'
-import { JOBS, settingsSummary, stateOfJob } from '../../domain/jobs.ts'
+import { JOBS } from '../../domain/jobs.ts'
+import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
+import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { now } from '../../domain/time.ts'
 import { Access } from '../../middleware/access.server.ts'
 import { type Person, requireEditor } from '../../middleware/auth.server.ts'
-import {
-  DriveAccount,
-  type DriveAccountContext,
-  takeConnectRefusal,
-} from '../../middleware/drive-account.server.ts'
+import { DriveAccount, type DriveAccountContext } from '../../middleware/drive-account.server.ts'
 import { flashToast, Toasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
@@ -80,14 +78,14 @@ async function renderSettings(
 ): Promise<Response> {
   let access = accessOf(context)
   let driveAccount = context.get(DriveAccount) as DriveAccountContext
-  let [accounts, groups, driveState, jobs, proofreadersAddress] = await Promise.all([
+  let today = now()
+  let [accounts, groups, driveState, jobsSummary, proofreadersAddress] = await Promise.all([
     access.directory.listAccounts(),
     access.directory.listGroups(),
     driveAccount.store.state(),
-    Promise.all(JOBS.map(async (job) => ({ job, snapshot: await runs.snapshot(job.key, now()) }))),
+    readJobsSummary(runs, JOBS, today),
     proofreaders.find(),
   ])
-  let today = now()
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''
   /* No call to the membership service before the page: `checkProofreaders` asks once it stands,
      on every visit, so the warning stands while the service does not know the address and goes
@@ -109,20 +107,13 @@ async function renderSettings(
       driveAccount={{
         expectedEmail: driveAccount.expectedEmail,
         hasRegistry,
-        refusal: takeConnectRefusal(context.get(Session) as Session | undefined),
+        refusal: takeConnectionRefusal(context.get(Session) as Session | undefined),
         state: driveState,
       }}
       editor={editor}
       groups={groups}
       isRoleLost={state.isRoleLost}
-      jobsSummary={settingsSummary(
-        jobs.map(({ job, snapshot }) => ({
-          job,
-          latest: snapshot.latest,
-          state: stateOfJob(job, snapshot.latest, today, snapshot),
-        })),
-        today,
-      )}
+      jobsSummary={jobsSummary}
       proofreaders={proofreadersAddress?.email ?? null}
       proofreadersCheck={proofreadersCheck}
       proofreadersForm={state.proofreadersForm}

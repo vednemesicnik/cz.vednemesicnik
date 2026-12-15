@@ -2,24 +2,24 @@
 
 What Schůzky needs from Google, what Google allows, and what has to be checked in the Admin
 console before anything is built. Researched 23 Nov 2026 from Google's documentation; a fact
-marked _inferred_ was not stated by Google and must be tried in our tenant. The association runs
+marked _inferred_ was not stated by Google and must be tried in our tenant; what _was tried_ says when. The association runs
 **Google Workspace for Nonprofits**.
 
 ## Summary
 
-| Need                                 | Works?                           | How                                                                               | Check first                                                                                                                                                                           |
-| ------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in for domain users             | yes                              | OAuth client of type **Internal**                                                 | the client lives in a Cloud project owned by the organisation                                                                                                                         |
-| Guests sign in                       | no, and not needed               | an Internal client refuses anyone outside the org (`org_internal`)                | —                                                                                                                                                                                     |
-| Free/busy of domain users            | **yes, if the domain shares it** | `freeBusy.query` as `schuzky.app@`                                                | Admin › Calendar › Sharing › internal default is not _No sharing_                                                                                                                     |
-| Search people                        | yes                              | People API `searchDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@` | Admin › Directory › Contact sharing is on                                                                                                                                             |
-| Search groups and expand members     | **probably**                     | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`    | _test_ (#1298, after the core is built on fakes): does a non-admin `groups.search` see every allowed group, and list each one's members, nested groups and external members included? |
-| Who may organise (group membership)  | yes                              | existing `SCRIPT__Auth__Group_Membership` (admin@)                                | add the organiser groups to its `allowedGroups`                                                                                                                                       |
-| Event in the association's calendar  | yes                              | `events.insert` as `schuzky.app@`, `sendUpdates=all`                              | `schuzky.app@` has _Make changes to events_ on it                                                                                                                                     |
-| Event in the organiser's calendar    | yes                              | the organiser's own token, scope `calendar.events`                                | —                                                                                                                                                                                     |
-| Invitations to external guests       | yes                              | Google sends them with `sendUpdates=all`                                          | the external-invitation setting only warns users, it does not block                                                                                                                   |
-| Google Meet link                     | yes                              | `conferenceData.createRequest`, `conferenceDataVersion=1`                         | _test_ on the shared calendar: `allowedConferenceSolutionTypes` has `hangoutsMeet`                                                                                                    |
-| App e-mails (invitations, reminders) | yes                              | new meeting notice script → `SCRIPT__Mail__Send` under the new `schuzky@`         | the mailbox and its mail service exist                                                                                                                                                |
+| Need                                 | Works?                             | How                                                                                                                           | Check first                                                                      |
+| ------------------------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Sign-in for domain users             | yes                                | OAuth client of type **Internal**                                                                                             | the client lives in a Cloud project owned by the organisation                    |
+| Guests sign in                       | no, and not needed                 | an Internal client refuses anyone outside the org (`org_internal`)                                                            | —                                                                                |
+| Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query`, scope `calendar.events.freebusy`, as `schuzky.app@`                                                         | Admin › Calendar › Sharing › internal default is not _No sharing_                |
+| Search people                        | yes                                | People API `listDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@`                                               | Admin › Directory › Contact sharing is on                                        |
+| Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`                                                | the group shows its members to the whole organisation (§ Directory)              |
+| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                                                                            | add the organiser groups to its `allowedGroups`                                  |
+| Event in the association's calendar  | yes                                | `events.insert`, scope `calendar.events`, as `schuzky.app@`, `sendUpdates=all`                                                | `schuzky.app@` may make changes to events in it                                  |
+| Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                                                                      | the external-invitation setting only warns users, it does not block              |
+| Who sees an event's guests           | everybody on the domain            | the shared calendar shows each guest's name, address and answer; an open link's meeting hides the guests from each other only | —                                                                                |
+| Google Meet link                     | yes                                | `conferenceData.createRequest`, `conferenceDataVersion=1`                                                                     | Settings says when the picked calendar lacks it (§ The calendars to choose from) |
+| App e-mails (invitations, reminders) | yes                                | `SCRIPT__Mail__Send` under the new `schuzky@`, called by the app                                                              | the mailbox and its mail service exist                                           |
 
 ## Sign-in
 
@@ -29,8 +29,8 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
   [2](https://support.google.com/cloud/answer/15549945))
 - The `hd` request parameter is a hint. The server checks the `hd` claim of the verified ID
   token; no claim means not a Workspace account. ([3](https://developers.google.com/identity/openid-connect/openid-connect))
-- The admin can still mark the app Trusted, Limited or Blocked in API controls; mark it
-  **Trusted**. ([4](https://support.google.com/a/answer/13152743))
+- The admin can still mark the app Trusted, Limited or Blocked in API controls. Our tenant needs no
+  mark: _Trust internal apps_ is on for the whole organisation and no Google service is restricted. ([4](https://support.google.com/a/answer/13152743))
 
 ## Free/busy
 
@@ -38,53 +38,181 @@ marked _inferred_ was not stated by Google and must be tried in our tenant. The 
   free/busy. ([5](https://developers.google.com/workspace/calendar/api/concepts/sharing))
 - What a colleague may see is the domain default in **Admin console › Calendar › Sharing
   settings › Internal sharing options for primary calendars**: _No sharing_, _Only free/busy
-  information_ or _Share all information_. A user can override it for their own calendar. With
+  information_ or _Share all information_, which ours is. A user can override it for their own calendar. With
   _No sharing_ the calendar estimate disappears for everybody who did not share by hand.
   ([6](https://knowledge.workspace.google.com/admin/calendar/set-google-calendar-sharing-options))
 - At most **50 calendars per query**; a meeting may have up to 60 invitees, so the app splits the
   query. A calendar the caller cannot see comes back with an error for that calendar only
-  (`notFound`, _inferred_ for unshared calendars), and the app shows that person as _nevíme_.
+  (`notFound`, the same for an address nobody has), and the app shows that person as _nevíme_. The
+  address of a group is expanded instead: the answer lists its members under `groups` and their
+  busy times beside the calendars asked for, 50 of them at most (`calendarExpansionMax`). The app
+  asks about people only, but a group's address may be saved as a person while
+  the directory does not answer, so the adapter leaves out `groups` and every calendar it did not
+  ask for (#1300). Such an address is _nevíme_.
   ([7](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query))
-- Quota: 600 requests per minute per user and project. The app caches a result for 10 minutes.
+- **Tried on 14 Dec 2026** as `schuzky.app@` (#1449): a colleague's calendar answers. Without
+  `calendarExpansionMax` Google answers for **20 calendars** and gives each of the others
+  `tooManyCalendarsRequested`, beside an empty `busy`, so the errors are read first; with 50 all of
+  them answer. Addresses come back in lower case and times in UTC. A range of 17 months is a 400
+  (`timeRangeTooLong`); the app asks by the month.
+- **Tried on 15 Dec 2026**: a real group's address asked as a person is left out of `calendars` and
+  expanded under `groups`, so the app reads it as _nevíme_.
+- Quota: 600 requests per minute per user and project. The app asks for whole
+  months and caches each for 10 minutes, so drawing a page again costs none of it.
   ([8](https://developers.google.com/workspace/calendar/api/guides/quota))
+
+## The calendars to choose from
+
+- `calendarList.list` (`calendar.calendarlist.readonly`) gives the calendars in the account's own list,
+  with the account's right to each (`accessRole`) and the kinds of conference it allows. The app asks
+  for the hidden ones too (`showHidden`), since hiding is only about the view in Google Calendar.
+  ([29](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list))
+- **A calendar shared with the account is not in the list until the account accepts it** through the
+  link in Google's e-mail (tried on 15 Dec 2026: until then Settings says no other calendar is shared).
+  Google does not tell one nobody shared from one that waits, so the app names both.
+- **What is checked**: the app may write (`accessRole` is `writer`, `writerWithoutPrivateAccess` or
+  `owner`), and Meet is allowed (`conferenceProperties.allowedConferenceSolutionTypes` has
+  `hangoutsMeet`). ([30](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList))
+- **Tried on 15 Dec 2026** with a second calendar shared with `schuzky.app@`:
+  - **The lesser right** (_Provádět změny událostí_, private events as free/busy only) is listed as
+    `writerWithoutPrivateAccess`, and the app confirmed a date with Meet, changed the texts, moved the
+    date and cancelled the meeting with it.
+  - **Unshared while the domain still sees the details**, the calendar is listed as `reader`, and
+    Settings asks for the right to make changes. **With the domain's view taken away too**, it leaves the
+    list, and Settings asks to share it again.
+  - **Every calendar of the tenant allows Meet**, a new one included, so a calendar without it is not
+    to be had here; its refusal was tried with a kind of conference no calendar allows (§ Calendar
+    events, #1454).
+- Asked too often, the Calendar API answers 403 as well as 429, with the reason in `errors`
+  (`rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded`); that is a busy Google, not a lost
+  right. ([31](https://developers.google.com/workspace/calendar/api/guides/errors))
 
 ## Directory
 
 Three APIs, three different permission models:
 
-| API                                | Non-admin can                                                     | Groups | Used for                                                                                                                                               |
-| ---------------------------------- | ----------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| People API `searchDirectoryPeople` | yes, with Contact sharing on                                      | no     | the people in the invitee search ([9](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople))                                    |
-| Cloud Identity Groups API          | read groups and memberships by default, subject to group settings | yes    | groups in the invitee search, expanding a group ([10](https://docs.cloud.google.com/identity/docs/concepts/auth))                                      |
-| Admin SDK Directory API            | users in the public view only; groups need admin rights           | yes    | membership checks, through the membership script under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
+| API                              | Non-admin can                                                                         | Groups | Used for                                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| People API `listDirectoryPeople` | yes, with Contact sharing on                                                          | no     | the people in the invitee search ([9](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople))                                    |
+| Cloud Identity Groups API        | read the groups and members that each group's settings show to the whole organisation | yes    | groups in the invitee search, expanding a group ([10](https://docs.cloud.google.com/identity/docs/concepts/auth))                                      |
+| Admin SDK Directory API          | users in the public view only; groups need admin rights                               | yes    | membership checks, through the membership script under `admin@` ([11](https://developers.google.com/workspace/admin/directory/v1/guides/manage-users)) |
 
-- Groups may hold **external addresses** when the org policy allows it; they come back as
-  members with their e-mail (_inferred_). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
-- **If the Cloud Identity test fails**, groups are searched and expanded by a script under
-  `admin@`, as the estate already does its admin-only lookups (decided 5 Dec 2026). A **custom
-  admin role** with read-only Users and Groups privileges on `schuzky.app@`
-  ([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
-  was turned down: it would make the app account an administrator, which the estate avoids
-  (log 0037: an app identity is neither a mailbox nor an admin).
+**What an ordinary user reads of groups** was tried in our tenant on 14 Dec 2026 as `schuzky.app@`
+(#1298) and compared with the Admin console:
+
+- **The group's own settings decide.** _Who can view members_ set to the whole organisation: the
+  members are listed. Set to the group's members: `memberships.list` answers 403, and some such
+  groups are missing from `groups.search` as well. Their `groups:lookup` is a 403 too, whose
+  message says that the group may not exist, so the two cannot be told apart.
+- **Only a group that shows its members to the whole organisation can be invited** (log 0148). The
+  app shows a group's members to the organiser, and those invited see each other, so it must not
+  know more than the group tells the domain. The groups of the association's leadership and of the
+  newsroom keep their members to themselves today, so their people are invited one by one until
+  such a group is opened (§ Admin console checklist, step 4).
+- **Nested groups** come back as members of type `GROUP` and are expanded by listing each in turn.
+  One that refuses its members makes the whole group one that cannot be expanded: the app never
+  invites a group in part. `searchTransitiveMemberships` answers as well, although Google documents
+  it for the Enterprise and Cloud Identity Premium editions
+  ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
+  the app does not lean on it.
+- **External members** are still _inferred_ to come back with their e-mail: no group that can be
+  read has one (#1454). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+
+How the app reads it (`architecture.md` § The directory):
+
+- **People** come from `listDirectoryPeople` with `DIRECTORY_SOURCE_TYPE_DOMAIN_PROFILE`, up to 1 000
+  a page, and are searched in the app. `searchDirectoryPeople` matches from the start of a word,
+  Google does not say what it makes of diacritics, and knowing 60 typed addresses would take 60 calls.
+- **A group** is found by its address with `groups:lookup`, named with `groups.get` and listed with
+  `memberships.list`. `groups.search` is not used: the app offers only the groups on its own list, so
+  it needs no customer id. (`display_name.contains('…')` would not find _Členství_ by _clenstvi_, and
+  `customers/my_customer` is a 400.)
+- `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page, so the
+  list is read by pages). It has no
+  names, which come from the People API, and a group carries no member count, so the count is the
+  length of the list. Service accounts, devices and shared drives among the members are left out.
+- A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
+  answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
+  to try again. The exception is a 403 that names the app's own fault, such as an API that is not
+  enabled: it says nothing of the group. Settings and the search offer only a group whose members can all be listed.
+
+**The script under `admin@`**, kept since 5 Dec 2026 for the case that a non-admin cannot read
+groups, is not built: it would show members a group hides from the domain. A **custom admin role**
+with read-only Users and Groups privileges on `schuzky.app@`
+([13](https://knowledge.workspace.google.com/admin/users/create-edit-and-delete-custom-admin-roles))
+stays turned down: it would make the app account an administrator, which the estate avoids (log
+0037: an app identity is neither a mailbox nor an admin).
 
 ## Calendar events
 
 - `events.insert` takes `calendar.events`; `sendUpdates=all` e-mails every guest, external ones
   too. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **What was tried**, on 14 Dec 2026 in the association's calendar with two events deleted since, one
+  without guests and one that invited a single account on the domain (#1449), is said at each point
+  below. What other people and guests see and get was tried on 15 Dec 2026 (#1450), with one guest on
+  the domain and one with a Gmail address, in Google Calendar, Gmail and Apple's Calendar; those events
+  are cancelled too.
 - **In the association's calendar** the calendar itself is the organiser and `schuzky.app@` the
-  creator (_inferred_). Guests' answers are visible to whoever manages that calendar. An organiser
-  without edit rights on it changes the event only through Schůzky.
-- **In the organiser's calendar** the organiser is the organiser, and answers show in their
-  calendar. The Internal client needs no verification for `calendar.events`.
+  creator (tried). The meeting's organiser is a guest of the event and, without edit rights on
+  the calendar, changes it only through Schůzky.
+- **Who sees the guests and their answers** (tried): **everybody the calendar is shared with**, so
+  everybody on the domain sees each guest of an event in the association's calendar by name, the
+  address on hover, and the answers, invited or not. A guest of an ordinary meeting sees the other
+  guests and their answers in their own calendar, and Google's invitation lists every guest with the
+  address. An invited organiser is such a guest, so the app does not repeat the answers. In a meeting
+  that had an open link (`guestsCanSeeOtherGuests: false`) a guest sees only themselves, and the
+  invitation says the list is hidden at the organiser's request: the hidden list hides guests from the
+  other guests only, never from whoever sees the calendar. An answer changes the event's `etag`. The
+  Android help adds that the guest list is hidden above 50 guests.
+  ([23](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events),
+  [24](https://support.google.com/calendar/answer/37161))
 - A service account without domain-wide delegation **cannot add attendees**; that, and the reach
   of delegation over every user's data, is why the app uses a real account, not a service
   account. ([15](https://knowledge.workspace.google.com/admin/apps/control-api-access-with-domain-wide-delegation))
 - **The app chooses the event's `id`** and saves it before `events.insert`: base32hex (`a–v`,
   `0–9`), 5 to 1024 characters, unique in the calendar, and a second insert under it is refused
-  with 409, deleted events included. That is the retry key after a lost answer: the app reads the
+  with 409 (`duplicate`), deleted events included (tried). That is the retry key after a lost answer: the app reads the
   id with `events.get` before it inserts again. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **`events.get`** (tried) answers 304 to the event's `etag` in `If-None-Match`, also when only some
+  `fields` are asked for. A deleted event is a 200 with the status `cancelled`, even to its last `etag`.
+  **An id that was never used and a calendar the account cannot see give the same 404**, so the app then
+  asks the calendar itself: `events.list` with `maxResults=1&fields=accessRole` reads no event and
+  answers 200 with the account's right, or 404. A right to free/busy only does not count: an event may
+  be there unseen.
+- **The description is HTML to Google Calendar** (tried): `<b>` in it makes the text bold and the tag is not shown, although
+  the API returns it as it was sent. The app escapes `<` and `>` only, so people read what the
+  organiser typed; line breaks stay and an address becomes a link. Google's e-mails of the invitation, the
+  change and the cancellation draw it the same way in Gmail (tried). **Apple's Calendar shows an escape as
+  it stands** (`&amp;`, `&lt;b&gt;`) and breaks a link that carries one, while a lone `&` reads as typed
+  in Google Calendar and Gmail too (tried), so `&` is sent as typed. The title is plain text to the app.
+- **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
+  scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
+  nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
+  it counts as a failure. **The retention deletes with `sendUpdates=none`**, which Google documents as
+  telling nobody (not tried); after a 404 it reads the event, and only a calendar that answers without
+  it lets the meeting go. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
+- **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
+  stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
+  `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
+  and deletes, and `patch` obeys it too (tried). An event deleted meanwhile is a 412 as well, not a 410. A
+  new time keeps Meet, and an empty `location` clears the place (both tried). A new time sets every
+  guest's answer back to _needsAction_; a change of the texts alone keeps them (both tried). **Google's
+  e-mail of a change reached the guest on the domain but not the Gmail guest**, not even in spam, whose
+  Gmail adds invitations only from known senders; the change still showed in that guest's Google
+  Calendar, where they could answer it (tried). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+- **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
+  up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
+  without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
+  carry. A change of the texts carries its id there, which is how the app knows it after a
+  lost answer. A `patch` stores it and `events.get` returns it, and an edit of the place by a manager in
+  Google Calendar, sent without notifying the guests, keeps it; the meeting's page still answers after
+  (both tried).
+  ([22](https://developers.google.com/workspace/calendar/api/guides/extended-properties))
 - Meet: `conferenceData.createRequest` with a unique `requestId` and `conferenceDataVersion=1`;
-  creation is asynchronous (`pending` → `success`). Nonprofits include Meet for up to 100–150
+  creation is asynchronous (`pending` → `success`). The link was in the answer to the insert each time it
+  was tried, about a second later; the event's `etag` changes once more right after. A calendar that does not allow
+  the kind of conference asked for refuses the whole event with a 400 (`invalid`), which says nothing of
+  Meet, so the app then asks the list of calendars (tried with a kind no calendar allows). Nonprofits include Meet for up to 100–150
   participants (sources differ), without recording.
 - Calendar use limits: about 2 000 e-mails to external guests per day and account, stricter and
   unpublished for Nonprofits. Schůzky stays far below. ([16](https://knowledge.workspace.google.com/admin/calendar/avoid-calendar-use-limits))
@@ -94,10 +222,34 @@ Three APIs, three different permission models:
 - **Internal** clients do not get the 7-day refresh-token expiry of External apps in Testing. A
   token still dies when revoked, **after 6 months unused**, when the admin restricts the service,
   or past 100 tokens per account and client. ([17](https://developers.google.com/identity/protocols/oauth2))
-- `schuzky.app@` is used every day, so its token stays alive. An organiser's token can lapse after
-  6 months without use: the app treats `invalid_grant` as _not connected_ and asks again (`14d`).
+- **Google may take more than 5 seconds to give an access token**: so it did in 2 of some 15 tries on
+  14 Dec 2026, otherwise within a fraction of a second. A read of the calendar then counts as unanswered, while
+  the request for the token goes on and serves the next one. A token is kept in memory until shortly before it ends.
+- **A new meeting that invites a group of four and two people** took 0.76 to 0.91 s on a just-started
+  process with a new token, in three tries on 15 Dec 2026, e-mails left out. A page's e-mails start at
+  most 40 s after its request began (`architecture.md` § E-mails).
+- `schuzky.app@` is used every day, so its token stays alive. It is the only token the app keeps.
 - `schuzky.app@` takes a seat; Nonprofits is free up to 2 000 users (300 until support raises it).
   ([18](https://knowledge.workspace.google.com/admin/getting-started/editions/google-workspace-for-nonprofits-edition))
+
+## The app account's scopes
+
+Settings asks for all of them in one consent, so the account is connected once. Checked against
+Google's reference on 14 Dec 2026; each is under `https://www.googleapis.com/auth/`.
+
+| For                             | Scope                            | Why not a narrower one                                                                                       |
+| ------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Free/busy of domain users       | `calendar.events.freebusy`       | `calendar.freebusy` is described as the availability in one's own calendars                                  |
+| Events, their changes and reads | `calendar.events`                | `calendar.events.owned` and `calendar.app.created` leave out a calendar that is only shared with the account |
+| The calendars to choose from    | `calendar.calendarlist.readonly` | —                                                                                                            |
+| People                          | `directory.readonly`             | the only one `listDirectoryPeople` takes                                                                     |
+| Groups and their members        | `cloud-identity.groups.readonly` | —                                                                                                            |
+
+`freeBusy.query` accepts both free/busy scopes; a colleague's calendar answers under the chosen
+one (tried on 14 Dec 2026). A change of the list means connecting the account
+again. ([26](https://developers.google.com/workspace/calendar/api/auth),
+[27](https://developers.google.com/people/api/rest/v1/people/listDirectoryPeople),
+[28](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/list))
 
 ## Apps Script
 
@@ -111,17 +263,28 @@ already does in the estate: sending from a mailbox and admin-only directory look
 
 ## Admin console checklist
 
-1. Cloud project owned by the organisation; OAuth consent screen **Internal**; client marked
-   **Trusted** in API controls.
-2. Calendar › Sharing: internal default _Only free/busy information_.
+1. Cloud project owned by the organisation; OAuth consent screen **Internal**; the Cloud Identity
+   API, the People API and the Google Calendar API enabled in it; in API controls _Trust internal apps_ on, so the client needs no mark. The
+   OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
+   `<APP_ORIGIN>/settings/account/callback`.
+2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
+   every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
 3. Directory › Contact sharing on.
-4. Groups: confirm the policy on external members and who may view each allowed group's
-   members; test `groups.search` and the member list of every allowed group as `schuzky.app@`.
+4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
+   whole organisation. That shows its members, external addresses included, to everybody on the domain,
+   so a group is opened only when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
-6. A new calendar of the association (_Schůzky spolku_), shared with the domain to see and with
-   `schuzky.app@` to make changes to events; Meet allowed on it.
+6. A new calendar of the association (_Schůzky_, since the newsroom meets through it too), shared with the domain to see and with
+   `schuzky.app@` to make changes and see all event details (_Provádět změny a zobrazit všechny
+   podrobnosti událostí_ in Google's Czech, which Settings quotes), and with nobody else to change; Meet allowed on it. Then
+   `schuzky.app@` accepts the sharing through the link in Google's e-mail, and an administrator picks
+   the calendar in Settings › _Kalendář spolku_. Organisers need no right to it: the app makes every
+   change of theirs. The lesser right, _Provádět změny událostí_, would do as well (tried); the full
+   one stays the setup, the one Settings names.
 7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
-8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment.
-9. The meeting notice script deployed under `web.app@`, pointing at the mail service of
-   `schuzky@`; both secrets in `fly secrets`.
+8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
+   outside the domain and remembers an idempotency key for 3 days
+   (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64); its address and secret in `fly secrets` as
+   `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`. The app names the sender itself,
+   _Schůzky Vedneměsíčník_.

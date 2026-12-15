@@ -8,6 +8,8 @@ import { SharedHint } from '../shared-hint/component.tsx'
 export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
   /** `FieldLabel`, then the control: `FieldInput` or `FieldTextarea`. */
   children?: RemixNode
+  /** The id of something else on the page that describes the control too, read after its hint. */
+  describedBy?: string
   /** Why the value was refused, under the control and before the hint. */
   error?: string
   /** The line under the control, after the error; it stays with an error. */
@@ -32,7 +34,8 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
 
 export type FieldContext = {
   controlId: string
-  /** The error, the hint and a `SharedHint` around the field, as far as there are any. */
+  /** The error, the hint, a `SharedHint` around the field and the caller's own, as far as there
+      are any. */
   describedBy: string | undefined
   isInvalid: boolean
   isOptional: boolean
@@ -45,6 +48,16 @@ const fieldStyle = css({
   flexDirection: 'column',
   fontFamily: 'var(--font-family)',
   gap: '6px',
+
+  /* The field's lines are the row's tracks (subgrid), one each for the label, the control, the
+     error when there is one and the hint. The row's gap is the field's own 6 px: a subgrid with
+     another gap pads its tracks, and the submit would sit lower than the control. */
+  '[data-field-row] > &': {
+    display: 'grid',
+    gridRow: 'span 3',
+    gridTemplateRows: 'subgrid',
+    '&:has([data-field-error])': { gridRow: 'span 4' },
+  },
 })
 
 /**
@@ -55,6 +68,7 @@ export function Field(handle: Handle<FieldProps, FieldContext>) {
   return () => {
     let {
       children,
+      describedBy: ownDescription,
       error,
       hint,
       id,
@@ -72,6 +86,7 @@ export function Field(handle: Handle<FieldProps, FieldContext>) {
       error === undefined ? undefined : errorId,
       hint === undefined ? undefined : hintId,
       sharedHintId,
+      ownDescription,
     ]
       .filter((value) => value !== undefined)
       .join(' ')

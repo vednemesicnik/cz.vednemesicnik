@@ -1,4 +1,4 @@
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
@@ -6,66 +6,50 @@ import { now } from '../domain/time.ts'
 import { createTestApp, TEST_DRIVE_ACCOUNT } from '../test-app.server.ts'
 import { createDriveAccountStore } from './drive-account.server.ts'
 
-const CONNECTION = {
-  by: 'marie@vednemesicnik.test',
-  email: TEST_DRIVE_ACCOUNT,
-  refreshToken: 'test-refresh-token',
-}
+/** `token-stored-earlier` under the suite's key, in the form the `drive_account` table holds. */
+const STORED_TOKEN = '7ovxy7nLjY0K6+KOxqpJC9WwkSPpKi00+BHiUjH5FFJFThMLzBgj1GCoOgWH2l8d'
 
 describe('the Drive account store', () => {
-  it('goes from never connected to connected, keeping the token encrypted', async () => {
+  it('reads the account and the token the table already holds', async () => {
     let app = await createTestApp()
     try {
-      let store = app.driveAccount
-      assert.deepEqual(await store.state(), { status: 'not-connected' })
-      assert.equal(await store.refreshToken(now()), null)
-
-      await store.connect({ ...CONNECTION, at: now() })
-
-      let state = await store.state()
-      assert.equal(state.status, 'connected')
-      assert.equal(await store.refreshToken(now()), 'test-refresh-token')
-
-      let row = await app.database.exec(sql`SELECT refresh_token FROM drive_account`)
-      assert.ok(!String(row.rows?.[0]?.['refresh_token']).includes('test-refresh-token'))
+      await app.database.exec(
+        sql`INSERT INTO drive_account (id, email, refresh_token, connected_at, connected_by)
+          VALUES (1, ${TEST_DRIVE_ACCOUNT}, ${STORED_TOKEN}, '2026-11-18T12:00:00.000Z', 'marie@vednemesicnik.test')`,
+      )
+      assert.deepEqual(await app.driveAccount.state(), {
+        connectedAt: Temporal.Instant.from('2026-11-18T12:00:00Z'),
+        email: TEST_DRIVE_ACCOUNT,
+        status: 'connected',
+      })
+      assert.equal(await app.driveAccount.refreshToken(now()), 'token-stored-earlier')
     } finally {
       await app.close()
     }
   })
 
-  it('stays disconnected from the first time, and connecting again mends it', async () => {
+  it('reports a token that does not decrypt as Drive’s, in the log and to the host', async (t) => {
     let app = await createTestApp()
     try {
-      let store = app.driveAccount
-      await store.connect({ ...CONNECTION, at: now() })
-
-      await store.markDisconnected(Temporal.Instant.from('2026-11-17T08:00:00Z'))
-      await store.markDisconnected(Temporal.Instant.from('2026-11-17T09:00:00Z'))
-      let row = await app.database.exec(sql`SELECT disconnected_at FROM drive_account`)
-      assert.equal(row.rows?.[0]?.['disconnected_at'], '2026-11-17T08:00:00.000Z')
-      assert.equal((await store.state()).status, 'disconnected')
-      assert.equal(await store.refreshToken(now()), null)
-
-      await store.connect({ ...CONNECTION, at: now(), refreshToken: 'another-refresh-token' })
-      assert.equal((await store.state()).status, 'connected')
-      assert.equal(await store.refreshToken(now()), 'another-refresh-token')
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('takes a token that no longer decrypts for a revoked one, and reports it', async () => {
-    let app = await createTestApp()
-    try {
-      await app.driveAccount.connect({ ...CONNECTION, at: now() })
+      await app.driveAccount.connect({
+        at: now(),
+        by: 'marie@vednemesicnik.test',
+        email: TEST_DRIVE_ACCOUNT,
+        refreshToken: 'test-refresh-token',
+      })
 
       let areas: string[] = []
+      let lines: unknown[] = []
+      t.mock.method(console, 'error', (line: unknown) => lines.push(line))
       let withAnotherKey = createDriveAccountStore(app.database, Buffer.alloc(32, 9), (_, area) =>
         areas.push(area),
       )
       assert.equal(await withAnotherKey.refreshToken(now()), null)
       assert.equal((await app.driveAccount.state()).status, 'disconnected')
       assert.deepEqual(areas, ['drive'])
+      assert.deepEqual(lines, [
+        '[drive] the stored token does not decrypt; marking the account disconnected',
+      ])
     } finally {
       await app.close()
     }

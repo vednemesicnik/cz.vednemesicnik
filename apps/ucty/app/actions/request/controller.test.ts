@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import * as assert from 'remix/assert'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
@@ -14,7 +14,10 @@ import {
 
 import { FORM_STAMP_PURPOSE } from '../../domain/request-form.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
-import { createFakeMailer, type FakeMailer } from '../../mail/fake-mailer.server.ts'
+import {
+  createFakeMailer,
+  type FakeMailer,
+} from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { routes } from '../../routes.ts'
 import { createUcty, type Ucty } from '../../ucty.server.ts'
 
