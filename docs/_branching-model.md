@@ -172,7 +172,8 @@ An application counts as its folder and every workspace package in `packages/` i
 depends on (`workspace:*`; Publikace, Účty and Schůzky use `packages/ui/` and
 `packages/server-kit/`). One that changed since its newest tag (with no tag yet: in the commits
 the PR brings into `main`) gets a tag `<app>-<version>` on the merge commit and a Release of
-the same name, whose notes are the commits that touched those paths. An unchanged application gets nothing, and a package is never tagged on its own.
+the same name, whose notes are the commits that touched those paths. An unchanged application
+gets nothing, and a package is never tagged on its own.
 
 **Each application picks its style** in `RELEASE_STYLES` in `scripts/release-version.ts`; a
 folder in `apps/` without one fails the `release-version` check on every PR.
