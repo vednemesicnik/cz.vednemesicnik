@@ -73,7 +73,6 @@ import type { SendNotice } from './mail/send-notice.server.ts'
 import { type AppAccount, loadAccountStatus } from './middleware/app-account.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
-import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
@@ -191,8 +190,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     saw, a refusal and a static file included; Google's callbacks and the invitee search
      *     lose their query there, and a guest's link its token,
      *   - `markRequestStart()` right under it, so a page's e-mails count from the request's start,
-     *   - `releaseGate()` under that, so in production nothing of the app answers, not even
-     *     a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
@@ -221,7 +218,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     middleware: [
       logRequests(),
       markRequestStart(),
-      releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),

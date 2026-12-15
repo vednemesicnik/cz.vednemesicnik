@@ -93,24 +93,30 @@ describe('createSchuzky', () => {
     })
   })
 
-  it('answers 404 on every path in production, files and assets included', async () => {
+  it('serves the sign-in, its files and assets in production', async () => {
     /* Production fingerprints the assets, so their addresses come from the asset server. */
     let assets = await createAssets(PRODUCTION)
     let { scriptEntry, stylesheetHref } = assets
     await assets.close()
 
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of ['/', '/favicon.svg', stylesheetHref, scriptEntry.href, '/anything']) {
+      let home = await fetch('/')
+      assert.equal(home.status, 303)
+      assert.match(home.headers.get('Location') ?? '', /\/sign-in/)
+
+      for (let path of ['/sign-in', '/favicon.svg', stylesheetHref, scriptEntry.href]) {
         let response = await fetch(path)
-        assert.equal(response.status, 404, path)
+        assert.equal(response.status, 200, path)
       }
+      assert.equal((await fetch('/anything')).status, 404)
     })
   })
 
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
-    })
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined, NODE_ENV: undefined }),
+      /Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL\./,
+    )
   })
 
   it('refuses production without APP_ORIGIN before it opens the database', async () => {
@@ -203,7 +209,7 @@ describe('createSchuzky', () => {
       /UCTY_STATUS_SECRET musí mít aspoň 32 znaků\./,
     )
     await withApp({ ...PRODUCTION, UCTY_STATUS_SECRET: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
+      assert.equal((await fetch('/sign-in')).status, 200)
     })
   })
 
