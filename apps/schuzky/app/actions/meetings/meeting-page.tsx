@@ -441,13 +441,14 @@ function metaText(ballot: OwnBallot, viewer: Viewer): string {
     : tied`Hlas můžete změnit až do konce hlasování.`
 }
 
-/* The open link's words (`17c`; copy threads `uc6129by`, `1qcgkaur`). */
+/* The open link's words (`17c`; copy threads `uc6129by`, `1qcgkaur`, `wox30jfo`). */
 export const VISITOR_TEXT = {
   emailHint: tied`Na tuto adresu se odešle odkaz k potvrzení hlasu.`,
   hidden: tied`Váš hlas uvidí jen organizátor schůzky.`,
   nameHidden: tied`Vaše jméno uvidí jen organizátor schůzky.`,
   nameVisible: tied`Pod tímto jménem vás uvidí každý, kdo má otevřený odkaz.`,
-  privacy: tied`E-mail uvidí jen organizátor schůzky. Na tuto adresu se posílá jen odkaz k hlasu, připomínky a pozvánka do kalendáře. Bez potvrzení se údaje z formuláře smažou nejdřív týden po odeslání formuláře. Zpravidla až po skončení hlasování, když už ho nepůjde prodloužit. Potvrzený hlas se smaže rok po skončení nebo zrušení schůzky, jméno a e-mail s poslední schůzkou, na které jste mezi pozvanými.`,
+  privacy: (domain: string) =>
+    tied`Do potvrzení termínu uvidí váš e-mail jen organizátor schůzky. Po potvrzení termínu ho v kalendáři uvidí všichni s účtem @${domain}, ostatní hosté ne. Na tuto adresu se posílají jen zprávy k této schůzce včetně odkazu k potvrzení hlasu. Bez potvrzení se údaje z formuláře smažou nejdřív týden po odeslání formuláře. Zpravidla až po skončení hlasování, když už ho nepůjde prodloužit. Potvrzený hlas se smaže rok po skončení nebo zrušení schůzky, jméno a e-mail s poslední schůzkou, na které jste mezi pozvanými.`,
   submit: 'Poslat odkaz k potvrzení',
 }
 
@@ -875,7 +876,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 ))}
               </VoteDates>
               {viewer.kind === 'visitor' ? (
-                <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy}</p>
+                <p mix={visitorTextStyle}>{VISITOR_TEXT.privacy(viewer.domain)}</p>
               ) : null}
               <div mix={actionsStyle}>
                 {viewer.kind === 'visitor' ? (

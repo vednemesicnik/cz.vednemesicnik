@@ -130,4 +130,22 @@ describe("sending a meeting's e-mails", () => {
     assert.equal(marks.size, 20)
     assert.match(reports[0] ?? '', /not sent: too late$/)
   })
+
+  it("counts a page's time from its request, not from its first e-mail", async () => {
+    let time = 35_000
+    let { sendInvitations } = createEmailSending({
+      clock: () => time,
+      lastStartMs: PAGE_LAST_START_MS,
+      notices: { mark: async () => {} },
+      origin: 'https://schuzky.vednemesicnik.test',
+      reportError: () => {},
+      sendNotice: async () => {
+        time += 6_000
+        return { ok: true }
+      },
+    })
+
+    let { failed, sent } = await sendInvitations(MARIE, MEETING, pending(20), 0)
+    assert.deepEqual({ failed: failed.length, sent }, { failed: 19, sent: 1 })
+  })
 })

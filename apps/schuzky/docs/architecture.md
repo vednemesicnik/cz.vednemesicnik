@@ -935,8 +935,10 @@ the id of its row in `notices`, which SQLite never gives again, not even after t
 repeat under the same key is the same e-mail, which the mail service drops while it remembers the key.
 
 **Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`). A page waits for its own, so it
-starts no other one 30 seconds after the first, and what is left is recorded as failed: the page
-answers before the proxy closes the silent connection. The reminders have nobody waiting and send
+starts no other one 40 seconds after its request began (`app/middleware/request-start.server.ts`),
+whatever the groups, the directory, a new token and the calendar took before, and what is left is
+recorded as failed: a send gives up after 15 seconds, so the page answers before the proxy closes the
+silent connection after a minute. The reminders have nobody waiting and send
 every one.
 
 **No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep

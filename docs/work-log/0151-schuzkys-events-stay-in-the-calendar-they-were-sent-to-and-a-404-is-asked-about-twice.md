@@ -1,6 +1,7 @@
 # 0151. Schůzky's events stay in the calendar they were sent to, and a 404 is asked about twice
 
 - Date: 2026-12-14
+- Later: 0152
 - Issues: #1449, #1443, #1300
 
 ## Context

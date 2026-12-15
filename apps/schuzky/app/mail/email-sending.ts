@@ -15,11 +15,12 @@ export type EmailSending = ReturnType<typeof createEmailSending>
 const SENDS_AT_ONCE = 8
 
 /**
- * How long after the first e-mail a page still starts another. The proxy in front of the app
- * closes a connection that stays silent for a minute; the last send gives up after 15 seconds, and
- * the rest is for what the page does before its e-mails.
+ * How long after its request began a page still starts an e-mail. The proxy in front of the app
+ * closes a connection that stays silent for a minute, and the last send gives up after 15 seconds.
+ * Counted from the request, not the first e-mail: groups, people and a new token may take half a
+ * minute before it.
  */
-export const PAGE_LAST_START_MS = 30_000
+export const PAGE_LAST_START_MS = 40_000
 
 /** The sending of a meeting's e-mails to many people, with a record of each. */
 export function createEmailSending({
@@ -42,16 +43,18 @@ export function createEmailSending({
 }) {
   /**
    * Sends e-mails several at once and records how the line answered each; never throws. One whose
-   * turn comes after `lastStartMs` is not sent and counts as failed. `name` says in a report what
-   * did not leave, beside the meeting alone: never an address or a link.
+   * turn comes `lastStartMs` after `startedAt` is not sent and counts as failed. `name` says in a
+   * report what did not leave, beside the meeting alone: never an address or a link.
+   *
+   * @param startedAt When the page's request began, on `clock`; now where it is left out.
    */
   async function deliver<Pending extends PendingEmail>(
     key: string,
     name: string,
     emails: readonly Pending[],
     noticeOf: (email: Pending, link: string) => Notice,
+    startedAt: number = clock(),
   ): Promise<{ failed: number[]; sent: number }> {
-    let startedAt = clock()
     let failed = new Set<number>()
     let waiting = [...emails]
 
@@ -86,16 +89,23 @@ export function createEmailSending({
     organiser: { email: string; name: string },
     meeting: NoticeMeeting,
     invitations: readonly PendingEmail[],
+    startedAt?: number,
   ): Promise<{ failed: number[]; sent: number }> {
-    return deliver(meeting.key, 'Invitation', invitations, (invitation, link) => ({
-      idempotencyKey: noticeKey(meeting.key, 'invitation', invitation.noticeId),
-      isGuest: invitation.isGuest,
-      kind: 'invitation',
-      link,
-      meeting,
-      organiser,
-      to: invitation.email,
-    }))
+    return deliver(
+      meeting.key,
+      'Invitation',
+      invitations,
+      (invitation, link) => ({
+        idempotencyKey: noticeKey(meeting.key, 'invitation', invitation.noticeId),
+        isGuest: invitation.isGuest,
+        kind: 'invitation',
+        link,
+        meeting,
+        organiser,
+        to: invitation.email,
+      }),
+      startedAt,
+    )
   }
 
   return { deliver, sendInvitations }

@@ -15,6 +15,7 @@ import { MAX_INVITEES, tooManyText } from '../../domain/public/invitees.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
@@ -233,6 +234,7 @@ export function createInviteActions({
           { email: user.email, name: user.displayName },
           noticeMeetingOf(await current(), at),
           result.invitations,
+          context.get(RequestStart),
         )
         flashToast(context, invitedToast(sent, failed.length, result.skipped))
         return redirect(routes.meetings.show.href({ key }), 303)

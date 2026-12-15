@@ -75,6 +75,7 @@ import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
 import { routes } from './routes.ts'
@@ -189,7 +190,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callbacks and the invitee search
      *     lose their query there, and a guest's link its token,
-     *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
+     *   - `markRequestStart()` right under it, so a page's e-mails count from the request's start,
+     *   - `releaseGate()` under that, so in production nothing of the app answers, not even
      *     a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
@@ -218,6 +220,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
+      markRequestStart(),
       releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
