@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 
-import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
+import { PUBLIKACE_HOSTS, SCHUZKY_HOSTS, UCTY_HOSTS } from './app-hosts.ts'
 
 const WEB_AND_UNKNOWN_HOSTS = [
+  'schuzky.vednemesicnik.cz.unknown.test',
   'vednemesicnik.cz',
   'cz-vednemesicnik.fly.dev',
   'localhost',
@@ -40,5 +41,26 @@ describe('UCTY_HOSTS', () => {
     expect([...UCTY_HOSTS].filter((host) => PUBLIKACE_HOSTS.has(host))).toEqual(
       [],
     )
+  })
+})
+
+describe('SCHUZKY_HOSTS', () => {
+  test.each(['schuzky.vednemesicnik.cz', 'schuzky.localhost'])(
+    'holds %s',
+    (hostname) => {
+      expect(SCHUZKY_HOSTS.has(hostname)).toBe(true)
+    },
+  )
+
+  test.each(WEB_AND_UNKNOWN_HOSTS)('leaves out %s', (hostname) => {
+    expect(SCHUZKY_HOSTS.has(hostname)).toBe(false)
+  })
+
+  test('shares no host with Publikace or Účty', () => {
+    expect(
+      [...SCHUZKY_HOSTS].filter(
+        (host) => PUBLIKACE_HOSTS.has(host) || UCTY_HOSTS.has(host),
+      ),
+    ).toEqual([])
   })
 })

@@ -1,6 +1,7 @@
 # 0153. Schůzky's retention deletes a meeting's event before the meeting, and tells nobody
 
 - Date: 2026-12-15
+- Later: 0155
 - Issues: #1453
 
 ## Context

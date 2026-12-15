@@ -80,9 +80,12 @@ marked _inferred_ was not stated by Google and must be tried in our tenant; what
   - **Unshared while the domain still sees the details**, the calendar is listed as `reader`, and
     Settings asks for the right to make changes. **With the domain's view taken away too**, it leaves the
     list, and Settings asks to share it again.
-  - **Every calendar of the tenant allows Meet**, a new one included, so a calendar without it is not
-    to be had here; its refusal was tried with a kind of conference no calendar allows (§ Calendar
-    events, #1454).
+  - **Every calendar the account sees allows Meet**, a new one included, and so does Google's public
+    calendar of holidays, which nobody in the tenant owns (tried on 15 Dec 2026, #1454). What the list
+    gives seems to follow what the account may use, not whose calendar it is (_inferred_), so a calendar
+    without Meet is not to be had short of turning Meet off for `schuzky.app@` in the Admin console,
+    which would take it from every meeting. The refusal was tried with a kind of conference no calendar
+    allows (§ Calendar events).
 - Asked too often, the Calendar API answers 403 as well as 429, with the reason in `errors`
   (`rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded`); that is a busy Google, not a lost
   right. ([31](https://developers.google.com/workspace/calendar/api/guides/errors))
@@ -115,8 +118,13 @@ Three APIs, three different permission models:
   it for the Enterprise and Cloud Identity Premium editions
   ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
   the app does not lean on it.
-- **External members** are still _inferred_ to come back with their e-mail: no group that can be
-  read has one (#1454). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+- **A member outside the domain** came back with its e-mail, but as type `OTHER`, not `USER`, and
+  one on the domain as `USER` (tried on 15 Dec 2026 as `schuzky.app@` with one address outside the
+  domain, in a group made for the test and deleted since, whose _Who can view members_ and _Who can
+  view member email addresses_ were both the whole organisation, #1454). The app counts an `OTHER`
+  outside the domain as a person and invites it as a guest. Not tried: whether a Gmail account comes
+  as `OTHER` too, and whether a narrower _Who can view member email addresses_ hides the address.
+  ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
 
 How the app reads it (`architecture.md` § The directory):
 
@@ -130,7 +138,9 @@ How the app reads it (`architecture.md` § The directory):
 - `memberships.list` returns a member's `type` only with `view=FULL` (at most 500 a page, so the
   list is read by pages). It has no
   names, which come from the People API, and a group carries no member count, so the count is the
-  length of the list. Service accounts, devices and shared drives among the members are left out.
+  length of the list. Service accounts, devices and shared drives among the members are left out; a
+  member of type `OTHER` is a person when it has an address outside the domain, and refuses the group
+  otherwise.
 - A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
   answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
   to try again. The exception is a 403 that names the app's own fault, such as an API that is not
@@ -188,9 +198,9 @@ stays turned down: it would make the app account an administrator, which the est
 - **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
   scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
-  it counts as a failure. **The retention deletes with `sendUpdates=none`**, which Google documents as
-  telling nobody (not tried); after a 404 it reads the event, and only a calendar that answers without
-  it lets the meeting go. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
+  it counts as a failure. The retention deletes with `sendUpdates=none`, which Google documents as
+  telling nobody, only the event a cancelled meeting still has.
+  ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
   stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
   `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
@@ -200,6 +210,16 @@ stays turned down: it would make the app account an administrator, which the est
   e-mail of a change reached the guest on the domain but not the Gmail guest**, not even in spam, whose
   Gmail adds invitations only from known senders; the change still showed in that guest's Google
   Calendar, where they could answer it (tried). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+- **The retention strips a past meeting's event** with `events.get` of `status,etag,description,attendees`
+  and an `events.patch` under that `etag` with `sendUpdates=none`, carrying the guests it keeps and an
+  empty description. Google replaces the whole list of guests on a patch, so the kept ones go back with
+  every field they were read with, `responseStatus` included. After a 404 it reads as `read` does, and
+  only a calendar that answers without the event lets the meeting go. Tried on 15 Dec 2026 (#1463)
+  in the association's calendar with a past event, one invitee on the domain and one Gmail address:
+  the Gmail address got no e-mail and kept its own copy of the event; the invitee on the domain kept
+  the event in their calendar without the description and as its only guest, the Meet link stayed,
+  and the answer `needsAction` came back as it was. A second strip
+  found nothing to take off and sent no patch. The test event was deleted afterwards.
 - **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
   up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
   without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
@@ -270,9 +290,11 @@ already does in the estate: sending from a mailbox and admin-only directory look
 2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
    every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
 3. Directory › Contact sharing on.
-4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
-   whole organisation. That shows its members, external addresses included, to everybody on the domain,
-   so a group is opened only when that is meant.
+4. Groups: each group to invite, and every group nested in it, has _Who can view members_ and _Who
+   can view member email addresses_ set to the whole organisation, as the test group of #1454 had
+   (in Google Groups' settings of the group; the Admin console shows only some of them). That shows
+   its members, external addresses included, to everybody on the domain, so a group is opened only
+   when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
 6. A new calendar of the association (_Schůzky_, since the newsroom meets through it too), shared with the domain to see and with

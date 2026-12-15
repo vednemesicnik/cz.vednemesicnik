@@ -53,6 +53,26 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   as with its token, and the client of the membership script. Schůzky keeps only its defaults and its policy.
 - **Background jobs in the app process**: every minute the app starts the jobs whose time has come
   (§ Background jobs). No job needs Apps Script triggers.
+- **`createSchuzky(environment, { reportError })`** in `app/schuzky.server.ts` is the whole app as
+  `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened.
+  `server.ts` is the host for working on the app alone.
+- **Production**: `schuzky.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web, Publikace and Účty
+  (`docs/_deploy-to-fly.md` § Schůzky):
+  - its variables are `SCHUZKY_<name>`, handed over without the prefix by the host's one rule for
+    every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
+    `production` is refused;
+  - only its start fails alone: a refused configuration leaves its host answering 503, and the
+    other apps keep serving;
+  - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
+    tagged `app: schuzky`; `app/host-contract.test.ts` holds `createSchuzky` to the shape the host
+    loads;
+  - its database is `/data/schuzky.sqlite`, beside the others, and the host's backup copies it too;
+  - its DNS record is not proxied by Cloudflare, so that `Fly-Client-IP` is the visitor's address
+    for the per-IP limits;
+  - the image knows which version it runs: the deploy bakes in the tag Schůzky's merge gets, or
+    its newest one, as `SCHUZKY_VERSION`, beside the short commit as `SCHUZKY_COMMIT`, which the
+    panel's foot shows and every error sent to Sentry carries.
 
 ## Identities
 
@@ -727,8 +747,10 @@ the account read is in `google-workspace.md` § Directory.
 - **A group is always read in full and anew** when it is added in Settings, shown by a name in the
   form or expanded at save: its members by pages, nested groups one by one, everybody once. One
   reading has 10 seconds altogether, and one save 15 for all of its groups, so it ends within the
-  proxy's minute; a form drawn again waits for its groups' members for 5. A member that is neither a person nor a group with an address,
-  such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
+  proxy's minute; a form drawn again waits for its groups' members for 5. A member outside the
+  domain, which Google gives as `OTHER`, is a person by its address; an `OTHER` on the domain is not.
+  A member that is neither a person nor a group with an address, such as the whole domain, makes the
+  group one that cannot be invited, since no group is invited in part.
 - **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
   and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the
   app's own trouble, a disabled API or a missing permission, is the second (`unavailable`), and is
@@ -821,14 +843,14 @@ _ended_ card without a read; the nightly check catches that move for them:
 
 ## Background jobs
 
-| Job                | When           | Does                                                                                                                                                                                                                                                  |
-| ------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                  |
-| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                            |
-| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                               |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                                                                                                       |
-| Retention          | every day 3:10 | deletes meetings with their event and all that is theirs 12 months after the end, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
-| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                  |
+| Job                | When           | Does                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                                                                                                                                                                              |
+| Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
+| Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
 
 A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
@@ -895,23 +917,31 @@ calendar and then decides in one transaction that reads the meeting again (log 0
   attempt to confirm is settled first: one whose event exists confirms the meeting instead. A meeting
   whose warning never left is never cancelled; the reminders are then _S chybou_.
 
-**Retention** (`app/jobs/retention.server.ts`, `app/data/retention.server.ts`) deletes a meeting's
-event before the meeting, then the rest in one transaction with every condition in its `DELETE`.
+**Retention** (`app/jobs/retention.server.ts`, `app/data/retention.server.ts`) strips a past
+meeting's event before the meeting, then deletes the rest in one transaction with every condition in its `DELETE`.
 The 12 months count on Prague's clock from the end of the event as the row holds it, or from
 `cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
 meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
 A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
 
-- **The event goes first** (log 0153), deleted with `sendUpdates=none`, in the meeting's queue: the
-  guests get no e-mail, and no guest's address stays in the calendar after the meeting. Only then is
-  the meeting deleted, in a `DELETE` that checks again that it is due and that the event is still its
-  live one. A cancelled meeting has no event left: the cancellation deleted it.
+- **A past meeting's event stays, without its guests from outside the domain** (log 0155, which
+  turned back log 0153's delete): the association's record of when it met and whom from the domain it
+  invited. In the meeting's queue, `Calendar.strip` reads the event's guests, description and `etag`
+  and patches it under that `etag` with `sendUpdates=none`: every guest whose address is not on
+  `AUTHORIZED_DOMAIN` goes, also one added by hand in Google, and so does the description with the
+  meeting's link. A booked room is no guest and stays; the kept guests go back as Google holds them,
+  their answers included. Nobody gets an e-mail, and no guest's address stays in the calendar after
+  the meeting. An event with nothing left to take off gets no patch. Only then is the meeting deleted,
+  in a `DELETE` that checks again that it is due and that the event is still its live one. Once the
+  meeting is gone the event is the calendar's like one made by hand. A cancelled meeting has no event
+  left, since the cancellation deleted it; one that has is deleted with `sendUpdates=none`.
 - **An event already gone lets the meeting go**: a 410, or a 404 after which a read finds the event
   deleted or the calendar answering without it (`missing`).
 - **Anything else keeps the meeting for the next night** and fails the run: a calendar that does not
-  answer or is not shared, a refused delete, a lost answer. The next night's delete of an event the
-  lost one took is a 410. A calendar deleted for good keeps its meetings, with the guests' data, until
-  somebody acts; as for moving and cancelling, nothing in the app gives such an event up (log 0151).
+  answer or is not shared, an event changed since the read (412), a refused patch, a lost answer.
+  The next night's read finds what a lost patch did. A calendar deleted for good keeps its meetings,
+  with the guests' data, until somebody acts; as for moving and cancelling, nothing in the app gives
+  such an event up (log 0151).
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.

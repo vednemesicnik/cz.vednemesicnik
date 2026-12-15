@@ -47,13 +47,19 @@ sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```shell
 sqlite3 "$UCTY_DATABASE_PATH" ".restore /srv/backup.db"
 ```
+   For Schůzky, the same from a `db/schuzky-backup-…` key into its own file, and a restart
+   after the console too. Events written into the association's calendar and e-mails sent
+   after the backup stay as they are.
+```shell
+sqlite3 "$SCHUZKY_DATABASE_PATH" ".restore /srv/backup.db"
+```
 7. Delete the unzipped backup file from the app directory.
 ```shell
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace or Účty, restart the machine from your own computer. Each migrates only at
-   its start, so a `-pre-migration` backup keeps its old schema until then.
+9. For Publikace, Účty or Schůzky, restart the machine from your own computer. Each migrates
+   only at its start, so a `-pre-migration` backup keeps its old schema until then.
 ```shell
 fly machine restart --app cz-vednemesicnik
 ```

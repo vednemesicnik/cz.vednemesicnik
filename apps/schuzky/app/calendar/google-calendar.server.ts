@@ -14,7 +14,9 @@ import {
   eventChangeBody,
   isCancelled,
   newEventBody,
+  STRIP_FIELDS,
   storedEvent,
+  strippedBody,
 } from './google-event.ts'
 import { createGoogleFreeBusy } from './google-free-busy.server.ts'
 import type { ListCalendars } from './shared-calendars.server.ts'
@@ -35,6 +37,14 @@ export type GoogleCalendarLimits = {
 const LIMITS: GoogleCalendarLimits = { read: 5_000, write: 20_000 }
 
 type Answered = Extract<GoogleReply, { status: 'answered' }>
+
+/**
+ * What a look at an event found: its body as Google answered, or what `ReadResult` says of an
+ * event that is not there.
+ */
+type Fetched =
+  | { body: unknown; status: 'found' }
+  | { status: 'deleted' | 'missing' | 'unavailable' | 'unchanged' }
 
 /** What a write that gave no event came to; what each one makes of the event is its own. */
 type WriteFailure = { reason: 'refused' | 'unavailable'; status: 'failed' } | { status: 'lost' }
@@ -140,6 +150,36 @@ export function createGoogleCalendar({
     return right !== null && (right === 'reader' || WRITING_ROLES.has(right))
   }
 
+  /** `events.get` of `fields`, with `If-None-Match: etag` when one is given. */
+  async function fetchEvent(
+    reference: EventReference,
+    fields: string,
+    etag: string | null,
+  ): Promise<Fetched> {
+    let signal = AbortSignal.timeout(limits.read)
+    let url = eventUrl(reference)
+    url.searchParams.set('fields', fields)
+    let what = 'an event'
+    let reply = await call(what, {
+      headers: etag === null ? {} : { 'If-None-Match': etag },
+      signal,
+      url,
+    })
+    if (reply.status !== 'answered') return { status: 'unavailable' }
+    if (reply.code === 304) return { status: 'unchanged' }
+    if (reply.code === 410) return { status: 'deleted' }
+    if (reply.code === 404) {
+      let isThere = await reaches(reference.calendarId, signal)
+      return { status: isThere ? 'missing' : 'unavailable' }
+    }
+    if (!isSuccess(reply)) {
+      logAnswer(what, reply)
+      return { status: 'unavailable' }
+    }
+    if (isCancelled(reply.body)) return { status: 'deleted' }
+    return { body: reply.body, status: 'found' }
+  }
+
   return {
     busy: createGoogleFreeBusy({ call, logFailure }),
 
@@ -208,31 +248,43 @@ export function createGoogleCalendar({
     },
 
     async read(reference, etag) {
-      let signal = AbortSignal.timeout(limits.read)
+      let fetched = await fetchEvent(reference, EVENT_FIELDS, etag)
+      if (fetched.status !== 'found') return fetched
+      let event = storedEvent(fetched.body, reference.calendarId)
+      if (event !== null) return { event, status: 'found' }
+      outsideContract('an event')
+      return { status: 'unavailable' }
+    },
+
+    async strip(reference, isKept) {
+      let fetched = await fetchEvent(reference, STRIP_FIELDS, null)
+      if (fetched.status === 'deleted' || fetched.status === 'missing') return { status: 'gone' }
+      if (fetched.status !== 'found') return { reason: 'unavailable', status: 'failed' }
+      let etag = textIn(recordIn(fetched.body)['etag'])
+      if (etag === null) {
+        outsideContract('an event')
+        return { reason: 'unavailable', status: 'failed' }
+      }
+      let body = strippedBody(fetched.body, isKept)
+      if (body === null) return { status: 'bare' }
+
       let url = eventUrl(reference)
-      url.searchParams.set('fields', EVENT_FIELDS)
-      let what = 'an event'
+      url.searchParams.set('sendUpdates', 'none')
+      url.searchParams.set('fields', 'etag')
+      let what = 'a strip of an event'
       let reply = await call(what, {
-        headers: etag === null ? {} : { 'If-None-Match': etag },
-        signal,
+        body,
+        headers: { 'If-Match': etag },
+        method: 'PATCH',
+        signal: AbortSignal.timeout(limits.write),
         url,
       })
-      if (reply.status !== 'answered') return { status: 'unavailable' }
-      if (reply.code === 304) return { status: 'unchanged' }
-      if (reply.code === 410) return { status: 'deleted' }
-      if (reply.code === 404) {
-        let isThere = await reaches(reference.calendarId, signal)
-        return { status: isThere ? 'missing' : 'unavailable' }
+      if (reply.status === 'answered') {
+        if (isSuccess(reply)) return { status: 'stripped' }
+        if (reply.code === 412) return { status: 'conflict' }
+        if (reply.code === 410) return { status: 'gone' }
       }
-      if (!isSuccess(reply)) {
-        logAnswer(what, reply)
-        return { status: 'unavailable' }
-      }
-      if (isCancelled(reply.body)) return { status: 'deleted' }
-      let event = storedEvent(reply.body, reference.calendarId)
-      if (event !== null) return { event, status: 'found' }
-      outsideContract(what)
-      return { status: 'unavailable' }
+      return writeFailure(what, reply)
     },
   }
 }

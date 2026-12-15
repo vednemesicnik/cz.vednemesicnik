@@ -76,7 +76,7 @@ flowchart LR
 4. **Contract.** Dropping the old structure is an issue of its own, and ships in a later
    release than the turn-on, never the same one, so rolling back to the previous image still
    works. It is the one destructive step: the web's deploy takes the pre-migration backup
-   itself, of every app's database: the web's, Publikace's and Účty's.
+   itself, of every app's database: the web's, Publikace's, Účty's and Schůzky's.
 
 When the old and the new structure cannot coexist — a new constraint the old data breaks, say
 — a gate does not help. That is the integration branch above: data and code land in one
@@ -169,10 +169,11 @@ One deploy ships every application, but each has its own tags and GitHub Release
 
 **After every merge into `main`** `.github/workflows/release.yml` looks at each `apps/<app>/`.
 An application counts as its folder and every workspace package in `packages/` its manifest
-depends on (`workspace:*`; Publikace and Účty use `packages/ui/` and `packages/server-kit/`). One that changed since its newest tag
-(with no tag yet: in the commits the PR brings into `main`) gets a tag `<app>-<version>` on the
-merge commit and a Release of the same name, whose notes are the commits that touched those
-paths. An unchanged application gets nothing, and a package is never tagged on its own.
+depends on (`workspace:*`; Publikace, Účty and Schůzky use `packages/ui/` and
+`packages/server-kit/`). One that changed since its newest tag (with no tag yet: in the commits
+the PR brings into `main`) gets a tag `<app>-<version>` on the merge commit and a Release of
+the same name, whose notes are the commits that touched those paths. An unchanged application
+gets nothing, and a package is never tagged on its own.
 
 **Each application picks its style** in `RELEASE_STYLES` in `scripts/release-version.ts`; a
 folder in `apps/` without one fails the `release-version` check on every PR.
@@ -180,7 +181,7 @@ folder in `apps/` without one fails the `release-version` check on every PR.
 | Style | Applications | Tag | Who picks the version |
 | --- | --- | --- | --- |
 | `date` | the web | `web-2026-11-27`, a second one that day `web-2026-11-27-2` | the day of the merge in Prague |
-| `semver` | Publikace, Účty | `publikace-v1.1.0`, `ucty-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
+| `semver` | Publikace, Účty, Schůzky | `publikace-v1.1.0`, `ucty-v1.0.0`, `schuzky-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
 
 **Why two styles.** An application that plans its majors as milestones needs semver, since a
 milestone needs its name before anyone knows the day it ships, and the number tells its users
@@ -247,9 +248,10 @@ tag and the Release through the API.
 **The deploy works out the same tag for the image.** `deploy.yml` runs beside `release.yml`,
 so it cannot count on the tag existing yet: it finds the PR the push merged and runs the script with
 `MODE=version` for each application that shows its version (Publikace,
-[apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), and Účty,
+[apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), Účty,
 [apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md), § The stack and where it
-runs). An unchanged application runs its newest tag. A version that cannot be worked
+runs, and Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
+§ The stack). An unchanged application runs its newest tag. A version that cannot be worked
 out never stops the deploy: the image then carries the commit alone.
 
 **When a run fails or is cancelled**, re-run it from the Actions page: the event is the same,
@@ -263,8 +265,9 @@ already include those commits.
 the others are tagged and the run fails for that one. The body is frozen in the event, so a
 re-run fails again: tag it by hand with the next version after the newest tag (the one the
 hotfix took), with `--latest=false` for every application but the web, the notes from its
-folder and the packages it uses (`packages/ui/ packages/server-kit/` for Publikace and Účty; the web uses none, so drop them
-there), and each `@name` in backticks so the Release mentions nobody:
+folder and the packages it uses (`packages/ui/ packages/server-kit/` for Publikace, Účty and
+Schůzky; the web uses none, so drop them there), and each `@name` in backticks so the Release
+mentions nobody:
 
 ```bash
 git log --no-merges --format='- %s (%h)' <previous-tag>..<merge-sha> -- apps/<app>/ packages/ui/ packages/server-kit/ |

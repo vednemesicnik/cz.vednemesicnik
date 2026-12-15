@@ -271,6 +271,7 @@ export async function createSchuzky(
           associationCalendar,
           calendar,
           database: database.database,
+          domain: authorizedDomain(environment),
           meetingQueue,
           origin: appOrigin(environment),
           reportError,

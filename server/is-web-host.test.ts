@@ -20,6 +20,8 @@ describe('isWebHost', () => {
     'publikace.localhost',
     'ucty.vednemesicnik.cz',
     'ucty.localhost',
+    'schuzky.vednemesicnik.cz',
+    'schuzky.localhost',
     'other-app.fly.dev',
     'unknown.test',
     'localhost.unknown.test',

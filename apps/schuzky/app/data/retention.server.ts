@@ -32,26 +32,31 @@ function isExpired(at: Temporal.Instant): ReturnType<typeof sql> {
         AND calendar_events.ends_at <= ${before.toString({ smallestUnit: 'minute' })})))`
 }
 
-/** A meeting the retention deletes, and the event in the calendar that has to go first. */
-export type ExpiredEvent = { key: string; reference: EventReference }
+/**
+ * A meeting the retention deletes, and its event in the calendar: a past meeting's is stripped of
+ * its guests from outside the domain first, a cancelled one's deleted.
+ */
+export type ExpiredEvent = { isCancelled: boolean; key: string; reference: EventReference }
 
 /**
  * The meetings due for deletion whose event is still in the calendar, by key: the retention
- * deletes each event before the meeting (`deleteExpiredMeeting`), so no guest's address outlives
- * its meeting there.
+ * strips or deletes each event before the meeting (`deleteExpiredMeeting`), so no guest's address
+ * outlives its meeting there.
  */
 export async function expiredEvents(
   database: Database,
   at: Temporal.Instant,
 ): Promise<ExpiredEvent[]> {
   let found = await database.exec(
-    sql`SELECT meetings.key, calendar_events.calendar_id, calendar_events.event_id FROM meetings
+    sql`SELECT meetings.key, meetings.state, calendar_events.calendar_id, calendar_events.event_id
+      FROM meetings
       JOIN calendar_events ON calendar_events.meeting_key = meetings.key
         AND calendar_events.status = 'created' AND calendar_events.deleted_at IS NULL
       WHERE ${isExpired(at)}
       ORDER BY meetings.key`,
   )
   return (found.rows ?? []).map((row) => ({
+    isCancelled: row['state'] === 'cancelled',
     key: String(row['key']),
     reference: {
       calendarId: String(row['calendar_id'] ?? ''),
@@ -61,8 +66,8 @@ export async function expiredEvents(
 }
 
 /**
- * Deletes meeting `key` with everything of its own once its event `eventId` is gone from the
- * calendar, as long as the meeting is still due and that event is still its live one.
+ * Deletes meeting `key` with everything of its own once its event `eventId` is stripped or gone
+ * from the calendar, as long as the meeting is still due and that event is still its live one.
  */
 export function deleteExpiredMeeting(
   database: Database,

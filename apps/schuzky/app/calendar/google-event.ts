@@ -14,9 +14,12 @@ import type { CalendarEvent, EventChange, StoredEvent } from './calendar.server.
  */
 const CHANGE_PROPERTY = 'schuzkyChange'
 
-/** The fields the app keeps of an event; the guests and their answers are not read at all. */
+/** The fields the app keeps of an event; the guests and their answers are read only to strip it. */
 export const EVENT_FIELDS =
   'id,status,etag,htmlLink,hangoutLink,start,end,extendedProperties/private'
+
+/** What a strip reads: the guests whole, so the kept ones go back as Google holds them. */
+export const STRIP_FIELDS = 'status,etag,description,attendees'
 
 function googleTime(time: Temporal.PlainDateTime): Record<string, string> {
   return { dateTime: time.toString({ smallestUnit: 'second' }), timeZone: TIME_ZONE }
@@ -69,6 +72,26 @@ export function eventChangeBody(change: EventChange): Record<string, unknown> {
     ...(place === undefined ? {} : { location: place }),
     ...(title === undefined ? {} : { summary: title }),
   }
+}
+
+/**
+ * The body of the `events.patch` that strips the event read as `body`, or `null` when it has no
+ * guest to take off and no description. Google replaces the whole list of guests, so a kept one
+ * goes back with every field it was read with: without its `responseStatus` the answer could be
+ * lost.
+ */
+export function strippedBody(
+  body: unknown,
+  isKept: (email: string) => boolean,
+): Record<string, unknown> | null {
+  let event = recordIn(body)
+  let attendees: unknown[] = Array.isArray(event['attendees']) ? event['attendees'] : []
+  let kept = attendees.filter((attendee) => {
+    let { email, resource } = recordIn(attendee)
+    return resource === true || (typeof email === 'string' && isKept(email))
+  })
+  if (kept.length === attendees.length && textIn(event['description']) === null) return null
+  return { attendees: kept, description: '' }
 }
 
 /**

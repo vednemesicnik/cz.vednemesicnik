@@ -13,3 +13,9 @@ export const UCTY_HOSTS: ReadonlySet<string> = new Set([
   'ucty.vednemesicnik.cz',
   'ucty.localhost',
 ])
+
+/** Schůzky's hosts. */
+export const SCHUZKY_HOSTS: ReadonlySet<string> = new Set([
+  'schuzky.vednemesicnik.cz',
+  'schuzky.localhost',
+])

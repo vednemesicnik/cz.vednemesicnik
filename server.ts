@@ -1,6 +1,6 @@
 // The host: one Node server in front of the apps on this machine, the React Router web app
-// in apps/web, Publikace in apps/publikace and Účty in apps/ucty, each by its hosts. Run
-// directly by Node's type stripping.
+// in apps/web, Publikace in apps/publikace, Účty in apps/ucty and Schůzky in apps/schuzky,
+// each by its hosts. Run directly by Node's type stripping.
 
 import './server/default-node-env.ts'
 
@@ -11,7 +11,11 @@ import { createRequestListener } from '@remix-run/node-fetch-server'
 import type { ServerBuild } from 'react-router'
 
 import { appEnvironment } from './server/app-environment.ts'
-import { PUBLIKACE_HOSTS, UCTY_HOSTS } from './server/app-hosts.ts'
+import {
+  PUBLIKACE_HOSTS,
+  SCHUZKY_HOSTS,
+  UCTY_HOSTS,
+} from './server/app-hosts.ts'
 import {
   type AppRoute,
   createHostHandler,
@@ -62,6 +66,13 @@ const APPS: readonly AppEntry[] = [
     hosts: UCTY_HOSTS,
     name: 'ucty',
     prefix: 'UCTY_',
+  },
+  {
+    entry: 'schuzky.server.ts',
+    exportName: 'createSchuzky',
+    hosts: SCHUZKY_HOSTS,
+    name: 'schuzky',
+    prefix: 'SCHUZKY_',
   },
 ]
 

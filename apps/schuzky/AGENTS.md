@@ -45,7 +45,7 @@ na pozadí_ shows how (#1301); they are the morning reminders (#1428), the night
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
 sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
 Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
-the real Google (#1450); the host does not serve the app yet (#1297). Until `schuzky-v1.0.0` every path answers 404 in production.
+the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), and answers 503 there until the production setup sets its secrets. Until `schuzky-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -115,7 +115,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   every e-mail failing), the calendars shared with the app's account (each to make changes, to see only or
   not at all, with or without Meet, renamed, none shared, an answer after 4 seconds, `unavailable`, and whether a date
   can be confirmed before a calendar is picked, as it can at the start) and the calendar (its
-  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change or a delete that is refused,
+  events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change, a strip or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
   also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
