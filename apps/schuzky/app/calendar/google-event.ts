@@ -22,14 +22,16 @@ function googleTime(time: Temporal.PlainDateTime): Record<string, string> {
   return { dateTime: time.toString({ smallestUnit: 'second' }), timeZone: TIME_ZONE }
 }
 
-const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+const ESCAPES: Readonly<Record<string, string>> = { '<': '&lt;', '>': '&gt;' }
 
 /**
  * A description as it was typed. Google Calendar draws it as HTML, so a tag in it would vanish or
- * take effect; it keeps line breaks, and makes links of addresses, as in plain text.
+ * take effect; it keeps line breaks, and makes links of addresses, as in plain text. A lone `&`
+ * reads as typed there, and a calendar that is not Google's shows an escape as it stands, so only
+ * the angle brackets are escaped.
  */
 function googleDescription(text: string): string {
-  return text.replaceAll(/[&<>]/g, (character) => ESCAPES[character]!)
+  return text.replaceAll(/[<>]/g, (character) => ESCAPES[character]!)
 }
 
 /** The body of `events.insert`. */

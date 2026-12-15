@@ -179,10 +179,14 @@ describe('createGoogleCalendar', () => {
     })
   })
 
-  it('sends a description as it was typed, since Google draws it as HTML', async (t) => {
+  it('sends a description as it was typed, its angle brackets escaped for Google', async (t) => {
     let { calendar, sent } = start(t, [() => Response.json(HELD), () => Response.json(HELD)])
-    await calendar.insert({ ...ASKED, description: '3 < 5 & <b>ne</b>\nkonec', title: 'A & B' })
-    assert.equal(sent[0]!.body['description'], '3 &lt; 5 &amp; &lt;b&gt;ne&lt;/b&gt;\nkonec')
+    let typed = '3 < 5 & <b>ne</b>\nhttps://www.vednemesicnik.test/?a=1&b=2'
+    await calendar.insert({ ...ASKED, description: typed, title: 'A & B' })
+    assert.equal(
+      sent[0]!.body['description'],
+      '3 &lt; 5 & &lt;b&gt;ne&lt;/b&gt;\nhttps://www.vednemesicnik.test/?a=1&b=2',
+    )
     assert.equal(sent[0]!.body['summary'], 'A & B')
     await calendar.change(REFERENCE, { changeId: 'zmena', description: '<i>' }, ETAG)
     assert.equal(sent[1]!.body['description'], '&lt;i&gt;')
