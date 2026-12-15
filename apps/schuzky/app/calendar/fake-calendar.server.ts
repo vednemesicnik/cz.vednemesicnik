@@ -23,6 +23,8 @@ type EventTexts = Pick<CalendarEvent, 'description' | 'place' | 'title'>
 /** One event the fake holds: what the app asked for, and the event as it stands now. */
 export type FakeCalendarEntry = {
   asked: CalendarEvent
+  /** The guests as they stand now. */
+  attendees: string[]
   /** How many changes the app made, of each of which Google tells the guests once. */
   changes: number
   isDeleted: boolean
@@ -31,6 +33,8 @@ export type FakeCalendarEntry = {
    * event.
    */
   isDeleteTold: boolean | null
+  /** Whether the retention took guests or the description off it, which tells nobody. */
+  isStripped: boolean
   stored: StoredEvent
   /** The texts as they stand now, which the app never reads back. */
   texts: EventTexts
@@ -96,6 +100,7 @@ export function createFakeCalendar({
   accessTo = () => ({ canWrite: true, hasMeet: true }),
 }: { accessTo?: (calendarId: string) => FakeAccess } = {}) {
   let mode: FakeCalendarMode = 'answers'
+  let isConflictNext = false
   let entries = new Map<string, FakeCalendarEntry>()
   let isMeetLate = false
   let version = 0
@@ -199,9 +204,11 @@ export function createFakeCalendar({
       let { description, place, title } = event
       entries.set(event.id, {
         asked: event,
+        attendees: [...event.attendees],
         changes: 0,
         isDeleted: false,
         isDeleteTold: null,
+        isStripped: false,
         stored,
         texts: { description, place, title },
       })
@@ -218,6 +225,32 @@ export function createFakeCalendar({
       if (entry.isDeleted) return { status: 'deleted' }
       if (etag !== null && etag === entry.stored.etag) return { status: 'unchanged' }
       return { event: entry.stored, status: 'found' }
+    },
+
+    async strip(reference, isKept) {
+      if (mode === 'unavailable' || accessTo(reference.calendarId) === null) {
+        return { reason: 'unavailable', status: 'failed' }
+      }
+      let entry = entryAt(reference)
+      if (entry === undefined || entry.isDeleted) return { status: 'gone' }
+      let kept = entry.attendees.filter(isKept)
+      if (kept.length === entry.attendees.length && entry.texts.description === '') {
+        return { status: 'bare' }
+      }
+      if (!canWrite(reference.calendarId)) return { reason: 'unavailable', status: 'failed' }
+      if (mode === 'refuses') return { reason: 'refused', status: 'failed' }
+      if (mode === 'drops') return { status: 'lost' }
+      /* A manager changed the event between the read and the patch. */
+      if (isConflictNext) {
+        isConflictNext = false
+        return { status: 'conflict' }
+      }
+      entry.attendees = kept
+      entry.texts = { ...entry.texts, description: '' }
+      entry.isStripped = true
+      entry.stored = { ...entry.stored, etag: nextEtag() }
+      if (mode === 'loses') return { status: 'lost' }
+      return { status: 'stripped' }
     },
   }
 
@@ -281,6 +314,10 @@ export function createFakeCalendar({
     answer(id: string) {
       let entry = entries.get(id)
       if (entry !== undefined) entry.stored = { ...entry.stored, etag: nextEtag() }
+    },
+    /** Has the next strip find the event changed since its read (Google's 412). */
+    conflictNext() {
+      isConflictNext = true
     },
     /** Forgets event `id` whole, as if its insert never reached Google: the suite's lost request. */
     forget(id: string) {

@@ -50,7 +50,7 @@ function deletion(isDeleteTold: boolean | null): string {
 /** The association's calendar, and below it everybody's own. */
 export function calendarSection(calendar: FakeCalendar) {
   let events = [...calendar.events].reverse().map(
-    ({ asked, changes, isDeleted, isDeleteTold, stored, texts }) =>
+    ({ asked, attendees, changes, isDeleted, isDeleteTold, isStripped, stored, texts }) =>
       html`<tr id="event-${stored.eventId}">
         <td>${texts.title}</td>
         <td>
@@ -58,7 +58,10 @@ export function calendarSection(calendar: FakeCalendar) {
         </td>
         <td>${texts.place}</td>
         <td style="white-space: pre-line">${texts.description}</td>
-        <td>${asked.attendees.join(', ')}</td>
+        <td>
+          ${attendees.join(', ')}
+          ${isStripped ? html`<br /><strong>stripped by the retention, nobody told</strong>` : ''}
+        </td>
         <td>${stored.meetLink === null ? 'no' : html`<code>${stored.meetLink}</code>`}</td>
         <td>${asked.guestsCanSeeOtherGuests ? 'yes' : 'no'}</td>
         <td>${String(changes)}</td>

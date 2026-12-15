@@ -335,6 +335,77 @@ describe('createGoogleCalendar', () => {
     assert.equal(sent[3]!.url.searchParams.get('sendUpdates'), 'none')
   })
 
+  it('strips an event of its guests from outside and its description over the version it read, telling nobody', async (t) => {
+    let member = { email: 'jakub.novak@vednemesicnik.test', responseStatus: 'accepted' }
+    let room = { email: 'c_klubovna@resource.calendar.vednemesicnik.test', resource: true }
+    let held = {
+      attendees: [member, { email: 'host@external.test', responseStatus: 'accepted' }, room],
+      description: ASKED.description,
+      etag: ETAG,
+      status: 'confirmed',
+    }
+    let { calendar, sent } = start(t, [
+      () => Response.json(held),
+      () => Response.json({ etag: '"2"' }),
+    ])
+    let isKept = (email: string) => email.endsWith('@vednemesicnik.test')
+    assert.deepEqual(await calendar.strip(REFERENCE, isKept), { status: 'stripped' })
+
+    let [read, patch] = sent as [Sent, Sent]
+    assert.equal(read.method, 'GET')
+    assert.match(read.url.searchParams.get('fields') ?? '', /attendees/)
+    assert.equal(patch.method, 'PATCH')
+    assert.equal(patch.url.pathname, EVENT_PATH)
+    assert.equal(patch.url.searchParams.get('sendUpdates'), 'none')
+    assert.equal(patch.headers.get('If-Match'), ETAG)
+    assert.deepEqual(patch.body, { attendees: [member, room], description: '' })
+  })
+
+  it('sends no patch to an event with nothing to take off, and lets one deleted go', async (t) => {
+    let { calendar, sent } = start(t, [
+      () => Response.json({ attendees: [{ email: 'eva@vednemesicnik.test' }], etag: ETAG }),
+      () => Response.json({ etag: ETAG, status: 'cancelled' }),
+      () => refusal(410, 'deleted'),
+      () => refusal(404, 'notFound'),
+      () => Response.json({ accessRole: 'writer' }),
+      () => refusal(404, 'notFound'),
+      () => Response.json({ accessRole: 'freeBusyReader' }),
+    ])
+    let isKept = (email: string) => email.endsWith('@vednemesicnik.test')
+    assert.deepEqual(await calendar.strip(REFERENCE, isKept), { status: 'bare' })
+    for (let round = 0; round < 3; round += 1) {
+      assert.deepEqual(await calendar.strip(REFERENCE, isKept), { status: 'gone' })
+    }
+    assert.deepEqual(await calendar.strip(REFERENCE, isKept), {
+      reason: 'unavailable',
+      status: 'failed',
+    })
+    assert.equal(
+      sent.some(({ method }) => method === 'PATCH'),
+      false,
+    )
+  })
+
+  for (let { answer, result, what } of [
+    {
+      answer: () => refusal(412, 'failedPrecondition'),
+      result: { status: 'conflict' },
+      what: 'an event changed since its read',
+    },
+    {
+      answer: () => refusal(410, 'deleted'),
+      result: { status: 'gone' },
+      what: 'an event deleted since its read',
+    },
+    ...FAILURES,
+  ]) {
+    it(`tells ${what} from a strip`, async (t) => {
+      let held = { attendees: [{ email: 'host@external.test' }], etag: ETAG }
+      let { calendar } = start(t, [() => Response.json(held), answer])
+      assert.deepEqual(await calendar.strip(REFERENCE, () => false), result)
+    })
+  }
+
   it('reads an event, one that has not changed and one deleted in the calendar', async (t) => {
     let { calendar, sent } = start(t, [
       () => Response.json(HELD),
