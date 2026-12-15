@@ -38,7 +38,7 @@ type HostHandlerOptions = {
  * compressible is compressed, and only requests that reach the web app are logged, as morgan
  * logged them, though without the query.
  *
- * @param options.apps The apps beside the web (Publikace, Účty); a host of an app left out
+ * @param options.apps The apps beside the web (Publikace, Účty, Schůzky); a host of an app left out
  *   gets 404.
  * @param options.clientDirectory The web's client build (`apps/web/build/client`).
  * @param options.log Where access-log lines go; `console.log` when left out.

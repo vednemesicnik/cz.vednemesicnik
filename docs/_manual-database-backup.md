@@ -146,7 +146,8 @@ gzip -t backup-*.db.gz && echo "OK"
 ### Automated backups
 
 The command above is now automated by `scripts/backup-database.sh`, which runs the
-same steps on the machine for every database, the web's, Publikace's, Účty's and Schůzky's (the same `object-store` upload — see
+same steps on the machine for every database, the web's, Publikace's, Účty's and Schůzky's
+(the same `object-store` upload — see
 [`apps/web/scripts/object-store-cli.ts`](../apps/web/scripts/object-store-cli.ts)) and adds a
 `gzip -t` integrity check, an upload verification, and retention pruning. Two
 workflows call it:
@@ -159,8 +160,8 @@ workflows call it:
   `apps/ucty/db/migrations/**` or `apps/schuzky/db/migrations/**`. All four apply their
   migrations at machine startup, so this captures the old schema first; a failed backup blocks
   the deploy. A machine with no `PUBLIKACE_DATABASE_PATH`, `UCTY_DATABASE_PATH` or
-  `SCHUZKY_DATABASE_PATH`, or whose app never started and so has no file yet, skips that app with a line rather than failing, so an app's problem never blocks
-  the web's backup.
+  `SCHUZKY_DATABASE_PATH`, or whose app never started and so has no file yet, skips that app
+  with a line rather than failing, so an app's problem never blocks the web's backup.
 
 Both workflows authenticate with a dedicated `FLY_BACKUP_TOKEN` repo secret (an
 app-scoped Fly token, e.g. `fly tokens create deploy -a cz-vednemesicnik`) — not
@@ -176,7 +177,8 @@ a `-pre-migration` suffix for the deploy-time ones (e.g.
 prefix and copy the exact key rather than assuming the date-only form the manual
 command above produces. Publikace's, Účty's and Schůzky's sit beside them as
 `db/publikace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/ucty-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and
-`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the same run.
+`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the
+same run.
 
 **Retention:** the script prunes `db/` backups older than **2 years** after each
 successful upload — a handful of objects at a time, so everything within the window is

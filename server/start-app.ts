@@ -4,8 +4,9 @@ import type { AppEnvironment, AppEnvironmentResult } from './app-environment.ts'
 /**
  * A running app as its entry returns it (`createPublikace` in
  * `apps/publikace/app/publikace.server.ts`, `createUcty` in `apps/ucty/app/ucty.server.ts`,
- * `createSchuzky` in `apps/schuzky/app/schuzky.server.ts`). Written out here so the host's typecheck never reads an app's sources; each app's own
- * typecheck holds its export to this shape (`app/host-contract.test.ts`).
+ * `createSchuzky` in `apps/schuzky/app/schuzky.server.ts`). Written out here so the host's
+ * typecheck never reads an app's sources; each app's own typecheck holds its export to this
+ * shape (`app/host-contract.test.ts`).
  */
 export type RunningApp = {
   close(): Promise<void>
