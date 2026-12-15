@@ -566,3 +566,18 @@ describe('Spustit teď (14d, 14e)', () => {
     }
   })
 })
+
+describe('the banner of the Drive account over the jobs pages (14g)', () => {
+  it('leads to the card in Settings, which these pages do not hold', async () => {
+    let { app, browser } = await setup()
+    try {
+      for (let path of ['/settings/jobs', '/settings/jobs/artwork-replies']) {
+        let html = await (await browser.get(path)).text()
+        assert.match(html, /href="\/settings#accounts"[^>]*>Do Nastavení/, path)
+        assert.ok(!html.includes('href="#accounts"'), path)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+})
