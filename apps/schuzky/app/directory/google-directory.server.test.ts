@@ -141,7 +141,8 @@ describe('createGoogleDirectory: groups', () => {
           members: [
             { email: EVA.email },
             { email: `web@${DOMAIN}`, type: 'GROUP' },
-            { email: 'publikace@external.test' },
+            // As Google gives a member outside the domain.
+            { email: 'publikace@external.test', type: 'OTHER' },
           ],
           name: 'Redakční rada',
         },
