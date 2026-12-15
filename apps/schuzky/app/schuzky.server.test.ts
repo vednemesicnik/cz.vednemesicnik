@@ -113,6 +113,7 @@ describe('createSchuzky', () => {
   })
 
   it('treats a missing NODE_ENV as production', async () => {
+    /* Only production refuses to start without an administrator. */
     await assert.rejects(
       createSchuzky({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined, NODE_ENV: undefined }),
       /Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL\./,
