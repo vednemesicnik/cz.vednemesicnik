@@ -419,7 +419,8 @@ a started Schůzky answers 404 on every path behind its release gate.
 administrator, and read only then; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the
 same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are set, Schůzky's start is
 refused and `schuzky.vednemesicnik.cz` answers 503**, with one `[schuzky]` line in the log and
-one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts empty** at `/data/schuzky.sqlite` at Schůzky's first start.
+one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts
+empty** at `/data/schuzky.sqlite` at Schůzky's first start.
 
 ### Before the go-live
 

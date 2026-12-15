@@ -58,8 +58,8 @@ sqlite3 "$SCHUZKY_DATABASE_PATH" ".restore /srv/backup.db"
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace, Účty or Schůzky, restart the machine from your own computer. Each migrates only at
-   its start, so a `-pre-migration` backup keeps its old schema until then.
+9. For Publikace, Účty or Schůzky, restart the machine from your own computer. Each migrates
+   only at its start, so a `-pre-migration` backup keeps its old schema until then.
 ```shell
 fly machine restart --app cz-vednemesicnik
 ```
