@@ -42,8 +42,9 @@ so to every visitor.
   #1453 deletes it with the meeting, before v1.
 - A Gmail guest whose Gmail takes invitations only from known senders gets no e-mail of a change, but
   sees it in their calendar. The app cannot change that; it is Google's delivery.
-- Whether a group's member outside the domain comes back with an address stays untried: no group the
-  app can read has one.
+- Whether a group's member outside the domain comes back with an address, and how a calendar without
+  Meet is listed, stay untried: no group the app can read has such a member, and every calendar of the
+  tenant allows Meet (#1454).
 
 ## Turned down
 

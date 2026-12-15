@@ -342,7 +342,7 @@ Each with the limit it leaves:
 - **Co-organisers** (`P-08`). When the organiser is away, nobody picks the date; the meeting is
   cancelled 14 days after its last proposed date, which only tidies up after the dates have
   passed.
-- **The organiser's own calendar** (`14d`, #1357). Every confirmed date goes to the association's
+- **The organiser's own calendar** (`14d`, #1357, not needed). Every confirmed date goes to the association's
   calendar, where everybody on the domain sees the event. The organiser is among its guests, so
   Google invites them too, and in their own calendar they see the other guests and their answers
   (tried, #1450). In a meeting that had an open link the guest list is hidden from guests, so they see

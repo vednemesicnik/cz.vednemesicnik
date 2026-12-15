@@ -82,7 +82,7 @@ marked _inferred_ was not stated by Google and must be tried in our tenant; what
     list, and Settings asks to share it again.
   - **Every calendar of the tenant allows Meet**, a new one included, so a calendar without it is not
     to be had here; its refusal was tried with a kind of conference no calendar allows (§ Calendar
-    events).
+    events, #1454).
 - Asked too often, the Calendar API answers 403 as well as 429, with the reason in `errors`
   (`rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded`); that is a busy Google, not a lost
   right. ([31](https://developers.google.com/workspace/calendar/api/guides/errors))
@@ -116,7 +116,7 @@ Three APIs, three different permission models:
   ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
   the app does not lean on it.
 - **External members** are still _inferred_ to come back with their e-mail: no group that can be
-  read has one. ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+  read has one (#1454). ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
 
 How the app reads it (`architecture.md` § The directory):
 
