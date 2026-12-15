@@ -24,8 +24,11 @@ export function createRetention({
   queue: MeetingQueue
   reportError: ReportError
 }): (at: Temporal.Instant) => Promise<JobReport> {
-  /** Whether the event is no longer in the calendar, as far as the calendar says. */
-  async function isEventGone(reference: EventReference): Promise<boolean> {
+  /**
+   * Deletes the event without telling the guests. Whether the calendar says it is gone, after a
+   * read when the delete was answered as unavailable.
+   */
+  async function deleteEvent(reference: EventReference): Promise<boolean> {
     let deleted = await calendar.delete(reference, { areGuestsTold: false })
     if (deleted.status !== 'failed') return deleted.status !== 'lost'
     if (deleted.reason === 'refused') return false
@@ -41,7 +44,7 @@ export function createRetention({
       (key) =>
         queue(key, async () => {
           let { reference } = due.get(key)!
-          if (!(await isEventGone(reference))) return false
+          if (!(await deleteEvent(reference))) return false
           await deleteExpiredMeeting(database, { at, eventId: reference.eventId, key })
           return true
         }),

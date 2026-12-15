@@ -900,6 +900,7 @@ event before the meeting, then the rest in one transaction with every condition 
 The 12 months count on Prague's clock from the end of the event as the row holds it, or from
 `cancelled_at`. Everything of the meeting goes by `ON DELETE CASCADE`; a person goes with the last
 meeting that invites them. A meeting created within them stays, whatever date its event was given in the calendar.
+A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
 
 - **The event goes first** (log 0153), deleted with `sendUpdates=none`, in the meeting's queue: the
   guests get no e-mail, and no guest's address stays in the calendar after the meeting. Only then is
@@ -911,7 +912,6 @@ meeting that invites them. A meeting created within them stays, whatever date it
   answer or is not shared, a refused delete, a lost answer. The next night's delete of an event the
   lost one took is a 410. A calendar deleted for good keeps its meetings, with the guests' data, until
   somebody acts; as for moving and cancelling, nothing in the app gives such an event up (log 0151).
-  A pending vote goes once it is replaced, its link is off or voting is over with no date ahead to extend it for, a week after it was sent at the earliest: until then its link says that the vote did not count (`17g`). A confirmed one goes when its address is not invited to the meeting. The removal (`17h`) waits for neither: it deletes the address's rows at once.
 
 **The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
 before it asks for their groups and writes the session, so for a moment a new user has none.

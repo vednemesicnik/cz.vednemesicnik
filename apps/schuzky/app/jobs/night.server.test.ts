@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
+import { createMeetingCancellation } from '../calendar/cancel-meeting.server.ts'
 import { createDateConfirmation, type DateConfirmation } from '../calendar/confirm-date.server.ts'
 import {
   createFakeCalendar,
@@ -385,6 +386,26 @@ describe('deleting after 12 months', () => {
     await execute(sql`UPDATE meetings SET state = 'past'`)
     await run('retention', '2026-12-11T03:10')
     assert.equal(await stateOf(), 'past')
+    assert.equal(fake.events[0]!.isDeleted, false)
+  })
+
+  it('deletes a meeting cancelled after its date was confirmed, from its cancellation', async () => {
+    await confirm()
+    let cancelledAt = on('2026-12-09T10:00')
+    let cancellation = createMeetingCancellation({
+      calendar: fake.calendar,
+      confirmation,
+      eventDeletes: createEventDeleteStore(opened!.database),
+      meetings,
+      now: () => cancelledAt,
+      queue,
+    })
+    assert.equal((await cancellation.cancel(key)).status, 'cancelled')
+    assert.equal(fake.events[0]!.isDeleteTold, true)
+    assert.equal(await run('retention', '2027-12-09T09:59'), null)
+    assert.equal(await stateOf(), 'cancelled')
+    assert.equal(await run('retention', '2027-12-09T10:00'), null)
+    assert.equal(await stateOf(), undefined)
   })
 
   it('counts a cancelled meeting from its cancellation, and keeps an open one', async () => {
