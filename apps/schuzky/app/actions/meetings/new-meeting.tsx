@@ -13,6 +13,7 @@ import {
 import { type InvitedPerson, MAX_INVITEES } from '../../domain/public/invitees.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
@@ -190,6 +191,7 @@ export function createNewMeetingActions({
             title: draft.title,
           },
           result.invitations,
+          context.get(RequestStart),
         )
         flashToast(
           context,

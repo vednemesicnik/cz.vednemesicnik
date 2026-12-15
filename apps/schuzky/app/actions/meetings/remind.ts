@@ -3,6 +3,7 @@ import { createAction } from 'remix/router'
 
 import type { MeetingStore } from '../../data/meetings.server.ts'
 import { now, pragueDate } from '../../domain/time.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
@@ -77,6 +78,7 @@ export function createRemindAction({
           organiser,
           to: reminder.email,
         }),
+        context.get(RequestStart),
       )
       flashToast(
         context,

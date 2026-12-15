@@ -8,6 +8,7 @@ import type {
 import type { Meeting, MeetingStore, PendingEmail } from '../../data/meetings.server.ts'
 import { cancelledDates } from '../../domain/cancellation.ts'
 import { canCancel } from '../../domain/meeting-state.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { now } from '../../domain/time.ts'
 import { withoutVote } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
@@ -94,22 +95,29 @@ export function createCancelActions({
     organiser: { email: string; name: string },
     cancellations: readonly PendingEmail[],
     at: Temporal.Instant,
+    startedAt: number | undefined,
   ): Promise<{ failed: number[]; sent: number }> {
     let carried = noticeMeetingOf(meeting, at)
     let dates = cancelledDates(meeting, at).map(({ endsAt, startsAt }) => ({
       end: endsAt.toString({ smallestUnit: 'minute' }),
       start: startsAt.toString({ smallestUnit: 'minute' }),
     }))
-    return deliver(meeting.key, 'Cancellation', cancellations, (cancellation, link) => ({
-      dates,
-      idempotencyKey: noticeKey(meeting.key, 'cancellation', cancellation.noticeId),
-      isGuest: cancellation.isGuest,
-      kind: 'cancellation',
-      link,
-      meeting: carried,
-      organiser,
-      to: cancellation.email,
-    }))
+    return deliver(
+      meeting.key,
+      'Cancellation',
+      cancellations,
+      (cancellation, link) => ({
+        dates,
+        idempotencyKey: noticeKey(meeting.key, 'cancellation', cancellation.noticeId),
+        isGuest: cancellation.isGuest,
+        kind: 'cancellation',
+        link,
+        meeting: carried,
+        organiser,
+        to: cancellation.email,
+      }),
+      startedAt,
+    )
   }
 
   return {
@@ -156,6 +164,7 @@ export function createCancelActions({
             { email: organiser, name: found.organiserName },
             result.cancellations,
             at,
+            context.get(RequestStart),
           )
           flashUnreached(context, key, { about: 'cancellation', noticeIds: failed })
           flashCancelled(context, meeting, { by: 'app', sent })

@@ -18,6 +18,7 @@ import { hasUnsavedChange, unsavedTexts } from '../../domain/unsaved-edit.ts'
 import { now, pragueDate, shortDay, wallTime } from '../../domain/time.ts'
 import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
@@ -149,24 +150,31 @@ export function createEditActions({
     organiser: { email: string; name: string },
     saved: Extract<EditResult, { status: 'saved' }>,
     at: Temporal.Instant,
+    startedAt: number | undefined,
   ): Promise<{ failed: number[]; sent: number }> {
     let carried = noticeMeetingOf(meeting, at)
     let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
-    return deliver(meeting.key, 'Changed dates', saved.changes, (change, link) => ({
-      added,
-      idempotencyKey: noticeKey(meeting.key, 'dates-changed', change.noticeId),
-      isGuest: change.isGuest,
-      keepsVote: change.keepsVote,
-      kind: 'dates-changed',
-      link,
-      meeting: carried,
-      organiser,
-      removed: change.removed.map(({ startsAt, vote }) => ({
-        start: startsAt.toString({ smallestUnit: 'minute' }),
-        vote,
-      })),
-      to: change.email,
-    }))
+    return deliver(
+      meeting.key,
+      'Changed dates',
+      saved.changes,
+      (change, link) => ({
+        added,
+        idempotencyKey: noticeKey(meeting.key, 'dates-changed', change.noticeId),
+        isGuest: change.isGuest,
+        keepsVote: change.keepsVote,
+        kind: 'dates-changed',
+        link,
+        meeting: carried,
+        organiser,
+        removed: change.removed.map(({ startsAt, vote }) => ({
+          start: startsAt.toString({ smallestUnit: 'minute' }),
+          vote,
+        })),
+        to: change.email,
+      }),
+      startedAt,
+    )
   }
 
   return {
@@ -256,7 +264,13 @@ export function createEditActions({
         }
 
         let organiser = { email: user.email, name: user.displayName }
-        let { failed, sent } = await sendChanges(meeting, organiser, result, at)
+        let { failed, sent } = await sendChanges(
+          meeting,
+          organiser,
+          result,
+          at,
+          context.get(RequestStart),
+        )
         flashUnreached(context, key, { about: 'dates-changed', noticeIds: failed })
         flashToast(context, {
           detail: sent > 0 ? changesSentText(sent) : undefined,
