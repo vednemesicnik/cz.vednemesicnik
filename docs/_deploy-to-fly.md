@@ -404,8 +404,9 @@ the same process, as it serves Účty
 ([apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md#the-stack), log 0109).
 Every variable of [apps/schuzky/.env.example](../apps/schuzky/.env.example) is set as
 `SCHUZKY_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Schůzky
-that cannot start answers 503 on its hosts, and the others keep serving. Until `schuzky-v1.0.0`
-a started Schůzky answers 404 on every path behind its release gate.
+that cannot start answers 503 on its hosts, and the others keep serving. After every deploy a
+fourth smoke test asks `/sign-in` on Schůzky's certificate through the Fly origin, as the ones for
+Publikace and Účty do, so a Schůzky that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `SCHUZKY_APP_ORIGIN`,
 `SCHUZKY_AUTHORIZED_DOMAIN`, `SCHUZKY_DATABASE_PATH` (`/data/schuzky.sqlite`),
@@ -438,8 +439,29 @@ Hand steps, once, in any order:
 
 The production setup itself (the OAuth client, the Workspace steps of
 [apps/schuzky/docs/google-workspace.md](../apps/schuzky/docs/google-workspace.md) § Admin console
-checklist, the secrets and `schuzky.app@`'s connection in Settings) and the go-live (the gate's
-removal and the deploy's smoke test) are the last steps of the epic #1303.
+checklist, the secrets) is #1467, and the go-live (the gate's removal, the deploy's smoke test
+and the steps below) is #1468, the last steps of the epic #1303.
+
+### After the first deploy
+
+What the gate hid until `schuzky-v1.0.0`, once, in production:
+
+1. Sign in at `https://schuzky.vednemesicnik.cz` as `SCHUZKY_INITIAL_ADMIN_EMAIL`, the first
+   administrator.
+2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
+3. _Kalendář spolku_: pick the calendar _Schůzky_.
+4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
+   (`vsichni@vednemesicnik.cz`, which the membership script's `allowedGroups` lists).
+
+Then the round trip:
+
+1. Create a meeting with two or three dates, inviting a member on the domain and a guest outside
+   it.
+2. The member votes signed in; the guest votes through the link from the invitation.
+3. Confirm a date: the event with Meet appears in _Schůzky_, and the guest gets Google's
+   invitation.
+4. In Gmail, read one e-mail of each kind from `schuzky@`.
+5. Cancel the meeting with its event, so the test leaves nothing in the calendar.
 
 ### The mailbox
 

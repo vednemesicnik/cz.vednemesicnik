@@ -6,15 +6,16 @@ nutné_ or _Nemůžu_, and the chosen date becomes an event in Google Calendar.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: being built.** The folder is the workspace package `schuzky`: a Remix 3 app on
-`packages/ui` and `packages/server-kit`, behind its release gate until `schuzky-v1.0.0` (epic
-[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303)). So far a member signs in, sees
-their meetings, creates one and votes, and a guest votes through a link; [AGENTS.md](AGENTS.md)
-says what is built and has the commands. The screens are
+**Status: released as `schuzky-v1.0.0`.** The folder is the workspace package `schuzky`: a
+Remix 3 app on `packages/ui` and `packages/server-kit`, built in the epic
+[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303). A member signs in, sees
+their meetings, creates one, votes with their calendar beside the dates and confirms a date into
+the association's calendar, and a guest votes through a link; [AGENTS.md](AGENTS.md) says what is
+built and has the commands. The screens are
 drawn in a design canvas (see [docs/design-project.md](docs/design-project.md)). Its issues carry
 the label `schuzky` and sit on the board [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6).
 
-## How it will work
+## How it works
 
 | Who                                 | How they get in                            | What they do                                               |
 | ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
