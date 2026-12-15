@@ -271,8 +271,8 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   their ids; whether the calendar is still shared is asked without an event in the answer. It keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
   never for somebody who only holds the meeting's key. Twelve months after a past meeting the
-  retention reads the event's guests and description, keeps neither, and patches every guest outside
-  the domain and the description off it with `sendUpdates=none` before the meeting goes (log 0155);
+  retention reads the event's guests and description without keeping them, and patches the
+  description and every guest outside the domain off it with `sendUpdates=none` before the meeting goes (log 0155);
   a cancelled meeting's event goes at the cancellation, of which Google tells the guests
   (§ Personal data).
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
