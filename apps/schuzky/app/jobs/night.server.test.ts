@@ -28,6 +28,8 @@ let opened: OpenDatabase | undefined
 let meetings: MeetingStore
 let notices: FakeNotices
 let fake: FakeCalendar
+/** Whether the association's calendar is shared with the app's account. */
+let isCalendarShared: boolean
 let confirmation: DateConfirmation
 let queue: MeetingQueue
 let work: JobWork
@@ -96,7 +98,10 @@ beforeEach(async () => {
   let { database } = opened
   meetings = createMeetingStore(database)
   notices = createFakeNotices()
-  fake = createFakeCalendar()
+  isCalendarShared = true
+  fake = createFakeCalendar({
+    accessTo: () => (isCalendarShared ? { canWrite: true, hasMeet: true } : null),
+  })
   queue = createMeetingQueue()
   confirmation = createDateConfirmation({
     associationCalendar: FAKE_PICK,
@@ -320,10 +325,58 @@ describe('deleting after 12 months', () => {
     await run('closing', '2026-12-11T02:30')
     await run('retention', '2027-12-10T19:29')
     assert.equal(await stateOf(), 'past')
-    await run('retention', '2027-12-10T19:30')
+    assert.equal(fake.events[0]!.isDeleted, false)
+    assert.equal(await run('retention', '2027-12-10T19:30'), null)
+    assert.equal(fake.events[0]!.isDeleted, true)
+    assert.equal(fake.events[0]!.isDeleteTold, false)
     assert.equal(await stateOf(), undefined)
     assert.deepEqual(await values(COUNTS), ['0/0/0/0/0/0'])
     assert.deepEqual(await values(sql`SELECT email FROM people`), [])
+  })
+
+  const UNDELETED = [
+    { mode: 'unavailable', what: 'the calendar does not answer' },
+    { mode: 'refuses', what: 'the calendar refuses to delete the event' },
+    { mode: 'loses', what: 'the answer to the delete is lost' },
+  ] as const
+
+  for (let { mode, what } of UNDELETED) {
+    it(`keeps a meeting until the next night when ${what}`, async () => {
+      await confirm()
+      await run('closing', '2026-12-11T02:30')
+      fake.setMode(mode)
+      assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
+      assert.equal(await stateOf(), 'past')
+      assert.deepEqual(await values(sql`SELECT email FROM people WHERE email = ${GUEST}`), [GUEST])
+      fake.setMode('answers')
+      assert.equal(await run('retention', '2027-12-11T03:10'), null)
+      assert.equal(await stateOf(), undefined)
+      assert.equal(fake.events[0]!.isDeleted, true)
+    })
+  }
+
+  it('deletes a meeting whose event was deleted by hand, or is not in the calendar', async () => {
+    let byHand = await confirm()
+    let other = await created('Redakční rada')
+    let forgotten = await confirm(other)
+    await run('closing', '2026-12-11T02:30')
+    fake.remove(byHand)
+    fake.forget(forgotten)
+    assert.equal(await run('retention', '2027-12-10T19:30'), null)
+    assert.equal(await stateOf(), undefined)
+    assert.equal(await stateOf(other), undefined)
+    assert.equal(fake.events[0]!.isDeleteTold, null)
+  })
+
+  it('keeps a meeting while its calendar is not shared with the app', async () => {
+    await confirm()
+    await run('closing', '2026-12-11T02:30')
+    isCalendarShared = false
+    assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
+    assert.equal(await stateOf(), 'past')
+    isCalendarShared = true
+    assert.equal(await run('retention', '2027-12-11T03:10'), null)
+    assert.equal(await stateOf(), undefined)
   })
 
   it('keeps a young meeting whose event was given a date long past', async () => {
