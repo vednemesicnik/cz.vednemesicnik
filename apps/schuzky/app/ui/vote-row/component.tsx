@@ -29,26 +29,18 @@ export type VoteRowProps = {
   time: string
 }
 
-/* One date of `13a`'s box, the box's rows parted by a hairline. The row is the container the
-   tiles' place is decided by: its own width, not the window's, since the panel takes 224 px. */
+/* One date of `13a`'s box, the box's rows parted by a hairline. */
 const rowStyle = css({
   borderBottom: '1px solid var(--border)',
-  containerType: 'inline-size',
   padding: '14px 16px',
   '&:last-child': { borderBottom: 0 },
 })
 
-/* The tiles under the date, each a third of the row; beside it while the row leaves the date
-   about 140 px next to three tiles of about 490 px (`13c`, the design system's note). */
+/* The tiles under the date at every width, each a third of the row (`13a`, `13c`, `17c`). */
 const layoutStyle = css({
-  alignItems: 'center',
   display: 'grid',
   gap: '10px',
   gridTemplateColumns: 'minmax(0, 1fr)',
-  '@container (width >= 700px)': {
-    gap: '16px',
-    gridTemplateColumns: 'minmax(140px, 1fr) minmax(0, 520px)',
-  },
 })
 
 const whenStyle = css({
