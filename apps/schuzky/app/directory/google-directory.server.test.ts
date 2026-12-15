@@ -195,9 +195,14 @@ describe('createGoogleDirectory: groups', () => {
     let { directory } = start({
       groups: {
         [RADA]: { members: [{ email: EVA.email }, { email: 'C01abcdef', type: 'OTHER' }] },
+        [`web@${DOMAIN}`]: {
+          members: [{ email: EVA.email }, { email: JAKUB.email, type: 'OTHER' }],
+        },
       },
     })
     assert.equal((await directory.members(RADA)).status, 'unknown-group')
+    // Google gives `OTHER` only to a member outside the domain.
+    assert.equal((await directory.members(`web@${DOMAIN}`)).status, 'unknown-group')
   })
 
   it('asks Google nothing about an address no group can have', async () => {

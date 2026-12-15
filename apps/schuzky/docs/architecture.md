@@ -728,7 +728,7 @@ the account read is in `google-workspace.md` § Directory.
   form or expanded at save: its members by pages, nested groups one by one, everybody once. One
   reading has 10 seconds altogether, and one save 15 for all of its groups, so it ends within the
   proxy's minute; a form drawn again waits for its groups' members for 5. A member outside the domain,
-  which Google gives as `OTHER`, is a person by its address. A member that is neither a person nor a group with an address,
+  which Google gives as `OTHER`, is a person by its address; an `OTHER` on the domain is not. A member that is neither a person nor a group with an address,
   such as the whole domain, makes the group one that cannot be invited, since no group is invited in part.
 - **A group that cannot be read is refused, a directory that does not answer is waited for.** A 404
   and a 403 are the first (`unknown-group`, with the nested group it ended at). A 403 that names the

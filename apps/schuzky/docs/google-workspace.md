@@ -118,10 +118,13 @@ Three APIs, three different permission models:
   it for the Enterprise and Cloud Identity Premium editions
   ([25](https://docs.cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships));
   the app does not lean on it.
-- **External members** come back with their e-mail, but as type `OTHER`, not `USER` (tried on
-  15 Dec 2026 with a group made for the test and deleted since, which showed its members and their
-  addresses to the whole organisation, #1454). The app counts such a member as a person and invites
-  them as a guest. ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
+- **A member outside the domain** came back with its e-mail, but as type `OTHER`, not `USER`, and
+  one on the domain as `USER` (tried on 15 Dec 2026 as `schuzky.app@` with one address outside the
+  domain, in a group made for the test and deleted since, whose _Who can view members_ and _Who can
+  view member email addresses_ were both the whole organisation, #1454). The app counts an `OTHER`
+  outside the domain as a person and invites it as a guest. Not tried: whether a Gmail account comes
+  as `OTHER` too, and whether a narrower _Who can view member email addresses_ hides the address.
+  ([12](https://knowledge.workspace.google.com/admin/groups/set-organization-wide-policies-for-using-groups))
 
 How the app reads it (`architecture.md` § The directory):
 
@@ -136,7 +139,8 @@ How the app reads it (`architecture.md` § The directory):
   list is read by pages). It has no
   names, which come from the People API, and a group carries no member count, so the count is the
   length of the list. Service accounts, devices and shared drives among the members are left out; a
-  member of type `OTHER` is a person when it has an address, and refuses the group when it has none.
+  member of type `OTHER` is a person when it has an address outside the domain, and refuses the group
+  otherwise.
 - A 403 on a group or on one nested in it will not pass by itself, so the directory's `members`
   answers `unknown-group`, which refuses the group, and never `unavailable`, which asks the organiser
   to try again. The exception is a 403 that names the app's own fault, such as an API that is not
@@ -276,9 +280,11 @@ already does in the estate: sending from a mailbox and admin-only directory look
 2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
    every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
 3. Directory › Contact sharing on.
-4. Groups: each group to invite, and every group nested in it, has _Who can view members_ set to the
-   whole organisation. That shows its members, external addresses included, to everybody on the domain,
-   so a group is opened only when that is meant.
+4. Groups: each group to invite, and every group nested in it, has _Who can view members_ and _Who
+   can view member email addresses_ set to the whole organisation, as the test group of #1454 had
+   (in Google Groups' settings of the group; the Admin console shows only some of them). That shows
+   its members, external addresses included, to everybody on the domain, so a group is opened only
+   when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
 6. A new calendar of the association (_Schůzky_, since the newsroom meets through it too), shared with the domain to see and with

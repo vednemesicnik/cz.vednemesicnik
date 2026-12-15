@@ -1,5 +1,5 @@
 import { isAppAccount } from '../domain/app-accounts.ts'
-import { isAddressShaped, normalizeAddress } from '../domain/public/invitees.ts'
+import { isAddressShaped, isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
 import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
 import type { ReadGoogle } from '../google/google-read.server.ts'
 
@@ -23,9 +23,6 @@ type DirectMembers =
 
 /* Members nobody could invite, so the group is whole without them. */
 const NOT_PEOPLE = new Set(['CBCM_BROWSER', 'CHROME_OS_DEVICE', 'SERVICE_ACCOUNT', 'SHARED_DRIVE'])
-
-/* A member outside the domain comes as `OTHER` with its address; without one it is nobody to invite. */
-const PEOPLE = new Set(['OTHER', 'USER'])
 
 /* What a group's address may be made of; Google calls a question about any other malformed. */
 const GROUP_ADDRESS = /^[a-z0-9._'+-]+@[a-z0-9.-]+$/
@@ -90,8 +87,10 @@ export function createGoogleGroups({
         let email = normalizeAddress(textIn(recordIn(member['preferredMemberKey'])['id']) ?? '')
         if (!isAddressShaped(email)) return { status: 'closed' }
         if (kind === 'GROUP') groups.push(email)
-        else if (kind !== null && PEOPLE.has(kind)) people.push(email)
-        else return { status: 'closed' }
+        // A person on the domain comes as `USER`, one outside it as `OTHER`.
+        else if (kind === 'USER' || (kind === 'OTHER' && !isOnDomainOf(email, domain))) {
+          people.push(email)
+        } else return { status: 'closed' }
       }
       page = textIn(answer.body['nextPageToken'])
     } while (page !== null)
