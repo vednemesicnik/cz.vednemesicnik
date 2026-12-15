@@ -198,9 +198,9 @@ stays turned down: it would make the app account an administrator, which the est
 - **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
   scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
-  it counts as a failure. **The retention deletes with `sendUpdates=none`**, which Google documents as
-  telling nobody (not tried); after a 404 it reads the event, and only a calendar that answers without
-  it lets the meeting go. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
+  it counts as a failure. The retention deletes with `sendUpdates=none`, which Google documents as
+  telling nobody, only the event a cancelled meeting still has.
+  ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
   stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
   `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
@@ -210,6 +210,11 @@ stays turned down: it would make the app account an administrator, which the est
   e-mail of a change reached the guest on the domain but not the Gmail guest**, not even in spam, whose
   Gmail adds invitations only from known senders; the change still showed in that guest's Google
   Calendar, where they could answer it (tried). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+- **The retention strips a past meeting's event** with `events.get` of `status,etag,description,attendees`
+  and an `events.patch` under that `etag` with `sendUpdates=none`, carrying the guests it keeps and an
+  empty description. Google replaces the whole list of guests on a patch, so the kept ones go back with
+  every field they were read with, `responseStatus` included. After a 404 it reads as `read` does, and
+  only a calendar that answers without the event lets the meeting go.
 - **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
   up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
   without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
