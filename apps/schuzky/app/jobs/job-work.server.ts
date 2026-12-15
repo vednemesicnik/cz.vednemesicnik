@@ -8,13 +8,13 @@ import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { createEventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingClosingStore } from '../data/meeting-closing.server.ts'
 import { createMeetingStore } from '../data/meetings.server.ts'
-import { deleteExpired } from '../data/retention.server.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
 import { createClosing } from './closing.server.ts'
 import { createEventCheck } from './event-check.server.ts'
 import type { JobKey } from './jobs.ts'
 import { sweepLimits } from './limit-sweep.server.ts'
 import { createReminders } from './reminders.server.ts'
+import { createRetention } from './retention.server.ts'
 import { sweepSessions } from './session-sweep.server.ts'
 
 /** What a run that did not throw says of itself, for its record. */
@@ -73,10 +73,7 @@ export function createJobWork({
       return undefined
     },
     reminders: createReminders({ database, origin, reportError, sendNotice }),
-    retention: async (at) => {
-      await deleteExpired(database, at)
-      return undefined
-    },
+    retention: createRetention({ calendar, database, queue: meetingQueue, reportError }),
     'session-sweep': async (at) => {
       await sweepSessions(database, at)
       return undefined

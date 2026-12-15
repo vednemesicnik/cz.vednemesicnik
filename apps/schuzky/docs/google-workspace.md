@@ -188,7 +188,9 @@ stays turned down: it would make the app account an administrator, which the est
 - **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
   scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
-  it counts as a failure. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
+  it counts as a failure. **The retention deletes with `sendUpdates=none`**, which Google documents as
+  telling nobody (not tried); after a 404 it reads the event, and only a calendar that answers without
+  it lets the meeting go. ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
   stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
   `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates

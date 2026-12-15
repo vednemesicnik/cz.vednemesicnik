@@ -146,6 +146,7 @@ describe('cancelling a confirmed meeting', () => {
 
     let meeting = await found()
     assert.equal(fake.events[0]!.isDeleted, true)
+    assert.equal(fake.events[0]!.isDeleteTold, true)
     assert.equal(meeting.state, 'cancelled')
     assert.equal(meeting.cancelledAt?.toString(), sentAt.toString())
     assert.equal(meeting.deletedEvent?.startsAt.toString(), '2026-12-10T18:00:00')
@@ -176,9 +177,9 @@ describe('cancelling a confirmed meeting', () => {
   })
 
   it('tells people itself when the event went between its reading and its delete', async () => {
-    let raced = cancellationOver(async (reference) => {
+    let raced = cancellationOver(async (reference, options) => {
       fake.remove(reference.eventId)
-      return fake.calendar.delete(reference)
+      return fake.calendar.delete(reference, options)
     })
     let result = await raced.cancel(key)
     assert.equal(result.status === 'cancelled' && result.toldBy, 'app')
@@ -186,10 +187,10 @@ describe('cancelling a confirmed meeting', () => {
   })
 
   it('tells people itself even if a visit saw that the event is gone first', async () => {
-    let raced = cancellationOver(async (reference) => {
+    let raced = cancellationOver(async (reference, options) => {
       fake.remove(reference.eventId)
       assert.equal(await visit(), 'cancelled')
-      return fake.calendar.delete(reference)
+      return fake.calendar.delete(reference, options)
     })
     let result = await raced.cancel(key)
     assert.equal(result.status === 'cancelled' && result.toldBy, 'app')
@@ -223,8 +224,8 @@ describe('cancelling a confirmed meeting', () => {
   })
 
   it('says the meeting is cancelled when a visit saw so before its answer was lost', async () => {
-    let raced = cancellationOver(async (reference) => {
-      await fake.calendar.delete(reference)
+    let raced = cancellationOver(async (reference, options) => {
+      await fake.calendar.delete(reference, options)
       assert.equal(await visit(), 'cancelled')
       return { status: 'lost' }
     })
@@ -428,12 +429,12 @@ describe('cancelling from two tabs', () => {
   it('sends the second delete only once the first one is answered', async () => {
     fake.setMode('refuses')
     let inFlight = 0
-    let slow = cancellationOver(async (reference) => {
+    let slow = cancellationOver(async (reference, options) => {
       inFlight += 1
       assert.equal(inFlight, 1)
       await new Promise((resolve) => setTimeout(resolve, 5))
       inFlight -= 1
-      return fake.calendar.delete(reference)
+      return fake.calendar.delete(reference, options)
     })
     let refused = { reason: 'refused', status: 'failed' }
     assert.deepEqual(await Promise.all([slow.cancel(key), slow.cancel(key)]), [refused, refused])
@@ -454,9 +455,9 @@ describe('cancelling from two tabs', () => {
   })
 
   it('tells people once when the event goes by hand while the first delete is sent', async () => {
-    let raced = cancellationOver(async (reference) => {
+    let raced = cancellationOver(async (reference, options) => {
       fake.remove(reference.eventId)
-      return fake.calendar.delete(reference)
+      return fake.calendar.delete(reference, options)
     })
     let results = await Promise.all([raced.cancel(key), raced.cancel(key)])
     assert.deepEqual(
@@ -468,10 +469,10 @@ describe('cancelling from two tabs', () => {
 
   it('goes on after a first attempt that threw', async () => {
     let calls = 0
-    let failing = cancellationOver(async (reference) => {
+    let failing = cancellationOver(async (reference, options) => {
       calls += 1
       if (calls === 1) throw new Error('the adapter broke')
-      return fake.calendar.delete(reference)
+      return fake.calendar.delete(reference, options)
     })
     let [first, second] = await Promise.allSettled([failing.cancel(key), failing.cancel(key)])
     assert.equal(first.status, 'rejected')
@@ -483,11 +484,11 @@ describe('a delete still on its way from a process that has ended', () => {
   /** Two deletes sent one right after the other, answered when the test says so. */
   async function bothSent() {
     let waiting: { answer: () => Promise<void>; result: Promise<DeleteResult> }[] = []
-    let hold: Calendar['delete'] = (reference) => {
+    let hold: Calendar['delete'] = (reference, options) => {
       let { promise, resolve } = Promise.withResolvers<DeleteResult>()
       waiting.push({
         async answer() {
-          resolve(await fake.calendar.delete(reference))
+          resolve(await fake.calendar.delete(reference, options))
         },
         result: promise,
       })

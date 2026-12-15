@@ -366,5 +366,6 @@ Each with the limit it leaves:
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted
-  12 months after it ended or was cancelled. A guest's name remembered for later meetings goes with the last
+  12 months after it ended or was cancelled; a past meeting's event leaves the association's calendar
+  first, with no e-mail to its guests. A guest's name remembered for later meetings goes with the last
   meeting that used it.

@@ -41,10 +41,16 @@ function eventChange(id: string, change: string, label: string) {
   </form>`
 }
 
+/** How an event went: by hand, or by the app with or without Google's e-mail to the guests. */
+function deletion(isDeleteTold: boolean | null): string {
+  if (isDeleteTold === null) return 'deleted by hand'
+  return isDeleteTold ? 'deleted, guests told' : 'deleted, nobody told'
+}
+
 /** The association's calendar, and below it everybody's own. */
 export function calendarSection(calendar: FakeCalendar) {
   let events = [...calendar.events].reverse().map(
-    ({ asked, changes, isDeleted, stored, texts }) =>
+    ({ asked, changes, isDeleted, isDeleteTold, stored, texts }) =>
       html`<tr id="event-${stored.eventId}">
         <td>${texts.title}</td>
         <td>
@@ -59,7 +65,7 @@ export function calendarSection(calendar: FakeCalendar) {
         <td>
           ${
             isDeleted
-              ? html`<strong>deleted</strong>`
+              ? html`<strong>${deletion(isDeleteTold)}</strong>`
               : [
                   eventChange(stored.eventId, 'hour-later', 'An hour later'),
                   eventChange(stored.eventId, 'day-later', 'A day later'),
