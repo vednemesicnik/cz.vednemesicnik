@@ -93,7 +93,7 @@ export const JOBS: readonly ScheduledJob[] = [
     key: 'retention',
     name: tied`Mazání po 12 měsících`,
     schedule: { hour: 3, minute: 10 },
-    summary: tied`smaže schůzky, jejich události v kalendáři spolku, hlasy a jména hostů bez schůzek`,
+    summary: tied`rok po konci nebo zrušení smaže schůzku, její událost v kalendáři spolku i hlasy a s poslední schůzkou i jméno hosta`,
   },
 ]
 
