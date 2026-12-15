@@ -10,10 +10,10 @@ import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
  */
 
 const CALENDAR_MODES: readonly { key: FakeCalendarMode; label: string }[] = [
-  { key: 'answers', label: 'Creates, changes and deletes every event' },
-  { key: 'refuses', label: 'Refuses to create, change or delete an event' },
-  { key: 'loses', label: 'Creates, changes or deletes the event and loses the answer' },
-  { key: 'drops', label: 'Loses the request, and creates, changes or deletes nothing' },
+  { key: 'answers', label: 'Creates, changes, strips and deletes every event' },
+  { key: 'refuses', label: 'Refuses to create, change, strip or delete an event' },
+  { key: 'loses', label: 'Creates, changes, strips or deletes the event and loses the answer' },
+  { key: 'drops', label: 'Loses the request, and creates, changes, strips or deletes nothing' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
 ]
 
@@ -84,7 +84,8 @@ export function calendarSection(calendar: FakeCalendar) {
     <p>
       The picked calendar, where a confirmed date becomes an event. Moving, renaming or deleting an
       event here is what a manager of the calendar would do in Google Calendar; the app notices a
-      move or a deletion when the meeting is opened next, and never reads the texts back.
+      move or a deletion when the meeting is opened next, and reads back only the description, when
+      the retention strips the event.
     </p>
     <ul>
       ${choiceList(`${CONTROLS_PATH}/calendar`, 'mode', CALENDAR_MODES, calendar.mode)}

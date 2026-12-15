@@ -11,7 +11,7 @@ import {
 } from './calendar.server.ts'
 
 /**
- * How the fake calendar answers an insert, a change or a delete, switched on `/_fake`: it does what it is
+ * How the fake calendar answers an insert, a change, a strip or a delete, switched on `/_fake`: it does what it is
  * asked, refuses it, does it and loses the answer (`loses`), loses the request before anything is
  * done (`drops`), or cannot be reached at all. A read and free/busy answer in every mode but
  * `unavailable`.
@@ -36,7 +36,7 @@ export type FakeCalendarEntry = {
   /** Whether the retention took guests or the description off it, which tells nobody. */
   isStripped: boolean
   stored: StoredEvent
-  /** The texts as they stand now, which the app never reads back. */
+  /** The texts as they stand now; the app reads back only the description, to strip it. */
   texts: EventTexts
 }
 
@@ -90,7 +90,7 @@ export type FakeAccess = { canWrite: boolean; hasMeet: boolean } | null
 
 /**
  * The calendar for the suite and the fake app: every event inserted, newest last, a switch for
- * how inserts, changes and deletes are answered, and what a manager of the calendar can do in Google
+ * how inserts, changes, strips and deletes are answered, and what a manager of the calendar can do in Google
  * Calendar by hand: move an event, rewrite it or delete it. Everybody shares an empty calendar of
  * their own until told otherwise.
  *

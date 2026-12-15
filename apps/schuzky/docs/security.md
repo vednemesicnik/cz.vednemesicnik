@@ -270,9 +270,11 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 - **Its own events only.** The app reads only the events it made in the association's calendar, by
   their ids; whether the calendar is still shared is asked without an event in the answer. It keeps
   their time, `etag` and links, and the changes of their texts the organiser asked for. It reads them when an invitee or the organiser opens the meeting,
-  never for somebody who only holds the meeting's key. It deletes a past meeting's event before the
-  meeting, without an e-mail to the guests; a cancelled meeting's goes at the cancellation, of which
-  Google tells them (§ Personal data).
+  never for somebody who only holds the meeting's key. Twelve months after a past meeting the
+  retention reads the event's guests and description, keeps neither, and patches every guest outside
+  the domain and the description off it with `sendUpdates=none` before the meeting goes (log 0155);
+  a cancelled meeting's event goes at the cancellation, of which Google tells the guests
+  (§ Personal data).
 - **Inside the domain only.** The calendar estimate (_volno_, _obsazeno_) is shown to the organiser
   and to invitees on the domain; a guest never sees it (review finding P-04). Whoever is not
   signed in is a guest here whatever their address, also on a personal link to a member's row, and
