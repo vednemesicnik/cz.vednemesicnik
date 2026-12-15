@@ -22,7 +22,8 @@ the description takes the meeting's text and dead link with it, and what remains
 - **A past meeting's event stays, stripped.** In the meeting's queue, `Calendar.strip` reads the
   event's `status,etag,description,attendees`. It then patches the event under that `etag` with
   `sendUpdates=none`, keeping only the guests on `AUTHORIZED_DOMAIN` and emptying the description.
-  Only then does the meeting go, as before.
+  Only then does the meeting go, as before. Tried with the real Google on 15 Dec 2026: a guest
+  outside the domain gets no e-mail and keeps their own copy of the event, which is theirs.
 - **The kept guests go back whole.** Google replaces the whole list of guests on a patch, so the
   adapter sends back each kept one exactly as it was read, `responseStatus` included. That is why
   the read and the patch are one adapter call, with the domain rule handed in as a predicate, rather

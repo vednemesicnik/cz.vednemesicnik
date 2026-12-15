@@ -214,7 +214,12 @@ stays turned down: it would make the app account an administrator, which the est
   and an `events.patch` under that `etag` with `sendUpdates=none`, carrying the guests it keeps and an
   empty description. Google replaces the whole list of guests on a patch, so the kept ones go back with
   every field they were read with, `responseStatus` included. After a 404 it reads as `read` does, and
-  only a calendar that answers without the event lets the meeting go.
+  only a calendar that answers without the event lets the meeting go. Tried on 15 Dec 2026 (#1463)
+  in the association's calendar with a past event, one invitee on the domain and one Gmail address:
+  the Gmail address got no e-mail and kept its own copy of the event; the invitee on the domain kept
+  the event in their calendar without the description and as its only guest, the Meet link stayed,
+  and the answer `needsAction` came back as it was. A second strip
+  found nothing to take off and sent no patch. The test event was deleted afterwards.
 - **`extendedProperties.private`** belongs to the event in the calendar it was written to. A name holds
   up to 44 characters and a value up to 1 024; Google drops a longer name and cuts a longer value
   without an error. `patch` leaves the other properties as they are, `update` deletes those it does not
