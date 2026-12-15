@@ -1,5 +1,5 @@
 import { isAppAccount } from '../domain/app-accounts.ts'
-import { isAddressShaped, normalizeAddress } from '../domain/public/invitees.ts'
+import { isAddressShaped, isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
 import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
 import type { ReadGoogle } from '../google/google-read.server.ts'
 
@@ -87,8 +87,10 @@ export function createGoogleGroups({
         let email = normalizeAddress(textIn(recordIn(member['preferredMemberKey'])['id']) ?? '')
         if (!isAddressShaped(email)) return { status: 'closed' }
         if (kind === 'GROUP') groups.push(email)
-        else if (kind === 'USER') people.push(email)
-        else return { status: 'closed' }
+        // A person on the domain comes as `USER`, one outside it as `OTHER`.
+        else if (kind === 'USER' || (kind === 'OTHER' && !isOnDomainOf(email, domain))) {
+          people.push(email)
+        } else return { status: 'closed' }
       }
       page = textIn(answer.body['nextPageToken'])
     } while (page !== null)
