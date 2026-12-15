@@ -180,7 +180,7 @@ folder in `apps/` without one fails the `release-version` check on every PR.
 | Style | Applications | Tag | Who picks the version |
 | --- | --- | --- | --- |
 | `date` | the web | `web-2026-11-27`, a second one that day `web-2026-11-27-2` | the day of the merge in Prague |
-| `semver` | Publikace, Účty | `publikace-v1.1.0`, `ucty-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
+| `semver` | Publikace, Účty, Schůzky | `publikace-v1.1.0`, `ucty-v1.0.0`, `schuzky-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
 
 **Why two styles.** An application that plans its majors as milestones needs semver, since a
 milestone needs its name before anyone knows the day it ships, and the number tells its users
@@ -247,9 +247,10 @@ tag and the Release through the API.
 **The deploy works out the same tag for the image.** `deploy.yml` runs beside `release.yml`,
 so it cannot count on the tag existing yet: it finds the PR the push merged and runs the script with
 `MODE=version` for each application that shows its version (Publikace,
-[apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), and Účty,
+[apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), Účty,
 [apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md), § The stack and where it
-runs). An unchanged application runs its newest tag. A version that cannot be worked
+runs, and Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
+§ The stack). An unchanged application runs its newest tag. A version that cannot be worked
 out never stops the deploy: the image then carries the commit alone.
 
 **When a run fails or is cancelled**, re-run it from the Actions page: the event is the same,

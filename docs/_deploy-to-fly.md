@@ -90,10 +90,11 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's and Účty's versions: their panels then show no version line. To
-keep them, pass the tags and the short commit the CI deploy would
+It ships without Publikace's, Účty's and Schůzky's versions: their panels then show no version
+line. To keep them, pass the tags and the short commit the CI deploy would
 (`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
-and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT` the same way).
+and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z` and
+`SCHUZKY_COMMIT` the same way).
 
 ## Sign-in secrets
 
@@ -395,6 +396,70 @@ names did not change when Účty moved off `oznameni@`'s mail service (#1288). T
      UCTY_GAS_MAIL_SEND_SECRET="…"
    ```
 4. **The round trip** above; the code's e-mail comes from `ucty@`.
+
+## Schůzky
+
+The host serves Schůzky (`apps/schuzky`) on `schuzky.vednemesicnik.cz` from the same machine and
+the same process, as it serves Účty
+([apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md#the-stack), log 0109).
+Every variable of [apps/schuzky/.env.example](../apps/schuzky/.env.example) is set as
+`SCHUZKY_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Schůzky
+that cannot start answers 503 on its hosts, and the others keep serving. Until `schuzky-v1.0.0`
+a started Schůzky answers 404 on every path behind its release gate.
+
+**Not secret, in the image** (`docker/fly/Dockerfile`): `SCHUZKY_APP_ORIGIN`,
+`SCHUZKY_AUTHORIZED_DOMAIN`, `SCHUZKY_DATABASE_PATH` (`/data/schuzky.sqlite`),
+`SCHUZKY_APP_ACCOUNT_EMAIL` (`schuzky.app@vednemesicnik.cz`) and `SCHUZKY_UCTY_ORIGIN`.
+
+**Secret, `fly secrets`, set at the production setup**: `SCHUZKY_GOOGLE_CLIENT_ID`,
+`SCHUZKY_GOOGLE_CLIENT_SECRET`, `SCHUZKY_SESSION_SECRET`, `SCHUZKY_TOKEN_KEY`,
+`SCHUZKY_INITIAL_ADMIN_EMAIL`, `SCHUZKY_GAS_GROUP_MEMBERSHIP_URL`,
+`SCHUZKY_GAS_GROUP_MEMBERSHIP_SECRET`, `SCHUZKY_GAS_MAIL_SEND_URL` and
+`SCHUZKY_GAS_MAIL_SEND_SECRET`, all required in production; `SCHUZKY_UCTY_STATUS_SECRET` is
+optional and, when set, the same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are
+set, Schůzky's start is refused and `schuzky.vednemesicnik.cz` answers 503**, with one
+`[schuzky]` line in the log and one Sentry event (`app: schuzky`, `area: startup`) at each
+machine start. **The database starts empty** at `/data/schuzky.sqlite` at Schůzky's first start.
+
+### Before the go-live
+
+Hand steps, once, in any order:
+
+1. **DNS** in Cloudflare: `CNAME schuzky → cz-vednemesicnik.fly.dev`, **DNS only**, not
+   proxied. _Poslat odkaz znovu_ limits requests per address read from `Fly-Client-IP`, which is
+   the visitor only while Cloudflare does not proxy the record; proxied, every visitor would be
+   one Cloudflare address and the limit would lock everybody out at once.
+2. **The certificate**, then wait for _Issued_:
+   ```shell
+   fly certs add schuzky.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs show schuzky.vednemesicnik.cz --app cz-vednemesicnik
+   ```
+
+The production setup itself (the OAuth client, the Workspace steps of
+[apps/schuzky/docs/google-workspace.md](../apps/schuzky/docs/google-workspace.md) § Admin console
+checklist, the secrets and `schuzky.app@`'s connection in Settings) and the go-live (the gate's
+removal and the deploy's smoke test) are the last steps of the epic #1303.
+
+### The mailbox
+
+Schůzky sends every e-mail from its own mailbox, `schuzky@vednemesicnik.cz`, through
+`SCRIPT__Mail__Send` deployed under it; the app names the sender itself, _Schůzky
+Vedneměsíčník_. `SCHUZKY_GAS_MAIL_SEND_URL` is that deployment's `/exec` and
+`SCHUZKY_GAS_MAIL_SEND_SECRET` its shared secret. To set it up:
+
+1. **The mailbox**: the user `schuzky@` in the Admin console, holding nothing but its Mailer.
+   `schuzky.app@` is a different account and never sends mail.
+2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `schuzky@` as a new web app with a fresh
+   secret, recipients off the domain allowed (the guests' addresses), in a version that keeps an
+   idempotency key for 3 days (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64): the morning reminders
+   repeat a key the next day.
+3. **The secrets**, which restart the machine:
+   ```shell
+   fly secrets set --app cz-vednemesicnik \
+     SCHUZKY_GAS_MAIL_SEND_URL="https://script.google.com/macros/s/…/exec" \
+     SCHUZKY_GAS_MAIL_SEND_SECRET="…"
+   ```
+4. **One real e-mail of each kind**, read in Gmail, from `schuzky@`.
 
 ## Image store
 

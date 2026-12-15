@@ -68,7 +68,7 @@ flowchart TB
   answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as keys made
   by HMAC-SHA-256 under a key derived from the session secret, so no address or IP is stored and a
   copy of the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Účty:
-  true only while Schůzky's DNS record is not proxied by Cloudflare (#1297). The new link's e-mail
+  true only while Schůzky's DNS record is not proxied by Cloudflare, which `docs/_deploy-to-fly.md` § Schůzky requires. The new link's e-mail
   counts against the organiser's 300 a day, and one guest's link is sent again at most 3 times in 24
   hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
   address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after

@@ -53,6 +53,26 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   as with its token, and the client of the membership script. Schůzky keeps only its defaults and its policy.
 - **Background jobs in the app process**: every minute the app starts the jobs whose time has come
   (§ Background jobs). No job needs Apps Script triggers.
+- **`createSchuzky(environment, { reportError })`** in `app/schuzky.server.ts` is the whole app as
+  `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened.
+  `server.ts` is the host for working on the app alone.
+- **Production**: `schuzky.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web, Publikace and Účty
+  (`docs/_deploy-to-fly.md` § Schůzky):
+  - its variables are `SCHUZKY_<name>`, handed over without the prefix by the host's one rule for
+    every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
+    `production` is refused;
+  - only its start fails alone: a refused configuration leaves its host answering 503, and the
+    other apps keep serving;
+  - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
+    tagged `app: schuzky`; `app/host-contract.test.ts` holds `createSchuzky` to the shape the host
+    loads;
+  - its database is `/data/schuzky.sqlite`, beside the others, and the host's backup copies it too;
+  - its DNS record is not proxied by Cloudflare, so that `Fly-Client-IP` is the visitor's address
+    for the per-IP limits;
+  - the image knows which version it runs: the deploy bakes in the tag Schůzky's merge gets, or
+    its newest one, as `SCHUZKY_VERSION`, beside the short commit as `SCHUZKY_COMMIT`, which the
+    panel's foot shows and every error sent to Sentry carries.
 
 ## Identities
 
