@@ -37,13 +37,14 @@ pre-push:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm typecheck
-    # The host's half of its contract with createPublikace and createUcty, which each app's
-    # typecheck holds (app/host-contract.test.ts); `root` above would filter these files out.
+    # The host's half of its contract with createPublikace, createUcty and createSchuzky, which
+    # each app's typecheck holds (app/host-contract.test.ts); `root` above would filter these
+    # files out.
     host-contract:
       glob:
         - "server/start-app.ts"
         - "server/app-environment.ts"
-      run: pnpm --filter publikace typecheck && pnpm --filter ucty typecheck
+      run: pnpm --filter publikace typecheck && pnpm --filter ucty typecheck && pnpm --filter schuzky typecheck
     publikace-test:
       root: apps/publikace/
       glob: "apps/publikace/**"

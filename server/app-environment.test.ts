@@ -26,6 +26,23 @@ describe('appEnvironment', () => {
     })
   })
 
+  test("keeps Schůzky's SCHUZKY_UCTY_ variables away from Účty", () => {
+    const processEnvironment = {
+      NODE_ENV: 'production',
+      SCHUZKY_UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
+      UCTY_SESSION_SECRET: 'ucty-secret',
+    }
+
+    expect(appEnvironment('UCTY_', processEnvironment).environment).toEqual({
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'ucty-secret',
+    })
+    expect(appEnvironment('SCHUZKY_', processEnvironment).environment).toEqual({
+      NODE_ENV: 'production',
+      UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
+    })
+  })
+
   test('hands over the PUBLIKACE_ variables by their own names', () => {
     const result = publikaceEnvironment({
       NODE_ENV: 'production',

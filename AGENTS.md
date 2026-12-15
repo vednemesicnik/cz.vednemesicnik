@@ -30,8 +30,8 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   first released as `ucty-v1.0.0` (#1174). The host serves it on `ucty.vednemesicnik.cz` from
   its sources, with its variables prefixed `UCTY_`.
 - **Schůzky lives in `apps/schuzky`** (package `schuzky`): a Remix 3 app on the same stack and
-  tools, being built behind its release gate until `schuzky-v1.0.0` (#1303). The host does not
-  serve it yet.
+  tools, being built behind its release gate until `schuzky-v1.0.0` (#1303). The host serves it
+  on `schuzky.vednemesicnik.cz` from its sources, with its variables prefixed `SCHUZKY_`.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,

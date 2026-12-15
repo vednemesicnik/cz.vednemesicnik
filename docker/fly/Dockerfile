@@ -111,6 +111,11 @@ ENV PUBLIKACE_SCRIPT_JOB_ACCOUNT="publikace.app@vednemesicnik.cz"
 ENV UCTY_APP_ORIGIN="https://ucty.vednemesicnik.cz"
 ENV UCTY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV UCTY_DATABASE_PATH="/data/ucty.sqlite"
+ENV SCHUZKY_APP_ORIGIN="https://schuzky.vednemesicnik.cz"
+ENV SCHUZKY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV SCHUZKY_DATABASE_PATH="/data/schuzky.sqlite"
+ENV SCHUZKY_APP_ACCOUNT_EMAIL="schuzky.app@vednemesicnik.cz"
+ENV SCHUZKY_UCTY_ORIGIN="https://ucty.vednemesicnik.cz"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
@@ -133,6 +138,7 @@ COPY --from=production-deps /srv/node_modules /srv/node_modules
 COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_modules
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
 COPY --from=production-deps /srv/apps/ucty/node_modules /srv/apps/ucty/node_modules
+COPY --from=production-deps /srv/apps/schuzky/node_modules /srv/apps/schuzky/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
@@ -166,10 +172,20 @@ COPY apps/web/documents apps/web/documents
 COPY apps/publikace/package.json apps/publikace/tsconfig.json apps/publikace/remix.json apps/publikace/.browserslistrc apps/publikace/
 COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
-# Účty runs from its sources the same way, from the same files.
+# Účty runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
 COPY apps/ucty/package.json apps/ucty/tsconfig.json apps/ucty/remix.json apps/ucty/.browserslistrc apps/ucty/
 COPY apps/ucty/app apps/ucty/app
 COPY apps/ucty/db/migrations apps/ucty/db/migrations
+# Schůzky runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
+COPY apps/schuzky/package.json apps/schuzky/tsconfig.json apps/schuzky/remix.json apps/schuzky/.browserslistrc apps/schuzky/
+COPY apps/schuzky/app apps/schuzky/app
+COPY apps/schuzky/db/migrations apps/schuzky/db/migrations
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
@@ -177,16 +193,20 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's and Účty's tags and commits, from deploy.yml, last so that every layer above
+# Publikace's, Účty's and Schůzky's tags and commits, from deploy.yml, last so that every layer above
 # stays cached when only the commit changes. Empty outside a deploy; each app then shows the
 # commit alone, or nothing.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
 ARG UCTY_VERSION=""
 ARG UCTY_COMMIT=""
+ARG SCHUZKY_VERSION=""
+ARG SCHUZKY_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
 ENV UCTY_VERSION=$UCTY_VERSION
 ENV UCTY_COMMIT=$UCTY_COMMIT
+ENV SCHUZKY_VERSION=$SCHUZKY_VERSION
+ENV SCHUZKY_COMMIT=$SCHUZKY_COMMIT
 
 ENTRYPOINT [ "/srv/scripts/docker-entry-point.sh" ]
