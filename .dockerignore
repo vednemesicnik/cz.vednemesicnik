@@ -22,6 +22,9 @@ apps/publikace/db/*.sqlite-wal
 apps/ucty/db/*.sqlite
 apps/ucty/db/*.sqlite-shm
 apps/ucty/db/*.sqlite-wal
+apps/schuzky/db/*.sqlite
+apps/schuzky/db/*.sqlite-shm
+apps/schuzky/db/*.sqlite-wal
 
 # Ignore local development files
 .idea
