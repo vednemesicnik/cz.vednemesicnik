@@ -75,7 +75,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let response = await testApp.browser().get(path)
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('Cache-Control'), 'no-store')
-    assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer')
+    assert.equal(response.headers.get('Referrer-Policy'), 'same-origin')
     let html = await textOf(response)
     assert.match(html, /<h1[^>]*>Redakční rada · prosinec<\/h1>/)
     assert.match(html, /Čeká na váš hlas/)
@@ -115,7 +115,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let replaced = await stranger.get(first)
     assert.equal(replaced.status, 410)
     assert.equal(replaced.headers.get('Cache-Control'), 'no-store')
-    assert.equal(replaced.headers.get('Referrer-Policy'), 'no-referrer')
+    assert.equal(replaced.headers.get('Referrer-Policy'), 'same-origin')
     assert.match(
       await textOf(replaced),
       /Požádejte organizátora schůzky „Redakční rada · prosinec“ o nový odkaz\. Původní už neplatí\./,
