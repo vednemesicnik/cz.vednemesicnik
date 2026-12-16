@@ -20,7 +20,7 @@ The apps Účty accepts in `from`, with what it says of each, are the keys of `E
 - `origin` is _Ze Schůzek_, shown to the administrator on the request and in the notice;
 - `returnHint` is the sentence for the applicant.
 
-An unknown value is ignored, so it is neither shown nor stored. The deployment variable `ENTRY_SOURCES` is gone. A `UCTY_ENTRY_SOURCES` secret left in production is unread.
+An unknown value is ignored, so it is neither shown nor stored. The deployment variable `ENTRY_SOURCES` is gone. A `UCTY_ENTRY_SOURCES` secret left in production is unread, and `fly secrets unset UCTY_ENTRY_SOURCES` removes it.
 
 ## What follows
 
