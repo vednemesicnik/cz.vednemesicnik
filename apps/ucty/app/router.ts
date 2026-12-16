@@ -42,7 +42,6 @@ import {
   adminEmail,
   appOrigin,
   authorizedDomain,
-  entrySources,
   type Environment,
   googleCredentials,
   mailSendEndpoint,
@@ -171,7 +170,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     mailPerDay: publicMailPerDay(environment),
     origin,
     requests,
-    sources: entrySources(environment),
   })
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))

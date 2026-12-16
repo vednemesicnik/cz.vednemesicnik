@@ -345,10 +345,9 @@ certificate through the Fly origin, as the one for Publikace does.
 
 **Secret, `fly secrets`, set at the go-live**: `UCTY_GOOGLE_CLIENT_ID`,
 `UCTY_GOOGLE_CLIENT_SECRET`, `UCTY_SESSION_SECRET`, `UCTY_ADMIN_EMAIL`, `UCTY_GAS_MAIL_SEND_URL`
-and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production; `UCTY_ENTRY_SOURCES` is optional,
-and `UCTY_PUBLIC_MAIL_PER_DAY` keeps its default of 100 unless set. **Until they are set, Účty's
-start is refused and `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed`
-line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
+keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
+`ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
 
 ### Before the go-live
 

@@ -138,7 +138,12 @@ app does not check that an address is free (decision 4): the Admin console refus
 ## Rules every screen follows
 
 - **No personal data in a link.** Another app links to `/?from=<app>` and nothing else; `from`
-  only says where to lead back and which app sent the person. An unknown `from` is ignored.
+  only says which app sent the person. An unknown `from` is ignored.
+- **Nothing leads back.** Účty holds no way into what the person came from: a guest from Schůzky
+  reaches their meeting only through the personal link Schůzky e-mailed them, and Schůzky's `/` is a
+  sign-in a guest cannot pass. Schůzky opens Účty in a new tab, so the page after the code says how
+  to return: to the meeting still open, or through the newest personal link from Schůzky's e-mail
+  (`10c`, `10d`).
 - **The address is proven before anybody sees the request.** Neither the administrator nor
   another app learns of a request whose code was not entered.
 - **One waiting request per address.** A second one is not a new request; the page says the first
