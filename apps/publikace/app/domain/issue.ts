@@ -111,7 +111,7 @@ export type NameCheck = { message: string; ok: false } | { name: string; ok: tru
 
 export const EMPTY_NAME_MESSAGE = 'Vyplňte název vydání.'
 export const LONG_NAME_MESSAGE = 'Zkraťte název na nejvýš 100 znaků.'
-export const DOT_NAME_MESSAGE = 'Zvolte jiný název. Jedna ani dvě tečky samy o sobě nestačí.'
+export const DOT_NAME_MESSAGE = tied`Zvolte jiný název. Jedna ani dvě tečky samy o sobě nestačí.`
 
 /**
  * The field's own rules. The form `VDM_RRRR_N` is a hint and never a rule: a special issue may

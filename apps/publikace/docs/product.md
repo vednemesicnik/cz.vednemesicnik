@@ -235,17 +235,17 @@ again.
 
 ## Limits
 
-| What                               | Limit                                                              | Where        |
-| ---------------------------------- | ------------------------------------------------------------------ | ------------ |
-| Issue name                         | 100 characters, unique regardless of case among issues not removed | `11d`        |
-| Article                            | name up to 200 characters, 1–10 authors with distinct addresses    | `20a`        |
-| One newsroom or artworks link      | 30 sends in the last 60 minutes                                    | `02a`        |
-| Uploads through one artworks link  | 60 files in the last 60 minutes, 15 MB each                        | `02a`, `21a` |
-| One batch                          | 20 artworks; the request's attachments up to 25 MB                 | `21c`        |
-| Consent requests from one link     | 5 distinct addresses in the last 24 hours                          | `03` row 50  |
-| E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                | `03` row 50  |
-| An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                 | `13d`        |
-| A session                          | 7 days from sign-in, roles re-checked every 10 minutes             | `03` row 3   |
+| What                               | Limit                                                                                       | Where        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------ |
+| Issue name                         | 100 characters, unique regardless of case among issues not removed, never `.` or `..` alone | `11d`        |
+| Article                            | name up to 200 characters, 1–10 authors with distinct addresses                             | `20a`        |
+| One newsroom or artworks link      | 30 sends in the last 60 minutes                                                             | `02a`        |
+| Uploads through one artworks link  | 60 files in the last 60 minutes, 15 MB each                                                 | `02a`, `21a` |
+| One batch                          | 20 artworks; the request's attachments up to 25 MB                                          | `21c`        |
+| Consent requests from one link     | 5 distinct addresses in the last 24 hours                                                   | `03` row 50  |
+| E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                         | `03` row 50  |
+| An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                          | `13d`        |
+| A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                      | `03` row 3   |
 
 The welcome sent after _Upravit autory_ is not counted: a signed-in editor-in-chief sends it, not
 a link page (`12y`).
