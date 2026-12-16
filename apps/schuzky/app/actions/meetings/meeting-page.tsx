@@ -30,6 +30,8 @@ import type { CancelAttempt } from '../../data/event-delete.server.ts'
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { dateHad } from '../../domain/cancellation.ts'
 import { choicesByCalendar } from '../../domain/estimate.ts'
+import { isArchived } from '../../domain/meeting-state.ts'
+import { ARCHIVE_TITLE } from '../../domain/overview.ts'
 import {
   atTime,
   calendarDate,
@@ -657,9 +659,11 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let content = (
       <div mix={columnStyle}>
         <div mix={headStyle}>
-          {viewer.kind === 'domain' ? (
+          {viewer.kind !== 'domain' ? null : isArchived(meeting.state) ? (
+            <ParentLink href={routes.archive.href()}>{ARCHIVE_TITLE}</ParentLink>
+          ) : (
             <ParentLink href={routes.home.href()}>Schůzky</ParentLink>
-          ) : null}
+          )}
           <div mix={titleRowStyle}>
             <PageTitle>{meeting.title}</PageTitle>
             <StatusTag detail={status.detail} isInline tone={status.tone}>

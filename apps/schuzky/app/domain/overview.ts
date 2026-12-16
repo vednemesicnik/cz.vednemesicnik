@@ -18,6 +18,10 @@ export const GROUP_ORDER: readonly Exclude<OverviewGroup, 'archive'>[] = [
   'confirmed',
 ]
 
+/* The archive's name (`11d`): the panel item, the page title and the meeting page's parent link
+   say it word for word, so the reader knows where they are and where they go back to. */
+export const ARCHIVE_TITLE = 'Proběhlé a zrušené'
+
 export const GROUP_TITLES: Readonly<Record<Exclude<OverviewGroup, 'archive'>, string>> = {
   confirmed: 'Potvrzené',
   searching: 'Hledá se termín',

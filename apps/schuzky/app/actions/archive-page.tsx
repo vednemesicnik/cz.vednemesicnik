@@ -6,7 +6,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Pagination } from '@vednemesicnik/ui/public/pagination/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { OverviewEntry } from '../domain/overview.ts'
+import { ARCHIVE_TITLE, type OverviewEntry } from '../domain/overview.ts'
 import type { SignedInUser } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
@@ -14,9 +14,6 @@ import { MeetingRow } from '../ui/meeting-row/component.tsx'
 import { MeetingRows } from '../ui/meeting-rows/component.tsx'
 import { Document } from './document.tsx'
 
-/* The archive's title is the panel item's word for word, so the reader knows where they are
-   (`11d`). */
-export const ARCHIVE_TITLE = 'Proběhlé a zrušené'
 /* `11e`: the archive fills by itself, so the sentence says when, and offers no step. */
 const EMPTY_TITLE = tied`Žádné proběhlé ani zrušené schůzky`
 const EMPTY_TEXT = tied`Schůzka se sem přesune, až proběhne nebo až bude zrušená. Zůstane tu 12 měsíců.`

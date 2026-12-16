@@ -10,7 +10,7 @@ import {
   planEdit,
   type LockChange,
 } from '../domain/meeting-edit.ts'
-import type { MeetingState } from '../domain/meeting-state.ts'
+import { ARCHIVED_STATES, type MeetingState } from '../domain/meeting-state.ts'
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, pragueDate, stamp, startOfPragueDay } from '../domain/time.ts'
 import {
@@ -248,7 +248,6 @@ export type MeetingSummary = {
 export const ARCHIVE_PAGE_SIZE = 20
 
 const CURRENT_STATES: readonly MeetingState[] = ['voting', 'pick', 'confirmed']
-const ARCHIVED_STATES: readonly MeetingState[] = ['past', 'cancelled']
 
 export type MeetingStore = {
   /** The meetings in the archive that invite `email`, newest first, `ARCHIVE_PAGE_SIZE` a page. */
