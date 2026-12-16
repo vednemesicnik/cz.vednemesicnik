@@ -13,8 +13,9 @@ const ENTRY_SOURCES: Readonly<
     origin: 'Ze Schůzek',
     /* Under the outcome after the code (`10c`, `10d`). Účty holds no key to the guest's meeting,
        and Schůzky's `/` is a sign-in a guest cannot pass, so the page says the way and links
-       nowhere. */
-    returnHint: tied`Ke schůzce se vrátíte v původní záložce nebo přes osobní odkaz z e-mailové pozvánky.`,
+       nowhere. _Nejnovější_, because a guest may have asked for a new link, which voids the one
+       in the invitation. */
+    returnHint: tied`Pokud už schůzku nemáte otevřenou, vraťte se k ní přes nejnovější osobní odkaz z e-mailu od Schůzek.`,
   },
 }
 

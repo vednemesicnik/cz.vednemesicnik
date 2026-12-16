@@ -19,7 +19,10 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. �
 
 - **Žadatel** se nepřihlašuje. Na veřejné stránce vyplní jméno, kontaktní e-mail, jestli je člen
   spolku, nebo šéfredaktor, a případně zprávu; adresu potvrdí kódem, který mu přijde e-mailem.
-  Často přichází ze Schůzek, další aplikace spolku, která ho sem pošle odkazem.
+  Často přichází ze Schůzek, další aplikace spolku, která ho sem pošle odkazem. Ze Schůzek chodí
+  hosté schůzek bez účtu na doméně: ke schůzce se dostanou jen přes osobní odkaz z e-mailu od
+  Schůzek, úvod Schůzek je pro ně jen přihlášení. Schůzky otevírají Účty v nové záložce a Účty
+  na Schůzky nikde neodkazují; stránka po odeslání jen řekne, kudy ke schůzce zpátky.
 - **Správce** je jeden: účet, který určí nasazení aplikace (dnes `admin@`). Přihlašuje se přes
   Google; účet na doméně má každý člen, doména sama nestačí. Nastavení správce jen ukazuje, nikdo
   ho v aplikaci nepřidá ani neodebere. Správce vidí všechny žádosti, ověří, kdo žádá, založí účet

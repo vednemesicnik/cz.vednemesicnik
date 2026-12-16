@@ -13,7 +13,7 @@ On 13 Dec 2026 (#1359, design answer `loxmhlk4`) Schůzky started opening Účty
 
 ## Outcome
 
-Nothing in Účty links to the app a person came from. `from` only says which app sent the person. The page after the code (`10c`, `10d`) says how to get back: in the original tab, or through the personal link in the invitation.
+Nothing in Účty links to the app a person came from. `from` only says which app sent the person. For a person Schůzky sent, the page after the code (`10c`, `10d`) says how to get back. They return to the meeting still open in the original tab, or through the newest personal link Schůzky e-mailed them (copy thread `ewr8qlyv`). The newest, because a guest who asked for a new link has voided the one in the invitation.
 
 The apps Účty accepts in `from`, with what it says of each, are the keys of `ENTRY_SOURCES` in `apps/ucty/app/domain/entry-sources.ts`:
 

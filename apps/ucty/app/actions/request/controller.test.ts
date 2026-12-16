@@ -132,7 +132,7 @@ function drawnAtOf(body: string): string {
 /** Sends the form and follows to the code step. */
 /* The way back the sent page gives a person Schůzky sent (`10c`, `10d`), whatever the line breaks. */
 const RETURN_HINT =
-  /Ke\sschůzce\sse\svrátíte\sv\spůvodní\száložce\snebo\spřes\sosobní\sodkaz\sz\se-mailové\spozvánky\./
+  /Pokud\suž\sschůzku\snemáte\sotevřenou,\svraťte\sse\sk\sní\spřes\snejnovější\sosobní\sodkaz\sz\se-mailu\sod\sSchůzek\./
 
 async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
   let response = await browser.post('/', { ...PETR, ...fields })
