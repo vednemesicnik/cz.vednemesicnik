@@ -108,7 +108,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     await setState(key, 'cancelled')
     let ended = await testApp.browser().get(path)
     assert.equal(ended.status, 410)
-    assert.equal(ended.headers.get('Referrer-Policy'), 'no-referrer')
+    assert.equal(ended.headers.get('Referrer-Policy'), 'same-origin')
     assert.ok(!ended.headers.getSetCookie().some((line) => line.startsWith('schuzky_guest=')))
     assert.match(
       await textOf(ended),

@@ -144,7 +144,9 @@ flowchart TB
   a link turned off or replaced, a meeting past voting, past or cancelled answers 410 with its card
   (`17g`). An invitee, or a browser whose meeting cookie still holds its link, goes to the meeting; a cookie
   whose link no longer holds counts for nothing here and is forgotten. The answers
-  carry `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+  carry `Cache-Control: no-store` and `Referrer-Policy: same-origin`: no other site learns the
+  key from a `Referer`, and the pages' own forms keep their `Origin`, which Safari sends as
+  `null` under `no-referrer`, and `csrf()` refuses (#1488).
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
   query, whose `redirectTo` carries the link through the sign-in.
 - **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in

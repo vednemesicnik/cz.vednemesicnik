@@ -10,6 +10,7 @@ import type { Viewer } from './meeting-page.tsx'
 import { NotInvitedPage } from './not-invited-page.tsx'
 import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'
+import { sharedHeaders } from './shared-headers.ts'
 
 export type Found = { invitee: MeetingInvitee; meeting: Meeting; organiserName: string }
 
@@ -56,7 +57,7 @@ export function createMeetingAccess({
     title: string,
     forgetKey?: string,
   ): Promise<Response> {
-    let headers = new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
+    let headers = sharedHeaders()
     if (forgetKey !== undefined) headers.append('Set-Cookie', await guestCookie.forget(forgetKey))
     return context.render(<LinkEndedPage ended={ended} title={title} />, { headers, status: 410 })
   }
