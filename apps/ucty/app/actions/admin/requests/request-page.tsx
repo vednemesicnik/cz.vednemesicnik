@@ -49,6 +49,7 @@ import { routes } from '../../../routes.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
 import { Layout, type PageToast } from '../../../ui/layout/component.tsx'
 import { Document } from '../../document.tsx'
+import { listHref } from './list-href.ts'
 import { RequestStatus } from './request-status.tsx'
 
 /** A dialog standing over the page at its own address, with what was typed and what is wrong. */
@@ -488,7 +489,8 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           waiting={waiting}
         >
           <div mix={columnStyle}>
-            <ParentLink href={routes.admin.requests.index.href()}>Žádosti</ParentLink>
+            {/* The tab the request is listed in, so going through declined ones stays there. */}
+            <ParentLink href={listHref(request.state)}>Žádosti</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <DetailHeader>
               <PageTitle>{name}</PageTitle>
