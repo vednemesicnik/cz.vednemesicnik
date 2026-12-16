@@ -369,4 +369,7 @@ Each with the limit it leaves:
   12 months after it ended or was cancelled. A past meeting's event stays in the association's
   calendar as its record of when it met and whom from the domain it invited: its guests from outside
   the domain and its description leave it first, with no e-mail to anybody. A guest's name remembered
-  for later meetings goes with the last meeting that used it.
+  for later meetings goes with the last meeting that used it. Nobody deletes a meeting sooner, an
+  administrator neither: a test meeting stays _Zrušeno_ in the archive (`11d`) of the people it
+  invited, and nobody else sees it. Deleting one at once would give administrators a way into
+  meetings that are not theirs, which they do not have, for an occasion that comes once.
