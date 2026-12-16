@@ -22,7 +22,7 @@ export type UnverifiedRequest = {
   kind: RequestKind
   lastName: string
   message: string
-  /** The `from` key it came with, already matched against `ENTRY_SOURCES`. */
+  /** The `from` key it came with, one `app/domain/entry-sources.ts` names. */
   source: string | null
 }
 
@@ -110,7 +110,7 @@ export type VerifiedRequest = {
   message: string
   /** `null` when the name gives none (`proposeAddress`). */
   proposedAddress: string | null
-  /** The `from` key it came with, already matched against `ENTRY_SOURCES` when it came. */
+  /** The `from` key it came with, one `app/domain/entry-sources.ts` named when it came. */
   source: string | null
   state: Exclude<RequestState, 'unverified'>
   verifiedAt: Temporal.Instant

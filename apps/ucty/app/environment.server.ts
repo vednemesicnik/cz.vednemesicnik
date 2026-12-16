@@ -19,7 +19,6 @@ import {
 import type { StatusCaller } from './api/signed-envelope.server.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
-import { ENTRY_SOURCE_LABELS, type EntrySource } from './domain/entry-sources.ts'
 
 export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
 export {
@@ -77,30 +76,6 @@ export function publicMailPerDay(environment: Environment): number {
   return publicMailPerDayOr(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
 }
 
-/**
- * The apps that may send a person here with `?from=` and where each leads back, from
- * `ENTRY_SOURCES` (`schuzky=https://schuzky.vednemesicnik.cz`, comma-separated). Empty means
- * none. A key the app has no button label for, or a way back that is not an address (`https` in
- * production), refuses the deployment: a typo there would quietly drop the way back.
- */
-export function entrySources(environment: Environment): EntrySource[] {
-  let value = optionalVariable(environment, 'ENTRY_SOURCES')
-  if (value.trim() === '') return []
-  return value.split(',').map((entry) => {
-    let separator = entry.indexOf('=')
-    let key = entry.slice(0, separator).trim()
-    let url = entry.slice(separator + 1).trim()
-    let label = ENTRY_SOURCE_LABELS[key]?.back
-    if (separator === -1 || label === undefined) {
-      throw new Error(`ENTRY_SOURCES zná jen ${Object.keys(ENTRY_SOURCE_LABELS).join(', ')}.`)
-    }
-    let protocol = URL.canParse(url) ? new URL(url).protocol : ''
-    let isAllowed = protocol === 'https:' || (!isProduction(environment) && protocol === 'http:')
-    if (!isAllowed) throw new Error(`ENTRY_SOURCES: ${key} nemá platnou adresu pro návrat.`)
-    return { key, label, url }
-  })
-}
-
 /* An HMAC key shorter than this is a password someone typed, not a secret. */
 const STATUS_SECRET_MIN_LENGTH = 32
 
@@ -137,7 +112,6 @@ export function checkConfiguration(environment: Environment): void {
   sessionSecrets(environment)
   mailSendEndpoint(environment)
   publicMailPerDay(environment)
-  entrySources(environment)
   statusCallers(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every

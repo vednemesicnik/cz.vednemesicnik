@@ -144,11 +144,10 @@ describe('the fake app', () => {
     assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /&quot;pending&quot;:true/)
   })
 
-  it('leads back to the fake Schůzky', async () => {
-    assert.match(
-      await (await fetchPath('/?from=schuzky')).text(),
-      /href="https:\/\/schuzky\.vednemesicnik\.test"/,
-    )
+  it('opens the applicant’s page from Schůzky with no way back', async () => {
+    let body = await (await fetchPath('/?from=schuzky')).text()
+    assert.match(body, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
+    assert.doesNotMatch(body, /Zpět do Schůzek/)
   })
 
   it('prints the addresses on its own origin', () => {

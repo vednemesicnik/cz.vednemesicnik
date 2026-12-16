@@ -31,9 +31,6 @@ export const CONTROLS_PATH = '/_fake'
 /** The domain of the fake deployment, and its administrator. */
 export const FAKE_DOMAIN = 'vednemesicnik.test'
 
-/** Where `?from=schuzky` leads back to in the fake deployment. */
-export const FAKE_ENTRY_SOURCES = 'schuzky=https://schuzky.vednemesicnik.test'
-
 /**
  * The status API's secret for Schůzky in the fake deployment, public like everything here: the
  * controls sign with it to ask as Schůzky would.
@@ -224,7 +221,6 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
-      ENTRY_SOURCES: FAKE_ENTRY_SOURCES,
       ...environment,
       DATABASE_PATH: ':memory:',
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,

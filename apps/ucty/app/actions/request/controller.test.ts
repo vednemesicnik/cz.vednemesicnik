@@ -27,7 +27,6 @@ const ENVIRONMENT: Environment = {
   ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   APP_ORIGIN: ORIGIN,
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
-  ENTRY_SOURCES: 'schuzky=https://schuzky.vednemesicnik.test',
   NODE_ENV: 'test',
 }
 
@@ -131,6 +130,10 @@ function drawnAtOf(body: string): string {
 }
 
 /** Sends the form and follows to the code step. */
+/* The way back the sent page gives a person Schůzky sent (`10c`, `10d`), whatever the line breaks. */
+const RETURN_HINT =
+  /Ke\sschůzce\sse\svrátíte\sv\spůvodní\száložce\snebo\spřes\sosobní\sodkaz\sz\se-mailové\spozvánky\./
+
 async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
   let response = await browser.post('/', { ...PETR, ...fields })
   assert.equal(response.status, 303, await response.clone().text())
@@ -207,14 +210,15 @@ describe('the applicant’s request', () => {
     assert.match(body, /<div hidden><label>Fax<input autocomplete="off" name="fax" tabindex="-1"/i)
   })
 
-  it('leads back only to an app ENTRY_SOURCES lists', async () => {
+  it('carries an app the code names and links back to none', async () => {
     let known = await (await browserOf(ucty).get('/?from=schuzky')).text()
-    assert.match(known, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
-    assert.match(known, /<span aria-hidden="true">‹<\/span><span>Zpět do Schůzek<\/span>/)
     assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
+    // Schůzky's `/` is a sign-in a guest cannot pass, and the meeting is still open in its tab.
+    assert.doesNotMatch(known, /<span aria-hidden="true">‹<\/span>/)
+    assert.doesNotMatch(known, /Zpět do Schůzek|schuzky\.vednemesicnik/)
 
     let unknown = await (await browserOf(ucty).get('/?from=https://evil.external.test')).text()
-    assert.doesNotMatch(unknown, /<span aria-hidden="true">‹<\/span>/)
+    assert.doesNotMatch(unknown, /name="from"/)
     assert.doesNotMatch(unknown, /evil/)
   })
 
@@ -373,7 +377,8 @@ describe('the applicant’s request', () => {
       sentBody,
       /Zpráva\so\svyřízení\sžádosti\sse\sodešle\sna\sjana\.novakova@external\.test\./,
     )
-    assert.match(sentBody, /href="https:\/\/schuzky\.vednemesicnik\.test"/)
+    assert.match(sentBody, RETURN_HINT)
+    assert.doesNotMatch(sentBody, /Zpět do Schůzek|schuzky\.vednemesicnik/)
 
     let row = ucty.database
       .prepare(
@@ -422,11 +427,26 @@ describe('the applicant’s request', () => {
       body,
       new RegExp(`čeká\\sna\\svyřízení\\sod\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`),
     )
-    assert.doesNotMatch(body, /schuzky\.vednemesicnik\.test/)
+    assert.doesNotMatch(body, RETURN_HINT)
     assert.equal(
       count(ucty.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', waiting),
       1,
     )
+  })
+
+  it('says how to get back to the meeting when a request from Schůzky already waits', async () => {
+    let waiting = 'marta.cerna@external.test'
+    let first = browserOf(ucty)
+    await ask(first, { email: waiting })
+    await first.post('/code', { code: lastCodeTo(ucty.mailer, waiting) })
+
+    let again = browserOf(ucty)
+    await ask(again, { email: waiting, from: 'schuzky' })
+    await again.post('/code', { code: lastCodeTo(ucty.mailer, waiting) })
+    let body = await (await again.get('/sent')).text()
+    assert.match(body, /Žádost\suž\sčeká/)
+    assert.match(body, RETURN_HINT)
+    assert.doesNotMatch(body, /schuzky\.vednemesicnik/)
   })
 
   it('fills the form in again for “Opravit údaje”', async () => {
