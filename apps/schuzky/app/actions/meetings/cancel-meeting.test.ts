@@ -319,6 +319,11 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assert.equal(answer.status, 409)
     let html = await textOf(answer)
     assertSays(html, notSavedText(ALREADY_CANCELLED_MESSAGE))
+    /* The panel marks the archive, where the cancelled meeting is listed (`14v`). */
+    assert.match(
+      html,
+      /<a [^>]*href="\/past"[^>]*aria-current="page"|<a [^>]*aria-current="page"[^>]*href="\/past"/,
+    )
     assert.match(html, /Rozpočet a tábor/)
     assert.match(html, /17:00/)
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { openDatabase } from '../../data/database.server.ts'
+import { ARCHIVE_TITLE } from '../../domain/overview.ts'
 import { stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { ENVIRONMENT, EVA, MARIE, textOf } from '../../test-app.server.ts'
@@ -15,6 +16,7 @@ import {
   keyOf,
   organiser,
   setDeadline,
+  setState,
   signedIn,
   startMeetings,
   testApp,
@@ -61,6 +63,36 @@ describe('A meeting’s page (/m/{key})', () => {
     assert.doesNotMatch(html, /18:00/)
 
     assert.equal((await eva.get('/m/does-not-exist')).status, 404)
+  })
+
+  it('links a past and a cancelled meeting back to the archive, any other to Schůzky (11d, 14v)', async () => {
+    let jakub = await organiser()
+    let voting = keyOf(await create(jakub))
+    let past = keyOf(await create(jakub))
+    let cancelled = keyOf(await create(jakub))
+    await setState(past, 'past')
+    await setState(cancelled, 'cancelled')
+
+    let toArchive = new RegExp(
+      `<a [^>]*href="${routes.archive.href()}"[^>]*><span aria-hidden="true">‹</span><span>${ARCHIVE_TITLE}</span></a>`,
+    )
+    let toOverview = new RegExp(
+      `<a [^>]*href="${routes.home.href()}"[^>]*><span aria-hidden="true">‹</span><span>Schůzky</span></a>`,
+    )
+
+    /* The panel item marked current names the same list as the link (`14v`). */
+    let currentItem = (page: string) => page.match(/<a [^>]*aria-current="page"[^>]*>/)?.[0] ?? ''
+
+    let votingPage = await textOf(jakub.get(`/m/${voting}`))
+    assert.match(votingPage, toOverview)
+    assert.doesNotMatch(votingPage, toArchive)
+    assert.match(currentItem(votingPage), new RegExp(`href="${routes.home.href()}"`))
+    for (let key of [past, cancelled]) {
+      let page = await textOf(jakub.get(`/m/${key}`))
+      assert.match(page, toArchive)
+      assert.doesNotMatch(page, toOverview)
+      assert.match(currentItem(page), new RegExp(`href="${routes.archive.href()}"`))
+    }
   })
 })
 

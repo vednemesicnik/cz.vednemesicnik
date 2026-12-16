@@ -23,6 +23,14 @@ export const MEETING_MOVES: Readonly<Record<MeetingState, readonly MeetingState[
 
 const STATES = Object.keys(MEETING_MOVES) as MeetingState[]
 
+/** The states the archive lists (`11d`); every other state is listed in the overview (`11a`). */
+export const ARCHIVED_STATES: readonly MeetingState[] = ['past', 'cancelled']
+
+/** Whether a meeting in `state` is listed in the archive rather than the overview. */
+export function isArchived(state: MeetingState): boolean {
+  return ARCHIVED_STATES.includes(state)
+}
+
 /** Whether the table lets a meeting in `from` move to `to`. */
 export function canMove(from: MeetingState, to: MeetingState): boolean {
   return MEETING_MOVES[from].includes(to)

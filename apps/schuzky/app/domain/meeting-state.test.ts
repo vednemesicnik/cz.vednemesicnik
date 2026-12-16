@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import {
   canCancel,
+  isArchived,
   canMove,
   MEETING_MOVES,
   type MeetingState,
@@ -79,6 +80,16 @@ describe('stateOn', () => {
     let later = deadline.add({ days: 30 })
     for (let state of ['pick', 'confirmed', 'past', 'cancelled'] as const) {
       assert.equal(stateOn({ deadline, state }, later), state)
+    }
+  })
+})
+
+describe('isArchived', () => {
+  it('lists a past and a cancelled meeting in the archive, every other in the overview', () => {
+    assert.equal(isArchived('past'), true)
+    assert.equal(isArchived('cancelled'), true)
+    for (let state of ['voting', 'pick', 'confirmed'] as const) {
+      assert.equal(isArchived(state), false)
     }
   })
 })

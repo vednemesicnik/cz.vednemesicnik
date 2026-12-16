@@ -6,6 +6,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 
 import type { Meeting } from '../../data/meetings.server.ts'
+import { isArchived } from '../../domain/meeting-state.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -66,7 +67,11 @@ export function UnsavedEditPage(handle: Handle<UnsavedEditPageProps>) {
     let back = routes.meetings.show.href({ key: meeting.key })
     return (
       <Document title="Upravit schůzku">
-        <Layout active="meetings" title="Upravit schůzku" user={user}>
+        <Layout
+          active={isArchived(meeting.state) ? 'archive' : 'meetings'}
+          title="Upravit schůzku"
+          user={user}
+        >
           <div mix={columnStyle}>
             <div mix={headStyle}>
               <ParentLink href={back}>{meeting.title}</ParentLink>
