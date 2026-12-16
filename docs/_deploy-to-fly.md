@@ -456,7 +456,9 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 Then the round trip:
 
 1. Create a meeting with two or three dates, inviting a member on the domain and a guest outside
-   it.
+   it. Name it as a test and invite only people who take part in the test: once cancelled, it stays
+   in their archive until the retention deletes it 12 months later, and the app cannot delete it
+   sooner.
 2. The member votes signed in; the guest votes through the link from the invitation.
 3. Confirm a date: the event with Meet appears in _Schůzky_, and the guest gets Google's
    invitation.
