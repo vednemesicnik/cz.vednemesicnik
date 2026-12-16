@@ -172,6 +172,8 @@ COPY apps/web/documents apps/web/documents
 COPY apps/publikace/package.json apps/publikace/tsconfig.json apps/publikace/remix.json apps/publikace/.browserslistrc apps/publikace/
 COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/publikace/static apps/publikace/static
 # Účty runs from its sources, which its own loader transforms at start; the loader reads
 # tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
 # at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
