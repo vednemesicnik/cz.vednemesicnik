@@ -80,13 +80,18 @@ describe('A meeting’s page (/m/{key})', () => {
       `<a [^>]*href="${routes.home.href()}"[^>]*><span aria-hidden="true">‹</span><span>Schůzky</span></a>`,
     )
 
+    /* The panel item marked current names the same list as the link (`14v`). */
+    let currentItem = (page: string) => page.match(/<a [^>]*aria-current="page"[^>]*>/)?.[0] ?? ''
+
     let votingPage = await textOf(jakub.get(`/m/${voting}`))
     assert.match(votingPage, toOverview)
     assert.doesNotMatch(votingPage, toArchive)
+    assert.match(currentItem(votingPage), new RegExp(`href="${routes.home.href()}"`))
     for (let key of [past, cancelled]) {
       let page = await textOf(jakub.get(`/m/${key}`))
       assert.match(page, toArchive)
       assert.doesNotMatch(page, toOverview)
+      assert.match(currentItem(page), new RegExp(`href="${routes.archive.href()}"`))
     }
   })
 })

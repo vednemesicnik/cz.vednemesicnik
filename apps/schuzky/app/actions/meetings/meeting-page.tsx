@@ -973,7 +973,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
       <Document title={meeting.title}>
         {viewer.kind === 'domain' ? (
           <Layout
-            active="meetings"
+            active={isArchived(meeting.state) ? 'archive' : 'meetings'}
             isGrowing
             isInert={organiserParts?.question !== undefined}
             title={meeting.title}
