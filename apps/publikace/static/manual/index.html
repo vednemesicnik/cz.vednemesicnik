@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manuál · Publikace</title>
+    <meta
+      name="description"
+      content="Jak v Publikaci pracuje šéfredakce a korektoři Vedneměsíčníku: vydání, články, souhlasy, obrazová díla a korektura."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --text: #121418;
+        --muted: #4b5563;
+        --surface: #ffffff;
+        --subtle: #f8fafb;
+        --line: #e2ebf3;
+        --accent: #7c3aed;
+        --accent-soft: #f5f3ff;
+        --note: #fffbeb;
+        --note-line: #fcd34d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --text: #f0f4f8;
+          --muted: #9ca3af;
+          --surface: #121418;
+          --subtle: #1a1d24;
+          --line: #1e2229;
+          --accent: #a78bfa;
+          --accent-soft: #2e1065;
+          --note: #2a2410;
+          --note-line: #b45309;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 1.5rem;
+      }
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--text);
+        font:
+          1.0625rem/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .page {
+        display: grid;
+        grid-template-columns: 16rem minmax(0, 46rem);
+        gap: 3rem;
+        justify-content: center;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+      nav.toc {
+        position: sticky;
+        top: 1.5rem;
+        align-self: start;
+        max-height: calc(100vh - 3rem);
+        overflow: auto;
+        font-size: 0.9375rem;
+      }
+      nav.toc p {
+        margin: 1.25rem 0 0.25rem;
+        font-weight: 600;
+      }
+      nav.toc ol {
+        margin: 0;
+        padding-left: 2rem;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      header {
+        margin-bottom: 2.5rem;
+      }
+      .eyebrow {
+        margin: 0;
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      h1 {
+        margin: 0.25rem 0 0.75rem;
+        font-size: 2.5rem;
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 3.5rem 0 0.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+        font-size: 1.75rem;
+        line-height: 1.25;
+      }
+      h3 {
+        margin: 2.25rem 0 0.5rem;
+        font-size: 1.25rem;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 1.1875rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      figure {
+        margin: 1.25rem 0 1.5rem;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+      }
+      figcaption {
+        margin-top: 0.5rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .ui {
+        padding: 0.05em 0.4em;
+        border-radius: 0.375rem;
+        background: var(--accent-soft);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .note {
+        margin: 1.25rem 0;
+        padding: 0.875rem 1.125rem;
+        border-left: 4px solid var(--note-line);
+        border-radius: 0.5rem;
+        background: var(--note);
+      }
+      .note-inline {
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .note p {
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        margin: 1rem 0 1.5rem;
+        border-collapse: collapse;
+        font-size: 0.9375rem;
+      }
+      th,
+      td {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+      ol.steps > li,
+      ul > li {
+        margin: 0.25rem 0;
+      }
+      footer {
+        margin-top: 4rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      @media (max-width: 60rem) {
+        .page {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          margin-bottom: 2rem;
+          padding: 1rem 1.25rem;
+          border: 1px solid var(--line);
+          border-radius: 0.75rem;
+        }
+        h1 {
+          font-size: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="Obsah">
+        <p><a href="#uvod">Úvod</a></p>
+        <ol>
+          <li><a href="#prihlaseni">Přihlášení</a></li>
+          <li><a href="#cesta-clanku">Cesta článku do tisku</a></li>
+        </ol>
+        <p><a href="#sefredakce">Šéfredakce</a></p>
+        <ol>
+          <li><a href="#prehled-vydani">Přehled vydání</a></li>
+          <li><a href="#nove-vydani">Nové vydání</a></li>
+          <li><a href="#odkaz-pro-redakci">Odkaz pro redakci</a></li>
+          <li><a href="#clanky">Články a&nbsp;jejich stavy</a></li>
+          <li><a href="#predani">Předání ke korektuře</a></li>
+          <li><a href="#akce-clanku">Akce u&nbsp;článku</a></li>
+          <li><a href="#souhlas-autoru">Souhlas autorů</a></li>
+          <li><a href="#obrazova-dila">Obrazová díla a&nbsp;skupiny</a></li>
+          <li><a href="#ke-kontrole">Ke kontrole</a></li>
+          <li><a href="#tisk">Podklady pro tisk</a></li>
+          <li><a href="#uzavreni">Uzavření vydání</a></li>
+          <li><a href="#nastaveni">Nastavení</a></li>
+        </ol>
+        <p><a href="#korektori">Korektoři</a></p>
+        <ol>
+          <li><a href="#stranka-korektura">Stránka Korektura</a></li>
+          <li><a href="#vzit-korekturu">Vzít si korekturu</a></li>
+          <li><a href="#finalni-verze">Označit finální verzi</a></li>
+        </ol>
+        <p><a href="#nenajdete">Když něco nemůžete najít</a></p>
+        <ol>
+          <li><a href="#slozka-zmizela">Složka článku zmizela z&nbsp;Disku</a></li>
+          <li><a href="#starsi-vydani">Licence a&nbsp;souhlasy ke starším vydáním</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <header id="uvod">
+          <p class="eyebrow">Vedneměsíčník · Publikace</p>
+          <h1>Manuál pro šéfredakci a&nbsp;korektory</h1>
+          <p class="lead">
+            V&nbsp;Publikaci založíte vydání, předáte články ke korektuře a&nbsp;zjistíte, které
+            texty a&nbsp;obrazová díla už mají souhlas pro tisk. Články dál píšete a&nbsp;opravujete
+            v&nbsp;dokumentech Google. Soubory najdete na sdíleném disku.
+          </p>
+          <p>
+            Přejít na část pro <a href="#sefredakce"><strong>šéfredakci</strong></a> nebo pro
+            <a href="#korektori"><strong>korektory</strong></a
+            >.
+          </p>
+          <p class="note-inline">
+            Všechny údaje na obrázcích jsou smyšlené, včetně jmen, adres a&nbsp;názvů vydání jako
+            VDM_3000_1.
+          </p>
+        </header>
+
+        <section aria-labelledby="prihlaseni">
+          <h3 id="prihlaseni">Přihlášení</h3>
+          <p>
+            Otevřete <a href="/">publikace.vednemesicnik.cz</a> a&nbsp;zvolte
+            <span class="ui">Přihlásit se přes Google</span>. Použijte účet s&nbsp;adresou
+            @vednemesicnik.cz. Přihlášení platí sedm dní od chvíle, kdy se přihlásíte.
+          </p>
+          <ul>
+            <li>
+              <strong>Šéfredakce</strong> se přihlásí účtem, který správce přidal v&nbsp;části
+              <strong>Přístup</strong>, nebo účtem ze skupiny, kterou tam přidal.
+            </li>
+            <li>
+              <strong>Korektoři</strong> se přihlásí účtem nastaveným v&nbsp;části
+              <strong>Korektura</strong> nebo účtem ze skupiny korektorů. Vidí jen stránku
+              <span class="ui">Korektura</span>.
+            </li>
+          </ul>
+          <p>
+            Pokud máte obě role, můžete také přebírat korektury. K&nbsp;založení článku, nahrání děl
+            ani odpovědi na žádost o&nbsp;souhlas se do Publikace přihlašovat nemusíte.
+          </p>
+
+          <h3 id="cesta-clanku">Cesta článku do tisku</h3>
+          <ol class="steps">
+            <li>Šéfredakce založí vydání a&nbsp;pošle redakci odkaz na nový článek.</li>
+            <li>
+              Někdo z&nbsp;redakce přes odkaz zadá název článku a&nbsp;autory. Publikace každému
+              autorovi pošle odkazy na dokument Google a&nbsp;na nahrání děl.
+            </li>
+            <li>Kdo text dopíše, dá vědět šéfredakci. Ta předá článek ke korektuře.</li>
+            <li>
+              Korektor si článek vezme, opraví text v&nbsp;dokumentu a&nbsp;v Publikaci označí
+              finální verzi.
+            </li>
+            <li>
+              Publikace pošle každému autorovi PDF s&nbsp;redakční doložkou. Autor vyjádří souhlas
+              odpovědí přesně <strong>„Souhlasím“</strong>. Jiné odpovědi posoudí šéfredakce na
+              stránce <span class="ui">Ke kontrole</span>.
+            </li>
+            <li>
+              Do podkladů pro tisk Publikace zkopíruje text, se kterým souhlasili všichni autoři.
+              U&nbsp;obrazových děl potřebuje souhlas poskytovatele.
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="sefredakce">
+          <h2 id="sefredakce">Šéfredakce</h2>
+          <p>
+            V&nbsp;levém panelu najdete <span class="ui">Vydání</span>,
+            <span class="ui">Ke kontrole</span>, <span class="ui">Korektura</span> a
+            <span class="ui">Nastavení</span>. Číslo u <span class="ui">Ke kontrole</span> udává,
+            kolik odpovědí čeká na vaše rozhodnutí.
+          </p>
+
+          <h3 id="prehled-vydani">Přehled vydání</h3>
+          <figure>
+            <a href="/manual/img/vydani.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/vydani.webp"
+                width="2560"
+                height="1120"
+                alt="V přehledu je jedno aktivní vydání VDM_3000_1. Vedle počtů článků a obrazových děl je sloupec Čeká na vás."
+            /></a>
+            <figcaption>Kliknutím na název vydání otevřete jeho detail.</figcaption>
+          </figure>
+          <p>
+            Nahoře přepínejte mezi <span class="ui">Neuzavřené</span> a
+            <span class="ui">Uzavřené</span>. U&nbsp;každého vydání vidíte celkový počet článků
+            a&nbsp;děl i&nbsp;počet schválených článků a&nbsp;děl. Sloupec
+            <strong>Čeká na vás</strong> ukazuje počet položek, které vyžadují zásah šéfredakce.
+          </p>
+
+          <h3 id="nove-vydani">Nové vydání</h3>
+          <figure>
+            <a href="/manual/img/nove-vydani.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nove-vydani.webp"
+                width="2560"
+                height="1120"
+                alt="V okně Nové vydání je v poli Název vydání vyplněno VDM_3000_2. V okně je také tlačítko Vytvořit vydání."
+            /></a>
+            <figcaption>VDM_3000_2 je druhé vydání roku 3000.</figcaption>
+          </figure>
+          <ol class="steps">
+            <li>V&nbsp;přehledu zvolte <span class="ui">Nové vydání</span>.</li>
+            <li>
+              Zadejte název ve tvaru <code>VDM_RRRR_N</code>. RRRR je rok a&nbsp;N pořadí vydání
+              v&nbsp;daném roce.
+            </li>
+            <li>Zvolte <span class="ui">Vytvořit vydání</span>.</li>
+          </ol>
+          <p>
+            Na sdíleném disku Publikace vznikne složka vydání se složkami pro články a&nbsp;podklady
+            pro tisk. Pokud se vytváření složek přeruší, vydání má stav
+            <strong>Nedokončené</strong>. V&nbsp;jeho detailu zvolte
+            <span class="ui">Dokončit vydání</span>. Publikace doplní, co chybí.
+          </p>
+
+          <h3 id="odkaz-pro-redakci">Detail vydání a&nbsp;odkaz pro redakci</h3>
+          <figure>
+            <a href="/manual/img/detail-vydani.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/detail-vydani.webp"
+                width="2560"
+                height="1428"
+                alt="V detailu aktivního vydání VDM_3000_1 je tlačítko Složka na Disku. Nad články je karta Odkaz pro redakci s adresou a tlačítkem Kopírovat."
+            /></a>
+            <figcaption>Odkaz na nový článek najdete nad seznamem článků.</figcaption>
+          </figure>
+          <p>
+            <strong>Kdokoli s&nbsp;odkazem může v&nbsp;tomto vydání založit článek.</strong> Zvolte
+            <span class="ui">Kopírovat</span> a&nbsp;odkaz vložte do zprávy pro redakci. Po zadání
+            názvu, jmen a&nbsp;e-mailových adres autorů Publikace vytvoří dokument Google
+            a&nbsp;pošle autorům uvítací e-mail.
+          </p>
+          <div class="note">
+            <p>
+              Pokud se odkaz dostane mimo redakci, otevřete „⋯“ u&nbsp;odkazu a&nbsp;zvolte
+              <span class="ui">Vydat nový odkaz…</span>. Starý odkaz okamžitě přestane fungovat.
+              Pošlete redakci nový.
+            </p>
+          </div>
+          <p>
+            Tlačítkem <span class="ui">Složka na Disku</span> otevřete složku vydání. V&nbsp;nabídce
+            „⋯“ vedle tlačítka najdete <a href="#uzavreni">další akce pro celé vydání</a>.
+          </p>
+
+          <h3 id="clanky">Články a&nbsp;jejich stavy</h3>
+          <figure>
+            <a href="/manual/img/clanky-a-dila.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/clanky-a-dila.webp"
+                width="2560"
+                height="1428"
+                alt="Seznam článků se stavy Píše se, Korektura a Dopsáno. Pod seznamem jsou části Skupiny obrazových děl a Obrazová díla."
+            /></a>
+            <figcaption>
+              Kliknutím na název článku otevřete dokument. Kliknutím na stav zobrazíte autory
+              a&nbsp;jejich redakční doložky.
+            </figcaption>
+          </figure>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Stav</th>
+                <th scope="col">Co znamená</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Píše se</td>
+                <td>
+                  Článek je založený. Šéfredakce ho zatím nepředala a&nbsp;nikdo si ho nevzal ke
+                  korektuře.
+                </td>
+              </tr>
+              <tr>
+                <td>Dopsáno</td>
+                <td>Šéfredakce článek předala ke korektuře. Čeká se, až si ho někdo vezme.</td>
+              </tr>
+              <tr>
+                <td>Korektura</td>
+                <td>U&nbsp;článku vidíte, kdo má korekturu na starosti a&nbsp;od kdy.</td>
+              </tr>
+              <tr>
+                <td>K&nbsp;souhlasu</td>
+                <td>
+                  Finální verze je označená. Čeká se na souhlas všech autorů. U&nbsp;každého
+                  zjistíte, zda už žádost odešla.
+                </td>
+              </tr>
+              <tr>
+                <td>Ke kontrole</td>
+                <td>
+                  Odpověď některého autora vyžaduje vaše rozhodnutí na stránce
+                  <span class="ui">Ke kontrole</span>.
+                </td>
+              </tr>
+              <tr>
+                <td>Schváleno</td>
+                <td>S&nbsp;touto verzí souhlasili všichni autoři.</td>
+              </tr>
+              <tr>
+                <td>Upraveno po schválení</td>
+                <td>
+                  Dokument se od schválení změnil. Do podkladů pro tisk se dál kopíruje poslední
+                  schválená verze.
+                </td>
+              </tr>
+              <tr>
+                <td>Chyba</td>
+                <td>Přečtěte si zprávu pod stavem. Podle ní poznáte, zda žádost poslat znovu.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note" id="chyba">
+            <p><strong>Co dělat při chybě článku nebo obrazového díla</strong></p>
+            <ul>
+              <li>
+                <strong>Chybí potvrzení o&nbsp;odeslání žádosti.</strong> Zvolte
+                <span class="ui">Poslat žádost znovu</span>. U&nbsp;děl, která do vydání nepatří,
+                můžete místo toho zvolit <span class="ui">Zahodit dávku</span>.
+              </li>
+              <li>
+                <strong>Konverzaci se nepodařilo uložit do Licencí.</strong> Souhlas platí. Nemusíte
+                nic dělat. Publikace se při dalším běhu úlohy pokusí konverzaci uložit znovu.
+              </li>
+            </ul>
+          </div>
+
+          <h3 id="predani">Předání ke korektuře</h3>
+          <p>
+            Jakmile vám autor nebo redaktor dá vědět, že text dopsal, zvolte u&nbsp;článku
+            <span class="ui">Předat ke korektuře</span>. Článek má teď stav
+            <strong>Dopsáno</strong> a&nbsp;hned se objeví na stránce
+            <span class="ui">Korektura</span> v&nbsp;části <strong>Čeká na korekturu</strong>.
+            E-mail v&nbsp;tu chvíli neodchází.
+          </p>
+          <figure>
+            <a href="/manual/img/predano-ke-korekture.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/predano-ke-korekture.webp"
+                width="2560"
+                height="1428"
+                alt="Článek Školní jídelna po roce má stav Dopsáno. Dole je oznámení Článek je předaný ke korektuře s volbou Vrátit."
+            /></a>
+            <figcaption>Předání můžete hned zrušit volbou Vrátit.</figcaption>
+          </figure>
+          <p>
+            Později zvolte u&nbsp;článku <span class="ui">Zrušit předání</span>. Jde to, dokud je
+            vydání otevřené a&nbsp;nikdo si článek nevzal. Pokud už o&nbsp;předání odešel ranní
+            přehled, další přehled oznámí i&nbsp;zrušení.
+          </p>
+          <p>
+            Na stránce <span class="ui">Korektura</span> můžete zrušit převzetí kteréhokoli článku
+            a&nbsp;označit za korektora finální verzi. Sami si můžete korekturu vzít jen tehdy,
+            pokud máte i&nbsp;roli korektora.
+          </p>
+
+          <h3 id="akce-clanku">Akce u&nbsp;článku</h3>
+          <figure>
+            <a href="/manual/img/clanek-menu.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/clanek-menu.webp"
+                width="2560"
+                height="1428"
+                alt="V nabídce ⋯ u článku jsou volby Otevřít dokument, Kopírovat odkaz na nahrání děl, Přejmenovat článek… a Upravit autory…."
+            /></a>
+            <figcaption>Nabídku „⋯“ najdete na konci řádku článku.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              <span class="ui">Otevřít dokument</span> otevře text článku v&nbsp;dokumentu Google.
+            </li>
+            <li>
+              <span class="ui">Kopírovat odkaz na nahrání děl</span> zkopíruje odkaz pro tento
+              článek. Díla může nahrát kdokoli s&nbsp;odkazem.
+            </li>
+            <li>
+              <span class="ui">Přejmenovat článek…</span> změní název dokumentu i&nbsp;složky.
+              Článek můžete přejmenovat do označení finální verze.
+            </li>
+            <li>
+              Přes <span class="ui">Upravit autory…</span> opravíte jméno nebo e-mail. Po označení
+              finální verze můžete upravit jen údaje autora, který ještě nesouhlasil. Na novou
+              adresu Publikace pošle před označením finální verze uvítání, po označení opravenou
+              žádost o&nbsp;souhlas.
+            </li>
+            <li>
+              <span class="ui">Odebrat článek…</span> přesune složku do koše na Disku. Odebrat
+              můžete jen článek ve stavu <strong>Píše se</strong> nebo <strong>Dopsáno</strong>,
+              pokud u&nbsp;něj nejsou žádná díla. Zahozené dávky se nepočítají.
+            </li>
+          </ul>
+
+          <h3 id="souhlas-autoru">Souhlas autorů</h3>
+          <p>
+            Po označení finální verze Publikace uloží dokument jako PDF. Každý autor má vlastní
+            redakční doložku, nejprve ve stavu <strong>Čeká na odeslání</strong>. Při dalším běhu
+            úlohy, nejdéle do 30 minut, Publikace pošle každému autorovi PDF a&nbsp;redakční
+            doložku.
+          </p>
+          <p>
+            Odpovědí přesně <strong>„Souhlasím“</strong> autor souhlasí s&nbsp;celou redakční
+            doložkou. Ta zahrnuje i&nbsp;zveřejnění textu, licenci pro časopis, jazykové úpravy,
+            zkrácení a&nbsp;podobu jména v&nbsp;podpisu.
+          </p>
+          <figure>
+            <a href="/manual/img/k-souhlasu.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/k-souhlasu.webp"
+                width="2560"
+                height="1428"
+                alt="U rozbaleného článku ve stavu K souhlasu má Tereza Vlková doložku ve stavu Čeká na odpověď. K dispozici jsou volby Otevřít PDF, Otevřít dokument a Poslat žádost znovu."
+            /></a>
+            <figcaption>
+              Klikněte na stav článku. U&nbsp;každého autora uvidíte stav doložky a&nbsp;můžete
+              otevřít PDF finální verze.
+            </figcaption>
+          </figure>
+          <p>
+            <strong>Autor nemůže žádost najít.</strong> Požádejte ho, aby se podíval do spamu.
+            Zkontrolujte adresu. Pokud je správná, zvolte
+            <span class="ui">Poslat žádost znovu</span>. Chybnou adresu opravte přes
+            <span class="ui">Upravit autory…</span>. Na opravenou adresu odejde nová žádost.
+          </p>
+          <p>
+            <strong>Text se změnil, než všichni souhlasili.</strong> V&nbsp;nabídce „⋯“ zvolte
+            <span class="ui">Označit novou finální verzi…</span>. Publikace uloží nové PDF
+            a&nbsp;požádá znovu všechny autory. Předchozí žádosti přestanou platit a&nbsp;dosavadní
+            souhlasy se k&nbsp;nové verzi nezapočítají. Dokud úloha nezačne žádosti odesílat, můžete
+            novou verzi zrušit a&nbsp;vrátit se k&nbsp;předchozí.
+          </p>
+          <p>
+            <strong>Text se změnil po schválení.</strong> Pokud má do tisku jít původní schválená
+            verze, nemusíte nic dělat. Pokud chcete vytisknout upravený text, zvolte u&nbsp;článku
+            ve stavu <strong>Upraveno po schválení</strong> možnost
+            <span class="ui">Označit novou verzi…</span>. S&nbsp;novou verzí musí znovu souhlasit
+            všichni autoři.
+          </p>
+
+          <h3 id="obrazova-dila">Obrazová díla a&nbsp;skupiny</h3>
+          <p>
+            Fotky a&nbsp;ilustrace k&nbsp;jednomu článku se nahrávají přes odkaz u&nbsp;článku.
+            Nahrát je může kdokoli s&nbsp;odkazem. O&nbsp;souhlas Publikace požádá
+            <strong>poskytovatele</strong> uvedeného ve formuláři. Jméno autora díla slouží
+            k&nbsp;podpisu.
+          </p>
+          <p>
+            Všechna díla nahraná najednou tvoří <strong>dávku</strong>. Mají společný stav
+            a&nbsp;poskytovateli odejde jedna žádost za celou dávku. Souhlas vyjádří odpovědí přesně
+            <strong>„Souhlasím“</strong>.
+          </p>
+          <p>
+            Nad seznamem <strong>Obrazová díla</strong> můžete vybírat podle stavu. Stav
+            <strong>U&nbsp;poskytovatele</strong> znamená, že se čeká na odpověď. Jiné odpovědi než
+            „Souhlasím“ najdete na stránce <span class="ui">Ke kontrole</span>. Díla se souhlasem
+            mají po zpracování stav <strong>Schváleno</strong>. Při stavu
+            <strong>Chyba</strong> postupujte podle části
+            <a href="#chyba">Co dělat při chybě článku nebo obrazového díla</a>.
+          </p>
+          <p>
+            <strong>Díla k&nbsp;více textům</strong> patří do skupiny obrazových děl. V&nbsp;detailu
+            vydání zvolte <span class="ui">Nová skupina</span> a&nbsp;pošlete odkaz skupiny tomu,
+            kdo díla nahraje. Poznámku ke skupině najde grafik v&nbsp;podkladech pro tisk.
+          </p>
+          <ul>
+            <li>
+              V&nbsp;nabídce „⋯“ u&nbsp;skupiny můžete po celou dobu otevřeného vydání zvolit
+              <span class="ui">Upravit název a&nbsp;poznámku…</span>, i&nbsp;když už skupina
+              obsahuje díla.
+            </li>
+            <li>
+              <span class="ui">Odebrat skupinu…</span> můžete zvolit jen u&nbsp;skupiny bez děl.
+              Zahozené dávky se nepočítají.
+            </li>
+          </ul>
+          <p>
+            <strong>Když díla do vydání nepatří</strong>, otevřete „⋯“ u&nbsp;díla a&nbsp;zvolte
+            <span class="ui">Zahodit dávku</span>. Zahodíte tím všechna díla ze stejného nahrání.
+            Dávku už nemůžete zahodit, pokud je schválená nebo jste u&nbsp;odpovědi zvolili
+            <span class="ui">Je to souhlas</span>.
+          </p>
+
+          <h3 id="ke-kontrole">Ke kontrole</h3>
+          <figure>
+            <a href="/manual/img/ke-kontrole.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/ke-kontrole.webp"
+                width="2560"
+                height="1428"
+                alt="U odpovědi poskytovatelky „ok, souhlas“ jsou tlačítka Je to souhlas a Odpovědět."
+            /></a>
+            <figcaption>I&nbsp;odpověď „ok, souhlas“ čeká na vaše posouzení.</figcaption>
+          </figure>
+          <p>
+            Publikace automaticky rozpozná jen odpověď přesně <strong>„Souhlasím“</strong>. Ostatní
+            odpovědi autorů a&nbsp;poskytovatelů si přečtěte a&nbsp;podle jejich obsahu zvolte další
+            krok.
+          </p>
+          <ul>
+            <li>
+              <strong>Odpověď vyjadřuje souhlas.</strong> Zvolte
+              <span class="ui">Je to souhlas</span>. Publikace zaznamená vaše rozhodnutí. Souhlas
+              označí jako udělený, až úloha na pozadí archivuje konverzaci. Omyl můžete napravit
+              volbou <span class="ui">Vrátit</span>.
+            </li>
+            <li>
+              <strong>Potřebujete něco upřesnit.</strong> Zvolte <span class="ui">Odpovědět</span>.
+              Zpráva odejde do stejného e-mailového vlákna. U&nbsp;díla se stav vrátí na
+              <strong>U&nbsp;poskytovatele</strong>, u&nbsp;redakční doložky na
+              <strong>Čeká na odpověď</strong>.
+            </li>
+          </ul>
+          <p>
+            Odpovědi se tu neobjeví hned. Nahoře najdete čas poslední kontroly pošty a&nbsp;odhad
+            času další kontroly, pokud je k&nbsp;dispozici.
+          </p>
+
+          <h3 id="tisk">Podklady pro tisk</h3>
+          <p>
+            V&nbsp;detailu vydání dole na kartě <strong>Podklady pro tisk</strong> zvolte
+            <span class="ui">Otevřít podklady pro tisk</span>. Grafik pracuje se složkou
+            <code>_Podklady_pro_tisk</code> ve složce vydání.
+          </p>
+          <p>
+            Každých šest hodin Publikace u&nbsp;otevřených vydání aktualizuje názvy a&nbsp;poznámky
+            pro grafika a&nbsp;kopíruje do složky díla se souhlasem a&nbsp;poslední verzi každého
+            textu, se kterou souhlasili všichni autoři. Pozdější úpravy dokumentu se do tisku
+            dostanou až po novém souhlasu všech autorů.
+          </p>
+          <p>
+            Čas a&nbsp;počty na kartě platí pro poslední dokončený běh úlohy. Aktuální obsah ověříte
+            přímo ve složce.
+          </p>
+
+          <h3 id="uzavreni">Uzavření vydání a&nbsp;další akce</h3>
+          <figure>
+            <a href="/manual/img/vydani-menu.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/vydani-menu.webp"
+                width="2560"
+                height="1428"
+                alt="V nabídce ⋯ u vydání jsou volby Otevřít Evidenci, Otevřít podklady pro tisk, Uzavřít vydání… a Přejmenovat vydání…."
+            /></a>
+            <figcaption>
+              Nabídku „⋯“ pro celé vydání najdete vedle tlačítka Složka na Disku.
+            </figcaption>
+          </figure>
+          <p>
+            Až je vydání v&nbsp;tisku, zvolte <span class="ui">Uzavřít vydání…</span>. Přestanou
+            fungovat odkazy na nový článek i&nbsp;na nahrání děl. Úlohy na pozadí vydání přeskočí,
+            takže se přestanou aktualizovat i&nbsp;podklady pro tisk. Soubory a&nbsp;jejich sdílení
+            na Disku zůstanou beze změny.
+          </p>
+          <p>
+            Volbou <span class="ui">Znovu otevřít vydání…</span> obnovíte platnost stejných odkazů.
+          </p>
+          <ul>
+            <li>
+              <span class="ui">Otevřít Evidenci</span> otevře tabulku s&nbsp;licencemi
+              a&nbsp;souhlasy k&nbsp;vydání. Je jen pro čtení a&nbsp;vyplňuje ji Publikace.
+            </li>
+            <li>
+              <span class="ui">Přejmenovat vydání…</span> můžete použít ve stavu
+              <strong>Aktivní</strong> nebo <strong>Nedokončené</strong>.
+            </li>
+            <li>
+              <span class="ui">Odebrat vydání…</span> můžete použít v&nbsp;jakémkoli stavu, pokud
+              vydání nemá žádné články ani skupiny obrazových děl. Složka se přesune do koše
+              sdíleného disku a&nbsp;název můžete znovu použít.
+            </li>
+          </ul>
+
+          <h3 id="nastaveni">Nastavení</h3>
+          <figure>
+            <a href="/manual/img/nastaveni-pristup.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nastaveni-pristup.webp"
+                width="2560"
+                height="1428"
+                alt="V části Přístup je seznam účtů a formulář pro přidání účtu nebo skupiny Google."
+            /></a>
+            <figcaption>Přístup šéfredakce i&nbsp;adresu korektorů mění jen správce.</figcaption>
+          </figure>
+          <p>
+            <strong>Přístup</strong> určuje, kdo se do Publikace přihlásí za šéfredakci. Správce
+            přidá účet nebo skupinu Google. Ze skupiny se mohou přihlásit jen členové s&nbsp;účtem
+            @vednemesicnik.cz. Pozvánka neodejde. Dejte proto novým lidem vědět.
+          </p>
+          <p>
+            V&nbsp;části <strong>Soubory na Disku</strong> najdete odkazy na sdílený disk, Registr
+            a&nbsp;šablonu článku.
+          </p>
+          <p>
+            V&nbsp;části <strong>Účty Publikace</strong> může kdokoli ze šéfredakce znovu připojit
+            účet <code>publikace.app@vednemesicnik.cz</code>, se kterým Publikace pracuje na Disku.
+            Na odpojení účtu vás upozorní zpráva nad každou stránkou.
+          </p>
+          <figure>
+            <a href="/manual/img/nastaveni-korektura.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nastaveni-korektura.webp"
+                width="2560"
+                height="1428"
+                alt="V části Korektura je vedle adresy korektorů tlačítko Změnit. Pod ní je odkaz na Úlohy na pozadí."
+            /></a>
+            <figcaption>
+              Adresa korektorů určuje, kdo se může přihlásit ke korektuře a&nbsp;kam odejde ranní
+              přehled.
+            </figcaption>
+          </figure>
+          <p>
+            <strong>Korektura.</strong> Správce zadá adresu účtu nebo skupiny Google na doméně
+            vednemesicnik.cz. I&nbsp;tady se ze skupiny přihlásí jen členové s&nbsp;redakčním účtem.
+            Změna přístupu se projeví do 10 minut. Další přehled odejde na novou adresu i&nbsp;při
+            ručním spuštění.
+          </p>
+          <p>
+            Dokud adresa chybí, můžete články předávat, ale nikdo se nepřihlásí jako korektor
+            a&nbsp;ranní přehled neodejde.
+          </p>
+          <p>
+            <strong>Úlohy na pozadí</strong> rozesílají žádosti a&nbsp;přehledy, čtou odpovědi
+            a&nbsp;připravují podklady pro tisk. Když úloha selhává, nad každou stránkou se objeví
+            upozornění. V&nbsp;části <strong>Úlohy na pozadí</strong> ji může kdokoli ze šéfredakce
+            znovu spustit tlačítkem <span class="ui">Spustit teď</span>. Při opakovaném spuštění
+            může přehled odejít podruhé. Pokud potíže trvají, dejte vědět správci.
+          </p>
+        </section>
+
+        <section aria-labelledby="korektori">
+          <h2 id="korektori">Korektoři</h2>
+          <p>
+            Přihlaste se redakčním účtem Google nastaveným pro korekturu nebo redakčním účtem ze
+            skupiny korektorů. Na stránce <span class="ui">Korektura</span> můžete začít hned,
+            i&nbsp;bez e-mailu.
+          </p>
+          <p>
+            <strong>Ranní přehled</strong> Publikace odesílá v&nbsp;čase 7:00–8:00, jen pokud
+            přibylo nové předání nebo šéfredakce zrušila předání, o&nbsp;kterém už dřívější přehled
+            informoval. Najdete v&nbsp;něm i&nbsp;články, které na korekturu stále čekají. Samotné
+            čekající články k&nbsp;odeslání přehledu nestačí.
+          </p>
+          <p>
+            Z&nbsp;e-mailu otevřete buď konkrétní článek na stránce
+            <span class="ui">Korektura</span>, nebo celou stránku.
+          </p>
+
+          <h3 id="stranka-korektura">Stránka Korektura</h3>
+          <figure>
+            <a href="/manual/img/korektura.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/korektura.webp"
+                width="2560"
+                height="1428"
+                alt="V části Čeká na korekturu jsou dva články. V části V korektuře je jeden článek, u kterého je uvedeno jméno Jakub Novák."
+            /></a>
+            <figcaption>Na stránce Korektura najdete články ze všech otevřených vydání.</figcaption>
+          </figure>
+          <ul>
+            <li><strong>Moje korektury</strong> jsou články, které máte na starosti vy.</li>
+            <li>
+              <strong>Čeká na korekturu</strong> obsahuje předané články, které si zatím nikdo
+              nevzal.
+            </li>
+            <li><strong>V&nbsp;korektuře</strong> najdete články, které opravuje někdo jiný.</li>
+          </ul>
+
+          <h3 id="vzit-korekturu">Vzít si korekturu</h3>
+          <p>
+            Než začnete text opravovat, zvolte u&nbsp;článku
+            <span class="ui">Vzít si korekturu</span>. Ostatní uvidí, že na něm pracujete. Vzít si
+            můžete i&nbsp;článek ve stavu <strong>Píše se</strong>. Pokud ho šéfredakce ještě
+            nepředala, ověřte si nejdřív, že je dopsaný.
+          </p>
+          <figure>
+            <a href="/manual/img/korektura-vzato.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/korektura-vzato.webp"
+                width="2560"
+                height="1428"
+                alt="U článku Kavárna v knihovně je stav Korektura a jméno Lenka Svobodová. Dole je oznámení Teď máte korekturu na starosti vy s volbou Vrátit."
+            /></a>
+            <figcaption>Pokud si článek vezmete omylem, zvolte v&nbsp;oznámení Vrátit.</figcaption>
+          </figure>
+          <p>
+            Zvolte <span class="ui">Otevřít dokument</span> a&nbsp;text opravujte přímo
+            v&nbsp;dokumentu Google. Když jako korektor přidáte k&nbsp;článku komentář nebo
+            navrhnete úpravu, Publikace na nové připomínky upozorní autory souhrnným e-mailem.
+            Samotné připomínky si přečtou v&nbsp;dokumentu.
+          </p>
+          <figure>
+            <a href="/manual/img/korektura-moje.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/korektura-moje.webp"
+                width="2560"
+                height="1428"
+                alt="U článku v části Moje korektury jsou tlačítka Označit finální verzi…, Otevřít dokument a Zrušit korekturu."
+            /></a>
+            <figcaption>
+              Pokud nemůžete korekturu dokončit, zvolte Zrušit korekturu. Článek se uvolní pro
+              ostatní.
+            </figcaption>
+          </figure>
+
+          <h3 id="finalni-verze">Označit finální verzi</h3>
+          <p>
+            Až je text připravený k&nbsp;souhlasu autorů, vraťte se na stránku
+            <span class="ui">Korektura</span> a&nbsp;zvolte
+            <span class="ui">Označit finální verzi…</span>.
+          </p>
+          <figure>
+            <a href="/manual/img/finalni-verze.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/finalni-verze.webp"
+                width="2560"
+                height="1428"
+                alt="Okno Označit finální verzi? ukazuje jméno v redakční doložce a vysvětluje uložení PDF a odeslání žádosti. Dole je tlačítko Označit finální verzi."
+            /></a>
+            <figcaption>Před potvrzením zkontrolujte jméno v&nbsp;redakční doložce.</figcaption>
+          </figure>
+          <p>
+            Po potvrzení Publikace uloží aktuální podobu dokumentu jako PDF. Článek přejde do stavu
+            <strong>K&nbsp;souhlasu</strong>. Při dalším běhu úlohy, nejdéle do 30 minut, Publikace
+            každému autorovi pošle PDF s&nbsp;redakční doložkou a&nbsp;žádostí o&nbsp;souhlas.
+          </p>
+          <div class="note">
+            <p>
+              <strong
+                >Pokud jste označili finální verzi omylem, zvolte hned
+                <span class="ui">Zrušit finální verzi</span>.</strong
+              >
+              Zrušit ji můžete jen do chvíle, kdy úloha převezme žádosti k&nbsp;odeslání. Může to
+              být i&nbsp;za pár okamžiků.
+            </p>
+          </div>
+          <p>
+            Po označení finální verze už text v&nbsp;dokumentu neupravujte. Pokud je potřeba něco
+            změnit a&nbsp;označení už nejde zrušit, dejte vědět šéfredakci.
+          </p>
+        </section>
+
+        <section aria-labelledby="nenajdete">
+          <h2 id="nenajdete">Když něco nemůžete najít</h2>
+
+          <h3 id="slozka-zmizela">Složka článku zmizela z&nbsp;Disku</h3>
+          <p>
+            Obnovte složku z&nbsp;koše sdíleného disku. Pak u&nbsp;upozornění v&nbsp;Publikaci
+            zvolte <span class="ui">Zkontrolovat znovu</span>. Publikace smazanou složku sama znovu
+            nevytvoří.
+          </p>
+
+          <h3 id="starsi-vydani">Kde jsou licence a&nbsp;souhlasy ke starším vydáním?</h3>
+          <p>
+            U&nbsp;vydání založeného v&nbsp;Publikaci otevřete detail vydání a&nbsp;v nabídce „⋯“
+            zvolte <span class="ui">Otevřít Evidenci</span>. Registr Publikace najdete v
+            <strong>Nastavení › Soubory na Disku</strong>.
+          </p>
+          <p>
+            U&nbsp;vydání založených před spuštěním Publikace použijte původní Registr
+            a&nbsp;Evidence. Tato vydání se dál vedou původním způsobem. V&nbsp;Publikaci je ani
+            odkazy na jejich záznamy nenajdete.
+          </p>
+        </section>
+
+        <footer>
+          <p>Manuál Publikace · Vedneměsíčník</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

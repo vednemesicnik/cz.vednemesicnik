@@ -42,7 +42,7 @@ flowchart TB
     MAIL["Mailer and reply check<br/>publikace@"]
     GM["Membership service"]
   end
-  ANON -- "/sign-in only" --> HOST
+  ANON -- "/sign-in, /manual only" --> HOST
   LINK -- "/l/{key}/…, no cookie, no CSRF" --> HOST
   USER -- "session cookie, CSRF" --> HOST
   JOBS -- "Google ID token" --> HOST
@@ -91,6 +91,8 @@ and it is why a link is never put where it would be read by more people than it 
 - An id in a path is looked up only within the issue named in the path, so changing it does not
   reach another issue's article or batch.
 - On `/proofreading` a proofreader acts only on their own take. An editor-in-chief acts on any.
+- `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
+  session, so it sets no cookie and reads nothing from the database.
 
 ### Links
 

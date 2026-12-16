@@ -95,6 +95,7 @@ import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
+import { serveManual } from './middleware/serve-manual.server.ts'
 import { loadAuth, signInRedirect } from './middleware/auth.server.ts'
 import { loadDriveAccount } from './middleware/drive-account.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
@@ -405,8 +406,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so no file request ever
-     *     reaches the session store; `serveAssets()` also leaves the assets in the context,
+     *   - the fast exits next — `serveFavicons()`, `serveManual()` and `serveAssets()` — so no
+     *     file request ever reaches the session store and the manual sets no cookie;
+     *     `serveAssets()` also leaves the assets in the context,
      *   - `asyncContext()` above `render()`, so every page drawn, an error page included, reaches
      *     its stylesheet and script entry, and before `csrf()`, so `<CsrfField />` can reach the
      *     token while the page is drawn,
@@ -436,6 +438,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       publicLinkHeaders(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
+      serveManual(),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),

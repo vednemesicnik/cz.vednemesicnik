@@ -26,7 +26,7 @@ flowchart LR
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
     JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff, Proofreading_Digest,<br/>Article_Comments"]
   end
-  ED -- "session cookie" --> HOST
+  ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
   HOST --> APP
   HOST --> WEB
