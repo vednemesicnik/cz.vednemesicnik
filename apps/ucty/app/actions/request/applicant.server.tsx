@@ -64,7 +64,6 @@ export type ApplicantDependencies = {
   /** `APP_ORIGIN`, for the link in the notice. */
   origin: string
   requests: RequestStore
-  sources: readonly EntrySource[]
 }
 
 /* Nothing of the applicant's pages is kept by a browser or a proxy: each carries a name and an
@@ -99,18 +98,8 @@ export type Applicant = ReturnType<typeof createApplicant>
  * waiting: the same limits, the same e-mail, the same code step (`10d`).
  */
 export function createApplicant(dependencies: ApplicantDependencies) {
-  let {
-    adminEmail,
-    cookie,
-    domain,
-    environment,
-    formSecrets,
-    limits,
-    mailer,
-    origin,
-    requests,
-    sources,
-  } = dependencies
+  let { adminEmail, cookie, domain, environment, formSecrets, limits, mailer, origin, requests } =
+    dependencies
   let mailCap: Limit = {
     cap: dependencies.mailPerDay,
     window: Temporal.Duration.from({ hours: 24 }),
@@ -236,7 +225,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let from = context.url.searchParams.get('from') ?? current?.request.source
       return formPage(context, {
         formKey: newFormToken(),
-        source: entrySourceOf(sources, from),
+        source: entrySourceOf(from),
         values:
           current === null
             ? null
@@ -278,7 +267,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       // A send without a usable key gets one of its own, which the form drawn after a refusal carries.
       let key = formKey ?? newFormToken()
 
-      let source = entrySourceOf(sources, formField(context, 'from'))
+      let source = entrySourceOf(formField(context, 'from'))
       let { errors, values } = parsed
       if (hasErrors(errors)) return formPage(context, { errors, formKey: key, source, values }, 422)
 
@@ -470,7 +459,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
               ? { kind: 'waiting', since: value.since ?? '' }
               : { kind: 'sent' }
           }
-          source={entrySourceOf(sources, value.source)}
+          source={entrySourceOf(value.source)}
         />,
       )
     },

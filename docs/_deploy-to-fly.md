@@ -345,10 +345,9 @@ certificate through the Fly origin, as the one for Publikace does.
 
 **Secret, `fly secrets`, set at the go-live**: `UCTY_GOOGLE_CLIENT_ID`,
 `UCTY_GOOGLE_CLIENT_SECRET`, `UCTY_SESSION_SECRET`, `UCTY_ADMIN_EMAIL`, `UCTY_GAS_MAIL_SEND_URL`
-and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production; `UCTY_ENTRY_SOURCES` is optional,
-and `UCTY_PUBLIC_MAIL_PER_DAY` keeps its default of 100 unless set. **Until they are set, Účty's
-start is refused and `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed`
-line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
+keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
+`ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
 
 ### Before the go-live
 
@@ -456,7 +455,9 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 Then the round trip:
 
 1. Create a meeting with two or three dates, inviting a member on the domain and a guest outside
-   it.
+   it. Name it as a test and invite only people who take part in the test: once cancelled, it stays
+   in their archive until the retention deletes it 12 months later, and the app cannot delete it
+   sooner.
 2. The member votes signed in; the guest votes through the link from the invitation.
 3. Confirm a date: the event with Meet appears in _Schůzky_, and the guest gets Google's
    invitation.

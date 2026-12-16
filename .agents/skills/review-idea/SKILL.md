@@ -62,10 +62,13 @@ that the proposal is not ready.
 
 1. **Who asks this, and how often?** Name the person and the occasion. A student magazine
    publishes a few articles a month and a few issues a year; a thing that happens twice a year has
-   to earn a schema change or a new screen.
+   to earn a schema change or a new screen — and what it costs to keep, not only to build: a
+   screen to keep drawn, a job to watch, a rule to explain to the next editor.
 2. **What answers it today, and why is that not enough?** There is nearly always something. The
    proposal has to beat what exists, not merely differ from it. A proposal that breaks a rule or a
-   limit the product document promises names it and says why it should change.
+   limit the product document promises names it and says why it should change. Name, too, a
+   different shape that would answer the need better, if there is one: it goes through a round of
+   its own.
 3. **Is the reason a need, or a symmetry?** "It should work like the other one does" is the shape
    of an argument, not an argument. **Symmetry is a tiebreaker between two designs that are both
    needed, never the reason one of them exists.**
@@ -109,8 +112,10 @@ without anybody drawing one. Answer from the app's security document where it ha
 
 ### Phase 2 — The verdict
 
-Say which of the four it is, and why. Every product, architecture and security point under it is
-yours to decide, with its reason. When the evidence leaves the call open, do not hand it to the
+Say which of the four it is, and why, naming what weighed for it and what against. Before a no,
+state the proposal at its strongest, as its best advocate would: a no that answers a weaker
+version is not well argued. Every product, architecture and security point under it is yours to
+decide, with its reason. When the evidence leaves the call open, do not hand it to the
 user: get a second opinion as [decide-and-inform](../../rules/decide-and-inform/RULE.md)
 describes, then give the verdict.
 

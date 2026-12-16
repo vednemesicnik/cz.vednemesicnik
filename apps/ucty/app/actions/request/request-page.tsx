@@ -1,7 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
-import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
@@ -50,6 +49,7 @@ export type RequestPageProps = {
   /** The form's one-time key: sent again, it leads to the request its first send created (`10g`). */
   formKey: string
   refusal: FormRefusal | null
+  /** The app that sent the applicant here, carried in a hidden field so the request records it. */
   source: EntrySource | null
   /** What the form shows filled in: the values sent back, or the unverified request's. */
   values: RequestFormValues | null
@@ -164,7 +164,6 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     return (
       <Document title="Žádost o účet">
         <RequestFrame>
-          {source === null ? null : <ParentLink href={source.url}>{source.label}</ParentLink>}
           <div mix={headStyle}>
             <PageTitle>{tied`Účet na doméně spolku`}</PageTitle>
             <PageLead>

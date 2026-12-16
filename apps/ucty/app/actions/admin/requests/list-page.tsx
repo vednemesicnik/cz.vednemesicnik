@@ -18,6 +18,7 @@ import type { SignedInAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { Document } from '../../document.tsx'
+import { listHref } from './list-href.ts'
 import { type ListedState, RequestStatus } from './request-status.tsx'
 
 export type ListPageProps = {
@@ -38,12 +39,6 @@ const FILTER_LABELS: Record<ListedState, string> = {
 /* The drawing's tracks (`20b`): the applicant takes what is left, and on a narrow screen keeps
    enough for a name and an address while the table scrolls sideways. */
 const COLUMNS = 'minmax(200px, 1fr) 150px 130px 110px'
-
-function filterHref(state: ListedState): string {
-  return state === 'waiting'
-    ? routes.admin.requests.index.href()
-    : `${routes.admin.requests.index.href()}?${new URLSearchParams({ state })}`
-}
 
 /** What an empty filter says (`20b`): where the next notice goes, or how a request gets there. */
 function Empty(handle: Handle<{ adminEmail: string; state: ListedState }>) {
@@ -105,7 +100,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
             <StateFilter
               items={LISTED_STATES.map((item) => ({
                 count: counts[item],
-                href: filterHref(item),
+                href: listHref(item),
                 isActive: item === state,
                 isWaiting: item === 'waiting',
                 label: FILTER_LABELS[item],

@@ -107,8 +107,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand;
-  `/?from=schuzky` leads back to a fake Schůzky, and the controls ask the status API as Schůzky
-  would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in
+  `/?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
+  status API as Schůzky would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in
   with the real Google, which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They

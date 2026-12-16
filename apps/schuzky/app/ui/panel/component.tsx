@@ -11,6 +11,7 @@ import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/compone
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
+import { ARCHIVE_TITLE } from '../../domain/overview.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { CurrentMeetingsKey } from '../../middleware/current-meetings.server.ts'
 import { routes } from '../../routes.ts'
@@ -46,7 +47,7 @@ export function Panel(handle: Handle<PanelProps>) {
             Schůzky
           </PanelItem>
           <PanelItem href={routes.archive.href()} isActive={active === 'archive'}>
-            Proběhlé a zrušené
+            {ARCHIVE_TITLE}
           </PanelItem>
           {user.isAdmin ? (
             <>

@@ -539,6 +539,10 @@ describe('the requests', () => {
 
     assert.equal(page.status, 200)
     assert.match(body, /Олена Ковальчук/)
+    assert.match(
+      body,
+      /href="\/admin\/requests"[^>]*><span aria-hidden="true">‹<\/span><span>Žádosti</,
+    )
     assert.match(body, /od 2\. 12\. 2026/)
     assert.match(body, /Z\u00a0tohoto jména ji navrhnout nelze\./)
     assert.match(body, /vzoru jmeno\.prijmeni/)
@@ -731,6 +735,7 @@ describe('the requests', () => {
 
     let done = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(done, /Žádost je označená jako založená a\u00a0e-mail byl odeslán\./)
+    assert.match(done, /href="\/admin\/requests\?state=done"[^>]*><span aria-hidden="true">‹/)
     assert.match(done, /Vyřízeno<\/dt><dd>/)
     assert.doesNotMatch(done, /Adresa založeného účtu/)
     assert.match(done, /E-mail o\u00a0založení účtu odeslán/)
@@ -803,6 +808,7 @@ describe('the requests', () => {
 
     let page = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
+    assert.match(page, /href="\/admin\/requests\?state=declined"[^>]*><span aria-hidden="true">‹/)
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
     assert.match(

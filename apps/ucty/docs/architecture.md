@@ -394,14 +394,13 @@ No Apps Script job talks to Účty.
 
 Each is `UCTY_<name>` in production; `createUcty` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                  |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `ucty@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                          |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                    |
-| Entry      | `ENTRY_SOURCES`: the `from` values accepted, each with its way back (`schuzky=https://schuzky…`); the button's words are in code (`app/domain/entry-sources.ts`), and a key without them refuses the deployment |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                                                 |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                           |
+| Group      | Variables                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                               |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `ucty@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                       |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                              |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                        |
 
 The Google OAuth client is Účty's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.

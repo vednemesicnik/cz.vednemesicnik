@@ -117,8 +117,9 @@ The dotted line is the one step the app leaves to a person: creating the account
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
   the browser that sent the right code holds, and it says no more than that browser's `/sent`
   would have said.
-- `/` answers `no-store`; the `from` parameter is matched against `ENTRY_SOURCES` and an unknown
-  value is ignored, so it can neither inject a way back nor end up in a link.
+- `/` answers `no-store`; the `from` parameter is matched against the apps
+  `app/domain/entry-sources.ts` names and an unknown value is ignored, so it is neither shown,
+  stored nor put into a link. No page of the applicant's links to the app the person came from.
 
 ### Signing in, and who sees what
 
