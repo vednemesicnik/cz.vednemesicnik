@@ -23,7 +23,8 @@ const RESERVED_PLACES = 7
  * What moves is registered here, so that an animation runs through the values between two numbers
  * and adds to one already running: how far a wheel has turned, in digits, how much of a digit is
  * seen, and how far the digits and the two edges of their mask are from their places. A descriptor
- * is a string, since `css()` leaves a boolean out.
+ * is a string, since `css()` leaves a boolean out. Every `var()` of them repeats its initial value,
+ * so a browser that registers none still draws the number, only without the roll.
  */
 const rootStyle = css({
   '@property --rolling-number-end': {
@@ -67,7 +68,7 @@ const figureStyle = css({
 
 const symbolStyle = css({
   display: 'inline-block',
-  translate: 'var(--rolling-number-shift) 0',
+  translate: 'var(--rolling-number-shift, 0px) 0',
 })
 
 /* Kerning would draw the text narrower than the wheels, which stand apart. */
@@ -92,17 +93,17 @@ const stripStyle = css({
   display: 'inline-flex',
   maskComposite: 'intersect',
   maskImage: `linear-gradient(to left,
-    transparent calc(var(--rolling-number-end) * -1),
-    #000 calc(0.5em - var(--rolling-number-end)),
-    #000 calc(0.5em + var(--rolling-number-width, 100%) - var(--rolling-number-start)),
-    transparent calc(1em + var(--rolling-number-width, 100%) - var(--rolling-number-start))),
+    transparent calc(var(--rolling-number-end, 0px) * -1),
+    #000 calc(0.5em - var(--rolling-number-end, 0px)),
+    #000 calc(0.5em + var(--rolling-number-width, 100%) - var(--rolling-number-start, 0px)),
+    transparent calc(1em + var(--rolling-number-width, 100%) - var(--rolling-number-start, 0px))),
     linear-gradient(transparent, #000 var(--rolling-number-blank), #000 calc(100% - var(--rolling-number-blank)), transparent)`,
   overflow: 'clip',
   paddingInline: '0.5em',
   position: 'absolute',
   right: '-0.5em',
   top: 0,
-  translate: 'var(--rolling-number-shift) 0',
+  translate: 'var(--rolling-number-shift, 0px) 0',
 })
 
 /*
@@ -111,17 +112,17 @@ const stripStyle = css({
  */
 const wheelStyle = css({
   height: '1lh',
-  opacity: 'var(--rolling-number-presence)',
+  opacity: 'var(--rolling-number-presence, 1)',
   '&::before': {
     content: String.raw`"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"`,
     display: 'block',
-    translate: '0 calc(mod(var(--rolling-number-position), 10) * -1lh)',
+    translate: '0 calc(mod(var(--rolling-number-position, 0), 10) * -1lh)',
   },
   '&[data-hidden]': { '--rolling-number-presence': 0 },
 })
 
 const separatorStyle = css({
-  opacity: 'var(--rolling-number-presence)',
+  opacity: 'var(--rolling-number-presence, 1)',
   '&[data-hidden]': { '--rolling-number-presence': 0 },
   '&[data-unused]': { display: 'none' },
 })
