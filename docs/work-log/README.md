@@ -136,7 +136,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
 | [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 |  |
-| [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) |
+| [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md), [0156](0156-ucty-leads-nobody-back-and-from-only-names-the-app.md) |
 | [0107](0107-a-design-or-copy-question-looks-first-at-how-the-other-apps-solve-it.md) | A design or copy question looks first at how the other apps solve it | 2026-12-03 |  |
 | [0108](0108-ucty-neither-asks-for-nor-sends-the-created-address.md) | Účty neither asks for nor sends the created address | 2026-12-03 |  |
 | [0109](0109-the-host-starts-every-remix-app-through-one-start-environment-and-reporter.md) | The host starts every Remix app through one start, environment and reporter | 2026-12-03 |  |
@@ -186,3 +186,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0153](0153-schuzkys-retention-deletes-a-meetings-event-before-the-meeting-and-tells-nobody.md) | Schůzky's retention deletes a meeting's event before the meeting, and tells nobody | 2026-12-15 | [0155](0155-schuzkys-retention-keeps-a-past-meetings-event-without-its-guests-from-outside-the-domain.md) |
 | [0154](0154-schuzky-counts-a-groups-member-of-type-other-as-a-person-and-a-calendar-without-meet-is-not-to-be-had.md) | Schůzky counts a group's member of type OTHER as a person, and a calendar without Meet is not to be had | 2026-12-15 |  |
 | [0155](0155-schuzkys-retention-keeps-a-past-meetings-event-without-its-guests-from-outside-the-domain.md) | Schůzky's retention keeps a past meeting's event without its guests from outside the domain | 2026-12-15 |  |
+| [0156](0156-ucty-leads-nobody-back-and-from-only-names-the-app.md) | Účty leads nobody back, and `from` only names the app | 2026-12-16 |  |
