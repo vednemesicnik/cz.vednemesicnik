@@ -17,8 +17,43 @@ export type RollingNumberProps = Omit<Props<'span'>, 'children' | 'class'> & {
 /* Leading zeros drawn and hidden, so a number up to 9 999 999 grows and shrinks smoothly. */
 const RESERVED_PLACES = 7
 
-/* The hidden text is positioned, and stays with its number. */
-const rootStyle = css({ display: 'inline-block', position: 'relative' })
+/*
+ * The hidden text is positioned, and stays with its number.
+ *
+ * What moves is registered here, so that an animation runs through the values between two numbers
+ * and adds to one already running: how far a wheel has turned, in digits, how much of a digit is
+ * seen, and how far the digits and the two edges of their mask are from their places. A descriptor
+ * is a string, since `css()` leaves a boolean out.
+ */
+const rootStyle = css({
+  '@property --rolling-number-end': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  '@property --rolling-number-position': {
+    inherits: 'true',
+    initialValue: '0',
+    syntax: "'<number>'",
+  },
+  '@property --rolling-number-presence': {
+    inherits: 'false',
+    initialValue: '1',
+    syntax: "'<number>'",
+  },
+  '@property --rolling-number-shift': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  '@property --rolling-number-start': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  display: 'inline-block',
+  position: 'relative',
+})
 
 /* Out of a selection, so a copied number comes once, from the hidden text. The strip reaches past
    the number, over what stands beside it, and takes no click from it. */
@@ -72,8 +107,7 @@ const stripStyle = css({
 
 /*
  * A column of digits behind the strip's one line. The second zero follows the nine, so the wheel
- * turns over it without a jump. The properties that move are registered in `../styles.css`, because
- * `@property` cannot stand in a `css()`.
+ * turns over it without a jump.
  */
 const wheelStyle = css({
   height: '1lh',
