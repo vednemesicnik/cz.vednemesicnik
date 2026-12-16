@@ -182,7 +182,8 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   digest goes to is who may act on it, so there is no second list. They see only `/proofreading`,
   across every open issue, and every screen of the editors-in-chief refuses them with 403
   (`10d`); a person may be both. Everybody else arrives through a shared link that can do one thing in one issue
-  (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked.
+  (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked. The manual at `/manual` is the one
+  page anybody reads without either: static, with no session and no data.
 - **The background jobs stay in Apps Script and talk to the app.** The comment digest
   (`SCRIPT__Publication__Article_Comments`, which reads the Docs' comments and suggestions and mails
   the authors), the print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
