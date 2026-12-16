@@ -1,9 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
 import { createTestApp } from '../test-app.server.ts'
+import { serveManual } from './serve-manual.server.ts'
 
 const STATIC_DIR = fileURLToPath(new URL('../../static', import.meta.url))
 
@@ -40,13 +44,22 @@ describe('the manual', () => {
     }
   })
 
-  it('serves nothing outside the manual', async () => {
-    let app = await createTestApp()
+  it('serves nothing beside the manual in its folder', async () => {
+    let root = mkdtempSync(join(tmpdir(), 'manual-'))
     try {
-      let response = await app.browser().get('/manual/../package.json')
-      assert.notEqual(response.status, 200)
+      mkdirSync(join(root, 'manual'))
+      writeFileSync(join(root, 'manual', 'index.html'), '<p>manuál</p>')
+      writeFileSync(join(root, 'other.txt'), 'not the manual')
+      let router = createRouter({
+        middleware: [serveManual(root), () => new Response('router', { status: 404 })],
+      })
+      let manual = await router.fetch('http://localhost/manual/')
+      assert.equal(manual.status, 200)
+      let other = await router.fetch('http://localhost/other.txt')
+      assert.equal(other.status, 404)
+      assert.equal(await other.text(), 'router')
     } finally {
-      await app.close()
+      rmSync(root, { force: true, recursive: true })
     }
   })
 })
