@@ -18,6 +18,24 @@ describe('RollingNumber', () => {
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
 
+  it('registers the properties it animates, so that they run through the values between', async () => {
+    let html = await renderToString(<RollingNumber value={42} />)
+    for (let [name, syntax, inherits, initial] of [
+      ['end', 'length', 'false', '0px'],
+      ['position', 'number', 'true', '0'],
+      ['presence', 'number', 'false', '1'],
+      ['shift', 'length', 'false', '0px'],
+      ['start', 'length', 'false', '0px'],
+    ]) {
+      assert.match(
+        html,
+        new RegExp(
+          `@property --rolling-number-${name} \\{\\s*inherits: ${inherits};\\s*initial-value: ${initial};\\s*syntax: '<${syntax}>';\\s*\\}`,
+        ),
+      )
+    }
+  })
+
   it('stands each wheel at its digit and hides the leading zeros', async () => {
     let html = await renderToString(<RollingNumber value={42} />)
     let wheels = [
