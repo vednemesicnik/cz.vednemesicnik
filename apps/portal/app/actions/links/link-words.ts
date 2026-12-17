@@ -13,7 +13,7 @@ export const EVERYONE_NAME = 'Pro všechny'
 
 export const LABEL_MISSING = 'Napište popisek.'
 export const LABEL_TOO_LONG = `Zkraťte popisek na nejvýš ${LABEL_MAX_LENGTH} znaků.`
-export const URL_NOT_HTTPS = 'Zadejte adresu, která začíná na https:// a obsahuje doménu.'
+export const URL_NOT_HTTPS = tied`Zadejte adresu, která začíná na https:// a obsahuje doménu.`
 /** Shortening an address would break it, so the sentence asks for another one. */
 export const URL_TOO_LONG = 'Použijte kratší adresu, nejvýš 2 000 znaků.'
 export const DESCRIPTION_TOO_LONG = `Zkraťte popis na nejvýš ${DESCRIPTION_MAX_LENGTH} znaků.`

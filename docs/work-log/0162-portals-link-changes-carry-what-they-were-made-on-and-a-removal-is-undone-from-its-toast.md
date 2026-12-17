@@ -22,7 +22,7 @@ needs (log 0118).
   changed meanwhile, nothing is written, and the page shows the links as they are now with an
   error toast that names no cause, since the app cannot tell which it was.
 - **_Odebrat_ asks nothing.** The row keeps `removed_at` until Prague's day is over; the daily
-  sweep then deletes it. The toast offers _Vrátit_ as a form, and stays until the next load.
+  retention, a job of its own beside the session sweep, then deletes it. The toast offers _Vrátit_ as a form, and stays until the next load.
 - **A page toast may carry an action**: the server kit's `PageToast` takes `action: { action,
   label }`, kept only for a local path, and `PageToasts` moved to the top of `packages/ui`
   (`page-toasts/`), where it draws `ToastActionForm`. Schůzky and Účty import it from there.

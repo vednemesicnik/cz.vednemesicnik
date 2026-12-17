@@ -8,6 +8,8 @@ import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-ac
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { LinkRow } from '@vednemesicnik/ui/public/link-row/component.tsx'
+import { LinkRowActions } from '@vednemesicnik/ui/public/link-row-actions/component.tsx'
+import { LinkRowText } from '@vednemesicnik/ui/public/link-row-text/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { OrderButton } from '@vednemesicnik/ui/public/order-button/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
@@ -75,35 +77,35 @@ function KeptRow(handle: Handle<{ canKeep: boolean; link: Link }>) {
     let { canKeep, link } = handle.props
     let id = String(link.id)
     return (
-      <LinkRow
-        actions={
-          canKeep ? (
-            <>
-              {/* A whole page: the dialog's `autofocus` only takes effect when a document loads. */}
-              <ButtonLink
-                data-rmx-document
-                href={routes.links.edit.href({ id })}
-                size="sm"
-                variant="ghost"
-              >
-                Upravit
-              </ButtonLink>
-              <form action={routes.links.remove.href({ id })} method="post" mix={inlineFormStyle}>
-                <CsrfField />
-                <input name="version" type="hidden" value={String(link.version)} />
-                <Button size="sm" type="submit" variant="ghost">
-                  Odebrat
-                </Button>
-              </form>
-            </>
-          ) : undefined
-        }
-        description={link.description}
-        destination={destinationOf(link.url)}
-        href={link.url}
-        id={linkAnchor(link)}
-        label={link.label}
-      />
+      <LinkRow id={linkAnchor(link)}>
+        <LinkRowText
+          description={link.description}
+          destination={destinationOf(link.url)}
+          href={link.url}
+        >
+          {link.label}
+        </LinkRowText>
+        {canKeep ? (
+          <LinkRowActions>
+            {/* A whole page: the dialog's `autofocus` only takes effect when a document loads. */}
+            <ButtonLink
+              data-rmx-document
+              href={routes.links.edit.href({ id })}
+              size="sm"
+              variant="ghost"
+            >
+              Upravit
+            </ButtonLink>
+            <form action={routes.links.remove.href({ id })} method="post" mix={inlineFormStyle}>
+              <CsrfField />
+              <input name="version" type="hidden" value={String(link.version)} />
+              <Button size="sm" type="submit" variant="ghost">
+                Odebrat
+              </Button>
+            </form>
+          </LinkRowActions>
+        ) : null}
+      </LinkRow>
     )
   }
 }
@@ -112,10 +114,12 @@ function OrderedRow(handle: Handle<{ index: number; link: Link; seen: string; to
   return () => {
     let { index, link, seen, total } = handle.props
     return (
-      <LinkRow
-        actions={
-          /* Updated in place, the page keeps its scroll and the pressed button its focus, so the
-             next press moves the same link on; the row's key keeps the button with it. */
+      <LinkRow id={linkAnchor(link)}>
+        <LinkRowText href={link.url}>{link.label}</LinkRowText>
+        <LinkRowActions>
+          {/* Updated in place, the page keeps its scroll and the pressed button its focus, so the
+              next press moves the same link on; the row's key keeps the button with it, and a
+              button at the end stays focusable. */}
           <form
             action={routes.links.move.href({ id: String(link.id) })}
             data-rmx-reset-focus="false"
@@ -127,24 +131,21 @@ function OrderedRow(handle: Handle<{ index: number; link: Link; seen: string; to
             <input name="seen" type="hidden" value={seen} />
             <OrderButton
               direction="up"
-              disabled={index === 0}
+              isAtEnd={index === 0}
               label={moveUpLabel(link.label)}
               name="direction"
               value="up"
             />
             <OrderButton
               direction="down"
-              disabled={index === total - 1}
+              isAtEnd={index === total - 1}
               label={moveDownLabel(link.label)}
               name="direction"
               value="down"
             />
           </form>
-        }
-        href={link.url}
-        id={linkAnchor(link)}
-        label={link.label}
-      />
+        </LinkRowActions>
+      </LinkRow>
     )
   }
 }

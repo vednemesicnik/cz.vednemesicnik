@@ -4,6 +4,7 @@ import { LinkListItem } from '@vednemesicnik/ui/public/link-list-item/component.
 import { Link as TextLink } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { ListBoxHead } from '@vednemesicnik/ui/public/list-box-head/component.tsx'
+import { ListBoxTitle } from '@vednemesicnik/ui/public/list-box-title/component.tsx'
 
 import type { Link } from '../data/links.server.ts'
 import { routes } from '../routes.ts'
@@ -13,8 +14,24 @@ export type OverviewLinksProps = {
   /** Whether the person may keep these links, who then sees _Spravovat_. */
   canKeep: boolean
   links: readonly Link[]
-  /** The section's key on Odkazy, its id or `everyone`. */
+  /** The section's id on Odkazy. */
   sectionKey: string
+}
+
+function Items(handle: Handle<{ links: readonly Link[] }>) {
+  return () => (
+    <LinkList>
+      {handle.props.links.map((link) => (
+        <LinkListItem
+          description={link.description}
+          destination={destinationOf(link.url)}
+          href={link.url}
+        >
+          {link.label}
+        </LinkListItem>
+      ))}
+    </LinkList>
+  )
 }
 
 /**
@@ -26,25 +43,28 @@ export function OverviewLinks(handle: Handle<OverviewLinksProps>) {
     let { canKeep, links, sectionKey } = handle.props
     return (
       <ListBox>
-        <ListBoxHead title={LINKS_TITLE}>
+        <ListBoxHead>
+          <ListBoxTitle>{LINKS_TITLE}</ListBoxTitle>
           {canKeep ? (
             <TextLink href={`${routes.links.index.href()}#section-${sectionKey}`}>
               Spravovat
             </TextLink>
           ) : null}
         </ListBoxHead>
-        <LinkList>
-          {links.map((link) => (
-            <LinkListItem
-              description={link.description}
-              destination={destinationOf(link.url)}
-              href={link.url}
-            >
-              {link.label}
-            </LinkListItem>
-          ))}
-        </LinkList>
+        <Items links={links} />
       </ListBox>
     )
   }
+}
+
+/**
+ * The links for everybody on the overview (`11a`): one plain list under _Pro všechny_, with no
+ * head, since the section holds nothing else to tell them from; Odkazy in the panel keeps them.
+ */
+export function OverviewEveryoneLinks(handle: Handle<{ links: readonly Link[] }>) {
+  return () => (
+    <ListBox>
+      <Items links={handle.props.links} />
+    </ListBox>
+  )
 }

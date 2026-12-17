@@ -13,6 +13,7 @@ const MARIE = 'marie.horakova@vednemesicnik.test'
 const JANA = 'jana.novakova@vednemesicnik.test'
 const TOMAS = 'tomas.dvorak@vednemesicnik.test'
 const EVA = 'eva.mala@vednemesicnik.test'
+const PETR = 'petr.svoboda@vednemesicnik.test'
 
 let opened: OpenDatabase | undefined
 let people: PeopleStore
@@ -42,15 +43,19 @@ describe('the people store', () => {
   })
 
   it('sweeps only the people nothing names and nobody saw lately', async () => {
-    for (let email of [MARIE, JANA, TOMAS]) await people.recordSignIn(email, email, AT)
+    for (let email of [MARIE, JANA, PETR, TOMAS]) await people.recordSignIn(email, email, AT)
     await people.recordSignIn(EVA, EVA, LATER)
     await createAdministratorStore(opened!.database).seedFirst(MARIE, AT)
     await opened!.database.exec(
       sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
         VALUES ('s1', ${JANA}, '{}', ${stamp(AT)}, ${stamp(AT.add({ hours: 168 }))}, ${stamp(AT)})`,
     )
+    await opened!.database.exec(
+      sql`INSERT INTO links (label, url, position, updated_by, updated_at)
+        VALUES ('Publikace', 'https://publikace.vednemesicnik.test/', 0, ${PETR}, ${stamp(AT)})`,
+    )
 
     assert.equal(await people.sweep(AT.add({ hours: 1 })), 1)
-    assert.deepEqual(await emails(), [EVA, JANA, MARIE])
+    assert.deepEqual(await emails(), [EVA, JANA, MARIE, PETR])
   })
 })

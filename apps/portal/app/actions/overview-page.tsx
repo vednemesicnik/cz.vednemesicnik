@@ -19,7 +19,7 @@ import { Layout } from '../ui/layout/component.tsx'
 import { Document } from './document.tsx'
 import { sectionKey } from './links/link-access.ts'
 import { EVERYONE_NAME } from './links/link-words.ts'
-import { OverviewLinks } from './overview-links.tsx'
+import { OverviewEveryoneLinks, OverviewLinks } from './overview-links.tsx'
 
 export type OverviewPageProps = {
   /** Without the `@`: the domain administrator's address is `admin@` on it (product decision 16). */
@@ -88,11 +88,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           {forEverybody.length === 0 ? null : (
             <DetailSection>
               <DetailSectionTitle>{EVERYONE_NAME}</DetailSectionTitle>
-              <OverviewLinks
-                canKeep={canKeep(membership, null)}
-                links={forEverybody}
-                sectionKey={sectionKey(null)}
-              />
+              <OverviewEveryoneLinks links={forEverybody} />
             </DetailSection>
           )}
         </Layout>

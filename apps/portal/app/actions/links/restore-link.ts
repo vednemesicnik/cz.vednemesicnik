@@ -7,7 +7,7 @@ import { routes } from '../../routes.ts'
 import { idParam } from '../settings/change-steps.ts'
 import type { LinkActionDependencies } from './add-link.tsx'
 import { accessOf, isKeptBy } from './link-access.ts'
-import { backToLinks, notFound } from './link-steps.ts'
+import { backToLinks } from './link-steps.ts'
 import { NOT_RESTORED_MESSAGE, restoredMessage } from './link-words.ts'
 
 /**
@@ -21,8 +21,10 @@ export function createRestoreLinkAction({ links }: Pick<LinkActionDependencies, 
       let person = context.auth.identity
       let { keeper, membership } = await accessOf(context, person)
       let id = idParam(context.params.id)
-      let link = id === null ? null : await links.find(id)
-      if (link !== null && !isKeptBy(membership, link)) return notFound()
+      let found = id === null ? null : await links.find(id)
+      /* One the person may not keep answers as one already deleted, so that whether it exists
+         leaks nothing (`security.md` § Who sees what). */
+      let link = found !== null && isKeptBy(membership, found) ? found : null
 
       let result = link === null ? null : await links.restore(keeper, link.id, now())
       if (link === null || result?.ok !== true) {

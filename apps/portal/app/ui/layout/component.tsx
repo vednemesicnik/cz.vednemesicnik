@@ -24,9 +24,10 @@ export type LayoutProps = {
   toast?: PageToast
 }
 
-/* Room for the tallest toast: the role lost, two lines on a phone 320 px wide. The room may be
-   more than the toast, never less. */
-const TALLEST_TOAST = 83
+/* Room for the tallest toast: a link removed with an 80-character label, five lines beside
+   _Vrátit_ and the close button on a phone 320 px wide, 122 px. The room may be more than the
+   toast, never less. */
+const TALLEST_TOAST = 122
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 

@@ -102,5 +102,5 @@ export function keeperNotRemovedMessage(name: string): string {
  * as the copywriter settled it in #1500.
  */
 export function notEmptyMessage(name: string): string {
-  return `Sekci ${name} nejde odebrat. Jsou v ní odkazy nebo návody.`
+  return tied`Sekci ${name} nejde odebrat. Jsou v ní odkazy nebo návody.`
 }

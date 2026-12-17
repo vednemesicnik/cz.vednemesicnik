@@ -282,6 +282,30 @@ describe('Links', () => {
     assert.deepEqual(linkIds(await linksPage(marie)), [id])
   })
 
+  it('answers a restore of a link the person may not keep as one already deleted', async () => {
+    await addLink(marie, {
+      label: 'Publikace',
+      section: redakce,
+      url: 'https://publikace.vednemesicnik.test/',
+    })
+    let page = await linksPage(marie)
+    let [id] = linkIds(page)
+    let remove = routes.links.remove.href({ id: id! })
+    await marie.post(remove, {
+      _csrf: hiddenValue(page, remove, '_csrf'),
+      version: hiddenValue(page, remove, 'version'),
+    })
+
+    let jana = await signedIn(JANA)
+    let token = await jana.csrfToken(routes.links.index.href())
+    for (let target of [id!, '9999']) {
+      let response = await jana.post(routes.links.restore.href({ id: target }), { _csrf: token })
+      assert.equal(response.status, 303)
+      assert.match(await linksPage(jana), /Odkaz už vrátit nejde\./)
+    }
+    assert.deepEqual(linkIds(await linksPage(marie)), [])
+  })
+
   it('refuses a form without its token', async () => {
     let response = await marie.post(routes.links.create.href(), {
       label: 'Publikace',
@@ -313,7 +337,7 @@ describe('Links', () => {
     })
     assert.equal(refused.status, 303)
     let after = await textOf(marie.get(routes.settings.index.href()))
-    assert.match(after, /Sekci Redakce nejde odebrat\. Jsou v ní odkazy nebo návody\./)
+    assert.match(after, /Sekci Redakce nejde odebrat\. Jsou v\sní odkazy nebo návody\./)
     assert.match(after, /Redakce/)
   })
 })
