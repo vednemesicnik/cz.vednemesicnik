@@ -9,7 +9,7 @@ import type { Database } from 'remix/data-table'
 /** A question a boolean column's name asks: `is_admin`, `has_meet`, `can_edit`, `keeps_content`. */
 const BOOLEAN_NAME = /^(is|has|can|keeps)_/
 
-type Column = { name: string; pk: number; type: string }
+type Column = { name: string; notnull: number; pk: number; type: string }
 
 async function rowsOf(database: Database, text: string, values: unknown[] = []) {
   let result = await database.exec({ text, values })
@@ -38,7 +38,8 @@ function isOneRow(createSql: string, key: Column | undefined): boolean {
  *   - a primary key of one column that is not `TEXT`, except the `id` of a one-row table with
  *     `CHECK (id = 1)`; the columns of a composite key are held only as references;
  *   - a reference that is not `TEXT`: a column with `REFERENCES`, or named `id` or `*_id`;
- *   - a boolean, a column named as a question, that is not `INTEGER` with `CHECK (x IN (0, 1))`.
+ *   - a boolean, a column named as a question, that is not `INTEGER NOT NULL` with
+ *     `CHECK (x IN (0, 1))`.
  *
  * SQLite's own tables and the migration runner's journal (`data_table_*`) are not the app's.
  *
@@ -50,7 +51,8 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
   let tables = await rowsOf(
     database,
     `SELECT list.name AS name, list.strict AS strict, schema.sql AS sql
-      FROM pragma_table_list AS list JOIN sqlite_schema AS schema ON schema.name = list.name
+      FROM pragma_table_list AS list JOIN sqlite_schema AS schema
+        ON schema.name = list.name AND schema.type = 'table'
       WHERE list.schema = 'main' AND list.type = 'table'
         AND list.name NOT LIKE 'sqlite\\_%' ESCAPE '\\'
         AND list.name NOT LIKE 'data\\_table\\_%' ESCAPE '\\'
@@ -60,9 +62,11 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
   for (let table of tables) {
     let name = String(table['name'])
     let createSql = squeezed(String(table['sql']))
-    let columns = (await rowsOf(database, 'SELECT name, type, pk FROM pragma_table_info(?)', [
-      name,
-    ])) as Column[]
+    let columns = (await rowsOf(
+      database,
+      'SELECT name, type, "notnull", pk FROM pragma_table_info(?)',
+      [name],
+    )) as Column[]
     let references = new Set(
       (await rowsOf(database, 'SELECT "from" FROM pragma_foreign_key_list(?)', [name])).map((row) =>
         String(row['from']),
@@ -88,10 +92,12 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
 
       if (
         BOOLEAN_NAME.test(column.name) &&
-        (column.type !== 'INTEGER' || !hasCheck(createSql, `${column.name} IN (0, 1)`))
+        (column.type !== 'INTEGER' ||
+          column.notnull !== 1 ||
+          !hasCheck(createSql, `${column.name} IN (0, 1)`))
       ) {
         departures.push(
-          `${name}.${column.name}: a boolean is not INTEGER with CHECK (${column.name} IN (0, 1))`,
+          `${name}.${column.name}: a boolean is not INTEGER NOT NULL with CHECK (${column.name} IN (0, 1))`,
         )
       }
     }

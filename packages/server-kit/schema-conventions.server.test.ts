@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'remix/test'
@@ -43,6 +43,7 @@ async function departuresOf(sql: string) {
     return await schemaDepartures(database)
   } finally {
     await close()
+    await rm(directory, { force: true, recursive: true })
   }
 }
 
@@ -95,20 +96,42 @@ describe('schemaDepartures', () => {
     )
   })
 
-  it('finds a boolean without its check, with another check, or not an integer', async () => {
+  it('finds a table SQLite numbers its keys for, and none of SQLite’s own tables', async () => {
+    assert.deepEqual(
+      await departuresOf('CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT) STRICT;'),
+      ['notes.id: a primary key is INTEGER, not TEXT'],
+    )
+  })
+
+  it('reads a table’s own SQL, not a trigger’s of the same name', async () => {
+    assert.deepEqual(
+      await departuresOf(`
+        CREATE TABLE people (
+          email TEXT PRIMARY KEY,
+          is_admin INTEGER NOT NULL CHECK (is_admin IN (0, 1))
+        ) STRICT;
+        CREATE TRIGGER people AFTER INSERT ON people BEGIN SELECT 1; END;
+      `),
+      [],
+    )
+  })
+
+  it('finds a boolean without its check, with another check, nullable or not an integer', async () => {
     assert.deepEqual(
       await departuresOf(`
         CREATE TABLE meetings (
           key TEXT PRIMARY KEY,
           has_meet INTEGER NOT NULL DEFAULT 0,
           is_moved INTEGER NOT NULL CHECK (is_moved IN (0, 2)),
-          can_edit TEXT NOT NULL CHECK (can_edit IN (0, 1))
+          can_edit TEXT NOT NULL CHECK (can_edit IN (0, 1)),
+          is_open INTEGER CHECK (is_open IN (0, 1))
         ) STRICT;
       `),
       [
-        'meetings.has_meet: a boolean is not INTEGER with CHECK (has_meet IN (0, 1))',
-        'meetings.is_moved: a boolean is not INTEGER with CHECK (is_moved IN (0, 1))',
-        'meetings.can_edit: a boolean is not INTEGER with CHECK (can_edit IN (0, 1))',
+        'meetings.has_meet: a boolean is not INTEGER NOT NULL with CHECK (has_meet IN (0, 1))',
+        'meetings.is_moved: a boolean is not INTEGER NOT NULL with CHECK (is_moved IN (0, 1))',
+        'meetings.can_edit: a boolean is not INTEGER NOT NULL with CHECK (can_edit IN (0, 1))',
+        'meetings.is_open: a boolean is not INTEGER NOT NULL with CHECK (is_open IN (0, 1))',
       ],
     )
   })

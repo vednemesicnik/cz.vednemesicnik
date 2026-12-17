@@ -2,7 +2,7 @@ import { createId, isCuid } from '@paralleldrive/cuid2'
 
 /**
  * The length of every key: `createId()`'s default, and the length an app's CUID migration gives
- * the rows that were there before it (`docs/migrations.md` § Writing the SQL).
+ * the rows that were there before it (`docs/migrations.md` § Rebuilding a table).
  */
 const KEY_LENGTH = 24
 
