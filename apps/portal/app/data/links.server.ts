@@ -105,6 +105,16 @@ async function mayKeep(
   return groups.has(group) ? null : 'not-keeper'
 }
 
+/**
+ * Whether `url` is an `https:` address with a host, as the form checks it (`security.md` § The
+ * links): the store refuses anything else too, so no caller can write a `javascript:` link.
+ */
+export function isHttpsUrl(url: string): boolean {
+  if (!URL.canParse(url)) return false
+  let parsed = new URL(url)
+  return parsed.protocol === 'https:' && parsed.hostname !== ''
+}
+
 async function findIn(database: Database, id: number): Promise<Link | null> {
   let result = await database.exec(sql`SELECT * FROM links WHERE id = ${id}`)
   let row = result.rows?.[0]
@@ -130,6 +140,7 @@ async function endOf(database: Database, sectionId: number | null): Promise<numb
 export function createLinkStore(database: Database): LinkStore {
   return {
     add(keeper, draft, when) {
+      if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
         database.transaction(async (db) => {
           let refusal = await mayKeep(db, keeper, draft.sectionId)
@@ -232,6 +243,7 @@ export function createLinkStore(database: Database): LinkStore {
     },
 
     update(keeper, id, version, draft, when) {
+      if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
         database.transaction(async (db) => {
           let link = await findIn(db, id)

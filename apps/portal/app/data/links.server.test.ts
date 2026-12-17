@@ -29,7 +29,7 @@ function draft(label: string, sectionId: number | null): LinkDraft {
     description: null,
     label,
     sectionId,
-    url: `https://${label.toLowerCase()}.external.test`,
+    url: `https://${label.toLowerCase().replaceAll(' ', '-')}.external.test`,
   }
 }
 
@@ -95,6 +95,16 @@ describe('the link store', () => {
       ok: false,
       reason: 'not-keeper',
     })
+  })
+
+  it('refuses any address but https', async () => {
+    for (let url of ['javascript:alert(1)', 'http://external.test', 'data:text/html,x', 'https:']) {
+      assert.deepEqual(await links.add(BOTH, { ...draft('X', null), url }, AT), {
+        ok: false,
+        reason: 'invalid-url',
+      })
+    }
+    assert.deepEqual(await labels(null), [])
   })
 
   it('refuses a move into a section the person cannot keep', async () => {
