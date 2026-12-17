@@ -163,7 +163,6 @@ describe('the administrators’ sign-in', () => {
   })
 
   it('follows the page it was headed to, and only within the app', async () => {
-    google.answerAs(MARIE)
     let local = await browserOf(app).signIn(MARIE, routes.admin.settings.href())
     assert.equal(local.headers.get('Location'), routes.admin.settings.href())
 
