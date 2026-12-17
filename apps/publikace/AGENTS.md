@@ -238,6 +238,11 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   the dated readings of them, [docs/review-2026-11-24.md](docs/review-2026-11-24.md), whose
   findings carry an ID and a _Resolution_. The documents change in the PR that changes what they
   describe.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what editors and
+  proofreaders read at `/manual`, with its screenshots in `static/manual/img/`. It changes in the
+  PR that changes a screen, a step or a rule it describes: the text, and a screenshot retaken
+  from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through
+  `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_Publikace._) and the shared design system artifacts, the page map, the source of truth of
   the states (`01 Stavy a souhlasy`) and the `questions/` index. Screen cutter:

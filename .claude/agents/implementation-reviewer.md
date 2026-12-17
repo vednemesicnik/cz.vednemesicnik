@@ -52,6 +52,11 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
   _Resolution_. A document the diff made untrue is a finding — `medium` when the issue settled
   the question and the text only has to follow, `high` when the diff decided something the
   issue did not;
+- **the app's manual**, when its § For the workflow skills names a **Manual**, still shows what
+  a person sees and does: a label, a step, a screen or a rule the diff changes for a user is in
+  the manual as it now is, and a screenshot of a redrawn screen is retaken. An ungated change
+  the manual now gets wrong, or a new user-facing feature it leaves out, is `medium`; a gated
+  change that already writes into the manual is `medium` too, since the manual is public;
 - **a gated change is gated on the server too**
   (`docs/_branching-model.md` § Unreleased work behind a gate) — every surface the diff adds
   for gated work calls the helper the app's **Release gate** names, never
