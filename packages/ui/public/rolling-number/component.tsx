@@ -17,8 +17,44 @@ export type RollingNumberProps = Omit<Props<'span'>, 'children' | 'class'> & {
 /* Leading zeros drawn and hidden, so a number up to 9 999 999 grows and shrinks smoothly. */
 const RESERVED_PLACES = 7
 
-/* The hidden text is positioned, and stays with its number. */
-const rootStyle = css({ display: 'inline-block', position: 'relative' })
+/*
+ * The hidden text is positioned, and stays with its number.
+ *
+ * What moves is registered here, so that an animation runs through the values between two numbers
+ * and adds to one already running: how far a wheel has turned, in digits, how much of a digit is
+ * seen, and how far the digits and the two edges of their mask are from their places. A descriptor
+ * is a string, since `css()` leaves a boolean out. Every `var()` of them repeats its initial value,
+ * so a browser that registers none still draws the number, only without the roll.
+ */
+const rootStyle = css({
+  '@property --rolling-number-end': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  '@property --rolling-number-position': {
+    inherits: 'true',
+    initialValue: '0',
+    syntax: "'<number>'",
+  },
+  '@property --rolling-number-presence': {
+    inherits: 'false',
+    initialValue: '1',
+    syntax: "'<number>'",
+  },
+  '@property --rolling-number-shift': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  '@property --rolling-number-start': {
+    inherits: 'false',
+    initialValue: '0px',
+    syntax: "'<length>'",
+  },
+  display: 'inline-block',
+  position: 'relative',
+})
 
 /* Out of a selection, so a copied number comes once, from the hidden text. The strip reaches past
    the number, over what stands beside it, and takes no click from it. */
@@ -32,7 +68,7 @@ const figureStyle = css({
 
 const symbolStyle = css({
   display: 'inline-block',
-  translate: 'var(--rolling-number-shift) 0',
+  translate: 'var(--rolling-number-shift, 0px) 0',
 })
 
 /* Kerning would draw the text narrower than the wheels, which stand apart. */
@@ -57,37 +93,36 @@ const stripStyle = css({
   display: 'inline-flex',
   maskComposite: 'intersect',
   maskImage: `linear-gradient(to left,
-    transparent calc(var(--rolling-number-end) * -1),
-    #000 calc(0.5em - var(--rolling-number-end)),
-    #000 calc(0.5em + var(--rolling-number-width, 100%) - var(--rolling-number-start)),
-    transparent calc(1em + var(--rolling-number-width, 100%) - var(--rolling-number-start))),
+    transparent calc(var(--rolling-number-end, 0px) * -1),
+    #000 calc(0.5em - var(--rolling-number-end, 0px)),
+    #000 calc(0.5em + var(--rolling-number-width, 100%) - var(--rolling-number-start, 0px)),
+    transparent calc(1em + var(--rolling-number-width, 100%) - var(--rolling-number-start, 0px))),
     linear-gradient(transparent, #000 var(--rolling-number-blank), #000 calc(100% - var(--rolling-number-blank)), transparent)`,
   overflow: 'clip',
   paddingInline: '0.5em',
   position: 'absolute',
   right: '-0.5em',
   top: 0,
-  translate: 'var(--rolling-number-shift) 0',
+  translate: 'var(--rolling-number-shift, 0px) 0',
 })
 
 /*
  * A column of digits behind the strip's one line. The second zero follows the nine, so the wheel
- * turns over it without a jump. The properties that move are registered in `../styles.css`, because
- * `@property` cannot stand in a `css()`.
+ * turns over it without a jump.
  */
 const wheelStyle = css({
   height: '1lh',
-  opacity: 'var(--rolling-number-presence)',
+  opacity: 'var(--rolling-number-presence, 1)',
   '&::before': {
     content: String.raw`"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"`,
     display: 'block',
-    translate: '0 calc(mod(var(--rolling-number-position), 10) * -1lh)',
+    translate: '0 calc(mod(var(--rolling-number-position, 0), 10) * -1lh)',
   },
   '&[data-hidden]': { '--rolling-number-presence': 0 },
 })
 
 const separatorStyle = css({
-  opacity: 'var(--rolling-number-presence)',
+  opacity: 'var(--rolling-number-presence, 1)',
   '&[data-hidden]': { '--rolling-number-presence': 0 },
   '&[data-unused]': { display: 'none' },
 })

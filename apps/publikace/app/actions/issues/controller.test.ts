@@ -317,6 +317,23 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
     }
   })
 
+  it('refuses a name of two dots, which no address of the issue could carry', async () => {
+    let { app, browser } = await newsroom()
+    try {
+      let calls = app.drive.calls.length
+      let dots = await create(browser, '..')
+      assert.equal(dots.status, 400)
+      assert.ok(
+        textOf(await dots.text()).includes(
+          'Zvolte jiný název. Jedna ani dvě tečky samy o sobě nestačí.',
+        ),
+      )
+      assert.equal(app.drive.calls.length, calls)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('warns from the moment it opens while the account is not connected, and creates nothing', async () => {
     let { app, browser } = await newsroom({ isConnected: false })
     try {
