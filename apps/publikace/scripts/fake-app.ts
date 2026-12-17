@@ -1,67 +1,44 @@
-import { serve } from 'remix/node-fetch-server'
+import {
+  fakeAddress,
+  refuseProduction,
+  serveFake,
+} from '@vednemesicnik/server-kit/standalone/fake-server.server.ts'
 
-import { isProduction } from '../app/auth/environment.server.ts'
 import { startRecordQueue } from '../app/drive/record-queue.server.ts'
 import { createFakeApp } from '../app/fake-app.server.ts'
 
 /*
  * `pnpm app:fake`: the app on the fake Drive, the fake Mailer and an in-memory database, with its
  * controls at `/_fake` (`app/fake-app.server.ts`). Started without `--env-file`, so `.env` is
- * never read, and every call to Google is answered by the fake.
- *
- * It listens on 127.0.0.1 alone, because the controls can sign anybody in. The origin is the app's
- * one variable, so that CSRF and every address the pages print name this server, and the port
- * differs from `app:dev`'s so both can run at once.
+ * never read, and every call to Google is answered by the fake. The origin is the app's one
+ * variable, so that CSRF and every address the pages print name this server.
  */
+refuseProduction(process.env)
 
-/* An unset `NODE_ENV` is production too, so the guard asks the app's own rule. */
-if (isProduction({ NODE_ENV: process.env.NODE_ENV })) {
-  console.error('pnpm app:fake never runs as production: set NODE_ENV=development.')
-  process.exit(1)
-}
-
-const host = '127.0.0.1'
-const port = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 44110
-const fakeApp = await createFakeApp({
-  APP_ORIGIN: `http://${host}:${port}`,
-  NODE_ENV: process.env.NODE_ENV,
-})
+const address = fakeAddress(process.env, 44110)
+const fakeApp = await createFakeApp({ APP_ORIGIN: address.origin, NODE_ENV: process.env.NODE_ENV })
 /* The record follows the fake database as it follows the real one, into the fake Registr. */
 const recordQueue = startRecordQueue(fakeApp.app.record)
 
 let mailPrinted = 0
-const server = await serve({
-  async fetch(request) {
-    try {
-      return await fakeApp.fetch(request)
-    } catch (error) {
-      if (!(request.signal.aborted && error === request.signal.reason)) console.error(error)
-      return new Response('Internal Server Error', { status: 500 })
-    } finally {
-      for (let message of fakeApp.app.mail.slice(mailPrinted)) {
-        console.log(`[mail] to ${message.to}: ${message.subject}`)
-      }
-      mailPrinted = fakeApp.app.mail.length
-    }
+function printMail() {
+  for (let message of fakeApp.app.mail.slice(mailPrinted)) {
+    console.log(`[mail] to ${message.to}: ${message.subject}`)
+  }
+  mailPrinted = fakeApp.app.mail.length
+}
+
+await serveFake(
+  {
+    /* The record's pass under way ends before the app closes. */
+    close: () => recordQueue.stop().then(() => fakeApp.close()),
+    fetch: (request) => fakeApp.fetch(request),
   },
-  hostname: host,
-  port,
-})
+  address,
+  printMail,
+)
 
 let addresses = await fakeApp.addresses()
-console.log(`Fake app on http://${host}:${port}`)
 console.log(`  controls:      ${addresses.controls}`)
 console.log(`  article page:  ${addresses.article}`)
 console.log(`  artworks page: ${addresses.artworks}`)
-
-/* Every connection closes at once, and the record's pass under way ends before the app closes. */
-let stopping: Promise<void> | undefined
-
-function shutdown() {
-  stopping ??= Promise.all([recordQueue.stop(), server.stop(true).catch(console.error)])
-    .then(() => fakeApp.close())
-    .finally(() => process.exit(0))
-}
-
-process.on('SIGINT', shutdown)
-process.on('SIGTERM', shutdown)
