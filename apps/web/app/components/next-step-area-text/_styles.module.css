@@ -1,0 +1,9 @@
+.text {
+  @layer variant {
+    margin-block: 0;
+    font-size: var(--font-size-md);
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+}

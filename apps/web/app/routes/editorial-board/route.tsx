@@ -2,6 +2,7 @@
 import { Suspense } from 'react'
 import { Await } from 'react-router'
 import { Divider } from '~/components/divider'
+import { EditorialBoardInvitation } from '~/components/editorial-board-invitation'
 import { Heading } from '~/components/heading'
 import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
@@ -74,6 +75,9 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
           .
         </Paragraph>
       </div>
+
+      {/* Outside the text column, at the width it has under an article (15a). */}
+      <EditorialBoardInvitation />
     </Page>
   )
 }

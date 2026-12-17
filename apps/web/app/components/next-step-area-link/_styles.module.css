@@ -1,0 +1,10 @@
+/* Across the area on a phone, at its own width beside text above 768 px. */
+.link {
+  @layer variant {
+    align-self: stretch;
+
+    @media all and (width > 768px) {
+      align-self: flex-start;
+    }
+  }
+}

@@ -74,15 +74,18 @@ export default [
       route(':fileName', 'routes/archive/issue-pdf/route.tsx'),
     ]),
 
-    // Editorial Board routes
-    route('editorial-board', 'routes/editorial-board/route.tsx'),
+    // Editorial Board routes; the layout gives the application its ‹ Redakce.
+    layout('routes/editorial-board/__layout/route.tsx', [
+      route('editorial-board', 'routes/editorial-board/route.tsx'),
 
-    // The editorial-board application from the leaflet (design 15e). Hidden:
-    // nothing on the site links to it, and it is not in robots.txt either.
-    route(
-      'editorial-board/enrolment',
-      'routes/editorial-board/enrolment/route.tsx',
-    ),
+      // The editorial-board application (design 15e), reached from the end of
+      // every article, from the editorial-board page and from the leaflet's QR
+      // code. Not indexed, and not in robots.txt either.
+      route(
+        'editorial-board/enrolment',
+        'routes/editorial-board/enrolment/route.tsx',
+      ),
+    ]),
     route(
       'editorial-board/enrolment/sent',
       'routes/editorial-board/enrolment/sent/route.tsx',
@@ -96,8 +99,8 @@ export default [
       'routes/editorial-board/enrolment/confirm/done/route.tsx',
     ),
 
-    // Where the re-confirmation e-mails lead (design 15j). Hidden like the enrolment:
-    // only the e-mails link to it. The script builds the address
+    // Where the re-confirmation e-mails lead (design 15j). Hidden: only the
+    // e-mails link to it. The script builds the address
     // (SCRIPT__Editorial_Board__Membership, CONFIG.activityCheck.confirmPath).
     route(
       'editorial-board/activity/confirm',
