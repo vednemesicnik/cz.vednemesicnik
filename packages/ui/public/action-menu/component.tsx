@@ -105,11 +105,12 @@ const separatorStyle = css({
 })
 
 /**
- * Where the open menu stands, in the trigger's own coordinates: the trigger's right edge, which
- * the menu's right edge meets, and the menu's top. Nothing is measured against the window, whose
- * width and height a page wider than a phone's screen would make wrong.
+ * Where the open menu stands, in the trigger's own coordinates: the menu's top, and the trigger's
+ * edge the menu meets, its right edge as `.vdm-menu--end`, or its left edge as `.vdm-menu--start`
+ * where the menu has no room to the left. Nothing is measured against the window, whose width and
+ * height a page wider than a phone's screen would make wrong.
  */
-type Place = { right: number; top: number }
+type Place = { edge: number; isFromStart: boolean; top: number }
 
 /**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
@@ -123,7 +124,8 @@ type Place = { right: number; top: number }
  * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
  * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
  * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, and closes when the page scrolls or resizes,
+ * above it where the window has no room below, to the left of `⋯`'s right edge, rightwards from
+ * its left edge where the window has no room to the left, and closes when the page scrolls or resizes,
  * which would leave it behind its row.
  */
 export const ActionMenu = clientEntry(
@@ -169,7 +171,7 @@ export const ActionMenu = clientEntry(
       let box = trigger.getBoundingClientRect()
       isOpen = true
       isLeaving = false
-      place = { right: box.right, top: box.bottom + GAP }
+      place = { edge: box.right, isFromStart: false, top: box.bottom + GAP }
       outside = new AbortController()
       document.addEventListener(
         'pointerdown',
@@ -185,17 +187,23 @@ export const ActionMenu = clientEntry(
       })
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
-      /* Measured once drawn: above `⋯` only where it fits there and not below. The visible part
-         of the page is the visual viewport, which a zoomed-out phone makes smaller. */
+      /* Measured once drawn: above `⋯` only where it fits there and not below, and from `⋯`'s
+         left edge where it would run past the left of the screen, as from a `⋯` near the start
+         of a narrow column. The visible part of the page is the visual viewport, which a
+         zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
-        let size = menu.getBoundingClientRect().height
+        let { height, width } = menu.getBoundingClientRect()
         let view = window.visualViewport
+        let visibleLeft = view?.offsetLeft ?? 0
         let visibleTop = view?.offsetTop ?? 0
         let visibleBottom = visibleTop + (view?.height ?? window.innerHeight)
-        let isShortBelow = box.bottom + GAP + size > visibleBottom
-        if (isShortBelow && box.top - GAP - size >= visibleTop) {
-          place = { right: place.right, top: box.top - GAP - size }
+        let isShortBelow = box.bottom + GAP + height > visibleBottom
+        let top =
+          isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
+        let isFromStart = box.right - width < visibleLeft
+        if (top !== place.top || isFromStart) {
+          place = { edge: isFromStart ? box.left : box.right, isFromStart, top }
           handle.update()
         }
       })
@@ -336,11 +344,11 @@ export const ActionMenu = clientEntry(
                 place === null
                   ? undefined
                   : {
-                      left: `${place.right}px`,
+                      left: `${place.edge}px`,
                       position: 'fixed',
                       right: 'auto',
                       top: `${place.top}px`,
-                      transform: 'translateX(-100%)',
+                      transform: place.isFromStart ? 'none' : 'translateX(-100%)',
                     }
               }
             >
