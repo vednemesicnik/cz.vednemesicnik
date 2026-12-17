@@ -80,7 +80,8 @@ and gives nothing: what a person sees comes from their groups.
 - **A guide is found by its key within what the person may read**: the sections of their groups
   and the shared guides. A guide of a section they are not in answers 404, the same page as a
   guide that does not exist or was deleted (`12e`), so its existence leaks nothing. The same
-  holds for a link's edit and remove paths.
+  holds for a link's edit, move and remove paths; its _Vrátit_ answers as for a link already
+  deleted (_Odkaz už vrátit nejde._), whether it exists or not.
 - **Administrators keep Settings only** (product decision 8): the sections, their groups and the
   administrators. Being an administrator opens no section and edits no guide or link. Their list
   is read on every request; the last cannot be removed.
