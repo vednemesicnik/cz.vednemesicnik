@@ -108,6 +108,14 @@ Work through the plan's steps **end to end without asking between steps**. Repor
 don't narrate every edit; track the steps with the task tools when there are more than a
 handful. Reuse what the plan names; keep the diff to its scope — no drive-by refactors.
 
+**Never write a file by copying a sibling app's.** Before a file starts as a copy of another
+`apps/*` file (same path or the same shape), stop: the shared mechanism moves into the package
+(`packages/server-kit`, `packages/ui`) in this change, and every app that holds it switches to
+it; only policy that merely looks alike (who may sign in, roles, routes, words) stays per app
+([root AGENTS.md](../../../AGENTS.md) § Repository Layout). If the plan did not name the move,
+that is a deviation: decide it per [decide-and-inform](../../rules/decide-and-inform/RULE.md)
+and name it in the Finish report.
+
 **The documents change with the code.** Make the edits the plan's _The written design_ names
 to the app's **Written design**, in the words of what is true once the branch lands, never as
 history. When the issue resolves a finding of a dated review document, write the issue number
