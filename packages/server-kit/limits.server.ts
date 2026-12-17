@@ -20,9 +20,6 @@ import { stamp } from './stamp.ts'
  * Which kinds there are, what a key is and how long a row is kept are the app's. A place taken
  * stays taken when what it was for then fails, so the limits err on the side of letting less
  * through.
- *
- * An app whose table still counts its rows (`id INTEGER PRIMARY KEY`) passes no `newId`, and
- * SQLite numbers the row.
  */
 
 export type Limit = { cap: number; window: Temporal.Duration }
@@ -48,7 +45,7 @@ export type LimitStore<Kind extends string> = {
 /** @param options.newId Makes a new row's ID, as the app makes its own. */
 export function createLimitStore<Kind extends string>(
   database: Database,
-  { newId }: { newId?: () => string } = {},
+  { newId }: { newId: () => string },
 ): LimitStore<Kind> {
   async function eventsSince(kind: Kind, key: string, since: Temporal.Instant) {
     let result = await database.exec(
@@ -70,10 +67,8 @@ export function createLimitStore<Kind extends string>(
         let events = await eventsSince(kind, key, at.subtract(limit.window))
         if (events.length >= limit.cap) return false
         await database.exec(
-          newId === undefined
-            ? sql`INSERT INTO limit_events (kind, key, at) VALUES (${kind}, ${key}, ${stamp(at)})`
-            : sql`INSERT INTO limit_events (id, kind, key, at)
-                VALUES (${newId()}, ${kind}, ${key}, ${stamp(at)})`,
+          sql`INSERT INTO limit_events (id, kind, key, at)
+            VALUES (${newId()}, ${kind}, ${key}, ${stamp(at)})`,
         )
         return true
       })

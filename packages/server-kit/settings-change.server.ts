@@ -20,11 +20,6 @@ export function formText(context: ChangeContext, name: string): string {
   return typeof value === 'string' ? value : ''
 }
 
-/** A counted row's id from the address, or `null` for anything that cannot be one. */
-export function idParam(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
-}
-
 /**
  * A row's ID from the address, or `null` for anything that cannot be one, which the action answers
  * as it answers an ID no row has.
