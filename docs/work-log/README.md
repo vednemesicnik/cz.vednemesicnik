@@ -128,7 +128,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0094](0094-publikace-is-production-unless-node-env-names-development-or-test.md) | Publikace is production unless NODE_ENV names development or test | 2026-11-27 |  |
 | [0095](0095-a-job-started-by-hand-is-a-request-its-claim-redeems-and-says-nothing-about-its-trigger.md) | A job started by hand is a request its claim redeems, and says nothing about its trigger | 2026-11-27 |  |
 | [0096](0096-only-a-major-version-is-planned-as-a-milestone.md) | Only a major version is planned as a milestone | 2026-11-27 |  |
-| [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 |  |
+| [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 | [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) |
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
 | [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
 | [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 | [0128](0128-the-remix-apps-write-their-light-dark-tokens-from-the-design-systems-tokens-json.md) |
@@ -196,3 +196,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0162](0162-portals-link-changes-carry-what-they-were-made-on-and-a-removal-is-undone-from-its-toast.md) | Portál's link changes carry what they were made on, and a removal is undone from its toast | 2026-12-17 |  |
 | [0163](0163-the-editorial-board-enrolment-is-linked-from-every-article-and-from-redakce.md) | The editorial-board enrolment is linked from every article and from *Redakce* | 2026-12-17 |  |
 | [0164](0164-portals-guide-form-works-without-script-and-a-refused-save-hands-back-the-text.md) | Portál's guide form works without script, and a refused save hands back the text | 2026-12-17 |  |
+| [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) | The Remix apps' SQLite conventions live in the server kit, and a test holds every schema to them | 2026-12-17 |  |

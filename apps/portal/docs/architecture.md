@@ -117,6 +117,10 @@ partnerships and the events stay on Google Drive and are only linked; the tasks 
 Settled on 17 Dec 2026 (#1498). States are derived from timestamps and nullable references, never
 stored as enums, as in Účty and Úkoly.
 
+Every row is keyed by a CUID the app makes (`newRowId()`) and every reference is text, as the
+server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md) § Writing the
+SQL says for every Remix app; the order of writing is `rowid`, never the ID (#1537).
+
 ```mermaid
 erDiagram
   SECTION ||--o{ LINK : holds
@@ -125,7 +129,7 @@ erDiagram
   PERSON ||--o{ GUIDE_EVENT : acted
 
   SECTION {
-    int id PK
+    text id PK "a CUID"
     text name "Redakce; unique"
     text group_email "sefredaktorstvo@…; unique, changeable"
     int position "order on the dashboard"
@@ -133,8 +137,8 @@ erDiagram
     instant created_at
   }
   LINK {
-    int id PK
-    int section_id FK "null: Pro všechny"
+    text id PK "a CUID"
+    text section_id FK "null: Pro všechny"
     text label "at most 80"
     text url "https only, at most 2 000"
     text description "optional, at most 160"
@@ -145,19 +149,19 @@ erDiagram
     instant removed_at "set by Odebrat, cleared by Vrátit"
   }
   GUIDE {
-    int id PK
+    text id PK "a CUID"
     text key "korektoruv-tahak; unique, at most 60, never changed"
     text title "at most 120"
     text body "Markdown, at most 40 000"
-    int section_id FK "null: shared at /shared/{key}"
+    text section_id FK "null: shared at /shared/{key}"
     int version "raised by every save"
     instant created_at
     text updated_by FK "email"
     instant updated_at
   }
   GUIDE_EVENT {
-    int id PK
-    int guide_id FK "ON DELETE CASCADE"
+    text id PK "a CUID"
+    text guide_id FK "ON DELETE CASCADE"
     text kind "created, imported, edited, shared, unshared, moved"
     text actor_email FK
     instant at
@@ -174,7 +178,7 @@ erDiagram
     instant last_seen_at
   }
   ADMINISTRATOR {
-    int id PK "names the row in an address, so no address reaches a URL or the log"
+    text id PK "a CUID; names the row in an address, so no address reaches a URL or the log"
     text email "unique"
     text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at

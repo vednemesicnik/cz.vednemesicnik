@@ -88,8 +88,17 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
   for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
 
+- **`key.server.ts`** and **`row-id.server.ts`** — `newKey()`, the CUID every key an app makes
+  is (a form key, a run key, a Drive tag), `isKey()` and `isFormKey()`; `newRowId()`, a new row's
+  ID, and `isRowId()`, whether a value from an address, a form or a payload can be one.
+
+- **`schema-conventions.server.ts`** — `schemaDepartures(database)`, every departure of a
+  migrated schema from [docs/migrations.md](docs/migrations.md) § Writing the SQL: a table not
+  `STRICT`, a key or a reference not `TEXT`, a boolean without its `CHECK`. Each app's suite
+  expects none.
+
 - **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
-  (`formText()`, `idParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
+  (`formText()`, `rowIdParam()`, and `idParam()` for an app whose rows are still counted) and `roleLost(context, home)`, the answer to a sender who no longer
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
@@ -217,6 +226,10 @@ routes, screens or policy. The policy stays in the app: who may sign in, how lon
 lasts, an app's defaults (its database file, its migrations folder, its root). Each app keeps a
 thin module where it has such defaults (`app/assets.ts`, `app/data/database.server.ts`) and
 imports the rest from here by file, `@vednemesicnik/server-kit/environment.ts`.
+
+**The conventions of every app's database are here too**: [docs/migrations.md](docs/migrations.md)
+— how migrations are laid out, run and written, and how a table is rebuilt — binds each Remix
+app whole, beside the code that keeps them.
 
 **Nothing here is served.** No asset server mounts this package, so none of it reaches a
 browser; a module a browser needs belongs in `packages/ui/public/`.

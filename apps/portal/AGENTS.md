@@ -45,9 +45,10 @@ pnpm format:check
 
 **Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping.
 **The database is `DATABASE_PATH`, `./db/portal.sqlite` by default**; `createPortal` applies
-pending migrations from `db/migrations` before its first request, and a migration that has run is
-never edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) holds for
-Portál too). `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
+pending migrations from `db/migrations` before its first request, and its migrations follow the server kit's
+[docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
+and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app will be
