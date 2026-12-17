@@ -8,6 +8,7 @@ import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/co
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { GROUP_ORDER, GROUP_TITLES, type OverviewEntry } from '../domain/overview.ts'
 import type { SignedInUser } from '../middleware/auth.server.ts'
@@ -17,7 +18,6 @@ import { MeetingGroup } from '../ui/meeting-group/component.tsx'
 import { MeetingGroupTitle } from '../ui/meeting-group-title/component.tsx'
 import { MeetingRow } from '../ui/meeting-row/component.tsx'
 import { MeetingRows } from '../ui/meeting-rows/component.tsx'
-import type { PageToast } from '../ui/toast.server.ts'
 import { Document } from './document.tsx'
 
 /* `11b`, copy `vnd8eoj5`. */

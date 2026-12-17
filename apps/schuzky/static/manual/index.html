@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manuál · Schůzky</title>
+    <meta
+      name="description"
+      content="Jak ve Schůzkách Vedneměsíčníku hlasovat o termínu, založit a potvrdit schůzku a spravovat Nastavení."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="/manual/ui/manual/manual.css" />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="Obsah">
+        <p><a href="#uvod">Úvod</a></p>
+        <ol>
+          <li><a href="#prihlaseni">Jak otevřít schůzku</a></li>
+        </ol>
+        <p><a href="#pozvani">Pozvaní</a></p>
+        <ol>
+          <li><a href="#prehled">Přehled schůzek</a></li>
+          <li><a href="#archiv">Proběhlé a&nbsp;zrušené schůzky</a></li>
+          <li><a href="#hlasovani">Hlasování</a></li>
+          <li><a href="#odhad">Odhad z&nbsp;kalendáře</a></li>
+          <li><a href="#host">Bez účtu na doméně</a></li>
+          <li><a href="#otevreny-odkaz-hlas">Hlas přes otevřený odkaz</a></li>
+          <li><a href="#po-potvrzeni">Po potvrzení termínu</a></li>
+        </ol>
+        <p><a href="#organizatori">Organizátoři</a></p>
+        <ol>
+          <li><a href="#nova-schuzka">Nová schůzka</a></li>
+          <li><a href="#hlasy">Hlasy a&nbsp;připomenutí</a></li>
+          <li><a href="#otevreny-odkaz">Otevřený odkaz</a></li>
+          <li><a href="#upravy">Úpravy během hlasování</a></li>
+          <li><a href="#konec-hlasovani">Konec hlasování</a></li>
+          <li><a href="#potvrzeni">Potvrzení termínu</a></li>
+          <li><a href="#zmeny">Změny potvrzené schůzky</a></li>
+          <li><a href="#zruseni">Zrušení schůzky</a></li>
+          <li><a href="#emaily">E-maily při organizování schůzky</a></li>
+        </ol>
+        <p><a href="#spravci">Správci</a></p>
+        <ol>
+          <li><a href="#pristup">Přístup</a></li>
+          <li><a href="#skupiny">Skupiny k&nbsp;pozvání</a></li>
+          <li><a href="#ucty-kalendar">Účty Schůzek a&nbsp;kalendář spolku</a></li>
+          <li><a href="#ulohy">Úlohy na pozadí</a></li>
+        </ol>
+        <p><a href="#otazky">Když něco nejde</a></p>
+        <ol>
+          <li><a href="#nejde-zalozit">Nemůžu založit schůzku</a></li>
+          <li><a href="#ztraceny-odkaz">Host nemá odkaz</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <header id="uvod">
+          <p class="eyebrow">Vedneměsíčník · Schůzky</p>
+          <h1>Manuál pro pozvané, organizátory a&nbsp;správce</h1>
+          <p class="lead">
+            Ve Schůzkách navrhnete termíny, pozvete ostatní a&nbsp;zjistíte, kdy se kdo může sejít.
+            Jakmile organizátor potvrdí termín, Google všem pozvaným pošle pozvánku do kalendáře.
+          </p>
+          <p>
+            Přejít na část pro <a href="#pozvani"><strong>pozvané</strong></a
+            >, pro <a href="#organizatori"><strong>organizátory</strong></a> nebo pro
+            <a href="#spravci"><strong>správce</strong></a
+            >.
+          </p>
+          <p class="note-inline">
+            Všechny údaje na obrázcích jsou smyšlené, včetně jmen, adres a&nbsp;domény
+            vednemesicnik.test.
+          </p>
+        </header>
+
+        <section aria-labelledby="prihlaseni">
+          <h3 id="prihlaseni">Jak otevřít schůzku</h3>
+          <p>
+            <strong>Bez účtu na doméně</strong> se nepřihlašujete. V&nbsp;e-mailové pozvánce zvolte
+            <span class="ui">Hlasovat o&nbsp;termínech</span>. Osobní odkaz otevře jen tuto schůzku.
+            Pokud máte odkaz ze skupinového chatu, přejděte na část
+            <a href="#otevreny-odkaz-hlas">Hlas přes otevřený odkaz</a>.
+          </p>
+          <p>
+            <strong>S&nbsp;účtem na doméně</strong> otevřete
+            <a href="/">schuzky.vednemesicnik.cz</a> a&nbsp;zvolte
+            <span class="ui">Přihlásit se přes Google</span>. Použijte účet s&nbsp;adresou
+            @vednemesicnik.cz. Přihlášení platí sedm dní od chvíle, kdy se přihlásíte. Uvidíte
+            schůzky, které organizujete nebo na které vás někdo pozval na adresu účtu.
+          </p>
+        </section>
+
+        <section aria-labelledby="pozvani">
+          <h2 id="pozvani">Pozvaní</h2>
+
+          <h3 id="prehled">Přehled schůzek</h3>
+          <figure>
+            <a href="/manual/img/prehled.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/prehled.webp"
+                width="2560"
+                height="1428"
+                alt="Přehled se skupinami Čeká na vás, Hledá se termín a Potvrzené. V každé je jedna schůzka se stavem."
+            /></a>
+            <figcaption>Schůzku otevřete výběrem jejího názvu.</figcaption>
+          </figure>
+          <p>Po přihlášení vidíte své schůzky ve třech skupinách:</p>
+          <ul>
+            <li>
+              <strong>Čeká na vás</strong>. U&nbsp;schůzek, na které vás někdo pozval, chybí váš
+              hlas nebo volba u&nbsp;nového termínu. U&nbsp;schůzek, které organizujete, máte vybrat
+              termín. Počet těchto schůzek vidíte i&nbsp;v&nbsp;levém panelu.
+            </li>
+            <li>
+              <strong>Hledá se termín</strong>. Hlasuje se nebo čekáte, až organizátor vybere
+              termín. Pokud schůzku organizujete, během hlasování vidíte
+              <strong>Hlasuje se</strong>, i&nbsp;když jste ještě nehlasovali.
+            </li>
+            <li>
+              <strong>Potvrzené</strong>. Termín je potvrzený a&nbsp;událost je v&nbsp;kalendáři
+              spolku.
+            </li>
+          </ul>
+
+          <h3 id="archiv">Proběhlé a&nbsp;zrušené schůzky</h3>
+          <p>
+            V&nbsp;levém panelu zvolte <span class="ui">Proběhlé a&nbsp;zrušené</span>.
+            U&nbsp;automaticky zrušené schůzky najdete také důvod.
+          </p>
+          <p>
+            Po 12 měsících od konce nebo zrušení schůzky Schůzky smažou schůzku i&nbsp;hlasy. Jméno
+            hosta smažou až s&nbsp;poslední schůzkou, na kterou byl pozvaný.
+          </p>
+          <p>
+            Událost proběhlé schůzky v&nbsp;kalendáři spolku zůstane. Před smazáním schůzky
+            z&nbsp;ní Schůzky bez upozornění odeberou hosty a&nbsp;popis. Dokud se hosty nepodaří
+            odebrat, zůstane i&nbsp;schůzka. V&nbsp;události zůstanou pozvaní s&nbsp;účtem na
+            doméně, název, čas, místo a&nbsp;případný odkaz na Google Meet.
+          </p>
+
+          <h3 id="hlasovani">Hlasování</h3>
+          <figure>
+            <a href="/manual/img/hlasovani.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/hlasovani.webp"
+                width="2560"
+                height="1428"
+                alt="Formulář Váš hlas se třemi termíny. U každého je údaj váš kalendář: volno a tlačítka Můžu, Když to bude nutné a Nemůžu. Nahoře je tlačítko Vyplnit podle kalendáře, dole Odeslat hlas."
+            /></a>
+            <figcaption>U&nbsp;každého termínu musí být zvolená jedna možnost.</figcaption>
+          </figure>
+          <ol class="steps">
+            <li>Otevřete schůzku z&nbsp;přehledu nebo z&nbsp;odkazu v&nbsp;e-mailu.</li>
+            <li>
+              U&nbsp;každého termínu zvolte <strong>Můžu</strong>,
+              <strong>Když to bude nutné</strong> nebo <strong>Nemůžu</strong>.
+            </li>
+            <li>Zvolte <span class="ui">Odeslat hlas</span>.</li>
+          </ol>
+          <p>
+            Za všechny termíny odesíláte jeden hlas. Změnit ho můžete do konce hlasování. Hlasovat
+            můžete i&nbsp;v&nbsp;poslední uvedený den, dokud organizátor termín nepotvrdí nebo
+            schůzku nezruší.
+          </p>
+          <p>
+            Když organizátor přidá termín, otevřete schůzku, doplňte volbu a&nbsp;hlas znovu
+            odešlete. Pokud vás někdo pozval na adresu účtu, uvidíte v&nbsp;přehledu
+            <strong>Čeká na váš hlas</strong>.
+          </p>
+          <p>
+            Nad termíny najdete <strong>Časy v&nbsp;SEČ</strong> nebo
+            <strong>Časy v&nbsp;SELČ</strong>. Pokud se mezi termíny mění čas, najdete zkratku
+            u&nbsp;každého času zvlášť.
+          </p>
+          <p>
+            Pod formulářem vidíte, jak hlasovali ostatní, pokud organizátor jejich hlasy neskryl.
+          </p>
+
+          <h3 id="odhad">Odhad z&nbsp;kalendáře</h3>
+          <p>
+            S&nbsp;účtem na doméně vidíte ve formuláři u&nbsp;termínů odhad z&nbsp;vlastního
+            kalendáře. Volba <span class="ui">Vyplnit podle kalendáře</span> předvyplní
+            <strong>Můžu</strong> tam, kde máte <strong>volno</strong>, a&nbsp;<strong
+              >Nemůžu</strong
+            >
+            tam, kde máte <strong>obsazeno</strong>. Volby zkontrolujte a&nbsp;zvolte
+            <span class="ui">Odeslat hlas</span>. Odhad se jako hlas nepočítá.
+          </p>
+          <p>
+            Pokud organizátor hlasy neskryl, uvidíte s&nbsp;účtem v&nbsp;tabulce také odhady
+            u&nbsp;lidí bez hlasu. Údaj <strong>nevíme</strong> znamená, že pozvaný kalendář
+            nesdílí, kalendář neodpověděl nebo jde o&nbsp;hosta. Po odeslání hlasu nahradí
+            v&nbsp;tabulce odhad skutečný hlas. Ve vlastním formuláři svůj odhad uvidíte dál.
+          </p>
+          <p>
+            Jako host ani při návštěvě přes otevřený odkaz odhady neuvidíte. U&nbsp;lidí
+            s&nbsp;účtem, kteří ještě nehlasovali, se hostům ve viditelné tabulce zobrazí
+            <strong>bez hlasu</strong>.
+          </p>
+
+          <h3 id="host">Bez účtu na doméně</h3>
+          <figure>
+            <a href="/manual/img/pozvanka-email.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/pozvanka-email.webp"
+                width="2560"
+                height="1428"
+                alt="E-mail Kdy můžete? s navrženými termíny, termínem pro hlasování a tlačítkem Hlasovat o termínech."
+            /></a>
+            <figcaption>Tlačítko v&nbsp;pozvánce je váš osobní odkaz.</figcaption>
+          </figure>
+          <p>
+            Pokud nemáte účet @vednemesicnik.cz, jste <strong>host</strong>. V&nbsp;pozvánce zvolte
+            <span class="ui">Hlasovat o&nbsp;termínech</span>. Osobní odkaz otevře jen tuto schůzku.
+            Nepřeposílejte ho, kdo ho má, může hlasovat vaším jménem.
+          </p>
+          <figure>
+            <a href="/manual/img/host-hlasovani.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/host-hlasovani.webp"
+                width="2560"
+                height="1428"
+                alt="Stránka schůzky pro hosta. Nahoře je Hlasujete jako s e-mailovou adresou, ve formuláři pole Vaše jméno a tři termíny s volbami."
+            /></a>
+            <figcaption>
+              Při prvním hlasování vyplňte jméno, pod kterým vás uvidí ostatní.
+            </figcaption>
+          </figure>
+          <p>
+            Hlas odešlete stejně jako ostatní. Změnit ho můžete přes platný osobní odkaz až do konce
+            hlasování. Pokud odkaz ztratíte, postupujte podle části
+            <a href="#ztraceny-odkaz">Host nemá odkaz</a>.
+          </p>
+          <figure>
+            <a href="/manual/img/host-ucet.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/host-ucet.webp"
+                width="2560"
+                height="1428"
+                alt="Pod odeslaným hlasem je modrá výzva k žádosti o účet s tlačítky Požádat o účet a Teď ne."
+            /></a>
+            <figcaption>Výzva k&nbsp;žádosti o&nbsp;účet se zobrazuje jen hostům.</figcaption>
+          </figure>
+          <p>
+            <strong>Členové spolku a&nbsp;šéfredaktoři</strong> si mohou požádat o&nbsp;účet na
+            doméně. <span class="ui">Požádat o&nbsp;účet</span> otevře v&nbsp;nové záložce aplikaci
+            Účty. Volbou <span class="ui">Teď ne</span> výzvu u&nbsp;této schůzky skryjete. Pokud už
+            žádost čeká, uvidíte místo výzvy, od kdy čeká.
+          </p>
+          <p>
+            I&nbsp;po založení účtu otevírejte tuto schůzku osobním odkazem. V&nbsp;přehledu uvidíte
+            až schůzky, na které vás někdo pozve na adresu účtu.
+          </p>
+
+          <h3 id="otevreny-odkaz-hlas">Hlas přes otevřený odkaz</h3>
+          <p>
+            <strong>Otevřený odkaz</strong> může organizátor sdílet třeba ve skupinovém chatu. Pokud
+            už jste přihlášeni účtem na doméně, otevřením odkazu se rovnou přidáte k&nbsp;pozvaným.
+          </p>
+          <figure>
+            <a href="/manual/img/otevreny-odkaz-formular.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/otevreny-odkaz-formular.webp"
+                width="2560"
+                height="1428"
+                alt="Formulář otevřeného odkazu s poli Vaše jméno a E-mail a s výzvou pro členy, aby se přihlásili přes Google."
+            /></a>
+            <figcaption>Bez přihlášení vyplníte jméno, e-mail a&nbsp;hlas.</figcaption>
+          </figure>
+          <p>
+            Bez přihlášení vyplňte jméno a&nbsp;e-mail, u&nbsp;každého termínu vyberte jednu možnost
+            a&nbsp;odešlete hlas. Na zadané adrese vyhledejte e-mail
+            <strong>Potvrďte hlas</strong> a&nbsp;otevřete odkaz v&nbsp;něm. Teprve pak se hlas
+            započítá. Do té doby ho nikdo nevidí. Pokud e-mail nemůžete najít, zkontrolujte spam
+            nebo na stránce zvolte <span class="ui">Poslat znovu</span>.
+          </p>
+
+          <h3 id="po-potvrzeni">Po potvrzení termínu</h3>
+          <p>
+            Když organizátor termín potvrdí, pošle vám Google pozvánku do kalendáře. Na ni
+            odpovídáte v&nbsp;kalendáři: Ano, Ne nebo Možná. Schůzky účast nesledují. O&nbsp;změně
+            termínu, názvu, popisu nebo místa vám dá vědět Google.
+          </p>
+        </section>
+
+        <section aria-labelledby="organizatori">
+          <h2 id="organizatori">Organizátoři</h2>
+          <p>
+            Schůzku může založit každý člen skupiny, kterou správci uvedli v&nbsp;Nastavení
+            v&nbsp;části <a href="#pristup">Přístup</a>. Pokud tlačítko
+            <span class="ui">Nová schůzka</span> nevidíte, postupujte podle části
+            <a href="#nejde-zalozit">Nemůžu založit schůzku</a>.
+          </p>
+
+          <h3 id="nova-schuzka">Nová schůzka</h3>
+          <figure>
+            <a href="/manual/img/nova-schuzka.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nova-schuzka.webp"
+                width="2560"
+                height="1428"
+                alt="Formulář Nová schůzka s vyplněným názvem Lednová redakční rada, popisem a místem. V poli Lidé a skupiny je skupina Redakční rada."
+            /></a>
+            <figcaption>
+              Do pole Lidé a&nbsp;skupiny začněte psát jméno nebo název skupiny.
+            </figcaption>
+          </figure>
+          <ol class="steps">
+            <li>V&nbsp;přehledu zvolte <span class="ui">Nová schůzka</span>.</li>
+            <li>
+              Vyplňte <strong>Název</strong>, případně popis a&nbsp;místo. Popis bude
+              i&nbsp;v&nbsp;e-mailové pozvánce. Volba
+              <span class="ui">Přidat odkaz na Google Meet</span> vytvoří odkaz až při potvrzení
+              termínu.
+            </li>
+            <li>
+              V&nbsp;poli <strong>Lidé a&nbsp;skupiny</strong> vyberte lidi z&nbsp;adresáře domény
+              a&nbsp;skupiny k&nbsp;pozvání. Hosta bez účtu přidáte zadáním jeho e-mailové adresy.
+              Vy jste mezi pozvanými vždy a&nbsp;hlasujete jako ostatní.
+            </li>
+            <li>Vyberte délku schůzky a&nbsp;navrhněte termíny.</li>
+            <li>
+              V&nbsp;poli <strong>Hlasovat do</strong> vyberte poslední den hlasování. Hlasuje se do
+              tohoto dne včetně. Zvolte <span class="ui">Založit a&nbsp;pozvat</span>.
+            </li>
+          </ol>
+          <figure>
+            <a href="/manual/img/nova-schuzka-terminy.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nova-schuzka-terminy.webp"
+                width="2560"
+                height="1428"
+                alt="Část Termíny se třemi navrženými termíny. U každého je odhad z kalendářů 6 volno a 1 nevíme. Pod nimi je pole Hlasovat do a volba Pozvaní vidí, jak hlasovali ostatní."
+            /></a>
+            <figcaption>
+              Odhad vychází z&nbsp;kalendářů pozvaných. Hlasovat budou až po založení schůzky.
+            </figcaption>
+          </figure>
+          <ul>
+            <li>
+              Všechny termíny mají stejnou délku. Volba <span class="ui">Přidat termín</span> přidá
+              termín o&nbsp;týden později než poslední navržený termín.
+            </li>
+            <li>
+              U&nbsp;každého termínu vidíte počty pozvaných podle odhadu <strong>volno</strong>,
+              <strong>obsazeno</strong> a&nbsp;<strong>nevíme</strong>. Schůzku založíte i&nbsp;bez
+              odhadu.
+            </li>
+            <li>
+              Pozvánku dostanou současní členové vybrané skupiny kromě vás. Kdo se do skupiny přidá
+              později, pozvánku nedostane.
+            </li>
+            <li>
+              Na jednu schůzku můžete pozvat nejvýš 60 lidí včetně sebe. Za den můžete založit
+              nejvýš 10 schůzek.
+            </li>
+            <li>
+              Volba <span class="ui">Pozvaní vidí, jak hlasovali ostatní</span> je při založení bez
+              otevřeného odkazu zapnutá. S&nbsp;otevřeným odkazem jsou hlasy předem skryté. Jakmile
+              někdo hlasuje, skryté hlasy už ostatním nezpřístupníte.
+            </li>
+          </ul>
+          <p>Schůzky pošlou pozvánku k&nbsp;hlasování všem pozvaným kromě vás.</p>
+
+          <h3 id="hlasy">Hlasy a&nbsp;připomenutí</h3>
+          <figure>
+            <a href="/manual/img/hlasy-organizator.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/hlasy-organizator.webp"
+                width="2560"
+                height="1428"
+                alt="Tabulka hlasů. Dva termíny jsou označené Nejvíc Můžu. U lidí bez hlasu je odhad volno nebo obsazeno. Dole jsou součty a tlačítka Vybrat."
+            /></a>
+            <figcaption>
+              Označení Nejvíc Můžu vám pomůže s&nbsp;výběrem. Termín vybíráte vy.
+            </figcaption>
+          </figure>
+          <p>
+            V&nbsp;tabulce vidíte hlasy všech pozvaných. Označení <strong>Nejvíc Můžu</strong>
+            získá z&nbsp;termínů, které ještě nezačaly, ten s&nbsp;nejvíce hlasy
+            <strong>Můžu</strong>. Při shodě rozhoduje nejdřív méně hlasů <strong>Nemůžu</strong>,
+            pak více hlasů <strong>Když to bude nutné</strong>. Pokud shoda trvá, označení uvidíte
+            u&nbsp;více termínů.
+          </p>
+          <p>
+            Svůj hlas vidíte v&nbsp;řádku nad tabulkou. Změníte ho volbou
+            <span class="ui">Změnit</span>.
+          </p>
+          <p>
+            Pod tabulkou najdete seznam <strong>Bez hlasu</strong>. Během hlasování můžete volbou
+            <span class="ui">Připomenout</span> poslat lidem bez hlasu e-mail s&nbsp;odkazem na
+            schůzku. Den před koncem hlasování v&nbsp;8:00 posílají připomínku i&nbsp;Schůzky.
+            U&nbsp;jedné schůzky může odejít jen jedna připomínka za 24 hodin, ruční nebo
+            automatická. Vám jako organizátorovi nepřijde ani jedna.
+          </p>
+
+          <h3 id="otevreny-odkaz">Otevřený odkaz</h3>
+          <p>
+            Otevřený odkaz je jeden odkaz pro skupinový chat nebo e-mailovou konferenci, když
+            neznáte adresy všech. Zapnete ho při zakládání volbou
+            <span class="ui">Vytvořit otevřený odkaz</span>, nebo později v&nbsp;nabídce „⋯“ volbou
+            <span class="ui">Zapnout otevřený odkaz</span>.
+          </p>
+          <figure>
+            <a href="/manual/img/otevreny-odkaz.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/otevreny-odkaz.webp"
+                width="2560"
+                height="1428"
+                alt="Karta Otevřený odkaz s adresou, tlačítkem Kopírovat a volbami Vydat nový odkaz a Vypnout odkaz."
+            /></a>
+            <figcaption>Kartu s&nbsp;odkazem vidíte jen vy.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              Při založení s&nbsp;otevřeným odkazem jsou hlasy předem skryté. Když odkaz zapnete
+              později, Schůzky se vás zeptají, jestli hlasy skrýt.
+              <strong
+                >Pokud je necháte viditelné, jména a&nbsp;hlasy uvidí každý, kdo má odkaz.</strong
+              >
+              Jakmile někdo hlasuje, skrytí už nejde vzít zpět.
+            </li>
+            <li>
+              Kdo se přidal přes odkaz, má u&nbsp;jména <strong>přes odkaz</strong>. Během hlasování
+              ho můžete odebrat volbou <span class="ui">Odebrat…</span> v&nbsp;nabídce „⋯“
+              u&nbsp;jeho jména. Odeberete i&nbsp;jeho hlas.
+            </li>
+            <li>
+              <span class="ui">Vydat nový odkaz</span> zneplatní starý odkaz pro všechny.
+              <span class="ui">Vypnout odkaz</span> ho vypne úplně.
+            </li>
+          </ul>
+
+          <h3 id="upravy">Úpravy během hlasování</h3>
+          <figure>
+            <a href="/manual/img/schuzka-menu.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/schuzka-menu.webp"
+                width="2560"
+                height="1428"
+                alt="Nabídka ⋯ u schůzky s volbami Upravit schůzku, Pozvat další, Zapnout otevřený odkaz a Zrušit schůzku."
+            /></a>
+            <figcaption>Nabídku „⋯“ najdete vedle názvu schůzky.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              <span class="ui">Upravit schůzku</span> mění název, popis, místo, termín konce
+              hlasování a&nbsp;termíny. Pozvané a&nbsp;Google Meet tu nezměníte. Do prvního hlasu
+              můžete změnit i&nbsp;délku a&nbsp;časy termínů. Potom už termín jen přidáte, nebo
+              odeberete i&nbsp;s&nbsp;jeho hlasy. Alespoň jeden budoucí termín musí zůstat.
+            </li>
+            <li>
+              Když přidáte nebo odeberete termín, Schůzky pošlou jeden e-mail se změnami všem, kdo
+              už hlasovali, kromě vás. O&nbsp;změně názvu, popisu, místa nebo konce hlasování e-mail
+              neposílají.
+            </li>
+            <li>
+              <span class="ui">Pozvat další</span> pošle pozvánku jen těm, kdo na schůzce ještě
+              nejsou.
+            </li>
+          </ul>
+
+          <h3 id="konec-hlasovani">Konec hlasování</h3>
+          <p>
+            Po posledním dni hlasování uvidíte <strong>Vyberte termín</strong>, ostatní
+            <strong>Hlasování skončilo</strong>. Následující ráno v&nbsp;8:00 vám Schůzky připomenou
+            výběr termínu. Připomínku posílají každé dva dny, dokud vybíráte a&nbsp;zbývá termín,
+            který můžete potvrdit.
+          </p>
+          <p>
+            Pokud potřebujete víc hlasů, v&nbsp;nabídce „⋯“ zvolte
+            <span class="ui">Prodloužit hlasování</span>. Jako poslední den můžete vybrat dnešek
+            nebo pozdější den před nejbližším navrženým termínem. Pokud takový den nezbývá, volbu
+            v&nbsp;nabídce nenajdete. Hlasy zůstanou a&nbsp;o&nbsp;prodloužení nikomu e-mail
+            nepřijde. Připomínky výběru termínu začnou znovu po novém konci hlasování.
+          </p>
+          <div class="note">
+            <p>
+              Pokud žádný termín nepotvrdíte, Schůzky schůzku zruší v&nbsp;noci po uplynutí 14 dnů
+              od posledního navrženého termínu. Den předem vás upozorní e-mailem. Pozvaným
+              o&nbsp;automatickém zrušení e-mail nepošlou.
+            </p>
+          </div>
+
+          <h3 id="potvrzeni">Potvrzení termínu</h3>
+          <figure>
+            <a href="/manual/img/potvrdit-termin.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/potvrdit-termin.webp"
+                width="2560"
+                height="1428"
+                alt="Okno Potvrdit úterý 19. ledna, 18:00–19:00? Říká, do kterého kalendáře se událost zapíše a kolika pozvaným pošle Google pozvánku. Dole je tlačítko Potvrdit a pozvat."
+            /></a>
+            <figcaption>Před potvrzením můžete ještě přidat odkaz na Google Meet.</figcaption>
+          </figure>
+          <ol class="steps">
+            <li>
+              U&nbsp;termínu, který ještě nezačal, zvolte pod tabulkou
+              <span class="ui">Vybrat</span>.
+            </li>
+            <li>
+              Zkontrolujte termín, kalendář a&nbsp;počet pozvaných. Pokud chcete, přidejte odkaz na
+              Google Meet. Zvolte <span class="ui">Potvrdit a&nbsp;pozvat</span>.
+            </li>
+          </ol>
+          <p>
+            Termín můžete potvrdit i&nbsp;před koncem hlasování. Potvrzením hlasování skončí.
+            Schůzky zapíšou událost do kalendáře spolku, kde ji uvidí všichni s&nbsp;účtem na
+            doméně. Google pak pošle pozvánku všem pozvaným, i&nbsp;hostům.
+          </p>
+          <figure>
+            <a href="/manual/img/potvrzeno.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/potvrzeno.webp"
+                width="2560"
+                height="1428"
+                alt="Potvrzená schůzka s datem úterý 19. ledna 2027, místem a odkazem Otevřít v Kalendáři Google. V tabulce je sloupec označený Vybraný termín."
+            /></a>
+            <figcaption>Odkaz Otevřít v&nbsp;Kalendáři Google vede na událost.</figcaption>
+          </figure>
+
+          <h3 id="zmeny">Změny potvrzené schůzky</h3>
+          <p>Dokud událost neskončí, můžete v&nbsp;nabídce „⋯“ změnit i&nbsp;potvrzenou schůzku.</p>
+          <ul>
+            <li>
+              <span class="ui">Upravit schůzku</span> změní název, popis a&nbsp;místo ve schůzce
+              i&nbsp;v&nbsp;události.
+            </li>
+            <li>
+              <span class="ui">Změnit termín</span> přesune schůzku i&nbsp;událost na jiný
+              z&nbsp;navržených termínů, který je ještě před vámi. Pokud potřebujete termín, který
+              navržený nebyl, schůzku zrušte a&nbsp;založte novou.
+            </li>
+            <li><span class="ui">Zrušit schůzku</span> smaže i&nbsp;událost v&nbsp;kalendáři.</li>
+          </ul>
+          <p>
+            O&nbsp;všech těchto změnách dá pozvaným vědět Google, Schůzky e-mail neposílají. Pokud
+            správce kalendáře spolku přesune událost přímo v&nbsp;kalendáři, změní se termín
+            i&nbsp;ve Schůzkách. Když ji v&nbsp;kalendáři smaže, uvidíte znovu
+            <strong>Vyberte termín</strong>.
+          </p>
+
+          <h3 id="zruseni">Zrušení schůzky</h3>
+          <p>
+            V&nbsp;nabídce „⋯“ zvolte <span class="ui">Zrušit schůzku</span> a&nbsp;zrušení
+            potvrďte. Zrušit můžete během hlasování, při výběru termínu i&nbsp;po potvrzení, dokud
+            událost neskončí. <strong>Zrušenou schůzku nejde obnovit.</strong>
+          </p>
+          <p>
+            Pokud termín ještě nebyl potvrzený, Schůzky pošlou e-mail všem pozvaným kromě vás. Pokud
+            potvrzený byl, smažou událost a&nbsp;pozvané upozorní Google.
+          </p>
+          <p>
+            Po tomto zrušení otevře host schůzku osobním odkazem ještě 14 dní. Při automatickém
+            zrušení přestane osobní odkaz platit hned. Otevřený odkaz dál ukazuje, že je schůzka
+            zrušená.
+          </p>
+
+          <h3 id="emaily">E-maily při organizování schůzky</h3>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Kdy</th>
+                <th scope="col">Komu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Založení schůzky</td>
+                <td>Všem pozvaným kromě organizátora.</td>
+              </tr>
+              <tr>
+                <td>Pozvat další</td>
+                <td>Jen nově pozvaným.</td>
+              </tr>
+              <tr>
+                <td>Přidaný nebo odebraný termín</td>
+                <td>Všem, kdo už hlasovali, kromě organizátora.</td>
+              </tr>
+              <tr>
+                <td>
+                  Den před koncem hlasování v&nbsp;8:00 nebo
+                  <span class="ui">Připomenout</span>
+                </td>
+                <td>
+                  Pozvaným bez hlasu kromě organizátora. Dohromady nejvýš jednou za 24 hodin na
+                  schůzku.
+                </td>
+              </tr>
+              <tr>
+                <td>Ráno po konci hlasování v&nbsp;8:00, pak každé dva dny</td>
+                <td>Organizátorovi, dokud vybírá a&nbsp;má ještě co potvrdit.</td>
+              </tr>
+              <tr>
+                <td>Den před automatickým zrušením</td>
+                <td>Organizátorovi.</td>
+              </tr>
+              <tr>
+                <td>Organizátor zruší schůzku před potvrzením</td>
+                <td>Všem pozvaným kromě organizátora.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Schůzky píšou z&nbsp;adresy schuzky@vednemesicnik.cz. Když pozvaní odpoví, píšou
+            organizátorovi. Pozvánky do kalendáře, změny i&nbsp;zrušení potvrzené schůzky oznamuje
+            Google.
+          </p>
+        </section>
+
+        <section aria-labelledby="spravci">
+          <h2 id="spravci">Správci</h2>
+          <p>
+            Správci vidí v&nbsp;levém panelu navíc <span class="ui">Nastavení</span>. Do cizích
+            schůzek nevidí a&nbsp;zakládat schůzky smějí jen přes skupinu jako ostatní.
+          </p>
+
+          <h3 id="pristup">Přístup</h3>
+          <figure>
+            <a href="/manual/img/nastaveni-pristup.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nastaveni-pristup.webp"
+                width="2560"
+                height="1428"
+                alt="Nastavení, část Přístup. Pod Skupiny Google jsou Výbor spolku a Šéfredakce, pod Správci jeden účet a formulář pro přidání."
+            /></a>
+            <figcaption>Skupiny Google určují, kdo smí zakládat schůzky.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              <strong>Skupiny Google</strong>: členové těchto skupin mohou zakládat schůzky. Schůzky
+              ověří členství při přihlášení. Výsledek platí 10 minut, pak členství ověří znovu.
+              Dokud seznam neobsahuje žádnou skupinu, nemůže schůzku založit nikdo.
+            </li>
+            <li>
+              <strong>Správci</strong> mění Nastavení. Správce je vždy jmenovaný účet, ne skupina.
+            </li>
+          </ul>
+
+          <h3 id="skupiny">Skupiny k&nbsp;pozvání</h3>
+          <p>
+            Při zakládání schůzky se nabízejí lidé s&nbsp;účtem na doméně a&nbsp;skupiny
+            z&nbsp;tohoto seznamu. Přidat jde jen skupinu na doméně, jejíž členy i&nbsp;členy skupin
+            uvnitř vidí celá doména. Skupinu přidáte až po připojení účtu schuzky.app@. Odebrání
+            skupiny se dřívějších pozvánek nedotkne.
+          </p>
+
+          <h3 id="ucty-kalendar">Účty Schůzek a&nbsp;kalendář spolku</h3>
+          <figure>
+            <a href="/manual/img/nastaveni-ucty-kalendar.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/nastaveni-ucty-kalendar.webp"
+                width="2560"
+                height="1428"
+                alt="Nastavení, části Účty Schůzek s připojeným účtem schuzky.app@ a Kalendář spolku s vybraným kalendářem."
+            /></a>
+            <figcaption>
+              Bez připojeného účtu a&nbsp;vybraného kalendáře nejde potvrdit termín.
+            </figcaption>
+          </figure>
+          <p>
+            Pod účtem <code>schuzky.app@vednemesicnik.cz</code> Schůzky čtou volno a&nbsp;obsazeno
+            v&nbsp;kalendářích, hledají lidi a&nbsp;skupiny k&nbsp;pozvání a&nbsp;zapisují události.
+            Pokud účet není připojený, upozorní na to zpráva nad každou stránkou. Zvolte
+            <span class="ui">Připojit účet</span> a&nbsp;v&nbsp;Googlu vyberte právě tento účet.
+          </p>
+          <p>
+            V&nbsp;části <strong>Kalendář spolku</strong> vyberete kalendář, do kterého se zapisují
+            potvrzené schůzky. Když vyberete jiný kalendář, dříve potvrzené schůzky zůstanou
+            v&nbsp;původním kalendáři. Kalendář založí ten, kdo spravuje Google Workspace. Celé
+            doméně umožní čtení a&nbsp;účtu aplikace zápis.
+          </p>
+
+          <h3 id="ulohy">Úlohy na pozadí</h3>
+          <p>
+            Úlohy na pozadí posílají ranní připomínky, kontrolují události v&nbsp;kalendáři, ruší
+            zapomenuté schůzky a&nbsp;mažou staré záznamy. V&nbsp;Nastavení zvolte
+            <span class="ui">Zobrazit úlohy</span>. Uvidíte, kdy která úloha naposledy běžela,
+            a&nbsp;tlačítkem <span class="ui">Spustit teď</span> ji spustíte znovu. Pokud úloha
+            dvakrát za sebou selže nebo přestane běžet, uvidíte nad stránkami upozornění.
+          </p>
+        </section>
+
+        <section aria-labelledby="otazky">
+          <h2 id="otazky">Když něco nejde</h2>
+
+          <h3 id="nejde-zalozit">Nemůžu založit schůzku</h3>
+          <p>
+            Pokud vaše skupina v&nbsp;části <a href="#pristup">Přístup</a> chybí, požádejte správce
+            Schůzek, aby ji tam přidal. Pokud ve skupině chybíte vy, obraťte se na toho, kdo ji
+            spravuje v&nbsp;Googlu. Po přidání do skupiny se odhlaste a&nbsp;znovu přihlaste.
+          </p>
+
+          <h3 id="ztraceny-odkaz">Host nemá odkaz</h3>
+          <p>
+            Otevřete adresu schůzky bez osobního odkazu. Pokud ji neznáte, požádejte o&nbsp;ni
+            organizátora. Zadejte e-mail, na který jste dostali pozvánku, a&nbsp;zvolte
+            <span class="ui">Poslat odkaz znovu</span>. Schůzky pošlou nový osobní odkaz jen na
+            adresu mezi pozvanými. Podle zprávy na stránce nepoznáte, jestli mezi nimi adresa je.
+          </p>
+          <p>
+            Nový osobní odkaz zruší předchozí. Odkaz z&nbsp;připomínky, zprávy o&nbsp;změně termínů,
+            zrušení schůzky nebo potvrzení hlasu dosavadní osobní odkaz neruší.
+          </p>
+        </section>
+
+        <footer>
+          <p>Manuál Schůzek · Vedneměsíčník</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

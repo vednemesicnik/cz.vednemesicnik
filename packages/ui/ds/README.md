@@ -4,9 +4,9 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797236884-8ceb`** on 14 December 2026.
+**Copied from version `1797514830-5d8c`** on 17 December 2026.
 
-- **One copy for every Remix app.** Publikace, Účty and Schůzky draw from it. A refresh is one
+- **One copy for every Remix app.** Publikace, Účty, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
 - **Do not edit them here.** A change goes into the design system first, and then the files are
   copied again, all of them, and the version above is updated.
@@ -115,7 +115,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
-  `__end` into `public/access-end/`, and the add form under the list into `access-add-form/`;
+  `__end` into `public/access-end/`, `__note` into `public/access-note/` and its rules on the row
+  into `public/access-row/`, and the add form under the list into `access-add-form/`;
   `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and

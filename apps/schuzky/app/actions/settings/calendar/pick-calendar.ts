@@ -1,4 +1,5 @@
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { ListCalendars, SharedCalendar } from '../../../calendar/shared-calendars.server.ts'
 import type { AssociationCalendarStore } from '../../../data/association-calendar.server.ts'
@@ -14,7 +15,6 @@ import { now } from '../../../domain/time.ts'
 import type { AppAccount } from '../../../middleware/app-account.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.server.ts'
 import { backToAccounts } from '../account/back-to-accounts.ts'
 import { CALENDAR_FIELD, type CalendarQuestion } from '../calendar-dialog.tsx'
 import { formText, roleLost } from '../change-steps.ts'

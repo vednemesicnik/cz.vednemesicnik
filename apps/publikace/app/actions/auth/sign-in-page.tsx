@@ -1,14 +1,16 @@
 import type { Handle } from 'remix/component'
 
-import { routes } from '../../routes.ts'
+import { domainSignInMessage } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/component.tsx'
-import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+import { routes } from '../../routes.ts'
+import { Document } from '../document.tsx'
 
 /** The refusals `10a` has a sentence for, as they come in `?error=`. */
 export type SignInError = 'domain' | 'expired' | 'notlisted' | 'oauth' | 'unavailable'
@@ -36,18 +38,14 @@ export type SignInPageProps = {
 
 function errorMessage(error: SignInError, domain: string, refusedEmail: string | undefined) {
   switch (error) {
-    case 'domain':
-      return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
-    case 'expired':
-      return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
     case 'notlisted':
       return refusedEmail === undefined
         ? tied`Požádejte šéfredakci o kontakt na správce Publikace. Účet nemá přístup.`
         : tied`Požádejte šéfredakci o kontakt na správce Publikace. Účet ${refusedEmail} nemá přístup.`
-    case 'oauth':
-      return 'Zkuste přihlášení přes Google znovu.'
     case 'unavailable':
       return 'Zkuste se přihlásit za chvíli znovu. Přístup se teď nepodařilo ověřit.'
+    default:
+      return domainSignInMessage(error, domain)
   }
 }
 

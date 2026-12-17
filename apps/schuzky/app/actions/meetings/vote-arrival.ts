@@ -1,8 +1,8 @@
 import { Session } from 'remix/session'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { now, parseStamp } from '../../domain/time.ts'
-import type { PageToast } from '../../ui/toast.server.ts'
 import type { PageContext } from './page-context.ts'
 
 /** The toast on the meeting after a confirmation link recorded the vote (`17f`). */

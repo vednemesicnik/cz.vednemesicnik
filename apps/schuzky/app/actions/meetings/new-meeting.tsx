@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { MeetingStore, NewInvitee } from '../../data/meetings.server.ts'
 import {
@@ -15,7 +16,6 @@ import { now, pragueDate } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, takeToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,

@@ -66,6 +66,11 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
 - **no real data** in fixtures, tests and docs — e-mail addresses use `vednemesicnik.test`
   (the newsroom) and `external.test` (everybody else), never `priklad.cz`, `jinde.cz` or
   `example.com`; people, Drive IDs and links are invented;
+- **no copy between apps** (root `AGENTS.md` § Repository Layout) — for each new file under
+  `apps/*`, look at the same path under the other `apps/*` and at the file it was plainly modelled
+  on; a near-copy is `high`, with the package its shared part belongs in (`packages/server-kit`
+  for server code, `packages/ui` for markup) and the apps that should switch to it. Policy that
+  only looks alike (who may sign in, roles, routes, words) stays per app: not a finding;
 - the boxes of `.github/pull_request_template.md` for the app the diff touches — each is
   something the gates cannot check, so report the ones the diff would leave untrue;
 - the design notes, when given: the screen decides, not the issue's summary of it.

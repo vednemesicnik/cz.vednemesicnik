@@ -4,8 +4,8 @@ The server code the Remix apps of the repository share: what runs a Remix app he
 first screen, and later the mechanisms more than one app needs. A private workspace package,
 never deployed or tagged on its own: each app imports it from its sources, as it imports
 `@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
-on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/AGENTS.md) and
-[Schůzky](../../apps/schuzky/AGENTS.md).
+on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/AGENTS.md),
+[Schůzky](../../apps/schuzky/AGENTS.md) and [Portál](../../apps/portal/AGENTS.md).
 
 ## What lives here
 
@@ -16,7 +16,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
-  `packages/ui/favicon/` at the app's root, and `logRequests()`, Remix's logger with what the
+  `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
+  app's own `static/manual/` without a session, with the stylesheet every manual shares under
+  `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (a callback's query, a shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot.
@@ -82,6 +84,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Which jobs there are, when they run, what they do and who may see them stay in each app.
 
+- **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
+  one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
+  for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
+
+- **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
+  (`formText()`, `idParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
+  administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
+
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
@@ -111,10 +121,33 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
-    (`createFakeGoogle()`), its accounts switched on `/_fake`.
+    (`createFakeGoogle()`), its accounts switched on `/_fake`;
+  - `domain-decision.ts` — `decideDomainSignIn()`, whether Google vouched for an account of the
+    domain (a verified address, `hd` and the address both on it), and `DOMAIN_SIGN_IN_ERRORS`,
+    the `?error=` codes of a sign-in the domain alone decides, and their sentences
+    (`domainSignInMessage()`, `domainRefusalMessage()`); an app with a list of its own layers it
+    over this one;
+  - `sessions.server.ts` — `signInSessions({ identityKey, lifetime, path, prefix })`, an app's
+    session cookie, signed-in-until marker, session storage and the reader of the row's `email`,
+    named by its prefix and its identity key;
+  - `google-controller.server.ts` — `createGoogleSignInController(routes, options)`, Google's
+    code flow on the app's `start` and `callback` routes, the fake Google's way included, and
+    after it the order every app keeps: the app's `decide`, its `refuse` for a refusal or a
+    failed return, its `record` before `completeAuth()` rotates the id, its `open` that fills the
+    new session, then `redirectTo` or `home` with the marker. Its hooks see the app's own request
+    context, as `RouterTypes` declares it;
+  - `sign-out.server.ts` — `signOut(context, options)`: the app's identity keys unset, the id
+    rotated, the moment flashed under the app's key, the marker forgotten, and
+    `<signInPath>?signed-out=1`;
+  - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, pages, signInPath, under })`,
+    the answer to a request that needs a sign-in and has none (`signInRedirect()`, also for
+    `csrf()`), `hasSignInExpired()`, and `withSignInSetup()`, which wraps the app's identity
+    middleware so that both read its origin and marker;
+  - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
+    an app's suite and fake, its mode switched on `/_fake`.
 
   Who may sign in, how long a session lasts, the session's keys, which groups are asked, the
-  controllers and the pages stay in each app.
+  routes, the pages and what happens once Google has vouched for somebody stay in each app.
 
 - **`app-account/`** — the one Google account an app works as (Publikace's `publikace.app@`), with
   no API of its own:
@@ -152,6 +185,25 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.
+
+- **`fixtures/test-browser.ts`** — `createTestBrowser({ fetch, origin, headers, signIn })`, the
+  browser an app's suite drives its router with: a cookie jar, no redirect followed, `get`,
+  `post` of a form with `Origin`, `request` for any other, `csrfToken(from)`, `snapshot()` and
+  `restore()` of the jar, and `signIn(account, redirectTo)` through the app's sign-in page, its
+  Google start and the fake Google; and `textOf(response)`, a page with `tied`'s non-breaking
+  spaces plain and every `EmailAddress` whole. Each app passes its router, its origin and its
+  routes. Only an app's suite and its harness import it, never its router.
+
+- **`standalone/`** — an app served alone on a developer's machine, never by the host:
+  - `serve-alone.server.ts` — `serveAlone(app, options)`, which serves it until SIGINT or SIGTERM
+    and then closes every connection at once, the app and the process, and `listenPort()`;
+  - `development-server.server.ts` — `serveForDevelopment(app, environment, defaultPort)`, what
+    an app's own `server.ts` runs (`app:dev`, `app:start`), behind `remix/node-hmr`'s proxy when
+    there is one;
+  - `fake-server.server.ts` — `refuseProduction()`, `fakeAddress()` and `serveFake()`, what an
+    app's `scripts/fake-app.ts` runs (`app:fake`): on 127.0.0.1 alone, an error a 500.
+
+  Each app keeps its port, its entry and the lines it prints.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

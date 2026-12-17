@@ -169,7 +169,7 @@ One deploy ships every application, but each has its own tags and GitHub Release
 
 **After every merge into `main`** `.github/workflows/release.yml` looks at each `apps/<app>/`.
 An application counts as its folder and every workspace package in `packages/` its manifest
-depends on (`workspace:*`; Publikace, Účty and Schůzky use `packages/ui/` and
+depends on (`workspace:*`; Publikace, Účty, Schůzky and Portál use `packages/ui/` and
 `packages/server-kit/`). One that changed since its newest tag (with no tag yet: in the commits
 the PR brings into `main`) gets a tag `<app>-<version>` on the merge commit and a Release of
 the same name, whose notes are the commits that touched those paths. An unchanged application
@@ -181,7 +181,7 @@ folder in `apps/` without one fails the `release-version` check on every PR.
 | Style | Applications | Tag | Who picks the version |
 | --- | --- | --- | --- |
 | `date` | the web | `web-2026-11-27`, a second one that day `web-2026-11-27-2` | the day of the merge in Prague |
-| `semver` | Publikace, Účty, Schůzky | `publikace-v1.1.0`, `ucty-v1.0.0`, `schuzky-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
+| `semver` | Publikace, Účty, Schůzky, Portál | `publikace-v1.1.0`, `ucty-v1.0.0`, `schuzky-v1.0.0` | a release names it under `## Versions`; a hotfix is the next patch |
 
 **Why two styles.** An application that plans its majors as milestones needs semver, since a
 milestone needs its name before anyone knows the day it ships, and the number tells its users

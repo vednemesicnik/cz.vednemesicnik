@@ -1,3 +1,4 @@
+import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { createSession } from 'remix/session'
 
 import { type Assets, createAssets } from './assets.ts'
@@ -291,73 +292,29 @@ export async function createTestApp(
   let sessionCookie = createSessionCookie(environment)
 
   function browser(): TestBrowser {
-    let jar = new Map<string, string>()
-
-    function cookieHeader(): string {
-      return [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
-    }
-
-    function keep(response: Response): Response {
-      for (let line of response.headers.getSetCookie()) {
-        let [pair = '', ...attributes] = line.split(';')
-        let separator = pair.indexOf('=')
-        let name = pair.slice(0, separator).trim()
-        let value = pair.slice(separator + 1).trim()
-        let isGone =
-          value === '' || attributes.some((attribute) => /^\s*max-age=0\s*$/i.test(attribute))
-        if (isGone) jar.delete(name)
-        else jar.set(name, value)
-      }
-      return response
-    }
-
-    async function get(path: string, headers?: HeadersInit): Promise<Response> {
-      let all = new Headers(headers)
-      if (jar.size > 0) all.set('Cookie', cookieHeader())
-      return keep(await router.fetch(new Request(new URL(path, origin), { headers: all })))
-    }
-
-    async function csrfToken(from: string): Promise<string> {
-      let html = await (await get(from)).text()
-      return /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-    }
+    let shared = createTestBrowser({ fetch: (request) => router.fetch(request), origin })
 
     return {
-      cookie: (name) => jar.get(name),
-      get,
+      cookie: shared.cookie,
+      get: shared.get,
       async post(path, fields, from = '/settings') {
         // A token given in the fields is sent as it is, without visiting the page first.
         let given = fields instanceof URLSearchParams ? fields.get('_csrf') : fields._csrf
-        let token = given ?? (await csrfToken(from))
+        let token = given ?? (await shared.csrfToken(from))
         let body = new URLSearchParams(fields)
         body.set('_csrf', token)
-        let request = new Request(new URL(path, origin), {
-          body,
-          headers: { Cookie: cookieHeader(), Origin: origin, Referer: new URL(from, origin).href },
-          method: 'POST',
-        })
-        return keep(await router.fetch(request))
+        return shared.post(path, body, origin, { Referer: new URL(from, origin).href })
       },
-      async send(path, body) {
-        let headers = new Headers({ Origin: origin })
-        if (jar.size > 0) headers.set('Cookie', cookieHeader())
-        return keep(
-          await router.fetch(new Request(new URL(path, origin), { body, headers, method: 'POST' })),
-        )
-      },
+      send: (path, body) =>
+        shared.request(path, { body, headers: { Origin: origin }, method: 'POST' }),
       async sendBytes(path, body, headers) {
         let all = new Headers(headers)
         all.set('Origin', origin)
         if (!all.has('Content-Length')) all.set('Content-Length', String(body.byteLength))
-        if (jar.size > 0) all.set('Cookie', cookieHeader())
-        return keep(
-          await router.fetch(
-            new Request(new URL(path, origin), { body, headers: all, method: 'POST' }),
-          ),
-        )
+        return shared.request(path, { body, headers: all, method: 'POST' })
       },
       setCookie(serialized) {
-        keep(new Response(null, { headers: { 'Set-Cookie': serialized } }))
+        shared.keepCookie(serialized)
       },
       async signInAs(
         email,
@@ -378,9 +335,7 @@ export async function createTestApp(
         if (id === null) throw new Error('The test session was not saved.')
         // The session middleware wraps the id with its expiry, and reads nothing else.
         let value = JSON.stringify({ expires: Date.now() + 60 * 60 * 1000, value: id })
-        let [pair = ''] = (await sessionCookie.serialize(value)).split(';')
-        let separator = pair.indexOf('=')
-        jar.set(pair.slice(0, separator), pair.slice(separator + 1))
+        shared.keepCookie(await sessionCookie.serialize(value))
       },
     }
   }

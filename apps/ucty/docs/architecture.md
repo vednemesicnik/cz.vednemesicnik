@@ -29,7 +29,7 @@ flowchart LR
     MS["SCRIPT__Mail__Send<br/>ucty@"]
     CONSOLE["Admin console"]
   end
-  AP -- "/?from=…, code" --> HOST
+  AP -- "/?from=…, code, /manual" --> HOST
   AD -- "session cookie" --> HOST
   HOST --> APP
   HOST --> PUB

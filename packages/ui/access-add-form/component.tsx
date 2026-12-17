@@ -23,6 +23,8 @@ export type AccessAddFormProps = {
   domain: string
   /** The field's error, when the server refused what was sent. */
   error?: string
+  /** Adds accounts only: no switch, and only the account's label and hint. */
+  isAccountOnly?: boolean
   /** The kind chosen, _Účet_ unless the refused form chose otherwise. */
   kind?: AccessKind
   /** What was typed, when the server refused it. */
@@ -54,32 +56,54 @@ const choiceStyle = css({ alignSelf: 'flex-start' })
  */
 export function AccessAddForm(handle: Handle<AccessAddFormProps>) {
   return () => {
-    let { action, accountHint, domain, error, kind = 'account', value = '' } = handle.props
+    let {
+      action,
+      accountHint,
+      domain,
+      error,
+      isAccountOnly,
+      kind = 'account',
+      value = '',
+    } = handle.props
 
     return (
       <form action={action} data-rmx-document method="post" mix={formStyle} noValidate>
         <CsrfField />
-        <SegmentedChoice aria-label="Co přidat" mix={choiceStyle}>
-          <SegmentedChoiceOption checked={kind === 'account'} name="kind" value="account">
-            Účet
-          </SegmentedChoiceOption>
-          <SegmentedChoiceOption checked={kind === 'group'} name="kind" value="group">
-            Skupinu
-          </SegmentedChoiceOption>
-        </SegmentedChoice>
+        {isAccountOnly === true ? (
+          <input name="kind" type="hidden" value="account" />
+        ) : (
+          <SegmentedChoice aria-label="Co přidat" mix={choiceStyle}>
+            <SegmentedChoiceOption checked={kind === 'account'} name="kind" value="account">
+              Účet
+            </SegmentedChoiceOption>
+            <SegmentedChoiceOption checked={kind === 'group'} name="kind" value="group">
+              Skupinu
+            </SegmentedChoiceOption>
+          </SegmentedChoice>
+        )}
         <FieldRow>
           <Field
             error={error}
             hint={
-              <>
-                <span data-kind="account">{accountHint}</span>
-                <span data-kind="group">Skupina Google na doméně {domain}.</span>
-              </>
+              isAccountOnly === true ? (
+                accountHint
+              ) : (
+                <>
+                  <span data-kind="account">{accountHint}</span>
+                  <span data-kind="group">Skupina Google na doméně {domain}.</span>
+                </>
+              )
             }
           >
             <FieldLabel>
-              <span data-kind="account">Adresa účtu</span>
-              <span data-kind="group">Adresa skupiny</span>
+              {isAccountOnly === true ? (
+                'Adresa účtu'
+              ) : (
+                <>
+                  <span data-kind="account">Adresa účtu</span>
+                  <span data-kind="group">Adresa skupiny</span>
+                </>
+              )}
             </FieldLabel>
             <FieldInput
               autocapitalize="none"

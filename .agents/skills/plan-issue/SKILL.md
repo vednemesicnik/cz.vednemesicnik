@@ -73,6 +73,13 @@ You are the **planning stage** of the issue pipeline:
    sub-issue leaves out. Prefer reusing existing functions and components over proposing new
    code.
 
+   **A file modelled on another app's is a copy until proven otherwise.** When a step ports a
+   file from a sibling Remix app, or writes one "like the other app's `<path>`", the plan names
+   what moves into `packages/` in this change and which apps switch to it, as the root
+   `AGENTS.md` § Repository Layout says. The exception is policy that only looks alike — who
+   may sign in, roles, routes, words — which stays per app: the plan says so for that file, with
+   the reason. Check the same path under the other `apps/*` before calling a file new.
+
    **Then read every open issue that names this one** — not only the parent epic: an issue
    in a sibling epic, or in none, can put a requirement on this issue that this issue's own
    text never mentions:

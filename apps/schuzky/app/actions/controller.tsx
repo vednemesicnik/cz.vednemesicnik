@@ -1,8 +1,10 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
-import { forgetSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+import { DOMAIN_SIGN_IN_ERRORS } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
+import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { canOrganise, ORGANISER_SESSION_KEY } from '../auth/organiser.server.ts'
 import {
@@ -10,14 +12,12 @@ import {
   type SignedInUntilCookie,
   USER_SESSION_KEY,
 } from '../auth/session.server.ts'
-import { SIGN_IN_ERRORS } from '../auth/sign-in.ts'
 import { ARCHIVE_PAGE_SIZE, type MeetingStore } from '../data/meetings.server.ts'
 import { overviewEntry } from '../domain/overview.ts'
-import { atTime, now, parseStamp, stamp } from '../domain/time.ts'
+import { atTime, now, parseStamp } from '../domain/time.ts'
 import { requireUser } from '../middleware/auth.server.ts'
 import { CurrentMeetingsKey } from '../middleware/current-meetings.server.ts'
 import { routes } from '../routes.ts'
-import { takeToast } from '../ui/toast.server.ts'
 import { ArchivePage } from './archive-page.tsx'
 import { OverviewPage } from './overview-page.tsx'
 import { SignInPage } from './sign-in-page.tsx'
@@ -93,7 +93,7 @@ export default function createHomeController({
         let params = context.url.searchParams
         let redirectTo = localPath(params.get('redirectTo'))
         let errorParam = params.get('error')
-        let error = SIGN_IN_ERRORS.find((code) => code === errorParam)
+        let error = DOMAIN_SIGN_IN_ERRORS.find((code) => code === errorParam)
         let isSignedOut = params.get('signed-out') === '1'
 
         // Somebody already in has nothing to do here, unless there is a refusal to read.
@@ -113,21 +113,14 @@ export default function createHomeController({
         )
       },
 
-      /**
-       * Leaves without asking, onto the signed-out card. The id is rotated, so the old one cannot
-       * be replayed, and its row goes with it; the marker goes too, so the next visit is not
-       * mistaken for an expiry.
-       */
-      async signOut(context) {
-        let session = context.get(Session)
-        session.unset(USER_SESSION_KEY)
-        session.unset(ORGANISER_SESSION_KEY)
-        session.regenerateId(true)
-        session.flash(SIGNED_OUT_AT_SESSION_KEY, stamp(now()))
-
-        let response = redirect(`${routes.signIn.href()}?signed-out=1`, 303)
-        response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
-        return response
+      /* Leaves without asking, onto the signed-out card; whether one may organise goes too. */
+      signOut(context) {
+        return signOut(context, {
+          identityKeys: [USER_SESSION_KEY, ORGANISER_SESSION_KEY],
+          signInPath: routes.signIn.href(),
+          signedInUntil,
+          signedOutAtKey: SIGNED_OUT_AT_SESSION_KEY,
+        })
       },
     },
   })

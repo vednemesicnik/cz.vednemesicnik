@@ -55,7 +55,13 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
-  since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.
+  since all of it is served.
+- **`manual/`** — `manual.css`, the stylesheet of every app's static manual at `/manual`, on the
+  design system's tokens and fonts (`public/tokens.css`). The asset server's fingerprinted
+  addresses cannot be written into a static page, so the server kit's `serveManual()` answers it,
+  `public/tokens.css` and the two fonts under `/manual/ui/` in this package's layout, and nothing
+  else of the package. With `favicon/`, the only folders outside `ds/` and `public/` that a
+  browser fetches.
 - **`lint/`** — `plugin.ts`, the oxlint plugin every Remix app's `.oxlintrc.json` and the
   package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
   written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
@@ -126,8 +132,9 @@ rows and bands select as their container, and `data-framed` for a short, closed 
 `data-history-event`, `data-history-who`); and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
-`ToastAlerts` and `ToastStatuses` (`data-toast-stack`), and the slot it stands in, `ToastSlot`
-(`data-toast-slot`); forms and actions, which are `Dialog`
+`ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
+(`data-toast-slot`), and `PageToasts`, the one report a request left for the page, drawn in all
+of them with the app's tallest toast; forms and actions, which are `Dialog`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
@@ -163,9 +170,11 @@ combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputLis
 `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
 types too; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
-`AccessRow`s with `AccessWho`, `AccessGroupIcon`, `AccessText`, `AccessName`, `AccessYou`,
-`AccessMeta` and `AccessEnd`, and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
-`data-kind`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
+`AccessRow`s with `AccessWho` (`data-access-who`), `AccessGroupIcon` (`isEveryone` for a row
+everybody signed in shares), `AccessText`, `AccessName`, `AccessYou`, `AccessMeta`, `AccessEnd`
+and `AccessNote` (`data-access-note`, a sentence on a line of its own under the row), and at the
+top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
+`data-kind`, or the account field alone with `isAccountOnly`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
 `AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
 `AccountCardAction` and `AccountCardHint`; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its

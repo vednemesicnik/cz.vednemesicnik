@@ -1,6 +1,11 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import {
+  flashToast,
+  type PageToast,
+  takeToast,
+} from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
@@ -17,7 +22,6 @@ import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,

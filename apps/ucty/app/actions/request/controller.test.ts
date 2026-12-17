@@ -7,6 +7,7 @@ import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import {
   HONEYPOT_FIELD,
   STAMP_FIELD,
@@ -55,48 +56,12 @@ let nextAddress = 1
 
 /** A browser with a cookie jar, following no redirect. */
 function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
-  let jar = new Map<string, string>()
-
-  function keep(response: Response): Response {
-    for (let line of response.headers.getSetCookie()) {
-      let [pair = ''] = line.split(';')
-      let separator = pair.indexOf('=')
-      jar.set(pair.slice(0, separator).trim(), pair.slice(separator + 1).trim())
-    }
-    return response
-  }
-
-  function headers(extra: Record<string, string> = {}): Headers {
-    let all = new Headers({ 'X-Forwarded-For': address, ...extra })
-    if (jar.size > 0) {
-      all.set('Cookie', [...jar].map(([name, value]) => `${name}=${value}`).join('; '))
-    }
-    return all
-  }
-
-  return {
-    hasCookie: () => jar.has('ucty_request'),
-    /** The cookies as they are now, for `restore` to put back after an answer that is lost. */
-    snapshot: () => new Map(jar),
-    restore(saved: Map<string, string>) {
-      jar = new Map(saved)
-    },
-    async get(path: string): Promise<Response> {
-      return keep(await app.fetch(new Request(new URL(path, ORIGIN), { headers: headers() })))
-    },
-    async post(
-      path: string,
-      fields: Record<string, string>,
-      extra: Record<string, string> = { Origin: ORIGIN },
-    ): Promise<Response> {
-      let request = new Request(new URL(path, ORIGIN), {
-        body: new URLSearchParams(fields),
-        headers: headers(extra),
-        method: 'POST',
-      })
-      return keep(await app.fetch(request))
-    },
-  }
+  let browser = createTestBrowser({
+    fetch: (request) => app.fetch(request),
+    headers: { 'X-Forwarded-For': address },
+    origin: ORIGIN,
+  })
+  return { ...browser, hasCookie: () => browser.cookie('ucty_request') !== undefined }
 }
 
 type Browser = ReturnType<typeof browserOf>
@@ -585,8 +550,12 @@ describe('the applicant’s request', () => {
     let browser = browserOf(ucty)
     let requests = count(ucty.database, 'SELECT count(*) AS n FROM requests')
 
-    let byOrigin = await browser.post('/', PETR, { Origin: 'https://evil.external.test' })
-    let byFetchSite = await browser.post('/', PETR, { 'Sec-Fetch-Site': 'cross-site' })
+    let byOrigin = await browser.post('/', PETR, 'https://evil.external.test')
+    let byFetchSite = await browser.request('/', {
+      body: new URLSearchParams(PETR),
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+      method: 'POST',
+    })
 
     assert.equal(byOrigin.status, 403)
     assert.equal(byFetchSite.status, 403)

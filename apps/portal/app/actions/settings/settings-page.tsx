@@ -1,0 +1,164 @@
+import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
+import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
+import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
+import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import type { Administrator } from '../../data/administrators.server.ts'
+import type { Section } from '../../data/sections.server.ts'
+import type { SignedInPerson } from '../../middleware/auth.server.ts'
+import { routes } from '../../routes.ts'
+import { Layout } from '../../ui/layout/component.tsx'
+import { Document } from '../document.tsx'
+import { AdminRow } from './admin-row.tsx'
+import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
+import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
+import { EveryoneRow, SectionRow } from './section-row.tsx'
+import {
+  ADMINISTRATORS_LEAD,
+  NO_KEEPER_TEXT,
+  NO_KEEPER_TITLE,
+  sectionsLead,
+} from './section-words.ts'
+
+/** What the add form of the administrators was sent with, when the server refused it. */
+export type AdminForm = { error: string; value: string }
+
+export type SettingsPageProps = {
+  adminForm?: AdminForm
+  administrators: readonly Administrator[]
+  /** Without the `@`. */
+  domain: string
+  person: SignedInPerson
+  question?: RemovalQuestion
+  sectionQuestion?: SectionQuestion
+  sections: readonly Section[]
+  toast?: PageToast
+  /** The ids of the sections whose group the membership service no longer knows (`20d`). */
+  unknownGroups: ReadonlySet<number>
+}
+
+/* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form
+   measure at the page's left edge. */
+const columnStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '28px',
+  maxInlineSize: 'var(--editor-main-width)',
+  width: '100%',
+})
+
+/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+
+/* The hairline between the parts, as the design system's detail column draws it. */
+const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
+
+/**
+ * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
+ * administrators with their add form; while no section carries the mark, the warning of `20c` over
+ * them. A section's dialog or a removal's question stands over the page at its own address
+ * (`20b`). Only an administrator reaches it.
+ */
+export function SettingsPage(handle: Handle<SettingsPageProps>) {
+  return () => {
+    let {
+      adminForm,
+      administrators,
+      domain,
+      person,
+      question,
+      sectionQuestion,
+      sections,
+      toast,
+      unknownGroups,
+    } = handle.props
+    let keeper = sections.find((section) => section.keepsContent)
+    let keeperName = keeper?.name ?? null
+    let isLast = administrators.length <= 1
+
+    return (
+      <Document title="Nastavení">
+        <Layout
+          active="settings"
+          isInert={question !== undefined || sectionQuestion !== undefined}
+          person={person}
+          title="Nastavení"
+          toast={toast}
+        >
+          <div mix={columnStyle}>
+            <div mix={headStyle}>
+              <PageTitle>Nastavení</PageTitle>
+            </div>
+
+            {keeper === undefined ? (
+              <Callout tone="warning">
+                <CalloutTitle>{NO_KEEPER_TITLE}</CalloutTitle>
+                {NO_KEEPER_TEXT}
+              </Callout>
+            ) : null}
+
+            <DetailSection mix={partStyle} titleId="sections-title">
+              <DetailSectionHead>
+                <DetailSectionTitle>Sekce</DetailSectionTitle>
+                <DetailSectionActions>
+                  <ButtonLink
+                    data-rmx-document
+                    href={routes.settings.sections.add.href()}
+                    size="sm"
+                    variant="outline"
+                  >
+                    Přidat sekci
+                  </ButtonLink>
+                </DetailSectionActions>
+              </DetailSectionHead>
+              <AccessLead>{sectionsLead(keeperName)}</AccessLead>
+              <AccessList>
+                {sections.map((section) => (
+                  <SectionRow isUnknownGroup={unknownGroups.has(section.id)} section={section} />
+                ))}
+                <EveryoneRow />
+              </AccessList>
+            </DetailSection>
+
+            <DetailSection mix={partStyle} titleId="admins-title">
+              <DetailSectionTitle>Správci</DetailSectionTitle>
+              <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
+              <AccessList>
+                {administrators.map((administrator) => (
+                  <AdminRow
+                    administrator={administrator}
+                    isLast={isLast}
+                    isSelf={administrator.email === person.email}
+                  />
+                ))}
+              </AccessList>
+              <AccessAddForm
+                accountHint={tied`Jen adresa @${domain}. Přidaný účet bude správcem.`}
+                action={routes.settings.admins.add.href()}
+                domain={domain}
+                error={adminForm?.error}
+                isAccountOnly
+                value={adminForm?.value}
+              />
+            </DetailSection>
+          </div>
+        </Layout>
+        {question === undefined ? null : <RemovalDialog question={question} />}
+        {sectionQuestion === undefined ? null : (
+          <SectionDialog domain={domain} question={sectionQuestion} />
+        )}
+      </Document>
+    )
+  }
+}

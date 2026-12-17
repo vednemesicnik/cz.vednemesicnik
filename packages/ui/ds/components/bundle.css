@@ -1701,6 +1701,15 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-access__you { font-weight: var(--font-weight-regular); color: var(--text-secondary); }
 .vdm-access__meta { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .vdm-access__end { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+/* __note: a Callout that belongs to one row, on a line of its own under
+   __who and __end, aligned with the row's text (32 px icon + 10 px gap): what
+   stands wrong with that account or group outside the app and who can put it
+   right (a group the membership service has stopped knowing). With a note the
+   row wraps; __who and __end keep their first line. Rozhodnuto 17. 12. 2026,
+   z Portálu. */
+.vdm-access__row:has(> .vdm-access__note) { flex-wrap: wrap; row-gap: 8px; }
+.vdm-access__row:has(> .vdm-access__note) > .vdm-access__who { flex-basis: 0; }
+.vdm-access__note { flex: 1 0 100%; box-sizing: border-box; min-width: 0; padding-inline-start: 42px; }
 .vdm-accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .vdm-account { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); color: var(--text-primary); }
 .vdm-account__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

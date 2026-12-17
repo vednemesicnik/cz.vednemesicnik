@@ -31,6 +31,7 @@ WORKDIR /srv
 
 ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
+ADD apps/portal/package.json apps/portal/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
@@ -45,6 +46,7 @@ WORKDIR /srv
 
 ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
+ADD apps/portal/package.json apps/portal/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/ucty/package.json apps/ucty/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
@@ -181,6 +183,8 @@ COPY apps/publikace/static apps/publikace/static
 COPY apps/ucty/package.json apps/ucty/tsconfig.json apps/ucty/remix.json apps/ucty/.browserslistrc apps/ucty/
 COPY apps/ucty/app apps/ucty/app
 COPY apps/ucty/db/migrations apps/ucty/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/ucty/static apps/ucty/static
 # Schůzky runs from its sources, which its own loader transforms at start; the loader reads
 # tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
 # at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
@@ -188,6 +192,8 @@ COPY apps/ucty/db/migrations apps/ucty/db/migrations
 COPY apps/schuzky/package.json apps/schuzky/tsconfig.json apps/schuzky/remix.json apps/schuzky/.browserslistrc apps/schuzky/
 COPY apps/schuzky/app apps/schuzky/app
 COPY apps/schuzky/db/migrations apps/schuzky/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/schuzky/static apps/schuzky/static
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui

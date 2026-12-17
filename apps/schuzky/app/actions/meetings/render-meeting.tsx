@@ -1,4 +1,5 @@
 import { Auth } from 'remix/middleware/auth'
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
@@ -11,7 +12,6 @@ import { canCancel } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, slotsWithoutVote, withoutVote } from '../../domain/votes.ts'
 import { sharedLink } from '../../meetings/links.ts'
-import { takeToast } from '../../ui/toast.server.ts'
 import type { EstimatesFor } from './calendar-estimates.ts'
 import type { FoundMeeting } from './meeting-access.tsx'
 import {

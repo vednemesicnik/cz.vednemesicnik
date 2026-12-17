@@ -1,6 +1,9 @@
+import {
+  decideDomainSignIn,
+  type DomainRefusal,
+  type SignInAdmission,
+} from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import type { GoogleProfile } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
-
-import { emailDomain, normalizeEmail } from '../domain/email.ts'
 
 /** The refusals `20a` has a sentence for, as they come in `?error=`. */
 export type SignInRefusal = 'domain' | 'not-admin' | 'oauth'
@@ -11,8 +14,9 @@ export type SignInError = SignInRefusal | 'expired'
 export const SIGN_IN_ERRORS: readonly SignInError[] = ['domain', 'expired', 'not-admin', 'oauth']
 
 export type SignInDecision =
-  | { allowed: true; displayName: string; email: string }
-  | { allowed: false; email: string; reason: 'domain' | 'not-admin' }
+  | DomainRefusal
+  | SignInAdmission
+  | { allowed: false; email: string; reason: 'not-admin' }
 
 /**
  * Who Google vouched for, against Účty's policy (`20a`): a verified address whose account is on
@@ -24,14 +28,10 @@ export async function decideSignIn(
   domain: string,
   isListed: (email: string) => Promise<boolean>,
 ): Promise<SignInDecision> {
-  let email = normalizeEmail(profile.email)
-  let isOnDomain =
-    domain !== '' &&
-    profile.emailVerified &&
-    profile.hostedDomain?.toLowerCase() === domain &&
-    emailDomain(email) === domain
-
-  if (!isOnDomain) return { allowed: false, email, reason: 'domain' }
-  if (!(await isListed(email))) return { allowed: false, email, reason: 'not-admin' }
-  return { allowed: true, displayName: profile.name ?? email, email }
+  let decision = decideDomainSignIn(profile, domain)
+  if (!decision.allowed) return decision
+  if (!(await isListed(decision.email))) {
+    return { allowed: false, email: decision.email, reason: 'not-admin' }
+  }
+  return decision
 }

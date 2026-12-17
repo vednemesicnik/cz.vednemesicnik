@@ -1,10 +1,10 @@
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvitableGroupStore } from '../../../data/invitable-groups.server.ts'
 import { removedGroupMessage } from '../../../domain/invitable-group.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.server.ts'
 import { backToGroups } from './back-to-groups.ts'
 import { idParam, roleLost } from '../change-steps.ts'
 

@@ -20,6 +20,6 @@ const whoStyle = css({
 export function AccessWho(handle: Handle<AccessWhoProps>) {
   return () => {
     let { mix, ...attributes } = handle.props
-    return <span {...attributes} mix={[whoStyle, mix]} />
+    return <span {...attributes} data-access-who="" mix={[whoStyle, mix]} />
   }
 }

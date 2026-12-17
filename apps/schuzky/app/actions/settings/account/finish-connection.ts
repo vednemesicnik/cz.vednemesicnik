@@ -3,6 +3,7 @@ import { flashConnectionRefusal } from '@vednemesicnik/server-kit/app-account/co
 import { failedFinishLine } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
 import { createAction } from 'remix/router'
 import { Session } from 'remix/session'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { AccountConsent } from '../../../app-account/consent.server.ts'
 import { ACCOUNT_AREA } from '../../../data/app-account.server.ts'
@@ -11,7 +12,6 @@ import { now } from '../../../domain/time.ts'
 import type { AppAccount } from '../../../middleware/app-account.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.server.ts'
 import { backToAccounts } from './back-to-accounts.ts'
 
 function logUnfinished(reason: string): void {
