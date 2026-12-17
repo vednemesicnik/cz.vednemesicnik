@@ -155,6 +155,17 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.
 
+- **`standalone/`** — an app served alone on a developer's machine, never by the host:
+  - `serve-alone.server.ts` — `serveAlone(app, options)`, which serves it until SIGINT or SIGTERM
+    and then closes every connection at once, the app and the process, and `listenPort()`;
+  - `development-server.server.ts` — `serveForDevelopment(app, environment, defaultPort)`, what
+    an app's own `server.ts` runs (`app:dev`, `app:start`), behind `remix/node-hmr`'s proxy when
+    there is one;
+  - `fake-server.server.ts` — `refuseProduction()`, `fakeAddress()` and `serveFake()`, what an
+    app's `scripts/fake-app.ts` runs (`app:fake`): on 127.0.0.1 alone, an error a 500.
+
+  Each app keeps its port, its entry and the lines it prints.
+
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
