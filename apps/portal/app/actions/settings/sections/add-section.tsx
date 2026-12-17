@@ -2,6 +2,8 @@ import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { GroupAnswers } from '../../../auth/group-answers.server.ts'
+import type { GuideStore } from '../../../data/guides.server.ts'
+import type { LinkStore } from '../../../data/links.server.ts'
 import type { SectionStore } from '../../../data/sections.server.ts'
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
@@ -16,6 +18,8 @@ export type SectionActionDependencies = {
   answers: GroupAnswers
   /** Without the `@`. */
   domain: string
+  guides: GuideStore
+  links: LinkStore
   renderSettings: RenderSettings
   sections: SectionStore
 }

@@ -93,7 +93,7 @@ describe('the nudge to ask for an account', () => {
 
   it('stands while the date is picked and once it is confirmed', async () => {
     let { guest, jakub, key } = await meetingWithGuest()
-    let [slot = 0] = await slotIdsOf(guest, key)
+    let [slot = ''] = await slotIdsOf(guest, key)
     await setDeadline(key, inDays(-1))
     let waiting = await readPage(guest, key)
     assert.ok(waiting.includes('Termín vybírá organizátor.'))

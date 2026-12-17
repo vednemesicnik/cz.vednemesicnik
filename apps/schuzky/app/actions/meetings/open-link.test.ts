@@ -125,7 +125,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let html = await (await jakub.get(askNew)).text()
     assert.match(html, /Vydat nový otevřený odkaz\?/)
     let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-    let shown = /name="replacing" type="hidden" value="(\d+)"/.exec(html)?.[1] ?? ''
+    let shown = /name="replacing" type="hidden" value="([a-z0-9]+)"/.exec(html)?.[1] ?? ''
 
     await jakub.post(routes.meetings.sharedNew.href({ key }), { _csrf: csrf, replacing: shown })
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))

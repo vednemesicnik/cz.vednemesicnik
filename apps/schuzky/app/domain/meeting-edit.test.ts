@@ -18,8 +18,8 @@ import { MESSAGES } from './meeting-form.ts'
 /* Tuesday 1 December 2026, 9:00 in Prague. */
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 
-const FIRST = { id: 101, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
-const SECOND = { id: 102, startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
+const FIRST = { id: '101', startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
+const SECOND = { id: '102', startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
 
 function meeting(overrides: Partial<EditableMeeting> = {}): EditableMeeting {
   return {
@@ -118,7 +118,7 @@ describe('planEdit before the first vote', () => {
   })
 
   it('replaces every date when the length changed, even one that has begun', () => {
-    let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
+    let begun = { id: '99', startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let plan = planOf(
       edit({ duration: '60' }, { current: meeting({ slots: [begun, FIRST, SECOND] }) }),
     )
@@ -211,7 +211,7 @@ describe('planEdit after the first vote (14f)', () => {
   })
 
   it('finds nothing to change when the same form comes again', () => {
-    let added = { id: 103, startsAt: Temporal.PlainDateTime.from('2026-12-10T17:30') }
+    let added = { id: '103', startsAt: Temporal.PlainDateTime.from('2026-12-10T17:30') }
     let plan = planOf(
       edit(
         { remove_slot: startValue(FIRST.startsAt), slot_day: '2026-12-10', slot_time: '17:30' },
@@ -229,7 +229,7 @@ describe('planEdit after the first vote (14f)', () => {
   })
 
   it('needs one date still to come to remain', () => {
-    let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
+    let begun = { id: '99', startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let withBegun = meeting({ hasVotes: true, slots: [begun, FIRST] })
     let check = edit({ remove_slot: startValue(FIRST.startsAt) }, { current: withBegun })
     assert.equal(errorsOf(check).slots, MESSAGES.noSlotAhead)
@@ -240,7 +240,7 @@ describe('planEdit after the first vote (14f)', () => {
   })
 
   it('measures the deadline by the nearest date to come once one has begun', () => {
-    let begun = { id: 99, startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
+    let begun = { id: '99', startsAt: Temporal.PlainDateTime.from('2026-11-30T18:00') }
     let check = edit(
       { deadline: '2026-12-09' },
       { current: meeting({ hasVotes: true, slots: [begun, FIRST] }) },

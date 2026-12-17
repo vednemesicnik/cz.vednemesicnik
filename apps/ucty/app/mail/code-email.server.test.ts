@@ -5,7 +5,11 @@ import { codeEmail } from './code-email.server.ts'
 
 describe('the code e-mail', () => {
   it('carries the code and the ending, with nothing to answer and no address but the logo', () => {
-    let message = codeEmail({ code: 'K7M29XQP', codeId: 4, to: 'petr.maly@external.test' })
+    let message = codeEmail({
+      code: 'K7M29XQP',
+      codeId: 'cq8w2n5x7k3m9p4r6t1v0z2b',
+      to: 'petr.maly@external.test',
+    })
 
     assert.equal(message.subject, 'Kód K7M29XQP')
     assert.equal(message.replyTo, undefined)

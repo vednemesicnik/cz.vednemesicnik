@@ -5,9 +5,9 @@ import { Session } from 'remix/session'
 import type { AccessContext } from '../../auth/access.server.ts'
 import type { SignedInUntilCookie } from '../../auth/session.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
-import { newKey } from '../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ProofreadersStore } from '../../data/proofreaders.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { rowIdParam } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import {
   type AccessKind,
   addedMessage,
@@ -143,10 +143,6 @@ function backToSettings(): Response {
   return redirect(routes.settings.index.href(), 303)
 }
 
-function idParam(value: string | undefined): string | null {
-  return isRowId(value) ? value : null
-}
-
 function formText(context: PageContext, name: string): string {
   let value = (context.get(FormData) as FormData).get(name)
   return typeof value === 'string' ? value : ''
@@ -227,7 +223,7 @@ export default function createSettingsController(
 
       async setAdmin(context) {
         let editor = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
         let result = await context
@@ -242,7 +238,7 @@ export default function createSettingsController(
 
       async askRemoveAccount(context) {
         let editor = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (!editor.isAdmin || id === null) return backToSettings()
 
         let accounts = await context.get(Access).directory.listAccounts()
@@ -262,7 +258,7 @@ export default function createSettingsController(
 
       async removeAccount(context) {
         let editor = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
         let result = await context.get(Access).directory.removeAccount(editor.email, id)
@@ -272,7 +268,7 @@ export default function createSettingsController(
 
       async askRemoveGroup(context) {
         let editor = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (!editor.isAdmin || id === null) return backToSettings()
 
         let groups = await context.get(Access).directory.listGroups()
@@ -314,7 +310,7 @@ export default function createSettingsController(
 
       async removeGroup(context) {
         let editor = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
         let result = await context.get(Access).directory.removeGroup(editor.email, id)

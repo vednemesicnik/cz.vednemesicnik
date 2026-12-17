@@ -3,8 +3,9 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Portál se teprve staví: běží jen u vývojářů a do první verze `portal-v1.0.0` ho nikdo jiný
-neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení a přehled, na kterém jsou
-jen názvy sekcí. Text na přehledu proto obsah, který tam ještě není, neslibuje.
+neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení, odkazy, návody a
+přehled, na kterém jsou sekce s odkazy a návody. Sdílený návod bez přihlášení a karty ostatních
+aplikací přijdou později, a text na přehledu je proto neslibuje.
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -61,7 +62,7 @@ co je pro všechny.
 | **člen spolku**              | Člověk ve skupině sekce, jejíž členové upravují návody a odkazy. Ne „editor“. V Nastavení to říká políčko _Podle této skupiny Portál pozná členy spolku_. |
 | **návod**                    | Text spolku nebo redakce (_Korektorův tahák_). Ne „dokument“, ne „článek“.                                                                                |
 | **sdílený návod**            | Návod, který si přečte kdokoli s odkazem, bez přihlášení.                                                                                                 |
-| **odkaz**                    | Adresa na Disk, nástroj nebo stránku, se štítkem a krátkým popisem.                                                                                       |
+| **odkaz**                    | Adresa na Disk, nástroj nebo stránku, s popiskem a krátkým popisem.                                                                                       |
 | **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                                   |
 | **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiný člověk a jiná role než správce Portálu.                                                   |
 | **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                                                                 |

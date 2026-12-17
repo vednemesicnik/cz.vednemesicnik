@@ -3,7 +3,8 @@ import { Session, createSession } from 'remix/session'
 
 import * as assert from './assert.ts'
 import { takeToast } from './page-toast.server.ts'
-import { formText, idParam, ROLE_LOST_MESSAGE, roleLost } from './settings-change.server.ts'
+import { newRowId } from './row-id.server.ts'
+import { formText, ROLE_LOST_MESSAGE, roleLost, rowIdParam } from './settings-change.server.ts'
 
 function contextOf(form: FormData = new FormData()) {
   let session = createSession()
@@ -26,11 +27,12 @@ describe('formText', () => {
   })
 })
 
-describe('idParam', () => {
-  it('takes a positive whole number and nothing else', () => {
-    assert.equal(idParam('12'), 12)
-    for (let value of [undefined, '', '0', '012', '-1', '1.5', 'abc', '1'.repeat(17)]) {
-      assert.equal(idParam(value), null)
+describe('rowIdParam', () => {
+  it('takes a row ID and nothing else, a counted one included', () => {
+    let id = newRowId()
+    assert.equal(rowIdParam(id), id)
+    for (let value of [undefined, '', '1', '12', `${id}a`, id.toUpperCase()]) {
+      assert.equal(rowIdParam(value), null)
     }
   })
 })

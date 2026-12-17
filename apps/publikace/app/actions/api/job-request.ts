@@ -1,6 +1,6 @@
 import type { IdentityTokenVerifier } from '../../auth/identity-token.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
-import { newKey } from '../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 
 /**
  * What every call of a background job to the app's API goes through: the job's Google identity

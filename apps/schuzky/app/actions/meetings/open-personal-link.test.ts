@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -138,7 +139,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     let page = await textOf(mail.get(`/m/${key}`))
     assert.match(page, /Hlas je zaznamenaný\./)
     assert.match(page, /Hlasujete jako <strong>klara\.benesova@external\.test<\/strong>/)
-    assert.match(page, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(page, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, GUEST, VISITOR])
     assert.match(await textOf(jakub.get(`/m/${key}`)), /bez účtu · přes odkaz/)
 
@@ -151,7 +152,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     await fresh.get(confirmationPath())
     let after = await textOf(fresh.get(`/m/${key}`))
     assert.doesNotMatch(after, /Hlas je zaznamenaný/)
-    assert.doesNotMatch(after, /<input checked name="slot-\d+" value="maybe"/)
+    assert.doesNotMatch(after, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
   })
 
   it('leads a removed guest’s link to the choice card, confirmed or not', async () => {
@@ -167,7 +168,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.notEqual(waiting, confirmed)
 
     let page = await textOf(jakub.get(`/m/${key}`))
-    let id = new RegExp(`/m/${key}/invitees/(\\d+)/remove`).exec(page)?.[1] ?? ''
+    let id = new RegExp(`/m/${key}/invitees/([a-z0-9]+)/remove`).exec(page)?.[1] ?? ''
     await answerDialog(
       jakub,
       routes.meetings.askRemoveInvitee.href({ id, key }),
@@ -229,7 +230,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     await visitorSend(testApp.browser(), path, { email: GUEST }, ['no', 'no'])
     await write(sql`DELETE FROM slots WHERE meeting_key = ${key}`)
     await write(sql`INSERT INTO slots (id, meeting_key, starts_at)
-      VALUES (1, ${key}, ${`${inDays(14)}T18:00`})`)
+      VALUES (${newRowId()}, ${key}, ${`${inDays(14)}T18:00`})`)
     await guestVote(invited, key, ['yes'], 'Ondra Černý')
 
     let guest = testApp.browser()

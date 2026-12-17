@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
-import { newKey } from '../../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
 import { REPLY_CHECK_JOB } from '../../../domain/reply-check.ts'
 import { createJobStarter } from '../../../jobs/job-starter.server.ts'

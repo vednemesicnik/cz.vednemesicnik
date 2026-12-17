@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
@@ -13,7 +14,7 @@ import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.serve
 export type OrganiserGroup = {
   addedAt: Temporal.Instant
   email: string
-  id: number
+  id: string
   /** The group's name in Google Workspace, as the membership service last gave it. */
   name: string | null
 }
@@ -31,14 +32,14 @@ export type OrganiserGroupStore = {
    * name, and a group not in the list is left alone.
    */
   recordName(email: string, name: string): Promise<void>
-  remove(actor: string, id: number): Promise<ChangeResult>
+  remove(actor: string, id: string): Promise<ChangeResult>
 }
 
 function toGroup(row: Record<string, unknown>): OrganiserGroup {
   return {
     addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
     email: String(row['email']),
-    id: Number(row['id']),
+    id: String(row['id']),
     name: typeof row['name'] === 'string' ? row['name'] : null,
   }
 }
@@ -54,8 +55,8 @@ export function createOrganiserGroupStore(database: Database): OrganiserGroupSto
           if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
 
           await db.exec(
-            sql`INSERT INTO organiser_groups (email, name, added_at)
-              VALUES (${email}, ${name}, ${stamp(when)})`,
+            sql`INSERT INTO organiser_groups (id, email, name, added_at)
+              VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})`,
           )
           return DONE
         }),
@@ -63,7 +64,7 @@ export function createOrganiserGroupStore(database: Database): OrganiserGroupSto
     },
 
     async list() {
-      let result = await database.exec(sql`SELECT * FROM organiser_groups ORDER BY added_at, id`)
+      let result = await database.exec(sql`SELECT * FROM organiser_groups ORDER BY added_at, rowid`)
       return (result.rows ?? []).map(toGroup)
     },
 

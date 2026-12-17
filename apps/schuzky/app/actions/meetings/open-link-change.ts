@@ -1,5 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { ChangeResult } from '../../data/open-links.server.ts'
 import { routes } from '../../routes.ts'
@@ -8,10 +9,10 @@ import { flashOpenLinkFresh } from './open-link-fresh.ts'
 import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
 import type { PageContext } from './page-context.ts'
 
-/** The link a dialog showed, as its form sent it; `0` names none. */
-export function replacingOf(data: FormData): number {
+/** The link a dialog showed, as its form sent it; `''` names none. */
+export function replacingOf(data: FormData): string {
   let value = data.get(REPLACING_FIELD)
-  return typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : 0
+  return isRowId(value) ? value : ''
 }
 
 /** Back to the meeting, where the toast says what the open link's write did. */

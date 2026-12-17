@@ -3,6 +3,7 @@ import {
   createLimitStore as createKitLimitStore,
   type LimitStore as KitLimitStore,
 } from '@vednemesicnik/server-kit/limits.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 export { type Limit, WHOLE_APP } from '@vednemesicnik/server-kit/limits.server.ts'
 
@@ -15,5 +16,5 @@ export type LimitKind = 'code' | 'form' | 'public_mail'
 export type LimitStore = KitLimitStore<LimitKind>
 
 export function createLimitStore(database: Database): LimitStore {
-  return createKitLimitStore<LimitKind>(database)
+  return createKitLimitStore<LimitKind>(database, { newId: newRowId })
 }

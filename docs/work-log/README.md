@@ -12,8 +12,9 @@ about an area before changing it, so that a change of direction is deliberate. T
 direction when it is better, and log it.
 
 UX, layout and visuals are worked out in the design project (`apps/web/docs/_design-project.md`), and
-user-facing Czech by the copywriter (`apps/web/docs/_copy-context.md`). An entry cites those answers;
-it does not restate them.
+user-facing Czech by the copywriter (`apps/web/docs/_copy-context.md`). An entry names what the
+design decided and the screen that draws it (`12a`), never a design question's code: the questions
+are working files, retired once settled. It does not restate the drawing.
 
 Agents write entries with the `/log-work` skill.
 
@@ -96,8 +97,8 @@ Code comments cite an entry by its number (`log 0022`).
 | [0062](0062-the-sign-in-request-answers-before-it-looks-the-address-up.md) | The sign-in request answers before it looks the address up | 2026-11-02 |  |
 | [0063](0063-window-env-is-written-into-the-document.md) | `window.ENV` is written into the document | 2026-11-02 |  |
 | [0064](0064-a-repeated-write-to-the-editorial-board-sheet-gets-its-first-answer.md) | A repeated write to the editorial-board sheet gets its first answer | 2026-11-02 |  |
-| [0065](0065-a-pending-enrolment-waits-in-verification-and-a-room-may-send-it-together.md) | A pending enrolment waits in `Verification`, and a whole room may send the form together | 2026-11-03 |  |
-| [0066](0066-the-enrolment-form-waits-for-its-e-mail-and-a-button-confirms-it.md) | The enrolment form waits for its e-mail, and a button confirms it | 2026-11-03 | [0084](0084-a-remix-3-server-in-front-of-the-web-routes-each-host-to-its-application.md) |
+| [0065](0065-a-pending-enrolment-waits-in-verification-and-a-room-may-send-it-together.md) | A pending enrolment waits in `Verification`, and a whole room may send the form together | 2026-11-03 | [0163](0163-the-editorial-board-enrolment-is-linked-from-every-article-and-from-redakce.md) |
+| [0066](0066-the-enrolment-form-waits-for-its-e-mail-and-a-button-confirms-it.md) | The enrolment form waits for its e-mail, and a button confirms it | 2026-11-03 | [0084](0084-a-remix-3-server-in-front-of-the-web-routes-each-host-to-its-application.md), [0163](0163-the-editorial-board-enrolment-is-linked-from-every-article-and-from-redakce.md) |
 | [0067](0067-inter-is-served-from-our-own-origin.md) | Inter is served from our own origin | 2026-11-04 |  |
 | [0068](0068-acceptance-refuses-a-different-name-and-a-refused-fill-down-goes-to-pending.md) | Acceptance refuses a different name, and a refused fill-down goes to pending | 2026-11-04 |  |
 | [0069](0069-a-design-question-goes-to-an-agent-as-a-brief-of-what-the-product-needs.md) | A design question goes to an agent, as a brief of what the product needs | 2026-11-04 |  |
@@ -127,7 +128,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0094](0094-publikace-is-production-unless-node-env-names-development-or-test.md) | Publikace is production unless NODE_ENV names development or test | 2026-11-27 |  |
 | [0095](0095-a-job-started-by-hand-is-a-request-its-claim-redeems-and-says-nothing-about-its-trigger.md) | A job started by hand is a request its claim redeems, and says nothing about its trigger | 2026-11-27 |  |
 | [0096](0096-only-a-major-version-is-planned-as-a-milestone.md) | Only a major version is planned as a milestone | 2026-11-27 |  |
-| [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 |  |
+| [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 | [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) |
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
 | [0099](0099-publikaces-browser-floor-follows-baseline-and-binds-its-assets.md) | Publikace's browser floor follows Baseline and binds its assets | 2026-11-30 |  |
 | [0100](0100-the-design-system-follows-the-systems-mode-through-light-dark-not-an-attribute.md) | The design system follows the system's mode through light-dark(), not an attribute | 2026-11-30 | [0128](0128-the-remix-apps-write-their-light-dark-tokens-from-the-design-systems-tokens-json.md) |
@@ -177,7 +178,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0144](0144-schuzky-sends-an-unconfirmed-timed-e-mail-again-under-its-key-and-decides-by-the-day.md) | Schůzky sends an unconfirmed timed e-mail again under its key, and decides by the day | 2026-12-14 |  |
 | [0145](0145-schuzky-renders-its-e-mails-and-hands-them-straight-to-the-mail-service.md) | Schůzky renders its e-mails and hands them straight to the mail service | 2026-12-14 |  |
 | [0146](0146-schuzkys-night-jobs-read-the-calendar-before-they-close-and-delete-by-conditions-in-the-statement.md) | Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement | 2026-12-14 | [0153](0153-schuzkys-retention-deletes-a-meetings-event-before-the-meeting-and-tells-nobody.md) |
-| [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) | Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar | 2026-12-14 | [0152](0152-everybody-on-the-domain-sees-schuzkys-guests-and-a-page-counts-its-time-from-its-request.md) |
+| [0147](0147-schuzkys-e-mails-are-keyed-by-their-notice-leave-eight-at-a-time-and-carry-no-calendar.md) | Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar | 2026-12-14 | [0152](0152-everybody-on-the-domain-sees-schuzkys-guests-and-a-page-counts-its-time-from-its-request.md), [0166](0166-schuzkys-rows-move-to-cuids-and-an-e-mails-key-is-stored-with-its-notice.md) |
 | [0148](0148-schuzky-invites-only-groups-that-show-their-members-to-the-whole-domain.md) | Schůzky invites only groups that show their members to the whole domain | 2026-12-14 |  |
 | [0149](0149-schuzky-asks-for-every-scope-at-once-and-its-scopes-do-not-guard-peoples-events.md) | Schůzky asks for every scope at once, and its scopes do not guard people's events | 2026-12-14 | 0151 |
 | [0150](0150-schuzky-lists-the-domains-people-and-refuses-an-address-that-is-nobody.md) | Schůzky lists the domain's people and refuses an address that is nobody | 2026-12-14 |  |
@@ -192,3 +193,8 @@ Code comments cite an entry by its number (`log 0022`).
 | [0159](0159-portal-renders-members-markdown-through-an-allow-list-on-the-tree-and-its-history-keeps-no-text.md) | Portál renders members' Markdown through an allow-list on the tree, and its history keeps no text | 2026-12-17 |  |
 | [0160](0160-portal-marks-the-content-keepers-by-hand-and-keeps-group-answers-in-the-process.md) | Portál marks the section that keeps the content by hand, and keeps the group answers in the process | 2026-12-17 |  |
 | [0161](0161-the-remix-apps-share-the-google-sign-ins-flow-and-keep-what-follows-it.md) | The Remix apps share the Google sign-in's flow, and keep what follows it | 2026-12-17 |  |
+| [0162](0162-portals-link-changes-carry-what-they-were-made-on-and-a-removal-is-undone-from-its-toast.md) | Portál's link changes carry what they were made on, and a removal is undone from its toast | 2026-12-17 |  |
+| [0163](0163-the-editorial-board-enrolment-is-linked-from-every-article-and-from-redakce.md) | The editorial-board enrolment is linked from every article and from *Redakce* | 2026-12-17 |  |
+| [0164](0164-portals-guide-form-works-without-script-and-a-refused-save-hands-back-the-text.md) | Portál's guide form works without script, and a refused save hands back the text | 2026-12-17 |  |
+| [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) | The Remix apps' SQLite conventions live in the server kit, and a test holds every schema to them | 2026-12-17 |  |
+| [0166](0166-schuzkys-rows-move-to-cuids-and-an-e-mails-key-is-stored-with-its-notice.md) | Schůzky's rows move to CUIDs, and an e-mail's key is stored with its notice | 2026-12-17 |  |

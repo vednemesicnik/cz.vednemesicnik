@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -55,7 +56,7 @@ async function created(overrides: Partial<NewMeeting> = {}): Promise<string> {
   return result.status === 'created' ? result.key : ''
 }
 
-async function inviteeId(key: string, email: string): Promise<number> {
+async function inviteeId(key: string, email: string): Promise<string> {
   let found = (await meetings.find(key, AT))!
   return found.invitees.find((invitee) => invitee.email === email)!.id
 }
@@ -203,9 +204,9 @@ describe('the organiser’s results', () => {
       let eva = await inviteeId(key, EVA)
       for (let index = 0; index < NOTICES_PER_DAY - 3; index += 1) {
         await opened!.database.exec(
-          sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
+          sql`INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status,
               created_at)
-            VALUES (${key}, ${eva}, ${JAKUB}, 'link-again', 'sent', ${stamp(AT)})`,
+            VALUES (${newRowId()}, ${newRowId()}, ${key}, ${eva}, ${JAKUB}, 'link-again', 'sent', ${stamp(AT)})`,
         )
       }
       /* Two invitations and 297 more leave one e-mail of 300 for two reminders. */
@@ -258,7 +259,7 @@ describe('the organiser’s results', () => {
   describe('removeJoined', () => {
     withDatabase()
 
-    async function joined(): Promise<{ karel: number; key: string; linkId: number }> {
+    async function joined(): Promise<{ karel: string; key: string; linkId: string }> {
       let key = await created({ hasOpenLink: true })
       let link = (await meetings.find(key, AT))!.openLink!
       let openLinks = createOpenLinkStore(opened!.database)
@@ -282,12 +283,12 @@ describe('the organiser’s results', () => {
       let moment = stamp(AT)
       let add = (
         tokenHash: string,
-        row: { confirmed?: string; email?: string; link?: number; replaced?: string } = {},
+        row: { confirmed?: string; email?: string; link?: string; replaced?: string } = {},
       ) =>
         opened!.database.exec(
-          sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at,
+          sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash, created_at,
               replaced_at, confirmed_at)
-            VALUES (${row.link ?? linkId}, ${row.email ?? KAREL}, 'Karel', '{}', ${tokenHash},
+            VALUES (${newRowId()}, ${row.link ?? linkId}, ${row.email ?? KAREL}, 'Karel', '{}', ${tokenHash},
               ${moment}, ${row.replaced ?? null}, ${row.confirmed ?? null})`,
         )
       await add('confirmed', { confirmed: moment })

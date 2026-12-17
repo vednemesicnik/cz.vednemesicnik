@@ -13,7 +13,7 @@ const DONE: DecidedRequest = {
     kind: 'done',
     mailedAt: null,
   },
-  id: 12,
+  rowid: 12,
 }
 
 const DECLINED: DecidedRequest = {
@@ -25,7 +25,7 @@ const DECLINED: DecidedRequest = {
     mailedAt: null,
     reason: 'V evidenci členů vás nenacházíme.\n<b>Napište</b> nám, kdy jste přihlášku podali.',
   },
-  id: 13,
+  rowid: 13,
 }
 
 /* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */

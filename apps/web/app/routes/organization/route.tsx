@@ -1,9 +1,12 @@
 // noinspection JSUnusedGlobalSymbols
 
-import { Heading } from '~/components/heading'
 import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
 import { MailHyperlink } from '~/components/mail-hyperlink'
+import { NextStepArea } from '~/components/next-step-area'
+import { NextStepAreaHeading } from '~/components/next-step-area-heading'
+import { NextStepAreaText } from '~/components/next-step-area-text'
+import { NextStepAreas } from '~/components/next-step-areas'
 import { Page } from '~/components/page'
 import { Paragraph } from '~/components/paragraph'
 import styles from './_styles.module.css'
@@ -37,12 +40,10 @@ export default function RouteComponent() {
           společenské akce pro studenty.
         </Paragraph>
       </div>
-      <div className={styles.areas}>
-        <section className={styles.area}>
-          <Heading className={styles.areaHeading} level={2}>
-            Členství ve spolku
-          </Heading>
-          <Paragraph className={styles.areaText}>
+      <NextStepAreas className={styles.areas}>
+        <NextStepArea>
+          <NextStepAreaHeading>Členství ve spolku</NextStepAreaHeading>
+          <NextStepAreaText>
             Chcete se stát členem? Napište nám na{' '}
             <MailHyperlink
               address={MEMBERSHIP_EMAIL_ADDRESS}
@@ -51,9 +52,9 @@ export default function RouteComponent() {
               {MEMBERSHIP_EMAIL_ADDRESS}
             </MailHyperlink>
             .
-          </Paragraph>
-        </section>
-      </div>
+          </NextStepAreaText>
+        </NextStepArea>
+      </NextStepAreas>
     </Page>
   )
 }

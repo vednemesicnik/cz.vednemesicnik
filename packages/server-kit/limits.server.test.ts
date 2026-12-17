@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'remix/test'
 import * as assert from './assert.ts'
 import { type OpenDatabase, openDatabase } from './database.server.ts'
 import { createLimitStore, type Limit, type LimitStore } from './limits.server.ts'
+import { isRowId, newRowId } from './row-id.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 const THREE_AN_HOUR: Limit = { cap: 3, window: Temporal.Duration.from({ hours: 1 }) }
@@ -16,10 +17,10 @@ describe('the limits', () => {
     opened = openDatabase(':memory:')
     /* The table as an app's migration creates it (the module's own comment). */
     await opened.database.exec(
-      sql`CREATE TABLE limit_events (id INTEGER PRIMARY KEY, kind TEXT NOT NULL,
+      sql`CREATE TABLE limit_events (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
         key TEXT NOT NULL, at TEXT NOT NULL) STRICT`,
     )
-    limits = createLimitStore(opened.database)
+    limits = createLimitStore(opened.database, { newId: newRowId })
   })
 
   after(async () => {
@@ -58,5 +59,12 @@ describe('the limits', () => {
       sql`SELECT count(*) AS n FROM limit_events WHERE at < ${'2026-12-01T08:15:00.000Z'}`,
     )
     assert.equal(Number(left.rows?.[0]?.['n']), 0)
+  })
+
+  it('writes each event with the ID the app makes', async () => {
+    assert.equal(await limits.reserve('form', 'local', THREE_AN_HOUR, AT), true)
+    let written = await opened.database.exec(sql`SELECT id FROM limit_events WHERE key = 'local'`)
+    assert.equal(written.rows?.length, 1)
+    assert.ok(isRowId(written.rows?.[0]?.['id']))
   })
 })

@@ -1,5 +1,8 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { guideCount } from '../guides/guide-words.ts'
+import { linkCount } from '../links/link-words.ts'
+
 /* The sentences of the sections in Settings (`20a`–`20d`), as the copywriter settled them
    (thread f7bu46ic). */
 
@@ -38,8 +41,21 @@ export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení. Samotné opr
 /** The mark, as the dialog's checkbox and the marked section's row say it (`20a`, `20b`). */
 export const KEEPER_LINE = 'Podle této skupiny Portál pozná členy spolku'
 
-/** Every section is empty until #1501 and #1502 give it links and guides. */
+/** The line of a section with no link and no guide. */
 export const EMPTY_SECTION_LINE = 'prázdná sekce'
+
+/**
+ * What a section holds, on its row (`20a`): _2 odkazy · 1 návod_, a count of none left out, or that
+ * it is empty. A narrow row may wrap: each number stays with its noun, and the dot with the count
+ * before it, so no line starts with it.
+ */
+export function contentsLine(links: number, guides: number): string {
+  let parts = [
+    ...(links === 0 ? [] : [linkCount(links)]),
+    ...(guides === 0 ? [] : [guideCount(guides)]),
+  ].map((part) => part.replace(' ', '\u00a0'))
+  return parts.length === 0 ? EMPTY_SECTION_LINE : parts.join('\u00a0· ')
+}
 
 /** `20d`: the note under a section whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string, keepsContent: boolean): string {
@@ -95,4 +111,12 @@ export function removedMessage(name: string): string {
 /** The error toast of an old link to the removal of the marked section (`20a`). */
 export function keeperNotRemovedMessage(name: string): string {
   return `Nejdřív vyberte pro úpravy návodů a odkazů jinou sekci. Pak můžete sekci ${name} odebrat.`
+}
+
+/**
+ * The error toast of an old link to the removal of a section that holds links or guides (`20a`),
+ * as the copywriter settled it in #1500.
+ */
+export function notEmptyMessage(name: string): string {
+  return tied`Sekci ${name} nejde odebrat. Jsou v ní odkazy nebo návody.`
 }

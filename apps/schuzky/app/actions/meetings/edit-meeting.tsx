@@ -40,7 +40,6 @@ import {
 import type { EmailSending } from '../../mail/email-sending.ts'
 import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import { flashUnreached } from './unreached.ts'
@@ -151,7 +150,7 @@ export function createEditActions({
     saved: Extract<EditResult, { status: 'saved' }>,
     at: Temporal.Instant,
     startedAt: number | undefined,
-  ): Promise<{ failed: number[]; sent: number }> {
+  ): Promise<{ failed: string[]; sent: number }> {
     let carried = noticeMeetingOf(meeting, at)
     let added = saved.added.map((start) => start.toString({ smallestUnit: 'minute' }))
     return deliver(
@@ -160,7 +159,7 @@ export function createEditActions({
       saved.changes,
       (change, link) => ({
         added,
-        idempotencyKey: noticeKey(meeting.key, 'dates-changed', change.noticeId),
+        idempotencyKey: change.mailKey,
         isGuest: change.isGuest,
         keepsVote: change.keepsVote,
         kind: 'dates-changed',

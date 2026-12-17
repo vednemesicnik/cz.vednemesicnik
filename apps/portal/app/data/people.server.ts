@@ -15,8 +15,9 @@ export type PeopleStore = {
   /** Writes a sign-in: the row if there is none, the name Google gave and when. */
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /**
-   * Deletes the people nothing names (`security.md` § Personal data): no session and no
-   * administrator. One seen since `seenBefore` stays, as their session may not be written yet.
+   * Deletes the people nothing names (`security.md` § Personal data): no session, no
+   * administrator, no link, no guide and no guide's event. One seen since `seenBefore` stays, as their session may not be
+   * written yet.
    * Answers how many went.
    */
   sweep(seenBefore: Temporal.Instant): Promise<number>
@@ -48,7 +49,10 @@ export function createPeopleStore(database: Database): PeopleStore {
           sql`DELETE FROM people
             WHERE last_seen_at < ${stamp(seenBefore)}
               AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)
-              AND NOT EXISTS (SELECT 1 FROM administrators WHERE email = people.email)`,
+              AND NOT EXISTS (SELECT 1 FROM administrators WHERE email = people.email)
+              AND NOT EXISTS (SELECT 1 FROM links WHERE updated_by = people.email)
+              AND NOT EXISTS (SELECT 1 FROM guides WHERE updated_by = people.email)
+              AND NOT EXISTS (SELECT 1 FROM guide_events WHERE actor_email = people.email)`,
         )
         return result.affectedRows ?? 0
       })

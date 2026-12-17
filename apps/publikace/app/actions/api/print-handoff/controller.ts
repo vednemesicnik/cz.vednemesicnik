@@ -9,7 +9,7 @@ import type {
   IssueReport,
   PrintHandoffStore,
 } from '../../../data/print-handoff.server.ts'
-import { isRowId } from '../../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   COPY_PROPERTY,
   ERROR_TEXT_LIMIT,

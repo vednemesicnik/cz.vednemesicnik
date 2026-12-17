@@ -34,7 +34,7 @@ export const FROM_FIELD = 'from'
 
 export type ChangeDateOption = {
   endsAt: Temporal.PlainDateTime
-  id: number
+  id: string
   /** Nobody voted for it, as for a date added after the votes. */
   isWithoutVotes: boolean
   /** _Nejvíc Můžu_ among the dates on offer. */
@@ -48,7 +48,7 @@ export type ChangeDateQuestion = {
   /** The calendar the event is in, which may no longer be the picked one. */
   calendarName: string
   /** The date as the refused send left it; nothing is chosen on arrival. */
-  chosen: number | null
+  chosen: string | null
   /** When the event stands, and whether somebody moved it there in the calendar. */
   current: { endsAt: Temporal.PlainDateTime; isMoved: boolean; startsAt: Temporal.PlainDateTime }
   /** The dates to choose from, at least one. */

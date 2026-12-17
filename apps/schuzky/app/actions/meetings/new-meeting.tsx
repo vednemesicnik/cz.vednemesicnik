@@ -1,6 +1,6 @@
-import { randomBytes } from 'node:crypto'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { MeetingStore, NewInvitee } from '../../data/meetings.server.ts'
@@ -38,11 +38,7 @@ import type { InviteeResolver, ListedGroups } from './resolve-invitees.server.ts
 
 /** The form's own key, which a second send of the same form is told by. */
 function newSubmissionKey(): string {
-  return randomBytes(16).toString('base64url')
-}
-
-function isSubmissionKey(value: string): boolean {
-  return /^[A-Za-z0-9_-]{16,64}$/.test(value)
+  return newKey()
 }
 
 function organiserOf(user: SignedInUser): InvitedPerson {
@@ -110,7 +106,7 @@ export function createNewMeetingActions({
         let data = context.get(FormData)
         let check = checkMeetingForm(data, user.email, at)
         let values = check.values
-        if (!isSubmissionKey(values.submission)) values.submission = newSubmissionKey()
+        if (!isFormKey(values.submission)) values.submission = newSubmissionKey()
         /* The addresses the box read become chips; what it held is spent. */
         values = withTypedAsChips(values)
         values.invitees = values.invitees.filter((email) => email !== user.email)

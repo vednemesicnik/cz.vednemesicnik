@@ -22,7 +22,7 @@ export type SectionQuestion = {
   errors: SectionErrors
   /** The section that carries the mark now, other than this one; `null` when none does. */
   keeperName: string | null
-  section: { id: number; isMarked: boolean; name: string } | null
+  section: { id: string; isMarked: boolean; name: string } | null
   values: SectionValues
 }
 

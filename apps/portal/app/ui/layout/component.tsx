@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
 import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
-import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
@@ -24,9 +24,10 @@ export type LayoutProps = {
   toast?: PageToast
 }
 
-/* Room for the tallest toast: the role lost, two lines on a phone 320 px wide. The room may be
-   more than the toast, never less. */
-const TALLEST_TOAST = 83
+/* Room for the tallest toast: a link removed with an 80-character label, five lines beside
+   _Vrátit_ and the close button on a phone 320 px wide, 122 px. The room may be more than the
+   toast, never less. */
+const TALLEST_TOAST = 122
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 

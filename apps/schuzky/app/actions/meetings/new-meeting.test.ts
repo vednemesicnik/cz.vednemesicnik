@@ -79,7 +79,7 @@ describe('Nová schůzka (12a–12c)', () => {
       assert.equal(notice.organiser.email, JAKUB.email)
       assert.equal(notice.meeting.title, 'Redakční rada · prosinec')
       assert.deepEqual(notice.meeting.slots, [`${inDays(7)}T18:00`, `${inDays(14)}T18:00`])
-      assert.match(notice.idempotencyKey, new RegExp(`^${key}:invitation:\\d+$`))
+      assert.match(notice.idempotencyKey, new RegExp(`^${key}:invitation:[a-z0-9]{24}$`))
     }
 
     // A guest, typed or from the group, gets a personal link, stored only hashed.

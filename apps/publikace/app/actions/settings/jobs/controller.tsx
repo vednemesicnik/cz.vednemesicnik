@@ -3,7 +3,7 @@ import { createController } from 'remix/router'
 
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
-import { newKey } from '../../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import {
   readJobDetail,

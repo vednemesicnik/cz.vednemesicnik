@@ -2,6 +2,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -60,10 +61,8 @@ const ALREADY_DECIDED_TOAST = tied`Žádost už je vyřízená.`
 const NOT_FOUND = () => new Response('Not Found', { status: 404 })
 
 /** The id in the address, when it is one a request could have. */
-function requestIdOf(value: string | undefined): number | null {
-  if (value === undefined || !/^[1-9][0-9]{0,15}$/.test(value)) return null
-  let id = Number(value)
-  return Number.isSafeInteger(id) ? id : null
+function requestIdOf(value: string | undefined): string | null {
+  return isRowId(value) ? value : null
 }
 
 /** What a page of a signed-in administrator draws with, whatever its route's params. */
@@ -71,8 +70,8 @@ type PageContext = Pick<AppContext, 'get' | 'render'> & {
   auth: { identity: SignedInAdministrator }
 }
 
-function backToRequest(id: number): Response {
-  return redirect(routes.admin.requests.show.href({ id: String(id) }), 303)
+function backToRequest(id: string): Response {
+  return redirect(routes.admin.requests.show.href({ id }), 303)
 }
 
 /**
@@ -86,7 +85,7 @@ export default function createRequestsController({
   requests,
 }: RequestsControllerDependencies) {
   /** One request's page, with a dialog over it when one stands at its address. */
-  async function requestPage(context: PageContext, id: number, dialog?: RequestDialog) {
+  async function requestPage(context: PageContext, id: string, dialog?: RequestDialog) {
     let request = await requests.findVerified(id)
     if (request === null) return NOT_FOUND()
     let [history, counts] = await Promise.all([requests.history(id), requests.countByState()])
@@ -112,7 +111,7 @@ export default function createRequestsController({
    */
   async function waitingRequest(
     param: string | undefined,
-  ): Promise<{ id: number; request: VerifiedRequest } | Response> {
+  ): Promise<{ id: string; request: VerifiedRequest } | Response> {
     let id = requestIdOf(param)
     let request = id === null ? null : await requests.findVerified(id)
     if (id === null || request === null) return NOT_FOUND()
@@ -126,7 +125,7 @@ export default function createRequestsController({
    */
   async function waitingDecision(
     context: PageContext & { params: { id?: string } },
-  ): Promise<{ id: number; request: VerifiedRequest } | Response> {
+  ): Promise<{ id: string; request: VerifiedRequest } | Response> {
     let found = await waitingRequest(context.params.id)
     if (found instanceof Response && found.status === 303) {
       flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
@@ -139,13 +138,13 @@ export default function createRequestsController({
    * or a `mail_failed` row. Answers whether it went.
    */
   async function sendDecision(
-    request: Pick<VerifiedRequest, 'contactEmail' | 'id'>,
+    request: Pick<VerifiedRequest, 'contactEmail' | 'id' | 'rowid'>,
     decision: Decision,
   ): Promise<boolean> {
     let result = await mailer(
       decisionEmail({
         replyTo: adminEmail,
-        request: { contactEmail: request.contactEmail, decision, id: request.id },
+        request: { contactEmail: request.contactEmail, decision, rowid: request.rowid },
       }),
     )
     if (result.ok) await requests.markDecisionMailed(request.id, now())

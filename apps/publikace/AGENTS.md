@@ -97,8 +97,10 @@ the runtime's own TypeScript stripping (`node scripts/….ts` runs without a bui
 applies pending migrations from `db/migrations` before its first request, and `pnpm db:*` reads the same
 directory through `remix db`, configured in `remix.json`. A migration that has run is never
 edited; the journal keeps its checksum and both refuse a database whose history changed.
-[docs/migrations.md](docs/migrations.md) has the layout, the commands and how the SQL is
-written.
+The server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) binds
+Publikace whole: the layout, the commands, how the SQL is written (a CUID for every row, `TEXT`
+references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt;
+[docs/migrations.md](docs/migrations.md) keeps only Publikace's defaults.
 
 **`remix.json` is plain JSON, so its reasons live here.** The default `filename` under `db` is
 the file `app/data/database.server.ts` opens, so `remix db` and the running app agree unless
@@ -238,6 +240,11 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   the dated readings of them, [docs/review-2026-11-24.md](docs/review-2026-11-24.md), whose
   findings carry an ID and a _Resolution_. The documents change in the PR that changes what they
   describe.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what editors and
+  proofreaders read at `/manual`, with its screenshots in `static/manual/img/`. It changes in the
+  PR that changes a screen, a step or a rule it describes: the text, and a screenshot retaken
+  from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through
+  `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_Publikace._) and the shared design system artifacts, the page map, the source of truth of
   the states (`01 Stavy a souhlasy`) and the `questions/` index. Screen cutter:
@@ -250,7 +257,8 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   `articles`, `artworks`, `links`, `review`, `settings`, `ui`, `data`, `jobs`, `mail`,
   `proofreading`, `copy` — `feat(publikace/issues): …`. The repository's own work keeps its
   scopes (`agents`, `skills`, `docs`).
-- **Rules** — Publikace's rules (§ Agent Rules below) and the repository's shared rules; the
+- **Rules** — Publikace's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the
   `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `publikace`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

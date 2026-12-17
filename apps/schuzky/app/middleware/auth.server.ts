@@ -28,7 +28,7 @@ const refusal = createSignInRedirect({
 export type SignedInUser = {
   displayName: string
   email: string
-  id: number
+  id: string
   /** Read from the database on every request, so a role taken away is gone at once. */
   isAdmin: boolean
 }

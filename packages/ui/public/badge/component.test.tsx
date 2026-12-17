@@ -37,4 +37,13 @@ describe('Badge', () => {
     )
     assert.match(html, /<span id="issue-badge" data-tone="emerald"/)
   })
+
+  it('draws the outline as a hairline with no fill', async () => {
+    let html = await renderToString(<Badge tone="outline">Sdílený</Badge>)
+    assert.match(html, /<span data-tone="outline"/)
+    assert.match(
+      html,
+      /<style data-rmx-style[^>]*>[^<]*&\[data-tone="outline"\][^}]*var\(--badge-outline-border\)/,
+    )
+  })
 })

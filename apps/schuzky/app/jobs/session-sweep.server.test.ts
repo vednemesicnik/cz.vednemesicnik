@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -31,7 +32,9 @@ async function addMeeting(organiser: string, invitee: string) {
         ${stamp(LONG_AGO)}, 's-1')`,
   )
   await database.exec(sql`INSERT INTO people (email, kind) VALUES (${invitee}, 'domain')`)
-  await database.exec(sql`INSERT INTO invitees (meeting_key, email) VALUES ('m-1', ${invitee})`)
+  await database.exec(
+    sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, 'm-1', ${invitee})`,
+  )
 }
 
 async function left(query: ReturnType<typeof sql>): Promise<unknown[]> {
@@ -64,7 +67,7 @@ describe('the nightly sweep of sign-ins', () => {
     /* Added in Settings, removed again and never signed in. */
     await users.addAdministrator(address('admin'), address('added'), LONG_AGO)
     let added = await users.find(address('added'))
-    await users.removeAdministrator(address('admin'), added?.id ?? 0)
+    await users.removeAdministrator(address('admin'), added?.id ?? '')
     /* Added and still an administrator, though never signed in. */
     await users.addAdministrator(address('admin'), address('waiting'), LONG_AGO)
     await addSession('s-1', address('signed-in'), NIGHT.add({ hours: 1 }))

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -146,7 +147,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     let opened = openDatabase(testApp.databaseFile)
     try {
       await opened.database.exec(
-        sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, ${`${inDays(20)}T18:00`})`,
+        sql`INSERT INTO slots (id, meeting_key, starts_at) VALUES (${newRowId()}, ${key}, ${`${inDays(20)}T18:00`})`,
       )
     } finally {
       await opened.close()

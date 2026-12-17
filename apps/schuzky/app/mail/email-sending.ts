@@ -2,7 +2,6 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { PendingEmail } from '../data/meetings.server.ts'
 import type { NoticeStore } from '../data/notices.server.ts'
-import { noticeKey } from './notice-key.ts'
 import type { Notice, NoticeMeeting, SendNotice, SendResult } from './send-notice.server.ts'
 import { guestLink, meetingLink } from '../meetings/links.ts'
 
@@ -54,8 +53,8 @@ export function createEmailSending({
     emails: readonly Pending[],
     noticeOf: (email: Pending, link: string) => Notice,
     startedAt: number = clock(),
-  ): Promise<{ failed: number[]; sent: number }> {
-    let failed = new Set<number>()
+  ): Promise<{ failed: string[]; sent: number }> {
+    let failed = new Set<string>()
     let waiting = [...emails]
 
     async function sendNext(): Promise<void> {
@@ -90,13 +89,13 @@ export function createEmailSending({
     meeting: NoticeMeeting,
     invitations: readonly PendingEmail[],
     startedAt?: number,
-  ): Promise<{ failed: number[]; sent: number }> {
+  ): Promise<{ failed: string[]; sent: number }> {
     return deliver(
       meeting.key,
       'Invitation',
       invitations,
       (invitation, link) => ({
-        idempotencyKey: noticeKey(meeting.key, 'invitation', invitation.noticeId),
+        idempotencyKey: invitation.mailKey,
         isGuest: invitation.isGuest,
         kind: 'invitation',
         link,

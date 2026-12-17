@@ -2,7 +2,7 @@
 name: implement-issue
 description: Implement the approved plan for a GitHub issue on a feature branch — autonomous edits, typecheck + tests, Conventional Commits (stops before the PR). Use when a plan for an issue is approved and the code has to be written, or when work resumes on a feature branch that already has one.
 argument-hint: [issue-number]
-allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(ls:*), Bash(node --version), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh project item-list:*), Bash(gh project field-list:*), Bash(gh project view:*), Bash(pnpm -s -w board:status:*)
+allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh issue edit:*), Bash(gh pr view:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(ls:*), Bash(node --version), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*), Bash(gh project item-list:*), Bash(gh project field-list:*), Bash(gh project view:*), Bash(pnpm -s -w board:status:*)
 ---
 
 ## Requested issue number
@@ -96,7 +96,9 @@ before pushing and before the PR — that is `/ship-issue`.
    Then move it on the app's board too, whose Status is a field of its own:
    `pnpm -s -w board:status <number> 'In Progress'`. It moves the item forward only and
    prints where it stands ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md)
-   § Priority and effort). A sub-issue moves its parent the same way, issue and board.
+   § Priority and effort). Then **assign it to the user**:
+   `gh issue edit <number> --add-assignee @me`, which keeps anyone already assigned. A
+   sub-issue moves and assigns its parent the same way, issue and board.
 
 6. **Load what governs the files you'll touch** before the first edit: the app's **Rules**
    (its rule files, its guidance skills, the `modern-web-guidance` search for HTML, CSS and
@@ -124,6 +126,12 @@ reading, and only its resolutions move. If the code turns out to change somethin
 said it would not — a state, a limit, an endpoint, a job, a boundary — the documents follow
 the code here, and the deviation is named in the Finish report. A work-log entry the plan
 calls for is written in this branch too (`/log-work`).
+
+**So does the manual.** When the app has a **Manual**, make the edits the plan's _The manual_
+names, and retake from the fake app every screenshot of a screen the change redrew. Before the
+Finish report, read the manual's sections on what the diff touched once more: a step, a label
+or a rule the code changed that the plan missed is fixed here and named as a deviation. A gated
+change leaves the manual alone until the gate comes off.
 
 **A gated change is gated everywhere.** When the plan's _Release_ puts the change behind the
 app's **Release gate**, every surface it adds calls the gate's helper — the UI hides it and its

@@ -1,20 +1,15 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { isRowId, newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { type SharedLinkEnd, votingEndOf } from '../domain/shared-link-end.ts'
 import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
 import type { Limit } from './limits.server.ts'
-import {
-  hashToken,
-  type Meeting,
-  newToken,
-  newUnusedId,
-  type VoteValue,
-} from './meetings.server.ts'
+import { hashToken, type Meeting, newToken, type VoteValue } from './meetings.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
-import { confirmationsSince } from './notices.server.ts'
+import { confirmationsSince, insertNotice } from './notices.server.ts'
 import { findLink } from './open-links.server.ts'
 
 /**
@@ -42,7 +37,7 @@ export const CONFIRMATIONS_PER_DAY = 100
 
 /** What the form sent, checked. */
 export type PendingBallot = {
-  choices: ReadonlyMap<number, VoteValue>
+  choices: ReadonlyMap<string, VoteValue>
   /** Lower-cased. */
   email: string
   /** Trimmed, NFC. */
@@ -50,7 +45,7 @@ export type PendingBallot = {
 }
 
 export type SubmitResult =
-  | { noticeId: number; pendingId: number; status: 'sent'; token: string }
+  | { mailKey: string; noticeId: string; pendingId: string; status: 'sent'; token: string }
   /** The link no longer holds, the voting is over or the meeting is full: nothing was written. */
   | { ended: SharedLinkEnd; status: 'ended' }
   /** An e-mail went to this address less than 5 minutes ago; another may go at `freeAt`. */
@@ -60,7 +55,7 @@ export type SubmitResult =
 
 /** A pending vote as the card after the send and _Zadat jinou adresu_ read it. */
 export type PendingVote = PendingBallot & {
-  id: number
+  id: string
   /** The open link the form was sent through. */
   linkKey: string
   status: 'confirmed' | 'replaced' | 'waiting'
@@ -68,14 +63,14 @@ export type PendingVote = PendingBallot & {
 
 export type PendingVoteStore = {
   /** The row `id` of the meeting `meetingKey`, `null` for none. */
-  find(id: number, meetingKey: string): Promise<PendingVote | null>
+  find(id: string, meetingKey: string): Promise<PendingVote | null>
   /**
    * _Poslat znovu_ (`17e`): the row sent again as a new one, which replaces it, with a new link
    * and the same limits. `null` for no such row, or a confirmed one.
    */
   resend(change: {
     at: Temporal.Instant
-    id: number
+    id: string
     meeting: Meeting
   }): Promise<SubmitResult | null>
   /**
@@ -88,17 +83,17 @@ export type PendingVoteStore = {
     ballot: PendingBallot
     linkKey: string
     meeting: Meeting
-    replacing?: number
+    replacing?: string
   }): Promise<SubmitResult>
 }
 
-function choicesJson(choices: ReadonlyMap<number, VoteValue>): string {
+function choicesJson(choices: ReadonlyMap<string, VoteValue>): string {
   return JSON.stringify(Object.fromEntries(choices))
 }
 
 /** The stored choices, whatever does not read as one left out. */
-export function parseChoices(value: unknown): Map<number, VoteValue> {
-  let choices = new Map<number, VoteValue>()
+export function parseChoices(value: unknown): Map<string, VoteValue> {
+  let choices = new Map<string, VoteValue>()
   let parsed: unknown
   try {
     parsed = JSON.parse(String(value))
@@ -107,8 +102,8 @@ export function parseChoices(value: unknown): Map<number, VoteValue> {
   }
   if (typeof parsed !== 'object' || parsed === null) return choices
   for (let [slot, choice] of Object.entries(parsed)) {
-    if (/^\d{1,15}$/.test(slot) && (choice === 'yes' || choice === 'maybe' || choice === 'no')) {
-      choices.set(Number(slot), choice)
+    if (isRowId(slot) && (choice === 'yes' || choice === 'maybe' || choice === 'no')) {
+      choices.set(slot, choice)
     }
   }
   return choices
@@ -176,31 +171,32 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
       sql`UPDATE pending_votes SET replaced_at = ${stamp(at)}
         WHERE replaced_at IS NULL AND confirmed_at IS NULL
           AND open_link_id IN (SELECT id FROM open_links WHERE meeting_key = ${meeting.key})
-          AND (email = ${ballot.email} OR id = ${replacing ?? 0})`,
+          AND (email = ${ballot.email} OR id = ${replacing ?? ''})`,
     )
     let token = newToken()
-    let inserted = await db.exec(
+    let pendingId = newRowId()
+    await db.exec(
       sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash,
           created_at)
-        VALUES (${newUnusedId()}, ${link.id}, ${ballot.email}, ${ballot.name},
-          ${choicesJson(ballot.choices)}, ${hashToken(token)}, ${stamp(at)})
-        RETURNING id`,
+        VALUES (${pendingId}, ${link.id}, ${ballot.email}, ${ballot.name},
+          ${choicesJson(ballot.choices)}, ${hashToken(token)}, ${stamp(at)})`,
     )
-    let notice = await db.exec(
-      sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        VALUES (${meeting.key}, NULL, ${meeting.organiser}, 'vote-confirmation', 'pending',
-          ${stamp(at)})
-        RETURNING id`,
-    )
+    let notice = await insertNotice(db, {
+      at,
+      inviteeId: null,
+      kind: 'vote-confirmation',
+      meetingKey: meeting.key,
+      organiser: meeting.organiser,
+    })
     return {
-      noticeId: Number(notice.rows?.[0]?.['id']),
-      pendingId: Number(inserted.rows?.[0]?.['id']),
+      ...notice,
+      pendingId,
       status: 'sent',
       token,
     }
   }
 
-  async function findIn(db: Database, id: number, meetingKey: string): Promise<PendingVote | null> {
+  async function findIn(db: Database, id: string, meetingKey: string): Promise<PendingVote | null> {
     let found = await db.exec(
       sql`SELECT pending_votes.*, open_links.key AS link_key FROM pending_votes
         JOIN open_links ON open_links.id = pending_votes.open_link_id

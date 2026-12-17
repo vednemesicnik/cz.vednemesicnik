@@ -83,20 +83,20 @@ import { isVoteFormShown } from './vote-form-shown.ts'
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
   /** The viewer's invitee row, for the folded line; `null` for a visitor of the open link. */
-  inviteeId: number | null
+  inviteeId: string | null
   /**
    * What the voter's own calendar says of each date ahead; empty when it knows none of them, and for
    * a guest and a visitor.
    */
-  calendar: ReadonlyMap<number, Availability>
+  calendar: ReadonlyMap<string, Availability>
   /** The choices drawn as made: the vote sent, or what a refused form came back with. */
-  choices: ReadonlyMap<number, VoteValue>
+  choices: ReadonlyMap<string, VoteValue>
   /** The dates a refused vote left without a choice. */
-  missing: ReadonlySet<number>
+  missing: ReadonlySet<string>
   /** When the vote was last sent; `null` before the first. */
   votedAt: Temporal.Instant | null
   /** The dates added since the vote was sent (`13f`). */
-  withoutVote: ReadonlySet<number>
+  withoutVote: ReadonlySet<string>
 }
 
 /** What a visitor sent through the open link's form (`17c`), as the form draws it again. */
@@ -397,7 +397,7 @@ function withoutVoteText(waiting: { domain: string[]; guests: string[] }): strin
 /** The folded own vote (`14a`, `14b`, `13g`), with the organiser's link while voting runs. */
 function ownVoteLine(
   meeting: Meeting,
-  inviteeId: number,
+  inviteeId: string,
   hasVoted: boolean,
   link: RemixNode,
 ): RemixNode {

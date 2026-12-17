@@ -1,4 +1,5 @@
 import { migrateDatabase, openDatabase } from './database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
@@ -48,9 +49,9 @@ describe('createAssociationCalendarStore', () => {
     )
     for (let id of ['spolek', 'akce']) {
       await opened.database.exec(
-        sql`INSERT INTO calendar_events (meeting_key, calendar, calendar_id, calendar_name, event_id,
+        sql`INSERT INTO calendar_events (id, meeting_key, calendar, calendar_id, calendar_name, event_id,
             request_id, status, starts_at, ends_at, has_meet, attempted_at, deleted_at)
-          VALUES ('schuzka', 'association', ${id}, 'Dříve', ${`udalost-${id}`}, ${id}, 'created',
+          VALUES (${newRowId()}, 'schuzka', 'association', ${id}, 'Dříve', ${`udalost-${id}`}, ${id}, 'created',
             '2026-12-10T18:00', '2026-12-10T19:00', 0, ${AT}, ${id === 'akce' ? AT : null})`,
       )
     }

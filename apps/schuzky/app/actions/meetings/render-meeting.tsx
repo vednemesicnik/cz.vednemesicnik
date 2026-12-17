@@ -115,7 +115,7 @@ export function createRenderMeeting({
   async function renderMeeting(
     context: PageContext,
     found: FoundMeeting,
-    refused?: { choices: Map<number, VoteValue>; missing: Set<number> },
+    refused?: { choices: Map<string, VoteValue>; missing: Set<string> },
     init?: ResponseInit,
     question?: MeetingQuestion,
     isVoteFormOpen = false,

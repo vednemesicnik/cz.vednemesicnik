@@ -6,7 +6,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { type FolderKind, type Issue, type IssueFolderKind, issueNameKey } from '../domain/issue.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { ensureArticleLinkIn } from './links.server.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The issues in the app's database, the source of truth for them.

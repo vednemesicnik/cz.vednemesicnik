@@ -107,8 +107,9 @@ Report what each step did or why it was a no-op.
    than the index has no entry until a full `/ask-design tidy` writes one, so compare the index
    with the file listing and name the pairs it does not cover yet.
 9. **Check the written design survived the merge.** Read the squash's diff
-   (`git show --stat <sha>`) against the app's **Written design**. A change to behaviour they
-   describe that left them untouched, or a review finding the issue resolved without its
+   (`git show --stat <sha>`) against the app's **Written design** and, when it has one, its
+   **Manual**. A change to behaviour they describe that left them untouched, a released change
+   the manual does not show, or a review finding the issue resolved without its
    _Resolution_ saying so, is a follow-up for the gate below — a `docs:` PR, or `/review-idea`
    when it is not clear whether the document or the code is the one that is wrong. `dev` is
    never edited directly. Say so in a line when they held.

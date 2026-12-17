@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import { RUN_LIMIT_MINUTES, type StartedBy } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { latestTime } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { HISTORY_DAYS } from '@vednemesicnik/ui/public/job-labels.ts'
 
@@ -74,7 +74,7 @@ export function createJobRunner({
     { key, schedule }: ScheduledJob,
     { startKey, workAt }: RunStart,
   ): Promise<void> {
-    let runKey = randomUUID()
+    let runKey = newKey()
     let at = now()
     let isOpened = false
     try {
@@ -154,7 +154,7 @@ export function createJobRunner({
       let job = jobOf(key)
       if (isStopped || running.has(key)) return
       let at = now()
-      let startKey = randomUUID()
+      let startKey = newKey()
       let isRequested = await runs.requestStart({
         at,
         by,

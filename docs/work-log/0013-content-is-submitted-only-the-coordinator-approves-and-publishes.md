@@ -11,7 +11,7 @@ content once a Coordinator had approved it, and could pre-review other authors' 
 redesign needs the Coordinator to approve texts as they come and publish them later in the order
 they should stand on the web (#243), which a Creator publishing on their own would break.
 
-The design project decided it on 27–28 Sep 2026 (`dj753f0j`, `gbsczekj`, document 07) and drew it
+The design project decided it on 27–28 Sep 2026 (document 07) and drew it
 for every content type: 25c (categories), 25e (tags), 26e (issues), 27c, 27h and 27i (podcasts
 and episodes). #590 built it for articles, #627 for the rest.
 
@@ -45,6 +45,6 @@ retracting or archiving their own published content.
 ## Turned down
 
 - **Pending as a fourth content state** — rejected: an approved text waiting for its order is
-  still a draft, and every state query would grow a case (`gbsczekj`).
+  still a draft, and every state query would grow a case.
 - **Keep the Creator's own publishing after approval** — rejected: it takes the order on the web
   away from the Coordinator.

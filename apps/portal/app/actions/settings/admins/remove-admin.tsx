@@ -2,7 +2,7 @@ import { createAction } from 'remix/router'
 
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { backToSettings, idParam, roleLost } from '../change-steps.ts'
+import { backToSettings, rowIdParam, roleLost } from '../change-steps.ts'
 import type { AdminActionDependencies } from './add-admin.ts'
 
 /**
@@ -17,7 +17,7 @@ export function createAskRemoveAdminAction({
     middleware: [requireAdministrator()],
     async handler(context) {
       let person = context.auth.identity
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let listed = await administrators.list()
       let administrator = listed.find((candidate) => candidate.id === id)
       if (
@@ -37,7 +37,7 @@ export function createRemoveAdminAction({ administrators }: AdminActionDependenc
   return createAction(routes.settings.admins.remove, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       if (id === null) return backToSettings()
       let result = await administrators.remove(context.auth.identity.email, id)
       // Only one's own row and the last administrator lack _Odebrat_; their refusal says nothing.

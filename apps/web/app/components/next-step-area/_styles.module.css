@@ -1,0 +1,16 @@
+.area {
+  @layer component {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    @media all and (width > 768px) {
+      gap: 12px;
+      padding: 24px;
+    }
+  }
+}

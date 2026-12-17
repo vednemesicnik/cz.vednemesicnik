@@ -44,8 +44,11 @@ pnpm format:check
 
 **Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping.
 **The database is `DATABASE_PATH`, `./db/ucty.sqlite` by default**; `createUcty` applies pending
-migrations from `db/migrations` before its first request, and a migration that has run is never
-edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) holds for Účty too).
+migrations from `db/migrations` before its first request, and its migrations follow the server kit's
+[docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
+and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt; the
+suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema to them.
 `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
 [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
@@ -114,6 +117,11 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what applicants and the
+  administrator read at `/manual`, with its screenshots in `static/manual/img/`. It changes in
+  the PR that changes a screen, a step or a rule it describes: the text, and a screenshot
+  retaken from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through
+  `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Účty._),
   the shared design system, the page map with its anchors (`10a`) and `03 K rozhodnutí`. Účty's
   pages follow the same conventions as Publikace's (`.sec`, `.dec`, `.anno`), so Publikace's
@@ -124,7 +132,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 - **Commit scopes** — `ucty` or `ucty/<area>`: `request`, `admin`, `settings`, `mail`, `api`,
   `data`, `jobs`, `ui`, `copy` — `feat(ucty/request): …`. The repository's own work keeps its
   scopes.
-- **Rules** — Účty's rules (§ Agent Rules below) and the repository's shared rules; the `remix`
+- **Rules** — Účty's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix`
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `ucty`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
@@ -188,7 +197,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/admin/requests/12`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/admin/requests/<id>`, `?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.

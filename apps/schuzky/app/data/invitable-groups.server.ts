@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
@@ -15,7 +16,7 @@ import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.serve
 export type InvitableGroup = {
   addedAt: Temporal.Instant
   email: string
-  id: number
+  id: string
   /** The group's name in Google Workspace, as the directory last gave it. */
   name: string | null
 }
@@ -33,7 +34,7 @@ export type InvitableGroupStore = {
   list(): Promise<InvitableGroup[]>
   /** Keeps a listed group's name up to date with the directory; a group not listed is left alone. */
   recordName(email: string, name: string): Promise<void>
-  remove(actor: string, id: number): Promise<ChangeResult>
+  remove(actor: string, id: string): Promise<ChangeResult>
   /** Lists a group nobody picked, for the suite and the fake app; one already there stays as it is. */
   seed(email: string, name: string | null, when: Temporal.Instant): Promise<void>
 }
@@ -42,7 +43,7 @@ function toGroup(row: Record<string, unknown>): InvitableGroup {
   return {
     addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
     email: String(row['email']),
-    id: Number(row['id']),
+    id: String(row['id']),
     name: typeof row['name'] === 'string' ? row['name'] : null,
   }
 }
@@ -58,8 +59,8 @@ export function createInvitableGroupStore(database: Database): InvitableGroupSto
           if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
 
           await db.exec(
-            sql`INSERT INTO invitable_groups (email, name, added_at)
-              VALUES (${email}, ${name}, ${stamp(when)})`,
+            sql`INSERT INTO invitable_groups (id, email, name, added_at)
+              VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})`,
           )
           return DONE
         }),
@@ -72,7 +73,7 @@ export function createInvitableGroupStore(database: Database): InvitableGroupSto
     },
 
     async list() {
-      let result = await database.exec(sql`SELECT * FROM invitable_groups ORDER BY added_at, id`)
+      let result = await database.exec(sql`SELECT * FROM invitable_groups ORDER BY added_at, rowid`)
       return (result.rows ?? []).map(toGroup)
     },
 
@@ -99,8 +100,8 @@ export function createInvitableGroupStore(database: Database): InvitableGroupSto
     async seed(email, name, when) {
       await oneAtATime(database, () =>
         database.exec(
-          sql`INSERT INTO invitable_groups (email, name, added_at)
-            VALUES (${email}, ${name}, ${stamp(when)})
+          sql`INSERT INTO invitable_groups (id, email, name, added_at)
+            VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})
             ON CONFLICT (email) DO NOTHING`,
         ),
       )

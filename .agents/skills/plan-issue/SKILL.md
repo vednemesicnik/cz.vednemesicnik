@@ -61,6 +61,8 @@ You are the **planning stage** of the issue pipeline:
      fit or, where the issue says so, the plan it changes. A plan that departs from them
      without the issue saying why has found a question, not an answer: name it and offer
      `/review-idea` on it.
+   - **Manual** — when the app has one, the sections and screenshots that show the screens,
+     steps or rules the change touches.
 
    **UI work runs `modern-web-guidance` here, unasked.** When the change touches HTML, CSS or
    client-side JavaScript, search it yourself for each platform feature the plan leans on, as
@@ -148,6 +150,11 @@ You are the **planning stage** of the issue pipeline:
      untrue and their new wording, and which review finding it resolves. These edits are
      implementation steps like any other, landed in the same PR. When none is touched, say so
      in a line: that is a claim the review in `/ship-issue` checks.
+   - **The manual** — when the app has a **Manual**: which of its passages and screenshots the
+     change makes untrue or leaves out, and what replaces them; new Czech goes through
+     `/ask-copy` like any other string. A gated change leaves the manual alone, since the manual
+     is public, and the issue that removes the gate updates it. When nothing in it is touched,
+     say so in a line, as for the written design.
    - **Release** — whether the change is user-visible work not to be released with the next
      release, and so goes behind the app's **Release gate** (UI and server alike), and which
      issue removes the gate; a change that cannot be gated says why, and so does one that

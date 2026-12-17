@@ -16,7 +16,7 @@ function groupsOf(...emails: string[]): OrganiserGroupStore {
   return {
     add: async () => ({ ok: true }),
     list: async () =>
-      emails.map((email, index) => ({ addedAt: AT, email, id: index + 1, name: null })),
+      emails.map((email, index) => ({ addedAt: AT, email, id: String(index + 1), name: null })),
     recordName: async () => {},
     remove: async () => ({ ok: true }),
   }

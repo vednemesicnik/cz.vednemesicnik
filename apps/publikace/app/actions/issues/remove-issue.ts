@@ -1,6 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   canRemove,
   type FixCallout,

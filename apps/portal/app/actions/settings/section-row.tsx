@@ -13,23 +13,28 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 
 import type { Section } from '../../data/sections.server.ts'
 import { routes } from '../../routes.ts'
-import { EMPTY_SECTION_LINE, KEEPER_LINE, unknownGroupNote } from './section-words.ts'
+import { contentsLine, KEEPER_LINE, unknownGroupNote } from './section-words.ts'
 
 export type SectionRowProps = {
+  /** How many guides the section holds. */
+  guides: number
   /** The membership service no longer knows the section's group (`20d`). */
   isUnknownGroup: boolean
+  /** How many links the section holds that are not removed. */
+  links: number
   section: Section
 }
 
 /**
  * `20a`: one section, its name over its group's address and what is in it; the marked section
- * says so on a third line and has no _Odebrat_. A group the service no longer knows has its note
+ * says so on a third line, and neither it nor a section with links or guides has _Odebrat_. A group the service no longer knows has its note
  * under the row (`20d`).
  */
 export function SectionRow(handle: Handle<SectionRowProps>) {
   return () => {
-    let { isUnknownGroup, section } = handle.props
+    let { guides, isUnknownGroup, links, section } = handle.props
     let id = String(section.id)
+    let isRemovable = !section.keepsContent && links === 0 && guides === 0
 
     return (
       <AccessRow>
@@ -40,7 +45,7 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
             <AccessMeta>
               <EmailAddress email={section.groupEmail} />
             </AccessMeta>
-            <AccessMeta>{EMPTY_SECTION_LINE}</AccessMeta>
+            <AccessMeta>{contentsLine(links, guides)}</AccessMeta>
             {section.keepsContent ? <AccessMeta>{`${KEEPER_LINE}.`}</AccessMeta> : null}
           </AccessText>
         </AccessWho>
@@ -54,7 +59,7 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
           >
             Upravit
           </ButtonLink>
-          {section.keepsContent ? null : (
+          {!isRemovable ? null : (
             <ButtonLink
               data-rmx-document
               href={routes.settings.sections.askRemove.href({ id })}
@@ -78,8 +83,11 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
   }
 }
 
-/** `20a`, _Pro všechny_: what everybody signed in sees, which no group holds and nobody edits. */
-export function EveryoneRow(_handle: Handle) {
+/**
+ * `20a`, _Pro všechny_: what everybody signed in sees, which no group holds and nothing here edits,
+ * with how many links and shared guides it holds.
+ */
+export function EveryoneRow(handle: Handle<{ guides: number; links: number }>) {
   return () => (
     <AccessRow>
       <AccessWho>
@@ -87,6 +95,9 @@ export function EveryoneRow(_handle: Handle) {
         <AccessText>
           <AccessName>Pro všechny</AccessName>
           <AccessMeta>každý přihlášený</AccessMeta>
+          {handle.props.links === 0 && handle.props.guides === 0 ? null : (
+            <AccessMeta>{contentsLine(handle.props.links, handle.props.guides)}</AccessMeta>
+          )}
         </AccessText>
       </AccessWho>
     </AccessRow>

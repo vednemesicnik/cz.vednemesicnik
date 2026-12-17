@@ -19,7 +19,6 @@ import { flashCancelled } from './cancelled-toast.ts'
 import { dateWindow } from './date-window.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import type { RenderMeeting } from './render-meeting.tsx'
@@ -96,7 +95,7 @@ export function createCancelActions({
     cancellations: readonly PendingEmail[],
     at: Temporal.Instant,
     startedAt: number | undefined,
-  ): Promise<{ failed: number[]; sent: number }> {
+  ): Promise<{ failed: string[]; sent: number }> {
     let carried = noticeMeetingOf(meeting, at)
     let dates = cancelledDates(meeting, at).map(({ endsAt, startsAt }) => ({
       end: endsAt.toString({ smallestUnit: 'minute' }),
@@ -108,7 +107,7 @@ export function createCancelActions({
       cancellations,
       (cancellation, link) => ({
         dates,
-        idempotencyKey: noticeKey(meeting.key, 'cancellation', cancellation.noticeId),
+        idempotencyKey: cancellation.mailKey,
         isGuest: cancellation.isGuest,
         kind: 'cancellation',
         link,

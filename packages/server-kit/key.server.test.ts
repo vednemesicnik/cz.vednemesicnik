@@ -1,11 +1,11 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import * as assert from './assert.ts'
 import { isFormKey, isKey, newKey } from './key.server.ts'
 
 const UUID = '0b7e3c1a-5d2f-4a8e-9c6b-1f2e3d4c5b6a'
 
-describe('the keys the app makes', () => {
+describe('the keys an app makes', () => {
   it('makes a 24-character CUID that passes as a key and as a form key', () => {
     let key = newKey()
     assert.equal(key.length, 24)

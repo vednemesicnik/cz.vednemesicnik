@@ -8,7 +8,7 @@ import type { ArticleStore, QueuedClause } from '../../data/articles.server.ts'
 import type { ArtworkStore, QueuedBatch } from '../../data/artworks.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
 import type { PublicMailLog } from '../../data/public-mail.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   type AnswerKind,
   answerSentToast,

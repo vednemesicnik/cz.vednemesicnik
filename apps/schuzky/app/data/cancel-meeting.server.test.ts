@@ -135,8 +135,8 @@ describe('cancelling a meeting', () => {
     await opened!.database.exec(
       sql`WITH RECURSIVE counter(n) AS
           (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${NOTICES_PER_DAY})
-        INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT ${key}, (SELECT MIN(id) FROM invitees WHERE meeting_key = ${key}), ${JAKUB},
+        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
+        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1), ${JAKUB},
           'invitation', 'sent', ${AT.toString({ smallestUnit: 'millisecond' })}
         FROM counter`,
     )

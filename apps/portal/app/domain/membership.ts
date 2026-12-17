@@ -37,7 +37,7 @@ export function membershipOf(
  * and the shared guides (`security.md` § Who may change what): a member of the association, and
  * for a section also in its group.
  */
-export function canKeep(membership: Membership, sectionId: number | null): boolean {
+export function canKeep(membership: Membership, sectionId: string | null): boolean {
   if (!membership.keepsContent) return false
   return sectionId === null || membership.sections.some((section) => section.id === sectionId)
 }

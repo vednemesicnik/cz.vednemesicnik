@@ -15,7 +15,7 @@ import { routes } from '../../routes.ts'
 /** Who `17h`'s dialog removes: the address tells a double row apart, the overview shows none. */
 export type RemoveInviteeQuestion = {
   email: string
-  inviteeId: number
+  inviteeId: string
   kind: 'remove'
   /** The name they gave; `null` shows the address alone. */
   name: string | null

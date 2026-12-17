@@ -19,7 +19,7 @@ page, so when to ask, about whom and what a silent app costs had to be settled.
   page has the nudge, unless it was put away, and the process asks nobody for 60 seconds.
 - **Nothing is kept.** The next visit asks again.
 - **A request that waits wins over _Teď ne_**, which puts away the nudge and not the state of the
-  request (design answer `loxmhlk4`). So Účty is asked after it too.
+  request, as Schůzky's design decided. So Účty is asked after it too.
 - **_Teď ne_ is an island** that hides the nudge and writes in the background, and Účty opens in a new
   tab. Either way a vote made and not sent stays in the form.
 

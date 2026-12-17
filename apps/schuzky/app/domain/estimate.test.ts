@@ -23,7 +23,7 @@ const BEFORE = Temporal.Instant.from('2026-11-25T09:00:00Z')
 const BEGUN = Temporal.Instant.from('2026-12-01T18:00:00Z')
 
 function invitee(
-  id: number,
+  id: string,
   email: string,
   name: string,
   votedAt: Temporal.Instant | null = null,
@@ -54,34 +54,34 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
     hasMeet: false,
     isAbandoned: false,
     invitees: [
-      invitee(1, JAKUB, 'Jakub Novák', BEFORE),
-      invitee(2, EVA, 'Eva Králová'),
-      invitee(3, KAREL, 'Karel Černý'),
-      invitee(4, GUEST, 'Ondra Černý'),
+      invitee('1', JAKUB, 'Jakub Novák', BEFORE),
+      invitee('2', EVA, 'Eva Králová'),
+      invitee('3', KAREL, 'Karel Černý'),
+      invitee('4', GUEST, 'Ondra Černý'),
     ],
     key: 'abc',
     openLink: null,
     organiser: JAKUB,
     place: '',
     slots: [
-      { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
-      { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+      { id: '10', startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+      { id: '11', startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
     ],
     state: 'voting',
     title: 'Redakční rada · prosinec',
-    votes: [{ inviteeId: 1, slotId: 10, value: 'yes' }],
+    votes: [{ inviteeId: '1', slotId: '10', value: 'yes' }],
     ...overrides,
   }
 }
 
-function estimates(said: [number, Availability, Availability][], silent: number[] = []): Estimates {
+function estimates(said: [string, Availability, Availability][], silent: string[] = []): Estimates {
   return {
     said: new Map(
       said.map(([id, first, second]) => [
         id,
         new Map([
-          [10, first],
-          [11, second],
+          ['10', first],
+          ['11', second],
         ]),
       ]),
     ),
@@ -90,8 +90,8 @@ function estimates(said: [number, Availability, Availability][], silent: number[
 }
 
 const SAID = estimates([
-  [2, 'free', 'busy'],
-  [3, 'unknown', 'unknown'],
+  ['2', 'free', 'busy'],
+  ['3', 'unknown', 'unknown'],
 ])
 
 function tableOf(overview: Overview): Extract<Overview, { kind: 'table' }> {
@@ -139,7 +139,7 @@ describe('the estimate in place of a vote (13a)', () => {
 
   it('ends with the vote, also at a date added since and for a guest who voted', () => {
     let voted = meeting({
-      invitees: [invitee(2, EVA, 'Eva Králová', BEFORE), invitee(4, GUEST, 'Ondra', BEFORE)],
+      invitees: [invitee('2', EVA, 'Eva Králová', BEFORE), invitee('4', GUEST, 'Ondra', BEFORE)],
       votes: [],
     })
     assert.deepEqual(rowsFor(voted, JAKUB, SAID), [
@@ -196,10 +196,10 @@ describe('the sentence that a calendar does not answer (13j)', () => {
       isSilent(
         estimates(
           [
-            [2, 'free', 'busy'],
-            [3, 'free', 'unknown'],
+            ['2', 'free', 'busy'],
+            ['3', 'free', 'unknown'],
           ],
-          [3],
+          ['3'],
         ),
       ),
       true,
@@ -208,10 +208,10 @@ describe('the sentence that a calendar does not answer (13j)', () => {
 
   it('does not stand for dates nobody sees an estimate at', () => {
     // Only the first date is unknown, and it has begun.
-    assert.equal(isSilent(estimates([[2, 'unknown', 'free']], [2]), BEGUN), false)
+    assert.equal(isSilent(estimates([['2', 'unknown', 'free']], ['2']), BEGUN), false)
     assert.equal(
       isSilent(
-        estimates([[2, 'unknown', 'unknown']], [2]),
+        estimates([['2', 'unknown', 'unknown']], ['2']),
         BEFORE,
         meeting({ state: 'confirmed' }),
       ),
@@ -225,14 +225,14 @@ describe('choicesByCalendar', () => {
     assert.deepEqual(
       choicesByCalendar(
         new Map([
-          [10, 'free'],
-          [11, 'busy'],
-          [12, 'unknown'],
+          ['10', 'free'],
+          ['11', 'busy'],
+          ['12', 'unknown'],
         ]),
       ),
       [
-        { slotId: 10, value: 'yes' },
-        { slotId: 11, value: 'no' },
+        { slotId: '10', value: 'yes' },
+        { slotId: '11', value: 'no' },
       ],
     )
   })
@@ -240,9 +240,9 @@ describe('choicesByCalendar', () => {
 
 describe('isEstimated', () => {
   it('is a member on the domain who has sent no vote', () => {
-    assert.equal(isEstimated(invitee(1, EVA, 'Eva Králová')), true)
-    assert.equal(isEstimated(invitee(1, EVA, 'Eva Králová', BEFORE)), false)
-    assert.equal(isEstimated(invitee(1, GUEST, 'Ondra Černý')), false)
+    assert.equal(isEstimated(invitee('1', EVA, 'Eva Králová')), true)
+    assert.equal(isEstimated(invitee('1', EVA, 'Eva Králová', BEFORE)), false)
+    assert.equal(isEstimated(invitee('1', GUEST, 'Ondra Černý')), false)
   })
 })
 

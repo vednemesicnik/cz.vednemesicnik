@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
@@ -76,7 +77,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     let notice = testApp.notices.outbox.at(-1)!
     assert.equal(notice.kind, 'vote-confirmation')
     assert.equal(notice.to, VISITOR)
-    assert.match(notice.idempotencyKey, new RegExp(`^${key}:vote-confirmation:\\d+$`))
+    assert.match(notice.idempotencyKey, new RegExp(`^${key}:vote-confirmation:[a-z0-9]{24}$`))
     assert.match(notice.link, new RegExp(`/m/${key}/i/[A-Za-z0-9_-]{43}$`))
     assert.doesNotMatch(JSON.stringify(notice), /Klára|Benešová/)
 
@@ -101,7 +102,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     assert.match(html, /Vyplňte jméno\./)
     assert.match(html, /Vyplňte e-mail\./)
     assert.match(html, /Vyberte jednu z možností\./)
-    assert.match(html, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(html, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
 
     let noAt = await textOf(visitorSend(visitor, path, { email: 'klara.external.test' }))
     assert.match(noAt, /Doplňte do e-mailové adresy zavináč\./)
@@ -158,8 +159,8 @@ describe('A visitor through the open link (17c–17g)', () => {
     try {
       for (let index = 0; index < 100; index += 1) {
         await opened.database.exec(
-          sql`INSERT INTO notices (meeting_key, organiser_email, kind, status, created_at)
-            VALUES (${key}, ${JAKUB.email}, 'vote-confirmation', 'sent', ${stamp(now())})`,
+          sql`INSERT INTO notices (id, mail_key, meeting_key, organiser_email, kind, status, created_at)
+            VALUES (${newRowId()}, ${newRowId()}, ${key}, ${JAKUB.email}, 'vote-confirmation', 'sent', ${stamp(now())})`,
         )
       }
     } finally {
@@ -183,7 +184,7 @@ describe('A visitor through the open link (17c–17g)', () => {
       routes.meetings.sharedOff.href({ key }),
     )
     let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-    let ids = [...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1])
+    let ids = [...html.matchAll(/name="slot-([a-z0-9]+)"/g)].map((match) => match[1])
     let refused = await visitor.post(path, {
       _csrf: csrf,
       drawnAt: signFormStamp(
@@ -219,7 +220,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     let form = await textOf(visitor.get(path))
     assert.match(form, /value="Klára Benešová"/)
     assert.match(form, /value="klara\.benesova@external\.test"/)
-    assert.match(form, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(form, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
     assert.match(form, /autofocus[^>]*name="email"|name="email"[^>]*autofocus/)
 
     /* Another address, sent from that form, replaces the row before it: its link opens

@@ -39,9 +39,9 @@ old slug on a re-publish, and no redirect is kept (log 0039).
 - The page names no feed reader, since the offer changes and nobody would keep the list current (copy
   `drf8a7ql`).
 - A `CopyButton` with a visible value shows the value as plain text and a separate *Kopírovat*
-  button beside it, the owner's choice over the word inside the value (design `4c4ynjih`). When the
-  clipboard refuses, the sentence names the keyboard shortcut with a mouse and asks to select and copy
-  the whole text without one (copy `zs8dklyw`).
+  button beside it, the owner's choice over the word inside the value, as the design system's
+  CopyButton draws it. When the clipboard refuses, the sentence names the keyboard shortcut with a
+  mouse and asks to select and copy the whole text without one (copy `zs8dklyw`).
 
 ## Turned down
 

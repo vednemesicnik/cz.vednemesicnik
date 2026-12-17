@@ -8,7 +8,6 @@ import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import {
   partlyRemindedMessage,
@@ -70,7 +69,7 @@ export function createRemindAction({
         'Reminder',
         result.reminders,
         (reminder, link) => ({
-          idempotencyKey: noticeKey(meeting.key, 'reminder', reminder.noticeId),
+          idempotencyKey: reminder.mailKey,
           isGuest: reminder.isGuest,
           kind: 'reminder',
           link,

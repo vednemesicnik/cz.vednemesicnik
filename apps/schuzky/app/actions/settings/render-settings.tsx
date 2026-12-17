@@ -1,6 +1,7 @@
 import { Session } from 'remix/session'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { AssociationCalendarStore } from '../../data/association-calendar.server.ts'
@@ -76,7 +77,7 @@ export function createRenderSettings({
         account={{ expectedEmail: account.expectedEmail, refusal, status }}
         addForm={state.addForm}
         administrators={administrators}
-        calendar={{ checkLoad: isChecked ? crypto.randomUUID() : null, picked }}
+        calendar={{ checkLoad: isChecked ? newKey() : null, picked }}
         calendarQuestion={state.calendarQuestion}
         domain={domain}
         groups={organiserGroups}

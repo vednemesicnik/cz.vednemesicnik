@@ -8,7 +8,7 @@ import type { Link } from '../domain/link.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import type { MissingFolders } from './articles.server.ts'
 import { insertLink, toLink } from './links.server.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * Artwork groups in the app's database (cz.vednemesicnik.publikace#133, `12e`), and the attempts that create them.

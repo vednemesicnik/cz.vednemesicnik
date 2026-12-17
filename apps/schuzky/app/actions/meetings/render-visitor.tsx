@@ -32,8 +32,8 @@ export function createRenderVisitor({
     meeting: Meeting,
     linkKey: string,
     state: Partial<Omit<VisitorForm, 'domain' | 'drawnAt' | 'linkKey'>> & {
-      choices?: ReadonlyMap<number, VoteValue>
-      missing?: ReadonlySet<number>
+      choices?: ReadonlyMap<string, VoteValue>
+      missing?: ReadonlySet<string>
     } = {},
     status = 200,
   ): Promise<Response> {

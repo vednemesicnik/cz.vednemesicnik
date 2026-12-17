@@ -71,7 +71,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     assert.equal(refused.status, 400)
     let html = await textOf(refused)
     assert.equal(html.split(MISSING_CHOICE_MESSAGE.replaceAll('\u00a0', ' ')).length - 1, 1)
-    assert.match(html, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(html, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
     assert.deepEqual(await votesOf(key), [])
   })
 
@@ -103,7 +103,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.equal(refused.status, 400)
     let refusedHtml = await textOf(refused)
     assert.match(refusedHtml, /Napište jméno\./)
-    assert.match(refusedHtml, /<input checked name="slot-\d+" value="maybe"/)
+    assert.match(refusedHtml, /<input checked name="slot-[a-z0-9]+" value="maybe"/)
     let long = await textOf(guestVote(guest, key, ['yes', 'yes'], 'O'.repeat(101)))
     assert.match(long, /Zkraťte jméno na nejvýš 100 znaků\./)
     assert.deepEqual(await votesOf(key), [])

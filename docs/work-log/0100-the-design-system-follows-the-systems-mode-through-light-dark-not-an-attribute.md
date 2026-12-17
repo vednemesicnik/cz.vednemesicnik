@@ -18,7 +18,7 @@ Fakturace keep their own role maps, already built on `light-dark()`.
 
 - **Every role of the design system is `light-dark(<light>, <dark>)`**, and `colors.css` sets
   `color-scheme: light dark` on `:root`. The `[data-theme="dark"]` block is gone and the hand-picked
-  values are unchanged (design answer `n5hzy5fr`). Composite roles (focus rings, shadows, the
+  values are unchanged. Composite roles (focus rings, shadows, the
   signature gradients) carry `light-dark()` at each colour.
 - **Publikace follows the system with no theme code**: it refreshes the copy and puts
   `<meta name="color-scheme" content="light dark">` in its head (`app/actions/document.tsx`).

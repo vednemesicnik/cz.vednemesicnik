@@ -33,8 +33,9 @@ type Props = {
 }
 
 /**
- * The form from the leaflet (design 15e): filled in on a phone during the meeting, so
- * the keyboards and autofill do the typing. Submitting is the act: the paragraph above
+ * The editorial-board application (design 15e), the same whether someone came from an
+ * article, the editorial-board page or the leaflet: mostly filled in on a phone, so the
+ * keyboards and autofill do the typing. Submitting is the act: the paragraph above
  * the button says what it confirms, and nothing is ticked.
  */
 export const EnrolmentForm = ({ submissionResult }: Props) => {

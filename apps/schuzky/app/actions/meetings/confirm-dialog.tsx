@@ -41,7 +41,7 @@ export type ConfirmQuestion = {
   kind: 'confirm'
   /** Of them, the guests: invited outside the domain. */
   guests: number
-  slotId: number
+  slotId: string
   startsAt: Temporal.PlainDateTime
 }
 

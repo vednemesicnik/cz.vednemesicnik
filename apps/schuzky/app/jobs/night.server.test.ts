@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -477,9 +478,9 @@ describe('deleting after 12 months', () => {
       marks: { at?: string; confirmed?: string; email?: string; replaced?: string } = {},
     ) =>
       execute(
-        sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash, created_at,
+        sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash, created_at,
             replaced_at, confirmed_at)
-          VALUES (${Number(link)}, ${marks.email ?? `${name}@external.test`}, ${name}, '{}', ${name},
+          VALUES (${newRowId()}, ${link}, ${marks.email ?? `${name}@external.test`}, ${name}, '{}', ${name},
             ${marks.at ?? '2026-12-02T09:00:00.000Z'}, ${marks.replaced ?? null},
             ${marks.confirmed ?? null})`,
       )
@@ -488,8 +489,8 @@ describe('deleting after 12 months', () => {
     /* Invited to the other meeting alone. */
     await execute(sql`INSERT INTO people (email, kind)
       VALUES ('not-invited@external.test', 'guest')`)
-    await execute(sql`INSERT INTO invitees (meeting_key, email)
-      VALUES (${revoked}, 'not-invited@external.test')`)
+    await execute(sql`INSERT INTO invitees (id, meeting_key, email)
+      VALUES (${newRowId()}, ${revoked}, 'not-invited@external.test')`)
     await add('not-invited', links[0], { confirmed: stampText })
     await add('replaced', links[0], { replaced: stampText })
     /* Its link still says for a week that a newer one took its place. */

@@ -20,7 +20,6 @@
     "format:check": "oxfmt . --check"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "3.3.0",
     "@vednemesicnik/server-kit": "workspace:*",
     "@vednemesicnik/ui": "workspace:*",
     "remix": "3.4.0"

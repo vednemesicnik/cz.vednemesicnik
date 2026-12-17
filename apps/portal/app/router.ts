@@ -5,7 +5,7 @@ import { Auth } from 'remix/middleware/auth'
 import { compression } from 'remix/middleware/compression'
 import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
-import { formData } from 'remix/middleware/form-data'
+import type { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
@@ -18,6 +18,9 @@ import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.s
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import createHomeController from './actions/controller.tsx'
+import createGuidesController from './actions/guides/controller.ts'
+import createLinksController from './actions/links/controller.ts'
+import { createRenderLinks } from './actions/links/render-links.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createAdminsController from './actions/settings/admins/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
@@ -32,6 +35,8 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
+import { createGuideStore } from './data/guides.server.ts'
+import { createLinkStore } from './data/links.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
 import { now } from './domain/time.ts'
@@ -42,6 +47,7 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
+import { readForm } from './middleware/form-data.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
@@ -92,6 +98,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   let administrators = createAdministratorStore(database)
   let people = createPeopleStore(database)
   let sections = createSectionStore(database)
+  let links = createLinkStore(database)
+  let guides = createGuideStore(database)
   let answers = createGroupAnswers(dependencies.checkMembership, now)
   let groups = { answers, sections }
 
@@ -114,8 +122,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
-     *     that will not parse reads as an empty form, which `csrf()` then refuses,
+     *   - `readForm()` before `csrf()`, which reads the token from the submitted body; a body
+     *     that will not parse reads as an empty form, which `csrf()` then refuses, and one over
+     *     its limit is answered 413,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart,
@@ -131,7 +140,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'portal')),
-      formData({ suppressErrors: true }),
+      readForm(),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadPerson({ administrators, people }, { origin, signedInUntil }),
       provideGroups(groups),
@@ -145,7 +154,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, signedInUntil }))
+  router.map(routes, createHomeController({ domain, guides, links, signedInUntil }))
   router.map(
     routes.google,
     createGoogleController({
@@ -159,11 +168,24 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  let renderSettings = createRenderSettings({ administrators, answers, domain, sections })
+  router.map(routes.guides, createGuidesController({ guides, origin }))
+  router.map(
+    routes.links,
+    createLinksController({ links, renderLinks: createRenderLinks({ links }) }),
+  )
+
+  let renderSettings = createRenderSettings({
+    administrators,
+    answers,
+    domain,
+    guides,
+    links,
+    sections,
+  })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(
     routes.settings.sections,
-    createSectionsController({ answers, domain, renderSettings, sections }),
+    createSectionsController({ answers, domain, guides, links, renderSettings, sections }),
   )
   router.map(
     routes.settings.admins,

@@ -1,7 +1,7 @@
 import {
   formText,
-  idParam,
   roleLost as kitRoleLost,
+  rowIdParam,
 } from '@vednemesicnik/server-kit/settings-change.server.ts'
 
 import type { AppContext } from '../../router.ts'
@@ -19,7 +19,7 @@ export type PageContext = {
   set: AppContext['set']
 }
 
-export { formText, idParam }
+export { formText, rowIdParam }
 
 /**
  * A change refused because its sender is no longer an administrator: Settings is not theirs to

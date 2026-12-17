@@ -24,7 +24,7 @@ export type VoteRowProps = {
   hasFocus?: boolean
   /** The voter sent a vote without this date: it was added since (`13f`). */
   isWithoutVote: boolean
-  slotId: number
+  slotId: string
   /** `18:00–19:30`, or `18:00–19:30 SEČ` when the dates share no zone (`13k`). */
   time: string
 }

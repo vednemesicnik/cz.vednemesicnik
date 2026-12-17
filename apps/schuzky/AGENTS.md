@@ -67,9 +67,12 @@ pnpm format:check
 
 **Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping.
 **The database is `DATABASE_PATH`, `./db/schuzky.sqlite` by default**; `createSchuzky` applies
-pending migrations from `db/migrations` before its first request, and a migration that has run is
-never edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) holds for
-Schůzky too). `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
+pending migrations from `db/migrations` before its first request, and its migrations follow the server kit's
+[docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
+and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt, which
+`app/data/schema-conventions.server.test.ts` holds the schema to. An e-mail's idempotency key is
+made once with its notice and kept as `notices.mail_key`, never made again from the row. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app is
@@ -130,6 +133,11 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   [docs/google-workspace.md](docs/google-workspace.md). They change in the PR that changes what
   they describe. [docs/review-2026-11-23.md](docs/review-2026-11-23.md) is a dated reading: only
   its resolutions move.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what invitees, guests,
+  organisers and administrators read at `/manual`, with its screenshots in `static/manual/img/`.
+  It changes in the PR that changes a screen, a step or a rule it describes: the text, and a
+  screenshot retaken from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes
+  through `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_Schůzky._), the shared design system, the page map with its anchors (`13a`) and
   `03 K rozhodnutí`. The pages follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its
@@ -141,7 +149,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
 - **Commit scopes** — `schuzky` or `schuzky/<area>`: `meetings`, `vote`, `results`, `settings`,
   `auth`, `calendar`, `mail`, `jobs`, `data`, `ui`, `copy` — `feat(schuzky/vote): …`. The
   repository's own work keeps its scopes.
-- **Rules** — Schůzky's rules (§ Agent Rules below) and the repository's shared rules; the
+- **Rules** — Schůzky's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the
   `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `schuzky`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

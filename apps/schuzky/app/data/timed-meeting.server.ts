@@ -9,9 +9,9 @@ export type TimedMeeting = {
   deadline: Temporal.PlainDate
   durationMinutes: number
   /** The organiser's own row among the invitees. */
-  inviteeId: number
+  inviteeId: string
   organiser: string
-  slots: { id: number; startsAt: Temporal.PlainDateTime }[]
+  slots: { id: string; startsAt: Temporal.PlainDateTime }[]
 }
 
 export async function readTimedMeeting(db: Database, key: string): Promise<TimedMeeting | null> {
@@ -25,15 +25,15 @@ export async function readTimedMeeting(db: Database, key: string): Promise<Timed
   let row = found.rows?.[0]
   if (row === undefined) return null
   let slots = await db.exec(
-    sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, id`,
+    sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, rowid`,
   )
   return {
     deadline: Temporal.PlainDate.from(String(row['deadline'])),
     durationMinutes: Number(row['duration_minutes']),
-    inviteeId: Number(row['invitee_id']),
+    inviteeId: String(row['invitee_id']),
     organiser: String(row['organiser_email']),
     slots: (slots.rows ?? []).map((slot) => ({
-      id: Number(slot['id']),
+      id: String(slot['id']),
       startsAt: Temporal.PlainDateTime.from(String(slot['starts_at'])),
     })),
   }

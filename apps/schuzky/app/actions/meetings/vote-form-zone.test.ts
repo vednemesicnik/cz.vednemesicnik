@@ -36,7 +36,7 @@ async function formsOn(days: string[]): Promise<{ forms: string[]; jakub: Browse
     await textOf(testApp.browser().get(path)),
     await textOf(jakub.get(routes.meetings.editVote.href({ key }))),
   ]
-  for (let html of forms) assert.match(html, /name="slot-\d+"/)
+  for (let html of forms) assert.match(html, /name="slot-[a-z0-9]+"/)
   return { forms, jakub, key }
 }
 

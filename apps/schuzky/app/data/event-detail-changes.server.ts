@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { Details, DetailTexts } from '../domain/detail-texts.ts'
 import { pragueInstant, stamp } from '../domain/time.ts'
@@ -90,11 +90,11 @@ export function createEventDetailChangeStore(database: Database): EventDetailCha
           let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
           if (Temporal.Instant.compare(pragueInstant(endsAt), at) <= 0) return null
 
-          let id = randomUUID()
+          let id = newRowId()
           await db.exec(
             sql`INSERT INTO event_detail_changes (id, calendar_event_id, title, description, place,
                 sent_at)
-              VALUES (${id}, ${Number(row['id'])}, ${texts.title ?? null},
+              VALUES (${id}, ${String(row['id'])}, ${texts.title ?? null},
                 ${texts.description ?? null}, ${texts.place ?? null}, ${stamp(at)})`,
           )
           return id

@@ -14,7 +14,7 @@ import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 
 import { TALLEST_TOAST } from '../../ui/tallest-toast.ts'
 import type { LinkEnding } from '../../domain/guest-link-end.ts'

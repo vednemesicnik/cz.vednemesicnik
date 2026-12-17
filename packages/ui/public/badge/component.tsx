@@ -1,8 +1,11 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-/** The design system's badge colours, each with its own fill and ink. */
-export type BadgeTone = 'amber' | 'azure' | 'emerald' | 'rose' | 'violet'
+/**
+ * The design system's badge colours, each with its own fill and ink, and `outline`, a hairline
+ * with no fill, for a property of a thing rather than a state its work changes (_Sdílený_).
+ */
+export type BadgeTone = 'amber' | 'azure' | 'emerald' | 'outline' | 'rose' | 'violet'
 
 export type BadgeProps = Omit<Props<'span'>, 'children' | 'class'> & {
   children?: RemixNode
@@ -36,6 +39,11 @@ const badgeStyle = css({
   '&[data-tone="emerald"]': {
     backgroundColor: 'var(--badge-emerald-bg)',
     color: 'var(--badge-emerald-text)',
+  },
+  '&[data-tone="outline"]': {
+    backgroundColor: 'transparent',
+    boxShadow: 'inset 0 0 0 1px var(--badge-outline-border)',
+    color: 'var(--text-secondary)',
   },
   '&[data-tone="rose"]': {
     backgroundColor: 'var(--badge-rose-bg)',

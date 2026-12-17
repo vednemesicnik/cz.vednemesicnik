@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview, the links and the guides are built (#1499–#1502). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -117,6 +117,11 @@ partnerships and the events stay on Google Drive and are only linked; the tasks 
 Settled on 17 Dec 2026 (#1498). States are derived from timestamps and nullable references, never
 stored as enums, as in Účty and Úkoly.
 
+Every row with an `id` but a session's is keyed by a CUID the app makes (`newRowId()`) and every reference to one
+is text, as the
+server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md) § Writing the
+SQL says for every Remix app; the order of writing is `rowid`, never the ID (#1537).
+
 ```mermaid
 erDiagram
   SECTION ||--o{ LINK : holds
@@ -125,7 +130,7 @@ erDiagram
   PERSON ||--o{ GUIDE_EVENT : acted
 
   SECTION {
-    int id PK
+    text id PK "a CUID"
     text name "Redakce; unique"
     text group_email "sefredaktorstvo@…; unique, changeable"
     int position "order on the dashboard"
@@ -133,30 +138,31 @@ erDiagram
     instant created_at
   }
   LINK {
-    int id PK
-    int section_id FK "null: Pro všechny"
+    text id PK "a CUID"
+    text section_id FK "null: Pro všechny"
     text label "at most 80"
-    text url "https only"
+    text url "https only, at most 2 000"
     text description "optional, at most 160"
     int position "order within its section"
+    int version "raised by every save, removal and restore"
     text updated_by FK "email"
     instant updated_at
     instant removed_at "set by Odebrat, cleared by Vrátit"
   }
   GUIDE {
-    int id PK
+    text id PK "a CUID"
     text key "korektoruv-tahak; unique, at most 60, never changed"
     text title "at most 120"
     text body "Markdown, at most 40 000"
-    int section_id FK "null: shared at /shared/{key}"
+    text section_id FK "null: shared at /shared/{key}"
     int version "raised by every save"
     instant created_at
     text updated_by FK "email"
     instant updated_at
   }
   GUIDE_EVENT {
-    int id PK
-    int guide_id FK "ON DELETE CASCADE"
+    text id PK "a CUID"
+    text guide_id FK "ON DELETE CASCADE"
     text kind "created, imported, edited, shared, unshared, moved"
     text actor_email FK
     instant at
@@ -173,7 +179,7 @@ erDiagram
     instant last_seen_at
   }
   ADMINISTRATOR {
-    int id PK "names the row in an address, so no address reaches a URL or the log"
+    text id PK "a CUID; names the row in an address, so no address reaches a URL or the log"
     text email "unique"
     text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at
@@ -202,12 +208,17 @@ is as in Úkoly, and the last one cannot be removed.
 - **The order** is a plain `position`, rewritten for the few rows of one section when a link
   moves up or down (`15c`); links and sections are few.
 - **A removed link** keeps its row with `removed_at`, so _Vrátit_ in the toast clears it; it is
-  deleted the next night.
+  deleted the next night, once the day it was removed on is over in Prague.
 - **A save carries the `version` it was made on.** The update is one statement with
   `WHERE version = ?`; no row changed means somebody saved first, and the page shows the guide as
   it is now beside the unsaved text (product decision 12, `13c`). Every save writes a
-  `GUIDE_EVENT` in the same transaction: `edited`, and `shared`, `unshared` or `moved` when the
-  section changed with it; `imported` marks a guide brought from GitBook (#1506).
+  `GUIDE_EVENT` in the same transaction: `edited` when the title or the text changed, and
+  `shared`, `unshared` or `moved` when the section did; a save that changes nothing writes
+  nothing, and `imported` marks a guide brought from GitBook (#1506). The person's unsaved text
+  comes back with the refused form only: nothing of it is stored. A link's edit
+  and removal carry its `version` the same way, and a move carries the section's order as the
+  person saw it: when the link or the order changed meanwhile, nothing is written and the page
+  shows the links as they are now.
 - **The history keeps no text**: who, when and what kind (`12b`). The guide's own `updated_by`
   and `updated_at` say who changed it last, so the page and the list need no event.
 - **Deleting a guide** deletes its row and, by the cascade, its events, in one transaction
@@ -226,8 +237,8 @@ is as in Úkoly, and the last one cannot be removed.
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| Retention        | deletes guide events older than 3 years, source answers older than 30 days, links removed before today |
-| Expired sessions | deletes them                                                                                           |
-| People           | deletes a person no link, guide, event, administrator or session names                                 |
+| Work             | Does                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Retention        | deletes guide events older than 3 years, source answers older than 30 days, links removed before today (Prague's day) |
+| Expired sessions | deletes them                                                                                                          |
+| People           | deletes a person no link, guide, event, administrator or session names                                                |

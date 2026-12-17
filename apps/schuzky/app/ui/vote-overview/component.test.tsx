@@ -11,15 +11,15 @@ const column: OverviewColumn = {
   isLeading: true,
   maybe: 0,
   no: 0,
-  slotId: 1,
+  slotId: '1',
   startsAt: Temporal.PlainDateTime.from('2027-01-21T18:00'),
   yes: 1,
 }
 
 const rows: OverviewRow[] = [
   {
-    cells: [{ label: 'Můžu', slotId: 1, tone: 'yes' }],
-    inviteeId: 1,
+    cells: [{ label: 'Můžu', slotId: '1', tone: 'yes' }],
+    inviteeId: '1',
     isAddress: false,
     isRemovable: false,
     isViewer: true,
@@ -27,8 +27,8 @@ const rows: OverviewRow[] = [
     note: 'vy · organizátor',
   },
   {
-    cells: [{ label: 'bez hlasu', slotId: 1, tone: 'unknown' }],
-    inviteeId: 2,
+    cells: [{ label: 'bez hlasu', slotId: '1', tone: 'unknown' }],
+    inviteeId: '2',
     isAddress: false,
     isRemovable: true,
     isViewer: false,

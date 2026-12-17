@@ -1,4 +1,5 @@
 import { Session } from 'remix/session'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { PageContext } from './page-context.ts'
 
@@ -18,7 +19,7 @@ type OpenVote = {
   email: string
   isEditing: boolean
   meetingKey: string
-  pendingId: number | null
+  pendingId: string | null
 }
 
 export function openVoteOf(context: PageContext, meetingKey: string): OpenVote | null {
@@ -30,7 +31,7 @@ export function openVoteOf(context: PageContext, meetingKey: string): OpenVote |
     email,
     isEditing: isEditing === true,
     meetingKey,
-    pendingId: typeof pendingId === 'number' ? pendingId : null,
+    pendingId: isRowId(pendingId) ? pendingId : null,
   }
 }
 

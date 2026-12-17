@@ -44,8 +44,12 @@ export type SettingsPageProps = {
   sectionQuestion?: SectionQuestion
   sections: readonly Section[]
   toast?: PageToast
+  /** How many guides each section holds, `null` for the shared ones under _Pro všechny_. */
+  guideCounts: ReadonlyMap<string | null, number>
+  /** How many links each section holds that are not removed, `null` for _Pro všechny_. */
+  linkCounts: ReadonlyMap<string | null, number>
   /** The ids of the sections whose group the membership service no longer knows (`20d`). */
-  unknownGroups: ReadonlySet<number>
+  unknownGroups: ReadonlySet<string>
 }
 
 /* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form
@@ -79,6 +83,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       person,
       question,
       sectionQuestion,
+      guideCounts,
+      linkCounts,
       sections,
       toast,
       unknownGroups,
@@ -125,9 +131,17 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <AccessLead>{sectionsLead(keeperName)}</AccessLead>
               <AccessList>
                 {sections.map((section) => (
-                  <SectionRow isUnknownGroup={unknownGroups.has(section.id)} section={section} />
+                  <SectionRow
+                    guides={guideCounts.get(section.id) ?? 0}
+                    isUnknownGroup={unknownGroups.has(section.id)}
+                    links={linkCounts.get(section.id) ?? 0}
+                    section={section}
+                  />
                 ))}
-                <EveryoneRow />
+                <EveryoneRow
+                  guides={guideCounts.get(null) ?? 0}
+                  links={linkCounts.get(null) ?? 0}
+                />
               </AccessList>
             </DetailSection>
 

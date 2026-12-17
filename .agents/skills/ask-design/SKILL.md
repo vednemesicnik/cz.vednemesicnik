@@ -264,7 +264,10 @@ implementation takes the words from the drawing.
 
 The report of `check` ends with the strings now due for copy, or with why there are none.
 
-Implementing the answer is its own piece of work, on a branch with a PR.
+Implementing the answer is its own piece of work, on a branch with a PR. **What it writes cites
+no question code**: a comment, a document, a work-log entry, an issue or a PR body states the
+decision and the screen that draws it (`12a`). A question is a working file, retired once
+settled, and a code cited anywhere would then point at nothing.
 
 ## 7. `tidy` — retire what is settled
 

@@ -23,7 +23,7 @@ export type OpenLinkQuestion =
   /** `17a`: turning it on, with the votes' choice as the meeting stands. */
   | { areVotesVisible: boolean; hasVotes: boolean; kind: 'on' }
   /** `17b`: _Vydat nový odkaz_ or _Vypnout odkaz_, for the link the page showed. */
-  | { kind: 'new' | 'off'; replacing: number }
+  | { kind: 'new' | 'off'; replacing: string }
 
 export type OpenLinkDialogProps = { meetingKey: string; question: OpenLinkQuestion }
 

@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 
 import { flashToast } from './page-toast.server.ts'
+import { isRowId } from './row-id.server.ts'
 
 /*
  * What every change in an app's Settings reads of its request, and its answer to a sender who no
@@ -19,9 +20,12 @@ export function formText(context: ChangeContext, name: string): string {
   return typeof value === 'string' ? value : ''
 }
 
-/** A row's id from the address, or `null` for anything that cannot be one. */
-export function idParam(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
+/**
+ * A row's ID from the address, or `null` for anything that cannot be one, which the action answers
+ * as it answers an ID no row has.
+ */
+export function rowIdParam(value: string | undefined): string | null {
+  return isRowId(value) ? value : null
 }
 
 /**

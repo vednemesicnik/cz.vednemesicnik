@@ -147,7 +147,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     for (let notice of sent) {
       assert.deepEqual(notice.dates, [{ end: `${inDays(14)}T19:30`, start: `${inDays(14)}T18:00` }])
       assert.equal(notice.organiser.email, JAKUB.email)
-      assert.match(notice.idempotencyKey, new RegExp(`^${key}:cancellation:\\d+$`))
+      assert.match(notice.idempotencyKey, new RegExp(`^${key}:cancellation:[a-z0-9]{24}$`))
       assert.equal(notice.isGuest, notice.to === GUEST)
       assert.equal(/\/i\//.test(notice.link), notice.to === GUEST)
     }

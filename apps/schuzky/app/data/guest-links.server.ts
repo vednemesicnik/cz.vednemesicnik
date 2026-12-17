@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { guestLinkEnd, type LinkEnding } from '../domain/guest-link-end.ts'
 import { isOnDomainOf, MAX_INVITEES } from '../domain/public/invitees.ts'
@@ -15,7 +16,7 @@ import {
   writeVote,
 } from './meetings.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
-import { noticesSince } from './notices.server.ts'
+import { insertNotice, noticesSince } from './notices.server.ts'
 import { isReplaced } from './open-links.server.ts'
 import { parseChoices } from './pending-votes.server.ts'
 
@@ -28,7 +29,7 @@ import { parseChoices } from './pending-votes.server.ts'
 
 /** What a token is worth in one meeting at one moment. */
 export type GuestAccess =
-  | { email: string; endsAt: Temporal.Instant; inviteeId: number; status: 'open' }
+  | { email: string; endsAt: Temporal.Instant; inviteeId: string; status: 'open' }
   /** A newer link of the same invitee replaced it. */
   | { status: 'revoked' }
   | { ending: LinkEnding; status: 'ended' }
@@ -36,7 +37,7 @@ export type GuestAccess =
   | { status: 'unknown' }
 
 export type ReplaceResult =
-  | { inviteeId: number; noticeId: number; status: 'replaced'; token: string }
+  | { inviteeId: string; mailKey: string; noticeId: string; status: 'replaced'; token: string }
   /** The address is no guest of the meeting: nothing is sent, and nobody is told. */
   | { status: 'not-invited' }
   /** The meeting's links no longer hold, so a new one would open nothing. */
@@ -128,7 +129,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let state = await stateIn(db, meeting.key, at)
           let votingEnd = votingEndOf(meeting, state ?? meeting.state, at)
           if (votingEnd !== null) return { ended: votingEnd, status: 'refused' }
-          let linkId = Number(pending['open_link_id'])
+          let linkId = String(pending['open_link_id'])
           if (pending['link_revoked_at'] !== null) {
             let isNewer = await isReplaced(db, meeting.key, linkId)
             return { ended: { reason: isNewer ? 'replaced' : 'off' }, status: 'refused' }
@@ -138,8 +139,9 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let invited = await db.exec(
             sql`SELECT id FROM invitees WHERE meeting_key = ${meeting.key} AND email = ${email}`,
           )
-          let inviteeId = invited.rows?.[0]?.['id']
-          if (inviteeId === undefined) {
+          let invitedId = invited.rows?.[0]?.['id']
+          let inviteeId = typeof invitedId === 'string' ? invitedId : newRowId()
+          if (invitedId === undefined) {
             let counted = await db.exec(
               sql`SELECT COUNT(*) AS n FROM invitees WHERE meeting_key = ${meeting.key}`,
             )
@@ -151,12 +153,10 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
                   ${kind})
                 ON CONFLICT (email) DO NOTHING`,
             )
-            let inserted = await db.exec(
-              sql`INSERT INTO invitees (meeting_key, email, arrived_via)
-                VALUES (${meeting.key}, ${email}, 'open-link')
-                RETURNING id`,
+            await db.exec(
+              sql`INSERT INTO invitees (id, meeting_key, email, arrived_via)
+                VALUES (${inviteeId}, ${meeting.key}, ${email}, 'open-link')`,
             )
-            inviteeId = inserted.rows?.[0]?.['id']
           }
           /* The e-mail never showed the typed name, so a name kept stays; a guest without one, such
              as an invited guest who never voted, takes the typed one. */
@@ -168,23 +168,23 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           /* The dates removed since the send are skipped; one added since stays without a vote,
              as for anybody. */
           let slots = await db.exec(sql`SELECT id FROM slots WHERE meeting_key = ${meeting.key}`)
-          let own = new Set((slots.rows ?? []).map((slot) => Number(slot['id'])))
+          let own = new Set((slots.rows ?? []).map((slot) => String(slot['id'])))
           let choices = new Map(
             [...parseChoices(pending['choices'])].filter(([slotId]) => own.has(slotId)),
           )
-          if (choices.size > 0) await writeVote(db, Number(inviteeId), choices, at)
+          if (choices.size > 0) await writeVote(db, inviteeId, choices, at)
           await db.exec(
-            sql`UPDATE pending_votes SET confirmed_at = ${stamp(at)} WHERE id = ${Number(pending['id'])}`,
+            sql`UPDATE pending_votes SET confirmed_at = ${stamp(at)} WHERE id = ${String(pending['id'])}`,
           )
           if (kind === 'guest') {
             await db.exec(
-              sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-                VALUES (${Number(inviteeId)}, ${hash}, ${stamp(at)})`,
+              sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
+                VALUES (${newRowId()}, ${inviteeId}, ${hash}, ${stamp(at)})`,
             )
           }
           if (choices.size > 0) return { email, kind, status: 'recorded' }
           let earlier = await db.exec(
-            sql`SELECT 1 FROM votes WHERE invitee_id = ${Number(inviteeId)} LIMIT 1`,
+            sql`SELECT 1 FROM votes WHERE invitee_id = ${inviteeId} LIMIT 1`,
           )
           let isStanding = (earlier.rows ?? []).length > 0
           return { email, kind, status: isStanding ? 'vote-stands' : 'dates-gone' }
@@ -211,7 +211,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
       return {
         email: String(row['email']),
         endsAt: end.endsAt,
-        inviteeId: Number(row['id']),
+        inviteeId: String(row['id']),
         status: 'open',
       }
     },
@@ -227,7 +227,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let invitee = found.rows?.[0]
           if (invitee === undefined) return { status: 'not-invited' }
           if (guestLinkEnd(meeting, at).status === 'ended') return { status: 'ended' }
-          let inviteeId = Number(invitee['id'])
+          let inviteeId = String(invitee['id'])
           let again = await db.exec(
             sql`SELECT COUNT(*) AS count FROM notices
               WHERE invitee_id = ${inviteeId} AND kind = 'link-again'
@@ -245,22 +245,17 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
               WHERE invitee_id = ${inviteeId} AND revoked_at IS NULL`,
           )
           await db.exec(
-            sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-              VALUES (${inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
+            sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
+              VALUES (${newRowId()}, ${inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
           )
-          let notice = await db.exec(
-            sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
-                created_at)
-              VALUES (${meeting.key}, ${inviteeId}, ${meeting.organiser}, 'link-again',
-                'pending', ${stamp(at)})
-              RETURNING id`,
-          )
-          return {
+          let notice = await insertNotice(db, {
+            at,
             inviteeId,
-            noticeId: Number(notice.rows?.[0]?.['id']),
-            status: 'replaced',
-            token,
-          }
+            kind: 'link-again',
+            meetingKey: meeting.key,
+            organiser: meeting.organiser,
+          })
+          return { inviteeId, ...notice, status: 'replaced', token }
         }),
       )
     },
