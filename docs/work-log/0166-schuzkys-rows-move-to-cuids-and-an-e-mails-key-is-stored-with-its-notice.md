@@ -20,7 +20,9 @@ reaches.
 
 **One migration, `20261225120000_cuid_row_ids`, rebuilds every table that has a counted ID or
 refers to one.** It works as Publikace's and Portál's do. Each table goes through a map, the rows
-are copied in their old order, and `down.sql` numbers them again by `rowid`. Inside it:
+are copied in their old order, and `down.sql` numbers them again by `rowid`, except `notices`,
+which get back the ID their `mail_key` carries, a notice written since numbered after them. Inside
+it:
 
 - the four booleans gain their `CHECK`;
 - the slot IDs that key `pending_votes.choices` go through the slots' map;
@@ -40,7 +42,7 @@ dropped as a repeat. New rows keep the same shape with the CUID in place of the 
 - Every ID from an address or a form passes `isRowId()`, `rowIdParam()` in Settings, and the kit's
   integer `idParam()` is gone.
 - The order of writing is `rowid`.
-- Every key comes from `newKey()`.
+- Every form key, run key and Meet request ID comes from the kit's `newKey()`.
 - The kit's `createLimitStore()` requires the app's `newId`, now that Účty (#1538) passes it too.
 
 **`calendar_events.starts_at` and `ends_at` stay the Prague wall clock.** An event is one of the

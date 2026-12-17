@@ -115,7 +115,8 @@ the example to copy.
 - **IDs that change type go through a map per table**, from the old ID to the new one, and every
   reference is translated through it; rows already there get `c` and 23 random hex digits from
   SQL, which `isRowId()` accepts. The rows are copied in their old ID order, so `ORDER BY rowid`
-  keeps the order of writing, and `down.sql` numbers them again by `rowid`. Publikace's
+  keeps the order of writing, and `down.sql` numbers them again by `rowid` (Schůzky's gives its
+  notices back the ID their stored e-mail key carries). Publikace's
   `20261211120000_cuid_row_ids` (with triggers), Portál's `20261220120000_cuid_row_ids` and
   Schůzky's `20261225120000_cuid_row_ids` (without) do it. When something outside the table holds
   a row's old number, the copy sets `rowid` to it, and every later rebuild of that table copies
