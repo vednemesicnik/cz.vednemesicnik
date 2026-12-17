@@ -1,4 +1,3 @@
-import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -24,11 +23,11 @@ const CODE_STYLE =
   "margin:0 0 16px;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em"
 
 /**
- * One key per send of a code, built once and kept by the Mailer client's own retries. The random
- * part keeps two sends of one code apart, since a repeated key mails nobody.
+ * One key per code, kept by the Mailer client's own retries: a code is sent once, and a new code
+ * is a new row with an ID of its own.
  */
 export function codeIdempotencyKey(codeId: string): string {
-  return `ucty-code:${codeId}:${newKey()}`
+  return `ucty-code:${codeId}`
 }
 
 export function codeEmail(details: { code: string; codeId: string; to: string }): MailMessage {

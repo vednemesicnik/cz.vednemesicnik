@@ -290,10 +290,10 @@ describe('the administrators’ sign-in', () => {
     browser.keepCookie(
       await marker.serialize(Temporal.Now.instant().subtract({ hours: 1 }).toString()),
     )
-    let dialog = routes.admin.requests.askDecline.href({ id: '12' })
+    let dialog = routes.admin.requests.askDecline.href({ id: newRowId() })
 
     let refused = await browser.post(
-      routes.admin.requests.decline.href({ id: '12' }),
+      routes.admin.requests.decline.href({ id: newRowId() }),
       { reason: 'Ne.' },
       ORIGIN,
       { Referer: `${ORIGIN}${dialog}` },
@@ -890,7 +890,7 @@ describe('the requests', () => {
   })
 
   it('lets nobody without a sign-in see a request', async () => {
-    let response = await browserOf(app).get(routes.admin.requests.show.href({ id: '1' }))
+    let response = await browserOf(app).get(routes.admin.requests.show.href({ id: newRowId() }))
     assert.equal(response.status, 303)
     assert.match(response.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
   })

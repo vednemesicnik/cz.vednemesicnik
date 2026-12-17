@@ -26,7 +26,9 @@ describe('the hourly sweep', () => {
       }
       await database.exec(
         sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
-            SELECT 'code-' || id, id, 'hash', created_at, created_at FROM requests`,
+            SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), id, 'hash', created_at,
+              created_at
+            FROM requests`,
       )
       for (let at of ['2026-11-30T07:00:00.000Z', '2026-11-30T09:00:00.000Z']) {
         await database.exec(

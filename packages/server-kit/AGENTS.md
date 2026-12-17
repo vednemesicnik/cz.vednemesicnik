@@ -40,7 +40,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   proxied by Cloudflare.
 - **`limits.server.ts`** — `createLimitStore<Kind>(database, { newId })`, the counters of an app's
   limits in its `limit_events` table (its shape is in the module), each row with the ID `newId`
-  makes: `reserve()`, `nextFreeAt()` and `sweep()`. The kinds, the keys and how long a row is kept stay in each app.
+  makes, or numbered by SQLite for an app whose table still counts its rows (Schůzky until #1539):
+  `reserve()`, `nextFreeAt()` and `sweep()`. The kinds, the keys and how long a row is kept stay in each app.
 - **`form-stamp.server.ts`** — the honeypot of a public form, which `FormStampFields`
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app

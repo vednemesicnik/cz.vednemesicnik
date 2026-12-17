@@ -10,7 +10,7 @@ describe('isAdminPath', () => {
       '/admin',
       '/admin/',
       '/admin/requests',
-      '/admin/requests/1/done',
+      '/admin/requests/cm4k9w2xq7h5n3p8r6t1v0zb/done',
       '/admin/settings',
       '/admin/sign-in/google/callback',
     ]) {
@@ -19,7 +19,11 @@ describe('isAdminPath', () => {
   })
 
   it('knows it percent-encoded too, as the router decodes it before it matches', () => {
-    for (let path of ['/%61dmin', '/%61dmin/requests/1/done', '/adm%69n/settings']) {
+    for (let path of [
+      '/%61dmin',
+      '/%61dmin/requests/cm4k9w2xq7h5n3p8r6t1v0zb/done',
+      '/adm%69n/settings',
+    ]) {
       assert.equal(isAdminPath(path), true, path)
     }
   })

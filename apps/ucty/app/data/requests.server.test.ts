@@ -151,6 +151,29 @@ describe('the requests', () => {
     await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
   })
 
+  it('takes the code written last as the newest, whatever its ID', async () => {
+    let email = 'marta.cerna@external.test'
+    let { requestId } = await store(newRequest({ contactEmail: email }), AT)
+    /* The later code's ID sorts first, so only the order of writing tells them apart. */
+    let [earlier, later] = ['czzzzzzzzzzzzzzzzzzzzzzz', 'caaaaaaaaaaaaaaaaaaaaaaa']
+    for (let id of [earlier, later]) {
+      await opened.database.exec(
+        sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
+            VALUES (${id}, ${requestId}, ${hashSecret(id)}, ${'2026-12-01T08:00:00.000Z'},
+              ${'2026-12-01T08:15:00.000Z'})`,
+      )
+    }
+
+    assert.equal((await requests.currentCode(requestId))?.id, later)
+    assert.equal(await requests.takeAttempt(earlier, AT), null)
+    assert.equal(await requests.takeAttempt(later, AT), 1)
+    assert.deepEqual(
+      await requests.verify({ contactEmail: email, id: requestId }, earlier, null, AT),
+      { outcome: 'stale' },
+    )
+    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+  })
+
   it('verifies a request with its proposed address', async () => {
     let request = newRequest({ contactEmail: 'jana.novakova@external.test' })
     let { codeId, requestId } = await store(request, AT)

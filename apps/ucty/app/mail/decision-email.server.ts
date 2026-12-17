@@ -41,10 +41,11 @@ const SUBJECTS = {
 
 /**
  * The same for every _Poslat znovu_ of one decision, so the applicant gets the e-mail once. It
- * names the request by its `rowid`, not its CUID: the migration that gave the rows CUIDs kept
- * each one's old number as its `rowid`, so a decision whose e-mail went before it, its answer
- * lost, keeps the key it went with. The decision's time keeps it apart from a deleted request's
- * `rowid`, which SQLite gives to the next one.
+ * names the request by its `rowid`, not its CUID: `20261221120000_cuid_row_ids` kept each row's
+ * old number as its `rowid`, so a decision whose e-mail went before that migration, its answer
+ * lost, keeps the key it went with. A later rebuild of `requests` copies `rowid` too. The
+ * decision's time keeps the key apart from a deleted request's `rowid`, which SQLite gives to the
+ * next one.
  */
 export function decisionIdempotencyKey(
   request: Pick<DecidedRequest, 'decision' | 'rowid'>,
