@@ -1,0 +1,261 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { after, beforeEach, describe, it } from 'remix/test'
+
+import { routes } from '../../routes.ts'
+import {
+  EVA,
+  JANA,
+  MARIE,
+  startTestApp,
+  type TestApp,
+  textOf,
+  TOMAS,
+} from '../../test-app.server.ts'
+
+type Browser = ReturnType<TestApp['browser']>
+
+let testApp: TestApp
+let marie: Browser
+/** The section of `sefredaktorstvo@` (Marie, Tomáš) and of `vsichni@` (Marie, Jana), the keeper. */
+let redakce: string
+let spolek: string
+
+async function signedIn(account: typeof MARIE): Promise<Browser> {
+  let browser = testApp.browser()
+  await browser.signIn(account)
+  return browser
+}
+
+async function addSection(fields: Record<string, string>): Promise<void> {
+  let token = await marie.csrfToken(routes.settings.sections.add.href())
+  let response = await marie.post(routes.settings.sections.create.href(), {
+    _csrf: token,
+    ...fields,
+  })
+  assert.equal(response.status, 303)
+}
+
+async function sendNew(browser: Browser, fields: Record<string, string>): Promise<Response> {
+  let token = await browser.csrfToken(routes.guides.add.href())
+  return browser.post(routes.guides.create.href(), {
+    _csrf: token,
+    body: 'První týden.',
+    intent: 'save',
+    key: '',
+    title: '',
+    visibility: spolek,
+    ...fields,
+  })
+}
+
+async function sendEdit(
+  browser: Browser,
+  key: string,
+  fields: Record<string, string>,
+): Promise<Response> {
+  let token = await browser.csrfToken(routes.guides.edit.href({ key }))
+  return browser.post(routes.guides.update.href({ key }), {
+    _csrf: token,
+    intent: 'save',
+    ...fields,
+  })
+}
+
+async function page(browser: Browser, href: string): Promise<string> {
+  return textOf(browser.get(href))
+}
+
+/** The version the edit form of `key` carries. */
+async function versionOf(browser: Browser, key: string): Promise<string> {
+  let form = await page(browser, routes.guides.edit.href({ key }))
+  let match = form.match(/name="version" type="hidden" value="(\d+)"/)
+  assert.ok(match, `no version in the form of ${key}`)
+  return match[1]!
+}
+
+describe('Guides', () => {
+  beforeEach(async () => {
+    await testApp?.close()
+    testApp = await startTestApp('guides')
+    marie = await signedIn(MARIE)
+    await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
+    await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
+    let settings = await textOf(marie.get(routes.settings.index.href()))
+    ;[redakce, spolek] = [...settings.matchAll(/\/admin\/settings\/sections\/(\d+)\/edit/g)].map(
+      ([, id]) => id!,
+    )
+  })
+
+  after(async () => {
+    await testApp.close()
+  })
+
+  it('adds a guide, which its page renders and the list and the overview show', async () => {
+    let response = await sendNew(marie, {
+      body: '# Účty\n\nNapište **správci**.',
+      key: 'prevzeti-redakce',
+      title: 'Převzetí redakce',
+      visibility: redakce,
+    })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), '/guides/prevzeti-redakce')
+
+    let guide = await page(marie, routes.guides.show.href({ key: 'prevzeti-redakce' }))
+    assert.match(guide, /<h2>Účty<\/h2>/)
+    assert.match(guide, /<strong>správci<\/strong>/)
+    assert.match(guide, /Pro skupinu Redakce/)
+    assert.match(guide, /Návod je přidaný\./)
+    assert.match(guide, /Vytvořeno/)
+
+    assert.match(await page(marie, routes.guides.index.href()), /Redakce[\s\S]*Převzetí redakce/)
+    assert.match(await page(marie, routes.home.href()), /Návody[\s\S]*Převzetí redakce/)
+  })
+
+  it('lets the section read a guide without the buttons, and answers 404 to anybody else', async () => {
+    await sendNew(marie, { key: 'redakce', title: 'Redakce', visibility: redakce })
+    await sendNew(marie, { key: 'tahak', title: 'Korektorův tahák', visibility: 'shared' })
+    let show = routes.guides.show.href({ key: 'redakce' })
+
+    let tomas = await signedIn(TOMAS)
+    let read = await page(tomas, show)
+    assert.match(read, /První týden\./)
+    assert.doesNotMatch(read, /Upravit|Smazat návod/)
+    assert.doesNotMatch(await page(tomas, routes.guides.index.href()), /Nový návod/)
+    assert.equal((await tomas.get(routes.guides.edit.href({ key: 'redakce' }))).status, 404)
+    assert.equal((await tomas.get(routes.guides.add.href())).status, 404)
+
+    let eva = await signedIn(EVA)
+    let missing = await eva.get(show)
+    assert.equal(missing.status, 404)
+    assert.match(await missing.text(), /Tenhle návod tu není/)
+    assert.equal((await eva.get(routes.guides.show.href({ key: 'nikdy' }))).status, 404)
+    let shared = await page(eva, routes.guides.index.href())
+    assert.match(shared, /Sdílené odkazem[\s\S]*Korektorův tahák[\s\S]*Sdílený/)
+    assert.doesNotMatch(shared, /Redakce/)
+  })
+
+  it('previews a guide without storing it, with the key made of the title', async () => {
+    let response = await sendNew(marie, {
+      body: 'Ahoj <script>alert(1)</script> [zlý](javascript:alert(1))',
+      intent: 'preview',
+      title: 'Převzetí redakce',
+    })
+    assert.equal(response.status, 200)
+    let form = await response.text()
+    assert.match(form, /name="key"[^>]*value="prevzeti-redakce"/)
+    assert.match(form, /data-preview-frame/)
+    assert.match(form, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+    assert.doesNotMatch(form, /<script>alert|href="javascript:/)
+    assert.equal(
+      (await marie.get(routes.guides.show.href({ key: 'prevzeti-redakce' }))).status,
+      404,
+    )
+  })
+
+  it('refuses a preview without the form’s token', async () => {
+    let response = await marie.post(routes.guides.create.href(), {
+      body: 'Text',
+      intent: 'preview',
+      title: 'Návod',
+      visibility: spolek,
+    })
+    assert.equal(response.status, 403)
+  })
+
+  it('refuses what a save may not store, with every value kept', async () => {
+    let response = await sendNew(marie, {
+      body: 'Viz ![logo](https://external.test/logo.png)',
+      key: 'Špatný klíč',
+      title: '',
+    })
+    assert.equal(response.status, 400)
+    let form = await response.text()
+    assert.match(form, /Formulář má 3 chyby/)
+    assert.match(form, /Obrázky do návodu zatím vložit nejde/)
+    assert.match(form, /value="Špatný klíč"/)
+
+    let link = await sendNew(marie, { body: '[ceník](http://external.test)', title: 'Ceník' })
+    assert.match(await link.text(), /Odkaz „ceník“ musí začínat https:\/\/ nebo mailto:/)
+
+    let long = await sendNew(marie, { body: 'a'.repeat(40_001), title: 'Dlouhý' })
+    assert.match(await long.text(), /40[\s\u00a0]000/)
+
+    let reserved = await sendNew(marie, { key: 'new', title: 'Nový' })
+    assert.equal(reserved.status, 400)
+
+    await sendNew(marie, { key: 'tahak', title: 'Korektorův tahák' })
+    let taken = await sendNew(marie, { key: 'tahak', title: 'Jiný' })
+    assert.equal(taken.status, 400)
+    assert.match(await taken.text(), /Korektorův tahák/)
+  })
+
+  it('saves an edit, and comes back with the guide as it is now when somebody saved first', async () => {
+    await sendNew(marie, { key: 'tahak', title: 'Tahák' })
+    let version = await versionOf(marie, 'tahak')
+
+    let first = await sendEdit(marie, 'tahak', {
+      body: 'Druhá verze.',
+      title: 'Tahák',
+      version,
+      visibility: spolek,
+    })
+    assert.equal(first.status, 303)
+
+    let jana = await signedIn(JANA)
+    let late = await sendEdit(jana, 'tahak', {
+      body: 'Janin text.',
+      title: 'Tahák',
+      version,
+      visibility: spolek,
+    })
+    assert.equal(late.status, 409)
+    let form = await late.text()
+    assert.match(form, /Návod mezitím upravil Marie Horáková/)
+    assert.match(form, /Janin text\./)
+    assert.match(form, /<textarea[^>]*>Druhá verze\.<\/textarea>/)
+
+    let guide = await page(marie, routes.guides.show.href({ key: 'tahak' }))
+    assert.match(guide, /Druhá verze\./)
+    assert.match(guide, /Upraveno/)
+  })
+
+  it('moves a guide only between places its writer may write', async () => {
+    await sendNew(marie, { key: 'tahak', title: 'Tahák', visibility: spolek })
+    let jana = await signedIn(JANA)
+    let version = await versionOf(jana, 'tahak')
+    let refused = await sendEdit(jana, 'tahak', {
+      body: 'První týden.',
+      title: 'Tahák',
+      version,
+      visibility: redakce,
+    })
+    assert.equal(refused.status, 400)
+
+    let shared = await sendEdit(jana, 'tahak', {
+      body: 'První týden.',
+      title: 'Tahák',
+      version,
+      visibility: 'shared',
+    })
+    assert.equal(shared.status, 303)
+    assert.match(await page(jana, routes.guides.show.href({ key: 'tahak' })), /Sdíleno odkazem/)
+  })
+
+  it('deletes a guide after the question, and its key is free again', async () => {
+    await sendNew(marie, { key: 'tahak', title: 'Tahák', visibility: 'shared' })
+    let question = await page(marie, routes.guides.askDelete.href({ key: 'tahak' }))
+    assert.match(question, /Smazat návod Tahák\?/)
+    assert.match(question, /kdo dostal odkaz/)
+
+    let tomas = await signedIn(TOMAS)
+    assert.equal((await tomas.get(routes.guides.askDelete.href({ key: 'tahak' }))).status, 404)
+
+    let token = await marie.csrfToken(routes.guides.askDelete.href({ key: 'tahak' }))
+    let response = await marie.post(routes.guides.remove.href({ key: 'tahak' }), { _csrf: token })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), '/guides')
+    assert.match(await page(marie, routes.guides.index.href()), /Návod Tahák je smazaný\./)
+    assert.equal((await marie.get(routes.guides.show.href({ key: 'tahak' }))).status, 404)
+    assert.equal((await sendNew(marie, { key: 'tahak', title: 'Tahák' })).status, 303)
+  })
+})

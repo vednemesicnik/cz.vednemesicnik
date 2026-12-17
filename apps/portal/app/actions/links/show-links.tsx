@@ -2,7 +2,7 @@ import { createAction } from 'remix/router'
 
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { accessOf } from './link-access.ts'
+import { accessOf } from '../../auth/access.server.ts'
 import type { RenderLinks } from './render-links.tsx'
 
 /** Odkazy (`15a`), and with `?order=<section>` that section's order mode (`15c`). */
