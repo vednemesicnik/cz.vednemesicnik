@@ -1,6 +1,7 @@
 import { Auth, auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/auth'
 import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { ROLE_LOST_MESSAGE } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import { appPages } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 import {
   createSignInRedirect,
@@ -31,9 +32,6 @@ export type SignedInPerson = {
   /** Read from the database on every request, so a role taken away is gone at once. */
   isAdmin: boolean
 }
-
-/** The error toast of a change refused because its sender no longer administers (`20a`). */
-export const ROLE_LOST_MESSAGE = 'Už nemáte oprávnění správce. Změna se neuložila.'
 
 /**
  * Resolves the person from the session, with whether they administer read on every request

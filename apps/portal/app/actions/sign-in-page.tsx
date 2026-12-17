@@ -7,7 +7,10 @@ import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { DomainSignInError } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
+import {
+  domainSignInMessage,
+  type DomainSignInError,
+} from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 
@@ -23,16 +26,6 @@ export type SignInPageProps = {
 }
 
 /* The sentences every app's sign-in card gives (Schůzky's `10a`, worded by the copywriter). */
-function errorMessage(error: DomainSignInError, domain: string): string {
-  switch (error) {
-    case 'domain':
-      return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
-    case 'expired':
-      return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
-    case 'oauth':
-      return tied`Zkuste přihlášení přes Google znovu.`
-  }
-}
 
 /**
  * `10a`: the way in for every account on the domain, with a refusal after the return from Google
@@ -64,7 +57,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
           <SoloCard hasWordmark title="Přihlášení do Portálu">
             {error === undefined ? null : (
               <Callout tone={error === 'expired' ? 'info' : 'error'}>
-                {errorMessage(error, domain)}
+                {domainSignInMessage(error, domain)}
               </Callout>
             )}
             <ButtonLink data-rmx-document href={start}>

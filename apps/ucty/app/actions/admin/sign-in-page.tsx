@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { domainSignInMessage } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -26,16 +27,12 @@ export type SignInPageProps = {
 
 function errorMessage(error: SignInError, domain: string, refusedEmail: string | undefined) {
   switch (error) {
-    case 'domain':
-      return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
-    case 'expired':
-      return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
     case 'not-admin':
       return refusedEmail === undefined
         ? tied`Tento účet nemá přístup do správy.`
         : tied`Účet ${refusedEmail} nemá přístup do správy.`
-    case 'oauth':
-      return tied`Zkuste přihlášení přes Google znovu.`
+    default:
+      return domainSignInMessage(error, domain)
   }
 }
 

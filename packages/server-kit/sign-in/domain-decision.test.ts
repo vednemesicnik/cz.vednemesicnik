@@ -1,7 +1,7 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { decideDomainSignIn } from './domain-decision.ts'
+import { decideDomainSignIn, domainRefusalMessage, domainSignInMessage } from './domain-decision.ts'
 
 const DOMAIN = 'vednemesicnik.test'
 
@@ -59,5 +59,20 @@ describe('decideDomainSignIn', () => {
   it('refuses everybody when no domain is configured', () => {
     assert.equal(decideDomainSignIn(EVA, '').allowed, false)
     assert.equal(decideDomainSignIn({ ...EVA, hostedDomain: '' }, '').allowed, false)
+  })
+})
+
+describe('domainSignInMessage', () => {
+  it('names the domain for an account off it, and words the expiry and a failed return', () => {
+    assert.match(domainSignInMessage('domain', 'vednemesicnik.test'), /@vednemesicnik\.test\.$/)
+    assert.equal(
+      domainSignInMessage('domain', 'vednemesicnik.test'),
+      domainRefusalMessage('vednemesicnik.test'),
+    )
+    assert.match(domainSignInMessage('expired', 'vednemesicnik.test'), /^Přihlášení vypršelo\./)
+    assert.match(
+      domainSignInMessage('oauth', 'vednemesicnik.test'),
+      /^Zkuste přihlášení přes Google/,
+    )
   })
 })

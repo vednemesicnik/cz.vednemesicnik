@@ -1,9 +1,11 @@
-import { redirect } from 'remix/response/redirect'
+import {
+  formText,
+  idParam,
+  roleLost as kitRoleLost,
+} from '@vednemesicnik/server-kit/settings-change.server.ts'
 
-import { ROLE_LOST_MESSAGE } from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 /* What every change in Settings reads of its request, and its answer to a role lost meanwhile. */
 
@@ -17,21 +19,12 @@ export type PageContext = {
   set: AppContext['set']
 }
 
-export function formText(context: PageContext, name: string): string {
-  let value = (context.get(FormData) as FormData).get(name)
-  return typeof value === 'string' ? value : ''
-}
-
-/** A row's id from the address, or `null` for anything that cannot be one. */
-export function idParam(value: string | undefined): number | null {
-  return value !== undefined && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : null
-}
+export { formText, idParam }
 
 /**
  * A change refused because its sender is no longer an administrator: Settings is not theirs to
  * see, so they go to `/` with the error toast (`16a`).
  */
 export function roleLost(context: PageContext): Response {
-  flashToast(context, { message: ROLE_LOST_MESSAGE, tone: 'error' })
-  return redirect(routes.home.href(), 303)
+  return kitRoleLost(context, routes.home.href())
 }

@@ -1,6 +1,8 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 import { Session } from 'remix/session'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { domainRefusalMessage } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
 import type { OpenLinkStore } from '../../data/open-links.server.ts'
@@ -9,8 +11,6 @@ import { MAX_INVITEES } from '../../domain/public/invitees.ts'
 import { votingEndOf } from '../../domain/shared-link-end.ts'
 import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { domainRefusal } from '../sign-in-page.tsx'
 import type { MeetingAccess } from './meeting-access.tsx'
 import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
 import { OPEN_VOTE_SESSION_KEY, openVoteOf, takeOpenVoteView } from './open-vote.ts'
@@ -136,7 +136,7 @@ export function createSharedFormAction({
           context,
           meeting,
           linkKey,
-          isOffDomain ? { refusal: domainRefusal(domain) } : {},
+          isOffDomain ? { refusal: domainRefusalMessage(domain) } : {},
         ),
       )
     },
