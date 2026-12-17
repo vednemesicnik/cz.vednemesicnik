@@ -7,8 +7,8 @@
 #
 # One file for the repository; each application's commands check its own files with its
 # own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/ucty,
-# apps/schuzky and packages/ out), Publikace's, Účty's and Schůzky's commands run inside their
-# folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
+# apps/schuzky, apps/portal and packages/ out), Publikace's, Účty's, Schůzky's and Portál's
+# commands run inside their folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
 # inside packages/ui and packages/server-kit with the same tools but doctor.
 
 pre-push:
@@ -129,6 +129,38 @@ pre-push:
         - "packages/ui/**"
         - "packages/server-kit/**"
       run: pnpm --filter schuzky test
+    # Portál's gates, only when the push touches it.
+    portal-format:
+      root: apps/portal/
+      glob: "apps/portal/**"
+      run: pnpm format:check
+    portal-lint:
+      root: apps/portal/
+      glob: "apps/portal/**"
+      run: pnpm lint
+    portal-typecheck:
+      root: apps/portal/
+      glob: "apps/portal/**"
+      run: pnpm typecheck
+    portal-test:
+      root: apps/portal/
+      glob: "apps/portal/**"
+      run: pnpm test
+    portal-doctor:
+      root: apps/portal/
+      glob: "apps/portal/**"
+      run: pnpm app:doctor
+    # Portál draws with the shared UI package and runs on the server kit too.
+    portal-ui-typecheck:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter portal typecheck
+    portal-ui-test:
+      glob:
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter portal test
     # The server kit's gates, only when the push touches it.
     server-kit-format:
       root: packages/server-kit/
@@ -225,6 +257,20 @@ pre-commit:
       glob:
         - "apps/schuzky/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/schuzky/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    portal-format:
+      root: apps/portal/
+      glob:
+        - "apps/portal/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/portal/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    portal-lint:
+      root: apps/portal/
+      glob:
+        - "apps/portal/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/portal/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     server-kit-format:
