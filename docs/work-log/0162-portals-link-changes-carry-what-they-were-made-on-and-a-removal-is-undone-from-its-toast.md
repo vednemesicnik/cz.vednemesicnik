@@ -37,7 +37,7 @@ ordered. Another app that wants an undo in a toast passes `action` to `flashToas
 drawing a toast of its own. `LinkRow` keys itself by its `id`, and the move form keeps focus and
 scroll (`data-rmx-reset-focus="false"`), so a keyboard user can press _Níž_ again; a list that
 reorders in place needs both. Ordering the sections in Settings, which the canvas says
-"comes with #1501", was left to a follow-up issue.
+"comes with #1501", was left to #1530.
 The current state is in `apps/portal/docs/architecture.md` § What it keeps and
 `apps/portal/docs/security.md` § Who may change what. Log 0041 settled the same refusal for a
 role edit in the web.
