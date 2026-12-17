@@ -2,18 +2,12 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
 import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
-import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
-import { ToastAlerts } from '@vednemesicnik/ui/public/toast-alerts/component.tsx'
-import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
-import { ToastSlot } from '@vednemesicnik/ui/public/toast-slot/component.tsx'
-import { ToastStack } from '@vednemesicnik/ui/public/toast-stack/component.tsx'
-import { ToastStatuses } from '@vednemesicnik/ui/public/toast-statuses/component.tsx'
-import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
-import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type LayoutProps = {
   active: PanelSection
@@ -49,25 +43,7 @@ export function Layout(handle: Handle<LayoutProps>) {
       >
         <main mix={mainStyle}>
           {children}
-          <ToastSlot tallest={TALLEST_TOAST}>
-            <ToastStack>
-              <ToastAlerts>
-                {toast?.tone === 'error' ? (
-                  <Toast tone="error">
-                    <ToastText>{toast.message}</ToastText>
-                    <ToastClose />
-                  </Toast>
-                ) : null}
-              </ToastAlerts>
-              <ToastStatuses>
-                {toast?.tone === 'neutral' ? (
-                  <Toast isLeaving tone="neutral">
-                    <ToastText>{toast.message}</ToastText>
-                  </Toast>
-                ) : null}
-              </ToastStatuses>
-            </ToastStack>
-          </ToastSlot>
+          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
         </main>
       </AppShell>
     )

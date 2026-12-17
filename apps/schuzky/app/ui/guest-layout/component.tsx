@@ -3,10 +3,11 @@ import { css } from 'remix/component'
 import { BrandHead } from '@vednemesicnik/ui/public/brand-head/component.tsx'
 import { BrandHeadEnd } from '@vednemesicnik/ui/public/brand-head-end/component.tsx'
 import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
-
-import { PageToasts } from '../page-toasts/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import { TALLEST_TOAST } from '../tallest-toast.ts'
 
 export type GuestLayoutProps = {
   children?: RemixNode
@@ -50,7 +51,7 @@ export function GuestLayout(handle: Handle<GuestLayoutProps>) {
         </BrandHead>
         <main mix={isGrowing ? growingMainStyle : mainStyle}>
           {children}
-          <PageToasts toast={toast} />
+          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
         </main>
       </>
     )

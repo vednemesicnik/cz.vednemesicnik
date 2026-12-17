@@ -3,13 +3,14 @@ import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
 import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
 
+import { TALLEST_TOAST } from '../tallest-toast.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { AccountBanner } from '../account-banner/component.tsx'
 import { JobsBanner } from '../jobs-banner/component.tsx'
-import { PageToasts } from '../page-toasts/component.tsx'
 import { Panel, type PanelSection } from '../panel/component.tsx'
-import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type LayoutProps = {
   active: PanelSection
@@ -51,7 +52,7 @@ export function Layout(handle: Handle<LayoutProps>) {
           <AccountBanner />
           <JobsBanner />
           {children}
-          <PageToasts toast={toast} />
+          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
         </main>
       </AppShell>
     )
