@@ -7,11 +7,13 @@ records of their groups.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: design.** Nothing is built yet; the screens are drawn. The folder is not a workspace
-package yet: it holds the written design. Its issues carry the label `portal` and sit on the
-board [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9). When code arrives it becomes the package `portal`,
-with its own `AGENTS.md`, a CI workflow with `portal-…` jobs and variables prefixed `PORTAL_`,
-as Účty has.
+**Status: being built.** The folder is the workspace package `portal`: a Remix 3 app on
+`packages/ui` and `packages/server-kit`, behind its release gate until `portal-v1.0.0` (epic
+[#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497)). So far it is the
+skeleton with one placeholder page; no screen is built yet, and the host does not serve it yet.
+Its issues carry the label `portal` and sit on the board
+[Portál (9)](https://github.com/orgs/vednemesicnik/projects/9); how to work on it is in
+[AGENTS.md](AGENTS.md).
 
 The written design: [product](docs/product.md), [architecture](docs/architecture.md) with the
 data model in its § What it keeps, and [security](docs/security.md); the screens are drawn in the

@@ -42,14 +42,14 @@ belong to. It grows by adding sections and sources, without a new app for each.
 
 ## People
 
-| Who                         | How they get in                                                           | What they see                                                                  |
-| --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Anybody with a link**     | the link to a shared guide, no sign-in                                    | that guide, read only                                                          |
-| **Anybody on the domain**   | Google sign-in, an account on `AUTHORIZED_DOMAIN`                         | the sections of the groups they are in; with none, the links for everybody     |
-| **Member of the association** | in `vsichni@`                                                           | the association's section: their tasks in Úkoly, what waits for them (a vote, later); keeps the guides and the links |
-| **Editor-in-chief**         | in `sefredaktorstvo@`                                                     | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links |
-| **Back-office handler**     | the source decides (an administrator of Účty, the address of a queue)     | the queues that wait for them: account requests, membership applications, donation confirmations |
-| **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`         | Settings: which group opens which section, and the administrators (decision 8)  |
+| Who                           | How they get in                                                       | What they see                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Anybody with a link**       | the link to a shared guide, no sign-in                                | that guide, read only                                                                                                |
+| **Anybody on the domain**     | Google sign-in, an account on `AUTHORIZED_DOMAIN`                     | the sections of the groups they are in; with none, the links for everybody                                           |
+| **Member of the association** | in `vsichni@`                                                         | the association's section: their tasks in Úkoly, what waits for them (a vote, later); keeps the guides and the links |
+| **Editor-in-chief**           | in `sefredaktorstvo@`                                                 | the newsroom's section: the issue in progress, recruitment, partnerships, events, guides, links                      |
+| **Back-office handler**       | the source decides (an administrator of Účty, the address of a queue) | the queues that wait for them: account requests, membership applications, donation confirmations                     |
+| **Administrator**             | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`     | Settings: which group opens which section, and the administrators (decision 8)                                       |
 
 A person in several groups sees several sections on one dashboard. Technical accounts on the
 domain (`publikace.app@`, `web.app@`, `oznameni@`…) can sign in and see only the links for
@@ -74,15 +74,15 @@ signed-in address, and the source answers by its own rules: Účty counts reques
 its administrators, Schůzky counts the votes of that invitee. The portal never reads another
 app's database or sheet (decided 1 Dec 2026).
 
-| Source                                       | Owner                                    | Answers                                  | Who sees it          | Exists today                              |
-| -------------------------------------------- | ---------------------------------------- | ---------------------------------------- | -------------------- | ----------------------------------------- |
-| Publikace                                    | `apps/publikace`                         | the issue in progress, its articles done | editors-in-chief     | the app, live; the query is new           |
-| Editorial-board applications                 | the editorial-board sheet's script (#385) | applications waiting for a decision      | editors-in-chief     | the sheet; the query is new               |
-| Account requests                             | `apps/ucty`                              | requests waiting                         | Účty's administrators | the app, live; the query is new           |
-| Membership applications                      | the membership sheet's script            | applications not yet decided             | who decides them     | the sheet, live; the query is new         |
-| Donation-confirmation requests               | the donation requests' sheet (#1058)     | requests not yet confirmed               | who handles them     | rows arrive; the workflow waits on #1058  |
-| Meeting votes                                | `apps/schuzky`                           | meetings waiting for this invitee's vote | every invitee        | designed, not built                       |
-| Tasks                                        | `apps/ukoly`                             | tasks they solve, free tasks on their boards | members of a board | designed, not built                     |
+| Source                         | Owner                                     | Answers                                      | Who sees it           | Exists today                             |
+| ------------------------------ | ----------------------------------------- | -------------------------------------------- | --------------------- | ---------------------------------------- |
+| Publikace                      | `apps/publikace`                          | the issue in progress, its articles done     | editors-in-chief      | the app, live; the query is new          |
+| Editorial-board applications   | the editorial-board sheet's script (#385) | applications waiting for a decision          | editors-in-chief      | the sheet; the query is new              |
+| Account requests               | `apps/ucty`                               | requests waiting                             | Účty's administrators | the app, live; the query is new          |
+| Membership applications        | the membership sheet's script             | applications not yet decided                 | who decides them      | the sheet, live; the query is new        |
+| Donation-confirmation requests | the donation requests' sheet (#1058)      | requests not yet confirmed                   | who handles them      | rows arrive; the workflow waits on #1058 |
+| Meeting votes                  | `apps/schuzky`                            | meetings waiting for this invitee's vote     | every invitee         | designed, not built                      |
+| Tasks                          | `apps/ukoly`                              | tasks they solve, free tasks on their boards | members of a board    | designed, not built                      |
 
 Each source is its own issue, in the app or the script that owns it, and joins the dashboard when
 it can answer.

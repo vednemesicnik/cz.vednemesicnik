@@ -3,7 +3,8 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**, nothing built. What is settled is the shape: the stack, the
+**Status: draft of 1 Dec 2026**; the package and a placeholder page are built (#1499), no screen
+yet. What is settled is the shape: the stack, the
 sign-in, the contract with the sources and, since 17 Dec 2026, the data model
 ([What it keeps](#what-it-keeps)).
 
@@ -41,6 +42,9 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   `packages/ui`, the server code from `packages/server-kit`;
 - `createPortal(environment, { reportError })` behind the host on `portal.vednemesicnik.cz`, its
   variables `PORTAL_<name>`, its database `/data/portal.sqlite` beside the others;
+- `APP_ORIGIN`, where the app is reached, required in production and `http://localhost:44400`
+  outside it; `server.ts` serves the app alone on that port, and the fake app on
+  `127.0.0.1:44410`;
 - semver versions, `portal-v1.0.0` first, the whole app behind its release gate until then.
 
 ## Sign-in and groups
@@ -221,8 +225,8 @@ is as in Úkoly, and the last one cannot be removed.
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| Work             | Does                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
 | Retention        | deletes guide events older than 3 years, source answers older than 30 days, links removed before today |
-| Expired sessions | deletes them                                                                                            |
-| People           | deletes a person no link, guide, event, administrator or session names                                  |
+| Expired sessions | deletes them                                                                                           |
+| People           | deletes a person no link, guide, event, administrator or session names                                 |
