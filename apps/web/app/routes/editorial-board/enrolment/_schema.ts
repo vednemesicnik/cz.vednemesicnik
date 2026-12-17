@@ -22,7 +22,7 @@ const createNameSchema = (messages: {
     .max(MAX_NAME_LENGTH, { message: messages.tooLong })
     .refine((value) => !NOT_A_NAME.test(value), { message: messages.notAName })
 
-/** What someone leaves on the form from the leaflet (design 15e). */
+/** What someone leaves on the editorial-board application (design 15e). */
 export const enrolmentSchema = membershipDetailsSchema
   .pick({ email: true })
   .extend({
