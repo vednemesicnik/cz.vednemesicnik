@@ -1,5 +1,4 @@
-import * as http from 'node:http'
-import { createRequestListener } from 'remix/node-fetch-server'
+import { serve } from 'remix/node-fetch-server'
 
 import { isProduction } from '../app/environment.server.ts'
 import { createFakeApp } from '../app/fake-app.server.ts'
@@ -26,34 +25,34 @@ const fakeApp = await createFakeApp({
   NODE_ENV: process.env.NODE_ENV,
 })
 
-const server = http.createServer(
-  createRequestListener(async (request) => {
+const server = await serve({
+  async fetch(request) {
     try {
       return await fakeApp.fetch(request)
     } catch (error) {
       if (!(request.signal.aborted && error === request.signal.reason)) console.error(error)
       return new Response('Internal Server Error', { status: 500 })
     }
-  }),
-)
-
-server.listen(port, host, () => {
-  let addresses = fakeApp.addresses()
-  console.log(`Fake app on http://${host}:${port}`)
-  console.log(`  controls: ${addresses.controls}`)
-  console.log(`  admin:    ${addresses.admin}`)
-  console.log(`  app:      ${addresses.app}`)
+  },
+  hostname: host,
+  port,
 })
 
-let isShuttingDown = false
+let addresses = fakeApp.addresses()
+console.log(`Fake app on http://${host}:${port}`)
+console.log(`  controls: ${addresses.controls}`)
+console.log(`  admin:    ${addresses.admin}`)
+console.log(`  app:      ${addresses.app}`)
+
+/* Every connection closes at once, and the app closes once, whichever signal comes. */
+let stopping: Promise<void> | undefined
 
 function shutdown() {
-  if (isShuttingDown) return
-  isShuttingDown = true
-  server.close(() => {
-    fakeApp.close().finally(() => process.exit(0))
-  })
-  server.closeAllConnections()
+  stopping ??= server
+    .stop(true)
+    .catch(console.error)
+    .then(() => fakeApp.close())
+    .finally(() => process.exit(0))
 }
 
 process.on('SIGINT', shutdown)
