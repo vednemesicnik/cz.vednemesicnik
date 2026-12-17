@@ -25,8 +25,6 @@ export type SignInPageProps = {
   signedOutAt?: string
 }
 
-/* The sentences every app's sign-in card gives (Schůzky's `10a`, worded by the copywriter). */
-
 /**
  * `10a`: the way in for every account on the domain, with a refusal after the return from Google
  * or the expiry of a sign-in, and the signed-out card after _Odhlásit se_. The way to Google is a
