@@ -20,6 +20,7 @@
     "ignoreUnknown": false,
     "includes": [
       "./**/*",
+      "!apps/portal",
       "!apps/publikace",
       "!apps/schuzky",
       "!apps/ucty",
