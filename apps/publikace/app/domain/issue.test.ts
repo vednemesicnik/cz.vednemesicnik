@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import { testRowId } from '../test-row-id.ts'
 import {
   checkIssueName,
+  DOT_NAME_MESSAGE,
   EMPTY_NAME_MESSAGE,
   type Issue,
   isInFilter,
@@ -63,6 +64,13 @@ describe('an issue name (11d)', () => {
 
   it('takes any form, the hint being only a hint', () => {
     assert.equal(checkIssueName('Zvláštní vydání 2026').ok, true)
+  })
+
+  it('refuses one or two dots alone, which no address can carry, and takes any other dots', () => {
+    assert.deepEqual(checkIssueName(' . '), { message: DOT_NAME_MESSAGE, ok: false })
+    assert.deepEqual(checkIssueName('..'), { message: DOT_NAME_MESSAGE, ok: false })
+    assert.equal(checkIssueName('...').ok, true)
+    assert.equal(checkIssueName('VDM.2026').ok, true)
   })
 
   it('is compared without case, surrounding spaces or how an accent was encoded', () => {

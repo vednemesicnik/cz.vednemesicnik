@@ -111,14 +111,18 @@ export type NameCheck = { message: string; ok: false } | { name: string; ok: tru
 
 export const EMPTY_NAME_MESSAGE = 'Vyplňte název vydání.'
 export const LONG_NAME_MESSAGE = 'Zkraťte název na nejvýš 100 znaků.'
+export const DOT_NAME_MESSAGE = tied`Zvolte jiný název. Jedna ani dvě tečky samy o sobě nestačí.`
 
 /**
  * The field's own rules. The form `VDM_RRRR_N` is a hint and never a rule: a special issue may
- * be called otherwise, and the suggested number keeps the form by itself (`11d`).
+ * be called otherwise, and the suggested number keeps the form by itself (`11d`). The name is a
+ * segment of the issue's address, where `.` and `..` mean the path itself and its parent, so the
+ * router refuses to write either and the browser would drop it.
  */
 export function checkIssueName(value: string): NameCheck {
   let name = value.normalize('NFC').trim()
   if (name === '') return { message: EMPTY_NAME_MESSAGE, ok: false }
+  if (name === '.' || name === '..') return { message: DOT_NAME_MESSAGE, ok: false }
   if ([...name].length > MAX_NAME_LENGTH) return { message: LONG_NAME_MESSAGE, ok: false }
   return { name, ok: true }
 }

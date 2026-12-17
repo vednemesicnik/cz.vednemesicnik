@@ -187,3 +187,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0154](0154-schuzky-counts-a-groups-member-of-type-other-as-a-person-and-a-calendar-without-meet-is-not-to-be-had.md) | Schůzky counts a group's member of type OTHER as a person, and a calendar without Meet is not to be had | 2026-12-15 |  |
 | [0155](0155-schuzkys-retention-keeps-a-past-meetings-event-without-its-guests-from-outside-the-domain.md) | Schůzky's retention keeps a past meeting's event without its guests from outside the domain | 2026-12-15 |  |
 | [0156](0156-ucty-leads-nobody-back-and-from-only-names-the-app.md) | Účty leads nobody back, and `from` only names the app | 2026-12-16 |  |
+| [0157](0157-the-remix-apps-let-a-requests-work-finish-when-its-visitor-leaves.md) | The Remix apps let a request's work finish when its visitor leaves | 2026-12-16 |  |
