@@ -45,8 +45,8 @@ file (its `DATABASE_PATH`, or the default its guide names):
 **The suite.** The tests open `:memory:` databases and migrate them the same way, so a
 migration that does not run fails `pnpm test`. Each app's
 `app/data/schema-conventions.server.test.ts` also holds the migrated schema to § Writing the SQL
-with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's, Portál's and Účty's
-today, Schůzky's with #1539.
+with `schemaDepartures()` (`schema-conventions.server.ts` here), and finds no departure in any
+app.
 
 ## An applied migration is never edited
 
@@ -72,7 +72,10 @@ primary key, a reference, a boolean); the rest hold by review.
 - **A boolean is `INTEGER NOT NULL` with `CHECK (x IN (0, 1))`**, named as a question (`is_`,
   `are_`, `has_`, `can_`, `keeps_`).
 - **A time is UTC ISO 8601 text with milliseconds** (`2026-11-17T08:12:00.000Z`, `stamp()` from
-  `stamp.ts` here), always the same length, so comparing two as text orders them in time.
+  `stamp.ts` here), always the same length, so comparing two as text orders them in time. A
+  wall-clock time the app means on the Prague clock, such as a date to vote on, is not an instant
+  and is not `stamp()`ed: it is `Temporal.PlainDateTime` text to the minute
+  (`2026-12-10T18:00`), as Schůzky's `slots.starts_at` and `calendar_events.starts_at` are.
 - **Foreign keys hold** because the app turns them on for its connection (`openDatabase` sets
   `PRAGMA foreign_keys = ON`) and `remix.json` sets `foreignKeys: true` for `remix db`. SQLite
   leaves them off otherwise, so a `REFERENCES` is enforced only by those two.
@@ -113,14 +116,17 @@ the example to copy.
   reference is translated through it; rows already there get `c` and 23 random hex digits from
   SQL, which `isRowId()` accepts. The rows are copied in their old ID order, so `ORDER BY rowid`
   keeps the order of writing, and `down.sql` numbers them again by `rowid`. Publikace's
-  `20261211120000_cuid_row_ids` (with triggers) and Portál's `20261220120000_cuid_row_ids`
-  (without) do it. When something outside the table holds a row's old number, the copy sets
-  `rowid` to it, and every later rebuild of that table copies `rowid` too: Účty's
-  `20261221120000_cuid_row_ids` does, because its decision e-mail's key names the request by it.
+  `20261211120000_cuid_row_ids` (with triggers), Portál's `20261220120000_cuid_row_ids` and
+  Schůzky's `20261225120000_cuid_row_ids` (without) do it. When something outside the table holds
+  a row's old number, the copy sets `rowid` to it, and every later rebuild of that table copies
+  `rowid` too: Účty's `20261221120000_cuid_row_ids` does, because its decision e-mail's key names
+  the request by it. Schůzky's keeps such a key as data instead, in `notices.mail_key`. An ID kept
+  inside JSON goes through the map too: Schůzky's translates the slot IDs that key
+  `pending_votes.choices`.
 - **A test migrates a seeded database through it**: the rows the old tables held, then
   `PRAGMA foreign_key_check` empty, `integrity_check` `ok`, and the triggers still firing; and
   it rolls back with `down.sql`. Publikace's `app/data/artwork-groups-migration.server.test.ts`
-  and `app/data/cuid-row-ids-migration.server.test.ts` in Publikace and Portál do it.
+  and `app/data/cuid-row-ids-migration.server.test.ts` in every Remix app do it.
 - **Out of the runner's transaction, the journal is written after the script's own `COMMIT`.**
   A process killed between the two leaves the schema changed and the migration unrecorded, and
   the next start fails on the first statement that cannot run twice. `pnpm db:status` then shows

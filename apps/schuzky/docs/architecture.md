@@ -124,13 +124,13 @@ erDiagram
     instant failed_at
   }
   LIMIT_EVENT {
-    int id PK
+    text id PK
     text kind "link-address, link-client, open-client"
     text key "HMAC-SHA-256 of the address or IP"
     instant at
   }
   USER {
-    int id PK
+    text id PK
     text email UK
     text display_name
     instant admin_since
@@ -138,7 +138,7 @@ erDiagram
     instant last_signed_in_at
   }
   ORGANISER_GROUP {
-    int id PK
+    text id PK
     text email UK
     text name
     instant added_at
@@ -165,7 +165,7 @@ erDiagram
     text submission_key "unique per organiser"
   }
   SLOT {
-    int id PK
+    text id PK
     text meeting_key FK
     plain_datetime starts_at "Europe/Prague"
   }
@@ -175,7 +175,7 @@ erDiagram
     text kind "domain, guest"
   }
   INVITEE {
-    int id PK
+    text id PK
     text meeting_key FK
     text email FK
     text via_group
@@ -184,26 +184,27 @@ erDiagram
     instant prompt_dismissed_at
   }
   VOTE {
-    int invitee_id FK
-    int slot_id FK
+    text invitee_id FK
+    text slot_id FK
     text value "yes, maybe, no"
   }
   GUEST_LINK {
-    int invitee_id FK
+    text id PK
+    text invitee_id FK
     text token_hash UK
     instant created_at
     instant revoked_at
   }
   OPEN_LINK {
-    int id PK
+    text id PK
     text meeting_key FK
     text key UK "in plain"
     instant created_at
     instant revoked_at
   }
   PENDING_VOTE {
-    int id PK
-    int open_link_id FK
+    text id PK
+    text open_link_id FK
     text email
     text name
     text choices "JSON, slot id to value"
@@ -213,23 +214,25 @@ erDiagram
     instant confirmed_at
   }
   INVITABLE_GROUP {
-    int id PK
+    text id PK
     text email UK
     text name
     instant added_at
   }
   NOTICE {
-    int id PK
+    text id PK
     text meeting_key FK
-    int invitee_id FK "null for vote-confirmation alone"
+    text invitee_id FK "null for vote-confirmation alone"
     text organiser_email
     text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation, pick-date, cancellation-warning"
     text status "pending, sent, failed"
     instant created_at
+    text mail_key UK "the e-mail's idempotency key"
   }
   CALENDAR_EVENT {
+    text id PK
     text meeting_key FK
-    int slot_id FK
+    text slot_id FK
     text calendar "always association"
     text calendar_id "the calendar it was sent to"
     text calendar_name "as Google last called it"
@@ -251,7 +254,7 @@ erDiagram
   }
   EVENT_DETAIL_CHANGE {
     text id PK "random, carried by the event"
-    int calendar_event_id FK
+    text calendar_event_id FK
     text title "null when not changed"
     text description "null when not changed"
     text place "null when not changed"
@@ -273,6 +276,10 @@ erDiagram
     instant chosen_at
   }
 ```
+
+Every row's id is a CUID the app makes (`newRowId()`), which no row is given again, and the order
+the rows were written in is their `rowid`, never their id; the two tables of one row keep `id = 1`
+(the server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md)).
 
 A user is a domain account that signed in or an administrator named in Settings, kept while they
 have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
@@ -331,8 +338,7 @@ goes with the event's row (§ Changing a confirmed meeting's details).
 
 A reminder is a `reminder` notice per invitee without a vote, the organiser never, written in one
 transaction with a new `guest_links` row for each guest (the invitation's stays unrevoked), and
-sent under `{key}:reminder:{noticeId}`, from _Připomenout_ and the job alike. A notice's id is never
-given again (`AUTOINCREMENT`), so neither is a key made of it. The time of the last reminder of a meeting that was not
+sent under its notice's key, from _Připomenout_ and the job alike. The time of the last reminder of a meeting that was not
 failed whole is the start of its 24 hours; the notices count in the organiser's 300 a day, and the
 store refuses the whole reminder when they would not fit.
 
@@ -972,8 +978,9 @@ organiser's two e-mails carry the meeting and the link: the choice of a date the
 come, and the warning the day the meeting is cancelled. They name no organiser and set no Reply-To,
 since the organiser is their reader.
 
-**Every e-mail's idempotency key is `{key}:{kind}:{noticeId}`** (`app/mail/notice-key.ts`, log 0147):
-the id of its row in `notices`, which SQLite never gives again, not even after the row is deleted. A
+**Every e-mail's idempotency key is its notice's `mail_key`** (`app/mail/notice-key.ts`, logs 0147
+and 0166): `{key}:{kind}:{noticeId}`, made once when the row is written and read back on every
+attempt, never made again. The row's id is a CUID no row is given again, so neither is the key. A
 repeat under the same key is the same e-mail, which the mail service drops while it remembers the key.
 
 **Many e-mails leave 8 at a time** (`app/mail/email-sending.ts`). A page waits for its own, so it

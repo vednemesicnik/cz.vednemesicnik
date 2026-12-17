@@ -1,7 +1,7 @@
 # 0147. Schůzky's e-mails are keyed by their notice, leave eight at a time and carry no calendar
 
 - Date: 2026-12-14
-- Later: 0152
+- Later: 0152, 0166
 - Issues: #1302
 
 ## Context
