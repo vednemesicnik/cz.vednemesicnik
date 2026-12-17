@@ -1,6 +1,7 @@
 import { createController } from 'remix/router'
 
 import type { SignedInUntilCookie } from '../auth/session.server.ts'
+import type { LinkStore } from '../data/links.server.ts'
 import { routes } from '../routes.ts'
 import { createShowOverviewAction } from './show-overview.tsx'
 import { createShowSignInAction } from './show-sign-in.tsx'
@@ -9,6 +10,7 @@ import { createSignOutAction } from './sign-out.ts'
 export type HomeControllerDependencies = {
   /** Without the `@`. */
   domain: string
+  links: LinkStore
   signedInUntil: SignedInUntilCookie
 }
 
@@ -18,11 +20,12 @@ export type HomeControllerDependencies = {
  */
 export default function createHomeController({
   domain,
+  links,
   signedInUntil,
 }: HomeControllerDependencies) {
   return createController(routes, {
     actions: {
-      home: createShowOverviewAction({ domain }),
+      home: createShowOverviewAction({ domain, links }),
       signIn: createShowSignInAction({ domain }),
       signOut: createSignOutAction({ signedInUntil }),
     },

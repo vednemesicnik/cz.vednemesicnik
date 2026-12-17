@@ -38,7 +38,7 @@ export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení. Samotné opr
 /** The mark, as the dialog's checkbox and the marked section's row say it (`20a`, `20b`). */
 export const KEEPER_LINE = 'Podle této skupiny Portál pozná členy spolku'
 
-/** Every section is empty until #1501 and #1502 give it links and guides. */
+/** The line of a section with no link and no guide. */
 export const EMPTY_SECTION_LINE = 'prázdná sekce'
 
 /** `20d`: the note under a section whose group the membership service no longer knows. */
@@ -95,4 +95,12 @@ export function removedMessage(name: string): string {
 /** The error toast of an old link to the removal of the marked section (`20a`). */
 export function keeperNotRemovedMessage(name: string): string {
   return `Nejdřív vyberte pro úpravy návodů a odkazů jinou sekci. Pak můžete sekci ${name} odebrat.`
+}
+
+/**
+ * The error toast of an old link to the removal of a section that holds links or guides (`20a`),
+ * as the copywriter settled it in #1500.
+ */
+export function notEmptyMessage(name: string): string {
+  return `Sekci ${name} nejde odebrat. Jsou v ní odkazy nebo návody.`
 }

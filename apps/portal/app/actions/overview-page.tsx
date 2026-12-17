@@ -11,15 +11,21 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
-import type { Membership } from '../domain/membership.ts'
+import type { Link as StoredLink } from '../data/links.server.ts'
+import { canKeep, type Membership } from '../domain/membership.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { Document } from './document.tsx'
+import { sectionKey } from './links/link-access.ts'
+import { EVERYONE_NAME } from './links/link-words.ts'
+import { OverviewLinks } from './overview-links.tsx'
 
 export type OverviewPageProps = {
   /** Without the `@`: the domain administrator's address is `admin@` on it (product decision 16). */
   domain: string
+  /** The links that are not removed, each section's in its order. */
+  links: readonly StoredLink[]
   membership: Membership
   person: SignedInPerson
   toast?: PageToast
@@ -30,13 +36,16 @@ const RETRY_HREF = `${routes.home.href()}?retry=1`
 
 /**
  * `/`, the overview, until the dashboard's cards take their place (#1504): the sections the
- * person's groups open, by name, in their order. In no group, the sentence of `10b` naming whom to
+ * person's groups open, in their order, each with its links, and last _Pro všechny_ with the links
+ * for everybody, which every signed-in person sees, in no group too (`11a`). In no group, the sentence of `10b` naming whom to
  * write to; when a group could not be checked, the callout of `10c` in place of what is missing,
  * which never says the person is in no group (product decision 15).
  */
 export function OverviewPage(handle: Handle<OverviewPageProps>) {
   return () => {
-    let { domain, membership, person, toast } = handle.props
+    let { domain, links, membership, person, toast } = handle.props
+    let linksOf = (sectionId: number | null) => links.filter((link) => link.sectionId === sectionId)
+    let forEverybody = linksOf(null)
     let isInNoGroup = !membership.isUnsettled && membership.sections.length === 0
     let admin = `admin@${domain}`
 
@@ -44,11 +53,21 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
       <Document title="Přehled">
         <Layout active="overview" person={person} title="Přehled" toast={toast}>
           <PageTitle>Přehled</PageTitle>
-          {membership.sections.map((section) => (
-            <DetailSection>
-              <DetailSectionTitle>{section.name}</DetailSectionTitle>
-            </DetailSection>
-          ))}
+          {membership.sections.map((section) => {
+            let own = linksOf(section.id)
+            return (
+              <DetailSection>
+                <DetailSectionTitle>{section.name}</DetailSectionTitle>
+                {own.length === 0 ? null : (
+                  <OverviewLinks
+                    canKeep={canKeep(membership, section.id)}
+                    links={own}
+                    sectionKey={sectionKey(section.id)}
+                  />
+                )}
+              </DetailSection>
+            )
+          })}
           {membership.isUnsettled ? (
             <Callout tone="warning">
               <CalloutTitle>Na přehledu mohou chybět sekce</CalloutTitle>
@@ -66,6 +85,16 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
               <Link href={`mailto:${admin}`}>{admin}</Link>.
             </PageLead>
           ) : null}
+          {forEverybody.length === 0 ? null : (
+            <DetailSection>
+              <DetailSectionTitle>{EVERYONE_NAME}</DetailSectionTitle>
+              <OverviewLinks
+                canKeep={canKeep(membership, null)}
+                links={forEverybody}
+                sectionKey={sectionKey(null)}
+              />
+            </DetailSection>
+          )}
         </Layout>
       </Document>
     )

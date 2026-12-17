@@ -44,6 +44,8 @@ export type SettingsPageProps = {
   sectionQuestion?: SectionQuestion
   sections: readonly Section[]
   toast?: PageToast
+  /** How many links each section holds that are not removed, `null` for _Pro všechny_. */
+  linkCounts: ReadonlyMap<number | null, number>
   /** The ids of the sections whose group the membership service no longer knows (`20d`). */
   unknownGroups: ReadonlySet<number>
 }
@@ -79,6 +81,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       person,
       question,
       sectionQuestion,
+      linkCounts,
       sections,
       toast,
       unknownGroups,
@@ -125,9 +128,13 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <AccessLead>{sectionsLead(keeperName)}</AccessLead>
               <AccessList>
                 {sections.map((section) => (
-                  <SectionRow isUnknownGroup={unknownGroups.has(section.id)} section={section} />
+                  <SectionRow
+                    isUnknownGroup={unknownGroups.has(section.id)}
+                    links={linkCounts.get(section.id) ?? 0}
+                    section={section}
+                  />
                 ))}
-                <EveryoneRow />
+                <EveryoneRow links={linkCounts.get(null) ?? 0} />
               </AccessList>
             </DetailSection>
 

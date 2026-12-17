@@ -8,6 +8,7 @@ import { sweepExpiredSessions } from '@vednemesicnik/server-kit/sign-in/session-
 
 import { createPeopleStore } from '../data/people.server.ts'
 import { now } from '../domain/time.ts'
+import { sweepRemovedLinks } from './retention.server.ts'
 
 /** Once a day; the session storage also deletes expired rows whenever it saves one. */
 export const SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000
@@ -17,10 +18,11 @@ export const SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000
 const SIGN_IN_GRACE = Temporal.Duration.from({ hours: 1 })
 
 /**
- * Deletes the sessions that expired and then the people nothing names (`architecture.md`
- * § Background work, `security.md` § Personal data).
+ * Deletes the links removed before today, the sessions that expired and then the people nothing
+ * names (`architecture.md` § Background work, `security.md` § Personal data).
  */
 export async function sweepSessions(database: Database, at: Temporal.Instant): Promise<void> {
+  await sweepRemovedLinks(database, at)
   await sweepExpiredSessions(database, at)
   await createPeopleStore(database).sweep(at.subtract(SIGN_IN_GRACE))
 }
@@ -31,7 +33,7 @@ export function startSessionSweep(
   { reportError }: { reportError: ReportError },
 ): PeriodicJob {
   return startPeriodicJob(() => sweepSessions(database, now()), {
-    failure: 'Expired sessions were not deleted',
+    failure: 'Removed links, expired sessions or unnamed people were not deleted',
     intervalMs: SWEEP_INTERVAL_MS,
     reportError,
   })
