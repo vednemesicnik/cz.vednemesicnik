@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -81,9 +82,9 @@ describe('Guides', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
     let settings = await textOf(marie.get(routes.settings.index.href()))
-    ;[redakce, spolek] = [...settings.matchAll(/\/admin\/settings\/sections\/(\d+)\/edit/g)].map(
-      ([, id]) => id!,
-    )
+    ;[redakce, spolek] = [
+      ...settings.matchAll(/\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/g),
+    ].map(([, id]) => id!)
   })
 
   after(async () => {
@@ -179,6 +180,11 @@ describe('Guides', () => {
       await link.text(),
       /U odkazu „ceník“ použijte adresu začínající na https:\/\/ nebo mailto:/,
     )
+
+    for (let visibility of [newRowId(), '1']) {
+      let unknown = await sendNew(marie, { key: 'nikam', title: 'Nikam', visibility })
+      assert.equal(unknown.status, 400, visibility)
+    }
 
     let long = await sendNew(marie, { body: 'a'.repeat(40_001), title: 'Dlouhý' })
     assert.match(await long.text(), /40[\s\u00a0]000/)

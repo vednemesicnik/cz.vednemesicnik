@@ -20,7 +20,7 @@ import { DESCRIPTION_MAX_LENGTH, LABEL_MAX_LENGTH, URL_HINT, URL_MAX_LENGTH } fr
 /** The link's dialog (`15b`): a new one, or one that exists, at the version it was drawn with. */
 export type LinkQuestion = {
   errors: LinkErrors
-  link: { id: number; version: number } | null
+  link: { id: string; version: number } | null
   /** The sections the person may keep, in their order, then _Pro všechny_. */
   options: readonly { key: string; name: string }[]
   values: LinkValues

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -67,7 +68,9 @@ describe('Settings', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
 
     let page = await settingsPage()
-    let ids = [...page.matchAll(/\/admin\/settings\/sections\/(\d+)\/edit/g)].map(([, id]) => id)
+    let ids = [...page.matchAll(/\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/g)].map(
+      ([, id]) => id,
+    )
     assert.equal(ids.length, 2)
     assert.doesNotMatch(page, new RegExp(`/admin/settings/sections/${ids[0]}/remove`))
     assert.match(page, new RegExp(`/admin/settings/sections/${ids[1]}/remove`))
@@ -75,6 +78,20 @@ describe('Settings', () => {
     let token = await marie.csrfToken(routes.settings.index.href())
     await marie.post(routes.settings.sections.remove.href({ id: ids[0]! }), { _csrf: token })
     assert.match(await settingsPage(), /Spolek/)
+  })
+
+  it('answers a counted or unknown ID in an address as Settings itself', async () => {
+    for (let unknown of [newRowId(), '1']) {
+      for (let href of [
+        routes.settings.sections.edit.href({ id: unknown }),
+        routes.settings.sections.askRemove.href({ id: unknown }),
+        routes.settings.admins.askRemove.href({ id: unknown }),
+      ]) {
+        let response = await marie.get(href)
+        assert.equal(response.status, 303, href)
+        assert.equal(response.headers.get('Location'), routes.settings.index.href(), href)
+      }
+    }
   })
 
   it('adds an administrator on the domain, who then sees Settings', async () => {
@@ -92,7 +109,7 @@ describe('Settings', () => {
   })
 
   it('offers no Odebrat on one’s own row', async () => {
-    assert.doesNotMatch(await settingsPage(), /\/admin\/settings\/admins\/\d+\/remove/)
+    assert.doesNotMatch(await settingsPage(), /\/admin\/settings\/admins\/[0-9a-z]{24}\/remove/)
   })
 
   it('sends a form of somebody who lost the role home with a toast', async () => {

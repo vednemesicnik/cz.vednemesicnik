@@ -22,10 +22,10 @@ const REDAKCE_ONLY: Keeper = { email: 'tomas.dvorak@vednemesicnik.test', groups:
 let opened: OpenDatabase | undefined
 let links: LinkStore
 let sections: SectionStore
-let spolekId: number
-let redakceId: number
+let spolekId: string
+let redakceId: string
 
-function draft(label: string, sectionId: number | null): LinkDraft {
+function draft(label: string, sectionId: string | null): LinkDraft {
   return {
     description: null,
     label,
@@ -34,13 +34,13 @@ function draft(label: string, sectionId: number | null): LinkDraft {
   }
 }
 
-async function labels(sectionId: number | null): Promise<string[]> {
+async function labels(sectionId: string | null): Promise<string[]> {
   return (await links.list())
     .filter((link) => link.sectionId === sectionId)
     .map(({ label }) => label)
 }
 
-async function idOf(label: string): Promise<number> {
+async function idOf(label: string): Promise<string> {
   let link = (await links.list()).find((candidate) => candidate.label === label)
   assert.ok(link)
   return link.id

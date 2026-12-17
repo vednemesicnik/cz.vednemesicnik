@@ -30,12 +30,12 @@ export type RenderLinks = (
  */
 export function groupsOf(
   membership: Membership,
-): { canKeep: boolean; key: string; name: string; sectionId: number | null }[] {
+): { canKeep: boolean; key: string; name: string; sectionId: string | null }[] {
   let groups = membership.sections.map((section) => ({
     canKeep: canKeep(membership, section.id),
     key: sectionKey(section.id),
     name: section.name,
-    sectionId: section.id as number | null,
+    sectionId: section.id as string | null,
   }))
   groups.push({
     canKeep: canKeep(membership, null),

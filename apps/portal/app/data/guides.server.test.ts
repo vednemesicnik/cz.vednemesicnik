@@ -25,10 +25,10 @@ const REDAKCE_ONLY: Keeper = { email: 'tomas.dvorak@vednemesicnik.test', groups:
 let opened: OpenDatabase | undefined
 let guides: GuideStore
 let sections: SectionStore
-let spolekId: number
-let redakceId: number
+let spolekId: string
+let redakceId: string
 
-function draft(title: string, sectionId: number | null, body = 'Text návodu.'): GuideDraft {
+function draft(title: string, sectionId: string | null, body = 'Text návodu.'): GuideDraft {
   return { body, sectionId, title }
 }
 

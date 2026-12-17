@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -50,7 +51,7 @@ async function linksPage(browser: Browser, query = ''): Promise<string> {
 
 /** The ids of the links a page shows, in its order. */
 function linkIds(page: string): string[] {
-  return [...page.matchAll(/id="link-(\d+)"/g)].map(([, id]) => id!)
+  return [...page.matchAll(/id="link-([0-9a-z]{24})"/g)].map(([, id]) => id!)
 }
 
 /** The value of a hidden field in the form whose action is `action`. */
@@ -69,9 +70,9 @@ describe('Links', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
     let settings = await textOf(marie.get(routes.settings.index.href()))
-    ;[redakce, spolek] = [...settings.matchAll(/\/admin\/settings\/sections\/(\d+)\/edit/g)].map(
-      ([, id]) => id!,
-    )
+    ;[redakce, spolek] = [
+      ...settings.matchAll(/\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/g),
+    ].map(([, id]) => id!)
   })
 
   after(async () => {
@@ -177,7 +178,9 @@ describe('Links', () => {
 
     let jana = await signedIn(JANA)
     assert.equal((await jana.get(routes.links.edit.href({ id: id! }))).status, 404)
-    assert.equal((await jana.get(routes.links.edit.href({ id: '9999' }))).status, 404)
+    for (let unknown of [newRowId(), '1']) {
+      assert.equal((await marie.get(routes.links.edit.href({ id: unknown }))).status, 404)
+    }
     let token = await jana.csrfToken(routes.links.index.href())
     let removed = await jana.post(routes.links.remove.href({ id: id! }), {
       _csrf: token,

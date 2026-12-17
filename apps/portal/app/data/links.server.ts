@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
@@ -17,12 +18,12 @@ import { type Keeper, mayKeep } from './keeper.server.ts'
  */
 export type Link = {
   description: string | null
-  id: number
+  id: string
   /** Removed and waiting for the night, while _Vrátit_ can still clear it. */
   isRemoved: boolean
   label: string
   /** `null`: _Pro všechny_. */
-  sectionId: number | null
+  sectionId: string | null
   url: string
   version: number
 }
@@ -31,7 +32,7 @@ export type Link = {
 export type LinkDraft = {
   description: string | null
   label: string
-  sectionId: number | null
+  sectionId: string | null
   url: string
 }
 
@@ -39,7 +40,7 @@ export type LinkStore = {
   /** Adds a link at the end of its section. */
   add(keeper: Keeper, draft: LinkDraft, when: Temporal.Instant): Promise<ChangeResult>
   /** The link, removed or not, or `null`. */
-  find(id: number): Promise<Link | null>
+  find(id: string): Promise<Link | null>
   /** The links that are not removed, each section's in its order. */
   list(): Promise<Link[]>
   /**
@@ -49,19 +50,19 @@ export type LinkStore = {
    */
   move(
     keeper: Keeper,
-    id: number,
-    seen: readonly number[],
+    id: string,
+    seen: readonly string[],
     direction: 'down' | 'up',
   ): Promise<ChangeResult>
-  remove(keeper: Keeper, id: number, version: number, when: Temporal.Instant): Promise<ChangeResult>
+  remove(keeper: Keeper, id: string, version: number, when: Temporal.Instant): Promise<ChangeResult>
   /** Clears a removal the night has not swept yet. */
-  restore(keeper: Keeper, id: number, when: Temporal.Instant): Promise<ChangeResult>
+  restore(keeper: Keeper, id: string, when: Temporal.Instant): Promise<ChangeResult>
   /** Deletes the links removed before `before`. Answers how many. */
   sweep(before: Temporal.Instant): Promise<number>
   /** Saves a link; a new section puts it at the end there. */
   update(
     keeper: Keeper,
-    id: number,
+    id: string,
     version: number,
     draft: LinkDraft,
     when: Temporal.Instant,
@@ -73,10 +74,10 @@ function toLink(row: Record<string, unknown>): Link {
   let description = row['description']
   return {
     description: typeof description === 'string' && description !== '' ? description : null,
-    id: Number(row['id']),
+    id: String(row['id']),
     isRemoved: row['removed_at'] !== null && row['removed_at'] !== undefined,
     label: String(row['label']),
-    sectionId: sectionId === null || sectionId === undefined ? null : Number(sectionId),
+    sectionId: sectionId === null || sectionId === undefined ? null : String(sectionId),
     url: String(row['url']),
     version: Number(row['version']),
   }
@@ -92,22 +93,22 @@ export function isHttpsUrl(url: string): boolean {
   return parsed.protocol === 'https:' && parsed.hostname !== ''
 }
 
-async function findIn(database: Database, id: number): Promise<Link | null> {
+async function findIn(database: Database, id: string): Promise<Link | null> {
   let result = await database.exec(sql`SELECT * FROM links WHERE id = ${id}`)
   let row = result.rows?.[0]
   return row === undefined ? null : toLink(row)
 }
 
 /* `IS` rather than `=`, so `NULL` (Pro všechny) matches itself. */
-async function liveIdsOf(database: Database, sectionId: number | null): Promise<number[]> {
+async function liveIdsOf(database: Database, sectionId: string | null): Promise<string[]> {
   let result = await database.exec(
     sql`SELECT id FROM links WHERE section_id IS ${sectionId} AND removed_at IS NULL
-      ORDER BY position, id`,
+      ORDER BY position, rowid`,
   )
-  return (result.rows ?? []).map((row) => Number(row['id']))
+  return (result.rows ?? []).map((row) => String(row['id']))
 }
 
-async function endOf(database: Database, sectionId: number | null): Promise<number> {
+async function endOf(database: Database, sectionId: string | null): Promise<number> {
   let result = await database.exec(
     sql`SELECT COALESCE(MAX(position), 0) + 1 AS next FROM links WHERE section_id IS ${sectionId}`,
   )
@@ -126,8 +127,8 @@ export function createLinkStore(database: Database): LinkStore {
           let position = await endOf(db, draft.sectionId)
           await db.exec(
             sql`INSERT INTO links
-                (section_id, label, url, description, position, updated_by, updated_at)
-              VALUES (${draft.sectionId}, ${draft.label}, ${draft.url}, ${draft.description},
+                (id, section_id, label, url, description, position, updated_by, updated_at)
+              VALUES (${newRowId()}, ${draft.sectionId}, ${draft.label}, ${draft.url}, ${draft.description},
                 ${position}, ${keeper.email}, ${stamp(when)})`,
           )
           return DONE
@@ -141,7 +142,7 @@ export function createLinkStore(database: Database): LinkStore {
 
     async list() {
       let result = await database.exec(
-        sql`SELECT * FROM links WHERE removed_at IS NULL ORDER BY position, id`,
+        sql`SELECT * FROM links WHERE removed_at IS NULL ORDER BY position, rowid`,
       )
       return (result.rows ?? []).map(toLink)
     },

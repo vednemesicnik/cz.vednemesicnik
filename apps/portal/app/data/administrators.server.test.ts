@@ -12,7 +12,7 @@ const JANA = 'jana.novakova@vednemesicnik.test'
 let opened: OpenDatabase | undefined
 let administrators: AdministratorStore
 
-async function idOf(email: string): Promise<number> {
+async function idOf(email: string): Promise<string> {
   let found = (await administrators.list()).find((administrator) => administrator.email === email)
   assert.ok(found, email)
   return found.id

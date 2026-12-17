@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
@@ -22,7 +23,7 @@ export type Administrator = {
   /** The name Google gave at the latest sign-in; `null` for one who has not signed in. */
   displayName: string | null
   email: string
-  id: number
+  id: string
 }
 
 export type AdministratorStore = {
@@ -32,7 +33,7 @@ export type AdministratorStore = {
   isAdministrator(email: string): Promise<boolean>
   /** In the order they were added, a new one last (`20a`). */
   list(): Promise<Administrator[]>
-  remove(actor: string, id: number): Promise<ChangeResult>
+  remove(actor: string, id: string): Promise<ChangeResult>
   /** Makes `email` the first administrator while there is none. Answers whether it did. */
   seedFirst(email: string, when: Temporal.Instant): Promise<boolean>
 }
@@ -60,7 +61,7 @@ function toAdministrator(row: Record<string, unknown>): Administrator {
     addedByName: nameOf(row['added_by_name']),
     displayName: nameOf(row['display_name']),
     email: String(row['email']),
-    id: Number(row['id']),
+    id: String(row['id']),
   }
 }
 
@@ -73,8 +74,8 @@ export function createAdministratorStore(database: Database): AdministratorStore
           if (await administers(db, email)) return REFUSED('duplicate')
 
           await db.exec(
-            sql`INSERT INTO administrators (email, added_by, added_at)
-              VALUES (${email}, ${actor}, ${stamp(when)})`,
+            sql`INSERT INTO administrators (id, email, added_by, added_at)
+              VALUES (${newRowId()}, ${email}, ${actor}, ${stamp(when)})`,
           )
           return DONE
         }),
@@ -91,7 +92,7 @@ export function createAdministratorStore(database: Database): AdministratorStore
           FROM administrators
           LEFT JOIN people AS person ON person.email = administrators.email
           LEFT JOIN people AS adder ON adder.email = administrators.added_by
-          ORDER BY administrators.added_at, administrators.id`,
+          ORDER BY administrators.added_at, administrators.rowid`,
       )
       return (result.rows ?? []).map(toAdministrator)
     },
@@ -119,8 +120,8 @@ export function createAdministratorStore(database: Database): AdministratorStore
           if ((await administratorCount(db)) > 0) return false
 
           await db.exec(
-            sql`INSERT INTO administrators (email, added_by, added_at)
-              VALUES (${email}, NULL, ${stamp(when)})`,
+            sql`INSERT INTO administrators (id, email, added_by, added_at)
+              VALUES (${newRowId()}, ${email}, NULL, ${stamp(when)})`,
           )
           return true
         }),

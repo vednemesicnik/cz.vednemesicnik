@@ -13,7 +13,7 @@ export type Keeper = { email: string; groups: readonly string[] }
 export async function mayKeep(
   database: Database,
   keeper: Keeper,
-  sectionId: number | null,
+  sectionId: string | null,
 ): Promise<'not-found' | 'not-keeper' | null> {
   let groups = new Set(keeper.groups.map((group) => group.toLowerCase()))
   let marked = await database.exec(sql`SELECT group_email FROM sections WHERE keeps_content = 1`)

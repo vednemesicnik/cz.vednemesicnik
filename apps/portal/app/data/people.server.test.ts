@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -16,6 +17,8 @@ const EVA = 'eva.mala@vednemesicnik.test'
 const PETR = 'petr.svoboda@vednemesicnik.test'
 const KLARA = 'klara.vesela@vednemesicnik.test'
 const ONDREJ = 'ondrej.kral@vednemesicnik.test'
+/** The guide whose event names Ondřej. */
+const GUIDE = newRowId()
 
 let opened: OpenDatabase | undefined
 let people: PeopleStore
@@ -54,17 +57,17 @@ describe('the people store', () => {
         VALUES ('s1', ${JANA}, '{}', ${stamp(AT)}, ${stamp(AT.add({ hours: 168 }))}, ${stamp(AT)})`,
     )
     await opened!.database.exec(
-      sql`INSERT INTO links (label, url, position, updated_by, updated_at)
-        VALUES ('Publikace', 'https://publikace.vednemesicnik.test/', 0, ${PETR}, ${stamp(AT)})`,
+      sql`INSERT INTO links (id, label, url, position, updated_by, updated_at)
+        VALUES (${newRowId()}, 'Publikace', 'https://publikace.vednemesicnik.test/', 0, ${PETR}, ${stamp(AT)})`,
     )
 
     await opened!.database.exec(
-      sql`INSERT INTO guides (key, title, body, created_at, updated_by, updated_at)
-        VALUES ('tahak', 'Tahák', 'Text', ${stamp(AT)}, ${KLARA}, ${stamp(AT)})`,
+      sql`INSERT INTO guides (id, key, title, body, created_at, updated_by, updated_at)
+        VALUES (${GUIDE}, 'tahak', 'Tahák', 'Text', ${stamp(AT)}, ${KLARA}, ${stamp(AT)})`,
     )
     await opened!.database.exec(
-      sql`INSERT INTO guide_events (guide_id, kind, actor_email, at)
-        VALUES (1, 'edited', ${ONDREJ}, ${stamp(AT)})`,
+      sql`INSERT INTO guide_events (id, guide_id, kind, actor_email, at)
+        VALUES (${newRowId()}, ${GUIDE}, 'edited', ${ONDREJ}, ${stamp(AT)})`,
     )
 
     assert.equal(await people.sweep(AT.add({ hours: 1 })), 1)

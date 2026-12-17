@@ -4,7 +4,7 @@ import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { now } from '../../domain/time.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { idParam } from '../settings/change-steps.ts'
+import { rowIdParam } from '../settings/change-steps.ts'
 import type { LinkActionDependencies } from './add-link.tsx'
 import { accessOf } from '../../auth/access.server.ts'
 import { isKeptBy } from './link-access.ts'
@@ -21,7 +21,7 @@ export function createRestoreLinkAction({ links }: Pick<LinkActionDependencies, 
     async handler(context) {
       let person = context.auth.identity
       let { keeper, membership } = await accessOf(context, person)
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let found = id === null ? null : await links.find(id)
       /* One the person may not keep answers as one already deleted, so that whether it exists
          leaks nothing (`security.md` § Who sees what). */
