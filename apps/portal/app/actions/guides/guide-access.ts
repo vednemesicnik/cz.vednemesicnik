@@ -1,5 +1,12 @@
-import type { GuideSummary } from '../../data/guides.server.ts'
+import type { Guide, GuideStore, GuideSummary } from '../../data/guides.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
+import type { VisibilityOption } from './guide-form-page.tsx'
+import {
+  SHARED_OPTION_NAME,
+  sectionOptionDetail,
+  sectionOptionName,
+  sharedOptionDetail,
+} from './guide-words.ts'
 
 /* Who may read and write which guide, as every action of `/guides` reads it (`security.md` § Who
    sees what, § Who may change what). */
@@ -41,4 +48,43 @@ export function canWrite(membership: Membership, sectionId: number | null): bool
  */
 export function sharedPath(key: string): string {
   return `/shared/${key}`
+}
+
+/** The choices of _Kdo ho uvidí_ the person may make: their writable sections, then shared. */
+export function visibilityOptions(membership: Membership, key: string): VisibilityOption[] {
+  let options: VisibilityOption[] = membership.sections
+    .filter((section) => canWrite(membership, section.id))
+    .map((section) => ({
+      detail: sectionOptionDetail(section.groupEmail),
+      key: visibilityKey(section.id),
+      name: sectionOptionName(section.name),
+    }))
+  if (canWrite(membership, null)) {
+    options.push({
+      detail: sharedOptionDetail(sharedPath(key === '' ? '…' : key)),
+      key: SHARED_KEY,
+      name: SHARED_OPTION_NAME,
+    })
+  }
+  return options
+}
+
+/**
+ * Where a new guide starts (`13b`): the section whose members keep content, the narrowest choice
+ * for who writes it, so publishing is a step taken on purpose.
+ */
+export function initialVisibility(membership: Membership): string {
+  let keeper = membership.sections.find((section) => section.keepsContent)
+  return keeper === undefined ? SHARED_KEY : visibilityKey(keeper.id)
+}
+
+/** The guide under `key` if the person may read it, else `null`, as if it did not exist. */
+export async function readableGuide(
+  guides: GuideStore,
+  membership: Membership,
+  key: string | undefined,
+): Promise<Guide | null> {
+  if (key === undefined) return null
+  let guide = await guides.find(key)
+  return canRead(membership, guide) ? guide : null
 }

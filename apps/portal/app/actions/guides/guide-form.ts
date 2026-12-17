@@ -90,6 +90,17 @@ function bodyError(body: string): string | undefined {
 }
 
 /**
+ * What stops a preview (`13a`): a title or a body over its limit, which a preview never parses, so
+ * it costs no more than a save may (`security.md` § What members write).
+ */
+export function previewErrors({ body, title }: GuideValues): GuideErrors {
+  let errors: GuideErrors = {}
+  if (lengthOf(title) > TITLE_MAX_LENGTH) errors.title = titleTooLong(TITLE_MAX_LENGTH)
+  if (lengthOf(body) > BODY_MAX_LENGTH) errors.body = bodyTooLong(BODY_MAX_LENGTH)
+  return errors
+}
+
+/**
  * Checks a guide a member sent (`13e`): a title and a body within their limits, a body the save
  * may store, a key of the right shape for a new guide, and a visibility the person may write.
  *

@@ -6,11 +6,10 @@ import type { GuideSummary } from '../../data/guides.server.ts'
 import type { Membership } from '../../domain/membership.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { SHARED_KEY, visibilityKey } from './guide-access.ts'
+import { SHARED_KEY, visibilityKey, visibilityOptions } from './guide-access.ts'
 import { SHARED_GROUP_TITLE } from './guide-words.ts'
 import { type GuideGroup, GuidesPage } from './guides-page.tsx'
 import type { GuideDependencies } from './render-guides.tsx'
-import { visibilityOptions } from './render-guides.tsx'
 
 /**
  * The guides the person may read, by group: their sections in the order Settings gives them, then

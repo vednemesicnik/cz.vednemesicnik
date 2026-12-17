@@ -11,6 +11,13 @@ export const ALL_GUIDES_LABEL = 'Všechny návody'
 export const NEW_GUIDE_LABEL = 'Nový návod'
 export const SHARED_GROUP_TITLE = 'Sdílené odkazem'
 export const SHARED_BADGE = 'Sdílený'
+/** _1 návod_, _2 návody_, _5 návodů_. */
+export function guideCount(count: number): string {
+  if (count === 1) return '1 návod'
+  if (count >= 2 && count <= 4) return `${count} návody`
+  return `${count} návodů`
+}
+
 export const NO_GUIDE_YET = tied`Zatím tu žádný návod není.`
 
 /** _upraveno 20. 11. 2026 · Jana Nováková_ under a guide in the list (`12a`). */

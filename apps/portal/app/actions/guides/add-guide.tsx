@@ -5,17 +5,11 @@ import { now } from '../../domain/time.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { formText } from '../settings/change-steps.ts'
-import { checkGuide, readGuideValues, withOfferedKey } from './guide-form.ts'
-import { notKeeper, toGuide } from './guide-steps.ts'
-import { CREATED_MESSAGE, keyTaken, NOT_SAVED_MESSAGE } from './guide-words.ts'
-import {
-  type GuideDependencies,
-  initialVisibility,
-  readableGuide,
-  renderGuideForm,
-  renderMissing,
-  visibilityOptions,
-} from './render-guides.tsx'
+import { initialVisibility, readableGuide, visibilityOptions } from './guide-access.ts'
+import { checkGuide, previewErrors, readGuideValues, withOfferedKey } from './guide-form.ts'
+import { toGuide } from './guide-steps.ts'
+import { CREATED_MESSAGE, keyTaken, VISIBILITY_MISSING } from './guide-words.ts'
+import { type GuideDependencies, renderGuideForm, renderMissing } from './render-guides.tsx'
 
 /**
  * _Nový návod_ (`13b`), on the section whose members keep content. Somebody who may write no guide
@@ -57,13 +51,21 @@ export function createAddGuideAction(dependencies: GuideDependencies) {
 
       let values = readGuideValues(context)
       if (formText(context, 'intent') === 'preview') {
-        return renderGuideForm(context, dependencies, membership, {
-          errors: {},
-          guide: null,
-          person,
-          preview: values.body,
-          values: withOfferedKey(values, null),
-        })
+        let errors = previewErrors(values)
+        let isRefused = Object.keys(errors).length > 0
+        return renderGuideForm(
+          context,
+          dependencies,
+          membership,
+          {
+            errors,
+            guide: null,
+            person,
+            preview: isRefused ? undefined : values.body,
+            values: withOfferedKey(values, null),
+          },
+          { status: isRefused ? 400 : 200 },
+        )
       }
 
       let check = checkGuide(values, null, new Set(options.map(({ key }) => key)))
@@ -88,8 +90,16 @@ export function createAddGuideAction(dependencies: GuideDependencies) {
           { status: 400 },
         )
       }
-      if (!result.ok) return notKeeper(context, check.key, NOT_SAVED_MESSAGE)
-      return toGuide(context, check.key, CREATED_MESSAGE)
+      if (result.ok) return toGuide(context, check.key, CREATED_MESSAGE)
+      /* The right to the chosen place went while the form stood open, or its section was removed:
+         the form comes back with the text, to be placed again. */
+      return renderGuideForm(
+        context,
+        dependencies,
+        membership,
+        { errors: { visibility: VISIBILITY_MISSING }, guide: null, person, values },
+        { status: 400 },
+      )
     },
   })
 }

@@ -3,12 +3,8 @@ import { createAction } from 'remix/router'
 import { accessOf } from '../../auth/access.server.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import {
-  type GuideDependencies,
-  readableGuide,
-  renderGuide,
-  renderMissing,
-} from './render-guides.tsx'
+import { readableGuide } from './guide-access.ts'
+import { type GuideDependencies, renderGuide, renderMissing } from './render-guides.tsx'
 
 /** A guide's page (`12b`–`12d`), or `12e` for one the person may not read or that is not there. */
 export function createShowGuideAction(dependencies: GuideDependencies) {

@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { Link as TextLink } from '@vednemesicnik/ui/public/link/component.tsx'
 import { LinkList } from '@vednemesicnik/ui/public/link-list/component.tsx'
@@ -13,9 +12,6 @@ import { calendarDate } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { ALL_GUIDES_LABEL, changedOn, GUIDES_TITLE, SHARED_BADGE } from './guides/guide-words.ts'
 
-/* The canvas's `.bdg` in a signpost's row: the badge a size smaller, beside a line of small text. */
-const smallBadgeStyle = css({ fontSize: '12px', padding: '1px 8px' })
-
 /**
  * One guide among a box's links: its title, and when it last changed in place of where a link
  * leads; a shared one says so.
@@ -25,13 +21,7 @@ export function OverviewGuideItem(handle: Handle<{ guide: GuideSummary }>) {
     let { guide } = handle.props
     return (
       <LinkListItem
-        badge={
-          guide.sectionId === null ? (
-            <Badge mix={smallBadgeStyle} tone="outline">
-              {SHARED_BADGE}
-            </Badge>
-          ) : undefined
-        }
+        badge={guide.sectionId === null ? <Badge tone="outline">{SHARED_BADGE}</Badge> : undefined}
         destination={changedOn(calendarDate(guide.updatedAt))}
         href={routes.guides.show.href({ key: guide.key })}
       >

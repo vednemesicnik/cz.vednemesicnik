@@ -7,18 +7,12 @@ import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { formText } from '../settings/change-steps.ts'
 import { eventTime } from './event-time.ts'
-import { canWrite, visibilityKey } from './guide-access.ts'
-import { checkGuide, type GuideValues, readGuideValues } from './guide-form.ts'
+import { canWrite, readableGuide, visibilityKey, visibilityOptions } from './guide-access.ts'
+import { checkGuide, type GuideValues, previewErrors, readGuideValues } from './guide-form.ts'
 import type { EditedGuide } from './guide-form-page.tsx'
 import { notKeeper, toGuide } from './guide-steps.ts'
 import { NOT_SAVED_MESSAGE, SAVED_MESSAGE, whoOf } from './guide-words.ts'
-import {
-  type GuideDependencies,
-  readableGuide,
-  renderGuideForm,
-  renderMissing,
-  visibilityOptions,
-} from './render-guides.tsx'
+import { type GuideDependencies, renderGuideForm, renderMissing } from './render-guides.tsx'
 
 function editedOf(guide: Guide, version = guide.version): EditedGuide {
   return { isShared: guide.sectionId === null, key: guide.key, title: guide.title, version }
@@ -76,13 +70,15 @@ export function createUpdateGuideAction(dependencies: GuideDependencies) {
       let drawn = editedOf(guide, version)
       let values = { ...readGuideValues(context), key: guide.key }
       if (formText(context, 'intent') === 'preview') {
-        return renderGuideForm(context, dependencies, membership, {
-          errors: {},
-          guide: drawn,
-          person,
-          preview: values.body,
-          values,
-        })
+        let errors = previewErrors(values)
+        let isRefused = Object.keys(errors).length > 0
+        return renderGuideForm(
+          context,
+          dependencies,
+          membership,
+          { errors, guide: drawn, person, preview: isRefused ? undefined : values.body, values },
+          { status: isRefused ? 400 : 200 },
+        )
       }
 
       let writable = new Set(visibilityOptions(membership, guide.key).map(({ key }) => key))

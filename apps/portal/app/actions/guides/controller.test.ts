@@ -257,6 +257,82 @@ describe('Guides', () => {
     assert.match(await page(jana, routes.guides.show.href({ key: 'tahak' })), /Sdíleno odkazem/)
   })
 
+  it('refuses every write of somebody who may only read, and changes nothing', async () => {
+    await sendNew(marie, {
+      body: 'Původní.',
+      key: 'redakce',
+      title: 'Redakce',
+      visibility: redakce,
+    })
+    let version = await versionOf(marie, 'redakce')
+    let tomas = await signedIn(TOMAS)
+    let show = routes.guides.show.href({ key: 'redakce' })
+    let token = await tomas.csrfToken(show)
+
+    let edit = await tomas.post(routes.guides.update.href({ key: 'redakce' }), {
+      _csrf: token,
+      body: 'Přepsáno.',
+      intent: 'save',
+      title: 'Redakce',
+      version,
+      visibility: redakce,
+    })
+    assert.equal(edit.status, 404)
+    let remove = await tomas.post(routes.guides.remove.href({ key: 'redakce' }), { _csrf: token })
+    assert.equal(remove.status, 404)
+    let create = await tomas.post(routes.guides.create.href(), {
+      _csrf: token,
+      body: 'Nový.',
+      intent: 'save',
+      key: 'tomasuv',
+      title: 'Tomášův',
+      visibility: redakce,
+    })
+    assert.equal(create.status, 404)
+
+    assert.match(await page(marie, show), /Původní\./)
+    assert.equal((await marie.get(routes.guides.show.href({ key: 'tomasuv' }))).status, 404)
+  })
+
+  it('previews an edit on the version it was drawn with, and no body over the limit', async () => {
+    await sendNew(marie, { key: 'tahak', title: 'Tahák' })
+    let version = await versionOf(marie, 'tahak')
+    let preview = await sendEdit(marie, 'tahak', {
+      body: '## Nový nadpis',
+      intent: 'preview',
+      title: 'Tahák',
+      version,
+      visibility: spolek,
+    })
+    assert.equal(preview.status, 200)
+    let form = await preview.text()
+    assert.match(form, /data-preview-frame[\s\S]*<h2>Nový nadpis<\/h2>/)
+    assert.match(form, new RegExp(`name="version" type="hidden" value="${version}"`))
+    assert.match(await page(marie, routes.guides.show.href({ key: 'tahak' })), /První týden\./)
+
+    let long = await sendNew(marie, {
+      body: 'a'.repeat(40_001),
+      intent: 'preview',
+      title: 'Dlouhý',
+    })
+    assert.equal(long.status, 400)
+    let refused = await long.text()
+    assert.doesNotMatch(refused, /data-preview-frame/)
+    assert.match(refused, /Zkraťte text na nejvýš 40\s000 znaků\./)
+  })
+
+  it('keeps a section that holds a guide in Settings, and counts the guide on its row', async () => {
+    await sendNew(marie, { key: 'redakce', title: 'Redakce', visibility: redakce })
+    let settings = await page(marie, routes.settings.index.href())
+    assert.match(settings, /1 návod/)
+    assert.doesNotMatch(
+      settings,
+      new RegExp(routes.settings.sections.askRemove.href({ id: redakce }).replaceAll('/', '\\/')),
+    )
+    let asked = await marie.get(routes.settings.sections.askRemove.href({ id: redakce }))
+    assert.equal(asked.status, 303)
+  })
+
   it('deletes a guide after the question, and its key is free again', async () => {
     await sendNew(marie, { key: 'tahak', title: 'Tahák', visibility: 'shared' })
     let question = await page(marie, routes.guides.askDelete.href({ key: 'tahak' }))

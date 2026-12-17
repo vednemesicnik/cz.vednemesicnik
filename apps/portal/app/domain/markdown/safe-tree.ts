@@ -13,8 +13,8 @@ const FLOW_PARENTS = new Set(['blockquote', 'listItem', 'root'])
 
 /**
  * The portal's step before the HTML tree (`security.md` § What members write, step 2): raw HTML
- * becomes the text it is, an image its alt text, and a heading moves one level down within
- * `h2`–`h4`, since the page's `h1` is the guide's title.
+ * becomes the text it is, an image its alt text, and a heading is clamped into `h2`–`h4` (`#` and
+ * `##` are `h2`), since the page's `h1` is the guide's title.
  */
 function prepared(node: RootContent, parent: Parents): RootContent {
   if (node.type === 'html') {
@@ -37,7 +37,7 @@ function prepared(node: RootContent, parent: Parents): RootContent {
     } as RootContent
   }
   if (node.type === 'heading') {
-    let depth = Math.min(Math.max(node.depth + 1, 2), 4) as 2 | 3 | 4
+    let depth = Math.min(Math.max(node.depth, 2), 4) as 2 | 3 | 4
     return {
       ...node,
       children: node.children.map((child) => prepared(child, node)),

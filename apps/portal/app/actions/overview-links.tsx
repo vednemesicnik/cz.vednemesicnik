@@ -20,20 +20,20 @@ export type OverviewLinksProps = {
   sectionKey: string
 }
 
-function Items(handle: Handle<{ links: readonly Link[] }>) {
-  return () => (
-    <LinkList>
-      {handle.props.links.map((link) => (
-        <LinkListItem
-          description={link.description}
-          destination={destinationOf(link.url)}
-          href={link.url}
-        >
-          {link.label}
-        </LinkListItem>
-      ))}
-    </LinkList>
-  )
+/* One link: its label, its description and where it leads. */
+function OverviewLinkItem(handle: Handle<{ link: Link }>) {
+  return () => {
+    let { link } = handle.props
+    return (
+      <LinkListItem
+        description={link.description}
+        destination={destinationOf(link.url)}
+        href={link.url}
+      >
+        {link.label}
+      </LinkListItem>
+    )
+  }
 }
 
 /**
@@ -53,7 +53,11 @@ export function OverviewLinks(handle: Handle<OverviewLinksProps>) {
             </TextLink>
           ) : null}
         </ListBoxHead>
-        <Items links={links} />
+        <LinkList>
+          {links.map((link) => (
+            <OverviewLinkItem link={link} />
+          ))}
+        </LinkList>
       </ListBox>
     )
   }
@@ -71,13 +75,7 @@ export function OverviewEveryoneLinks(
     <ListBox>
       <LinkList>
         {handle.props.links.map((link) => (
-          <LinkListItem
-            description={link.description}
-            destination={destinationOf(link.url)}
-            href={link.url}
-          >
-            {link.label}
-          </LinkListItem>
+          <OverviewLinkItem link={link} />
         ))}
         {handle.props.guides.map((guide) => (
           <OverviewGuideItem guide={guide} />

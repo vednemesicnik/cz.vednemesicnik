@@ -41,8 +41,8 @@ settled the renderer and the history. What it left open was how the form behaves
 - The shared address `/shared/{key}` (#1503) reuses `GuideBody` and the store's `find`; the form
   and the guide's page already speak of it, behind the release gate.
 - A body of 40 000 nested `>` takes about a second to parse. A save refuses it before the
-  recursive steps, but a preview still parses it; only members can send one. Worth a cap on the
-  preview if that changes.
+  recursive steps, a preview draws nothing for a title or body over its limit, and Portál reads no
+  form over 1 MB (`FORM_MAX_SIZE` in `app/router.ts`), so one request costs at most that second.
 - The written design: [apps/portal/docs/architecture.md](../../apps/portal/docs/architecture.md)
   § What it keeps, [apps/portal/docs/security.md](../../apps/portal/docs/security.md) § What
   members write.

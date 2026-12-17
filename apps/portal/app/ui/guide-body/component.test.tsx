@@ -54,10 +54,12 @@ describe('GuideBody', () => {
     assert.match(html, /<td align="right">Brno-střed<\/td>/)
   })
 
-  it('clamps every heading into h2 to h4', async () => {
-    let html = await rendered('###### Malý\n\n### Střední')
+  it('clamps every heading into h2 to h4, as the syntax help writes them', async () => {
+    let html = await rendered('# Velký\n\n## Nadpis\n\n### Menší nadpis\n\n###### Malý')
+    assert.match(html, /<h2>Velký<\/h2>/)
+    assert.match(html, /<h2>Nadpis<\/h2>/)
+    assert.match(html, /<h3>Menší nadpis<\/h3>/)
     assert.match(html, /<h4>Malý<\/h4>/)
-    assert.match(html, /<h4>Střední<\/h4>/)
   })
 
   it('shows a script, raw HTML and its attributes as the text a member typed', async () => {
@@ -119,7 +121,7 @@ describe('GuideBody', () => {
   it('gives a heading no id, whatever its text asks for', async () => {
     let html = await rendered('## Nadpis {#utok}\n\n<h2 id="utok">ruční</h2>')
     assertInert(html)
-    assert.match(html, /<h3>Nadpis \{#utok\}<\/h3>/)
+    assert.match(html, /<h2>Nadpis \{#utok\}<\/h2>/)
   })
 
   it('escapes markup in a table cell', async () => {

@@ -5,15 +5,10 @@ import { redirect } from 'remix/response/redirect'
 import { accessOf } from '../../auth/access.server.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { canWrite } from './guide-access.ts'
+import { canWrite, readableGuide } from './guide-access.ts'
 import { notKeeper } from './guide-steps.ts'
 import { deletedMessage, NOT_DELETED_MESSAGE } from './guide-words.ts'
-import {
-  type GuideDependencies,
-  readableGuide,
-  renderGuide,
-  renderMissing,
-} from './render-guides.tsx'
+import { type GuideDependencies, renderGuide, renderMissing } from './render-guides.tsx'
 
 /**
  * _Smazat návod…_ (`13d`): the question over the guide's page, at an address of its own so it
@@ -43,8 +38,11 @@ export function createDeleteGuideAction({ guides }: GuideDependencies) {
       let person = context.auth.identity
       let { keeper, membership } = await accessOf(context, person)
       let guide = await readableGuide(guides, membership, context.params.key)
-      if (guide === null) return renderMissing(context, person)
+      if (guide === null || !canWrite(membership, guide.sectionId)) {
+        return renderMissing(context, person)
+      }
 
+      /* The right is checked again in the transaction, since it may go in between. */
       let result = await guides.remove(keeper, guide.id)
       if (!result.ok && result.reason === 'not-found') return renderMissing(context, person)
       if (!result.ok) return notKeeper(context, guide.key, NOT_DELETED_MESSAGE)

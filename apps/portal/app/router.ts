@@ -51,6 +51,10 @@ import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 
+/* The largest form Portál reads: a guide of 40 000 characters, each up to 12 bytes once
+   URL-encoded, with room to spare. Portál takes no uploads. */
+const FORM_MAX_SIZE = 1024 * 1024
+
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in, and the
  * sign-in page for anybody else, whose token went with the session.
@@ -122,7 +126,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
-     *     that will not parse reads as an empty form, which `csrf()` then refuses,
+     *     that will not parse, or is over `FORM_MAX_SIZE`, reads as an empty form, which `csrf()`
+     *     then refuses,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart,
@@ -138,7 +143,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'portal')),
-      formData({ suppressErrors: true }),
+      formData({ maxTotalSize: FORM_MAX_SIZE, suppressErrors: true }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadPerson({ administrators, people }, { origin, signedInUntil }),
       provideGroups(groups),
@@ -176,13 +181,14 @@ export function createAppRouter(dependencies: AppDependencies) {
     administrators,
     answers,
     domain,
+    guides,
     links,
     sections,
   })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(
     routes.settings.sections,
-    createSectionsController({ answers, domain, links, renderSettings, sections }),
+    createSectionsController({ answers, domain, guides, links, renderSettings, sections }),
   )
   router.map(
     routes.settings.admins,

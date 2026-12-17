@@ -56,7 +56,7 @@ const columnStyle = css({
   width: '100%',
 })
 
-/** Who changed a guide last, by the name Google gave them, or their address. */
+/** One guide in the list (`12a`): its title, when and by whom it last changed, and _Sdílený_ on a shared one. */
 function GuideRow(handle: Handle<{ guide: GuideSummary }>) {
   return () => {
     let { guide } = handle.props

@@ -129,7 +129,9 @@ so it is held twice: when it is saved and when it is rendered.
 2. `mdast-util-to-hast` turns it into an HTML tree, without `allowDangerousHtml`. Before it, the
    portal's own step turns every raw-HTML node into a text node, so `<b>` shows as the four
    characters it is and nothing a member typed disappears unseen; an image becomes its alt text;
-   a heading is clamped to `h2`–`h4` (`#` is `h2`, since the page's `h1` is the title).
+   a heading is clamped to `h2`–`h4`: `#` and `##` are `h2`, since the page's `h1` is the title,
+   `###` is `h3`, and deeper is `h4`, so the syntax help's `##` and `###` (`13a`) are the two levels
+   the reading text styles.
 3. `hast-util-sanitize` with the portal's own schema, **an allow-list**: what it does not name is
    dropped. It names:
    - the elements `p`, `h2`, `h3`, `h4`, `strong`, `em`, `ul`, `ol`, `li`, `a`, `table`,
