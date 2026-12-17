@@ -188,20 +188,21 @@ export const ActionMenu = clientEntry(
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
       /* Measured once drawn: above `⋯` only where it fits there and not below, and from `⋯`'s
-         left edge where it would run past the left of the screen, as from a `⋯` near the start
-         of a narrow column. The visible part of the page is the visual viewport, which a
+         left edge only where it would run past the left of the screen and fits to the right, as
+         from a `⋯` near the start of a narrow column. The visible part of the page is the visual viewport, which a
          zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
         let { height, width } = menu.getBoundingClientRect()
         let view = window.visualViewport
         let visibleLeft = view?.offsetLeft ?? 0
+        let visibleRight = visibleLeft + (view?.width ?? window.innerWidth)
         let visibleTop = view?.offsetTop ?? 0
         let visibleBottom = visibleTop + (view?.height ?? window.innerHeight)
         let isShortBelow = box.bottom + GAP + height > visibleBottom
         let top =
           isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let isFromStart = box.right - width < visibleLeft
+        let isFromStart = box.right - width < visibleLeft && box.left + width <= visibleRight
         if (top !== place.top || isFromStart) {
           place = { edge: isFromStart ? box.left : box.right, isFromStart, top }
           handle.update()
