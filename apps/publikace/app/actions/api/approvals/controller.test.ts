@@ -6,7 +6,7 @@ import { createJobRunStore } from '../../../data/job-runs.server.ts'
 
 import { appOrigin } from '../../../auth/environment.server.ts'
 import { createArticleStore } from '../../../data/articles.server.ts'
-import { newKey } from '../../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import {
   createTestApp,
   fakeIdentityToken,

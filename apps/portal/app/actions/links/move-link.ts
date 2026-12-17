@@ -2,16 +2,16 @@ import { createAction } from 'remix/router'
 
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { formText, idParam } from '../settings/change-steps.ts'
+import { formText, rowIdParam } from '../settings/change-steps.ts'
 import type { LinkActionDependencies } from './add-link.tsx'
 import { accessOf } from '../../auth/access.server.ts'
 import { isKeptBy, sectionKey } from './link-access.ts'
 import { backToLinks, changedMeanwhile, notFound } from './link-steps.ts'
 
 /** The ids a move's form says the person saw, in their order, or `null` for anything else. */
-function seenOrder(value: string): number[] | null {
-  let ids = value.split(',').map((part) => idParam(part))
-  return ids.every((id) => id !== null) ? (ids as number[]) : null
+function seenOrder(value: string): string[] | null {
+  let ids = value.split(',').map((part) => rowIdParam(part))
+  return ids.every((id) => id !== null) ? (ids as string[]) : null
 }
 
 /**
@@ -25,7 +25,7 @@ export function createMoveLinkAction({ links }: Pick<LinkActionDependencies, 'li
     async handler(context) {
       let person = context.auth.identity
       let { keeper, membership } = await accessOf(context, person)
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let link = id === null ? null : await links.find(id)
       if (!isKeptBy(membership, link)) return notFound()
 

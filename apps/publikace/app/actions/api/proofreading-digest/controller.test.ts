@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { appOrigin } from '../../../auth/environment.server.ts'
 import { createArticleStore } from '../../../data/articles.server.ts'
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
-import { newKey } from '../../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
 import { readDigestRun } from '../../../domain/proofreading-digest.ts'
 import {

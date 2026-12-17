@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
@@ -13,11 +14,11 @@ import { type Keeper, mayKeep } from './keeper.server.ts'
  * transaction, so the history never falls behind what it records.
  */
 export type GuideSummary = {
-  id: number
+  id: string
   /** Readable, set when the guide is created and never changed. */
   key: string
   /** `null`: shared, under _Pro všechny_. */
-  sectionId: number | null
+  sectionId: string | null
   title: string
   /** Who changed it last, by address, and the name Google gave them, when the portal knows it. */
   updatedBy: { email: string; name: string | null }
@@ -41,7 +42,7 @@ export type GuideEvent = {
 }
 
 /** What a member saves for a guide. */
-export type GuideDraft = { body: string; sectionId: number | null; title: string }
+export type GuideDraft = { body: string; sectionId: string | null; title: string }
 
 export type GuideStore = {
   /** Adds a guide under `key`; `key-taken` when a guide already has it. */
@@ -54,11 +55,11 @@ export type GuideStore = {
   /** The guide under `key`, or `null`. */
   find(key: string): Promise<Guide | null>
   /** The guide's events, the latest first. */
-  history(id: number): Promise<GuideEvent[]>
+  history(id: string): Promise<GuideEvent[]>
   /** Every guide, by title. */
   list(): Promise<GuideSummary[]>
   /** Deletes the guide and, by the cascade, its history (decision 13). */
-  remove(keeper: Keeper, id: number): Promise<ChangeResult>
+  remove(keeper: Keeper, id: string): Promise<ChangeResult>
   /** Deletes the events older than `before`. Answers how many. */
   sweepEvents(before: Temporal.Instant): Promise<number>
   /**
@@ -67,7 +68,7 @@ export type GuideStore = {
    */
   update(
     keeper: Keeper,
-    id: number,
+    id: string,
     version: number,
     draft: GuideDraft,
     when: Temporal.Instant,
@@ -84,9 +85,9 @@ function optionalText(value: unknown): string | null {
 function toSummary(row: Record<string, unknown>): GuideSummary {
   let sectionId = row['section_id']
   return {
-    id: Number(row['id']),
+    id: String(row['id']),
     key: String(row['key']),
-    sectionId: sectionId === null || sectionId === undefined ? null : Number(sectionId),
+    sectionId: sectionId === null || sectionId === undefined ? null : String(sectionId),
     title: String(row['title']),
     updatedAt: parseStamp(row['updated_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
     updatedBy: { email: String(row['updated_by']), name: optionalText(row['updated_by_name']) },
@@ -103,7 +104,7 @@ async function findIn(database: Database, key: string): Promise<Guide | null> {
   return row === undefined ? null : toGuide(row)
 }
 
-async function findById(database: Database, id: number): Promise<Guide | null> {
+async function findById(database: Database, id: string): Promise<Guide | null> {
   let result = await database.exec(sql`${SELECT_GUIDE} WHERE guides.id = ${id}`)
   let row = result.rows?.[0]
   return row === undefined ? null : toGuide(row)
@@ -123,14 +124,14 @@ export function eventsOf(guide: Guide, draft: GuideDraft): GuideEventKind[] {
 
 async function record(
   database: Database,
-  guideId: number,
+  guideId: string,
   kind: GuideEventKind,
   keeper: Keeper,
   when: Temporal.Instant,
 ): Promise<void> {
   await database.exec(
-    sql`INSERT INTO guide_events (guide_id, kind, actor_email, at)
-      VALUES (${guideId}, ${kind}, ${keeper.email}, ${stamp(when)})`,
+    sql`INSERT INTO guide_events (id, guide_id, kind, actor_email, at)
+      VALUES (${newRowId()}, ${guideId}, ${kind}, ${keeper.email}, ${stamp(when)})`,
   )
 }
 
@@ -143,14 +144,14 @@ export function createGuideStore(database: Database): GuideStore {
           if (refusal !== null) return REFUSED(refusal)
           if ((await findIn(db, key)) !== null) return REFUSED('key-taken')
 
-          let inserted = await db.exec(
+          let id = newRowId()
+          await db.exec(
             sql`INSERT INTO guides
-                (key, title, body, section_id, created_at, updated_by, updated_at)
-              VALUES (${key}, ${draft.title}, ${draft.body}, ${draft.sectionId}, ${stamp(when)},
-                ${keeper.email}, ${stamp(when)})
-              RETURNING id`,
+                (id, key, title, body, section_id, created_at, updated_by, updated_at)
+              VALUES (${id}, ${key}, ${draft.title}, ${draft.body}, ${draft.sectionId},
+                ${stamp(when)}, ${keeper.email}, ${stamp(when)})`,
           )
-          await record(db, Number(inserted.rows?.[0]?.['id']), 'created', keeper, when)
+          await record(db, id, 'created', keeper, when)
           return DONE
         }),
       )
@@ -164,7 +165,7 @@ export function createGuideStore(database: Database): GuideStore {
       let result = await database.exec(
         sql`SELECT guide_events.*, people.display_name AS actor_name
           FROM guide_events LEFT JOIN people ON people.email = guide_events.actor_email
-          WHERE guide_id = ${id} ORDER BY at DESC, guide_events.id DESC`,
+          WHERE guide_id = ${id} ORDER BY at DESC, guide_events.rowid DESC`,
       )
       return (result.rows ?? []).map((row) => ({
         actor: { email: String(row['actor_email']), name: optionalText(row['actor_name']) },
@@ -174,7 +175,7 @@ export function createGuideStore(database: Database): GuideStore {
     },
 
     async list() {
-      let result = await database.exec(sql`${SELECT_GUIDE} ORDER BY guides.title, guides.id`)
+      let result = await database.exec(sql`${SELECT_GUIDE} ORDER BY guides.title, guides.rowid`)
       return (result.rows ?? []).map(toSummary)
     },
 

@@ -1,7 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { Session } from 'remix/session'
 
-import { isFormKey, newKey } from '../../data/key.server.ts'
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { GROUP_CREATED_TOAST } from '../../domain/artwork-group.ts'
 import { type Issue, type IssueFilter, issueState } from '../../domain/issue.ts'
 import { createGroup, groupSetupOf } from '../../drive/group-setup.server.ts'

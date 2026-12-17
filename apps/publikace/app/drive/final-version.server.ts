@@ -6,7 +6,7 @@ import type {
   FinalVersionPdf,
   ReplaceFinalOutcome,
 } from '../data/articles.server.ts'
-import { newKey } from '../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ArtworksSetup } from './artworks-setup.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { createLock } from './one-at-a-time.server.ts'

@@ -1,4 +1,4 @@
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { canEditAuthors, canRemoveArticle, canRenameArticle } from '../../domain/article-fixes.ts'
 import {

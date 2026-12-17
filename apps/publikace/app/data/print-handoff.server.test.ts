@@ -13,7 +13,7 @@ import {
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
 import { type ClaimedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
 const MARKED_AT = Temporal.Instant.from('2026-11-20T09:00:00Z')

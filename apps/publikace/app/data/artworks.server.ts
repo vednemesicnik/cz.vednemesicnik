@@ -20,7 +20,7 @@ import {
 } from '../domain/reply-check.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * Artworks in the app's database, the source of truth for them, and the batches that send them.

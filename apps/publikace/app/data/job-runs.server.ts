@@ -2,7 +2,7 @@ import { createJobRunStore as createRunStore } from '@vednemesicnik/server-kit/j
 import type { JobRunStore } from '@vednemesicnik/server-kit/jobs/job-runs.server.ts'
 import type { Database } from 'remix/data-table'
 
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 export type { JobRunStore }
 

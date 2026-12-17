@@ -3,7 +3,7 @@ import { createController } from 'remix/router'
 import type { IdentityTokenVerifier } from '../../../auth/identity-token.server.ts'
 import type { ArtworkStore, ClaimedBatch } from '../../../data/artworks.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
-import { isRowId } from '../../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { CONSENT_SUBJECT_PREFIX } from '../../../domain/artwork.ts'
 import {
   type BatchReport,

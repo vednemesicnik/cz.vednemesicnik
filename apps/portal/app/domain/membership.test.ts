@@ -6,13 +6,13 @@ import { canKeep, membershipOf } from './membership.ts'
 
 const REDAKCE: Section = {
   groupEmail: 'sefredaktorstvo@vednemesicnik.test',
-  id: 1,
+  id: 'credakce000000000000000a',
   keepsContent: false,
   name: 'Redakce',
 }
 const SPOLEK: Section = {
   groupEmail: 'vsichni@vednemesicnik.test',
-  id: 2,
+  id: 'cspolek00000000000000000',
   keepsContent: true,
   name: 'Spolek',
 }

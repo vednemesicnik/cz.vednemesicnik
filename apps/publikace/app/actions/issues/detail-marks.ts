@@ -1,6 +1,6 @@
 import { Session } from 'remix/session'
 
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { ArticleState } from '../../domain/article.ts'
 import type { PageContext } from './render.tsx'
 

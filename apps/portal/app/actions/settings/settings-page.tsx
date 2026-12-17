@@ -45,11 +45,11 @@ export type SettingsPageProps = {
   sections: readonly Section[]
   toast?: PageToast
   /** How many guides each section holds, `null` for the shared ones under _Pro všechny_. */
-  guideCounts: ReadonlyMap<number | null, number>
+  guideCounts: ReadonlyMap<string | null, number>
   /** How many links each section holds that are not removed, `null` for _Pro všechny_. */
-  linkCounts: ReadonlyMap<number | null, number>
+  linkCounts: ReadonlyMap<string | null, number>
   /** The ids of the sections whose group the membership service no longer knows (`20d`). */
-  unknownGroups: ReadonlySet<number>
+  unknownGroups: ReadonlySet<string>
 }
 
 /* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form

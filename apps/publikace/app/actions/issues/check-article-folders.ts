@@ -1,6 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { CHECK_UNAVAILABLE_TOAST, checkedToast } from '../../domain/article-folders.ts'
 import { now } from '../../domain/time.ts'
 import { checkArticleFolders, recordedMissing } from '../../drive/article-folders.server.ts'

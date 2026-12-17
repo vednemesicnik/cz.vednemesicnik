@@ -1,3 +1,4 @@
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { Link } from '../../data/links.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
 
@@ -8,14 +9,14 @@ import { canKeep, type Membership } from '../../domain/membership.ts'
 export const EVERYONE_KEY = 'everyone'
 
 /** A section's key in an address or a form: its id, or `everyone` for _Pro všechny_. */
-export function sectionKey(sectionId: number | null): string {
-  return sectionId === null ? EVERYONE_KEY : String(sectionId)
+export function sectionKey(sectionId: string | null): string {
+  return sectionId === null ? EVERYONE_KEY : sectionId
 }
 
 /** The section a key names, `null` for _Pro všechny_, or `undefined` for a key that names none. */
-export function parseSectionKey(value: string | null): number | null | undefined {
+export function parseSectionKey(value: string | null): string | null | undefined {
   if (value === EVERYONE_KEY) return null
-  return value !== null && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : undefined
+  return isRowId(value) ? value : undefined
 }
 
 /**

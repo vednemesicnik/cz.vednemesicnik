@@ -3,7 +3,7 @@ import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { backToSettings, idParam, roleLost } from '../change-steps.ts'
+import { backToSettings, rowIdParam, roleLost } from '../change-steps.ts'
 import { keeperMovedMessage, savedMessage } from '../section-words.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
 import { checkSection } from './section-form.ts'
@@ -17,7 +17,7 @@ export function createShowEditSectionAction({
   return createAction(routes.settings.sections.edit, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let listed = await sections.list()
       let section = listed.find((candidate) => candidate.id === id)
       if (section === undefined) return backToSettings()
@@ -44,7 +44,7 @@ export function createUpdateSectionAction({
     middleware: [requireAdministrator()],
     async handler(context) {
       let person = context.auth.identity
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let listed = await sections.list()
       let section = listed.find((candidate) => candidate.id === id)
       if (section === undefined) return backToSettings()

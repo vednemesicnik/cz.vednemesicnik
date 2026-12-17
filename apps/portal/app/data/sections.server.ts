@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { administers } from './administrators.server.ts'
@@ -18,7 +19,7 @@ import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 export type Section = {
   /** The group's address, lower-cased. */
   groupEmail: string
-  id: number
+  id: string
   keepsContent: boolean
   name: string
 }
@@ -34,16 +35,16 @@ export type SectionDraft = {
 export type SectionStore = {
   /** Adds a section at the end of the order. */
   add(actor: string, draft: SectionDraft, when: Temporal.Instant): Promise<ChangeResult>
-  find(id: number): Promise<Section | null>
+  find(id: string): Promise<Section | null>
   list(): Promise<Section[]>
-  remove(actor: string, id: number): Promise<ChangeResult>
-  update(actor: string, id: number, draft: SectionDraft): Promise<ChangeResult>
+  remove(actor: string, id: string): Promise<ChangeResult>
+  update(actor: string, id: string, draft: SectionDraft): Promise<ChangeResult>
 }
 
 function toSection(row: Record<string, unknown>): Section {
   return {
     groupEmail: String(row['group_email']),
-    id: Number(row['id']),
+    id: String(row['id']),
     keepsContent: Number(row['keeps_content']) === 1,
     name: String(row['name']),
   }
@@ -53,7 +54,7 @@ function toSection(row: Record<string, unknown>): Section {
 async function clash(
   database: Database,
   draft: SectionDraft,
-  exceptId: number,
+  exceptId: string,
 ): Promise<'duplicate-group' | 'duplicate-name' | null> {
   let result = await database.exec(
     sql`SELECT name, group_email FROM sections
@@ -72,13 +73,13 @@ export function createSectionStore(database: Database): SectionStore {
       return oneAtATime(database, () =>
         database.transaction(async (db) => {
           if (!(await administers(db, actor))) return REFUSED('not-admin')
-          let clashing = await clash(db, draft, 0)
+          let clashing = await clash(db, draft, '')
           if (clashing !== null) return REFUSED(clashing)
 
           if (draft.keepsContent) await db.exec(sql`UPDATE sections SET keeps_content = 0`)
           await db.exec(
-            sql`INSERT INTO sections (name, group_email, position, keeps_content, created_at)
-              VALUES (${draft.name}, ${draft.groupEmail},
+            sql`INSERT INTO sections (id, name, group_email, position, keeps_content, created_at)
+              VALUES (${newRowId()}, ${draft.name}, ${draft.groupEmail},
                 (SELECT COALESCE(MAX(position), 0) + 1 FROM sections),
                 ${draft.keepsContent ? 1 : 0}, ${stamp(when)})`,
           )
@@ -94,7 +95,7 @@ export function createSectionStore(database: Database): SectionStore {
     },
 
     async list() {
-      let result = await database.exec(sql`SELECT * FROM sections ORDER BY position, id`)
+      let result = await database.exec(sql`SELECT * FROM sections ORDER BY position, rowid`)
       return (result.rows ?? []).map(toSection)
     },
 

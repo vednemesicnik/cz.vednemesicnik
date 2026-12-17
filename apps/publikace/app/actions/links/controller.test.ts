@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
-import { isKey, newKey } from '../../data/key.server.ts'
+import { isKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { now } from '../../domain/time.ts'
 import {

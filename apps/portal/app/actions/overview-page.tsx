@@ -57,8 +57,8 @@ const RETRY_HREF = `${routes.home.href()}?retry=1`
 export function OverviewPage(handle: Handle<OverviewPageProps>) {
   return () => {
     let { domain, guides, links, membership, person, toast } = handle.props
-    let linksOf = (sectionId: number | null) => links.filter((link) => link.sectionId === sectionId)
-    let guidesOf = (sectionId: number | null) =>
+    let linksOf = (sectionId: string | null) => links.filter((link) => link.sectionId === sectionId)
+    let guidesOf = (sectionId: string | null) =>
       guides.filter((guide) => guide.sectionId === sectionId)
     let forEverybody = linksOf(null)
     let shared = guidesOf(null)

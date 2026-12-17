@@ -4,7 +4,7 @@ import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { Section } from '../../../data/sections.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { backToSettings, idParam, type PageContext, roleLost } from '../change-steps.ts'
+import { backToSettings, rowIdParam, type PageContext, roleLost } from '../change-steps.ts'
 import { keeperNotRemovedMessage, notEmptyMessage, removedMessage } from '../section-words.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
 
@@ -36,12 +36,12 @@ export function createAskRemoveSectionAction({
   return createAction(routes.settings.sections.askRemove, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let section = id === null ? null : await sections.find(id)
       if (section === null) return backToSettings()
       if (section.keepsContent) return keeperRefused(context, section)
       let [live, written] = await Promise.all([links.list(), guides.list()])
-      let holds = (item: { sectionId: number | null }) => item.sectionId === section.id
+      let holds = (item: { sectionId: string | null }) => item.sectionId === section.id
       if (live.some(holds) || written.some(holds)) {
         return notEmptyRefused(context, section)
       }
@@ -58,7 +58,7 @@ export function createRemoveSectionAction({ sections }: SectionActionDependencie
   return createAction(routes.settings.sections.remove, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let section = id === null ? null : await sections.find(id)
       if (section === null) return backToSettings()
 

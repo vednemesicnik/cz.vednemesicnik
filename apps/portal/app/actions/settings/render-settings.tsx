@@ -27,9 +27,9 @@ export type RenderSettings = (
 
 /** How many of `items` each section holds, `null` for those with none. */
 function countBySection(
-  items: readonly { sectionId: number | null }[],
-): Map<number | null, number> {
-  let counts = new Map<number | null, number>()
+  items: readonly { sectionId: string | null }[],
+): Map<string | null, number> {
+  let counts = new Map<string | null, number>()
   for (let { sectionId } of items) counts.set(sectionId, (counts.get(sectionId) ?? 0) + 1)
   return counts
 }

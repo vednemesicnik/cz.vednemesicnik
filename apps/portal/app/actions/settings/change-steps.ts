@@ -1,7 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import {
   formText,
-  idParam,
+  rowIdParam,
   roleLost as kitRoleLost,
 } from '@vednemesicnik/server-kit/settings-change.server.ts'
 
@@ -20,7 +20,7 @@ export type PageContext = {
   set: AppContext['set']
 }
 
-export { formText, idParam }
+export { formText, rowIdParam }
 
 export function backToSettings(): Response {
   return redirect(routes.settings.index.href(), 303)

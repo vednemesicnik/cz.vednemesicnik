@@ -1,3 +1,4 @@
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { Guide, GuideStore, GuideSummary } from '../../data/guides.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
 import {
@@ -17,14 +18,14 @@ export type VisibilityOption = { detail: string; key: string; name: string }
 export const SHARED_KEY = 'shared'
 
 /** A guide's visibility in a form: its section's id, or `shared`. */
-export function visibilityKey(sectionId: number | null): string {
-  return sectionId === null ? SHARED_KEY : String(sectionId)
+export function visibilityKey(sectionId: string | null): string {
+  return sectionId === null ? SHARED_KEY : sectionId
 }
 
 /** The section a visibility names, `null` for shared, or `undefined` for one that names none. */
-export function parseVisibility(value: string): number | null | undefined {
+export function parseVisibility(value: string): string | null | undefined {
   if (value === SHARED_KEY) return null
-  return /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : undefined
+  return isRowId(value) ? value : undefined
 }
 
 /**
@@ -40,7 +41,7 @@ export function canRead<T extends Pick<GuideSummary, 'sectionId'>>(
 }
 
 /** Whether the person may change, move or delete a guide where it stands (product decision 8). */
-export function canWrite(membership: Membership, sectionId: number | null): boolean {
+export function canWrite(membership: Membership, sectionId: string | null): boolean {
   return canKeep(membership, sectionId)
 }
 
