@@ -84,7 +84,8 @@ edited ([apps/publikace/docs/migrations.md](../publikace/docs/migrations.md) hol
   sign-in and proves the contact address by a code. An administrator signs in with Google on
   `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every
   start (Settings only shows it). Another app links to `/?from=<app>` and asks
-  `/api/v1/requests/status` with a signed envelope and a secret of its own.
+  `/api/v1/requests/status` with a signed envelope and a secret of its own. The manual at
+  `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)).
 

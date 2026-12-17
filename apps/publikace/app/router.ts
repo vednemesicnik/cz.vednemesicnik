@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -95,7 +96,7 @@ import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
-import { serveManual } from './middleware/serve-manual.server.ts'
+import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { loadAuth, signInRedirect } from './middleware/auth.server.ts'
 import { loadDriveAccount } from './middleware/drive-account.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
@@ -110,6 +111,9 @@ import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { routes } from './routes.ts'
+
+/* The app's `static/` folder, whichever directory the process was started in: the manual's. */
+const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
 
 /**
  * The context every controller sees. Exported for the type alone: building a router opens
@@ -438,7 +442,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       publicLinkHeaders(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
-      serveManual(),
+      serveManual(STATIC_DIR),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),

@@ -1,15 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
-import { createTestApp } from '../test-app.server.ts'
-import { serveManual } from './serve-manual.server.ts'
+import { createTestApp } from './test-app.server.ts'
 
-const STATIC_DIR = fileURLToPath(new URL('../../static', import.meta.url))
+const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
 
 describe('the manual', () => {
   it('answers /manual and /manual/ to a visitor who is not signed in, with no cookie', async () => {
@@ -22,6 +18,9 @@ describe('the manual', () => {
         assert.equal(response.headers.get('Set-Cookie'), null, path)
         assert.match(await response.text(), /Manuál pro šéfredakci/, path)
       }
+      let stylesheet = await app.browser().get('/manual/ui/manual/manual.css')
+      assert.equal(stylesheet.status, 200)
+      assert.equal(stylesheet.headers.get('Set-Cookie'), null)
     } finally {
       await app.close()
     }
@@ -41,25 +40,6 @@ describe('the manual', () => {
       }
     } finally {
       await app.close()
-    }
-  })
-
-  it('serves nothing beside the manual in its folder', async () => {
-    let root = mkdtempSync(join(tmpdir(), 'manual-'))
-    try {
-      mkdirSync(join(root, 'manual'))
-      writeFileSync(join(root, 'manual', 'index.html'), '<p>manuál</p>')
-      writeFileSync(join(root, 'other.txt'), 'not the manual')
-      let router = createRouter({
-        middleware: [serveManual(root), () => new Response('router', { status: 404 })],
-      })
-      let manual = await router.fetch('http://localhost/manual/')
-      assert.equal(manual.status, 200)
-      let other = await router.fetch('http://localhost/other.txt')
-      assert.equal(other.status, 404)
-      assert.equal(await other.text(), 'router')
-    } finally {
-      rmSync(root, { force: true, recursive: true })
     }
   })
 })

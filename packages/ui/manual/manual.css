@@ -1,0 +1,207 @@
+/*
+ * The stylesheet of every app's manual at `/manual`, a static page outside the asset server. The
+ * server kit's `serveManual()` answers this folder's layout under `/manual/ui/`, so the import
+ * below and the fonts `tokens.css` names resolve there as they do here. The design system's roles
+ * are `light-dark()` under `color-scheme: light dark`, so the page follows the system's mode.
+ */
+
+@import '../public/tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 1.5rem;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-xs);
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 46rem);
+  gap: 3rem;
+  justify-content: center;
+  padding: var(--page-top-padding) var(--page-side-padding) var(--page-bottom-padding);
+}
+
+nav.toc {
+  position: sticky;
+  top: 1.5rem;
+  align-self: start;
+  max-height: calc(100vh - 3rem);
+  overflow: auto;
+  font-size: var(--font-size-sm);
+}
+
+nav.toc p {
+  margin: 1.25rem 0 0.25rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+nav.toc ol {
+  margin: 0;
+  padding-left: 2rem;
+}
+
+nav.toc a {
+  color: var(--nav-item-text);
+  text-decoration: none;
+}
+
+nav.toc a:hover {
+  color: var(--nav-item-text-hover);
+}
+
+header {
+  margin-bottom: 2.5rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--link-strong);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide);
+}
+
+h1 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-3xl);
+}
+
+h2 {
+  margin: 3.5rem 0 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-2xl);
+}
+
+h3 {
+  margin: 2.25rem 0 0.5rem;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-lg);
+}
+
+.lead {
+  color: var(--text-secondary);
+  font-size: var(--subheadline-font-size);
+  line-height: var(--subheadline-line-height);
+}
+
+a {
+  color: var(--link);
+}
+
+a:hover {
+  color: var(--link-hover);
+}
+
+figure {
+  margin: 1.25rem 0 1.5rem;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+figcaption {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* The name of a control in the app, as it is written there. */
+.ui {
+  padding: 0.05em 0.4em;
+  border-radius: var(--radius-md);
+  background: var(--bg-accent);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.note {
+  margin: 1.25rem 0;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--callout-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--callout-warning-bg);
+}
+
+.note p {
+  margin: 0;
+}
+
+.note-inline {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+table {
+  width: 100%;
+  margin: 1rem 0 1.5rem;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+td:first-child {
+  white-space: nowrap;
+}
+
+ol.steps > li,
+ul > li {
+  margin: 0.25rem 0;
+}
+
+footer {
+  margin-top: 4rem;
+  color: var(--footer-text);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 60rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  nav.toc {
+    position: static;
+    max-height: none;
+    margin-bottom: 2rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-xl);
+  }
+}

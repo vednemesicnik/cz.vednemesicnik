@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manuál · Účty</title>
+    <meta
+      name="description"
+      content="Jak v Účtech Vedneměsíčníku požádat o účet na doméně spolku a jak žádost vyřídí správce."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="/manual/ui/manual/manual.css" />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="Obsah">
+        <p><a href="#uvod">Úvod</a></p>
+        <p><a href="#zadatele">Žadatelé</a></p>
+        <ol>
+          <li><a href="#zadost">Žádost</a></li>
+          <li><a href="#kod">Kód z&nbsp;e-mailu</a></li>
+          <li><a href="#po-odeslani">Po odeslání</a></li>
+          <li><a href="#vyrizeni">Vyřízení žádosti</a></li>
+        </ol>
+        <p><a href="#spravce">Správce</a></p>
+        <ol>
+          <li><a href="#prihlaseni">Přihlášení</a></li>
+          <li><a href="#upozorneni">Upozornění na žádost</a></li>
+          <li><a href="#seznam">Seznam žádostí</a></li>
+          <li><a href="#detail">Žádost a&nbsp;navržená adresa</a></li>
+          <li><a href="#zalozeni">Založení účtu</a></li>
+          <li><a href="#zamitnuti">Zamítnutí</a></li>
+          <li><a href="#poslat-znovu">Když e-mail neodejde</a></li>
+          <li><a href="#nastaveni">Nastavení</a></li>
+          <li><a href="#emaily">E-maily, které aplikace posílá</a></li>
+          <li><a href="#uchovani">Jak dlouho žádosti zůstávají</a></li>
+        </ol>
+        <p><a href="#otazky">Když něco nejde</a></p>
+        <ol>
+          <li><a href="#kod-neprisel">Kód nepřišel</a></li>
+          <li><a href="#uz-ceka">Žádost už čeká</a></li>
+          <li><a href="#obsazena">Adresa je obsazená</a></li>
+          <li><a href="#chybi-adresa">Žadatel nezná adresu účtu</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <header id="uvod">
+          <p class="eyebrow">Vedneměsíčník · Účty</p>
+          <h1>Manuál pro žadatele a&nbsp;správce</h1>
+          <p class="lead">
+            V&nbsp;Účtech můžete jako člen spolku nebo šéfredaktor(ka) požádat o&nbsp;účet
+            @vednemesicnik.cz. Vyplníte formulář a&nbsp;kódem potvrdíte kontaktní e-mail. Správce
+            žádost posoudí a&nbsp;o&nbsp;výsledku vám Účty napíšou.
+          </p>
+          <p>
+            Přejít na část pro <a href="#zadatele"><strong>žadatele</strong></a> nebo pro
+            <a href="#spravce"><strong>správce</strong></a
+            >.
+          </p>
+          <p class="note-inline">
+            Všechny údaje na obrázcích jsou smyšlené, včetně jmen, adres a&nbsp;domény
+            vednemesicnik.test.
+          </p>
+        </header>
+
+        <section aria-labelledby="zadatele">
+          <h2 id="zadatele">Žadatelé</h2>
+
+          <h3 id="zadost">Žádost</h3>
+          <p>
+            Noví členové spolku dostávají účet při přijetí. Pokud už jste členem a&nbsp;účet ještě
+            nemáte, můžete o&nbsp;něj požádat tady. Jako šéfredaktor(ka) můžete požádat i&nbsp;bez
+            členství ve spolku.
+          </p>
+          <p>Otevřete <a href="/">ucty.vednemesicnik.cz</a>. Přihlašovat se nemusíte.</p>
+          <figure>
+            <a href="/manual/img/zadost.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/zadost.webp"
+                width="2560"
+                height="1428"
+                alt="Formulář Účet na doméně spolku s vyplněným jménem, příjmením, kontaktním e-mailem, zvolenou možností Šéfredaktor(ka) a zprávou pro správce."
+            /></a>
+            <figcaption>Formulář žádosti na úvodní stránce Účtů.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              <strong>Jméno a&nbsp;příjmení</strong> napište tak, jak je chcete mít v&nbsp;adrese
+              účtu. Účty podle nich správci navrhnou adresu, obvykle ve tvaru jmeno.prijmeni.
+            </li>
+            <li>
+              Jako <strong>kontaktní e-mail</strong> zadejte adresu mimo doménu @vednemesicnik.cz.
+              Účty na ni pošlou kód a&nbsp;později zprávu o&nbsp;výsledku žádosti.
+            </li>
+            <li>
+              V&nbsp;poli <strong>Účet chci jako</strong> zvolte
+              <span class="ui">Člen(ka) spolku</span> nebo <span class="ui">Šéfredaktor(ka)</span>.
+            </li>
+            <li>
+              <strong>Zpráva pro správce</strong> je nepovinná. Hodí se, když správce potřebuje
+              vědět něco navíc, třeba od kdy redakci vedete.
+            </li>
+          </ul>
+          <p>Zvolte <span class="ui">Pokračovat</span>. Účty vám pošlou kód.</p>
+          <p>
+            Pokud jste přišli ze Schůzek přes <span class="ui">Požádat o&nbsp;účet</span>, je to
+            stejný formulář. Schůzky ho otevřou v&nbsp;nové záložce, takže stránka se schůzkou vám
+            zůstane otevřená.
+          </p>
+
+          <h3 id="kod">Kód z&nbsp;e-mailu</h3>
+          <figure>
+            <a href="/manual/img/kod.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/kod.webp"
+                width="2560"
+                height="1428"
+                alt="Na stránce Zadejte kód z e-mailu je vyplněný kód o osmi znacích. Pod ním jsou volby Odeslat žádost, Opravit údaje a Poslat nový kód."
+            /></a>
+            <figcaption>
+              Předmět e-mailu začíná slovem „Kód“. Za ním následuje samotný kód.
+            </figcaption>
+          </figure>
+          <p>
+            Opište všech osm znaků z&nbsp;nejnovějšího e-mailu a&nbsp;zvolte
+            <span class="ui">Odeslat žádost</span>. Teprve po ověření kontaktního e-mailu může
+            správce žádost vidět.
+          </p>
+          <ul>
+            <li>Kód platí 15 minut. Na zadání máte pět pokusů.</li>
+            <li>
+              Volbou <span class="ui">Poslat nový kód</span> si vyžádáte další kód. Předchozí
+              přestane platit. Na jednu adresu pošlou Účty nejvýš tři kódy za hodinu.
+            </li>
+            <li>
+              Pokud jste se třeba přepsali v&nbsp;adrese, zvolte
+              <span class="ui">Opravit údaje</span>. Vrátíte se do formuláře.
+            </li>
+          </ul>
+
+          <h3 id="po-odeslani">Po odeslání</h3>
+          <p>
+            Po odeslání nové žádosti uvidíte potvrzení <span class="ui">Žádost je odeslaná</span>.
+            Až správce žádost vyřídí, Účty vám na kontaktní e-mail pošlou výsledek.
+          </p>
+          <p>
+            Pokud už z&nbsp;této adresy jedna žádost čeká, po zadání kódu uvidíte, od kdy čeká.
+            Druhá žádost nevznikne.
+          </p>
+          <p>
+            Pokud jste přišli ze Schůzek, vraťte se ke schůzce v&nbsp;záložce, která vám zůstala
+            otevřená. Pokud jste ji zavřeli, použijte nejnovější osobní odkaz z&nbsp;e-mailu od
+            Schůzek.
+          </p>
+
+          <h3 id="vyrizeni">Vyřízení žádosti</h3>
+          <figure>
+            <a href="/manual/img/email-zalozeno.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/email-zalozeno.webp"
+                width="2560"
+                height="1428"
+                alt="E-mail Váš účet na doméně spolku je založený. Říká, že přihlašovací údaje přijdou v samostatném e-mailu od Googlu."
+            /></a>
+            <figcaption>E-mail o&nbsp;založení účtu.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              <strong>Účet je založený.</strong> Přihlašovací údaje vám pošle Google zvlášť. Pokud
+              v&nbsp;jeho e-mailu nenajdete adresu účtu, odpovězte na e-mail o&nbsp;založení účtu
+              z&nbsp;Účtů.
+            </li>
+            <li>
+              <strong>Žádost je zamítnutá.</strong> V&nbsp;e-mailu najdete důvod přesně tak, jak ho
+              správce napsal.
+            </li>
+          </ul>
+          <p>Na obě zprávy z&nbsp;Účtů můžete odpovědět. Odpověď dostane správce.</p>
+        </section>
+
+        <section aria-labelledby="spravce">
+          <h2 id="spravce">Správce</h2>
+
+          <h3 id="prihlaseni">Přihlášení</h3>
+          <p>
+            Otevřete <a href="/admin">ucty.vednemesicnik.cz/admin</a> a&nbsp;zvolte
+            <span class="ui">Přihlásit se přes Google</span>. Přístup do správy má jen účet určený
+            jako správce. Přihlášení platí sedm dní od chvíle, kdy se přihlásíte.
+          </p>
+
+          <h3 id="upozorneni">Upozornění na žádost</h3>
+          <figure>
+            <a href="/manual/img/email-upozorneni.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/email-upozorneni.webp"
+                width="2560"
+                height="1428"
+                alt="E-mail Žádost o účet se jménem, ověřeným kontaktním e-mailem, druhem účtu, navrženou adresou, zprávou a tlačítkem Otevřít žádost."
+            /></a>
+            <figcaption>
+              Účty vás upozorní na každou novou žádost s&nbsp;ověřeným kontaktním e-mailem.
+            </figcaption>
+          </figure>
+          <p>
+            Volbou <span class="ui">Otevřít žádost</span> přejdete přímo na žádost. Pokud na
+            upozornění odpovíte, píšete přímo žadateli. Upozornění posílají Účty jen jednou. Počet
+            čekajících žádostí vidíte u&nbsp;položky <span class="ui">Žádosti</span> v&nbsp;levém
+            panelu.
+          </p>
+
+          <h3 id="seznam">Seznam žádostí</h3>
+          <figure>
+            <a href="/manual/img/zadosti.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/zadosti.webp"
+                width="2560"
+                height="1428"
+                alt="Seznam Žádosti se záložkami Čeká, Založeno a Zamítnuto. Tři žádosti čekají, u každé je žadatel, druh účtu, datum podání a stav."
+            /></a>
+            <figcaption>Žádost otevřete výběrem jména.</figcaption>
+          </figure>
+          <p>
+            Záložky <span class="ui">Čeká</span>, <span class="ui">Založeno</span> a&nbsp;<span
+              class="ui"
+              >Zamítnuto</span
+            >
+            třídí žádosti podle stavu. Žádosti bez ověřeného kontaktního e-mailu v&nbsp;seznamu
+            neuvidíte.
+          </p>
+
+          <h3 id="detail">Žádost a&nbsp;navržená adresa</h3>
+          <figure>
+            <a href="/manual/img/detail-zadosti.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/detail-zadosti.webp"
+                width="2560"
+                height="1428"
+                alt="Žádost Petry Dvořákové ve stavu Čeká: kontaktní e-mail ověřený kódem, druh účtu, zpráva, navržená adresa s tlačítkem Kopírovat, postup ve dvou krocích a tlačítka Otevřít Admin konzoli, Označit jako založené a Zamítnout."
+            /></a>
+            <figcaption>Stránka žádosti s&nbsp;navrženou adresou a&nbsp;postupem.</figcaption>
+          </figure>
+          <p>
+            Ze jména a&nbsp;příjmení navrhnou Účty adresu ve tvaru jmeno.prijmeni bez diakritiky.
+            Dvě příjmení spojí spojovníkem. Volbou <span class="ui">Kopírovat</span> adresu
+            zkopírujete. Jestli je volná, zjistíte až v&nbsp;Admin konzoli Googlu.
+          </p>
+          <p>
+            Pokud se žadatel ve jméně přepsal, zvolte <span class="ui">Opravit jméno</span>, upravte
+            jméno nebo příjmení a&nbsp;zvolte <span class="ui">Uložit jméno</span>. Oprava může
+            změnit i&nbsp;navrženou adresu. Jméno jde opravit, jen dokud žádost čeká.
+          </p>
+          <p>
+            Pokud někdo žádá jako člen spolku, ověřte členství v&nbsp;evidenci členů. Účty do ní
+            nevidí. Pro žádost v&nbsp;roli šéfredaktora není členství podmínkou.
+          </p>
+
+          <h3 id="zalozeni">Založení účtu</h3>
+          <p>
+            Účet založte ručně v&nbsp;Admin konzoli. V&nbsp;Účtech pak zaznamenáte výsledek žádosti.
+          </p>
+          <ol class="steps">
+            <li>
+              Zvolte <span class="ui">Otevřít Admin konzoli</span>. Otevře se v&nbsp;nové záložce.
+            </li>
+            <li>
+              Založte uživatele s&nbsp;navrženou adresou. Pokud je obsazená, připojte za příjmení
+              číslo bez oddělovače. Začněte dvojkou, například petra.dvorakova2.
+            </li>
+            <li>
+              Přihlašovací údaje nechte Google poslat na kontaktní e-mail žadatele, který je uvedený
+              v&nbsp;žádosti.
+            </li>
+            <li>Vraťte se do Účtů a&nbsp;zvolte <span class="ui">Označit jako založené</span>.</li>
+          </ol>
+          <figure>
+            <a href="/manual/img/oznacit-zalozene.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/oznacit-zalozene.webp"
+                width="2560"
+                height="1428"
+                alt="Dialog Označit jako založené: rozhodnutí nejde později změnit, aplikace odešle e-mail o založení účtu na kontaktní adresu. Tlačítka Zrušit a Označit a poslat e-mail."
+            /></a>
+            <figcaption>
+              Než založení potvrdíte, ověřte, že účet už existuje a&nbsp;že jste pro přihlašovací
+              údaje zadali kontaktní e-mail ze žádosti.
+            </figcaption>
+          </figure>
+          <p>
+            Zvolte <span class="ui">Označit a&nbsp;poslat e-mail</span>. Žádost přejde do stavu
+            <strong>Založeno</strong> a&nbsp;Účty se pokusí odeslat žadateli zprávu o&nbsp;založení
+            účtu. Rozhodnutí už nezměníte. Konečnou adresu účtu ani jeho heslo Účty neznají.
+          </p>
+
+          <h3 id="zamitnuti">Zamítnutí</h3>
+          <figure>
+            <a href="/manual/img/zamitnout.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/zamitnout.webp"
+                width="2560"
+                height="1428"
+                alt="Dialog Zamítnout žádost s vyplněným důvodem pro žadatele a tlačítky Zrušit a Zamítnout a poslat e-mail."
+            /></a>
+            <figcaption>Důvod dostane žadatel přesně tak, jak ho napíšete.</figcaption>
+          </figure>
+          <p>
+            Zvolte <span class="ui">Zamítnout</span>. Důvod napište přímo žadateli. Před potvrzením
+            ho zkontrolujte, rozhodnutí ani důvod už nepůjde změnit. Zvolte
+            <span class="ui">Zamítnout a&nbsp;poslat e-mail</span>.
+          </p>
+
+          <h3 id="poslat-znovu">Když e-mail neodejde</h3>
+          <figure>
+            <a href="/manual/img/poslat-znovu.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/poslat-znovu.webp"
+                width="2560"
+                height="1428"
+                alt="Žádost ve stavu Založeno s červeným oznámením E-mail o založení účtu se nepodařilo odeslat, větou Rozhodnutí platí a tlačítkem Poslat znovu."
+            /></a>
+            <figcaption>Rozhodnutí zůstane platné, i&nbsp;když e-mail neodešel.</figcaption>
+          </figure>
+          <p>
+            Pokud se e-mail o&nbsp;výsledku nepodaří odeslat, žádost to ukáže a&nbsp;nabídne
+            <span class="ui">Poslat znovu</span>. Rozhodnutí přitom platí. Každý pokus
+            o&nbsp;odeslání je vidět v&nbsp;historii žádosti dole na stránce.
+          </p>
+
+          <h3 id="nastaveni">Nastavení</h3>
+          <figure>
+            <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/nastaveni.webp"
+                width="2560"
+                height="1428"
+                alt="Nastavení s oddíly Přístup do správy a Upozornění na žádosti, v obou je adresa správce."
+            /></a>
+            <figcaption>Adresu správce tu nezměníte.</figcaption>
+          </figure>
+          <p>
+            V&nbsp;části <span class="ui">Přístup do správy</span> uvidíte účet správce.
+            V&nbsp;části <span class="ui">Upozornění na žádosti</span> najdete stejnou adresu. Chodí
+            na ni i&nbsp;odpovědi žadatelů na e-maily o&nbsp;výsledku žádosti. Jiného správce
+            nastaví ten, kdo aplikaci provozuje.
+          </p>
+
+          <h3 id="emaily">E-maily, které aplikace posílá</h3>
+          <p>
+            Všechny e-maily posílá schránka Účtů ucty@vednemesicnik.cz pod jménem Účty
+            Vedneměsíčník.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Kdy</th>
+                <th scope="col">Komu Účty píšou</th>
+                <th scope="col">Kam odpovídáte</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="ui">Pokračovat</span> nebo
+                  <span class="ui">Poslat nový kód</span>
+                </td>
+                <td>Žadateli posílají kód.</td>
+                <td>Na e-mail s&nbsp;kódem neodpovídejte.</td>
+              </tr>
+              <tr>
+                <td>Po ověření nové žádosti</td>
+                <td>Správci posílají upozornění.</td>
+                <td>Žadateli.</td>
+              </tr>
+              <tr>
+                <td><span class="ui">Označit a&nbsp;poslat e-mail</span></td>
+                <td>Žadateli píšou o&nbsp;založení účtu.</td>
+                <td>Správci.</td>
+              </tr>
+              <tr>
+                <td><span class="ui">Zamítnout a&nbsp;poslat e-mail</span></td>
+                <td>Žadateli posílají důvod zamítnutí.</td>
+                <td>Správci.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 id="uchovani">Jak dlouho žádosti zůstávají</h3>
+          <ul>
+            <li>Žádost bez ověřeného kontaktního e-mailu smažou Účty po 24 hodinách.</li>
+            <li>
+              Žádosti ve stavech <strong>Založeno</strong> a&nbsp;<strong>Zamítnuto</strong> smažou
+              šest měsíců po rozhodnutí.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="otazky">
+          <h2 id="otazky">Když něco nejde</h2>
+
+          <h3 id="kod-neprisel">Kód nepřišel</h3>
+          <p>
+            Zkontrolujte spam a&nbsp;kontaktní e-mail ve formuláři. Pokud je v&nbsp;adrese chyba,
+            zvolte <span class="ui">Opravit údaje</span>. Jinak zvolte
+            <span class="ui">Poslat nový kód</span>. Použijte jen nejnovější kód. Pokud už vám Účty
+            za poslední hodinu poslaly tři kódy, zkuste to později.
+          </p>
+
+          <h3 id="uz-ceka">Žádost už čeká</h3>
+          <p>
+            Další žádost nepodávejte. Po zadání kódu uvidíte, od kdy vaše žádost čeká. Jakmile ji
+            správce vyřídí, Účty vám pošlou výsledek na kontaktní e-mail.
+          </p>
+
+          <h3 id="obsazena">Adresa je obsazená</h3>
+          <p>
+            Za příjmení přidejte číslo bez oddělovače. Začněte dvojkou, například petra.dvorakova2.
+          </p>
+
+          <h3 id="chybi-adresa">Žadatel nezná adresu účtu</h3>
+          <p>
+            Pokud vám žadatel odpoví na e-mail o&nbsp;založení účtu a&nbsp;ptá se na adresu,
+            vyhledejte ji v&nbsp;Admin konzoli a&nbsp;napište mu ji. Účty konečnou adresu neznají.
+          </p>
+        </section>
+
+        <footer>
+          <p>Manuál Účtů · Vedneměsíčník</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
