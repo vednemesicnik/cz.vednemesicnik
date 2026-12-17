@@ -5,6 +5,7 @@ import { href } from 'react-router'
 import { Badge } from '~/components/badge'
 import { BadgeList } from '~/components/badge-list'
 import { ContentRenderer } from '~/components/content-renderer'
+import { EditorialBoardInvitation } from '~/components/editorial-board-invitation'
 import { FeaturedImage } from '~/components/featured-image'
 import { FeaturedImageCaption } from '~/components/featured-image-caption'
 import { Headline } from '~/components/headline'
@@ -129,6 +130,8 @@ export default function ArticleRoute({
           </BadgeList>
         </footer>
       )}
+
+      <EditorialBoardInvitation />
     </Page>
   )
 }
