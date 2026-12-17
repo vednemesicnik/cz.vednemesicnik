@@ -208,6 +208,27 @@ export const buttonStyle = css({
     width: '30px',
     '&::-webkit-details-marker': { display: 'none' },
   },
+  /* _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
+     in the small size, its arrow 16 px, after the sizes so it outranks their padding. */
+  '&[data-order-button]': {
+    boxSizing: 'border-box',
+    flexShrink: 0,
+    paddingInline: 0,
+    width: '30px',
+  },
+  /* A `LinkRow`'s buttons on a touch screen: a 44 px tap area that moves nothing (Portál's
+     `15d`). */
+  '@media (pointer: coarse)': {
+    '[data-link-row-actions] &': {
+      position: 'relative',
+      '&::after': {
+        content: '""',
+        insetBlock: 'min(0px, calc((100% - 44px) / 2))',
+        insetInline: 0,
+        position: 'absolute',
+      },
+    },
+  },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
      the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
      anything, the 8 px gap keeping it off the value (17b). */
