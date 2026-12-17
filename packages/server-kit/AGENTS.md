@@ -113,10 +113,32 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
-    (`createFakeGoogle()`), its accounts switched on `/_fake`.
+    (`createFakeGoogle()`), its accounts switched on `/_fake`;
+  - `domain-decision.ts` — `decideDomainSignIn()`, whether Google vouched for an account of the
+    domain (a verified address, `hd` and the address both on it), and `DOMAIN_SIGN_IN_ERRORS`,
+    the `?error=` codes of a sign-in the domain alone decides; an app with a list of its own
+    layers it over this one;
+  - `sessions.server.ts` — `signInSessions({ identityKey, lifetime, path, prefix })`, an app's
+    session cookie, signed-in-until marker, session storage and the reader of the row's `email`,
+    named by its prefix and its identity key;
+  - `google-controller.server.ts` — `createGoogleSignInController(routes, options)`, Google's
+    code flow on the app's `start` and `callback` routes, the fake Google's way included, and
+    after it the order every app keeps: the app's `decide`, its `refuse` for a refusal or a
+    failed return, its `record` before `completeAuth()` rotates the id, its `open` that fills the
+    new session, then `redirectTo` or `home` with the marker. Its hooks see the app's own request
+    context, as `RouterTypes` declares it;
+  - `sign-out.server.ts` — `signOut(context, options)`: the app's identity keys unset, the id
+    rotated, the moment flashed under the app's key, the marker forgotten, and
+    `<signInPath>?signed-out=1`;
+  - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, pages, signInPath, under })`,
+    the answer to a request that needs a sign-in and has none (`signInRedirect()`, also for
+    `csrf()`), `hasSignInExpired()`, and `withSignInSetup()`, which wraps the app's identity
+    middleware so that both read its origin and marker;
+  - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
+    an app's suite and fake, its mode switched on `/_fake`.
 
   Who may sign in, how long a session lasts, the session's keys, which groups are asked, the
-  controllers and the pages stay in each app.
+  routes, the pages and what happens once Google has vouched for somebody stay in each app.
 
 - **`app-account/`** — the one Google account an app works as (Publikace's `publikace.app@`), with
   no API of its own:
