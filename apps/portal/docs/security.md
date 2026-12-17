@@ -105,6 +105,8 @@ and gives nothing: what a person sees comes from their groups.
   guide's `version`, and the update is one statement with `WHERE version = ?`. No row changed
   means somebody saved first, and the page shows the guide as it is now beside the unsaved text
   (`13c`). Moving a guide between a section and _shared_ is a save like any other.
+  A link's edit and removal carry its `version` too, and its move the order the person saw; a
+  change made meanwhile, or a right lost meanwhile, writes nothing.
 - **Deleting a guide is a member's, after a confirmation** (product decision 13): the guide and
   its history go in one transaction. Nothing of it is kept.
 - **Every change to a guide writes its event** in the same transaction, so the history cannot

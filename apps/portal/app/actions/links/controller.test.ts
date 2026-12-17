@@ -95,7 +95,7 @@ describe('Links', () => {
     let page = await linksPage(marie)
     assert.match(page, /Publikace[\s\S]*Redakční složka/)
     assert.match(page, /Disk Google/)
-    assert.match(page, /Odkaz Redakční složka je přidaný\./)
+    assert.match(page, /Přidán odkaz Redakční složka\./)
 
     let tomas = await signedIn(TOMAS)
     let read = await linksPage(tomas)

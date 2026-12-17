@@ -169,7 +169,7 @@ with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) wi
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
 `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
-types too; the access list of a Settings: `AccessHeading`
+types too, and `FieldSelect` is a native select drawn as the field's input; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho` (`data-access-who`), `AccessGroupIcon` (`isEveryone` for a row
 everybody signed in shares), `AccessText`, `AccessName`, `AccessYou`, `AccessMeta`, `AccessEnd`
@@ -177,7 +177,12 @@ and `AccessNote` (`data-access-note`, a sentence on a line of its own under the 
 top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
 `data-kind`, or the account field alone with `isAccountOnly`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
 `AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
-`AccountCardAction` and `AccountCardHint`; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+`AccountCardAction` and `AccountCardHint`; the links of a signpost: `ListBox` (`data-list-box`, a framed
+card whose width a `LinkRow` reads) with its `ListBoxHead`, `LinkList` of `LinkListItem`s (a
+label, its description and where it leads, in `public/link-text-style.ts`), `LinkRow`
+(`data-link-row`, keyed by its `id`, its buttons in `data-link-row-actions`, which drop under the
+label below 480 px) and `OrderButton` (`data-order-button`), _Výš_ or _Níž_ of a list ordered
+without script; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its

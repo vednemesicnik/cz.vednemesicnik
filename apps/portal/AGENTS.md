@@ -20,8 +20,8 @@ on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canv
 `portal-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
 `portal`: `createPortal`, its SQLite database, the asset server on `packages/ui` and the fake app
 (#1499); the Google sign-in, the groups asked of the membership script, the panel, Settings and a
-placeholder overview listing the person's sections (#1500). The links, the guides and the
-dashboard are not built yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
+placeholder overview listing the person's sections (#1500); the links on their page `/links` and
+on the overview (#1501). The guides and the dashboard are not built yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
