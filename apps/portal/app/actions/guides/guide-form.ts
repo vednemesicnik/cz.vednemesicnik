@@ -8,6 +8,7 @@ import {
   IMAGE_REFUSED,
   KEY_FORMAT,
   KEY_MISSING,
+  KEY_OFFERED,
   KEY_RESERVED,
   keyTooLong,
   linkRefused,
@@ -107,7 +108,9 @@ export function checkGuide(
   else if (lengthOf(title) > TITLE_MAX_LENGTH) errors.title = titleTooLong(TITLE_MAX_LENGTH)
 
   let chosenKey = key ?? values.key
-  if (key === null) {
+  if (key === null && chosenKey === '' && keyFromTitle(title) !== '') {
+    errors.key = KEY_OFFERED
+  } else if (key === null) {
     let error = keyError(chosenKey)
     if (error !== undefined) errors.key = error
   }

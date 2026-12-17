@@ -38,14 +38,15 @@ import {
   BODY_LABEL,
   bodyCount,
   CREATE_LABEL,
-  changedMeanwhileText,
-  changedMeanwhileTitle,
+  CHANGED_MEANWHILE_TEXT,
+  CHANGED_MEANWHILE_TITLE,
   EDIT_TITLE,
   errorSummaryTitle,
   GUIDES_TITLE,
   KEY_LABEL,
   KEY_LOCKED_HINT,
   keyHint,
+  lastChangeLine,
   NEW_GUIDE_LABEL,
   PREVIEW_LABEL,
   PREVIEW_TITLE,
@@ -126,6 +127,8 @@ const syntaxStyle = css({
   '& > summary': { color: 'var(--link-strong)', cursor: 'pointer', minHeight: '24px' },
   '& > ul': { listStyle: 'none', margin: '8px 0 0', padding: 0 },
   '& > ul > li + li': { marginTop: '4px' },
+  /* A table's example stands on its three lines. */
+  '& code': { whiteSpace: 'pre-wrap' },
 })
 
 const previewLabelStyle = css({
@@ -154,6 +157,8 @@ const warningStyle = css({
   lineHeight: 1.5,
   margin: '8px 0 0',
 })
+
+const lastChangeStyle = css({ margin: '0 0 4px' })
 
 const unsavedStyle = css({
   marginTop: '8px',
@@ -226,8 +231,11 @@ export function GuideFormPage(handle: Handle<GuideFormPageProps>) {
             <PageTitle>{title}</PageTitle>
             {savedMeanwhile === undefined ? null : (
               <Callout tone="warning">
-                <CalloutTitle>{changedMeanwhileTitle(savedMeanwhile.who)}</CalloutTitle>
-                {changedMeanwhileText(savedMeanwhile.time)}
+                <CalloutTitle>{CHANGED_MEANWHILE_TITLE}</CalloutTitle>
+                <p mix={lastChangeStyle}>
+                  {lastChangeLine(savedMeanwhile.who, savedMeanwhile.time)}
+                </p>
+                {CHANGED_MEANWHILE_TEXT}
                 <details mix={unsavedStyle} open>
                   <summary>{UNSAVED_SUMMARY}</summary>
                   <pre>{savedMeanwhile.unsaved}</pre>

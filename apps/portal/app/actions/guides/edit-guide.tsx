@@ -11,7 +11,7 @@ import { canWrite, visibilityKey } from './guide-access.ts'
 import { checkGuide, type GuideValues, readGuideValues } from './guide-form.ts'
 import type { EditedGuide } from './guide-form-page.tsx'
 import { notKeeper, toGuide } from './guide-steps.ts'
-import { SAVED_MESSAGE, whoOf } from './guide-words.ts'
+import { NOT_SAVED_MESSAGE, SAVED_MESSAGE, whoOf } from './guide-words.ts'
 import {
   type GuideDependencies,
   readableGuide,
@@ -100,7 +100,7 @@ export function createUpdateGuideAction(dependencies: GuideDependencies) {
       let result = await guides.update(keeper, guide.id, version, check.draft, now())
       if (result.ok) return toGuide(context, guide.key, SAVED_MESSAGE)
       if (result.reason === 'not-found') return renderMissing(context, person)
-      if (result.reason !== 'changed') return notKeeper(context, guide.key)
+      if (result.reason !== 'changed') return notKeeper(context, guide.key, NOT_SAVED_MESSAGE)
 
       let current = await readableGuide(guides, membership, guide.key)
       if (current === null) return renderMissing(context, person)

@@ -7,7 +7,7 @@ import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { canWrite } from './guide-access.ts'
 import { notKeeper } from './guide-steps.ts'
-import { deletedMessage } from './guide-words.ts'
+import { deletedMessage, NOT_DELETED_MESSAGE } from './guide-words.ts'
 import {
   type GuideDependencies,
   readableGuide,
@@ -47,7 +47,7 @@ export function createDeleteGuideAction({ guides }: GuideDependencies) {
 
       let result = await guides.remove(keeper, guide.id)
       if (!result.ok && result.reason === 'not-found') return renderMissing(context, person)
-      if (!result.ok) return notKeeper(context, guide.key)
+      if (!result.ok) return notKeeper(context, guide.key, NOT_DELETED_MESSAGE)
       flashToast(context, { message: deletedMessage(guide.title), tone: 'neutral' })
       return redirect(routes.guides.index.href(), 303)
     },

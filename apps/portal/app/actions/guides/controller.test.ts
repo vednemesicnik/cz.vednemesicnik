@@ -103,7 +103,7 @@ describe('Guides', () => {
     let guide = await page(marie, routes.guides.show.href({ key: 'prevzeti-redakce' }))
     assert.match(guide, /<h2>Účty<\/h2>/)
     assert.match(guide, /<strong>správci<\/strong>/)
-    assert.match(guide, /Pro skupinu Redakce/)
+    assert.match(guide, /Sekce Redakce · upraveno/)
     assert.match(guide, /Návod je přidaný\./)
     assert.match(guide, /Vytvořeno/)
 
@@ -127,7 +127,7 @@ describe('Guides', () => {
     let eva = await signedIn(EVA)
     let missing = await eva.get(show)
     assert.equal(missing.status, 404)
-    assert.match(await missing.text(), /Tenhle návod tu není/)
+    assert.match(await missing.text(), /Tahle stránka není dostupná/)
     assert.equal((await eva.get(routes.guides.show.href({ key: 'nikdy' }))).status, 404)
     let shared = await page(eva, routes.guides.index.href())
     assert.match(shared, /Sdílené odkazem[\s\S]*Korektorův tahák[\s\S]*Sdílený/)
@@ -170,23 +170,38 @@ describe('Guides', () => {
     })
     assert.equal(response.status, 400)
     let form = await response.text()
-    assert.match(form, /Formulář má 3 chyby/)
-    assert.match(form, /Obrázky do návodu zatím vložit nejde/)
+    assert.match(form, /Opravte 3 chyby ve formuláři/)
+    assert.match(form, /Vložte místo obrázku odkaz/)
     assert.match(form, /value="Špatný klíč"/)
 
     let link = await sendNew(marie, { body: '[ceník](http://external.test)', title: 'Ceník' })
-    assert.match(await link.text(), /Odkaz „ceník“ musí začínat https:\/\/ nebo mailto:/)
+    assert.match(
+      await link.text(),
+      /U odkazu „ceník“ použijte adresu začínající na https:\/\/ nebo mailto:/,
+    )
 
     let long = await sendNew(marie, { body: 'a'.repeat(40_001), title: 'Dlouhý' })
     assert.match(await long.text(), /40[\s\u00a0]000/)
 
+    let offered = await sendNew(marie, { body: '', title: 'Převzetí redakce' })
+    let offeredForm = await offered.text()
+    assert.match(offeredForm, /name="key"[^>]*value="prevzeti-redakce"/)
+    assert.match(offeredForm, /Zkontrolujte klíč doplněný z\snázvu a\suložte návod znovu\./)
+
     let reserved = await sendNew(marie, { key: 'new', title: 'Nový' })
     assert.equal(reserved.status, 400)
+
+    await sendNew(marie, { key: 'redakce', title: 'Tajný návod Redakce', visibility: redakce })
+    let jana = await signedIn(JANA)
+    let hidden = await sendNew(jana, { key: 'redakce', title: 'Můj' })
+    let hiddenForm = await hidden.text()
+    assert.match(hiddenForm, /Tenhle už používá jiný návod\./)
+    assert.doesNotMatch(hiddenForm, /Tajný návod/)
 
     await sendNew(marie, { key: 'tahak', title: 'Korektorův tahák' })
     let taken = await sendNew(marie, { key: 'tahak', title: 'Jiný' })
     assert.equal(taken.status, 400)
-    assert.match(await taken.text(), /Korektorův tahák/)
+    assert.match(await taken.text(), /Tenhle už má návod „Korektorův tahák“/)
   })
 
   it('saves an edit, and comes back with the guide as it is now when somebody saved first', async () => {
@@ -210,7 +225,8 @@ describe('Guides', () => {
     })
     assert.equal(late.status, 409)
     let form = await late.text()
-    assert.match(form, /Návod mezitím upravil Marie Horáková/)
+    assert.match(form, /Vaše změny se neuložily/)
+    assert.match(form, /Poslední změna · Marie Horáková · \d+\. \d+\. \d{4} ve?\s\d+:\d{2}/)
     assert.match(form, /Janin text\./)
     assert.match(form, /<textarea[^>]*>Druhá verze\.<\/textarea>/)
 
@@ -245,7 +261,7 @@ describe('Guides', () => {
     await sendNew(marie, { key: 'tahak', title: 'Tahák', visibility: 'shared' })
     let question = await page(marie, routes.guides.askDelete.href({ key: 'tahak' }))
     assert.match(question, /Smazat návod Tahák\?/)
-    assert.match(question, /kdo dostal odkaz/)
+    assert.match(question, /ani přes sdílený odkaz/)
 
     let tomas = await signedIn(TOMAS)
     assert.equal((await tomas.get(routes.guides.askDelete.href({ key: 'tahak' }))).status, 404)

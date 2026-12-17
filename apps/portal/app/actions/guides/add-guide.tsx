@@ -7,10 +7,11 @@ import { routes } from '../../routes.ts'
 import { formText } from '../settings/change-steps.ts'
 import { checkGuide, readGuideValues, withOfferedKey } from './guide-form.ts'
 import { notKeeper, toGuide } from './guide-steps.ts'
-import { CREATED_MESSAGE, keyTaken } from './guide-words.ts'
+import { CREATED_MESSAGE, keyTaken, NOT_SAVED_MESSAGE } from './guide-words.ts'
 import {
   type GuideDependencies,
   initialVisibility,
+  readableGuide,
   renderGuideForm,
   renderMissing,
   visibilityOptions,
@@ -41,7 +42,8 @@ export function createShowAddGuideAction(dependencies: GuideDependencies) {
 
 /**
  * The form of a new guide sent: _Náhled_ draws it again with the preview and stores nothing;
- * _Přidat návod_ stores it once its fields hold, and a taken key names the guide that has it.
+ * _Přidat návod_ stores it once its fields hold, and a taken key names the guide that has it when
+ * the person may read that guide.
  */
 export function createAddGuideAction(dependencies: GuideDependencies) {
   return createAction(routes.guides.create, {
@@ -77,16 +79,16 @@ export function createAddGuideAction(dependencies: GuideDependencies) {
 
       let result = await guides.create(keeper, check.key, check.draft, now())
       if (!result.ok && result.reason === 'key-taken') {
-        let holder = await guides.find(check.key)
+        let holder = await readableGuide(guides, membership, check.key)
         return renderGuideForm(
           context,
           dependencies,
           membership,
-          { errors: { key: keyTaken(holder?.title ?? check.key) }, guide: null, person, values },
+          { errors: { key: keyTaken(holder?.title ?? null) }, guide: null, person, values },
           { status: 400 },
         )
       }
-      if (!result.ok) return notKeeper(context, check.key)
+      if (!result.ok) return notKeeper(context, check.key, NOT_SAVED_MESSAGE)
       return toGuide(context, check.key, CREATED_MESSAGE)
     },
   })
