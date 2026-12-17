@@ -65,8 +65,11 @@ const WRITING_ORDER: Record<string, string> = {
   users: 'email',
 }
 
-const INDEXES = `SELECT name FROM sqlite_schema WHERE type = 'index' AND sql IS NOT NULL
+const INDEXES = `SELECT name, sql FROM sqlite_schema WHERE type = 'index' AND sql IS NOT NULL
   ORDER BY name`
+
+/* A notice's ID is in the key its e-mail was sent under, so a rollback gives each its own back. */
+const NOTICE_IDS = `SELECT id, kind FROM notices ORDER BY id`
 
 async function rows(db: Database, text: string) {
   let result = await db.exec({ text, values: [] })
@@ -107,9 +110,8 @@ async function waitingChoices(db: Database) {
 }
 
 /*
- * A row in every table. The slots and invitees were written against the order of their IDs,
- * and the newest notice's ID was deleted and given again, as SQLite does without AUTOINCREMENT
- * on the tables that count.
+ * A row in every table. The slots and invitees were written against the order of their IDs, and
+ * a notice between two others was deleted, so the notices' IDs have a gap a rollback keeps.
  */
 async function seededBeforeCuids() {
   let opened = openDatabase(':memory:')
@@ -154,6 +156,10 @@ async function seededBeforeCuids() {
   await db.exec(sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
       created_at)
     VALUES ('m1', 2, ${ORGANISER}, 'invitation', 'sent', ${AT})`)
+  await db.exec(sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
+      created_at)
+    VALUES ('m1', 2, ${ORGANISER}, 'link-again', 'sent', ${AT})`)
+  await db.exec(sql`DELETE FROM notices WHERE kind = 'link-again'`)
   await db.exec(sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
       created_at)
     VALUES ('m1', 2, ${ORGANISER}, 'reminder', 'pending', ${LATER})`)
@@ -240,8 +246,8 @@ describe('the CUID row IDs migration (#1539)', () => {
       await db.migrate(migrations, { to: CUIDS })
       assert.deepEqual(await rows(db, 'SELECT kind, mail_key FROM notices ORDER BY rowid'), [
         { kind: 'invitation', mail_key: 'm1:invitation:1' },
-        { kind: 'reminder', mail_key: 'm1:reminder:2' },
-        { kind: 'vote-confirmation', mail_key: 'm1:vote-confirmation:3' },
+        { kind: 'reminder', mail_key: 'm1:reminder:3' },
+        { kind: 'vote-confirmation', mail_key: 'm1:vote-confirmation:4' },
       ])
     } finally {
       await opened.close()
@@ -283,6 +289,7 @@ describe('the CUID row IDs migration (#1539)', () => {
       let choicesBefore = await waitingChoices(db)
       let indexesBefore = await rows(db, INDEXES)
       let orderBefore = await rows(db, 'SELECT starts_at FROM slots ORDER BY id')
+      let noticesBefore = await rows(db, NOTICE_IDS)
       await db.migrate(migrations, { to: CUIDS })
 
       await db.migrate(migrations, { direction: 'down', step: 1 })
@@ -292,6 +299,7 @@ describe('the CUID row IDs migration (#1539)', () => {
       assert.deepEqual(await waitingChoices(db), choicesBefore)
       assert.deepEqual(await rows(db, INDEXES), indexesBefore)
       assert.deepEqual(await rows(db, 'SELECT starts_at FROM slots ORDER BY id'), orderBefore)
+      assert.deepEqual(await rows(db, NOTICE_IDS), noticesBefore)
       for (let row of await rows(db, 'SELECT id FROM invitees')) {
         assert.equal(typeof row['id'], 'number')
       }

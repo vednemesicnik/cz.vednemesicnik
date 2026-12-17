@@ -4,6 +4,11 @@
 -- rows were written, the slot IDs in `pending_votes.choices` with them. `notices` counts with
 -- `AUTOINCREMENT` again and loses `mail_key`, and the four booleans lose their `CHECK`. Same frame
 -- as `up.sql`, for the same reason.
+--
+-- A notice migrated by `up.sql` gets its old ID back, so its e-mail's key stays the one it was
+-- sent under. A notice written since has no old key: one still pending at the rollback is sent
+-- again under a new key and may go twice. The `AUTOINCREMENT` counter starts after the highest ID
+-- there is, not after the highest one ever given, which `up.sql` did not keep.
 
 PRAGMA foreign_keys = OFF;
 
@@ -31,9 +36,31 @@ SELECT id, row_number() OVER (ORDER BY rowid) FROM invitees;
 CREATE TEMP TABLE ids_guest_links (new TEXT PRIMARY KEY, old INTEGER NOT NULL UNIQUE);
 INSERT INTO ids_guest_links (new, old)
 SELECT id, row_number() OVER (ORDER BY rowid) FROM guest_links;
+-- A notice gets back the ID its e-mail's key was made of, the digits after `{key}:{kind}:` of
+-- `mail_key`, so the old code makes the same key again. A notice written after `up.sql` has a
+-- CUID there and is numbered after the highest ID given back.
 CREATE TEMP TABLE ids_notices (new TEXT PRIMARY KEY, old INTEGER NOT NULL UNIQUE);
+WITH
+  suffixes AS (
+    SELECT id, rowid AS written, substr(mail_key, length(meeting_key || ':' || kind || ':') + 1) AS suffix
+    FROM notices
+  ),
+  given_back AS (
+    SELECT
+      id,
+      written,
+      CASE WHEN suffix <> '' AND suffix NOT GLOB '*[^0-9]*' THEN CAST(suffix AS INTEGER) END AS old
+    FROM suffixes
+  )
 INSERT INTO ids_notices (new, old)
-SELECT id, row_number() OVER (ORDER BY rowid) FROM notices;
+SELECT
+  id,
+  coalesce(
+    old,
+    (SELECT coalesce(max(old), 0) FROM given_back)
+      + row_number() OVER (PARTITION BY old IS NULL ORDER BY written)
+  )
+FROM given_back;
 CREATE TEMP TABLE ids_open_links (new TEXT PRIMARY KEY, old INTEGER NOT NULL UNIQUE);
 INSERT INTO ids_open_links (new, old)
 SELECT id, row_number() OVER (ORDER BY rowid) FROM open_links;
