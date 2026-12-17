@@ -4,7 +4,7 @@ import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The e-mails public pages started and the editors resent, one row per recipient, for the cap of

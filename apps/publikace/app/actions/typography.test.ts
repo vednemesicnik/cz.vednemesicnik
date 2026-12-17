@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createIssueStore } from '../data/issues.server.ts'
-import { newKey } from '../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import {
   connectDriveAccount,

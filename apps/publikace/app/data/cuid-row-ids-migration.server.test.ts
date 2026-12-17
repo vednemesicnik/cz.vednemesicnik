@@ -4,7 +4,7 @@ import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
 import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
-import { isRowId } from './row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * `20261211120000_cuid_row_ids` rebuilds every table that has a row ID or refers to one, with

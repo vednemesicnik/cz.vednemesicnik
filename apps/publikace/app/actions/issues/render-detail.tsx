@@ -1,6 +1,6 @@
 import { Session } from 'remix/session'
 
-import { newKey } from '../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { revisedAnnouncement } from '../../domain/final-version-replacement.ts'
 import {
   MISSING_ADDRESS_ARTICLES_TEXT,

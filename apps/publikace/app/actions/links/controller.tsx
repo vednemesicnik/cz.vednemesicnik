@@ -1,7 +1,7 @@
 import { createController } from 'remix/router'
 
 import { requestAssets } from '../../assets.ts'
-import { isFormKey, newKey } from '../../data/key.server.ts'
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import {
   type AuthorInput,
   checkArticle,

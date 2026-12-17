@@ -260,9 +260,6 @@ importers:
 
   apps/publikace:
     dependencies:
-      '@paralleldrive/cuid2':
-        specifier: 3.3.0
-        version: 3.3.0
       '@vednemesicnik/server-kit':
         specifier: workspace:*
         version: link:../../packages/server-kit
@@ -519,6 +516,9 @@ importers:
 
   packages/server-kit:
     dependencies:
+      '@paralleldrive/cuid2':
+        specifier: 3.3.0
+        version: 3.3.0
       '@vednemesicnik/ui':
         specifier: workspace:*
         version: link:../ui

@@ -5,9 +5,9 @@ import { Session } from 'remix/session'
 import type { AccessContext } from '../../auth/access.server.ts'
 import type { SignedInUntilCookie } from '../../auth/session.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
-import { newKey } from '../../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ProofreadersStore } from '../../data/proofreaders.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   type AccessKind,
   addedMessage,

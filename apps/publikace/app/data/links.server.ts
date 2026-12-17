@@ -12,7 +12,7 @@ import {
   type LinkUsage,
 } from '../domain/link.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The shared links in the app's database (`02a`). An issue's link for new articles comes into

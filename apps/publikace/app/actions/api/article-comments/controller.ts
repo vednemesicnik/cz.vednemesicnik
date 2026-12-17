@@ -7,7 +7,7 @@ import type {
   CommentDigestReport,
 } from '../../../data/article-comments.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
-import { isRowId } from '../../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   ARTICLE_CLAIM_LIMIT,
   ARTICLE_COMMENTS_JOB,

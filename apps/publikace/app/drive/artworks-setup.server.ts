@@ -10,7 +10,7 @@ import {
   HolderRemovedError,
 } from '../data/artworks.server.ts'
 import type { IssueStore } from '../data/issues.server.ts'
-import { newKey } from '../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { LinkStore } from '../data/links.server.ts'
 import type { PublicMailLog } from '../data/public-mail.server.ts'
 import {

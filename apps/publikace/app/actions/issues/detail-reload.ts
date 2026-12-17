@@ -1,7 +1,7 @@
 import { Session } from 'remix/session'
 
-import { isKey } from '../../data/key.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { isKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { keptToasts } from '../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { formText } from './page-context.ts'

@@ -1,4 +1,4 @@
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { Issue } from '../../domain/issue.ts'
 import { articlesOf } from './page-context.ts'
 import type { PageContext } from './render.tsx'

@@ -8,7 +8,7 @@ import type {
   ProofreadingOutcome,
   QueueArticle,
 } from '../../data/articles.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { articleStateTag, documentUrl } from '../../domain/article.ts'
 import { driveFileUrl } from '../../domain/artwork.ts'
 import {

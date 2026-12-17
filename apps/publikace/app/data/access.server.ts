@@ -4,7 +4,7 @@ import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The access list: named accounts and Google groups, in the app's database.

@@ -1,4 +1,4 @@
-import { newKey } from '../data/key.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import {
   createDriveCall,
   describe,

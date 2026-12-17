@@ -1,7 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 
 import type { Article } from '../../data/articles.server.ts'
-import { isRowId } from '../../data/row-id.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   ARTICLE_REMOVED_TOAST,
   articleForeignFilesCallout,

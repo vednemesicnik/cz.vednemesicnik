@@ -8,7 +8,7 @@ import { APPROVAL_SUBJECT_PREFIX, clauseState, type ClauseStatus } from '../doma
 import { batchState, consentSubject } from '../domain/artwork.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { answeredAtOf } from './consent-patch.server.ts'
-import { newRowId } from './row-id.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The answers from _Ke kontrole_ to a provider's or an author's reply (`13d`–`13f`,

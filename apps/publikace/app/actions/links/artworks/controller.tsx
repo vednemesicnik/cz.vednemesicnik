@@ -2,8 +2,8 @@ import { createController } from 'remix/router'
 
 import { requestAssets } from '../../../assets.ts'
 import type { ArtworkRow } from '../../../data/artworks.server.ts'
-import { isFormKey, newKey } from '../../../data/key.server.ts'
-import { isRowId } from '../../../data/row-id.server.ts'
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   ARTWORKS_LINK_GONE_NOTE,
   ARTWORKS_LINK_GONE_TEXT,
