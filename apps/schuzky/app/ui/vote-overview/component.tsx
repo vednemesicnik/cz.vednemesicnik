@@ -4,6 +4,7 @@ import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { VoteCell } from '@vednemesicnik/ui/public/vote-cell/component.tsx'
 
 import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
@@ -28,9 +29,9 @@ export type VoteOverviewProps = {
   rows: OverviewRow[]
 }
 
-/* Scrolls sideways on a narrow screen while the names stay (`13c`); focusable, so a keyboard
-   scrolls it too. */
-/* As wide as its columns, never wider than the page, which grows with it (`31a`). */
+/* As wide as its columns, never wider than the page, which grows with it (`31a`); where the page
+   is narrower it scrolls sideways while the names stay (`32a`), focusable so a keyboard scrolls
+   it too. */
 const regionStyle = css({
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-lg)',
@@ -49,17 +50,27 @@ const tableStyle = css({
   fontSize: 'var(--font-size-sm)',
 })
 
+/*
+ * A date's column, padding included: 132 px (`31a`), on a phone 116 px, the narrowest in which
+ * _obsazeno_ with its calendar icon still fits the vote cell, so one date shows whole beside the
+ * names from a 320 px window (`32a`).
+ */
+const DATE_WIDTH = {
+  minWidth: '132px',
+  width: '132px',
+  [PHONE]: { minWidth: '116px', width: '116px' },
+}
+
 /* Every cell: a hairline under it, the leading date's column tinted, the viewer's row too. */
 const cellStyle = css({
+  ...DATE_WIDTH,
   backgroundColor: 'var(--bg-primary)',
   borderBottom: '1px solid var(--border)',
   boxSizing: 'border-box',
   /* A height the row overrides, so the cell's box can take 100% of it. */
   height: '1px',
-  minWidth: '132px',
   padding: '8px 10px',
   verticalAlign: 'middle',
-  width: '132px',
   '&[data-leading]': { backgroundColor: 'var(--bg-accent)' },
   '[data-viewer] > &': { backgroundColor: 'var(--bg-secondary)' },
 })
@@ -68,6 +79,7 @@ const cellStyle = css({
 const cellBoxStyle = css({ display: 'flex', height: '100%' })
 
 const columnHeadStyle = css({
+  ...DATE_WIDTH,
   backgroundColor: 'var(--bg-secondary)',
   borderBottom: '1px solid var(--border)',
   boxSizing: 'border-box',
@@ -75,10 +87,8 @@ const columnHeadStyle = css({
   fontSize: '13px',
   fontWeight: 'var(--font-weight-regular)',
   padding: '8px 10px',
-  minWidth: '132px',
   textAlign: 'center',
   verticalAlign: 'middle',
-  width: '132px',
   '&[data-leading]': { backgroundColor: 'var(--bg-accent)' },
 })
 
@@ -96,7 +106,9 @@ const columnDayStyle = css({
   fontWeight: 'var(--font-weight-semibold)',
 })
 
-/* The first column stays while the rest scroll, on the page's fill so nothing shows through. */
+/* The first column stays while the rest scroll, on the page's fill so nothing shows through. It
+   is 240 px, padding included (`31a`), and 136 px on a phone, where a 320 px window still holds
+   it beside one whole date (`32a`). */
 const rowHeadStyle = css({
   backgroundColor: 'var(--bg-primary)',
   borderBottom: '1px solid var(--border)',
@@ -110,6 +122,7 @@ const rowHeadStyle = css({
   verticalAlign: 'middle',
   width: '240px',
   zIndex: 1,
+  [PHONE]: { minWidth: '136px', width: '136px' },
   /* Every sticky name cell is a stacking context painted in row order, so the open ⋯ menu
      (`17h`) lifts its own cell over the rows below it. */
   '&:has([data-action-menu][open])': { zIndex: 2 },
@@ -126,7 +139,18 @@ const rowHeadStyle = css({
   },
 })
 
-const personStyle = css({ alignItems: 'center', display: 'flex', gap: '10px', minWidth: 0 })
+/* On a phone the name takes the whole line, and ⋯ wraps under it (`32b`). */
+const personStyle = css({
+  alignItems: 'center',
+  display: 'flex',
+  gap: '10px',
+  minWidth: 0,
+  [PHONE]: { flexWrap: 'wrap', rowGap: '4px' },
+})
+
+/* The avatar repeats the initials of the name beside it, so a phone gives its room to the name
+   (`32a`). */
+const avatarSlotStyle = css({ display: 'flex', flexShrink: 0, [PHONE]: { display: 'none' } })
 
 /* ⋯ stays at the row's end, in the column that stands while the dates scroll (`17h`). */
 const rowMenuStyle = css({ flexShrink: 0, marginInlineStart: 'auto' })
@@ -136,6 +160,7 @@ const personTextStyle = css({
   flexDirection: 'column',
   minWidth: 0,
   overflowWrap: 'anywhere',
+  [PHONE]: { flexBasis: '100%' },
 })
 
 const noteStyle = css({ color: 'var(--text-secondary)', fontSize: '12px' })
@@ -220,7 +245,9 @@ export function VoteOverview(handle: Handle<VoteOverviewProps>) {
               <tr data-viewer={row.isViewer ? '' : undefined}>
                 <th mix={rowHeadStyle} scope="row">
                   <span mix={personStyle}>
-                    <Avatar name={row.name} size={28} />
+                    <span mix={avatarSlotStyle}>
+                      <Avatar name={row.name} size={28} />
+                    </span>
                     <span mix={personTextStyle}>
                       {row.isAddress ? <EmailAddress email={row.name} /> : row.name}
                       {row.note === '' ? null : <span mix={noteStyle}>{row.note}</span>}

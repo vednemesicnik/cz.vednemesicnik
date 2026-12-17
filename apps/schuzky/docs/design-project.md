@@ -42,6 +42,7 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 17 Otevřený odkaz           | `17-Otevreny-odkaz.dc.html`              | 17a–17h              |
 | 30 Tmavý režim              | `30-Tmavy-rezim.dc.html`                 | 30a                  |
 | 31 Široké okno              | `31-Siroke-okno.dc.html`                 | 31a–31b              |
+| 32 Úzké okno                | `32-Uzke-okno.dc.html`                   | 32a–32b              |
 | Součástky                   | `Panel.dc.html`                          | —                    |
 
 Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
