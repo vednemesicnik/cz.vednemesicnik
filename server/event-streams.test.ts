@@ -68,6 +68,37 @@ describe('createEventStreams', () => {
     expect(cancel).toHaveBeenCalledOnce()
   })
 
+  test('ends a stream tracked after the end as soon as it starts', async () => {
+    const eventStreams = createEventStreams()
+    eventStreams.end()
+    const { cancel, response } = eventStream()
+
+    const reader = eventStreams.track(response).body?.getReader()
+
+    expect(await reader?.read()).toEqual({ done: true, value: undefined })
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  test('forgets a stream whose source failed, and ends the rest', async () => {
+    const eventStreams = createEventStreams()
+    const failing = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new Error('broadcaster')
+      },
+    })
+    const failed = eventStreams.track(
+      new Response(failing, {
+        headers: { 'content-type': 'text/event-stream' },
+      }),
+    )
+    await expect(failed.body?.getReader().read()).rejects.toThrow('broadcaster')
+    const { cancel, response } = eventStream()
+    eventStreams.track(response).body?.getReader()
+
+    expect(() => eventStreams.end()).not.toThrow()
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
   test('forgets a stream that ended by itself', async () => {
     const eventStreams = createEventStreams()
     const body = new ReadableStream<Uint8Array>({

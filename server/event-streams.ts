@@ -1,5 +1,8 @@
 type EventStreams = {
-  /** Ends every event stream still open, each as a response that finished. */
+  /**
+   * Ends every event stream still open, each as a response that finished, and every one tracked
+   * from now on as soon as it starts.
+   */
   end(): void
   /**
    * Hands a response back as it came, or, for an event stream, one whose body {@link end} can
@@ -20,6 +23,7 @@ type EventStreams = {
  */
 export function createEventStreams(): EventStreams {
   const open = new Set<() => void>()
+  let isEnded = false
 
   const track = (response: Response): Response => {
     const contentType = response.headers.get('content-type') ?? ''
@@ -41,24 +45,33 @@ export function createEventStreams(): EventStreams {
         return reader.cancel(reason)
       },
       async pull(controller) {
-        const { done, value } = await reader.read()
+        const read = await reader.read().catch((error: unknown) => {
+          finish()
+          throw error
+        })
         // A read the end cut short resolves as done, after the body was closed.
         if (isFinished) return
-        if (done) {
+        if (read.done) {
           finish()
           controller.close()
           return
         }
-        controller.enqueue(value)
+        controller.enqueue(read.value)
       },
       start(controller) {
         end = () => {
           if (isFinished) return
           finish()
           reader.cancel().catch(() => {})
-          controller.close()
+          try {
+            controller.close()
+          } catch {
+            // Errored already, so there is nothing to finish.
+          }
         }
         open.add(end)
+        // A stream answered while the server stops would hold the stop until its grace ran out.
+        if (isEnded) end()
       },
     })
 
@@ -71,6 +84,7 @@ export function createEventStreams(): EventStreams {
 
   return {
     end: () => {
+      isEnded = true
       for (const end of open) end()
     },
     track,
