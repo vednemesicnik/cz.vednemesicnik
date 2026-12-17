@@ -178,11 +178,12 @@ top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels 
 `data-kind`, or the account field alone with `isAccountOnly`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
 `AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
 `AccountCardAction` and `AccountCardHint`; the links of a signpost: `ListBox` (`data-list-box`, a framed
-card whose width a `LinkRow` reads) with its `ListBoxHead`, `LinkList` of `LinkListItem`s (a
-label, its description and where it leads, in `public/link-text-style.ts`), `LinkRow`
-(`data-link-row`, keyed by its `id`, its buttons in `data-link-row-actions`, which drop under the
-label below 480 px) and `OrderButton` (`data-order-button`), _Výš_ or _Níž_ of a list ordered
-without script; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+card whose width a `LinkRow` reads) with its `ListBoxHead` and `ListBoxTitle`, `LinkList` of
+`LinkListItem`s (a label, its description and where it leads, in `public/link-text-style.ts`),
+`LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
+(`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
+(`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at
+the list's end (`isAtEnd`, `aria-disabled`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its

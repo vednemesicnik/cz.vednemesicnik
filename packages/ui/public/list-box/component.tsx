@@ -20,7 +20,7 @@ const boxStyle = css({
   minWidth: 0,
 })
 
-/** A framed list: an optional `ListBoxHead`, then `LinkList` or `LinkRow`s. */
+/** A framed list: an optional `ListBoxHead`, then a `LinkList` or `LinkRow`s. */
 export function ListBox(handle: Handle<ListBoxProps>) {
   return () => {
     let { mix, ...attributes } = handle.props

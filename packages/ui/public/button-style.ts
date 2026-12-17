@@ -169,6 +169,9 @@ export const buttonStyle = css({
 
   '&:active:not(:disabled)': { transform: 'scale(0.98)' },
   '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
+  /* A button that stays in the tab order while it can do nothing, such as _Výš_ of the first
+     item, so focus is not lost when the item reaches the end. */
+  '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.5 },
   '&:focus-visible': { boxShadow: 'var(--vdm-btn-focus, var(--focus-shadow))', outline: 'none' },
 
   '&[data-size="sm"]': {
