@@ -324,7 +324,7 @@ describe('Guides', () => {
   it('keeps a section that holds a guide in Settings, and counts the guide on its row', async () => {
     await sendNew(marie, { key: 'redakce', title: 'Redakce', visibility: redakce })
     let settings = await page(marie, routes.settings.index.href())
-    assert.match(settings, /1 návod/)
+    assert.match(settings, /1\snávod/)
     assert.doesNotMatch(
       settings,
       new RegExp(routes.settings.sections.askRemove.href({ id: redakce }).replaceAll('/', '\\/')),
