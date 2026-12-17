@@ -4,10 +4,9 @@
 
 import './server/default-node-env.ts'
 
-import * as http from 'node:http'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createRequestListener } from '@remix-run/node-fetch-server'
+import { serve } from '@remix-run/node-fetch-server'
 import type { ServerBuild } from 'react-router'
 
 import { appEnvironment } from './server/app-environment.ts'
@@ -21,6 +20,7 @@ import {
   createHostHandler,
 } from './server/create-host-handler.ts'
 import { createWebHandler } from './server/create-web-handler.ts'
+import { createEventStreams } from './server/event-streams.ts'
 import { registerShutdown } from './server/register-shutdown.ts'
 import { createAppErrorReporter } from './server/report-app-error.ts'
 import { type CreateApp, type HostedApp, startApp } from './server/start-app.ts'
@@ -125,15 +125,21 @@ const handler = createHostHandler({
 // Router's action origin check match without trusting X-Forwarded-* headers.
 const protocol = new URL(String(process.env.BASE_URL)).protocol
 
-const server = http.createServer(createRequestListener(handler, { protocol }))
+// Kept so that a stop ends them at once rather than waiting for them until the grace period.
+const eventStreams = createEventStreams()
 
-const onListen = () => console.log(`[server] http://localhost:${port}`)
+const server = await serve({
+  fetch: async (request) => eventStreams.track(await handler(request)),
+  hostname: host,
+  port,
+  protocol,
+})
 
-if (host) server.listen(port, host, onListen)
-else server.listen(port, onListen)
+console.log(`[server] http://localhost:${server.port}`)
 
 registerShutdown({
   onShutdown: async () => {
+    eventStreams.end()
     // Every app finishes closing before the exit, even when another one's close rejects.
     const closed = await Promise.allSettled(
       hostedApps.map((app) => app.close()),

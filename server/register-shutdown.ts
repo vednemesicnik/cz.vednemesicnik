@@ -1,33 +1,35 @@
-type ClosableServer = {
-  close(callback?: (error?: Error) => void): unknown
-  closeIdleConnections(): void
+type StoppableServer = {
+  stop(closeActiveConnections?: boolean): Promise<void>
 }
 
 type ShutdownOptions = {
   exit?: (code: number) => void
+  exitMilliseconds?: number
   graceMilliseconds?: number
   onShutdown?: () => Promise<void>
-  server: ClosableServer
+  server: StoppableServer
   signals?: readonly NodeJS.Signals[]
   subscribe?: (signal: NodeJS.Signals, listener: () => void) => void
 }
 
 /**
- * Closes the server on SIGTERM or SIGINT and ends the process.
+ * Stops the server on SIGTERM or SIGINT and ends the process.
  *
- * Requests in flight finish and idle keep-alive connections close at once. What else must stop
- * (each app's jobs and database) stops at the same time, not after the server, since the
- * administration's server-sent events never end and would hold `close` open. The process exits
- * once both are done, or after the grace period regardless, inside Fly's five-second kill
- * timeout.
+ * The server takes no new connection, closes the idle ones at once and lets requests in flight
+ * finish. What else must stop (each app's jobs and database) stops at the same time, not after
+ * the server. The process exits once both are done. Requests still open when the grace period
+ * runs out are cut, and the process exits a moment later whatever is left, inside Fly's
+ * five-second kill timeout.
  *
- * @param options.server The HTTP server to close.
+ * @param options.server The served server, which `stop()` drains and `stop(true)` cuts.
  * @param options.onShutdown What else to stop; a rejection is logged and still exits.
  * @param options.graceMilliseconds How long open requests get; 4 s by default.
+ * @param options.exitMilliseconds When the process exits regardless; 4.5 s by default.
  * @param options.exit, options.subscribe, options.signals Replaced in tests.
  */
 export function registerShutdown({
   exit = (code) => process.exit(code),
+  exitMilliseconds = 4500,
   graceMilliseconds = 4000,
   onShutdown = async () => {},
   server,
@@ -41,21 +43,21 @@ export function registerShutdown({
     isShuttingDown = true
 
     setTimeout(() => {
-      console.warn('[server] open requests outlived the grace period, exiting')
-      exit(0)
+      console.warn(
+        '[server] open requests outlived the grace period, closing them',
+      )
+      server.stop(true).catch(() => {})
     }, graceMilliseconds).unref()
 
-    const serverClosed = new Promise<void>((resolve) => {
-      server.close((error) => {
-        if (error) console.error(error)
-        resolve()
-      })
-    })
-    server.closeIdleConnections()
+    setTimeout(() => {
+      console.warn('[server] the shutdown outlived its limit, exiting')
+      exit(0)
+    }, exitMilliseconds).unref()
 
-    Promise.all([serverClosed, onShutdown().catch(console.error)]).then(() =>
-      exit(0),
-    )
+    Promise.all([
+      server.stop().catch(console.error),
+      onShutdown().catch(console.error),
+    ]).then(() => exit(0))
   }
 
   for (const signal of signals) subscribe(signal, shutdown)
