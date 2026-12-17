@@ -6,9 +6,11 @@ import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { ListBoxHead } from '@vednemesicnik/ui/public/list-box-head/component.tsx'
 import { ListBoxTitle } from '@vednemesicnik/ui/public/list-box-title/component.tsx'
 
+import type { GuideSummary } from '../data/guides.server.ts'
 import type { Link } from '../data/links.server.ts'
 import { routes } from '../routes.ts'
 import { destinationOf, LINKS_TITLE } from './links/link-words.ts'
+import { OverviewGuideItem } from './overview-guides.tsx'
 
 export type OverviewLinksProps = {
   /** Whether the person may keep these links, who then sees _Spravovat_. */
@@ -18,20 +20,20 @@ export type OverviewLinksProps = {
   sectionKey: string
 }
 
-function Items(handle: Handle<{ links: readonly Link[] }>) {
-  return () => (
-    <LinkList>
-      {handle.props.links.map((link) => (
-        <LinkListItem
-          description={link.description}
-          destination={destinationOf(link.url)}
-          href={link.url}
-        >
-          {link.label}
-        </LinkListItem>
-      ))}
-    </LinkList>
-  )
+/* One link: its label, its description and where it leads. */
+function OverviewLinkItem(handle: Handle<{ link: Link }>) {
+  return () => {
+    let { link } = handle.props
+    return (
+      <LinkListItem
+        description={link.description}
+        destination={destinationOf(link.url)}
+        href={link.url}
+      >
+        {link.label}
+      </LinkListItem>
+    )
+  }
 }
 
 /**
@@ -51,20 +53,34 @@ export function OverviewLinks(handle: Handle<OverviewLinksProps>) {
             </TextLink>
           ) : null}
         </ListBoxHead>
-        <Items links={links} />
+        <LinkList>
+          {links.map((link) => (
+            <OverviewLinkItem link={link} />
+          ))}
+        </LinkList>
       </ListBox>
     )
   }
 }
 
 /**
- * The links for everybody on the overview (`11a`): one plain list under _Pro všechny_, with no
- * head, since the section holds nothing else to tell them from; Odkazy in the panel keeps them.
+ * What is for everybody on the overview (`11a`): one plain list under _Pro všechny_, its links and
+ * then the shared guides, with no head, since the section holds nothing else to tell them from;
+ * Odkazy and Návody in the panel keep them.
  */
-export function OverviewEveryoneLinks(handle: Handle<{ links: readonly Link[] }>) {
+export function OverviewEveryoneLinks(
+  handle: Handle<{ guides: readonly GuideSummary[]; links: readonly Link[] }>,
+) {
   return () => (
     <ListBox>
-      <Items links={handle.props.links} />
+      <LinkList>
+        {handle.props.links.map((link) => (
+          <OverviewLinkItem link={link} />
+        ))}
+        {handle.props.guides.map((guide) => (
+          <OverviewGuideItem guide={guide} />
+        ))}
+      </LinkList>
     </ListBox>
   )
 }

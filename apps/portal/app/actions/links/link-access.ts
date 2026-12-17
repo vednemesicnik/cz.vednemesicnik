@@ -1,7 +1,5 @@
-import { membership } from '../../auth/membership.server.ts'
-import type { Keeper, Link } from '../../data/links.server.ts'
+import type { Link } from '../../data/links.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
-import type { SignedInPerson } from '../../middleware/auth.server.ts'
 
 /* Who may do what with the links, as every action of `/links` reads it (`security.md` § Who sees
    what, § Who may change what). */
@@ -18,18 +16,6 @@ export function sectionKey(sectionId: number | null): string {
 export function parseSectionKey(value: string | null): number | null | undefined {
   if (value === EVERYONE_KEY) return null
   return value !== null && /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : undefined
-}
-
-/** The person's membership, and the keeper the store checks it again as. */
-export async function accessOf(
-  context: Parameters<typeof membership>[0],
-  person: SignedInPerson,
-): Promise<{ keeper: Keeper; membership: Membership }> {
-  let found = await membership(context)
-  return {
-    keeper: { email: person.email, groups: found.sections.map(({ groupEmail }) => groupEmail) },
-    membership: found,
-  }
 }
 
 /**

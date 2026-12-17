@@ -4,7 +4,8 @@ import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { formText, idParam } from '../settings/change-steps.ts'
 import type { LinkActionDependencies } from './add-link.tsx'
-import { accessOf, isKeptBy, sectionKey } from './link-access.ts'
+import { accessOf } from '../../auth/access.server.ts'
+import { isKeptBy, sectionKey } from './link-access.ts'
 import { backToLinks, changedMeanwhile, notFound } from './link-steps.ts'
 
 /** The ids a move's form says the person saw, in their order, or `null` for anything else. */

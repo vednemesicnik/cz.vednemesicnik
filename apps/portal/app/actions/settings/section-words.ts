@@ -1,5 +1,8 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { guideCount } from '../guides/guide-words.ts'
+import { linkCount } from '../links/link-words.ts'
+
 /* The sentences of the sections in Settings (`20a`–`20d`), as the copywriter settled them
    (thread f7bu46ic). */
 
@@ -40,6 +43,19 @@ export const KEEPER_LINE = 'Podle této skupiny Portál pozná členy spolku'
 
 /** The line of a section with no link and no guide. */
 export const EMPTY_SECTION_LINE = 'prázdná sekce'
+
+/**
+ * What a section holds, on its row (`20a`): _2 odkazy · 1 návod_, a count of none left out, or that
+ * it is empty. A narrow row may wrap: each number stays with its noun, and the dot with the count
+ * before it, so no line starts with it.
+ */
+export function contentsLine(links: number, guides: number): string {
+  let parts = [
+    ...(links === 0 ? [] : [linkCount(links)]),
+    ...(guides === 0 ? [] : [guideCount(guides)]),
+  ].map((part) => part.replace(' ', '\u00a0'))
+  return parts.length === 0 ? EMPTY_SECTION_LINE : parts.join('\u00a0· ')
+}
 
 /** `20d`: the note under a section whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string, keepsContent: boolean): string {

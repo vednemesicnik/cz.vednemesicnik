@@ -44,6 +44,8 @@ export type SettingsPageProps = {
   sectionQuestion?: SectionQuestion
   sections: readonly Section[]
   toast?: PageToast
+  /** How many guides each section holds, `null` for the shared ones under _Pro všechny_. */
+  guideCounts: ReadonlyMap<number | null, number>
   /** How many links each section holds that are not removed, `null` for _Pro všechny_. */
   linkCounts: ReadonlyMap<number | null, number>
   /** The ids of the sections whose group the membership service no longer knows (`20d`). */
@@ -81,6 +83,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       person,
       question,
       sectionQuestion,
+      guideCounts,
       linkCounts,
       sections,
       toast,
@@ -129,12 +132,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <AccessList>
                 {sections.map((section) => (
                   <SectionRow
+                    guides={guideCounts.get(section.id) ?? 0}
                     isUnknownGroup={unknownGroups.has(section.id)}
                     links={linkCounts.get(section.id) ?? 0}
                     section={section}
                   />
                 ))}
-                <EveryoneRow links={linkCounts.get(null) ?? 0} />
+                <EveryoneRow
+                  guides={guideCounts.get(null) ?? 0}
+                  links={linkCounts.get(null) ?? 0}
+                />
               </AccessList>
             </DetailSection>
 

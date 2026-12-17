@@ -15,7 +15,7 @@ import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 
 /** The section a page belongs to. */
-export type PanelSection = 'links' | 'overview' | 'settings'
+export type PanelSection = 'guides' | 'links' | 'overview' | 'settings'
 
 export type PanelProps = {
   active: PanelSection
@@ -25,9 +25,8 @@ export type PanelProps = {
 
 /**
  * Portál's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Portál_, the
- * overview and _Odkazy_ (`15a`), a line and _Nastavení_ for an administrator alone, and in the foot
- * the signed-in person with _Odhlásit se_ and, last, the version that runs. _Návody_ joins them
- * with the page it opens.
+ * overview, _Návody_ (`12a`) and _Odkazy_ (`15a`), a line and _Nastavení_ for an administrator
+ * alone, and in the foot the signed-in person with _Odhlásit se_ and, last, the version that runs.
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -39,6 +38,9 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelNav>
           <PanelItem href={routes.home.href()} isActive={active === 'overview'}>
             Přehled
+          </PanelItem>
+          <PanelItem href={routes.guides.index.href()} isActive={active === 'guides'}>
+            Návody
           </PanelItem>
           <PanelItem href={routes.links.index.href()} isActive={active === 'links'}>
             Odkazy

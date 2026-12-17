@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview, the links and the guides are built (#1499–#1502). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -207,8 +207,10 @@ is as in Úkoly, and the last one cannot be removed.
 - **A save carries the `version` it was made on.** The update is one statement with
   `WHERE version = ?`; no row changed means somebody saved first, and the page shows the guide as
   it is now beside the unsaved text (product decision 12, `13c`). Every save writes a
-  `GUIDE_EVENT` in the same transaction: `edited`, and `shared`, `unshared` or `moved` when the
-  section changed with it; `imported` marks a guide brought from GitBook (#1506). A link's edit
+  `GUIDE_EVENT` in the same transaction: `edited` when the title or the text changed, and
+  `shared`, `unshared` or `moved` when the section did; a save that changes nothing writes
+  nothing, and `imported` marks a guide brought from GitBook (#1506). The person's unsaved text
+  comes back with the refused form only: nothing of it is stored. A link's edit
   and removal carry its `version` the same way, and a move carries the section's order as the
   person saw it: when the link or the order changed meanwhile, nothing is written and the page
   shows the links as they are now.

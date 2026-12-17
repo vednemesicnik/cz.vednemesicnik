@@ -3,7 +3,8 @@ import { after, beforeEach, describe, it } from 'remix/test'
 
 import { createAdministratorStore } from './administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
-import { createLinkStore, type Keeper, type LinkDraft, type LinkStore } from './links.server.ts'
+import type { Keeper } from './keeper.server.ts'
+import { createLinkStore, type LinkDraft, type LinkStore } from './links.server.ts'
 import { createSectionStore, type SectionStore } from './sections.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-18T10:00:00Z')

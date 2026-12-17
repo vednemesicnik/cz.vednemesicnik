@@ -18,7 +18,7 @@ function keeperRefused(context: PageContext, section: Section): Response {
 }
 
 /**
- * A section that holds links has no _Odebrat_ either: an old link or a second tab, back to Settings
+ * A section that holds links or guides has no _Odebrat_ either: an old link or a second tab, back to Settings
  * with why (`20a`).
  */
 function notEmptyRefused(context: PageContext, section: Section): Response {
@@ -28,6 +28,7 @@ function notEmptyRefused(context: PageContext, section: Section): Response {
 
 /** _Odebrat_ of a section (`20b`): the question over Settings, for an empty one alone. */
 export function createAskRemoveSectionAction({
+  guides,
   links,
   renderSettings,
   sections,
@@ -39,8 +40,9 @@ export function createAskRemoveSectionAction({
       let section = id === null ? null : await sections.find(id)
       if (section === null) return backToSettings()
       if (section.keepsContent) return keeperRefused(context, section)
-      let live = await links.list()
-      if (live.some((link) => link.sectionId === section.id)) {
+      let [live, written] = await Promise.all([links.list(), guides.list()])
+      let holds = (item: { sectionId: number | null }) => item.sectionId === section.id
+      if (live.some(holds) || written.some(holds)) {
         return notEmptyRefused(context, section)
       }
 

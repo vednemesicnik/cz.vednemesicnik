@@ -195,3 +195,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0161](0161-the-remix-apps-share-the-google-sign-ins-flow-and-keep-what-follows-it.md) | The Remix apps share the Google sign-in's flow, and keep what follows it | 2026-12-17 |  |
 | [0162](0162-portals-link-changes-carry-what-they-were-made-on-and-a-removal-is-undone-from-its-toast.md) | Portál's link changes carry what they were made on, and a removal is undone from its toast | 2026-12-17 |  |
 | [0163](0163-the-editorial-board-enrolment-is-linked-from-every-article-and-from-redakce.md) | The editorial-board enrolment is linked from every article and from *Redakce* | 2026-12-17 |  |
+| [0164](0164-portals-guide-form-works-without-script-and-a-refused-save-hands-back-the-text.md) | Portál's guide form works without script, and a refused save hands back the text | 2026-12-17 |  |

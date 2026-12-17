@@ -2,6 +2,7 @@ import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { GroupAnswers } from '../../auth/group-answers.server.ts'
 import type { AdministratorStore } from '../../data/administrators.server.ts'
+import type { GuideStore } from '../../data/guides.server.ts'
 import type { LinkStore } from '../../data/links.server.ts'
 import type { SectionStore } from '../../data/sections.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
@@ -24,16 +25,26 @@ export type RenderSettings = (
   init?: ResponseInit,
 ) => Promise<Response>
 
+/** How many of `items` each section holds, `null` for those with none. */
+function countBySection(
+  items: readonly { sectionId: number | null }[],
+): Map<number | null, number> {
+  let counts = new Map<number | null, number>()
+  for (let { sectionId } of items) counts.set(sectionId, (counts.get(sectionId) ?? 0) + 1)
+  return counts
+}
+
 /**
  * The page of Settings (`20a`), for every action that answers with it. Each section's group is
  * asked of the membership service with the administrator's address, through the answers kept for
  * everybody, so a group the service no longer knows shows on its row (`20d`); when the service
- * does not answer, no row says anything. Each row counts its links.
+ * does not answer, no row says anything. Each row counts its links and its guides.
  */
 export function createRenderSettings({
   administrators,
   answers,
   domain,
+  guides,
   links,
   sections,
 }: {
@@ -41,19 +52,19 @@ export function createRenderSettings({
   answers: GroupAnswers
   /** Without the `@`. */
   domain: string
+  guides: GuideStore
   links: LinkStore
   sections: SectionStore
 }): RenderSettings {
   return async (context, person, state = {}, init) => {
-    let [admins, listed, live] = await Promise.all([
+    let [admins, listed, live, written] = await Promise.all([
       administrators.list(),
       sections.list(),
       links.list(),
+      guides.list(),
     ])
-    let linkCounts = new Map<number | null, number>()
-    for (let link of live) {
-      linkCounts.set(link.sectionId, (linkCounts.get(link.sectionId) ?? 0) + 1)
-    }
+    let linkCounts = countBySection(live)
+    let guideCounts = countBySection(written)
     let replies = await Promise.all(
       listed.map((section) => answers.ask(person.email, section.groupEmail)),
     )
@@ -66,6 +77,7 @@ export function createRenderSettings({
         adminForm={state.adminForm}
         administrators={admins}
         domain={domain}
+        guideCounts={guideCounts}
         linkCounts={linkCounts}
         person={person}
         question={state.question}

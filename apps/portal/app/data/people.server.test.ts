@@ -14,6 +14,8 @@ const JANA = 'jana.novakova@vednemesicnik.test'
 const TOMAS = 'tomas.dvorak@vednemesicnik.test'
 const EVA = 'eva.mala@vednemesicnik.test'
 const PETR = 'petr.svoboda@vednemesicnik.test'
+const KLARA = 'klara.vesela@vednemesicnik.test'
+const ONDREJ = 'ondrej.kral@vednemesicnik.test'
 
 let opened: OpenDatabase | undefined
 let people: PeopleStore
@@ -43,7 +45,8 @@ describe('the people store', () => {
   })
 
   it('sweeps only the people nothing names and nobody saw lately', async () => {
-    for (let email of [MARIE, JANA, PETR, TOMAS]) await people.recordSignIn(email, email, AT)
+    for (let email of [MARIE, JANA, PETR, TOMAS, KLARA, ONDREJ])
+      await people.recordSignIn(email, email, AT)
     await people.recordSignIn(EVA, EVA, LATER)
     await createAdministratorStore(opened!.database).seedFirst(MARIE, AT)
     await opened!.database.exec(
@@ -55,7 +58,16 @@ describe('the people store', () => {
         VALUES ('Publikace', 'https://publikace.vednemesicnik.test/', 0, ${PETR}, ${stamp(AT)})`,
     )
 
+    await opened!.database.exec(
+      sql`INSERT INTO guides (key, title, body, created_at, updated_by, updated_at)
+        VALUES ('tahak', 'Tahák', 'Text', ${stamp(AT)}, ${KLARA}, ${stamp(AT)})`,
+    )
+    await opened!.database.exec(
+      sql`INSERT INTO guide_events (guide_id, kind, actor_email, at)
+        VALUES (1, 'edited', ${ONDREJ}, ${stamp(AT)})`,
+    )
+
     assert.equal(await people.sweep(AT.add({ hours: 1 })), 1)
-    assert.deepEqual(await emails(), [EVA, JANA, MARIE, PETR])
+    assert.deepEqual(await emails(), [EVA, JANA, KLARA, MARIE, ONDREJ, PETR])
   })
 })
