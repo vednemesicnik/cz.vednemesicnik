@@ -253,10 +253,13 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   ukáže. `Mimo redakci` znamená, že člověk teď není součástí redakce: odešel, přestal
   přispívat nebo má pauzu. Třetí hodnota je `Vyřazení bez odpovědi`. Hodnoty netvrdí důvod. Prázdné
   `Poslední potvrzení` znamená bez záznamu potvrzení, ne že člověk nepotvrdil.
-- **Obě přihlášky jsou skryté.** Web na ně nikde neodkazuje a vyhledávače je neindexují. Do
-  redakce vede QR kód z letáku, do spolku odkaz od vedení. Kdo by chtěl do spolku, napíše na
-  `clenstvi@vednemesicnik.cz` (rozhodnuto 2. 10. 2026). Věta, která na webu zve
-  k vyplnění přihlášky, je nepravda.
+- **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Na konci každého článku
+  a stránky *Redakce* stojí výzva *Přidejte se k redakci* s větou *Chcete s námi psát, fotit
+  nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*; tutéž přihlášku otevírá QR kód
+  z letáku (rozhodnuto 17. 12. 2026). Přihlášku do spolku web nikde neodkazuje, vede na ni
+  odkaz od vedení. Kdo by chtěl do spolku, napíše na `clenstvi@vednemesicnik.cz` (rozhodnuto
+  2. 10. 2026); věta, která na webu zve k vyplnění přihlášky do spolku, je nepravda.
+  Vyhledávače neindexují ani jednu.
 - **Značky povinnosti.** Povinné pole má za popiskem hvězdičku, nepovinné `(nepovinné)`; popisek
   sám to neříká. Před prvním polem formuláře stojí doslova `Pole označená * jsou povinná.`, jako
   v aplikacích na Remixu; čtečka místo hvězdičky přečte *hvězdičkou*. V textu se tedy píše *pole*,

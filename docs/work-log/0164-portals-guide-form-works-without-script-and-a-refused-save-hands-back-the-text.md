@@ -1,4 +1,4 @@
-# 0163. Portál's guide form works without script, and a refused save hands back the text
+# 0164. Portál's guide form works without script, and a refused save hands back the text
 
 - Date: 2026-12-17
 - Issues: #1502

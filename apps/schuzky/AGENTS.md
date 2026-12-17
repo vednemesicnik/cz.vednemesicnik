@@ -130,6 +130,11 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   [docs/google-workspace.md](docs/google-workspace.md). They change in the PR that changes what
   they describe. [docs/review-2026-11-23.md](docs/review-2026-11-23.md) is a dated reading: only
   its resolutions move.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what invitees, guests,
+  organisers and administrators read at `/manual`, with its screenshots in `static/manual/img/`.
+  It changes in the PR that changes a screen, a step or a rule it describes: the text, and a
+  screenshot retaken from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes
+  through `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_Schůzky._), the shared design system, the page map with its anchors (`13a`) and
   `03 K rozhodnutí`. The pages follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its
