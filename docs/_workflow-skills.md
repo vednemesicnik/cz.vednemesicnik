@@ -79,6 +79,9 @@ An application's board has a Status of its own, which Projects cannot replace wi
 _Todo_ and _In Progress_, through `pnpm -s -w board:status <n> <status>`, which never
 moves an item back either.
 
+`/implement-issue` also assigns the issue to the user when it moves it to _In progress_
+(`gh issue edit <n> --add-assignee @me`), and `/ship-issue` assigns the PR the same way.
+
 ## Filing an issue
 
 Whichever skill or session files an issue, it answers three questions first, in this order. The
