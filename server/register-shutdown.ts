@@ -42,22 +42,40 @@ export function registerShutdown({
     if (isShuttingDown) return
     isShuttingDown = true
 
-    setTimeout(() => {
+    let isServerStopped = false
+
+    const grace = setTimeout(() => {
+      if (isServerStopped) return
       console.warn(
         '[server] open requests outlived the grace period, closing them',
       )
       server.stop(true).catch(() => {})
-    }, graceMilliseconds).unref()
+    }, graceMilliseconds)
+    grace.unref()
 
-    setTimeout(() => {
-      console.warn('[server] the shutdown outlived its limit, exiting')
+    const limit = setTimeout(() => {
+      console.warn(
+        isServerStopped
+          ? '[server] the apps outlived the shutdown limit, exiting'
+          : '[server] connections outlived the shutdown limit, exiting',
+      )
       exit(0)
-    }, exitMilliseconds).unref()
+    }, exitMilliseconds)
+    limit.unref()
 
     Promise.all([
-      server.stop().catch(console.error),
+      server
+        .stop()
+        .catch(console.error)
+        .finally(() => {
+          isServerStopped = true
+        }),
       onShutdown().catch(console.error),
-    ]).then(() => exit(0))
+    ]).then(() => {
+      clearTimeout(grace)
+      clearTimeout(limit)
+      exit(0)
+    })
   }
 
   for (const signal of signals) subscribe(signal, shutdown)

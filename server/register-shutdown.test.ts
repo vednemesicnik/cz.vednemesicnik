@@ -127,17 +127,35 @@ describe('registerShutdown', () => {
     expect(exit).toHaveBeenCalledWith(0)
   })
 
-  test('exits at its limit when something still holds the shutdown', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const { exit, finishStop, send } = setUp(() => new Promise(() => {}))
+  test('exits at its limit when an app still holds the shutdown, cutting nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { exit, finishStop, send, server } = setUp(
+      () => new Promise(() => {}),
+    )
 
     send('SIGTERM')
     finishStop()
     await vi.advanceTimersByTimeAsync(4499)
     expect(exit).not.toHaveBeenCalled()
+    expect(server.stop).toHaveBeenCalledExactlyOnceWith()
+    expect(warn).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1)
     expect(exit).toHaveBeenCalledWith(0)
+    expect(warn).toHaveBeenCalledWith(
+      '[server] the apps outlived the shutdown limit, exiting',
+    )
+  })
+
+  test('leaves no timer behind once it has exited', async () => {
+    const { exit, finishStop, send } = setUp()
+
+    send('SIGTERM')
+    finishStop()
+    await flush()
+
+    expect(exit).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   test('shuts down once when both signals arrive', () => {
