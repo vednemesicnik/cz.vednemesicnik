@@ -1,5 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type {
   ConfirmingCalendar,
@@ -11,7 +12,6 @@ import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
 import { type ConfirmQuestion, MEET_FIELD, MEET_WANTED_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import type { MeetingAccess } from './meeting-access.tsx'

@@ -1,5 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type {
   CancellationResult,
@@ -12,7 +13,6 @@ import { RequestStart } from '../../middleware/request-start.server.ts'
 import { now } from '../../domain/time.ts'
 import { withoutVote } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
 import type { CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancellingWaitsText, cancelUnknownText } from './cancel-text.ts'
 import { flashCancelled } from './cancelled-toast.ts'

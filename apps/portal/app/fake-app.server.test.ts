@@ -36,10 +36,10 @@ describe('the fake app', () => {
   })
 
   it('passes every other path to the app', async () => {
-    let response = await fetchPath('/')
+    let response = await fetchPath('/sign-in')
 
     assert.equal(response.status, 200)
-    assert.match(await response.text(), /<title>Portál<\/title>/)
+    assert.match(await response.text(), /<title>Přihlášení · Portál<\/title>/)
   })
 
   it('prints its addresses on the origin it was given', () => {

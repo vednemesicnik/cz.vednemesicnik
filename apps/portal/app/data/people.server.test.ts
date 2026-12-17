@@ -1,0 +1,56 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { sql } from 'remix/data-table'
+import { after, beforeEach, describe, it } from 'remix/test'
+
+import { stamp } from '../domain/time.ts'
+import { createAdministratorStore } from './administrators.server.ts'
+import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { createPeopleStore, type PeopleStore } from './people.server.ts'
+
+const AT = Temporal.Instant.from('2026-12-17T10:00:00Z')
+const LATER = AT.add({ hours: 2 })
+const MARIE = 'marie.horakova@vednemesicnik.test'
+const JANA = 'jana.novakova@vednemesicnik.test'
+const TOMAS = 'tomas.dvorak@vednemesicnik.test'
+const EVA = 'eva.mala@vednemesicnik.test'
+
+let opened: OpenDatabase | undefined
+let people: PeopleStore
+
+async function emails(): Promise<string[]> {
+  let result = await opened!.database.exec(sql`SELECT email FROM people ORDER BY email`)
+  return (result.rows ?? []).map((row) => String(row['email']))
+}
+
+describe('the people store', () => {
+  beforeEach(async () => {
+    await opened?.close()
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    people = createPeopleStore(opened.database)
+  })
+
+  after(async () => {
+    await opened?.close()
+  })
+
+  it('keeps the name Google gave at the latest sign-in', async () => {
+    await people.recordSignIn(JANA, 'Jana', AT)
+    await people.recordSignIn(JANA, 'Jana Nováková', LATER)
+    assert.equal(await people.displayName(JANA), 'Jana Nováková')
+    assert.equal(await people.displayName(EVA), null)
+  })
+
+  it('sweeps only the people nothing names and nobody saw lately', async () => {
+    for (let email of [MARIE, JANA, TOMAS]) await people.recordSignIn(email, email, AT)
+    await people.recordSignIn(EVA, EVA, LATER)
+    await createAdministratorStore(opened!.database).seedFirst(MARIE, AT)
+    await opened!.database.exec(
+      sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
+        VALUES ('s1', ${JANA}, '{}', ${stamp(AT)}, ${stamp(AT.add({ hours: 168 }))}, ${stamp(AT)})`,
+    )
+
+    assert.equal(await people.sweep(AT.add({ hours: 1 })), 1)
+    assert.deepEqual(await emails(), [EVA, JANA, MARIE])
+  })
+})

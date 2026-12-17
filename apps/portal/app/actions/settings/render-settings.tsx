@@ -1,0 +1,68 @@
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import type { GroupAnswers } from '../../auth/group-answers.server.ts'
+import type { AdministratorStore } from '../../data/administrators.server.ts'
+import type { SectionStore } from '../../data/sections.server.ts'
+import type { SignedInPerson } from '../../middleware/auth.server.ts'
+import type { PageContext } from './change-steps.ts'
+import type { RemovalQuestion } from './removal-dialog.tsx'
+import type { SectionQuestion } from './section-dialog.tsx'
+import { type AdminForm, SettingsPage } from './settings-page.tsx'
+
+type PageState = {
+  adminForm?: AdminForm
+  question?: RemovalQuestion
+  sectionQuestion?: SectionQuestion
+}
+
+/** Draws Settings, with a form as it was refused or a dialog over it. */
+export type RenderSettings = (
+  context: PageContext,
+  person: SignedInPerson,
+  state?: PageState,
+  init?: ResponseInit,
+) => Promise<Response>
+
+/**
+ * The page of Settings (`20a`), for every action that answers with it. Each section's group is
+ * asked of the membership service with the administrator's address, through the answers kept for
+ * everybody, so a group the service no longer knows shows on its row (`20d`); when the service
+ * does not answer, no row says anything.
+ */
+export function createRenderSettings({
+  administrators,
+  answers,
+  domain,
+  sections,
+}: {
+  administrators: AdministratorStore
+  answers: GroupAnswers
+  /** Without the `@`. */
+  domain: string
+  sections: SectionStore
+}): RenderSettings {
+  return async (context, person, state = {}, init) => {
+    let [admins, listed] = await Promise.all([administrators.list(), sections.list()])
+    let replies = await Promise.all(
+      listed.map((section) => answers.ask(person.email, section.groupEmail)),
+    )
+    let unknownGroups = new Set(
+      listed.filter((_, index) => replies[index]?.status === 'unknown-group').map(({ id }) => id),
+    )
+
+    return context.render(
+      <SettingsPage
+        adminForm={state.adminForm}
+        administrators={admins}
+        domain={domain}
+        person={person}
+        question={state.question}
+        sectionQuestion={state.sectionQuestion}
+        sections={listed}
+        toast={takeToast(context)}
+        unknownGroups={unknownGroups}
+      />,
+      init,
+    )
+  }
+}

@@ -13,6 +13,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import {
   FIELDS,
@@ -23,7 +24,6 @@ import type { InvitedPerson, InviteeChoice } from '../../domain/public/invitees.
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'

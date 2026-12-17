@@ -1,0 +1,44 @@
+import { createSession, Session } from 'remix/session'
+import { describe, it } from 'remix/test'
+
+import * as assert from './assert.ts'
+import { flashToast, takeToast } from './page-toast.server.ts'
+
+/** A context holding `session`, as `session()` leaves it. */
+function contextOf(session: Session) {
+  return { get: (key: unknown) => (key === Session ? session : undefined) }
+}
+
+/** The session as the request after a redirect reads it back. */
+function nextRequest(session: Session) {
+  return contextOf(createSession(session.id, session.data))
+}
+
+describe('flashToast and takeToast', () => {
+  it('hands the report to the next page once', async () => {
+    let session = createSession()
+    flashToast(contextOf(session), { message: 'Uloženo.', tone: 'neutral' })
+
+    let next = createSession(session.id, session.data)
+    assert.deepEqual(takeToast(contextOf(next)), { message: 'Uloženo.', tone: 'neutral' })
+    assert.equal(takeToast(nextRequest(next)), undefined)
+  })
+
+  it('keeps the quieter line when there is one', async () => {
+    let session = createSession()
+    flashToast(contextOf(session), { detail: '3 lidé', message: 'Odesláno.', tone: 'neutral' })
+
+    assert.deepEqual(takeToast(nextRequest(session)), {
+      detail: '3 lidé',
+      message: 'Odesláno.',
+      tone: 'neutral',
+    })
+  })
+
+  it('drops anything else under the key', async () => {
+    let session = createSession()
+    session.flash('toast', { message: 'Uloženo.', tone: 'loud' })
+
+    assert.equal(takeToast(nextRequest(session)), undefined)
+  })
+})

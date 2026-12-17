@@ -1,15 +1,30 @@
 import { createController } from 'remix/router'
 
+import type { SignedInUntilCookie } from '../auth/session.server.ts'
 import { routes } from '../routes.ts'
-import { PlaceholderPage } from './placeholder-page.tsx'
+import { createShowOverviewAction } from './show-overview.tsx'
+import { createShowSignInAction } from './show-sign-in.tsx'
+import { createSignOutAction } from './sign-out.ts'
 
-/** `/`: the placeholder that stands where the dashboard will be. */
-export default function createHomeController() {
+export type HomeControllerDependencies = {
+  /** Without the `@`. */
+  domain: string
+  signedInUntil: SignedInUntilCookie
+}
+
+/**
+ * `/`, the overview, and the sign-in (`10a`) and sign-out around it. Google's sign-in and its
+ * return have a controller of their own (`google/controller.tsx`), Settings too.
+ */
+export default function createHomeController({
+  domain,
+  signedInUntil,
+}: HomeControllerDependencies) {
   return createController(routes, {
     actions: {
-      home(context) {
-        return context.render(<PlaceholderPage />)
-      },
+      home: createShowOverviewAction({ domain }),
+      signIn: createShowSignInAction({ domain }),
+      signOut: createSignOutAction({ signedInUntil }),
     },
   })
 }

@@ -3,8 +3,7 @@
 What the portal does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**; the package and a placeholder page are built (#1499), no screen
-yet. The first questions were answered the same day
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). The first questions were answered the same day
 ([Decisions](#decisions)); the task board became an app of its own,
 [Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
 2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16; the security
@@ -197,3 +196,8 @@ Decided on 17 Dec 2026 with the security document and the data model (#1498).
 19. **The groups are asked again every 10 minutes**, as in Publikace and Úkoly, so leaving a
     group or a section's new group takes effect within 10 minutes, not at the next sign-in
     (`20b` said the latter and is corrected).
+20. **The section whose members keep the guides and links is marked by an administrator**, with
+    a checkbox in the section's dialog (`20b`); checking it moves the mark from the section that
+    had it, and it is never taken off otherwise. Nothing marks a section by itself, since the
+    first section added may be the editors-in-chief's; while none is marked nobody can change a
+    guide or a link, and Settings says so (`20c`). The marked section cannot be removed (#1500).

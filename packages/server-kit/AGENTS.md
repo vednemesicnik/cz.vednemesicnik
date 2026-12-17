@@ -84,6 +84,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Which jobs there are, when they run, what they do and who may see them stay in each app.
 
+- **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
+  one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
+  for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
+
+- **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
+  (`formText()`, `idParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
+  administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
+
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
@@ -116,8 +124,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     (`createFakeGoogle()`), its accounts switched on `/_fake`;
   - `domain-decision.ts` — `decideDomainSignIn()`, whether Google vouched for an account of the
     domain (a verified address, `hd` and the address both on it), and `DOMAIN_SIGN_IN_ERRORS`,
-    the `?error=` codes of a sign-in the domain alone decides; an app with a list of its own
-    layers it over this one;
+    the `?error=` codes of a sign-in the domain alone decides, and their sentences
+    (`domainSignInMessage()`, `domainRefusalMessage()`); an app with a list of its own layers it
+    over this one;
   - `sessions.server.ts` — `signInSessions({ identityKey, lifetime, path, prefix })`, an app's
     session cookie, signed-in-until marker, session storage and the reader of the row's `email`,
     named by its prefix and its identity key;

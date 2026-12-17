@@ -1,7 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-import { Session } from 'remix/session'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -22,7 +22,6 @@ import {
 } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
-import type { PageToast } from '../../../ui/layout/component.tsx'
 import { ListPage } from './list-page.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
 
@@ -35,9 +34,6 @@ export type RequestsControllerDependencies = {
   mailer: Mailer
   requests: RequestStore
 }
-
-/* The one-line report a page leaves for the next one, read once (`20l`, `20n`, `20p`). */
-const TOAST_SESSION_KEY = 'toast'
 
 /* What a decision or _Poslat znovu_ reports, by the e-mail it is about (`20n`, `20o`, `20p`). */
 const DECIDED_TOASTS: Record<Decision['kind'], { failed: string; sent: string }> = {
@@ -73,23 +69,6 @@ function requestIdOf(value: string | undefined): number | null {
 /** What a page of a signed-in administrator draws with, whatever its route's params. */
 type PageContext = Pick<AppContext, 'get' | 'render'> & {
   auth: { identity: SignedInAdministrator }
-}
-
-/** Leaves a report for the page the redirect lands on. */
-function flashToast(context: Pick<AppContext, 'get'>, toast: PageToast): void {
-  context.get(Session).flash(TOAST_SESSION_KEY, toast)
-}
-
-/** Picks up the report the previous request left, before the page is drawn. */
-function takeToast(context: PageContext): PageToast | undefined {
-  let session = context.get(Session)
-  let toast: unknown = session.get(TOAST_SESSION_KEY)
-  if (toast !== undefined) session.unset(TOAST_SESSION_KEY)
-  if (typeof toast !== 'object' || toast === null) return undefined
-  let { message, tone } = toast as Record<string, unknown>
-  return typeof message === 'string' && (tone === 'error' || tone === 'neutral')
-    ? { message, tone }
-    : undefined
 }
 
 function backToRequest(id: number): Response {

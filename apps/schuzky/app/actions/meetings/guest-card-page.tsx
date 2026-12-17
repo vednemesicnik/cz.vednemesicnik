@@ -13,15 +13,16 @@ import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
 
+import { TALLEST_TOAST } from '../../ui/tallest-toast.ts'
 import type { LinkEnding } from '../../domain/guest-link-end.ts'
 import { MAX_INVITEES } from '../../domain/public/invitees.ts'
 import type { SharedLinkEnd } from '../../domain/shared-link-end.ts'
 import { calendarDay } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { OrDivider } from '../../ui/or-divider/component.tsx'
-import { PageToasts } from '../../ui/page-toasts/component.tsx'
-import type { PageToast } from '../../ui/toast.server.ts'
 import { Document } from '../document.tsx'
 
 export type GuestChoicePageProps = {
@@ -165,7 +166,7 @@ export function ConfirmationSentPage(handle: Handle<ConfirmationSentPageProps>) 
               </Button>
             </form>
           </SoloCard>
-          <PageToasts toast={toast} />
+          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
         </CardPage>
       </Document>
     )

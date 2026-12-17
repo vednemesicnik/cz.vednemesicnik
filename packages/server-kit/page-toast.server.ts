@@ -1,12 +1,17 @@
 import { Session } from 'remix/session'
 import type { ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
 
+/*
+ * The one-line report a request leaves in the session for the page its redirect leads to, read
+ * once: the Remix apps' toasts. Each app draws it with `packages/ui`'s toast and words it itself.
+ */
+
 /**
  * The report a request leaves for the page after it: a neutral one leaves by itself, an error one
  * stays with its close button until the next load.
  */
 export type PageToast = {
-  /** A second, quieter line, as how many people an e-mail went to (`14g`). */
+  /** A second, quieter line, as how many people an e-mail went to. */
   detail?: string
   message: string
   tone: ToastTone

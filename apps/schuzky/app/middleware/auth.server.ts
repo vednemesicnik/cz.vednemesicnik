@@ -5,11 +5,12 @@ import {
   createSignInRedirect,
   type SignInSetup,
 } from '@vednemesicnik/server-kit/sign-in/sign-in-redirect.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { ROLE_LOST_MESSAGE } from '@vednemesicnik/server-kit/settings-change.server.ts'
 
 import { type StoredUser, USER_SESSION_KEY } from '../auth/session.server.ts'
 import type { UserStore } from '../data/users.server.ts'
 import { routes } from '../routes.ts'
-import { flashToast } from '../ui/toast.server.ts'
 
 export type { SignInSetup }
 
@@ -31,9 +32,6 @@ export type SignedInUser = {
   /** Read from the database on every request, so a role taken away is gone at once. */
   isAdmin: boolean
 }
-
-/** The error toast of a change refused because its sender is no longer an administrator (`16a`). */
-export const ROLE_LOST_MESSAGE = 'Už nemáte oprávnění správce. Změna se neuložila.'
 
 /**
  * Resolves the user from the session and reads their row on every request, so whether they

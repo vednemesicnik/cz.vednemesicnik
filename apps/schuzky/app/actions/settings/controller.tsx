@@ -9,13 +9,13 @@ import {
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
 import { formText, idParam, type PageContext, roleLost } from './change-steps.ts'
 import type { RenderSettings } from './render-settings.tsx'
 

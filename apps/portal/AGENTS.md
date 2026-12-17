@@ -18,9 +18,10 @@ on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canv
 [#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497), on the board
 [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9) and in the milestone
 `portal-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
-`portal`: `createPortal`, its SQLite database, the asset server on `packages/ui`, the fake app and
-one placeholder page at `/` (#1499). Nothing of the domain is built yet, and the host does not
-serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
+`portal`: `createPortal`, its SQLite database, the asset server on `packages/ui` and the fake app
+(#1499); the Google sign-in, the groups asked of the membership script, the panel, Settings and a
+placeholder overview listing the person's sections (#1500). The links, the guides and the
+dashboard are not built yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -85,9 +86,12 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   (`.github/workflows/portal.yml`). A change in `packages/ui` or `packages/server-kit` runs the
   package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Portál's typecheck and suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44410/_fake`): the app on a database
-  in memory, and the page of controls where each fake the app calls adds its switches as the
-  issue that makes the app call it arrives (the Google sign-in, the group-membership script, the
-  sources). It listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  in memory, and the page of controls where each fake the app calls has its switches: who the Google sign-in
+  returns (Marie Horáková, the first administrator, in every group; Jana Nováková in `vsichni@`;
+  Tomáš Dvořák in `sefredaktorstvo@`; Eva Malá in no group; an account off the domain; a failed
+  return) and how the group-membership script answers (by its groups, not at all, or knowing no
+  group). The sources' fakes arrive with the issue that calls them. It listens on 127.0.0.1
+  alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
@@ -98,10 +102,9 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   `pnpm publikace:design:screen "<saved file>" 11a` from the root. Where the canvas drew again
   what another app has settled (the sign-in, Settings, the panel), the settled answer is the
   starting point.
-- **Copy context** — `docs/copy-context.md`, which does not exist yet: the first issue that sends
-  strings to the copywriter writes it (#1500), as Schůzky's
-  ([../schuzky/docs/copy-context.md](../schuzky/docs/copy-context.md)) is written. Until the
-  copywriter has been through a string, the Czech in the canvas and in the code is working copy.
+- **Copy context** — [docs/copy-context.md](docs/copy-context.md), which every thread to the
+  copywriter opens with. Until the copywriter has been through a string, the Czech in the canvas
+  and in the code is working copy.
 - **Commit scopes** — `portal` or `portal/<area>`: `dashboard`, `guides`, `links`, `shared`,
   `sources`, `settings`, `auth`, `data`, `ui`, `copy` — `feat(portal/guides): …`. The repository's
   own work keeps its scopes.

@@ -9,6 +9,7 @@ import { AccessLead } from '../access-lead/component.tsx'
 import { AccessList } from '../access-list/component.tsx'
 import { AccessMeta } from '../access-meta/component.tsx'
 import { AccessName } from '../access-name/component.tsx'
+import { AccessNote } from '../access-note/component.tsx'
 import { AccessText } from '../access-text/component.tsx'
 import { AccessWho } from '../access-who/component.tsx'
 import { AccessYou } from '../access-you/component.tsx'
@@ -67,5 +68,28 @@ describe('AccessRow', () => {
       html,
       new RegExp(`${STYLE}\\[data-access-heading\\] \\+ [^{]*\\{[^}]*margin-top: 2px`),
     )
+  })
+
+  it('wraps a row with a note, the note on a line of its own', async () => {
+    let html = await renderToString(
+      <AccessRow>
+        <AccessWho>
+          <AccessGroupIcon />
+        </AccessWho>
+        <AccessEnd>Upravit</AccessEnd>
+        <AccessNote>Skupinu služba nezná.</AccessNote>
+      </AccessRow>,
+    )
+
+    assert.match(
+      html,
+      /<div data-access-note="" class="rmxc-[^"]+">Skupinu služba nezná\.<\/div><\/li>/,
+    )
+    assert.match(html, /<span data-access-who="" class="rmxc-[^"]+">/)
+    assert.match(
+      html,
+      new RegExp(`${STYLE}:has\\(> \\[data-access-note\\]\\)[^{]*\\{[^}]*flex-wrap: wrap`),
+    )
+    assert.match(html, new RegExp(`${STYLE}padding-inline-start: 42px`))
   })
 })

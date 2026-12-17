@@ -3,8 +3,7 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: draft of 17 Dec 2026**; the package and a placeholder page are built (#1499), no
-screen yet. Where the portal does what Publikace, Účty or
+**Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. Two things
@@ -73,9 +72,11 @@ and gives nothing: what a person sees comes from their groups.
 ### Who sees what
 
 - **Groups through the group-membership script**, as Úkoly asks it: every section's group, in
-  parallel, kept for 10 minutes, fail-closed. An unreachable script shows no group section, says
-  the check failed, and signs nobody out (product decision 15); the sources' cards and the links
-  for everybody still show, since they need no group.
+  parallel, fail-closed; a settled answer is kept 10 minutes, a service that did not answer 1
+  minute, and _Zkusit znovu_ asks again at most every 10 seconds. A section shows only when its
+  group answered _member_; for the groups the script did not answer the overview says the check
+  failed, and nobody is signed out (product decision 15). The sources' cards and the links for
+  everybody still show, since they need no group.
 - **A guide is found by its key within what the person may read**: the sections of their groups
   and the shared guides. A guide of a section they are not in answers 404, the same page as a
   guide that does not exist or was deleted (`12e`), so its existence leaks nothing. The same
@@ -258,7 +259,9 @@ nesting, and a table cell with markup.
 
 As Úkoly: the address, one group and the script's secret in the body over HTTPS. The script
 answers only for groups in its own `allowedGroups`, which bounds what a leaked secret could ask;
-every section's group goes there too, and Settings says so (`20a`).
+every section's group goes there too. Saving a section whose group the script does not know is
+refused, and a group it stops knowing later is flagged on its row in Settings (`20a`), since such
+a section opens to nobody.
 
 ### Startup and configuration
 

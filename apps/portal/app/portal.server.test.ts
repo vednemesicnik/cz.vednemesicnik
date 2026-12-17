@@ -13,8 +13,15 @@ import { createPortal } from './portal.server.ts'
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
   APP_ORIGIN: 'https://portal.vednemesicnik.test',
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
+  GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
+  GAS_GROUP_MEMBERSHIP_URL: 'https://script.google.test/macros/s/membership/exec',
+  GOOGLE_CLIENT_ID: 'fake-client-id',
+  GOOGLE_CLIENT_SECRET: 'fake-client-secret',
+  INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
+  SESSION_SECRET: 'fake-session-secret',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -62,14 +69,18 @@ describe('createPortal', () => {
     })
   })
 
-  it('draws the placeholder with the design system stylesheet outside production', async () => {
+  it('draws the sign-in with the design system stylesheet outside production', async () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
-      let response = await fetch('/')
+      let home = await fetch('/')
+      assert.equal(home.status, 303)
+      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\?/)
+
+      let response = await fetch('/sign-in')
       let body = await response.text()
 
       assert.equal(response.status, 200)
       assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/public\/[^"]+"/)
-      assert.match(body, /<title>Portál<\/title>/)
+      assert.match(body, /<title>Přihlášení · Portál<\/title>/)
       assert.equal((await fetch('/favicon.svg')).status, 200)
     })
   })
@@ -81,7 +92,8 @@ describe('createPortal', () => {
     await assets.close()
 
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of ['/', '/favicon.svg', stylesheetHref, scriptEntry.href, '/anything']) {
+      let paths = ['/', '/sign-in', '/admin/settings', '/favicon.svg', stylesheetHref]
+      for (let path of [...paths, scriptEntry.href, '/anything']) {
         let response = await fetch(path)
         assert.equal(response.status, 404, path)
       }
@@ -103,6 +115,27 @@ describe('createPortal', () => {
       )
       assert.equal(existsSync(path), false)
     })
+  })
+
+  it('refuses production without an administrator to start from', async () => {
+    await assert.rejects(
+      createPortal({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
+  })
+
+  it('refuses an INITIAL_ADMIN_EMAIL off the domain', async () => {
+    await assert.rejects(
+      createPortal({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: 'petr.svoboda@external.test' }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
+  })
+
+  it('refuses the fakes in production', async () => {
+    await assert.rejects(
+      createPortal(PRODUCTION, { checkMembership: async () => ({ status: 'unavailable' }) }),
+      /Falešná služba členství/,
+    )
   })
 
   it('closes once, however often it is asked', async () => {

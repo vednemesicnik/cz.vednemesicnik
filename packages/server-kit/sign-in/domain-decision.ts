@@ -1,3 +1,5 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
 import { isOnDomain, normalizeEmail } from './access-address.ts'
 import type { GoogleProfile } from './google.server.ts'
 
@@ -5,6 +7,32 @@ import type { GoogleProfile } from './google.server.ts'
 export type DomainSignInError = 'domain' | 'expired' | 'oauth'
 
 export const DOMAIN_SIGN_IN_ERRORS: readonly DomainSignInError[] = ['domain', 'expired', 'oauth']
+
+/**
+ * The sentence for an account off the domain, the same in every app's sign-in (`10a`).
+ *
+ * @param domain - Without the `@`.
+ */
+export function domainRefusalMessage(domain: string): string {
+  return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
+}
+
+/**
+ * What every app's sign-in page says after one of `DOMAIN_SIGN_IN_ERRORS`; an app with refusals
+ * of its own words those itself.
+ *
+ * @param domain - Without the `@`.
+ */
+export function domainSignInMessage(error: DomainSignInError, domain: string): string {
+  switch (error) {
+    case 'domain':
+      return domainRefusalMessage(domain)
+    case 'expired':
+      return tied`Přihlášení vypršelo. Přihlaste se znovu a pokračujte tam, kde jste skončili.`
+    case 'oauth':
+      return tied`Zkuste přihlášení přes Google znovu.`
+  }
+}
 
 /** Somebody the sign-in lets in: the address lower-cased, the name Google gave or the address. */
 export type SignInAdmission = { allowed: true; displayName: string; email: string }

@@ -1,8 +1,8 @@
 import { redirect } from 'remix/response/redirect'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { ChangeResult } from '../../data/open-links.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
 import { REPLACING_FIELD } from './open-link-dialog.tsx'
 import { flashOpenLinkFresh } from './open-link-fresh.ts'
 import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
