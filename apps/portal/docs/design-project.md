@@ -3,9 +3,9 @@
 The design that decides this app lives in two artifacts on claude.ai, reached through the
 `Artifact` tool.
 
-| What              | Artifact                                          | Holds                                                                                                                              |
-| ----------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/24swTnYmK8YpD5cqt3TMHy | _Portál._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                                    |
+| What              | Artifact                                          | Holds                                                                                                                             |
+| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/24swTnYmK8YpD5cqt3TMHy | _Portál._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                                   |
 | **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky, Účty and Úkoly |
 
 Each artifact keeps its content under `project/`.
@@ -31,18 +31,18 @@ Every screen has an anchor (`11a`) that is never renumbered. The map of files li
 
 First drawn on 2 Dec 2026.
 
-| Page                    | File                          | Anchors | What it draws                                                                    |
-| ----------------------- | ----------------------------- | ------- | -------------------------------------------------------------------------------- |
-| 00 Úvod a mapa          | `Main.dc.html`                | 00a–00e | what the app does, who and how, the sources, the map, the legend                 |
-| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`     | 03a–03b | open questions, what is decided                                                  |
-| 10 Přihlášení a skupiny | `10-Prihlaseni.dc.html`       | 10a–10c | sign-in, no group, groups unavailable                                            |
-| 11 Přehled              | `11-Prehled.dc.html`          | 11a–11e | the overview with every source, a source card's states, many cards, phone, v1    |
-| 12 Návody               | `12-Navody.dc.html`           | 12a–12e | the list, a guide with its history, read only, phone, not found                  |
-| 13 Úprava návodu        | `13-Uprava-navodu.dc.html`    | 13a–13e | edit with preview and sharing, new, changed meanwhile, delete, errors            |
-| 14 Sdílený návod        | `14-Sdileny-navod.dc.html`    | 14a–14c | without sign-in, phone, no longer shared or never was                            |
-| 15 Odkazy               | `15-Odkazy.dc.html`           | 15a–15d | links by section, add and edit, order and remove, phone                          |
-| 20 Nastavení            | `20-Nastaveni.dc.html`        | 20a–20b | sections and groups, administrators; edit, add and remove a section              |
-| Součástky               | `Panel.dc.html`               | —       | the panel every screen after sign-in imports                                     |
+| Page                    | File                       | Anchors | What it draws                                                                 |
+| ----------------------- | -------------------------- | ------- | ----------------------------------------------------------------------------- |
+| 00 Úvod a mapa          | `Main.dc.html`             | 00a–00e | what the app does, who and how, the sources, the map, the legend              |
+| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`  | 03a–03b | open questions, what is decided                                               |
+| 10 Přihlášení a skupiny | `10-Prihlaseni.dc.html`    | 10a–10c | sign-in, no group, groups unavailable                                         |
+| 11 Přehled              | `11-Prehled.dc.html`       | 11a–11e | the overview with every source, a source card's states, many cards, phone, v1 |
+| 12 Návody               | `12-Navody.dc.html`        | 12a–12e | the list, a guide with its history, read only, phone, not found               |
+| 13 Úprava návodu        | `13-Uprava-navodu.dc.html` | 13a–13e | edit with preview and sharing, new, changed meanwhile, delete, errors         |
+| 14 Sdílený návod        | `14-Sdileny-navod.dc.html` | 14a–14c | without sign-in, phone, no longer shared or never was                         |
+| 15 Odkazy               | `15-Odkazy.dc.html`        | 15a–15d | links by section, add and edit, order and remove, phone                       |
+| 20 Nastavení            | `20-Nastaveni.dc.html`     | 20a–20b | sections and groups, administrators; edit, add and remove a section           |
+| Součástky               | `Panel.dc.html`            | —       | the panel every screen after sign-in imports                                  |
 
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,
 `.vdm-dashcard` and `.vdm-prose` (`components/bundle.css`, preview `components/Dashcard/preview.html`);

@@ -3,7 +3,8 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: draft of 17 Dec 2026**, nothing built. Where the portal does what Publikace, Účty or
+**Status: draft of 17 Dec 2026**; the package and a placeholder page are built (#1499), no
+screen yet. Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. Two things
@@ -12,15 +13,15 @@ written by members that is rendered as HTML** (the guides, in Markdown).
 
 ## What is worth protecting
 
-| Asset                                                                                              | Why it matters                                                                                                    | Where it lives                                                  |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| The guides of a section                                                                            | the association's and the newsroom's internal know-how; only the section's group reads them                       | `guides`                                                        |
-| The shared guides                                                                                  | public by intent (product decision 10); what matters is that nothing else becomes public with them               | `guides` with no section                                        |
-| The guides' history                                                                                | who changed a guide and when: the record the members trust                                                        | `guide_events`                                                  |
-| The links                                                                                          | a link to a Drive folder or a tool tells where the association keeps things                                       | `links`                                                         |
-| Sessions, administrators, the sections' groups                                                     | decide who reads and changes every section, and who keeps the guides and the links                                | `sessions`, `administrators`, `sections`                        |
-| The sources' last answers                                                                          | how many things wait for one person in another app: little, but about a named person                              | `source_answers`                                                |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_<SOURCE>`   | forge a session, ask about group membership, ask a source what waits for any address                              | `.env` locally, `fly secrets` as `PORTAL_<name>` in production  |
+| Asset                                                                                             | Why it matters                                                                                     | Where it lives                                                 |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| The guides of a section                                                                           | the association's and the newsroom's internal know-how; only the section's group reads them        | `guides`                                                       |
+| The shared guides                                                                                 | public by intent (product decision 10); what matters is that nothing else becomes public with them | `guides` with no section                                       |
+| The guides' history                                                                               | who changed a guide and when: the record the members trust                                         | `guide_events`                                                 |
+| The links                                                                                         | a link to a Drive folder or a tool tells where the association keeps things                        | `links`                                                        |
+| Sessions, administrators, the sections' groups                                                    | decide who reads and changes every section, and who keeps the guides and the links                 | `sessions`, `administrators`, `sections`                       |
+| The sources' last answers                                                                         | how many things wait for one person in another app: little, but about a named person               | `source_answers`                                               |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_<SOURCE>` | forge a session, ask about group membership, ask a source what waits for any address               | `.env` locally, `fly secrets` as `PORTAL_<name>` in production |
 
 What the app does **not** hold is part of the design: no Google token, no password, no right in
 Workspace, no mail it could send, and no name, title or content from a source. A source answers
@@ -144,6 +145,7 @@ so it is held twice: when it is saved and when it is rendered.
 
    Nothing a member wrote reaches an attribute that neither the allow-list nor this step
    checked.
+
 5. `hast-util-to-jsx-runtime` turns the tree into Remix elements through its `jsx` runtime
    (`elementAttributeNameCase: 'html'`). **The page never sets HTML from a string**: Remix's
    `unsafeHTML` is not used anywhere in the portal, so every text node is escaped by Remix as any
@@ -281,15 +283,15 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 
 ## Personal data
 
-| Data                                     | Whose                                      | Why it is kept                                     | Kept until                                                                 |
-| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| Address and Google name                  | people on the domain                       | who changed a guide or a link, who administers     | while a guide, an event, a link, an administrator or a session names them  |
-| A guide's history: who, when, what kind  | members of the association                 | the record of who changed a guide                  | 3 years after the change, or until the guide is deleted                    |
-| Who changed a guide last                 | the same                                   | the guide's page and list (`12a`, `12b`)           | with the guide                                                             |
-| The sources' last answers                | anybody a source has answered for          | an unavailable source keeps its card (decision 14) | 30 days after it arrived, or until the source answers an empty list        |
-| What members write into a guide          | the association; sometimes about people    | the guide                                          | with the guide                                                             |
-| Sessions                                 | anyone who signed in                       | sign-in                                            | deleted after they expire                                                  |
-| Logs                                     | operations                                 | errors and changes                                 | 30 days, no session ids, addresses masked                                  |
+| Data                                    | Whose                                   | Why it is kept                                     | Kept until                                                                |
+| --------------------------------------- | --------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
+| Address and Google name                 | people on the domain                    | who changed a guide or a link, who administers     | while a guide, an event, a link, an administrator or a session names them |
+| A guide's history: who, when, what kind | members of the association              | the record of who changed a guide                  | 3 years after the change, or until the guide is deleted                   |
+| Who changed a guide last                | the same                                | the guide's page and list (`12a`, `12b`)           | with the guide                                                            |
+| The sources' last answers               | anybody a source has answered for       | an unavailable source keeps its card (decision 14) | 30 days after it arrived, or until the source answers an empty list       |
+| What members write into a guide         | the association; sometimes about people | the guide                                          | with the guide                                                            |
+| Sessions                                | anyone who signed in                    | sign-in                                            | deleted after they expire                                                 |
+| Logs                                    | operations                              | errors and changes                                 | 30 days, no session ids, addresses masked                                 |
 
 The history keeps no text of a guide, only who changed it, when, and whether it was edited,
 shared, unshared or moved (`12b`). A shared guide shows the day of its last change and no name
