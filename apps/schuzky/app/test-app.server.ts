@@ -16,7 +16,10 @@ import {
   FAKE_INVITABLE_GROUPS,
 } from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
-import { createFakeMembership, type FakeGroup } from './fake-membership.server.ts'
+import {
+  createFakeMembership,
+  type FakeGroup,
+} from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import type { JobKey } from './jobs/jobs.ts'
 import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'

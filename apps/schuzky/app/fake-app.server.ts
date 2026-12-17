@@ -36,7 +36,7 @@ import {
   type FakeGroup,
   type FakeMembership,
   type FakeMembershipMode,
-} from './fake-membership.server.ts'
+} from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { createFakeNotices, type FakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
