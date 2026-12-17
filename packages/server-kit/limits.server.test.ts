@@ -62,8 +62,9 @@ describe('the limits', () => {
   })
 
   it('writes each event with the ID the app makes', async () => {
-    await limits.reserve('form', 'local', THREE_AN_HOUR, AT)
-    let written = await opened.database.exec(sql`SELECT id FROM limit_events`)
-    assert.ok((written.rows ?? []).every((row) => isRowId(row['id'])))
+    assert.equal(await limits.reserve('form', 'local', THREE_AN_HOUR, AT), true)
+    let written = await opened.database.exec(sql`SELECT id FROM limit_events WHERE key = 'local'`)
+    assert.equal(written.rows?.length, 1)
+    assert.ok(isRowId(written.rows?.[0]?.['id']))
   })
 })

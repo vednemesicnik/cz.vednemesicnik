@@ -1,5 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { isRowId, newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { type Database, sql } from 'remix/data-table'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
@@ -276,6 +276,35 @@ describe('the CUID row IDs migration (#1539)', () => {
         await rows(db, 'SELECT event_id, slot_id FROM calendar_events ORDER BY rowid DESC LIMIT 1'),
         [{ event_id: 'event2new', slot_id: null }],
       )
+    } finally {
+      await opened.close()
+    }
+  })
+
+  it('numbers a notice written since the migration after the ones it gives back', async () => {
+    let { db, migrations, opened } = await seededBeforeCuids()
+    try {
+      await db.migrate(migrations, { to: CUIDS })
+      let id = newRowId()
+      await db.exec(sql`INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind,
+          status, created_at, mail_key)
+        SELECT ${id}, 'm1', invitees.id, ${ORGANISER}, 'reminder', 'pending', ${LATER},
+          ${`m1:reminder:${id}`}
+        FROM invitees WHERE email = ${MEMBER}`)
+
+      await db.migrate(migrations, { direction: 'down', step: 1 })
+
+      assert.deepEqual(await rows(db, NOTICE_IDS), [
+        { id: 1, kind: 'invitation' },
+        { id: 3, kind: 'reminder' },
+        { id: 4, kind: 'vote-confirmation' },
+        { id: 5, kind: 'reminder' },
+      ])
+      await db.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status,
+          created_at)
+        VALUES ('m1', ${ORGANISER}, 'vote-confirmation', 'sent', ${LATER})`)
+      let [newest] = await rows(db, 'SELECT max(id) AS id FROM notices')
+      assert.equal(newest?.['id'], 6)
     } finally {
       await opened.close()
     }
