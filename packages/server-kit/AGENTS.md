@@ -186,6 +186,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.
 
+- **`fixtures/test-browser.ts`** — `createTestBrowser({ fetch, origin, headers, signIn })`, the
+  browser an app's suite drives its router with: a cookie jar, no redirect followed, `get`,
+  `post` of a form with `Origin`, `request` for any other, `csrfToken(from)`, `snapshot()` and
+  `restore()` of the jar, and `signIn(account, redirectTo)` through the app's sign-in page, its
+  Google start and the fake Google; and `textOf(response)`, a page with `tied`'s non-breaking
+  spaces plain and every `EmailAddress` whole. Each app passes its router, its origin and its
+  routes. Only an app's suite and its harness import it, never its router.
+
 - **`standalone/`** — an app served alone on a developer's machine, never by the host:
   - `serve-alone.server.ts` — `serveAlone(app, options)`, which serves it until SIGINT or SIGTERM
     and then closes every connection at once, the app and the process, and `listenPort()`;
