@@ -6,7 +6,7 @@ import { noticeEmail, type NoticeRequest } from './notice-email.server.ts'
 const REQUEST: NoticeRequest = {
   contactEmail: 'petr.maly@external.test',
   firstName: 'Petr',
-  id: 12,
+  id: 'cm4k9w2xq7h5n3p8r6t1v0zb',
   kind: 'member',
   lastName: 'Malý',
   message: 'Jsem ve spolku od září.\nÚčet mi nezaložili.',
@@ -15,7 +15,7 @@ const REQUEST: NoticeRequest = {
   verifiedAt: Temporal.Instant.from('2026-11-30T20:14:00Z'),
 }
 
-const HREF = 'https://ucty.vednemesicnik.test/admin/requests/12'
+const HREF = 'https://ucty.vednemesicnik.test/admin/requests/cm4k9w2xq7h5n3p8r6t1v0zb'
 
 /* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
 function unpairedColours(html: string): string[] {
@@ -31,14 +31,17 @@ describe('the notice to the administrator', () => {
     assert.equal(message.to, 'admin@vednemesicnik.test')
     assert.equal(message.replyTo, 'petr.maly@external.test')
     assert.equal(message.subject, 'Žádost o účet: Petr Malý')
-    assert.equal(message.idempotencyKey, 'ucty-notice:12:2026-11-30T20:14:00.000Z')
+    assert.equal(
+      message.idempotencyKey,
+      'ucty-notice:cm4k9w2xq7h5n3p8r6t1v0zb:2026-11-30T20:14:00.000Z',
+    )
     assert.match(message.htmlBody, /člen spolku/)
     assert.match(message.htmlBody, /petr\.maly@vednemesicnik\.test/)
     assert.match(message.htmlBody, /Ze Schůzek/)
     assert.match(message.htmlBody, /white-space:pre-wrap">Jsem ve spolku od září\.\nÚčet/)
     assert.match(
       message.htmlBody,
-      /href="https:\/\/ucty\.vednemesicnik\.test\/admin\/requests\/12"/,
+      /href="https:\/\/ucty\.vednemesicnik\.test\/admin\/requests\/cm4k9w2xq7h5n3p8r6t1v0zb"/,
     )
   })
 

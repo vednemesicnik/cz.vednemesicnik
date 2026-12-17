@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { hashSecret } from '../domain/code.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
@@ -331,13 +332,13 @@ describe('the requests', () => {
 })
 
 describe('the requests as the administrator reads them', () => {
-  let administratorId = 0
+  let administratorId = ''
 
   /** A request that waits from `at`, with its proposed address. */
   async function waiting(
     fields: Partial<NewUnverifiedRequest>,
     at: Temporal.Instant,
-  ): Promise<number> {
+  ): Promise<string> {
     let request = newRequest(fields)
     let { codeId, requestId } = await store(request, at)
     await requests.verify(
@@ -353,12 +354,12 @@ describe('the requests as the administrator reads them', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     requests = createRequestStore(opened.database)
-    let inserted = await opened.database.exec(
-      sql`INSERT INTO administrators (email, display_name, added_at)
-          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
-          RETURNING id`,
+    administratorId = newRowId()
+    await opened.database.exec(
+      sql`INSERT INTO administrators (id, email, display_name, added_at)
+          VALUES (${administratorId}, 'marie.horakova@vednemesicnik.test', 'Marie Horáková',
+            ${'2026-11-30T08:00:00.000Z'})`,
     )
-    administratorId = Number(inserted.rows?.[0]?.['id'])
   })
 
   after(async () => {
@@ -399,7 +400,7 @@ describe('the requests as the administrator reads them', () => {
     assert.equal(found?.decision, null)
     assert.deepEqual(found?.verifiedAt, AT)
     assert.equal(await requests.findVerified(requestId), null)
-    assert.equal(await requests.findVerified(9999), null)
+    assert.equal(await requests.findVerified(newRowId()), null)
   })
 
   it('corrects the name while the request waits and writes who did it', async () => {
@@ -417,8 +418,8 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(unchanged, { outcome: 'unchanged' })
     assert.equal((await requests.findVerified(id))?.lastName, 'Malý')
     assert.deepEqual(
-      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
-      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: 0, kind: 'corrected' }],
+      (await requests.history(id)).map((event) => ({ ...event, id: '' })),
+      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: '', kind: 'corrected' }],
     )
   })
 
@@ -431,7 +432,7 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(await requests.correctName(id, name, administratorId, AT), {
       outcome: 'decided',
     })
-    assert.deepEqual(await requests.correctName(9999, name, administratorId, AT), {
+    assert.deepEqual(await requests.correctName(newRowId(), name, administratorId, AT), {
       outcome: 'gone',
     })
     let found = await requests.findVerified(id)
@@ -467,8 +468,8 @@ describe('the requests as the administrator reads them', () => {
     )
     assert.equal(stored.rows?.[0]?.['created_address'], null)
     assert.deepEqual(
-      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
-      [{ administrator: 'Marie Horáková', at: decidedAt, id: 0, kind: 'done' }],
+      (await requests.history(id)).map((event) => ({ ...event, id: '' })),
+      [{ administrator: 'Marie Horáková', at: decidedAt, id: '', kind: 'done' }],
     )
   })
 
@@ -496,7 +497,7 @@ describe('the requests as the administrator reads them', () => {
     })
     assert.equal((await requests.findVerified(again))?.state, 'waiting')
     assert.deepEqual(
-      await requests.decide(9999, { kind: 'declined', reason }, administratorId, AT),
+      await requests.decide(newRowId(), { kind: 'declined', reason }, administratorId, AT),
       { outcome: 'gone' },
     )
   })
@@ -523,8 +524,8 @@ describe('the requests as the administrator reads them', () => {
     await requests.recordMailFailed(id, 'notice', AT)
 
     assert.deepEqual(
-      (await requests.history(id)).map((event) => ({ ...event, id: 0 })),
-      [{ at: AT, id: 0, kind: 'mail_failed', mail: 'notice' }],
+      (await requests.history(id)).map((event) => ({ ...event, id: '' })),
+      [{ at: AT, id: '', kind: 'mail_failed', mail: 'notice' }],
     )
   })
 
@@ -550,18 +551,18 @@ describe('the requests as the administrator reads them', () => {
 })
 
 describe('the decided requests as they age', () => {
-  let administratorId = 0
+  let administratorId = ''
 
   before(async () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     requests = createRequestStore(opened.database)
-    let inserted = await opened.database.exec(
-      sql`INSERT INTO administrators (email, display_name, added_at)
-          VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${'2026-11-30T08:00:00.000Z'})
-          RETURNING id`,
+    administratorId = newRowId()
+    await opened.database.exec(
+      sql`INSERT INTO administrators (id, email, display_name, added_at)
+          VALUES (${administratorId}, 'marie.horakova@vednemesicnik.test', 'Marie Horáková',
+            ${'2026-11-30T08:00:00.000Z'})`,
     )
-    administratorId = Number(inserted.rows?.[0]?.['id'])
   })
 
   after(async () => {
@@ -569,14 +570,14 @@ describe('the decided requests as they age', () => {
   })
 
   it('deletes the requests decided before the cut-off, with their history, and keeps the rest', async () => {
-    let ids: Array<number> = []
+    let ids: Array<string> = []
     for (let contactEmail of ['stary@external.test', 'novy@external.test', 'ceka@external.test']) {
       let request = newRequest({ contactEmail })
       let { codeId, requestId } = await store(request, AT)
       await requests.verify({ contactEmail, id: requestId }, codeId, null, AT)
       ids.push(requestId)
     }
-    let [old, recent, open] = ids as [number, number, number]
+    let [old, recent, open] = ids as [string, string, string]
     await requests.decide(old, { kind: 'declined', reason: 'Ne.' }, administratorId, AT)
     await requests.decide(recent, { kind: 'done' }, administratorId, AT.add({ hours: 2 }))
 

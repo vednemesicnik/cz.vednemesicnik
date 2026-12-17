@@ -28,7 +28,7 @@ export type SignedInAdministrator = {
   displayName: string
   email: string
   /** Who a correction or a decision names in the history. */
-  id: number
+  id: string
 }
 
 /**

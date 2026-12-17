@@ -222,7 +222,7 @@ function Fact(handle: Handle<{ children?: RemixNode; label: string }>) {
 function Steps(handle: Handle<{ request: VerifiedRequest }>) {
   return () => {
     let { contactEmail, proposedAddress } = handle.props.request
-    let id = String(handle.props.request.id)
+    let id = handle.props.request.id
     let numbered = proposedAddress === null ? null : `${proposedAddress.split('@')[0]}2`
 
     return (
@@ -473,7 +473,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
     let { administrator, dialog, history, request, toast, waiting } = handle.props
     let { decision } = request
-    let id = String(request.id)
+    let id = request.id
     let name = `${request.firstName} ${request.lastName}`
     let isWaiting = request.state === 'waiting'
     let since = request.decision?.at ?? request.verifiedAt

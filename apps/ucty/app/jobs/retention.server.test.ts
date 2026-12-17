@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
 import { sweepDecided } from './retention.server.ts'
@@ -20,9 +21,9 @@ describe('the nightly retention', () => {
       ]) {
         await database.exec(
           sql`INSERT INTO requests
-                (first_name, last_name, contact_email, kind, form_token_hash, created_at,
+                (id, first_name, last_name, contact_email, kind, form_token_hash, created_at,
                  verified_at, done_at, declined_at)
-              VALUES ('Petr', 'Malý', ${`${token}@external.test`}, 'member', ${token},
+              VALUES (${newRowId()}, 'Petr', 'Malý', ${`${token}@external.test`}, 'member', ${token},
                 ${'2026-05-01T08:00:00.000Z'}, ${'2026-05-01T08:05:00.000Z'}, ${doneAt}, ${declinedAt})`,
         )
       }
@@ -30,7 +31,7 @@ describe('the nightly retention', () => {
       let deleted = await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
       assert.equal(deleted, 2)
-      let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY id`)
+      let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY rowid`)
       assert.deepEqual(
         (left.rows ?? []).map((row) => row['form_token_hash']),
         ['done-fresh', 'declined-fresh', 'waiting'],

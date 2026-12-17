@@ -45,8 +45,8 @@ file (its `DATABASE_PATH`, or the default its guide names):
 **The suite.** The tests open `:memory:` databases and migrate them the same way, so a
 migration that does not run fails `pnpm test`. Each app's
 `app/data/schema-conventions.server.test.ts` also holds the migrated schema to § Writing the SQL
-with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's and Portál's today,
-Účty's with #1538 and Schůzky's with #1539.
+with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's, Portál's and Účty's
+today, Schůzky's with #1539.
 
 ## An applied migration is never edited
 

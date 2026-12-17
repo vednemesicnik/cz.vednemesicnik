@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto'
-
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -25,14 +24,14 @@ const CODE_STYLE =
   "margin:0 0 16px;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em"
 
 /**
- * One key per code, built once and kept by the Mailer client's own retries. It is random as well
- * as numbered: SQLite gives a deleted code's id to the next one, and a repeated key mails nobody.
+ * One key per send of a code, built once and kept by the Mailer client's own retries. The random
+ * part keeps two sends of one code apart, since a repeated key mails nobody.
  */
-export function codeIdempotencyKey(codeId: number): string {
-  return `ucty-code:${codeId}:${randomUUID()}`
+export function codeIdempotencyKey(codeId: string): string {
+  return `ucty-code:${codeId}:${newKey()}`
 }
 
-export function codeEmail(details: { code: string; codeId: number; to: string }): MailMessage {
+export function codeEmail(details: { code: string; codeId: string; to: string }): MailMessage {
   let subject = `Kód ${details.code}`
   let body = [
     `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('Váš kód pro žádost o účet na doméně spolku:'))}</p>`,

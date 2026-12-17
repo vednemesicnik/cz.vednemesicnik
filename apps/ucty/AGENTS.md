@@ -47,8 +47,8 @@ pnpm format:check
 migrations from `db/migrations` before its first request, and its migrations follow the server kit's
 [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
 and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
-`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows and its code still makes a key with `randomUUID()`; #1538
-brings both to the CUIDs and adds the schema test.
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt; the
+suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema to them.
 `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
 [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 

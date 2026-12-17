@@ -121,7 +121,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
               {requests.map((request, index) => (
                 <TableRow columns={COLUMNS} isLast={index === requests.length - 1} key={request.id}>
                   <TableRowTitle
-                    href={routes.admin.requests.show.href({ id: String(request.id) })}
+                    href={routes.admin.requests.show.href({ id: request.id })}
                     sub={request.contactEmail}
                     title={`${request.firstName} ${request.lastName}`}
                   />

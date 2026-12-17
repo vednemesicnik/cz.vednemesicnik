@@ -26,7 +26,7 @@ import {
 export type NoticeRequest = {
   contactEmail: string
   firstName: string
-  id: number
+  id: string
   kind: RequestKind
   lastName: string
   message: string
@@ -46,8 +46,7 @@ const MESSAGE_STYLE = `${VALUE_STYLE};white-space:pre-wrap`
 
 /**
  * Stable across the Mailer client's retries and across a second submit of the same code, which
- * the store reports as not new anyway; `verifiedAt` keeps it apart from a deleted request's id
- * given to the next one.
+ * the store reports as not new anyway.
  */
 export function noticeIdempotencyKey(request: Pick<NoticeRequest, 'id' | 'verifiedAt'>): string {
   return `ucty-notice:${request.id}:${stamp(request.verifiedAt)}`

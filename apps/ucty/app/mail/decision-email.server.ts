@@ -21,8 +21,8 @@ import {
  * text and goes in as plain text with its line breaks.
  */
 
-/** The request a decision e-mail is about. */
-export type DecidedRequest = { contactEmail: string; decision: Decision; id: number }
+/** The request a decision e-mail is about, named by its `rowid` (`decisionIdempotencyKey`). */
+export type DecidedRequest = { contactEmail: string; decision: Decision; rowid: number }
 
 /* The reason, quoted on a ground of its own with its own text colour (`html.server.ts`). */
 const QUOTE_STYLE =
@@ -40,11 +40,16 @@ const SUBJECTS = {
 } as const
 
 /**
- * The same for every _Poslat znovu_ of one decision, so the applicant gets the e-mail once; the
- * decision's time keeps it apart from a deleted request's id given to the next one.
+ * The same for every _Poslat znovu_ of one decision, so the applicant gets the e-mail once. It
+ * names the request by its `rowid`, not its CUID: the migration that gave the rows CUIDs kept
+ * each one's old number as its `rowid`, so a decision whose e-mail went before it, its answer
+ * lost, keeps the key it went with. The decision's time keeps it apart from a deleted request's
+ * `rowid`, which SQLite gives to the next one.
  */
-export function decisionIdempotencyKey(request: Pick<DecidedRequest, 'decision' | 'id'>): string {
-  return `ucty-${request.decision.kind}:${request.id}:${stamp(request.decision.at)}`
+export function decisionIdempotencyKey(
+  request: Pick<DecidedRequest, 'decision' | 'rowid'>,
+): string {
+  return `ucty-${request.decision.kind}:${request.rowid}:${stamp(request.decision.at)}`
 }
 
 function paragraph(text: string, style: string = PARAGRAPH_STYLE): string {

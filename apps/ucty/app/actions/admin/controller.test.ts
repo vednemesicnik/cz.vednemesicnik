@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import {
@@ -398,15 +399,17 @@ describe('the requests', () => {
     proposed?: string | null
     source?: string | null
     verifiedAt: string
-  }): number {
-    let row = connection
+  }): string {
+    let id = newRowId()
+    connection
       .prepare(
         `INSERT INTO requests
-           (first_name, last_name, contact_email, kind, message, source, proposed_address,
+           (id, first_name, last_name, contact_email, kind, message, source, proposed_address,
             created_at, verified_at)
-         VALUES (?, ?, ?, 'member', ?, ?, ?, ?, ?) RETURNING id`,
+         VALUES (?, ?, ?, ?, 'member', ?, ?, ?, ?, ?)`,
       )
-      .get(
+      .run(
+        id,
         fields.firstName,
         fields.lastName,
         fields.email,
@@ -415,8 +418,8 @@ describe('the requests', () => {
         fields.proposed === undefined ? 'petr.maly@vednemesicnik.test' : fields.proposed,
         fields.verifiedAt,
         fields.verifiedAt,
-      ) as { id: number }
-    return row.id
+      )
+    return id
   }
 
   before(async () => {
@@ -452,10 +455,10 @@ describe('the requests', () => {
     })
     connection
       .prepare(
-        `INSERT INTO requests (first_name, last_name, contact_email, kind, created_at)
-         VALUES ('Eva', 'Svobodová', 'eva.svobodova@external.test', 'member', ?)`,
+        `INSERT INTO requests (id, first_name, last_name, contact_email, kind, created_at)
+         VALUES (?, 'Eva', 'Svobodová', 'eva.svobodova@external.test', 'member', ?)`,
       )
-      .run('2026-12-01T08:00:00.000Z')
+      .run(newRowId(), '2026-12-01T08:00:00.000Z')
     let browser = browserOf(app)
     await browser.signIn()
 
@@ -512,13 +515,10 @@ describe('the requests', () => {
     )
     // _Zamítnout_ refuses a request, so it is a ghost in the danger tone.
     assert.match(body, /data-tone="danger" data-variant="ghost"[^>]*>Zamítnout<\/a>/)
-    assert.equal((await browser.get(routes.admin.requests.show.href({ id: '9999' }))).status, 404)
-    assert.equal((await browser.get(routes.admin.requests.show.href({ id: 'abc' }))).status, 404)
-    /* Past `Number.MAX_SAFE_INTEGER`, the address would name another id than it says. */
-    assert.equal(
-      (await browser.get(routes.admin.requests.show.href({ id: '9007199254740993' }))).status,
-      404,
-    )
+    /* An ID no row has, and addresses that are no ID at all. */
+    for (let other of [newRowId(), '9999', 'abc', `${id}x`]) {
+      assert.equal((await browser.get(routes.admin.requests.show.href({ id: other }))).status, 404)
+    }
   })
 
   it('corrects the name in a dialog, computes the address again and says so once', async () => {
@@ -600,7 +600,7 @@ describe('the requests', () => {
     })
     let administrator = connection
       .prepare('SELECT id FROM administrators WHERE email = ?')
-      .get(MARIE.email) as { id: number }
+      .get(MARIE.email) as { id: string }
     connection
       .prepare('UPDATE requests SET done_at = ?, created_address = ?, decided_by = ? WHERE id = ?')
       .run('2026-12-03T08:12:00.000Z', 'karel.novy@vednemesicnik.test', administrator.id, id)
@@ -831,7 +831,10 @@ describe('the requests', () => {
 
     await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
     assert.equal(mailer.sent.length, sentBefore + 1)
-    assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^ucty-done:${id}:`))
+    let { rowid } = connection.prepare('SELECT rowid FROM requests WHERE id = ?').get(id) as {
+      rowid: number
+    }
+    assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^ucty-done:${rowid}:`))
     let sent = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(sent, /E-mail o\u00a0založení účtu byl odeslán\./)
     assert.match(sent, /E-mail o\u00a0založení účtu odeslán/)

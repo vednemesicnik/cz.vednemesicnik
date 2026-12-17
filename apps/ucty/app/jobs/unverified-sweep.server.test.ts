@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
 import { sweepUnverified } from './unverified-sweep.server.ts'
@@ -18,17 +19,19 @@ describe('the hourly sweep', () => {
       ]) {
         await database.exec(
           sql`INSERT INTO requests
-                (first_name, last_name, contact_email, kind, form_token_hash, created_at, verified_at)
-              VALUES ('Petr', 'Malý', ${`${token}@external.test`}, 'member', ${token}, ${createdAt}, ${verifiedAt})`,
+                (id, first_name, last_name, contact_email, kind, form_token_hash, created_at,
+                 verified_at)
+              VALUES (${newRowId()}, 'Petr', 'Malý', ${`${token}@external.test`}, 'member', ${token}, ${createdAt}, ${verifiedAt})`,
         )
       }
       await database.exec(
-        sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
-            SELECT id, 'hash', created_at, created_at FROM requests`,
+        sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
+            SELECT 'code-' || id, id, 'hash', created_at, created_at FROM requests`,
       )
       for (let at of ['2026-11-30T07:00:00.000Z', '2026-11-30T09:00:00.000Z']) {
         await database.exec(
-          sql`INSERT INTO limit_events (kind, key, at) VALUES ('form', 'local', ${at})`,
+          sql`INSERT INTO limit_events (id, kind, key, at)
+            VALUES (${newRowId()}, 'form', 'local', ${at})`,
         )
       }
       // An outcome is kept for an hour, not for 24.
@@ -51,7 +54,7 @@ describe('the hourly sweep', () => {
         (outcomes.rows ?? []).map((row) => row['token_hash']),
         ['lost-now'],
       )
-      let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY id`)
+      let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY rowid`)
       assert.deepEqual(
         (left.rows ?? []).map((row) => row['form_token_hash']),
         ['fresh', 'waiting'],

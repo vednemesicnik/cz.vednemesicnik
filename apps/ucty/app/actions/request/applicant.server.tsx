@@ -139,7 +139,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
   }
 
   /** Sends a code that is already committed, and marks it sent when the mail service took it. */
-  async function sendCode(code: string, codeId: number, to: string) {
+  async function sendCode(code: string, codeId: string, to: string) {
     let result = await mailer(codeEmail({ code, codeId, to }))
     if (result.ok) await requests.markSent(codeId, now())
     else await requests.markSendFailed(codeId, now())
