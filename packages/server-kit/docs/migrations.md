@@ -45,8 +45,8 @@ file (its `DATABASE_PATH`, or the default its guide names):
 **The suite.** The tests open `:memory:` databases and migrate them the same way, so a
 migration that does not run fails `pnpm test`. Each app's
 `app/data/schema-conventions.server.test.ts` also holds the migrated schema to § Writing the SQL
-with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's and Portál's today,
-Účty's with #1538 and Schůzky's with #1539.
+with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's, Portál's and Účty's
+today, Schůzky's with #1539.
 
 ## An applied migration is never edited
 
@@ -114,7 +114,9 @@ the example to copy.
   SQL, which `isRowId()` accepts. The rows are copied in their old ID order, so `ORDER BY rowid`
   keeps the order of writing, and `down.sql` numbers them again by `rowid`. Publikace's
   `20261211120000_cuid_row_ids` (with triggers) and Portál's `20261220120000_cuid_row_ids`
-  (without) do it.
+  (without) do it. When something outside the table holds a row's old number, the copy sets
+  `rowid` to it, and every later rebuild of that table copies `rowid` too: Účty's
+  `20261221120000_cuid_row_ids` does, because its decision e-mail's key names the request by it.
 - **A test migrates a seeded database through it**: the rows the old tables held, then
   `PRAGMA foreign_key_check` empty, `integrity_check` `ok`, and the triggers still firing; and
   it rolls back with `down.sql`. Publikace's `app/data/artwork-groups-migration.server.test.ts`

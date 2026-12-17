@@ -4,6 +4,7 @@ import { sql } from 'remix/data-table'
 import { normalizeEmail } from '../domain/email.ts'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The administrator of Účty: the one account `ADMIN_EMAIL` names (product decision 1), listed
@@ -15,7 +16,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 export type Administrator = {
   displayName: string | null
   email: string
-  id: number
+  id: string
 }
 
 export type AdministratorStore = {
@@ -38,7 +39,7 @@ function toAdministrator(row: Row): Administrator {
   return {
     displayName: typeof displayName === 'string' && displayName !== '' ? displayName : null,
     email: String(row['email']),
-    id: Number(row['id']),
+    id: String(row['id']),
   }
 }
 
@@ -85,7 +86,8 @@ export function createAdministratorStore(database: Database): AdministratorStore
           }
           if (address !== '' && !isListed) {
             await transaction.exec(
-              sql`INSERT INTO administrators (email, added_at) VALUES (${address}, ${stamp(when)})`,
+              sql`INSERT INTO administrators (id, email, added_at)
+                VALUES (${newRowId()}, ${address}, ${stamp(when)})`,
             )
           }
         }),

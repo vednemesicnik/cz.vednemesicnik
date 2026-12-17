@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 import { pragueDate } from '../../domain/time.ts'
@@ -61,11 +62,12 @@ let database: DatabaseSync
 function insert(email: string, columns: { verified?: string; done?: string; declined?: string }) {
   database
     .prepare(
-      `INSERT INTO requests (first_name, last_name, contact_email, kind, created_at,
+      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, created_at,
          verified_at, done_at, declined_at, decline_reason)
-       VALUES ('Petr', 'Malý', ?, 'member', ?, ?, ?, ?, ?)`,
+       VALUES (?, 'Petr', 'Malý', ?, 'member', ?, ?, ?, ?, ?)`,
     )
     .run(
+      newRowId(),
       email,
       VERIFIED_AT,
       columns.verified ?? null,

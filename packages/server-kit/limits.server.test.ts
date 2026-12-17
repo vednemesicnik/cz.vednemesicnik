@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'remix/test'
 import * as assert from './assert.ts'
 import { type OpenDatabase, openDatabase } from './database.server.ts'
 import { createLimitStore, type Limit, type LimitStore } from './limits.server.ts'
+import { isRowId, newRowId } from './row-id.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 const THREE_AN_HOUR: Limit = { cap: 3, window: Temporal.Duration.from({ hours: 1 }) }
@@ -58,5 +59,26 @@ describe('the limits', () => {
       sql`SELECT count(*) AS n FROM limit_events WHERE at < ${'2026-12-01T08:15:00.000Z'}`,
     )
     assert.equal(Number(left.rows?.[0]?.['n']), 0)
+  })
+})
+
+describe('the limits of an app keyed by CUIDs', () => {
+  it('writes each event with the ID the app makes', async () => {
+    let keyed = openDatabase(':memory:')
+    try {
+      await keyed.database.exec(
+        sql`CREATE TABLE limit_events (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
+          key TEXT NOT NULL, at TEXT NOT NULL) STRICT`,
+      )
+      let store = createLimitStore<'form'>(keyed.database, { newId: newRowId })
+
+      assert.equal(await store.reserve('form', 'local', THREE_AN_HOUR, AT), true)
+
+      let written = await keyed.database.exec(sql`SELECT id FROM limit_events`)
+      assert.equal(written.rows?.length, 1)
+      assert.ok(isRowId(written.rows?.[0]?.['id']))
+    } finally {
+      await keyed.close()
+    }
   })
 })

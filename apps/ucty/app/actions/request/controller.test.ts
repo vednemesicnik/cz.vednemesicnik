@@ -149,7 +149,7 @@ describe('the applicant’s request', () => {
         count(
           ucty.database,
           'SELECT count(*) AS n FROM codes WHERE id = ?',
-          Number(message.idempotencyKey?.split(':')[1]),
+          message.idempotencyKey?.split(':')[1] ?? '',
         ),
       )
     })
@@ -308,7 +308,7 @@ describe('the applicant’s request', () => {
     // No name and no link; the one address in it is the logo's.
     assert.doesNotMatch(message.htmlBody, /Jana|Nováková|<a /)
     assert.deepEqual(message.htmlBody.match(/https?:[^"]+/g), [EMAIL_LOGO_URL])
-    assert.match(message.idempotencyKey ?? '', /^ucty-code:\d+:[0-9a-f-]{36}$/)
+    assert.match(message.idempotencyKey ?? '', /^ucty-code:[0-9a-z]{24}$/)
     // The code was committed before its e-mail went.
     assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)
     // Only its hash is kept.

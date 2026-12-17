@@ -47,8 +47,8 @@ pnpm format:check
 migrations from `db/migrations` before its first request, and its migrations follow the server kit's
 [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
 and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
-`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows and its code still makes a key with `randomUUID()`; #1538
-brings both to the CUIDs and adds the schema test.
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt; the
+suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema to them.
 `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
 [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
@@ -197,7 +197,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/admin/requests/12`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/admin/requests/<id>`, `?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.

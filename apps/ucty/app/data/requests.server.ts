@@ -7,6 +7,7 @@ import type { RequestKind } from '../domain/request-form.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The applicants' requests and their codes (architecture § Data model). The state of a request
@@ -18,7 +19,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 export type UnverifiedRequest = {
   contactEmail: string
   firstName: string
-  id: number
+  id: string
   kind: RequestKind
   lastName: string
   message: string
@@ -31,7 +32,7 @@ export type CurrentCode = {
   attempts: number
   codeHash: string
   expiresAt: Temporal.Instant
-  id: number
+  id: string
   /** When the mail service refused its e-mail or did not answer; `null` until then. */
   sendFailedAt: Temporal.Instant | null
   /** When the mail service took its e-mail; `null` until then. */
@@ -103,13 +104,18 @@ export type VerifiedRequest = {
   /** `null` while the request waits. */
   decision: Decision | null
   firstName: string
-  id: number
+  id: string
   kind: RequestKind
   lastName: string
   /** Empty when the applicant wrote none. */
   message: string
   /** `null` when the name gives none (`proposeAddress`). */
   proposedAddress: string | null
+  /**
+   * SQLite's number of the row, never shown: the decision e-mail's key names the request by it
+   * (`decision-email.server.ts`).
+   */
+  rowid: number
   /** The `from` key it came with, one `app/domain/entry-sources.ts` named when it came. */
   source: string | null
   state: Exclude<RequestState, 'unverified'>
@@ -130,10 +136,10 @@ export type RequestEvent =
   | {
       administrator: string | null
       at: Temporal.Instant
-      id: number
+      id: string
       kind: 'corrected' | DecidedState
     }
-  | { at: Temporal.Instant; id: number; kind: 'mail_failed'; mail: FailedMail }
+  | { at: Temporal.Instant; id: string; kind: 'mail_failed'; mail: FailedMail }
 
 export type NameCorrection =
   | { outcome: 'corrected' }
@@ -153,7 +159,7 @@ export type DecisionRecord =
 
 export type RequestStore = {
   /** Adds a newer code for a request; the older ones stop counting. Answers its id. */
-  addCode(requestId: number, codeHash: string, at: Temporal.Instant): Promise<number>
+  addCode(requestId: string, codeHash: string, at: Temporal.Instant): Promise<string>
   /**
    * Stores an unverified request and its first code in one transaction, deleting the unverified
    * request the same browser held before. Answers the ids of the request and the code, or `null`
@@ -162,47 +168,47 @@ export type RequestStore = {
   createUnverified(
     request: NewUnverifiedRequest,
     at: Temporal.Instant,
-  ): Promise<{ codeId: number; requestId: number } | null>
+  ): Promise<{ codeId: string; requestId: string } | null>
   /**
    * Corrects an applicant's typo in the name while the request waits, with its proposed address
    * computed again, and writes who did it into the history, in one transaction.
    */
   correctName(
-    id: number,
+    id: string,
     name: { firstName: string; lastName: string; proposedAddress: string | null },
-    administratorId: number,
+    administratorId: string,
     at: Temporal.Instant,
   ): Promise<NameCorrection>
   /** How many verified requests are in each state, for the filter and the panel. */
   countByState(): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
-  currentCode(requestId: number): Promise<CurrentCode | null>
+  currentCode(requestId: string): Promise<CurrentCode | null>
   /**
    * Marks a waiting request done, or declined with the reason, and writes who did it into the
    * history, in one transaction. A decision is never changed.
    */
   decide(
-    id: number,
+    id: string,
     decision: DecisionInput,
-    administratorId: number,
+    administratorId: string,
     at: Temporal.Instant,
   ): Promise<DecisionRecord>
   /** The request with this id once its code was entered, or `null`. */
-  findVerified(id: number): Promise<VerifiedRequest | null>
+  findVerified(id: string): Promise<VerifiedRequest | null>
   /** What the code step ended in for a cookie's token, while it is kept, or `null`. */
   findOutcome(tokenHash: string, at: Temporal.Instant): Promise<RequestOutcome | null>
   /** The unverified request a cookie's token is bound to, or `null`. */
   findUnverified(tokenHash: string): Promise<UnverifiedRequest | null>
   /** What happened to a request after its code, newest first; the verification is not in it. */
-  history(id: number): Promise<RequestEvent[]>
+  history(id: string): Promise<RequestEvent[]>
   /** The requests in a state, the one waiting longest first (`20b`). */
   listByState(state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
   /** The mail service took the e-mail about the decision; the first time is the one kept. */
-  markDecisionMailed(id: number, at: Temporal.Instant): Promise<void>
+  markDecisionMailed(id: string, at: Temporal.Instant): Promise<void>
   /** The mail service refused the code's e-mail or did not answer. */
-  markSendFailed(codeId: number, at: Temporal.Instant): Promise<void>
-  markSent(codeId: number, at: Temporal.Instant): Promise<void>
+  markSendFailed(codeId: string, at: Temporal.Instant): Promise<void>
+  markSent(codeId: string, at: Temporal.Instant): Promise<void>
   /** Writes into the history that an e-mail about the request did not go. */
-  recordMailFailed(id: number, mail: FailedMail, at: Temporal.Instant): Promise<void>
+  recordMailFailed(id: string, mail: FailedMail, at: Temporal.Instant): Promise<void>
   /**
    * The same form sent again (`10g`): binds the unverified request its first send created to a
    * new cookie token, since only the old token's hash is stored, and answers it; `null` when the
@@ -214,7 +220,7 @@ export type RequestStore = {
    * codes sent at once cannot share an attempt. Answers the attempts used with this one, or null
    * when the code has none left, has expired or is no longer the request's newest.
    */
-  takeAttempt(codeId: number, at: Temporal.Instant): Promise<number | null>
+  takeAttempt(codeId: string, at: Temporal.Instant): Promise<number | null>
   /** Deletes requests decided before `before`, with their history. Answers how many went. */
   sweepDecided(before: Temporal.Instant): Promise<number>
   /** Deletes the outcomes kept since before `before`. Answers how many went. */
@@ -229,8 +235,8 @@ export type RequestStore = {
    *   same transaction, so a send whose answer was lost finds `10c` or `10d` (`10g`).
    */
   verify(
-    request: { contactEmail: string; id: number },
-    codeId: number,
+    request: { contactEmail: string; id: string },
+    codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
     keepFor?: { source: string | null; tokenHash: string },
@@ -270,10 +276,6 @@ function isFormKeyTaken(error: unknown): boolean {
   )
 }
 
-function idOf(rows: Row[] | undefined): number {
-  return Number(rows?.[0]?.['id'])
-}
-
 function kindOf(value: unknown): RequestKind {
   return value === 'editor_in_chief' ? 'editor_in_chief' : 'member'
 }
@@ -288,7 +290,7 @@ function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
   return {
     contactEmail: String(row['contact_email']),
     firstName: String(row['first_name']),
-    id: Number(row['id']),
+    id: String(row['id']),
     kind: kindOf(row['kind']),
     lastName: String(row['last_name']),
     message: typeof row['message'] === 'string' ? row['message'] : '',
@@ -296,16 +298,19 @@ function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
   }
 }
 
-/* The ordering column of each state: the one waiting longest, or decided longest ago, first. */
+/*
+ * The ordering column of each state: the one waiting longest, or decided longest ago, first, and
+ * of two at the same moment the one written first.
+ */
 const LISTS = {
   declined: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
     WHERE verified_at IS NOT NULL AND declined_at IS NOT NULL AND done_at IS NULL
-    ORDER BY declined_at, id`,
+    ORDER BY declined_at, rowid`,
   done: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE verified_at IS NOT NULL AND done_at IS NOT NULL ORDER BY done_at, id`,
+    WHERE verified_at IS NOT NULL AND done_at IS NOT NULL ORDER BY done_at, rowid`,
   waiting: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
     WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
-    ORDER BY verified_at, id`,
+    ORDER BY verified_at, rowid`,
 }
 
 const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
@@ -313,7 +318,7 @@ const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
     contactEmail: string,
-    exceptId?: number,
+    exceptId?: string,
   ): Promise<Temporal.Instant | null> {
     let result = await database.exec(
       sql`SELECT verified_at FROM requests
@@ -324,22 +329,24 @@ export function createRequestStore(database: Database): RequestStore {
     return instantOf(result.rows?.[0]?.['verified_at'])
   }
 
-  async function isNewest(requestId: number, codeId: number): Promise<boolean> {
+  /* The newest code is the one written last, by `rowid`: a CUID says nothing about when. */
+  async function isNewest(requestId: string, codeId: string): Promise<boolean> {
     let result = await database.exec(
-      sql`SELECT max(id) AS id FROM codes WHERE request_id = ${requestId}`,
+      sql`SELECT id FROM codes WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
     )
-    return idOf(result.rows) === codeId
+    return result.rows?.[0]?.['id'] === codeId
   }
 
   return {
     addCode(requestId, codeHash, at) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
-              VALUES (${requestId}, ${codeHash}, ${stamp(at)}, ${stamp(at.add(CODE_LIFETIME))})
-              RETURNING id`,
+        let id = newRowId()
+        await database.exec(
+          sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
+              VALUES (${id}, ${requestId}, ${codeHash}, ${stamp(at)},
+                ${stamp(at.add(CODE_LIFETIME))})`,
         )
-        return idOf(result.rows)
+        return id
       })
     },
 
@@ -352,23 +359,23 @@ export function createRequestStore(database: Database): RequestStore {
                 WHERE form_token_hash = ${request.replacesTokenHash} AND verified_at IS NULL`,
             )
           }
-          let inserted = await transaction.exec(
+          let requestId = newRowId()
+          await transaction.exec(
             sql`INSERT INTO requests
-                (first_name, last_name, contact_email, kind, message, source, form_token_hash,
-                 form_key_hash, created_at)
-              VALUES (${request.firstName}, ${request.lastName}, ${request.contactEmail},
-                ${request.kind}, ${request.message === '' ? null : request.message},
-                ${request.source}, ${request.tokenHash}, ${request.formKeyHash}, ${stamp(at)})
-              RETURNING id`,
+                (id, first_name, last_name, contact_email, kind, message, source,
+                 form_token_hash, form_key_hash, created_at)
+              VALUES (${requestId}, ${request.firstName}, ${request.lastName},
+                ${request.contactEmail}, ${request.kind},
+                ${request.message === '' ? null : request.message}, ${request.source},
+                ${request.tokenHash}, ${request.formKeyHash}, ${stamp(at)})`,
           )
-          let requestId = idOf(inserted.rows)
-          let code = await transaction.exec(
-            sql`INSERT INTO codes (request_id, code_hash, created_at, expires_at)
-              VALUES (${requestId}, ${request.codeHash}, ${stamp(at)},
-                ${stamp(at.add(CODE_LIFETIME))})
-              RETURNING id`,
+          let codeId = newRowId()
+          await transaction.exec(
+            sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
+              VALUES (${codeId}, ${requestId}, ${request.codeHash}, ${stamp(at)},
+                ${stamp(at.add(CODE_LIFETIME))})`,
           )
-          return { codeId: idOf(code.rows), requestId }
+          return { codeId, requestId }
         }),
       ).catch((error: unknown) => {
         if (isFormKeyTaken(error)) return null
@@ -400,8 +407,8 @@ export function createRequestStore(database: Database): RequestStore {
                 WHERE id = ${id}`,
           )
           await transaction.exec(
-            sql`INSERT INTO request_events (request_id, kind, administrator_id, at)
-                VALUES (${id}, 'corrected', ${administratorId}, ${stamp(at)})`,
+            sql`INSERT INTO request_events (id, request_id, kind, administrator_id, at)
+                VALUES (${newRowId()}, ${id}, 'corrected', ${administratorId}, ${stamp(at)})`,
           )
           return { outcome: 'corrected' }
         }),
@@ -427,7 +434,7 @@ export function createRequestStore(database: Database): RequestStore {
     async currentCode(requestId) {
       let result = await database.exec(
         sql`SELECT id, code_hash, expires_at, sent_at, send_failed_at, attempts FROM codes
-            WHERE request_id = ${requestId} ORDER BY id DESC LIMIT 1`,
+            WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
       )
       let row = result.rows?.[0]
       if (row === undefined) return null
@@ -435,7 +442,7 @@ export function createRequestStore(database: Database): RequestStore {
         attempts: Number(row['attempts']),
         codeHash: String(row['code_hash']),
         expiresAt: Temporal.Instant.from(String(row['expires_at'])),
-        id: Number(row['id']),
+        id: String(row['id']),
         sendFailedAt: instantOf(row['send_failed_at']),
         sentAt: instantOf(row['sent_at']),
       }
@@ -443,7 +450,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     async findVerified(id) {
       let result = await database.exec(
-        sql`SELECT requests.id, first_name, last_name, contact_email, kind, message, source,
+        sql`SELECT requests.id, requests.rowid, first_name, last_name, contact_email, kind, message, source,
               proposed_address, verified_at, done_at, declined_at,
               decline_reason, decision_mailed_at,
               coalesce(administrators.display_name, administrators.email) AS decided_by
@@ -475,11 +482,12 @@ export function createRequestStore(database: Database): RequestStore {
         contactEmail: String(row['contact_email']),
         decision,
         firstName: String(row['first_name']),
-        id: Number(row['id']),
+        id: String(row['id']),
         kind: kindOf(row['kind']),
         lastName: String(row['last_name']),
         message: textOrNull(row['message']) ?? '',
         proposedAddress: textOrNull(row['proposed_address']),
+        rowid: Number(row['rowid']),
         source: textOrNull(row['source']),
         state: state === 'unverified' ? 'waiting' : state,
         verifiedAt,
@@ -508,8 +516,8 @@ export function createRequestStore(database: Database): RequestStore {
             return existing.rows?.[0] === undefined ? { outcome: 'gone' } : { outcome: 'decided' }
           }
           await transaction.exec(
-            sql`INSERT INTO request_events (request_id, kind, administrator_id, at)
-                VALUES (${id}, ${decision.kind}, ${administratorId}, ${stamp(at)})`,
+            sql`INSERT INTO request_events (id, request_id, kind, administrator_id, at)
+                VALUES (${newRowId()}, ${id}, ${decision.kind}, ${administratorId}, ${stamp(at)})`,
           )
           return { outcome: 'recorded' }
         }),
@@ -546,11 +554,11 @@ export function createRequestStore(database: Database): RequestStore {
               coalesce(administrators.display_name, administrators.email) AS administrator
             FROM request_events
               LEFT JOIN administrators ON administrators.id = request_events.administrator_id
-            WHERE request_id = ${id} ORDER BY request_events.at DESC, request_events.id DESC`,
+            WHERE request_id = ${id} ORDER BY request_events.at DESC, request_events.rowid DESC`,
       )
       return (result.rows ?? []).flatMap((row): RequestEvent[] => {
         let at = Temporal.Instant.from(String(row['at']))
-        let id = Number(row['id'])
+        let id = String(row['id'])
         let kind = row['kind']
         if (kind === 'mail_failed') {
           let mail = FAILED_MAILS.find((each) => each === row['mail'])
@@ -568,7 +576,7 @@ export function createRequestStore(database: Database): RequestStore {
       return (result.rows ?? []).map((row) => ({
         contactEmail: String(row['contact_email']),
         firstName: String(row['first_name']),
-        id: Number(row['id']),
+        id: String(row['id']),
         kind: kindOf(row['kind']),
         lastName: String(row['last_name']),
         verifiedAt: Temporal.Instant.from(String(row['verified_at'])),
@@ -602,8 +610,8 @@ export function createRequestStore(database: Database): RequestStore {
     recordMailFailed(id, mail, at) {
       return oneAtATime(database, async () => {
         await database.exec(
-          sql`INSERT INTO request_events (request_id, kind, mail, at)
-              VALUES (${id}, 'mail_failed', ${mail}, ${stamp(at)})`,
+          sql`INSERT INTO request_events (id, request_id, kind, mail, at)
+              VALUES (${newRowId()}, ${id}, 'mail_failed', ${mail}, ${stamp(at)})`,
         )
       })
     },
@@ -624,8 +632,9 @@ export function createRequestStore(database: Database): RequestStore {
         let result = await database.exec(
           sql`UPDATE codes SET attempts = attempts + 1
                 WHERE id = ${codeId} AND attempts < ${CODE_ATTEMPTS} AND expires_at > ${stamp(at)}
-                  AND id = (SELECT max(id) FROM codes AS newest
-                            WHERE newest.request_id = codes.request_id)
+                  AND id = (SELECT newest.id FROM codes AS newest
+                            WHERE newest.request_id = codes.request_id
+                            ORDER BY newest.rowid DESC LIMIT 1)
                 RETURNING attempts`,
         )
         let row = result.rows?.[0]
@@ -672,8 +681,8 @@ export function createRequestStore(database: Database): RequestStore {
   }
 
   async function verifyNow(
-    request: { contactEmail: string; id: number },
-    codeId: number,
+    request: { contactEmail: string; id: string },
+    codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
     keepFor: { source: string | null; tokenHash: string } | undefined,

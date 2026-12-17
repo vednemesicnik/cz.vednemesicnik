@@ -115,7 +115,7 @@ erDiagram
   ADMINISTRATOR ||--o{ SESSION : "signed in, by email"
 
   REQUEST {
-    int id PK
+    text id PK "a CUID"
     text first_name
     text last_name
     text contact_email "lower case, unique among waiting requests"
@@ -130,12 +130,12 @@ erDiagram
     instant done_at
     text created_address "unused since #1222; a later contract migration drops it"
     instant declined_at "and decline_reason"
-    int decided_by FK
+    text decided_by FK
     instant decision_mailed_at "when the mail service took the decision's e-mail; null until then"
   }
   CODE {
-    int id PK
-    int request_id FK
+    text id PK "a CUID"
+    text request_id FK
     text code_hash "SHA-256, never the code"
     instant sent_at "when the mail service took it"
     instant send_failed_at "when it refused or did not answer; neither while on its way"
@@ -152,15 +152,15 @@ erDiagram
     instant created_at "kept one hour"
   }
   REQUEST_EVENT {
-    int id PK
-    int request_id FK
+    text id PK "a CUID"
+    text request_id FK
     text kind "corrected, done, declined, mail_failed"
     text mail "notice, done or declined: only on mail_failed"
-    int administrator_id FK "empty on mail_failed"
+    text administrator_id FK "empty on mail_failed"
     instant at
   }
   ADMINISTRATOR {
-    int id PK
+    text id PK "a CUID"
     text email "on AUTHORIZED_DOMAIN, unique among the listed"
     text display_name "from Google at the sign-in"
     text added_by "always empty: the administrator comes from ADMIN_EMAIL"
@@ -281,7 +281,9 @@ sequenceDiagram
 
 The e-mail goes after the commit. A mail failure keeps the decision, writes `mail_failed` into the
 history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
-retry is one message. A sent decision e-mail stamps `decision_mailed_at`; the request's page offers
+retry is one message. The key names the request by its `rowid`, which the migration to CUIDs set
+to each row's old number, so a decision e-mail that went before it, its answer lost, is not sent
+twice after it. A sent decision e-mail stamps `decision_mailed_at`; the request's page offers
 _Poslat znovu_ while a decided request has none, and every failed attempt is one more `mail_failed`
 row. A decision is never changed: one posted for a request another window decided first writes
 nothing. The notice of a new request fails the same way, without _Poslat znovu_: it goes once.
