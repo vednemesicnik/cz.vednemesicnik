@@ -257,7 +257,8 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   `articles`, `artworks`, `links`, `review`, `settings`, `ui`, `data`, `jobs`, `mail`,
   `proofreading`, `copy` — `feat(publikace/issues): …`. The repository's own work keeps its
   scopes (`agents`, `skills`, `docs`).
-- **Rules** — Publikace's rules (§ Agent Rules below) and the repository's shared rules; the
+- **Rules** — Publikace's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the
   `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `publikace`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

@@ -117,7 +117,8 @@ partnerships and the events stay on Google Drive and are only linked; the tasks 
 Settled on 17 Dec 2026 (#1498). States are derived from timestamps and nullable references, never
 stored as enums, as in Účty and Úkoly.
 
-Every row is keyed by a CUID the app makes (`newRowId()`) and every reference is text, as the
+Every row with an `id` is keyed by a CUID the app makes (`newRowId()`) and every reference to one
+is text, as the
 server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md) § Writing the
 SQL says for every Remix app; the order of writing is `rowid`, never the ID (#1537).
 

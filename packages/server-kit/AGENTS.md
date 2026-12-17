@@ -94,8 +94,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
 - **`schema-conventions.server.ts`** — `schemaDepartures(database)`, every departure of a
   migrated schema from [docs/migrations.md](docs/migrations.md) § Writing the SQL: a table not
-  `STRICT`, a key or a reference not `TEXT`, a boolean without its `CHECK`. Each app's suite
-  expects none.
+  `STRICT`, a key or a reference not `TEXT`, a boolean not `INTEGER NOT NULL` with its `CHECK`. Publikace's and Portál's
+  suites expect none; Účty's and Schůzky's join with #1538 and #1539.
 
 - **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
   (`formText()`, `rowIdParam()`, and `idParam()` for an app whose rows are still counted) and `roleLost(context, home)`, the answer to a sender who no longer

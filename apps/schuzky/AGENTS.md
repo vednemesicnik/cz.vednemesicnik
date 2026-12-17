@@ -70,7 +70,9 @@ pnpm format:check
 pending migrations from `db/migrations` before its first request, and its migrations follow the server kit's
 [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
 and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
-`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows; #1539 brings them to the CUIDs. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows, three of its booleans (`has_meet`, `is_moved`) lack their
+`CHECK` and its code still makes keys with `randomUUID()`; #1539 brings them to the conventions
+and adds the schema test. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app is
@@ -147,7 +149,8 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
 - **Commit scopes** — `schuzky` or `schuzky/<area>`: `meetings`, `vote`, `results`, `settings`,
   `auth`, `calendar`, `mail`, `jobs`, `data`, `ui`, `copy` — `feat(schuzky/vote): …`. The
   repository's own work keeps its scopes.
-- **Rules** — Schůzky's rules (§ Agent Rules below) and the repository's shared rules; the
+- **Rules** — Schůzky's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the
   `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `schuzky`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

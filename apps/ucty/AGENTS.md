@@ -47,7 +47,8 @@ pnpm format:check
 migrations from `db/migrations` before its first request, and its migrations follow the server kit's
 [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
 and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
-`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows; #1538 brings them to the CUIDs.
+`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. Its tables still count their rows and its code still makes a key with `randomUUID()`; #1538
+brings both to the CUIDs and adds the schema test.
 `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
 [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
@@ -131,7 +132,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
 - **Commit scopes** — `ucty` or `ucty/<area>`: `request`, `admin`, `settings`, `mail`, `api`,
   `data`, `jobs`, `ui`, `copy` — `feat(ucty/request): …`. The repository's own work keeps its
   scopes.
-- **Rules** — Účty's rules (§ Agent Rules below) and the repository's shared rules; the `remix`
+- **Rules** — Účty's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix`
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `ucty`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

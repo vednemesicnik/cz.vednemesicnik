@@ -54,8 +54,8 @@ async function references(db: Database) {
 }
 
 /*
- * A row in every table, with the second section written before the first one by ID, so the
- * order of writing and the order of IDs differ.
+ * A row in every table, the sections' positions running against their IDs, so the order of
+ * writing (their IDs) differs from the order on the page.
  */
 async function seededBeforeCuids() {
   let opened = openDatabase(':memory:')

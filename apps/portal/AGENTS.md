@@ -111,7 +111,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
 - **Commit scopes** — `portal` or `portal/<area>`: `dashboard`, `guides`, `links`, `shared`,
   `sources`, `settings`, `auth`, `data`, `ui`, `copy` — `feat(portal/guides): …`. The repository's
   own work keeps its scopes.
-- **Rules** — Portál's rules (§ Agent Rules below) and the repository's shared rules; the `remix`
+- **Rules** — Portál's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
+  [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix`
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `portal`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed

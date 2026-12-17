@@ -45,7 +45,8 @@ file (its `DATABASE_PATH`, or the default its guide names):
 **The suite.** The tests open `:memory:` databases and migrate them the same way, so a
 migration that does not run fails `pnpm test`. Each app's
 `app/data/schema-conventions.server.test.ts` also holds the migrated schema to § Writing the SQL
-with `schemaDepartures()` (`schema-conventions.server.ts` here).
+with `schemaDepartures()` (`schema-conventions.server.ts` here): Publikace's and Portál's today,
+Účty's with #1538 and Schůzky's with #1539.
 
 ## An applied migration is never edited
 
@@ -117,7 +118,7 @@ the example to copy.
 - **A test migrates a seeded database through it**: the rows the old tables held, then
   `PRAGMA foreign_key_check` empty, `integrity_check` `ok`, and the triggers still firing; and
   it rolls back with `down.sql`. Publikace's `app/data/artwork-groups-migration.server.test.ts`
-  and each app's `app/data/cuid-row-ids-migration.server.test.ts` do it.
+  and `app/data/cuid-row-ids-migration.server.test.ts` in Publikace and Portál do it.
 - **Out of the runner's transaction, the journal is written after the script's own `COMMIT`.**
   A process killed between the two leaves the schema changed and the migration unrecorded, and
   the next start fails on the first statement that cannot run twice. `pnpm db:status` then shows
