@@ -26,7 +26,7 @@ row's ID from an address in Settings.
 **A test reads each schema.** `schemaDepartures(database)` (`schema-conventions.server.ts`)
 lists every table that is not `STRICT`, every key of one column that is not `TEXT` but a
 one-row table's `id` with `CHECK (id = 1)`, every reference not `TEXT` (a `REFERENCES` column, or
-one named `id` or `*_id`), and every `is_`/`has_`/`can_`/`keeps_` column that is not
+one named `id` or `*_id`), and every `is_`/`are_`/`has_`/`can_`/`keeps_` column that is not
 `INTEGER NOT NULL` with `CHECK (x IN (0, 1))`. Publikace's and Portál's
 `app/data/schema-conventions.server.test.ts` migrate a database in memory and expect none.
 

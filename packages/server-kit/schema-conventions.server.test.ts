@@ -124,7 +124,8 @@ describe('schemaDepartures', () => {
           has_meet INTEGER NOT NULL DEFAULT 0,
           is_moved INTEGER NOT NULL CHECK (is_moved IN (0, 2)),
           can_edit TEXT NOT NULL CHECK (can_edit IN (0, 1)),
-          is_open INTEGER CHECK (is_open IN (0, 1))
+          is_open INTEGER CHECK (is_open IN (0, 1)),
+          are_votes_visible INTEGER NOT NULL
         ) STRICT;
       `),
       [
@@ -132,6 +133,7 @@ describe('schemaDepartures', () => {
         'meetings.is_moved: a boolean is not INTEGER NOT NULL with CHECK (is_moved IN (0, 1))',
         'meetings.can_edit: a boolean is not INTEGER NOT NULL with CHECK (can_edit IN (0, 1))',
         'meetings.is_open: a boolean is not INTEGER NOT NULL with CHECK (is_open IN (0, 1))',
+        'meetings.are_votes_visible: a boolean is not INTEGER NOT NULL with CHECK (are_votes_visible IN (0, 1))',
       ],
     )
   })

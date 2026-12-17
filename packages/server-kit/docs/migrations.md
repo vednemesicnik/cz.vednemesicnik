@@ -70,7 +70,7 @@ primary key, a reference, a boolean); the rest hold by review.
 - **`STRICT` tables**, so a column holds only its declared type (`INTEGER`, `REAL`, `TEXT`,
   `BLOB`, `ANY`).
 - **A boolean is `INTEGER NOT NULL` with `CHECK (x IN (0, 1))`**, named as a question (`is_`,
-  `has_`, `can_`, `keeps_`).
+  `are_`, `has_`, `can_`, `keeps_`).
 - **A time is UTC ISO 8601 text with milliseconds** (`2026-11-17T08:12:00.000Z`, `stamp()` from
   `stamp.ts` here), always the same length, so comparing two as text orders them in time.
 - **Foreign keys hold** because the app turns them on for its connection (`openDatabase` sets

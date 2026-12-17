@@ -6,8 +6,11 @@ import type { Database } from 'remix/data-table'
  * to them as it stands. Each app's suite migrates a database in memory and expects no departure.
  */
 
-/** A question a boolean column's name asks: `is_admin`, `has_meet`, `can_edit`, `keeps_content`. */
-const BOOLEAN_NAME = /^(is|has|can|keeps)_/
+/**
+ * A question a boolean column's name asks: `is_admin`, `has_meet`, `can_edit`, `keeps_content`,
+ * `are_votes_visible`.
+ */
+const BOOLEAN_NAME = /^(is|are|has|can|keeps)_/
 
 type Column = { name: string; notnull: number; pk: number; type: string }
 
@@ -93,7 +96,7 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
       if (
         BOOLEAN_NAME.test(column.name) &&
         (column.type !== 'INTEGER' ||
-          column.notnull !== 1 ||
+          Number(column.notnull) !== 1 ||
           !hasCheck(createSql, `${column.name} IN (0, 1)`))
       ) {
         departures.push(
