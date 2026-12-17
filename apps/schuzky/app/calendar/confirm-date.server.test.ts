@@ -32,7 +32,7 @@ let fake: FakeCalendar
 let confirmation: DateConfirmation
 let counter = 0
 
-async function created(hasOpenLink = false): Promise<{ key: string; slots: number[] }> {
+async function created(hasOpenLink = false): Promise<{ key: string; slots: string[] }> {
   counter += 1
   let result = await meetings.create({
     areVotesVisible: true,

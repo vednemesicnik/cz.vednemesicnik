@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type {
   DateChange,
@@ -20,8 +21,8 @@ import type { MeetingAccess } from './meeting-access.tsx'
 import type { RenderMeeting } from './render-meeting.tsx'
 
 /** A value of `SLOT_FIELD` names a date by its id; anything else chooses nothing. */
-function chosenSlotId(value: FormDataEntryValue | null): number | null {
-  return typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : null
+function chosenSlotId(value: FormDataEntryValue | null): string | null {
+  return isRowId(value) ? value : null
 }
 
 /** The event's time as the dialog showed it; `null` when the form does not say it. */

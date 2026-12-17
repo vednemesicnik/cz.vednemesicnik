@@ -4,7 +4,7 @@ import { buttonAttributes, buttonStyle } from '@vednemesicnik/ui/public/button-s
 
 /** One date the meeting proposes, once somebody has voted. */
 export type ProposedDate = {
-  id: number
+  id: string
   isRemoved: boolean
   /** `čt 3. 12., 17:30–19:00`. */
   label: string

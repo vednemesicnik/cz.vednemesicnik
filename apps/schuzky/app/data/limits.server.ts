@@ -5,6 +5,7 @@ import {
 } from '@vednemesicnik/server-kit/limits.server.ts'
 
 export type { Limit } from '@vednemesicnik/server-kit/limits.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
  * The limits of _Poslat odkaz znovu_ (`security.md` § Guests and their links): `link-address`
@@ -18,5 +19,5 @@ export type LimitKind = 'link-address' | 'link-client' | 'open-client'
 export type LimitStore = KitLimitStore<LimitKind>
 
 export function createLimitStore(database: Database): LimitStore {
-  return createKitLimitStore<LimitKind>(database)
+  return createKitLimitStore<LimitKind>(database, { newId: newRowId })
 }

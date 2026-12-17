@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { cancelsOn, warnsOn } from '../domain/abandonment.ts'
 import { canConfirm } from '../domain/meeting-state.ts'
@@ -22,8 +23,8 @@ import { readTimedMeeting } from './timed-meeting.server.ts'
  * meetings have one due and the notice of each. A meeting takes one transaction that reads
  * everything again, so nothing is written for a meeting that changed since the job looked.
  *
- * An e-mail nobody confirmed is written again on its own row: the id, and the idempotency key
- * made of it, stay, so the mail service can drop a repeat while it remembers the key.
+ * An e-mail nobody confirmed is written again on its own row: the id and the idempotency key
+ * written with it stay, so the mail service can drop a repeat while it remembers the key.
  */
 
 /** How long an e-mail without an answer may still be on its way, so no run sends it again. */
@@ -66,13 +67,26 @@ export type TimedNoticeStore = {
   remindVoters(query: { at: Temporal.Instant; key: string }): Promise<VotersReminded>
 }
 
-type WrittenNotice = { createdAt: Temporal.Instant; id: number; status: NoticeStatus }
+type WrittenNotice = {
+  createdAt: Temporal.Instant
+  id: string
+  mailKey: string
+  status: NoticeStatus
+}
 
-/** The notice in the columns `id`, `status` and `created_at`; `null` for a row without one. */
+/**
+ * The notice in the columns `id`, `status`, `created_at` and `mail_key`; `null` for a row without
+ * one.
+ */
 function writtenNotice(row: Record<string, unknown> | undefined): WrittenNotice | null {
   let createdAt = parseStamp(row?.['created_at'])
   if (row === undefined || createdAt === null) return null
-  return { createdAt, id: Number(row['id']), status: row['status'] as NoticeStatus }
+  return {
+    createdAt,
+    id: String(row['id']),
+    mailKey: String(row['mail_key']),
+    status: row['status'] as NoticeStatus,
+  }
 }
 
 /** Whether the e-mail is to be sent again: refused, or never answered. */
@@ -89,15 +103,16 @@ function isUnsettled(notice: WrittenNotice | null, at: Temporal.Instant): boolea
   return notice?.status === 'pending' && !isUnconfirmed(notice, at)
 }
 
-type Recipient = { email: string; inviteeId: number; isGuest: boolean }
+type Recipient = { email: string; inviteeId: string; isGuest: boolean }
 
 /**
- * Opens a notice again for another attempt, counted in the day of `at`. A guest gets a new link,
- * since the one the first attempt carried is kept only as its hash.
+ * Opens a notice again for another attempt under the key it was written with, counted in the day
+ * of `at`. A guest gets a new link, since the one the first attempt carried is kept only as its
+ * hash.
  */
 async function reopenNotice(
   db: Database,
-  noticeId: number,
+  notice: WrittenNotice,
   recipient: Recipient,
   at: Temporal.Instant,
 ): Promise<PendingEmail> {
@@ -105,14 +120,14 @@ async function reopenNotice(
   if (recipient.isGuest) {
     token = newToken()
     await db.exec(
-      sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-        VALUES (${recipient.inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
+      sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
+        VALUES (${newRowId()}, ${recipient.inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
     )
   }
   await db.exec(
-    sql`UPDATE notices SET status = 'pending', created_at = ${stamp(at)} WHERE id = ${noticeId}`,
+    sql`UPDATE notices SET status = 'pending', created_at = ${stamp(at)} WHERE id = ${notice.id}`,
   )
-  return { ...recipient, noticeId, token }
+  return { ...recipient, mailKey: notice.mailKey, noticeId: notice.id, token }
 }
 
 /** The meeting's newest notice of `kind` written on the Prague day `since` or later. */
@@ -124,9 +139,9 @@ async function latestNotice(
 ): Promise<WrittenNotice | null> {
   let from = pragueInstant(since.toPlainDateTime())
   let found = await db.exec(
-    sql`SELECT id, status, created_at FROM notices
+    sql`SELECT id, status, created_at, mail_key FROM notices
       WHERE meeting_key = ${key} AND kind = ${kind} AND created_at >= ${stamp(from)}
-      ORDER BY created_at DESC, id DESC LIMIT 1`,
+      ORDER BY created_at DESC, rowid DESC LIMIT 1`,
   )
   return writtenNotice(found.rows?.[0])
 }
@@ -160,7 +175,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
 
           let found = await db.exec(
             sql`SELECT invitees.id AS invitee_id, invitees.email, people.kind,
-                notices.id, notices.status, notices.created_at
+                notices.id, notices.status, notices.created_at, notices.mail_key
               FROM invitees
               JOIN people ON people.email = invitees.email
               LEFT JOIN notices ON notices.id = (
@@ -168,18 +183,18 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
                 WHERE latest.meeting_key = ${key} AND latest.invitee_id = invitees.id
                   AND latest.kind = 'reminder'
                   AND latest.created_at > ${stamp(at.subtract(REMINDER_INTERVAL))}
-                ORDER BY latest.status = 'sent' DESC, latest.created_at DESC, latest.id DESC
+                ORDER BY latest.status = 'sent' DESC, latest.created_at DESC, latest.rowid DESC
                 LIMIT 1
               )
               WHERE invitees.meeting_key = ${key} AND invitees.voted_at IS NULL
                 AND invitees.email <> ${meeting.organiser}
-              ORDER BY invitees.id`,
+              ORDER BY invitees.rowid`,
           )
           let voters = (found.rows ?? []).map((row) => ({
             last: writtenNotice(row),
             recipient: {
               email: String(row['email']),
-              inviteeId: Number(row['invitee_id']),
+              inviteeId: String(row['invitee_id']),
               isGuest: row['kind'] === 'guest',
             },
           }))
@@ -211,7 +226,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
                     kind: 'reminder',
                     organiser: meeting.organiser,
                   })
-                : await reopenNotice(db, last.id, recipient, at),
+                : await reopenNotice(db, last, recipient, at),
             )
           }
           return { reminders, status: 'written', unsettled }
@@ -230,7 +245,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
           let recipient = { email: organiser, inviteeId, isGuest: false }
           let write = async (kind: OrganiserNotice['kind'], last: WrittenNotice | null) =>
             last !== null && isUnconfirmed(last, at)
-              ? reopenNotice(db, last.id, recipient, at)
+              ? reopenNotice(db, last, recipient, at)
               : writeNotice(db, { ...recipient, at, key, kind, organiser })
 
           if (meeting.slots.some((slot) => canConfirm('pick', slot.startsAt, at))) {

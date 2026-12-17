@@ -1,3 +1,4 @@
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -75,9 +76,9 @@ describe('the users and the organiser groups', () => {
   it('lets only an administrator change anything', async () => {
     let refused = { ok: false, reason: 'not-admin' }
     assert.deepEqual(await users.addAdministrator(JAKUB, EVA, AT), refused)
-    assert.deepEqual(await users.removeAdministrator(JAKUB, 1), refused)
+    assert.deepEqual(await users.removeAdministrator(JAKUB, newRowId()), refused)
     assert.deepEqual(await groups.add(JAKUB, 'vybor@vednemesicnik.test', null, AT), refused)
-    assert.deepEqual(await groups.remove(JAKUB, 1), refused)
+    assert.deepEqual(await groups.remove(JAKUB, newRowId()), refused)
   })
 
   it('keeps one’s own role and the last administrator, and removes another', async () => {

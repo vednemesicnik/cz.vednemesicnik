@@ -8,7 +8,7 @@ function meeting(starts: string[], durationMinutes = 90) {
     deadline: Temporal.PlainDate.from('2026-11-27'),
     durationMinutes,
     slots: starts.map((start, index) => ({
-      id: index + 1,
+      id: String(index + 1),
       startsAt: Temporal.PlainDateTime.from(start),
     })),
   }

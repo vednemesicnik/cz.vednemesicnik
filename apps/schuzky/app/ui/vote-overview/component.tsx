@@ -25,7 +25,7 @@ export type VoteOverviewProps = {
   /** Where a removable row's ⋯ leads (`17h`). */
   meetingKey: string
   /** The organiser's _Vybrat_ under each date, where its confirmation asks (`14a`); none without. */
-  pickHref?: (slotId: number) => string
+  pickHref?: (slotId: string) => string
   rows: OverviewRow[]
 }
 

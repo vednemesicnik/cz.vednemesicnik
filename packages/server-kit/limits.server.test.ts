@@ -17,10 +17,10 @@ describe('the limits', () => {
     opened = openDatabase(':memory:')
     /* The table as an app's migration creates it (the module's own comment). */
     await opened.database.exec(
-      sql`CREATE TABLE limit_events (id INTEGER PRIMARY KEY, kind TEXT NOT NULL,
+      sql`CREATE TABLE limit_events (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
         key TEXT NOT NULL, at TEXT NOT NULL) STRICT`,
     )
-    limits = createLimitStore(opened.database)
+    limits = createLimitStore(opened.database, { newId: newRowId })
   })
 
   after(async () => {
@@ -60,25 +60,11 @@ describe('the limits', () => {
     )
     assert.equal(Number(left.rows?.[0]?.['n']), 0)
   })
-})
 
-describe('the limits of an app keyed by CUIDs', () => {
   it('writes each event with the ID the app makes', async () => {
-    let keyed = openDatabase(':memory:')
-    try {
-      await keyed.database.exec(
-        sql`CREATE TABLE limit_events (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
-          key TEXT NOT NULL, at TEXT NOT NULL) STRICT`,
-      )
-      let store = createLimitStore<'form'>(keyed.database, { newId: newRowId })
-
-      assert.equal(await store.reserve('form', 'local', THREE_AN_HOUR, AT), true)
-
-      let written = await keyed.database.exec(sql`SELECT id FROM limit_events`)
-      assert.equal(written.rows?.length, 1)
-      assert.ok(isRowId(written.rows?.[0]?.['id']))
-    } finally {
-      await keyed.close()
-    }
+    assert.equal(await limits.reserve('form', 'local', THREE_AN_HOUR, AT), true)
+    let written = await opened.database.exec(sql`SELECT id FROM limit_events WHERE key = 'local'`)
+    assert.equal(written.rows?.length, 1)
+    assert.ok(isRowId(written.rows?.[0]?.['id']))
   })
 })

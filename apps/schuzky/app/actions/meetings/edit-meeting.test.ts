@@ -198,7 +198,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
     await write(
       sql`UPDATE slots SET starts_at = ${yesterday()}
-        WHERE id = (SELECT MIN(id) FROM slots WHERE meeting_key = ${key})`,
+        WHERE id = (SELECT id FROM slots WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1)`,
     )
     let edit = routes.meetings.edit.href({ key })
     /* The form as it is drawn, without the props its islands hydrate from. */
@@ -539,7 +539,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let show = routes.meetings.show.href({ key })
     let [first, second] = await slotIdsOf(eva, key)
     let csrf = await eva.csrfToken(show)
-    let remove = /href="(\/m\/[^"]+\/invitees\/\d+\/remove)"/.exec(
+    let remove = /href="(\/m\/[^"]+\/invitees\/[a-z0-9]+\/remove)"/.exec(
       await textOf(jakub.get(show)),
     )?.[1]
     await jakub.post(remove!, { _csrf: await jakub.csrfToken(show) })

@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { parseStamp, stamp } from '../domain/time.ts'
 
@@ -20,7 +21,7 @@ export type User = {
   /** The name Google gave at the last sign-in; `null` for an administrator who has not signed in. */
   displayName: string | null
   email: string
-  id: number
+  id: string
   isAdmin: boolean
   lastSignedInAt: Temporal.Instant | null
 }
@@ -42,7 +43,7 @@ export type UserStore = {
   /** Writes a sign-in: the row if there is none, the name Google gave and when. */
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /** Takes the role away and keeps the user, who can still sign in and vote (`16b`). */
-  removeAdministrator(actor: string, id: number): Promise<ChangeResult>
+  removeAdministrator(actor: string, id: string): Promise<ChangeResult>
   /** Makes `email` the first administrator while there is none. Answers whether it did. */
   seedInitialAdmin(email: string, when: Temporal.Instant): Promise<boolean>
   /**
@@ -61,7 +62,7 @@ function toUser(row: Row): User {
     adminSince,
     displayName: typeof row['display_name'] === 'string' ? row['display_name'] : null,
     email: String(row['email']),
-    id: Number(row['id']),
+    id: String(row['id']),
     isAdmin: adminSince !== null,
     lastSignedInAt: parseStamp(row['last_signed_in_at']),
   }
@@ -102,8 +103,8 @@ export function createUserStore(database: Database): UserStore {
 
           await db.exec(
             row === undefined
-              ? sql`INSERT INTO users (email, admin_since, added_at)
-                  VALUES (${email}, ${stamp(when)}, ${stamp(when)})`
+              ? sql`INSERT INTO users (id, email, admin_since, added_at)
+                  VALUES (${newRowId()}, ${email}, ${stamp(when)}, ${stamp(when)})`
               : sql`UPDATE users SET admin_since = ${stamp(when)} WHERE email = ${email}`,
           )
           return DONE
@@ -119,7 +120,7 @@ export function createUserStore(database: Database): UserStore {
 
     async listAdministrators() {
       let result = await database.exec(
-        sql`SELECT * FROM users WHERE admin_since IS NOT NULL ORDER BY admin_since, id`,
+        sql`SELECT * FROM users WHERE admin_since IS NOT NULL ORDER BY admin_since, rowid`,
       )
       return (result.rows ?? []).map(toUser).filter(isAdministratorRow)
     },
@@ -127,8 +128,8 @@ export function createUserStore(database: Database): UserStore {
     async recordSignIn(email, displayName, when) {
       await oneAtATime(database, () =>
         database.exec(
-          sql`INSERT INTO users (email, display_name, added_at, last_signed_in_at)
-            VALUES (${email}, ${displayName}, ${stamp(when)}, ${stamp(when)})
+          sql`INSERT INTO users (id, email, display_name, added_at, last_signed_in_at)
+            VALUES (${newRowId()}, ${email}, ${displayName}, ${stamp(when)}, ${stamp(when)})
             ON CONFLICT (email) DO UPDATE SET
               display_name = excluded.display_name,
               last_signed_in_at = excluded.last_signed_in_at`,
@@ -161,8 +162,8 @@ export function createUserStore(database: Database): UserStore {
           if ((await administratorCount(db)) > 0) return false
 
           await db.exec(
-            sql`INSERT INTO users (email, admin_since, added_at)
-              VALUES (${email}, ${stamp(when)}, ${stamp(when)})
+            sql`INSERT INTO users (id, email, admin_since, added_at)
+              VALUES (${newRowId()}, ${email}, ${stamp(when)}, ${stamp(when)})
               ON CONFLICT (email) DO UPDATE SET admin_since = excluded.admin_since`,
           )
           return true

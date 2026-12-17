@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -121,9 +122,9 @@ describe('the guest links', () => {
     let guest = meeting.invitees.find((invitee) => invitee.email === GUEST)!
     for (let index = 0; index < NOTICES_PER_DAY; index += 1) {
       await opened!.database.exec(
-        sql`INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status,
+        sql`INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status,
             created_at)
-          VALUES (${meeting.key}, ${guest.id}, ${JAKUB}, 'reminder', 'sent',
+          VALUES (${newRowId()}, ${newRowId()}, ${meeting.key}, ${guest.id}, ${JAKUB}, 'reminder', 'sent',
             '2026-12-01T08:00:00.000Z')`,
       )
     }

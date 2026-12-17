@@ -67,7 +67,7 @@ async function setState(key: string, state: string): Promise<void> {
 async function vote(browser: Browser, key: string): Promise<void> {
   let show = routes.meetings.show.href({ key })
   let html = await (await browser.get(show)).text()
-  let ids = [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1]))]
+  let ids = [...new Set([...html.matchAll(/name="slot-([a-z0-9]+)"/g)].map((match) => match[1]))]
   let fields: Record<string, string> = { _csrf: await browser.csrfToken(show) }
   for (let id of ids) fields[`slot-${id}`] = 'yes'
   await browser.post(routes.meetings.vote.href({ key }), fields)

@@ -2,10 +2,10 @@ import type { Notice } from './send-notice.server.ts'
 
 /**
  * The idempotency key of one e-mail, the same for every attempt at it, so the mail service
- * delivers it once. It carries the id of the e-mail's row in `notices`, which is never given
- * again: an invitee's is, once they are removed, and the next person invited would then go
- * without their e-mail.
+ * delivers it once. It is made once, when the e-mail's row in `notices` is written, and kept there
+ * as `mail_key`: every attempt sends the key the row holds, never one made again. It carries the
+ * row's id, which no other e-mail has.
  */
-export function noticeKey(meetingKey: string, kind: Notice['kind'], noticeId: number): string {
+export function noticeKey(meetingKey: string, kind: Notice['kind'], noticeId: string): string {
   return `${meetingKey}:${kind}:${noticeId}`
 }

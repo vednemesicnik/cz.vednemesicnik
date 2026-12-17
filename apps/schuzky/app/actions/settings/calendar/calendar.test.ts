@@ -252,7 +252,9 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     let eva = testApp.browser()
     await eva.signIn(EVA)
     let _csrf = await eva.csrfToken(SETTINGS_PATH)
-    let removal = /\/settings\/admins\/\d+\/remove/.exec(await textOf(marie.get(SETTINGS_PATH)))
+    let removal = /\/settings\/admins\/[a-z0-9]+\/remove/.exec(
+      await textOf(marie.get(SETTINGS_PATH)),
+    )
     testApp.sharedCalendars.beforeAnswer(async () => {
       await marie.post(removal?.[0] ?? '', { _csrf: await marie.csrfToken(SETTINGS_PATH) })
     })

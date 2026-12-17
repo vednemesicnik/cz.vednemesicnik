@@ -1,5 +1,6 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { Meeting, MeetingInvitee, MeetingStore } from '../../data/meetings.server.ts'
 import { now } from '../../domain/time.ts'
@@ -9,11 +10,13 @@ import { backToMeeting } from './open-link-change.ts'
 import { removedMessage } from './open-link-text.ts'
 import type { RenderMeeting } from './render-meeting.tsx'
 
-/** Somebody who came through the open link, by the id in the address (`17h`). */
+/**
+ * Somebody who came through the open link, by the id in the address (`17h`); nobody for an id that
+ * cannot be a row's.
+ */
 function joinedAt(meeting: Meeting, id: string): MeetingInvitee | undefined {
-  return meeting.invitees.find(
-    (invitee) => String(invitee.id) === id && invitee.arrivedVia === 'open-link',
-  )
+  if (!isRowId(id)) return undefined
+  return meeting.invitees.find((invitee) => invitee.id === id && invitee.arrivedVia === 'open-link')
 }
 
 /** _Odebrat z pozvaných?_ (`17h`): the dialog and the removal it sends. */

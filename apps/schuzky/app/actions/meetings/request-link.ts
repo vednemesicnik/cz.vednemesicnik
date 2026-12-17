@@ -17,7 +17,6 @@ import { LINK_EMAIL_MESSAGES, linkClientLimitMessage, linkLimitMessage } from '.
 import { limitKey } from './limit-key.ts'
 import { LINK_SENT_SESSION_KEY } from './link-sent.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { RenderChoice } from './render-choice.tsx'
@@ -109,7 +108,7 @@ export function createRequestLinkAction({
       if (result.status === 'replaced') {
         let organiserName = await organiserNameOf(meeting)
         let notice: LinkAgain = {
-          idempotencyKey: noticeKey(meeting.key, 'link-again', result.noticeId),
+          idempotencyKey: result.mailKey,
           isGuest: true,
           kind: 'link-again',
           link: guestLink(origin, meeting.key, result.token),

@@ -122,9 +122,9 @@ flowchart TB
   confirmation e-mail they still hold is an unknown link, which leads to the choice card (`10c`) and
   cannot add them back. A vote they sent from another address and replaced (_Zadat jinou adresu_)
   is tied to them by nothing and goes with the nightly retention.
-- **A pending vote's id is random and never used again**, as a date's is. The visitor's session
-  names the row by it for _Poslat znovu_ and _Zadat jinou adresu_ (`17e`), and after a deletion
-  would otherwise reach the vote of whoever took the number.
+- **A pending vote's id is a CUID no row is given again**, as a date's is. The visitor's session
+  names the row by it for _Poslat znovu_ and _Zadat jinou adresu_ (`17e`), so after a deletion it
+  reaches no other visitor's vote.
 - **The confirmation token** is a personal link's: 32 random bytes, stored as SHA-256, out of the
   address bar on its first use. **`confirm` stands beside the read-only `resolve`**, and only the
   personal link's handler calls it; the meeting cookie never does, or an invitee removed in `17h`

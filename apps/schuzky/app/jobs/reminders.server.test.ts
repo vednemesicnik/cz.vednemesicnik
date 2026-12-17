@@ -128,9 +128,9 @@ describe('reminding of a vote that ends', () => {
     assert.equal(failed.error, 'E-mails not confirmed: 3')
     assert.equal(failed.summary, '{"skippedMeetings":0,"unconfirmed":3}')
     let written = await opened!.database.exec(
-      sql`SELECT id FROM notices WHERE kind = 'reminder' ORDER BY id`,
+      sql`SELECT mail_key FROM notices WHERE kind = 'reminder' ORDER BY rowid`,
     )
-    let keys = (written.rows ?? []).map((row) => `${key}:reminder:${Number(row['id'])}`)
+    let keys = (written.rows ?? []).map((row) => String(row['mail_key']))
 
     notices.setMode('answers')
     let again = await run(on(6, '08:01'))
@@ -166,8 +166,8 @@ describe('reminding of a vote that ends', () => {
       sql`WITH RECURSIVE counted (n) AS (
           SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < ${NOTICES_PER_DAY}
         )
-        INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
+        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
+        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
           'cancellation', 'sent', ${on(6, '09:00').toString({ smallestUnit: 'millisecond' })}
         FROM counted`,
     )
@@ -183,8 +183,8 @@ describe('reminding of a vote that ends', () => {
       sql`WITH RECURSIVE counted (n) AS (
           SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < ${NOTICES_PER_DAY - 2}
         )
-        INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
+        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
+        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
           'link-again', 'sent', ${on(6, '07:00').toString({ smallestUnit: 'millisecond' })}
         FROM counted`,
     )

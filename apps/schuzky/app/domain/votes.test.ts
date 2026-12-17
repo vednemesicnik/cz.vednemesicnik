@@ -26,7 +26,7 @@ const AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
 const BEFORE = Temporal.Instant.from('2026-11-25T09:00:00Z')
 
 function invitee(
-  id: number,
+  id: string,
   email: string,
   overrides: Partial<MeetingInvitee> = {},
 ): MeetingInvitee {
@@ -56,17 +56,17 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
     hasMeet: false,
     isAbandoned: false,
     invitees: [
-      invitee(1, JAKUB, { name: 'Jakub Novák' }),
-      invitee(2, EVA, { name: 'Eva Králová' }),
-      invitee(3, GUEST),
+      invitee('1', JAKUB, { name: 'Jakub Novák' }),
+      invitee('2', EVA, { name: 'Eva Králová' }),
+      invitee('3', GUEST),
     ],
     key: 'abc',
     openLink: null,
     organiser: JAKUB,
     place: '',
     slots: [
-      { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
-      { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+      { id: '10', startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+      { id: '11', startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
     ],
     state: 'voting',
     title: 'Redakční rada · prosinec',
@@ -75,7 +75,7 @@ function meeting(overrides: Partial<Meeting> = {}): Meeting {
   }
 }
 
-function totals(slotId: number, yes: number, no: number, maybe: number): SlotTotals {
+function totals(slotId: string, yes: number, no: number, maybe: number): SlotTotals {
   return { maybe, no, slotId, yes }
 }
 
@@ -84,17 +84,17 @@ describe('readBallot', () => {
     let form = new FormData()
     form.set('slot-10', 'yes')
     form.set('slot-11', 'perhaps')
-    let ballot = readBallot(form, [10, 11])
+    let ballot = readBallot(form, ['10', '11'])
     assert.equal(ballot.ok, false)
     if (ballot.ok) return
-    assert.deepEqual([...ballot.missing], [11])
-    assert.deepEqual([...ballot.choices], [[10, 'yes']])
+    assert.deepEqual([...ballot.missing], ['11'])
+    assert.deepEqual([...ballot.choices], [['10', 'yes']])
 
     form.set('slot-11', 'maybe')
-    assert.deepEqual(readBallot(form, [10, 11]), {
+    assert.deepEqual(readBallot(form, ['10', '11']), {
       choices: new Map([
-        [10, 'yes'],
-        [11, 'maybe'],
+        ['10', 'yes'],
+        ['11', 'maybe'],
       ]),
       ok: true,
     })
@@ -103,23 +103,23 @@ describe('readBallot', () => {
 
 describe('leadingSlots', () => {
   it('marks the most Můžu', () => {
-    assert.deepEqual([...leadingSlots([totals(1, 3, 0, 0), totals(2, 4, 5, 0)])], [2])
+    assert.deepEqual([...leadingSlots([totals('1', 3, 0, 0), totals('2', 4, 5, 0)])], ['2'])
   })
 
   it('breaks a tie by fewer Nemůžu, then by more Když to bude nutné', () => {
-    assert.deepEqual([...leadingSlots([totals(1, 3, 2, 0), totals(2, 3, 1, 0)])], [2])
-    assert.deepEqual([...leadingSlots([totals(1, 3, 1, 2), totals(2, 3, 1, 1)])], [1])
+    assert.deepEqual([...leadingSlots([totals('1', 3, 2, 0), totals('2', 3, 1, 0)])], ['2'])
+    assert.deepEqual([...leadingSlots([totals('1', 3, 1, 2), totals('2', 3, 1, 1)])], ['1'])
   })
 
   it('marks every date still equal', () => {
     assert.deepEqual(
-      [...leadingSlots([totals(1, 2, 1, 1), totals(2, 1, 0, 0), totals(3, 2, 1, 1)])],
-      [1, 3],
+      [...leadingSlots([totals('1', 2, 1, 1), totals('2', 1, 0, 0), totals('3', 2, 1, 1)])],
+      ['1', '3'],
     )
   })
 
   it('marks nothing while no date has a single Můžu', () => {
-    assert.deepEqual([...leadingSlots([totals(1, 0, 2, 1), totals(2, 0, 0, 0)])], [])
+    assert.deepEqual([...leadingSlots([totals('1', 0, 2, 1), totals('2', 0, 0, 0)])], [])
     assert.deepEqual([...leadingSlots([])], [])
   })
 })
@@ -132,10 +132,10 @@ describe('meetingStatusFor', () => {
       tone: 'waiting',
     })
     let voted = meeting({
-      invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
+      invitees: [invitee('1', JAKUB), invitee('2', EVA, { votedAt: AT })],
       votes: [
-        { inviteeId: 2, slotId: 10, value: 'yes' },
-        { inviteeId: 2, slotId: 11, value: 'no' },
+        { inviteeId: '2', slotId: '10', value: 'yes' },
+        { inviteeId: '2', slotId: '11', value: 'no' },
       ],
     })
     assert.equal(meetingStatusFor(voted, EVA).label, 'Hlasuje se')
@@ -150,16 +150,22 @@ describe('meetingStatusFor', () => {
   })
 
   it('waits again for a date added after the vote (`13f`)', () => {
-    let votes: Vote[] = [{ inviteeId: 2, slotId: 10, value: 'yes' }]
-    let one = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })], votes })
+    let votes: Vote[] = [{ inviteeId: '2', slotId: '10', value: 'yes' }]
+    let one = meeting({
+      invitees: [invitee('1', JAKUB), invitee('2', EVA, { votedAt: AT })],
+      votes,
+    })
     assert.equal(
       meetingStatusFor(one, EVA).detail,
       'u\u00a0nového termínu, do pátku 27. listopadu včetně',
     )
 
     let two = meeting({
-      invitees: [invitee(1, JAKUB), invitee(2, EVA, { votedAt: AT })],
-      slots: [...one.slots, { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }],
+      invitees: [invitee('1', JAKUB), invitee('2', EVA, { votedAt: AT })],
+      slots: [
+        ...one.slots,
+        { id: '12', startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') },
+      ],
       votes,
     })
     assert.equal(
@@ -188,13 +194,13 @@ describe('meetingStatusFor', () => {
 describe('overviewFor', () => {
   let voted = meeting({
     invitees: [
-      invitee(1, JAKUB, { votedAt: AT }),
-      invitee(2, EVA, { name: 'Eva Králová' }),
-      invitee(3, GUEST),
+      invitee('1', JAKUB, { votedAt: AT }),
+      invitee('2', EVA, { name: 'Eva Králová' }),
+      invitee('3', GUEST),
     ],
     votes: [
-      { inviteeId: 1, slotId: 10, value: 'yes' },
-      { inviteeId: 1, slotId: 11, value: 'maybe' },
+      { inviteeId: '1', slotId: '10', value: 'yes' },
+      { inviteeId: '1', slotId: '11', value: 'maybe' },
     ],
   })
 
@@ -221,10 +227,10 @@ describe('overviewFor', () => {
   it('puts who came through the open link last, marked so for the organiser alone (17h)', () => {
     let linked = meeting({
       invitees: [
-        invitee(1, JAKUB, { name: 'Jakub Novák' }),
-        invitee(4, KAREL, { arrivedVia: 'open-link', name: 'Karel Černý' }),
-        invitee(2, EVA, { name: 'Eva Králová' }),
-        invitee(5, GUEST, { arrivedVia: 'open-link', name: 'Ondra Černý', votedAt: AT }),
+        invitee('1', JAKUB, { name: 'Jakub Novák' }),
+        invitee('4', KAREL, { arrivedVia: 'open-link', name: 'Karel Černý' }),
+        invitee('2', EVA, { name: 'Eva Králová' }),
+        invitee('5', GUEST, { arrivedVia: 'open-link', name: 'Ondra Černý', votedAt: AT }),
       ],
     })
     let organisers = overviewFor(linked, JAKUB, 'Jakub Novák', BEFORE, null)
@@ -277,7 +283,7 @@ describe('overviewFor', () => {
         [UNNAMED_GUEST, 'bez hlasu'],
       ],
     )
-    let unnamedMember = meeting({ invitees: [invitee(1, JAKUB), invitee(2, EVA)] })
+    let unnamedMember = meeting({ invitees: [invitee('1', JAKUB), invitee('2', EVA)] })
     let rows = overviewFor(unnamedMember, null, 'Jakub Novák', BEFORE, null)
     assert.equal(rows.kind === 'table' && rows.rows[1]?.name, EVA)
   })
@@ -293,9 +299,9 @@ describe('overviewFor', () => {
 
 describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
   let votes: Meeting['votes'] = [
-    { inviteeId: 1, slotId: 10, value: 'yes' },
-    { inviteeId: 2, slotId: 10, value: 'yes' },
-    { inviteeId: 1, slotId: 11, value: 'yes' },
+    { inviteeId: '1', slotId: '10', value: 'yes' },
+    { inviteeId: '2', slotId: '10', value: 'yes' },
+    { inviteeId: '1', slotId: '11', value: 'yes' },
   ]
 
   it('leads only among the dates that have not begun, and says so when that changed the lead', () => {
@@ -330,7 +336,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
     let deletedEvent = {
       deletedAt: BEFORE,
       endsAt: Temporal.PlainDateTime.from('2026-12-02T19:30'),
-      slotId: 11,
+      slotId: '11',
       startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00'),
     }
     assert.deepEqual(marks(meeting({ cancelledAt: AT, deletedEvent, state: 'cancelled', votes })), [
@@ -351,7 +357,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
       htmlLink: null,
       isMoved: false,
       meetLink: null,
-      slotId: 11,
+      slotId: '11',
       startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00'),
     }
     let confirmed = meeting({ confirmedEvent, state: 'confirmed', votes })
@@ -384,7 +390,7 @@ describe('the organiser’s lines under the overview (14a)', () => {
       isLeading,
       maybe,
       no,
-      slotId: yes * 100 + no,
+      slotId: String(yes * 100 + no),
       startsAt,
       yes,
     }
@@ -403,11 +409,11 @@ describe('the organiser’s lines under the overview (14a)', () => {
   it('lists who has not voted, accounts first, the organiser never', () => {
     let waiting = meeting({
       invitees: [
-        invitee(1, JAKUB),
-        invitee(2, GUEST, { name: 'Ondřej Černý' }),
-        invitee(3, EVA, { name: 'Eva Králová' }),
-        invitee(4, KAREL, { votedAt: AT }),
-        invitee(5, 'petr.maly@external.test'),
+        invitee('1', JAKUB),
+        invitee('2', GUEST, { name: 'Ondřej Černý' }),
+        invitee('3', EVA, { name: 'Eva Králová' }),
+        invitee('4', KAREL, { votedAt: AT }),
+        invitee('5', 'petr.maly@external.test'),
       ],
     })
     assert.deepEqual(withoutVote(waiting), {
@@ -428,17 +434,17 @@ describe('ownVoteParts (14a, 13g)', () => {
   it('reads each date by its short day, with the time where two dates share a day', () => {
     let shared = meeting({
       slots: [
-        { id: 10, startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
-        { id: 11, startsAt: Temporal.PlainDateTime.from('2026-12-01T20:00') },
-        { id: 12, startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
+        { id: '10', startsAt: Temporal.PlainDateTime.from('2026-12-01T18:00') },
+        { id: '11', startsAt: Temporal.PlainDateTime.from('2026-12-01T20:00') },
+        { id: '12', startsAt: Temporal.PlainDateTime.from('2026-12-02T18:00') },
       ],
       votes: [
-        { inviteeId: 2, slotId: 10, value: 'yes' },
-        { inviteeId: 2, slotId: 11, value: 'maybe' },
-        { inviteeId: 1, slotId: 12, value: 'no' },
+        { inviteeId: '2', slotId: '10', value: 'yes' },
+        { inviteeId: '2', slotId: '11', value: 'maybe' },
+        { inviteeId: '1', slotId: '12', value: 'no' },
       ],
     })
-    assert.deepEqual(ownVoteParts(shared, 2), [
+    assert.deepEqual(ownVoteParts(shared, '2'), [
       { choice: 'Můžu', day: 'út 1. 12. 18:00', isWithoutVote: false },
       { choice: 'Když to bude nutné', day: 'út 1. 12. 20:00', isWithoutVote: false },
       { choice: 'bez hlasu', day: 'st 2. 12.', isWithoutVote: true },

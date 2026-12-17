@@ -1,7 +1,9 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { StoredEvent } from '../calendar/calendar.server.ts'
 import { isOnProposedDate } from '../domain/date-change.ts'
@@ -60,7 +62,7 @@ export type Attempt = {
   eventId: string
   hasMeet: boolean
   requestId: string
-  slotId: number | null
+  slotId: string | null
   startsAt: Temporal.PlainDateTime
 }
 
@@ -85,7 +87,7 @@ export type ConfirmedEvent = {
    * The proposed date the event stands on, or the last one it stood on once it `isMoved`; `null`
    * once that date is gone.
    */
-  slotId: number | null
+  slotId: string | null
   startsAt: Temporal.PlainDateTime
 }
 
@@ -97,7 +99,7 @@ export type DeletedEvent = {
   deletedAt: Temporal.Instant
   endsAt: Temporal.PlainDateTime
   /** The proposed date it last stood on; `null` once that date is gone. */
-  slotId: number | null
+  slotId: string | null
   startsAt: Temporal.PlainDateTime
 }
 
@@ -137,7 +139,7 @@ export type CalendarEventStore = {
      * its date has begun, when a new attempt takes the date asked for now.
      */
     retaking?: string
-    slotId: number
+    slotId: string
   }): Promise<BeginResult>
   /** Removes an attempt that Google refused or that turned out never to exist. */
   drop(key: string, eventId: string): Promise<void>
@@ -204,7 +206,7 @@ function attemptOf(row: Record<string, unknown>): Attempt {
     eventId: String(row['event_id']),
     hasMeet: row['has_meet'] === 1,
     requestId: String(row['request_id']),
-    slotId: typeof row['slot_id'] === 'number' ? row['slot_id'] : null,
+    slotId: typeof row['slot_id'] === 'string' ? row['slot_id'] : null,
     startsAt: Temporal.PlainDateTime.from(String(row['starts_at'])),
   }
 }
@@ -227,7 +229,7 @@ export async function eventsOf(
   let found = await database.exec(
     sql`SELECT * FROM calendar_events
       WHERE meeting_key = ${key} AND (status = 'created' OR deleted_at IS NOT NULL)
-      ORDER BY id DESC`,
+      ORDER BY rowid DESC`,
   )
   let event: ConfirmedEvent | null = null
   let deleted: DeletedEvent | null = null
@@ -235,7 +237,7 @@ export async function eventsOf(
     let startsAt = Temporal.PlainDateTime.from(String(row['starts_at']))
     let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
     let deletedAt = parseStamp(row['deleted_at'])
-    let slotId = typeof row['slot_id'] === 'number' ? row['slot_id'] : null
+    let slotId = typeof row['slot_id'] === 'string' ? row['slot_id'] : null
     if (deletedAt !== null) {
       deleted ??= { deletedAt, endsAt, slotId, startsAt }
     } else {
@@ -349,15 +351,15 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             endsAt: startsAt.add({ minutes: Number(slot.rows?.[0]?.['duration_minutes']) }),
             eventId: newEventId(),
             hasMeet,
-            requestId: randomUUID(),
+            requestId: newKey(),
             slotId,
             startsAt,
           }
           await db.exec(
-            sql`INSERT INTO calendar_events (meeting_key, slot_id, calendar, calendar_id,
+            sql`INSERT INTO calendar_events (id, meeting_key, slot_id, calendar, calendar_id,
                 calendar_name, event_id, request_id, status, starts_at, ends_at, has_meet,
                 attempted_at)
-              VALUES (${key}, ${slotId}, 'association', ${calendar.id}, ${calendar.name},
+              VALUES (${newRowId()}, ${key}, ${slotId}, 'association', ${calendar.id}, ${calendar.name},
                 ${attempt.eventId}, ${attempt.requestId}, 'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
                 ${hasMeet ? 1 : 0}, ${stamp(at)})`,
           )
@@ -447,7 +449,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
               Number(date['duration_minutes']),
             )
           let chosen = isOnDate
-            ? sql`slot_id = ${Number(date!['id'])}, is_moved = 0`
+            ? sql`slot_id = ${String(date!['id'])}, is_moved = 0`
             : sql`is_moved = CASE WHEN starts_at <> ${start} OR ends_at <> ${end}
                 THEN 1 ELSE is_moved END`
           let updated = await db.exec(
