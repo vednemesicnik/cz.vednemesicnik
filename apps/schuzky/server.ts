@@ -1,5 +1,4 @@
-import * as http from 'node:http'
-import { createRequestListener } from 'remix/node-fetch-server'
+import { serve } from 'remix/node-fetch-server'
 
 import { createSchuzky } from './app/schuzky.server.ts'
 
@@ -22,30 +21,30 @@ const isHmr = process.env.REMIX_NODE_HMR === '1'
 /* A rejection ends the process with its message, before the port opens. */
 const schuzky = await createSchuzky(process.env)
 
-const server = http.createServer(
-  createRequestListener((request) => schuzky.fetch(request), { trustProxy: isHmr }),
-)
-
-server.listen(port, () => {
-  if (isHmr) {
-    import('remix/node-hmr/runtime').then((nodeHmr) => nodeHmr.emitServerReady())
-  }
-
-  console.log(`Server listening on http://localhost:${hmrProxyPort ?? port}`)
+const server = await serve({
+  fetch: (request) => schuzky.fetch(request),
+  port,
+  trustProxy: isHmr,
 })
 
-let isShuttingDown = false
+if (isHmr) {
+  import('remix/node-hmr/runtime').then((nodeHmr) => nodeHmr.emitServerReady())
+}
+
+console.log(`Server listening on http://localhost:${hmrProxyPort ?? port}`)
+
+/*
+ * The app runs alone only on a developer's machine, so a stop closes every connection at once.
+ * Its own close runs once, whichever signal comes.
+ */
+let stopping: Promise<void> | undefined
 
 function shutdown() {
-  if (isShuttingDown) {
-    return
-  }
-
-  isShuttingDown = true
-  server.close(() => {
-    schuzky.close().finally(() => process.exit(0))
-  })
-  server.closeAllConnections()
+  stopping ??= server
+    .stop(true)
+    .catch(console.error)
+    .then(() => schuzky.close())
+    .finally(() => process.exit(0))
 }
 
 process.on('SIGINT', shutdown)

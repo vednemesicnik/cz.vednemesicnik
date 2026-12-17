@@ -1,5 +1,4 @@
-import * as http from 'node:http'
-import { createRequestListener } from 'remix/node-fetch-server'
+import { serve } from 'remix/node-fetch-server'
 
 import { isProduction } from '../app/auth/environment.server.ts'
 import { startRecordQueue } from '../app/drive/record-queue.server.ts'
@@ -31,8 +30,8 @@ const fakeApp = await createFakeApp({
 const recordQueue = startRecordQueue(fakeApp.app.record)
 
 let mailPrinted = 0
-const server = http.createServer(
-  createRequestListener(async (request) => {
+const server = await serve({
+  async fetch(request) {
     try {
       return await fakeApp.fetch(request)
     } catch (error) {
@@ -44,27 +43,24 @@ const server = http.createServer(
       }
       mailPrinted = fakeApp.app.mail.length
     }
-  }),
-)
-
-server.listen(port, host, async () => {
-  let addresses = await fakeApp.addresses()
-  console.log(`Fake app on http://${host}:${port}`)
-  console.log(`  controls:      ${addresses.controls}`)
-  console.log(`  article page:  ${addresses.article}`)
-  console.log(`  artworks page: ${addresses.artworks}`)
+  },
+  hostname: host,
+  port,
 })
 
-let isShuttingDown = false
+let addresses = await fakeApp.addresses()
+console.log(`Fake app on http://${host}:${port}`)
+console.log(`  controls:      ${addresses.controls}`)
+console.log(`  article page:  ${addresses.article}`)
+console.log(`  artworks page: ${addresses.artworks}`)
+
+/* Every connection closes at once, and the record's pass under way ends before the app closes. */
+let stopping: Promise<void> | undefined
 
 function shutdown() {
-  if (isShuttingDown) return
-  isShuttingDown = true
-  let passUnderWay = recordQueue.stop()
-  server.close(() => {
-    passUnderWay.then(() => fakeApp.close()).finally(() => process.exit(0))
-  })
-  server.closeAllConnections()
+  stopping ??= Promise.all([recordQueue.stop(), server.stop(true).catch(console.error)])
+    .then(() => fakeApp.close())
+    .finally(() => process.exit(0))
 }
 
 process.on('SIGINT', shutdown)
