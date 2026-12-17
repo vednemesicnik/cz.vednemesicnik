@@ -6,7 +6,8 @@ What the portal does, for whom, and the rules every screen follows. How it is bu
 **Status: draft of 1 Dec 2026**, nothing built. The first questions were answered the same day
 ([Decisions](#decisions)); the task board became an app of its own,
 [Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
-2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16.
+2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16; the security
+document and the data model on 17 Dec 2026 ([security.md](security.md)), decision 17.
 
 ## Purpose
 
@@ -96,6 +97,11 @@ it can answer.
   sent out keep working, and GitBook's site is switched off.
 - **Links** per group: Publikace, Slack, how a new editor-in-chief gets an account, and what
   each group adds. Members of the association keep them, as the guides.
+- **How long the portal keeps what it records** (decision 17): a guide's history (who changed it,
+  when and how; never its text) is kept 3 years from each change and goes with the guide when it
+  is deleted; who changed a guide last stays on the guide while it exists. The last answer of a
+  source for an address is kept 30 days from when it came, and goes as soon as the source answers
+  that nothing waits. A removed link can be restored until the next night.
 - **Media partnerships** and **events** the newsroom attends stay on Google Drive, where they are
   kept today. The newsroom's section links to them; an overview card follows once a script on
   that sheet can answer, as the other sheet sources.
@@ -174,3 +180,14 @@ Decided on 2 Dec 2026 while the screens were drawn.
     still show, the group sections say they cannot be checked now, and nobody is signed out.
 16. **The domain administrator manages the groups.** A person in no group is told to write to
     them at `admin@`.
+
+Decided on 17 Dec 2026 with the security document and the data model (#1498).
+
+17. **The portal keeps who did what for a while, not for ever.** A guide's history records who
+    changed it, when and how (edited, shared, unshared, moved), never the text, and each entry is
+    kept 3 years, as Úkoly keeps its tasks; the guide's last change stays with the guide. The
+    last answer of a source for an address is kept 30 days and dropped when the source answers
+    that nothing waits: after a month, a card where it last stood would mislead more than no
+    card. A link in a
+    guide goes to `https:` or `mailto:` only; raw HTML shows as text and an image is refused
+    ([security.md](security.md#what-members-write-the-guides-markdown)).
