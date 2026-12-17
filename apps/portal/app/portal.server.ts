@@ -1,4 +1,10 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import {
+  createMembershipCheck,
+  type MembershipCheck,
+  membershipUnavailable,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import { type Assets, createAssets } from './assets.ts'
 import {
@@ -7,12 +13,21 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { checkConfiguration, type Environment } from './environment.server.ts'
+import { createAdministratorStore } from './data/administrators.server.ts'
+import { now } from './domain/time.ts'
+import {
+  checkConfiguration,
+  type Environment,
+  groupMembershipEndpoint,
+  initialAdminEmail,
+  isProduction,
+} from './environment.server.ts'
+import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Portal = {
-  /** Closes the asset server and the database. A second call does nothing. */
+  /** Stops the sweep and closes the asset server and the database. A second call does nothing. */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
@@ -28,14 +43,26 @@ export type Portal = {
  *
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
+ * @param host.checkMembership The suite's and the fake app's membership service; never in production.
+ * @param host.fakeGoogle The suite's and the fake app's Google; never in production.
  */
 export async function createPortal(
   environment: Environment,
-  host: { reportError?: ReportError } = {},
+  host: {
+    checkMembership?: MembershipCheck
+    fakeGoogle?: FakeGoogle
+    reportError?: ReportError
+  } = {},
 ): Promise<Portal> {
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  if (host.fakeGoogle !== undefined && isProduction(environment)) {
+    throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.checkMembership !== undefined && isProduction(environment)) {
+    throw new Error('Falešná služba členství nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
@@ -46,16 +73,35 @@ export async function createPortal(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
+    await seedAdministrator(database, environment)
+
+    let endpoint = groupMembershipEndpoint(environment)
+    let checkMembership =
+      host.checkMembership ??
+      (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
     assets = await createAssets(environment)
-    let router = createAppRouter({ assets, environment })
+    let router = createAppRouter({
+      assets,
+      checkMembership,
+      database: database.database,
+      environment,
+      fakeGoogle: host.fakeGoogle,
+    })
+    let sweep = startSessionSweep(database.database, { reportError })
 
     let openAssets = assets
     let closing: Promise<void> | null = null
 
+    /* The sweep first: a run still writes into the database. */
+    async function close(): Promise<void> {
+      await sweep.stop()
+      await Promise.allSettled([openAssets.close(), database.close()])
+    }
+
     return {
       close() {
-        closing ??= Promise.allSettled([openAssets.close(), database.close()]).then(() => {})
+        closing ??= close()
         return closing
       },
       async fetch(request) {
@@ -74,5 +120,21 @@ export async function createPortal(
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
+  }
+}
+
+/**
+ * The first administrator, from `INITIAL_ADMIN_EMAIL` while the app has none. In production an app
+ * with neither refuses to start: nobody could ever open Settings to name one.
+ */
+async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
+  let administrators = createAdministratorStore(database.database)
+  let email = initialAdminEmail(environment)
+  if (email !== '') {
+    await administrators.seedFirst(email, now())
+    return
+  }
+  if (isProduction(environment) && (await administrators.list()).length === 0) {
+    throw new Error('Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL.')
   }
 }

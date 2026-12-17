@@ -41,7 +41,7 @@ First drawn on 2 Dec 2026.
 | 13 Úprava návodu        | `13-Uprava-navodu.dc.html` | 13a–13e | edit with preview and sharing, new, changed meanwhile, delete, errors         |
 | 14 Sdílený návod        | `14-Sdileny-navod.dc.html` | 14a–14c | without sign-in, phone, no longer shared or never was                         |
 | 15 Odkazy               | `15-Odkazy.dc.html`        | 15a–15d | links by section, add and edit, order and remove, phone                       |
-| 20 Nastavení            | `20-Nastaveni.dc.html`     | 20a–20b | sections and groups, administrators; edit, add and remove a section           |
+| 20 Nastavení            | `20-Nastaveni.dc.html`     | 20a–20d | sections and groups, administrators; edit, add and remove a section           |
 | Součástky               | `Panel.dc.html`            | —       | the panel every screen after sign-in imports                                  |
 
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,

@@ -1,0 +1,111 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { after, beforeEach, describe, it } from 'remix/test'
+
+import { routes } from '../../routes.ts'
+import { JANA, MARIE, startTestApp, type TestApp, textOf, TOMAS } from '../../test-app.server.ts'
+
+let testApp: TestApp
+let marie: ReturnType<TestApp['browser']>
+
+async function addSection(fields: Record<string, string>): Promise<Response> {
+  let token = await marie.csrfToken(routes.settings.sections.add.href())
+  return marie.post(routes.settings.sections.create.href(), { _csrf: token, ...fields })
+}
+
+async function settingsPage(): Promise<string> {
+  return textOf(marie.get(routes.settings.index.href()))
+}
+
+describe('Settings', () => {
+  beforeEach(async () => {
+    await testApp?.close()
+    testApp = await startTestApp('settings')
+    marie = testApp.browser()
+    await marie.signIn(MARIE)
+  })
+
+  after(async () => {
+    await testApp.close()
+  })
+
+  it('answers 404 to somebody who does not administer', async () => {
+    let jana = testApp.browser()
+    await jana.signIn(JANA)
+
+    assert.equal((await jana.get(routes.settings.index.href())).status, 404)
+    assert.equal((await jana.get(routes.settings.sections.add.href())).status, 404)
+  })
+
+  it('warns while no section keeps the guides and links, until one is marked', async () => {
+    assert.match(await settingsPage(), /Návody a odkazy zatím nikdo nemůže upravovat/)
+
+    let saved = await addSection({
+      group: 'vsichni@vednemesicnik.test',
+      keepsContent: 'on',
+      name: 'Spolek',
+    })
+    assert.equal(saved.status, 303)
+    let page = await settingsPage()
+    assert.doesNotMatch(page, /Návody a odkazy zatím nikdo nemůže upravovat/)
+    assert.match(page, /Spolek/)
+  })
+
+  it('refuses a group the membership script does not know', async () => {
+    let response = await addSection({ group: 'nikdo@vednemesicnik.test', name: 'Nikdo' })
+
+    assert.equal(response.status, 400)
+    assert.doesNotMatch(await settingsPage(), /Nikdo/)
+  })
+
+  it('refuses a section without a name, and a group off the domain', async () => {
+    assert.equal((await addSection({ group: 'vsichni@vednemesicnik.test', name: '' })).status, 400)
+    assert.equal((await addSection({ group: 'skupina@external.test', name: 'Venku' })).status, 400)
+  })
+
+  it('has no Odebrat on the marked section, and refuses its removal', async () => {
+    await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
+    await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
+
+    let page = await settingsPage()
+    let ids = [...page.matchAll(/\/admin\/settings\/sections\/(\d+)\/edit/g)].map(([, id]) => id)
+    assert.equal(ids.length, 2)
+    assert.doesNotMatch(page, new RegExp(`/admin/settings/sections/${ids[0]}/remove`))
+    assert.match(page, new RegExp(`/admin/settings/sections/${ids[1]}/remove`))
+
+    let token = await marie.csrfToken(routes.settings.index.href())
+    await marie.post(routes.settings.sections.remove.href({ id: ids[0]! }), { _csrf: token })
+    assert.match(await settingsPage(), /Spolek/)
+  })
+
+  it('adds an administrator on the domain, who then sees Settings', async () => {
+    let token = await marie.csrfToken(routes.settings.index.href())
+    let added = await marie.post(routes.settings.admins.add.href(), {
+      _csrf: token,
+      email: TOMAS.email,
+      kind: 'account',
+    })
+    assert.equal(added.status, 303)
+
+    let tomas = testApp.browser()
+    await tomas.signIn(TOMAS)
+    assert.equal((await tomas.get(routes.settings.index.href())).status, 200)
+  })
+
+  it('offers no Odebrat on one’s own row', async () => {
+    assert.doesNotMatch(await settingsPage(), /\/admin\/settings\/admins\/\d+\/remove/)
+  })
+
+  it('sends a form of somebody who lost the role home with a toast', async () => {
+    let jana = testApp.browser()
+    await jana.signIn(JANA)
+    let token = await jana.csrfToken(routes.home.href())
+
+    let response = await jana.post(routes.settings.sections.create.href(), {
+      _csrf: token,
+      group: 'vsichni@vednemesicnik.test',
+      name: 'Spolek',
+    })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), routes.home.href())
+  })
+})

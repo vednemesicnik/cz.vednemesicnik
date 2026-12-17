@@ -3,8 +3,7 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: draft of 17 Dec 2026**; the package and a placeholder page are built (#1499), no
-screen yet. Where the portal does what Publikace, Účty or
+**Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. Two things
@@ -258,7 +257,9 @@ nesting, and a table cell with markup.
 
 As Úkoly: the address, one group and the script's secret in the body over HTTPS. The script
 answers only for groups in its own `allowedGroups`, which bounds what a leaked secret could ask;
-every section's group goes there too, and Settings says so (`20a`).
+every section's group goes there too. Saving a section whose group the script does not know is
+refused, and a group it stops knowing later is flagged on its row in Settings (`20a`), since such
+a section opens to nobody.
 
 ### Startup and configuration
 

@@ -3,8 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package and a placeholder page are built (#1499), no screen
-yet. What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -191,8 +190,10 @@ is as in Úkoly, and the last one cannot be removed.
 - **A section is a group's.** One group has at most one section (`group_email` unique), and
   changing it in Settings keeps the section with its links and guides (`20b`). Exactly one
   section may carry `keeps_content`, held by a partial unique index: its group's members are the
-  _members of the association_ who keep the guides and the links (product decision 8). How an
-  administrator sets the mark is open on the canvas (`03a`, with #1500). A section with a link or
+  _members of the association_ who keep the guides and the links (product decision 8). An
+  administrator sets it with a checkbox in the section's dialog (`20b`), which moves it from the
+  section that had it; nothing marks a section by itself, Settings warns while none is marked
+  (`20c`), and the marked section cannot be removed (product decision 20). A section with a link or
   a guide cannot be removed (`20a`).
 - **_Pro všechny_ is no row.** A link with no section is for everybody; a guide with no section
   is shared, so _shared_ is `section_id IS NULL` and nothing else. There is no guide for every
