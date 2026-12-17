@@ -310,6 +310,18 @@ describe('Guides', () => {
     assert.match(form, new RegExp(`name="version" type="hidden" value="${version}"`))
     assert.match(await page(marie, routes.guides.show.href({ key: 'tahak' })), /První týden\./)
 
+    let longTitle = await sendEdit(marie, 'tahak', {
+      body: 'Krátký.',
+      intent: 'preview',
+      title: 'T'.repeat(121),
+      version,
+      visibility: spolek,
+    })
+    assert.equal(longTitle.status, 400)
+    let titleForm = await longTitle.text()
+    assert.doesNotMatch(titleForm, /data-preview-frame/)
+    assert.match(titleForm, /Zkraťte název na nejvýš 120 znaků\./)
+
     let long = await sendNew(marie, {
       body: 'a'.repeat(40_001),
       intent: 'preview',
@@ -331,6 +343,20 @@ describe('Guides', () => {
     )
     let asked = await marie.get(routes.settings.sections.askRemove.href({ id: redakce }))
     assert.equal(asked.status, 303)
+
+    await sendNew(marie, { key: 'tahak', title: 'Tahák', visibility: 'shared' })
+    assert.match(await page(marie, routes.settings.index.href()), /každý přihlášený[\s\S]*1\snávod/)
+  })
+
+  it('answers a form over its size 413, before anything reads it', async () => {
+    let token = await marie.csrfToken(routes.guides.add.href())
+    let response = await marie.post(routes.guides.create.href(), {
+      _csrf: token,
+      body: 'a'.repeat(1_100_000),
+      intent: 'preview',
+      title: 'Obří',
+    })
+    assert.equal(response.status, 413)
   })
 
   it('deletes a guide after the question, and its key is free again', async () => {

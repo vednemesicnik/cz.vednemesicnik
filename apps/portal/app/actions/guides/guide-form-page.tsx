@@ -24,7 +24,7 @@ import { routes } from '../../routes.ts'
 import { GuideBody } from '../../ui/guide-body/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
-import { sharedPath } from './guide-access.ts'
+import { sharedPath, type VisibilityOption } from './guide-access.ts'
 import {
   BODY_MAX_LENGTH,
   type GuideErrors,
@@ -58,9 +58,6 @@ import {
   unshareWarning,
   VISIBILITY_LEGEND,
 } from './guide-words.ts'
-
-/** One choice of _Kdo ho uvidí_: a section the person may write, or shared. */
-export type VisibilityOption = { detail: string; key: string; name: string }
 
 /** The guide being edited, at the version the form carries, or `null` for a new one. */
 export type EditedGuide = { isShared: boolean; key: string; title: string; version: number }

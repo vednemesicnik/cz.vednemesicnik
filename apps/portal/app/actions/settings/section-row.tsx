@@ -13,7 +13,6 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 
 import type { Section } from '../../data/sections.server.ts'
 import { routes } from '../../routes.ts'
-import { linkCount } from '../links/link-words.ts'
 import { contentsLine, KEEPER_LINE, unknownGroupNote } from './section-words.ts'
 
 export type SectionRowProps = {
@@ -86,9 +85,9 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
 
 /**
  * `20a`, _Pro všechny_: what everybody signed in sees, which no group holds and nothing here edits,
- * with how many links it holds.
+ * with how many links and shared guides it holds.
  */
-export function EveryoneRow(handle: Handle<{ links: number }>) {
+export function EveryoneRow(handle: Handle<{ guides: number; links: number }>) {
   return () => (
     <AccessRow>
       <AccessWho>
@@ -96,8 +95,8 @@ export function EveryoneRow(handle: Handle<{ links: number }>) {
         <AccessText>
           <AccessName>Pro všechny</AccessName>
           <AccessMeta>každý přihlášený</AccessMeta>
-          {handle.props.links === 0 ? null : (
-            <AccessMeta>{linkCount(handle.props.links)}</AccessMeta>
+          {handle.props.links === 0 && handle.props.guides === 0 ? null : (
+            <AccessMeta>{contentsLine(handle.props.links, handle.props.guides)}</AccessMeta>
           )}
         </AccessText>
       </AccessWho>

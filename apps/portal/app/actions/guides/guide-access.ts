@@ -1,6 +1,5 @@
 import type { Guide, GuideStore, GuideSummary } from '../../data/guides.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
-import type { VisibilityOption } from './guide-form-page.tsx'
 import {
   SHARED_OPTION_NAME,
   sectionOptionDetail,
@@ -10,6 +9,9 @@ import {
 
 /* Who may read and write which guide, as every action of `/guides` reads it (`security.md` § Who
    sees what, § Who may change what). */
+
+/** One choice of _Kdo ho uvidí_: a section the person may write, or shared. */
+export type VisibilityOption = { detail: string; key: string; name: string }
 
 /** The visibility of a shared guide in a form, which holds no section's id. */
 export const SHARED_KEY = 'shared'

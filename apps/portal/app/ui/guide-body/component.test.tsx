@@ -23,7 +23,7 @@ function assertInert(html: string) {
 }
 
 describe('GuideBody', () => {
-  it('draws the subset: headings one level down, lists, emphasis, links and tables', async () => {
+  it('draws the subset: headings clamped into h2–h4, lists, emphasis, links and tables', async () => {
     let html = await rendered(
       [
         '# Časté chyby',

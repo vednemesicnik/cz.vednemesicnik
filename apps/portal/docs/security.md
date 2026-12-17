@@ -169,6 +169,10 @@ ESM with no install scripts, and are added with exact versions
 ([.agents/rules/package-versions/RULE.md](../../../.agents/rules/package-versions/RULE.md)) by
 the issue that first renders a guide (#1502).
 
+**Before any of it**, Portál reads no form over 1 MB (`readForm()`,
+`app/middleware/form-data.server.ts`): a guide of 40 000 characters takes at most about 480 KB
+URL-encoded, and a request over the limit is answered 413 before anything reads it.
+
 **When a guide is saved**, the server refuses a body the form can explain, before it is stored
 (`13e`):
 

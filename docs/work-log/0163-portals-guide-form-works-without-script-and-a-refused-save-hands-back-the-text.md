@@ -42,7 +42,7 @@ settled the renderer and the history. What it left open was how the form behaves
   and the guide's page already speak of it, behind the release gate.
 - A body of 40 000 nested `>` takes about a second to parse. A save refuses it before the
   recursive steps, a preview draws nothing for a title or body over its limit, and Portál reads no
-  form over 1 MB (`FORM_MAX_SIZE` in `app/router.ts`), so one request costs at most that second.
+  form over 1 MB (`readForm()` answers it 413), so one request costs at most that second.
 - The written design: [apps/portal/docs/architecture.md](../../apps/portal/docs/architecture.md)
   § What it keeps, [apps/portal/docs/security.md](../../apps/portal/docs/security.md) § What
   members write.

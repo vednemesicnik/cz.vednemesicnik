@@ -12,8 +12,8 @@ import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
  * At most one carries `keepsContent`: its group's members are the members of the association who
  * keep the guides and the links (product decisions 8, 20). The mark is set by a save that asks for
  * it, which takes it from the section that had it in the same transaction; a save never takes it
- * away otherwise, and the marked section cannot be removed, nor one that holds a link. Every change
- * checks first that the one asking still administers.
+ * away otherwise, and the marked section cannot be removed, nor one that holds a link or a guide.
+ * Every change checks first that the one asking still administers.
  */
 export type Section = {
   /** The group's address, lower-cased. */

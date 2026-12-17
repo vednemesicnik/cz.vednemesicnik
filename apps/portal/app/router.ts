@@ -5,7 +5,7 @@ import { Auth } from 'remix/middleware/auth'
 import { compression } from 'remix/middleware/compression'
 import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
-import { formData } from 'remix/middleware/form-data'
+import type { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
@@ -47,13 +47,10 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
+import { readForm } from './middleware/form-data.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
-
-/* The largest form Portál reads: a guide of 40 000 characters, each up to 12 bytes once
-   URL-encoded, with room to spare. Portál takes no uploads. */
-const FORM_MAX_SIZE = 1024 * 1024
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in, and the
@@ -125,9 +122,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
-     *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
-     *     that will not parse, or is over `FORM_MAX_SIZE`, reads as an empty form, which `csrf()`
-     *     then refuses,
+     *   - `readForm()` before `csrf()`, which reads the token from the submitted body; a body
+     *     that will not parse reads as an empty form, which `csrf()` then refuses, and one over
+     *     its limit is answered 413,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart,
@@ -143,7 +140,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'portal')),
-      formData({ maxTotalSize: FORM_MAX_SIZE, suppressErrors: true }),
+      readForm(),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadPerson({ administrators, people }, { origin, signedInUntil }),
       provideGroups(groups),
