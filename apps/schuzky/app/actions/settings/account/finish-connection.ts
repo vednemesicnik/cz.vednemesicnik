@@ -11,7 +11,7 @@ import { now } from '../../../domain/time.ts'
 import type { AppAccount } from '../../../middleware/app-account.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { backToAccounts } from './back-to-accounts.ts'
 
 function logUnfinished(reason: string): void {

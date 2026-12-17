@@ -84,6 +84,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Which jobs there are, when they run, what they do and who may see them stay in each app.
 
+- **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
+  one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
+  for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
+
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:

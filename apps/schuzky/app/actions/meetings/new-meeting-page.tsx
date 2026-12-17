@@ -23,7 +23,7 @@ import type { InvitedPerson, InviteeChoice } from '../../domain/public/invitees.
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import type { PageToast } from '../../ui/toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'

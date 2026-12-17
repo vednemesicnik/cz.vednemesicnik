@@ -6,7 +6,7 @@ import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
 import { PageToasts } from '../page-toasts/component.tsx'
-import type { PageToast } from '../toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type GuestLayoutProps = {
   children?: RemixNode

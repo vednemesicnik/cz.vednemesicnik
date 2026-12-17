@@ -14,7 +14,7 @@ import type { Membership } from '../domain/membership.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
-import type { PageToast } from '../ui/toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Document } from './document.tsx'
 
 export type OverviewPageProps = {

@@ -21,7 +21,7 @@ import { calendarDay } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { OrDivider } from '../../ui/or-divider/component.tsx'
 import { PageToasts } from '../../ui/page-toasts/component.tsx'
-import type { PageToast } from '../../ui/toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Document } from '../document.tsx'
 
 export type GuestChoicePageProps = {

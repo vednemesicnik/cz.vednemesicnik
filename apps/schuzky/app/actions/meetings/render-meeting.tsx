@@ -11,7 +11,7 @@ import { canCancel } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
 import { meetingStatusFor, overviewFor, slotsWithoutVote, withoutVote } from '../../domain/votes.ts'
 import { sharedLink } from '../../meetings/links.ts'
-import { takeToast } from '../../ui/toast.server.ts'
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { EstimatesFor } from './calendar-estimates.ts'
 import type { FoundMeeting } from './meeting-access.tsx'
 import {

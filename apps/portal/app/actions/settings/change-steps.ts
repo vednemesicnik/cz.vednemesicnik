@@ -3,7 +3,7 @@ import { redirect } from 'remix/response/redirect'
 import { ROLE_LOST_MESSAGE } from '../../middleware/auth.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 /* What every change in Settings reads of its request, and its answers that do not draw the page. */
 

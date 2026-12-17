@@ -9,7 +9,7 @@ import { AccountBanner } from '../account-banner/component.tsx'
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import { PageToasts } from '../page-toasts/component.tsx'
 import { Panel, type PanelSection } from '../panel/component.tsx'
-import type { PageToast } from '../toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type LayoutProps = {
   active: PanelSection

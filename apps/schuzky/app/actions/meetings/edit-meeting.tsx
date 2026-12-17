@@ -20,7 +20,7 @@ import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, takeToast } from '../../ui/toast.server.ts'
+import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { type EditCallout, EditMeetingPage } from './edit-meeting-page.tsx'
 import {
   ALREADY_CANCELLED_MESSAGE,

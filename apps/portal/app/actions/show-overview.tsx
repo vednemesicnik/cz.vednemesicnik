@@ -3,7 +3,7 @@ import { createAction } from 'remix/router'
 import { membership } from '../auth/membership.server.ts'
 import { requirePerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
-import { takeToast } from '../ui/toast.server.ts'
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { OverviewPage } from './overview-page.tsx'
 
 /** `/`, the overview: what the signed-in person's groups open, asked again with `?retry=1`. */

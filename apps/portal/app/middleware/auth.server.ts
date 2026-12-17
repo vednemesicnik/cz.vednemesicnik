@@ -13,7 +13,7 @@ import type { AdministratorStore } from '../data/administrators.server.ts'
 import type { PeopleStore } from '../data/people.server.ts'
 import { now } from '../domain/time.ts'
 import { routes } from '../routes.ts'
-import { flashToast } from '../ui/toast.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 /** What the refusal of a request without a sign-in reads; `loadPerson()` sets it. */
 export type SignInSetup = {

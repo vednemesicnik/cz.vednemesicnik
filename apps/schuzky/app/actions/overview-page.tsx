@@ -17,7 +17,7 @@ import { MeetingGroup } from '../ui/meeting-group/component.tsx'
 import { MeetingGroupTitle } from '../ui/meeting-group-title/component.tsx'
 import { MeetingRow } from '../ui/meeting-row/component.tsx'
 import { MeetingRows } from '../ui/meeting-rows/component.tsx'
-import type { PageToast } from '../ui/toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Document } from './document.tsx'
 
 /* `11b`, copy `vnd8eoj5`. */

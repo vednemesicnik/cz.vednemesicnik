@@ -9,7 +9,7 @@ import {
 import { type StoredUser, USER_SESSION_KEY } from '../auth/session.server.ts'
 import type { UserStore } from '../data/users.server.ts'
 import { routes } from '../routes.ts'
-import { flashToast } from '../ui/toast.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type { SignInSetup }
 

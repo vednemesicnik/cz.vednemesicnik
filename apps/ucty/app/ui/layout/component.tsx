@@ -2,7 +2,8 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
 import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
-import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
 import { ToastAlerts } from '@vednemesicnik/ui/public/toast-alerts/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
@@ -13,12 +14,6 @@ import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
 import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
-
-/**
- * The one-line report a request leaves for the page after it (`20l`, `20n`, `20p`): a neutral one
- * leaves by itself, an error one stays with its close button until the next load.
- */
-export type PageToast = { message: string; tone: ToastTone }
 
 export type LayoutProps = {
   active: PanelSection

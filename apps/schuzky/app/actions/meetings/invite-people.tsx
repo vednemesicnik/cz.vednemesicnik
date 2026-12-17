@@ -17,7 +17,11 @@ import { votingTomorrow } from '../../domain/voting-extension.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast, type PageToast, takeToast } from '../../ui/toast.server.ts'
+import {
+  flashToast,
+  type PageToast,
+  takeToast,
+} from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { EmailSending } from '../../mail/email-sending.ts'
 import {
   groupRefusedMessage,

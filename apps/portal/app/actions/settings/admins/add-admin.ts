@@ -5,7 +5,7 @@ import type { AdministratorStore } from '../../../data/administrators.server.ts'
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { backToSettings, formText, roleLost } from '../change-steps.ts'
 import type { RenderSettings } from '../render-settings.tsx'
 

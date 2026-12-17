@@ -8,7 +8,7 @@ import { ToastStack } from '@vednemesicnik/ui/public/toast-stack/component.tsx'
 import { ToastStatuses } from '@vednemesicnik/ui/public/toast-statuses/component.tsx'
 import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
 
-import type { PageToast } from '../toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 export type PageToastsProps = {
   /** The report the previous request left for this page. */
