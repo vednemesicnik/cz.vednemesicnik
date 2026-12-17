@@ -3,7 +3,7 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500). Where the portal does what Publikace, Účty or
+**Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and the overview, the links and the guides are built (#1499–#1502). Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. Two things
@@ -145,7 +145,9 @@ so it is held twice: when it is saved and when it is rendered.
      (`/guides/…`), protocol-relative (`//external.test`) or fragment (`#…`) address would pass
      it; this step is what refuses them;
    - it adds its own, fixed values: `rel="noopener noreferrer"` on every link, and the
-     `.vdm-prose__table` frame around a table so a wide one scrolls in its own frame (`12d`).
+     design system's table frame around a table (`ProseTable` from `packages/ui`, a focusable
+     region named _Tabulka_) so a wide one scrolls in its own frame (`12d`), with the keyboard
+     too.
 
    Nothing a member wrote reaches an attribute that neither the allow-list nor this step
    checked.
@@ -226,7 +228,8 @@ nesting, and a table cell with markup.
   `Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
   The page needs none, so this costs nothing, and it is a second line behind the allow-list.
 - **A key is readable and never changes** (product decision 10): lower-case letters, digits and
-  single hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 60 characters, set when the guide is
+  single hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 60 characters, never `new` (the address of
+  the form of a new guide), set when the guide is
   created and locked after (`13a`), so the addresses already sent out and the redirect from
   `dokumenty.vednemesicnik.cz` keep working. It is not a secret: it can be guessed, and it is in
   the log. A shared guide is therefore **in effect public**, and the form's _Kdokoli s odkazem_

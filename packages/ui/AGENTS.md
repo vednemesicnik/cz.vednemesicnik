@@ -116,7 +116,11 @@ in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-s
 `StatusTag` select as their container), the detail section: `DetailSection`, named by its `DetailSectionTitle` through
 context, `DetailSectionHead` and `DetailSectionActions`, the counts
 `HeadingCount` and `WaitingCount`, whose ink `StateFilter` shares (`public/waiting-ink.ts`),
-`TabularFigure`, a number in a table, the detail's rows: `DetailRows` (`data-detail-rows`, the
+`TabularFigure`, a number in a table, the reading text: `Prose` (`data-prose`, the design
+system's `.vdm-prose`, which styles the elements a rendered Markdown writes) with `ProseTable`
+(`data-prose-table`, the scrolling frame of a wide table, a focusable region with its name) and
+`PreviewFrame` (`data-preview-frame`, the dashed line of `.vdm-preview` around what is not saved
+yet), the detail's rows: `DetailRows` (`data-detail-rows`, the
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
@@ -143,7 +147,7 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
-`data-tone`), `Badge` (`data-tone`), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`data-tone`), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`), its hint and its error, `FieldError` with the design system's icon
@@ -179,7 +183,8 @@ top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels 
 `AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
 `AccountCardAction` and `AccountCardHint`; the links of a signpost: `ListBox` (`data-list-box`, a framed
 card whose width a `LinkRow` reads) with its `ListBoxHead` and `ListBoxTitle`, `LinkList` of
-`LinkListItem`s (a label, its description and where it leads, in `public/link-text-style.ts`),
+`LinkListItem`s (a label, its description and where it leads, in `public/link-text-style.ts`,
+with a `badge` at that line's end, `data-link-list-item-row`),
 `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
 (`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
 (`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at

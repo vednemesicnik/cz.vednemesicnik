@@ -46,7 +46,8 @@ First drawn on 2 Dec 2026.
 
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,
 `.vdm-dashcard` and `.vdm-prose` (`components/bundle.css`, preview `components/Dashcard/preview.html`);
-their Remix components come with `packages/ui` when the app is built.
+`.vdm-prose` is `Prose`, with `ProseTable` for its table frame, in `packages/ui` (#1502); the
+card's component comes with the dashboard (#1504).
 
 URL paths in the drawings are English, the text of the app is Czech and is working copy until the
 copywriter has been through it.
