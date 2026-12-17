@@ -13,8 +13,9 @@ board [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9). When code
 with its own `AGENTS.md`, a CI workflow with `portal-…` jobs and variables prefixed `PORTAL_`,
 as Účty has.
 
-The written design: [product](docs/product.md) and [architecture](docs/architecture.md); the
-screens are drawn in the canvas the [design project](docs/design-project.md) names.
+The written design: [product](docs/product.md), [architecture](docs/architecture.md) with the
+data model in its § What it keeps, and [security](docs/security.md); the screens are drawn in the
+canvas the [design project](docs/design-project.md) names.
 
 Fictional data only, as in every vednemesicnik repository: `vednemesicnik.test` for the
 association, `external.test` for everybody else.

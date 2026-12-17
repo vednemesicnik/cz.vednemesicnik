@@ -55,7 +55,9 @@ copywriter has been through it.
 
 - [product.md](product.md) — purpose, people, the dashboard, sources, guides, rules, decisions
 - [architecture.md](architecture.md) — stack, sign-in and groups, shared guides, the source
-  contract, what it keeps
+  contract, what it keeps (the data model)
+- [security.md](security.md) — what it protects: the guides' Markdown, the shared path, the
+  source secrets, personal data and how long it is kept
 
 ## Open decisions
 
