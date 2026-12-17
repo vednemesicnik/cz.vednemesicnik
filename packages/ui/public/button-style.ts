@@ -100,9 +100,9 @@ const tones = {
 /* A pointer over it, or its menu open, by `aria-expanded` or as the `<summary>` of an open
    `<details>`: separate selectors, so each keeps its own weight. */
 const OUTLINE_ACTIVE =
-  '&:hover:not(:disabled):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"]'
+  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"]'
 const GHOST_ACTIVE =
-  '&:hover:not(:disabled):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
+  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
 
 /**
  * The design system's `Button` (`.vdm-btn` in `ds/components/bundle.css`), read from the attributes
@@ -137,8 +137,12 @@ export const buttonStyle = css({
   '&[data-variant="solid"]': {
     backgroundColor: 'var(--vdm-btn-fill)',
     color: 'var(--vdm-btn-on-fill)',
-    '&:hover:not(:disabled):not(:focus-visible)': { backgroundColor: 'var(--vdm-btn-fill-hover)' },
-    '&:active:not(:disabled)': { backgroundColor: 'var(--vdm-btn-fill-active)' },
+    '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)': {
+      backgroundColor: 'var(--vdm-btn-fill-hover)',
+    },
+    '&:active:not(:disabled):not([aria-disabled="true"])': {
+      backgroundColor: 'var(--vdm-btn-fill-active)',
+    },
   },
   '&[data-variant="outline"]': {
     backgroundColor: 'transparent',
@@ -167,7 +171,7 @@ export const buttonStyle = css({
   /* What the spinner of a wait that keeps the label stands at the edge of. */
   '&[data-label-kept]': { position: 'relative' },
 
-  '&:active:not(:disabled)': { transform: 'scale(0.98)' },
+  '&:active:not(:disabled):not([aria-disabled="true"])': { transform: 'scale(0.98)' },
   '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
   /* A button that stays in the tab order while it can do nothing, such as _Výš_ of the first
      item, so focus is not lost when the item reaches the end. */
