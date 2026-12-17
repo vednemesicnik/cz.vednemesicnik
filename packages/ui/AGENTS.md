@@ -50,7 +50,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
-  `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -133,8 +133,9 @@ rows and bands select as their container, and `data-framed` for a short, closed 
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
 `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
-(`data-toast-slot`), and `PageToasts`, the one report a request left for the page, drawn in all
-of them with the app's tallest toast; forms and actions, which are `Dialog`
+(`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request
+left for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
+action as a form; forms and actions, which are `Dialog`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own

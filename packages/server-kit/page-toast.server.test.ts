@@ -35,6 +35,30 @@ describe('flashToast and takeToast', () => {
     })
   })
 
+  it('keeps an action that posts to the app itself', async () => {
+    let session = createSession()
+    let action = { action: '/links/3/restore', label: 'Vrátit' }
+    flashToast(contextOf(session), { action, message: 'Odebráno.', tone: 'neutral' })
+
+    assert.deepEqual(takeToast(nextRequest(session)), {
+      action,
+      message: 'Odebráno.',
+      tone: 'neutral',
+    })
+  })
+
+  it('drops an action that would post anywhere else', async () => {
+    for (let target of ['https://external.test/x', '//external.test/x', '/\\external.test']) {
+      let session = createSession()
+      session.flash('toast', {
+        action: { action: target, label: 'Vrátit' },
+        message: 'Odebráno.',
+        tone: 'neutral',
+      })
+      assert.deepEqual(takeToast(nextRequest(session)), { message: 'Odebráno.', tone: 'neutral' })
+    }
+  })
+
   it('drops anything else under the key', async () => {
     let session = createSession()
     session.flash('toast', { message: 'Uloženo.', tone: 'loud' })

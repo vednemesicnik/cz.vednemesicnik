@@ -1,16 +1,24 @@
 import type { Handle } from 'remix/component'
 
-import { Toast, type ToastTone } from '../toast/component.tsx'
-import { ToastAlerts } from '../toast-alerts/component.tsx'
-import { ToastClose } from '../toast-close/component.tsx'
-import { ToastDetail } from '../toast-detail/component.tsx'
-import { ToastSlot } from '../toast-slot/component.tsx'
-import { ToastStack } from '../toast-stack/component.tsx'
-import { ToastStatuses } from '../toast-statuses/component.tsx'
-import { ToastText } from '../toast-text/component.tsx'
+import { Toast, type ToastTone } from '../public/toast/component.tsx'
+import { ToastAlerts } from '../public/toast-alerts/component.tsx'
+import { ToastClose } from '../public/toast-close/component.tsx'
+import { ToastDetail } from '../public/toast-detail/component.tsx'
+import { ToastSlot } from '../public/toast-slot/component.tsx'
+import { ToastStack } from '../public/toast-stack/component.tsx'
+import { ToastStatuses } from '../public/toast-statuses/component.tsx'
+import { ToastText } from '../public/toast-text/component.tsx'
+import { ToastActionForm } from '../toast-action-form/component.tsx'
+
+/**
+ * What a toast offers to undo or redo, such as _Vrátit_ after a removal: a form posting to
+ * `action`, so it works with no script.
+ */
+export type PageToastAction = { action: string; label: string }
 
 /** The one-line report the previous request left for this page, as the server kit flashes it. */
 export type PageToastContent = {
+  action?: PageToastAction
   /** A second, quieter line, as how many people an e-mail went to. */
   detail?: string
   message: string
@@ -25,7 +33,8 @@ export type PageToastsProps = {
 
 /**
  * The toast at the end of a page's column: an error stays with its close button, a neutral one
- * leaves by itself. The column spreads `TOAST_ROOM` into its style.
+ * leaves by itself unless it offers an action, which stays with the action and its close button
+ * until the next load. The column spreads `TOAST_ROOM` into its style.
  */
 export function PageToasts(handle: Handle<PageToastsProps>) {
   return () => {
@@ -50,8 +59,16 @@ export function PageToasts(handle: Handle<PageToastsProps>) {
           </ToastAlerts>
           <ToastStatuses>
             {toast?.tone === 'neutral' ? (
-              <Toast isLeaving tone="neutral">
+              <Toast isLeaving={toast.action === undefined} tone="neutral">
                 {text}
+                {toast.action === undefined ? null : (
+                  <>
+                    <ToastActionForm action={toast.action.action}>
+                      {toast.action.label}
+                    </ToastActionForm>
+                    <ToastClose />
+                  </>
+                )}
               </Toast>
             ) : null}
           </ToastStatuses>
