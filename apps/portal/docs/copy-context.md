@@ -3,7 +3,8 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Portál se teprve staví: běží jen u vývojářů a do první verze `portal-v1.0.0` ho nikdo jiný
-neuvidí.
+neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení a přehled, na kterém jsou
+jen názvy sekcí. Text na přehledu proto obsah, který tam ještě není, neslibuje.
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -51,20 +52,20 @@ co je pro všechny.
 
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                       | Význam                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **přehled**                  | Úvodní stránka po přihlášení: karty ze zdrojů nahoře, pod nimi sekce skupin a _Pro všechny_.            |
-| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Spolek_, _Redakce_). Ne „oddíl“, ne „kategorie“.         |
-| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                   |
-| **Pro všechny**              | Co vidí každý přihlášený, přesně takto. Není to sekce a nemá skupinu.                                   |
-| **člen spolku**              | Člověk ve skupině sekce, jejíž členové upravují návody a odkazy. Ne „editor“.                           |
-| **návod**                    | Text spolku nebo redakce (_Korektorův tahák_). Ne „dokument“, ne „článek“.                              |
-| **sdílený návod**            | Návod, který si přečte kdokoli s odkazem, bez přihlášení.                                               |
-| **odkaz**                    | Adresa na Disk, nástroj nebo stránku, se štítkem a krátkým popisem.                                     |
-| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                 |
-| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiný člověk a jiná role než správce Portálu. |
-| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                               |
-| **Zpět**                     | Odchod z dialogu bez uložení. Ze stránky s cílem _Zpět na přehled_.                                     |
+| Termín                       | Význam                                                                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **přehled**                  | Úvodní stránka po přihlášení: karty ze zdrojů nahoře, pod nimi sekce skupin a _Pro všechny_.                                                              |
+| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Spolek_, _Redakce_). Ne „oddíl“, ne „kategorie“.                                                           |
+| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                                     |
+| **Pro všechny**              | Co vidí každý přihlášený, přesně takto. Není to sekce a nemá skupinu.                                                                                     |
+| **člen spolku**              | Člověk ve skupině sekce, jejíž členové upravují návody a odkazy. Ne „editor“. V Nastavení to říká políčko _Podle této skupiny Portál pozná členy spolku_. |
+| **návod**                    | Text spolku nebo redakce (_Korektorův tahák_). Ne „dokument“, ne „článek“.                                                                                |
+| **sdílený návod**            | Návod, který si přečte kdokoli s odkazem, bez přihlášení.                                                                                                 |
+| **odkaz**                    | Adresa na Disk, nástroj nebo stránku, se štítkem a krátkým popisem.                                                                                       |
+| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                                   |
+| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiný člověk a jiná role než správce Portálu.                                                   |
+| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                                                                 |
+| **Zpět**                     | Odchod z dialogu bez uložení. Ze stránky s cílem _Zpět na přehled_.                                                                                       |
 
 ## Povrchy
 

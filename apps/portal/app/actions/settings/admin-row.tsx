@@ -21,11 +21,11 @@ export type AdminRowProps = {
   isSelf: boolean
 }
 
-/** Who added the administrator and when; the first came with the deployment. */
+/** Who added the administrator and when; the first came with the deployment, from nobody. */
 function addedLine(administrator: Administrator): string {
-  if (administrator.addedBy === null) return 'z nasazení'
+  if (administrator.addedBy === null) return 'První správce'
   let by = administrator.addedByName ?? administrator.addedBy
-  return `přidal(a) ${by} ${calendarDate(administrator.addedAt)}`
+  return `Oprávnění uděleno ${calendarDate(administrator.addedAt)} · od účtu ${by}`
 }
 
 /**

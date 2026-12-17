@@ -15,7 +15,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 
 import { routes } from '../../routes.ts'
 import type { SectionErrors, SectionValues } from './sections/section-form.ts'
-import { groupHint, KEEPER_CHECK, keeperCheckHint, NAME_MAX_LENGTH } from './section-words.ts'
+import { groupHint, KEEPER_LINE, keeperCheckHint, NAME_MAX_LENGTH } from './section-words.ts'
 
 /** The section's dialog (`20b`): a new one, or one that exists. */
 export type SectionQuestion = {
@@ -93,7 +93,7 @@ export function SectionDialog(handle: Handle<SectionDialogProps>) {
               name="keepsContent"
               value="on"
             >
-              {KEEPER_CHECK}
+              {KEEPER_LINE}
             </Check>
           </DialogBody>
           <DialogActions>

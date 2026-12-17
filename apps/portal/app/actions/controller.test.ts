@@ -87,7 +87,7 @@ describe('sign-in and the overview', () => {
       let page = await textOf(response)
 
       assert.equal(response.status, 200)
-      assert.match(page, /služba skupin neodpovídá/)
+      assert.match(page, /Na přehledu mohou chybět sekce/)
       assert.match(page, /Zkusit znovu/)
     } finally {
       testApp.membership.setMode('answers')

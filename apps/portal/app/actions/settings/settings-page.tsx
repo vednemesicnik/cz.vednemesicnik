@@ -10,7 +10,6 @@ import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
-import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -26,7 +25,7 @@ import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
 import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
 import { EveryoneRow, SectionRow } from './section-row.tsx'
 import {
-  administratorsLead,
+  ADMINISTRATORS_LEAD,
   NO_KEEPER_TEXT,
   NO_KEEPER_TITLE,
   sectionsLead,
@@ -48,8 +47,6 @@ export type SettingsPageProps = {
   /** The ids of the sections whose group the membership service no longer knows (`20d`). */
   unknownGroups: ReadonlySet<number>
 }
-
-const SETTINGS_LEAD = tied`Sekce přehledu a jejich skupiny Google, a kdo spravuje Nastavení.`
 
 /* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form
    measure at the page's left edge. */
@@ -102,7 +99,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           <div mix={columnStyle}>
             <div mix={headStyle}>
               <PageTitle>Nastavení</PageTitle>
-              <PageLead>{SETTINGS_LEAD}</PageLead>
             </div>
 
             {keeper === undefined ? (
@@ -137,7 +133,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DetailSection mix={partStyle} titleId="admins-title">
               <DetailSectionTitle>Správci</DetailSectionTitle>
-              <AccessLead>{administratorsLead(keeperName)}</AccessLead>
+              <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
               <AccessList>
                 {administrators.map((administrator) => (
                   <AdminRow

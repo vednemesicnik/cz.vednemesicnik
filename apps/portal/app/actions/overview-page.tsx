@@ -51,8 +51,8 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           ))}
           {membership.isUnsettled ? (
             <Callout tone="warning">
-              <CalloutTitle>Sekce skupin teď nejde ověřit</CalloutTitle>
-              {tied`Nevíme, ve kterých skupinách jste, protože služba skupin neodpovídá. Odkazy a návody spolku a redakce se ukážou, až odpoví. Zkuste to prosím za chvíli.`}
+              <CalloutTitle>Na přehledu mohou chybět sekce</CalloutTitle>
+              {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
               <CalloutActions>
                 <ButtonLink href={RETRY_HREF} size="sm" variant="outline">
                   Zkusit znovu
@@ -62,7 +62,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
           ) : null}
           {isInNoGroup ? (
             <PageLead>
-              {tied`Nejste v žádné skupině, která tu má sekci. Do skupiny spolku nebo redakce vás přidá správce domény: napište mu na `}
+              {tied`Nejste v žádné skupině, která tu má sekci. O přidání do skupiny požádejte správce domény na adrese `}
               <Link href={`mailto:${admin}`}>{admin}</Link>.
             </PageLead>
           ) : null}

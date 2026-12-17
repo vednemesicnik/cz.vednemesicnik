@@ -41,7 +41,7 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
               <EmailAddress email={section.groupEmail} />
             </AccessMeta>
             <AccessMeta>{EMPTY_SECTION_LINE}</AccessMeta>
-            {section.keepsContent ? <AccessMeta>{KEEPER_LINE}</AccessMeta> : null}
+            {section.keepsContent ? <AccessMeta>{`${KEEPER_LINE}.`}</AccessMeta> : null}
           </AccessText>
         </AccessWho>
         <AccessEnd>
