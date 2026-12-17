@@ -190,3 +190,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0157](0157-the-remix-apps-let-a-requests-work-finish-when-its-visitor-leaves.md) | The Remix apps let a request's work finish when its visitor leaves | 2026-12-16 |  |
 | [0158](0158-the-host-ends-its-event-streams-when-it-stops-and-cuts-what-is-left-at-four-seconds.md) | The host ends its event streams when it stops, and cuts what is left at four seconds | 2026-12-17 |  |
 | [0159](0159-portal-renders-members-markdown-through-an-allow-list-on-the-tree-and-its-history-keeps-no-text.md) | Portál renders members' Markdown through an allow-list on the tree, and its history keeps no text | 2026-12-17 |  |
+| [0161](0161-the-remix-apps-share-the-google-sign-ins-flow-and-keep-what-follows-it.md) | The Remix apps share the Google sign-in's flow, and keep what follows it | 2026-12-17 |  |

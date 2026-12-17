@@ -7,15 +7,15 @@ import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/componen
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { DomainSignInError } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 
-import type { SignInError } from '../auth/sign-in.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 
 export type SignInPageProps = {
   /** Without the `@`. */
   domain: string
-  error?: SignInError
+  error?: DomainSignInError
   /** The same page after _Odhlásit se_. */
   isSignedOut: boolean
   redirectTo?: string
@@ -38,7 +38,7 @@ export function domainRefusal(domain: string): string {
   return tied`Vyberte účet Google, který spolek založil na doméně @${domain}.`
 }
 
-function errorMessage(error: SignInError, domain: string): string {
+function errorMessage(error: DomainSignInError, domain: string): string {
   switch (error) {
     case 'domain':
       return domainRefusal(domain)

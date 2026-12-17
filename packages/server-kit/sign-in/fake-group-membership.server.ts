@@ -1,7 +1,4 @@
-import type {
-  MembershipAnswer,
-  MembershipCheck,
-} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import type { MembershipAnswer, MembershipCheck } from './group-membership.server.ts'
 
 /** A group the fake service knows: its name in Google Workspace and who is in it. */
 export type FakeGroup = { members: readonly string[]; name: string | null }
