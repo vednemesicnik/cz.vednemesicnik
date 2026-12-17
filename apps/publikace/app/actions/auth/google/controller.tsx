@@ -13,6 +13,7 @@ import {
 } from '../../../auth/session.server.ts'
 import { Access } from '../../../middleware/access.server.ts'
 import { routes } from '../../../routes.ts'
+import type { SignInError } from '../sign-in-page.tsx'
 
 /** The OAuth client and the origin Google sends the browser back to. */
 export type GoogleSignIn = { credentials: GoogleCredentials | null; origin: string }
@@ -41,10 +42,11 @@ export default function createGoogleController(
       await context.get(Access).directory.recordSignIn(admission.email, admission.displayName, at)
     },
     refuse(context, { email, reason }, redirectTo) {
-      if (reason === 'notlisted' && email !== undefined) {
+      let error: SignInError = reason
+      if (error === 'notlisted' && email !== undefined) {
         context.get(Session).set(REFUSED_EMAIL_SESSION_KEY, email)
       }
-      let params = new URLSearchParams({ error: reason })
+      let params = new URLSearchParams({ error })
       if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
       return redirect(`${routes.auth.signIn.href()}?${params}`, 303)
     },

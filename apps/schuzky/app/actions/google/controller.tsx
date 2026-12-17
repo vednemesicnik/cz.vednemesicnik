@@ -1,5 +1,8 @@
 import { redirect } from 'remix/response/redirect'
-import { decideDomainSignIn } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
+import {
+  decideDomainSignIn,
+  type DomainSignInError,
+} from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/google-controller.server.ts'
 
@@ -58,12 +61,13 @@ export default function createGoogleController({
       await users.recordSignIn(admission.email, admission.displayName, at)
     },
     refuse(_context, { reason }, redirectTo) {
+      let error: DomainSignInError = reason
       /* An account off the domain, from the open link's form, goes back to the form, which says
          why (`17g`): the visitor still has the form's way to vote. */
-      if (reason === 'domain' && redirectTo !== undefined && SHARED_FORM_PATH.test(redirectTo)) {
-        return redirect(`${redirectTo}?${new URLSearchParams({ error: reason })}`, 303)
+      if (error === 'domain' && redirectTo !== undefined && SHARED_FORM_PATH.test(redirectTo)) {
+        return redirect(`${redirectTo}?${new URLSearchParams({ error })}`, 303)
       }
-      let params = new URLSearchParams({ error: reason })
+      let params = new URLSearchParams({ error })
       if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
       return redirect(`${routes.signIn.href()}?${params}`, 303)
     },

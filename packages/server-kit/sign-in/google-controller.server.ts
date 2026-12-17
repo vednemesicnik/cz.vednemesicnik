@@ -21,7 +21,7 @@ import { localPath } from './local-path.ts'
  * The context the router hands an app's actions: the app's own where it declares one in
  * `RouterTypes`, so that a hook reads the entries its middleware set.
  */
-export type SignInContext = RouterTypes extends {
+export type AppRequestContext = RouterTypes extends {
   context: infer Context extends RequestContext<any, any>
 }
   ? Context
@@ -51,12 +51,12 @@ export type GoogleSignInOptions<Admission extends SignInAdmission, Reason extend
   credentials: GoogleCredentials | null
   /** Who may sign in: the app's policy, asked once Google has vouched for somebody. */
   decide(
-    context: SignInContext,
+    context: AppRequestContext,
     profile: GoogleProfile,
     domain: string,
   ): Promise<SignInDecision<Admission, Reason>> | SignInDecision<Admission, Reason>
   /** The Workspace domain without the `@`, or how a request reads it. */
-  domain: string | ((context: SignInContext) => string)
+  domain: string | ((context: AppRequestContext) => string)
   /** The suite's and the fake app's Google; never set where the app runs for real. */
   fake?: FakeGoogle
   /** Where a sign-in goes without a `redirectTo`. */
@@ -71,10 +71,10 @@ export type GoogleSignInOptions<Admission extends SignInAdmission, Reason extend
   open(session: Session, admission: Admission): Promise<void> | void
   origin: string
   /** The app's record of the sign-in, written before the session changes. */
-  record?(context: SignInContext, signedIn: SignedIn<Admission>): Promise<void>
+  record?(context: AppRequestContext, signedIn: SignedIn<Admission>): Promise<void>
   /** The answer to a refused sign-in: the app's sign-in page, or wherever its policy sends it. */
   refuse(
-    context: SignInContext,
+    context: AppRequestContext,
     refusal: SignInRefusal<Reason>,
     redirectTo: string | undefined,
   ): Response
@@ -97,11 +97,11 @@ export function createGoogleSignInController<
   Reason extends string,
 >(routes: Routes, options: GoogleSignInOptions<Admission, Reason>) {
   let now = options.now ?? (() => Temporal.Now.instant())
-  let domainOf = (context: SignInContext) =>
+  let domainOf = (context: AppRequestContext) =>
     typeof options.domain === 'string' ? options.domain : options.domain(context)
 
   async function signIn(
-    context: SignInContext,
+    context: AppRequestContext,
     claims: Record<string, unknown>,
     redirectTo: string | undefined,
   ): Promise<Response> {
@@ -125,7 +125,7 @@ export function createGoogleSignInController<
     return response
   }
 
-  function failed(context: SignInContext, error: unknown): Response {
+  function failed(context: AppRequestContext, error: unknown): Response {
     console.error(`[auth] Google sign-in did not finish: ${failedFinishLine(error)}`)
     return options.refuse(context, { reason: 'oauth' }, undefined)
   }

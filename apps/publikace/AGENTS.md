@@ -375,7 +375,7 @@ checked by the package's gates and by Publikace's typecheck and suite alike.
 **Server code another Remix app needs lives in `@vednemesicnik/server-kit`.** The asset server's
 factory, the database's opening and migrating, the environment rule, the release gate,
 `ReportError`, the mechanism of the Google sign-in (`sign-in/`: its variables, the cookies,
-the session storage, the OAuth provider, `localPath`, the membership client, the access list's
+the session storage, the OAuth provider, the Google controller and the sign-out, `localPath`, the membership client, the access list's
 address check and field errors), the signed envelope and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
 the logo and `houseEnding`, every e-mail's ending), the account an app works as (`app-account/`: its

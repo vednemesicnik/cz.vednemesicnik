@@ -10,7 +10,7 @@ import {
   type SignedInUntilCookie,
   type StoredAdministrator,
 } from '../../../auth/session.server.ts'
-import { decideSignIn } from '../../../auth/sign-in.ts'
+import { decideSignIn, type SignInRefusal } from '../../../auth/sign-in.ts'
 import type { AdministratorStore } from '../../../data/administrators.server.ts'
 import type { GoogleCredentials } from '../../../environment.server.ts'
 import { routes } from '../../../routes.ts'
@@ -57,10 +57,11 @@ export default function createGoogleController({
       await administrators.recordSignIn(admission.email, profile.name)
     },
     refuse(context, { email, reason }, redirectTo) {
-      if (reason === 'not-admin' && email !== undefined) {
+      let error: SignInRefusal = reason
+      if (error === 'not-admin' && email !== undefined) {
         context.get(Session).set(REFUSED_EMAIL_SESSION_KEY, email)
       }
-      let params = new URLSearchParams({ error: reason })
+      let params = new URLSearchParams({ error })
       if (redirectTo !== undefined) params.set('redirectTo', redirectTo)
       return redirect(`${routes.admin.signIn.href()}?${params}`, 303)
     },
