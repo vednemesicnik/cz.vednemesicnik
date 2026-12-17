@@ -207,7 +207,7 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
 
     /* Every date has passed: nothing is left to extend voting to. */
     await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE meeting_key = ${key} AND id = (
-      SELECT MIN(id) FROM slots WHERE meeting_key = ${key})`)
+      SELECT id FROM slots WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1)`)
     await write(sql`DELETE FROM slots WHERE meeting_key = ${key} AND starts_at <> ${yesterday()}`)
     assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
     assertSays(await textOf(jakub.get(routes.meetings.show.href({ key }))), INVITE_TEXT.votingOver)

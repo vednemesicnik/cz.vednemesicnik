@@ -27,7 +27,7 @@ export async function answerDialog(
 ): Promise<Response> {
   let html = await (await browser.get(ask)).text()
   let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  let replacing = /name="replacing" type="hidden" value="(\d+)"/.exec(html)?.[1]
+  let replacing = /name="replacing" type="hidden" value="([a-z0-9]+)"/.exec(html)?.[1]
   return browser.post(action, {
     _csrf: csrf,
     ...(replacing === undefined ? {} : { replacing }),
@@ -59,7 +59,7 @@ export function sendDrawn(
   values: string[] = ['yes', 'no'],
 ): Promise<Response> {
   let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-  let ids = [...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => match[1]))]
+  let ids = [...new Set([...html.matchAll(/name="slot-([a-z0-9]+)"/g)].map((match) => match[1]))]
   let body: Record<string, string> = {
     _csrf: csrf,
     drawnAt: signFormStamp(

@@ -18,9 +18,10 @@ const MARIE = { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáko
 function pending(count: number): PendingEmail[] {
   return Array.from({ length: count }, (_, index) => ({
     email: `host${index}@external.test`,
-    inviteeId: 1,
+    inviteeId: 'invitee',
     isGuest: true,
-    noticeId: 100 + index,
+    mailKey: `k1:invitation:${100 + index}`,
+    noticeId: String(100 + index),
     token: `token${index}`,
   }))
 }
@@ -28,9 +29,9 @@ function pending(count: number): PendingEmail[] {
 function sendingOver(
   sendNotice: SendNotice,
   limit: { clock?: () => number; lastStartMs?: number } = {},
-  isMarkFailing: (id: number) => boolean = () => false,
+  isMarkFailing: (id: string) => boolean = () => false,
 ) {
-  let marks = new Map<number, string>()
+  let marks = new Map<string, string>()
   let reports: string[] = []
   let { sendInvitations } = createEmailSending({
     ...limit,
@@ -67,7 +68,7 @@ describe("sending a meeting's e-mails", () => {
 
     assert.deepEqual(await send(59), { failed: [], sent: 59 })
     assert.equal(most, 8)
-    /* The invitees share an id here, as one invited in place of a removed one may. */
+    /* The invitees share an id here: each e-mail goes under its notice's own key. */
     assert.equal(new Set(keys).size, 59)
     assert.equal(keys[0], 'k1:invitation:100')
     assert.equal(marks.size, 59)
@@ -80,9 +81,9 @@ describe("sending a meeting's e-mails", () => {
         : { ok: true },
     )
 
-    assert.deepEqual(await send(5), { failed: [101, 103], sent: 3 })
-    assert.equal(marks.get(101), 'failed')
-    assert.equal(marks.get(102), 'sent')
+    assert.deepEqual(await send(5), { failed: ['101', '103'], sent: 3 })
+    assert.equal(marks.get('101'), 'failed')
+    assert.equal(marks.get('102'), 'sent')
     assert.deepEqual(reports, [
       'Error: Invitation of meeting k1 not sent: refused',
       'Error: Invitation of meeting k1 not sent: refused',
@@ -93,7 +94,7 @@ describe("sending a meeting's e-mails", () => {
     let { marks, reports, send } = sendingOver(
       async () => ({ ok: true }),
       {},
-      (id) => id === 101,
+      (id) => id === '101',
     )
     assert.deepEqual(await send(20), { failed: [], sent: 20 })
     assert.equal(marks.size, 19)

@@ -16,12 +16,12 @@ const MEETING = {
   confirmedEvent: EVENT,
   durationMinutes: 90,
   slots: ['2026-12-01T09:00', '2026-12-02T18:00', '2026-12-03T18:00', '2026-12-08T17:00'].map(
-    (start, index) => ({ id: index + 1, startsAt: Temporal.PlainDateTime.from(start) }),
+    (start, index) => ({ id: String(index + 1), startsAt: Temporal.PlainDateTime.from(start) }),
   ),
   state: 'confirmed' as const,
 }
 
-function ids(meeting: Parameters<typeof datesToChangeTo>[0], at = AT): number[] {
+function ids(meeting: Parameters<typeof datesToChangeTo>[0], at = AT): string[] {
   return datesToChangeTo(meeting, at).map(({ id }) => id)
 }
 
@@ -36,18 +36,18 @@ describe('isOnProposedDate', () => {
 
 describe('datesToChangeTo', () => {
   it('lists the dates still to come but the one the event stands on', () => {
-    assert.deepEqual(ids(MEETING), [2, 4])
+    assert.deepEqual(ids(MEETING), ['2', '4'])
   })
 
   it('lists the date the meeting was confirmed from once the event was moved off it', () => {
     let moved = { ...EVENT, ...window('2026-12-03T19:00', '2026-12-03T20:30') }
-    assert.deepEqual(ids({ ...MEETING, confirmedEvent: moved }), [2, 3, 4])
+    assert.deepEqual(ids({ ...MEETING, confirmedEvent: moved }), ['2', '3', '4'])
   })
 
   it('leaves out a date from the minute it begins', () => {
     let start = Temporal.Instant.from('2026-12-02T17:00:00Z')
-    assert.deepEqual(ids(MEETING, start.subtract({ seconds: 1 })), [2, 4])
-    assert.deepEqual(ids(MEETING, start), [4])
+    assert.deepEqual(ids(MEETING, start.subtract({ seconds: 1 })), ['2', '4'])
+    assert.deepEqual(ids(MEETING, start), ['4'])
   })
 
   it('lists nothing for a meeting that is not confirmed', () => {

@@ -50,7 +50,7 @@ async function found(): Promise<Meeting> {
 
 async function vote(email: string, values: (VoteValue | null)[]): Promise<void> {
   let meeting = await found()
-  let choices = new Map<number, VoteValue>()
+  let choices = new Map<string, VoteValue>()
   meeting.slots.forEach((slot, index) => {
     let value = values[index]
     if (value != null) choices.set(slot.id, value)
@@ -213,8 +213,7 @@ describe('editing a meeting while voting', () => {
   it('never gives a new date the id of a removed one', async () => {
     await vote(EVA, ['yes', 'no'])
     let { slots } = await found()
-    let newest = Math.max(...slots.map((slot) => slot.id))
-    let { startsAt } = slots.find((slot) => slot.id === newest)!
+    let { id: newest, startsAt } = slots.at(-1)!
     await edit({ removedStarts: [startsAt], slots: [{ day: '2026-12-15', time: '18:00' }] })
     let meeting = await found()
     assert.ok(meeting.slots.every((slot) => slot.id !== newest))
@@ -269,8 +268,8 @@ describe('editing a meeting while voting', () => {
     let count = NOTICES_PER_DAY - 1 - Number(written.rows?.[0]?.['n'])
     await opened!.database.exec(
       sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-        INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT ${key}, ${inviteeId}, ${JAKUB}, 'invitation', 'sent', '2026-12-01T09:00:00.000Z'
+        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
+        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, ${inviteeId}, ${JAKUB}, 'invitation', 'sent', '2026-12-01T09:00:00.000Z'
         FROM counter`,
     )
     let slots = [{ day: '2026-12-15', time: '18:00' }]

@@ -129,7 +129,7 @@ async function writeCancellations(
       FROM invitees JOIN people ON people.email = invitees.email
       JOIN meetings ON meetings.key = invitees.meeting_key
       WHERE meetings.key = ${key} AND invitees.email <> meetings.organiser_email
-      ORDER BY invitees.id`,
+      ORDER BY invitees.rowid`,
   )
   let cancellations: PendingEmail[] = []
   for (let row of found.rows ?? []) {
@@ -137,7 +137,7 @@ async function writeCancellations(
       await writeNotice(db, {
         at,
         email: String(row['email']),
-        inviteeId: Number(row['id']),
+        inviteeId: String(row['id']),
         isGuest: row['kind'] === 'guest',
         key,
         kind: 'cancellation',

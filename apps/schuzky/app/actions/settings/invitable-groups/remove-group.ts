@@ -6,7 +6,7 @@ import { removedGroupMessage } from '../../../domain/invitable-group.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToGroups } from './back-to-groups.ts'
-import { idParam, roleLost } from '../change-steps.ts'
+import { roleLost, rowIdParam } from '../change-steps.ts'
 
 /** _Odebrat_ in _Skupiny k pozvání_ (`16b`). What was invited through the group stays. */
 export function createRemoveGroupAction(
@@ -15,7 +15,7 @@ export function createRemoveGroupAction(
   return createAction(routes.settings.invitableGroups.remove, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let id = idParam(context.params.id)
+      let id = rowIdParam(context.params.id)
       let group = (await invitableGroups.list()).find((candidate) => candidate.id === id)
       // Somebody else removed it meanwhile: the list says so by itself.
       if (group === undefined) return backToGroups()

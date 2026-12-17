@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -145,8 +146,8 @@ describe('the open link', () => {
         sql`INSERT INTO people (email, kind) VALUES (${`clen-${index}@vednemesicnik.test`}, 'domain')`,
       )
       await opened!.database.exec(
-        sql`INSERT INTO invitees (meeting_key, email)
-          VALUES (${key}, ${`clen-${index}@vednemesicnik.test`})`,
+        sql`INSERT INTO invitees (id, meeting_key, email)
+          VALUES (${newRowId()}, ${key}, ${`clen-${index}@vednemesicnik.test`})`,
       )
     }
     assert.equal(await links.join({ ...join, email: 'posledni@vednemesicnik.test' }), 'full')

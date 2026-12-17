@@ -161,7 +161,7 @@ export type CancellationWarning = {
   to: string
 }
 
-/** Every e-mail the app hands the line, each under its `noticeKey()`. */
+/** Every e-mail the app hands the line, each under the key its notice was written with. */
 export type Notice =
   | Cancellation
   | CancellationWarning

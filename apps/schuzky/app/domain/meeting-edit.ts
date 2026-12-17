@@ -47,7 +47,7 @@ export type EditableMeeting = {
   /** Whether anybody has voted, the organiser included. */
   hasVotes: boolean
   place: string
-  slots: readonly { id: number; startsAt: Temporal.PlainDateTime }[]
+  slots: readonly { id: string; startsAt: Temporal.PlainDateTime }[]
   title: string
 }
 
@@ -80,7 +80,7 @@ export type EditPlan = {
   durationMinutes: number
   place: string
   /** The ids of the dates that go, with their votes. */
-  removed: number[]
+  removed: string[]
   title: string
 }
 
@@ -238,7 +238,7 @@ function checkDates(
   added: Temporal.PlainDateTime[]
   errors: Pick<EditFormErrors, 'slotRows' | 'slots'>
   remaining: Temporal.PlainDateTime[]
-  removed: number[]
+  removed: string[]
 } {
   let { drawn } = form
   let wasDrawn = (start: Temporal.PlainDateTime) => hasStart(drawn.values.starts, start)

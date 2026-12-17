@@ -50,7 +50,7 @@ export type KeptHonest = 'cancelled' | 'changed' | 'silent' | 'unchanged'
 /** The calendar a newly confirmed meeting's event goes into, `null` before one is picked. */
 export type ConfirmingCalendar = Pick<AssociationCalendarStore, 'find' | 'recordWithoutMeet'>
 
-type ConfirmRequest = { at: Temporal.Instant; hasMeet: boolean; key: string; slotId: number }
+type ConfirmRequest = { at: Temporal.Instant; hasMeet: boolean; key: string; slotId: string }
 
 export type DateConfirmation = {
   /** Confirms `slotId` of meeting `key` for its organiser, who the caller has checked. */

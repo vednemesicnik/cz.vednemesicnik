@@ -7,7 +7,6 @@ import { createTimedNoticeStore } from '../data/timed-notices.server.ts'
 import { createUserStore } from '../data/users.server.ts'
 import { datesToCome } from '../domain/cancellation.ts'
 import { createEmailSending } from '../mail/email-sending.ts'
-import { noticeKey } from '../mail/notice-key.ts'
 import { noticeMeetingOf } from '../mail/notice-meeting.ts'
 import { createOrganiserNameOf } from '../mail/organiser-name.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
@@ -58,7 +57,7 @@ export function createReminders({
     let carried = noticeMeetingOf(meeting, at)
     let organiser = { email: meeting.organiser, name: await organiserNameOf(meeting) }
     let { failed } = await deliver(key, 'Reminder', result.reminders, (reminder, link) => ({
-      idempotencyKey: noticeKey(key, 'reminder', reminder.noticeId),
+      idempotencyKey: reminder.mailKey,
       isGuest: reminder.isGuest,
       kind: 'reminder',
       link,
@@ -82,13 +81,13 @@ export function createReminders({
         ? {
             ...shared,
             dates: carriedDates(meeting, at),
-            idempotencyKey: noticeKey(key, 'pick-date', email.noticeId),
+            idempotencyKey: email.mailKey,
             kind: 'pick-date',
           }
         : {
             ...shared,
             cancelsOn: notice.cancelsOn.toString(),
-            idempotencyKey: noticeKey(key, 'cancellation-warning', email.noticeId),
+            idempotencyKey: email.mailKey,
             kind: 'cancellation-warning',
           }
     })

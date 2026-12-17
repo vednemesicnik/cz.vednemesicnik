@@ -12,9 +12,9 @@ import { pragueInstant } from './time.ts'
 
 export type Estimates = {
   /** What each invitee's calendar says of each date: by the invitee's id, then by the date's. */
-  said: ReadonlyMap<number, ReadonlyMap<number, Availability>>
+  said: ReadonlyMap<string, ReadonlyMap<string, Availability>>
   /** The ids of the invitees whose calendar did not answer for some date. */
-  silent: ReadonlySet<number>
+  silent: ReadonlySet<string>
 }
 
 type MeetingDates = Pick<Meeting, 'durationMinutes' | 'slots' | 'state'>
@@ -54,8 +54,8 @@ export function isEstimated(invitee: Pick<MeetingInvitee, 'kind' | 'votedAt'>): 
 export function estimateAt(
   estimates: Estimates | null,
   invitee: Pick<MeetingInvitee, 'id' | 'votedAt'>,
-  slotId: number,
-  slots: ReadonlySet<number>,
+  slotId: string,
+  slots: ReadonlySet<string>,
 ): Availability | null {
   if (estimates === null || invitee.votedAt !== null || !slots.has(slotId)) return null
   return estimates.said.get(invitee.id)?.get(slotId) ?? 'unknown'
@@ -73,9 +73,9 @@ export const OWN_CALENDAR_LABELS: Readonly<Record<Availability, string>> = {
 
 /** The choices _Vyplnit podle kalendáře_ makes: none at a date the calendar does not know. */
 export function choicesByCalendar(
-  calendar: ReadonlyMap<number, Availability>,
-): { slotId: number; value: VoteValue }[] {
-  return [...calendar].flatMap(([slotId, availability]): { slotId: number; value: VoteValue }[] =>
+  calendar: ReadonlyMap<string, Availability>,
+): { slotId: string; value: VoteValue }[] {
+  return [...calendar].flatMap(([slotId, availability]): { slotId: string; value: VoteValue }[] =>
     availability === 'unknown' ? [] : [{ slotId, value: availability === 'free' ? 'yes' : 'no' }],
   )
 }

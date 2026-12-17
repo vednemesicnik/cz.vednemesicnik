@@ -71,7 +71,7 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
   }
 
   /** Sends the drawn dialog as it is. */
-  function sendDrawn(html: string, key: string, slot: number): Promise<Response> {
+  function sendDrawn(html: string, key: string, slot: string): Promise<Response> {
     let action = routes.meetings.confirm.href({ key, slot: String(slot) })
     return jakub.post(action, drawnFields(html, action))
   }

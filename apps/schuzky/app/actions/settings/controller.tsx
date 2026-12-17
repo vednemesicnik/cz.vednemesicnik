@@ -16,7 +16,7 @@ import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { formText, idParam, type PageContext, roleLost } from './change-steps.ts'
+import { formText, type PageContext, roleLost, rowIdParam } from './change-steps.ts'
 import type { RenderSettings } from './render-settings.tsx'
 
 export type SettingsDependencies = {
@@ -104,7 +104,7 @@ export default function createSettingsController({
 
       async askRemoveAdmin(context) {
         let user = context.auth.identity
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
         let administrators = await users.listAdministrators()
@@ -123,7 +123,7 @@ export default function createSettingsController({
       },
 
       async removeAdmin(context) {
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
         return afterRemoval(
           context,
@@ -132,7 +132,7 @@ export default function createSettingsController({
       },
 
       async askRemoveGroup(context) {
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
         let listed = await groups.list()
@@ -145,7 +145,7 @@ export default function createSettingsController({
       },
 
       async removeGroup(context) {
-        let id = idParam(context.params.id)
+        let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
         return afterRemoval(context, await groups.remove(context.auth.identity.email, id))
       },

@@ -28,7 +28,7 @@ export const VOTE_LABELS: Readonly<Record<VoteValue, string>> = {
 export const MISSING_CHOICE_MESSAGE = tied`Vyberte jednu z možností.`
 
 /** A vote's field for one date. */
-export function choiceName(slotId: number): string {
+export function choiceName(slotId: string): string {
   return `slot-${slotId}`
 }
 
@@ -37,14 +37,14 @@ function isVoteValue(value: unknown): value is VoteValue {
 }
 
 export type Ballot =
-  | { choices: Map<number, VoteValue>; ok: true }
+  | { choices: Map<string, VoteValue>; ok: true }
   /** Some dates have no choice; the ones made are kept for the form drawn again. */
-  | { choices: Map<number, VoteValue>; missing: Set<number>; ok: false }
+  | { choices: Map<string, VoteValue>; missing: Set<string>; ok: false }
 
 /** Reads a sent vote: one choice for every date of the meeting, or the dates without one. */
-export function readBallot(form: FormData, slotIds: readonly number[]): Ballot {
-  let choices = new Map<number, VoteValue>()
-  let missing = new Set<number>()
+export function readBallot(form: FormData, slotIds: readonly string[]): Ballot {
+  let choices = new Map<string, VoteValue>()
+  let missing = new Set<string>()
   for (let slotId of slotIds) {
     let value = form.get(choiceName(slotId))
     if (isVoteValue(value)) choices.set(slotId, value)
@@ -53,7 +53,7 @@ export function readBallot(form: FormData, slotIds: readonly number[]): Ballot {
   return missing.size === 0 ? { choices, ok: true } : { choices, missing, ok: false }
 }
 
-export type SlotTotals = { maybe: number; no: number; slotId: number; yes: number }
+export type SlotTotals = { maybe: number; no: number; slotId: string; yes: number }
 
 /** How many chose each answer for each date, in the meeting's order of dates. */
 export function slotTotals(meeting: Pick<Meeting, 'slots' | 'votes'>): SlotTotals[] {
@@ -71,7 +71,7 @@ export function slotTotals(meeting: Pick<Meeting, 'slots' | 'votes'>): SlotTotal
  * bude nutné_; dates still equal are all marked (`product.md`). Nothing is marked while no date has
  * a single _Můžu_.
  */
-export function leadingSlots(totals: readonly SlotTotals[]): Set<number> {
+export function leadingSlots(totals: readonly SlotTotals[]): Set<string> {
   let best: SlotTotals | undefined
   for (let current of totals) {
     if (best === undefined || compare(current, best) < 0) best = current
@@ -96,7 +96,7 @@ function inviteeOf(meeting: Meeting, email: string): MeetingInvitee | undefined 
 }
 
 /** The dates the invitee has not voted on since their vote: a date added after it (`13f`). */
-export function slotsWithoutVote(meeting: Meeting, invitee: MeetingInvitee): number[] {
+export function slotsWithoutVote(meeting: Meeting, invitee: MeetingInvitee): string[] {
   if (invitee.votedAt === null) return []
   let voted = new Set(
     meeting.votes.filter((vote) => vote.inviteeId === invitee.id).map((vote) => vote.slotId),
@@ -180,11 +180,11 @@ export function visitorStatusFor(meeting: Meeting): MeetingStatus {
   return { detail: `do ${untilDay(meeting.deadline)}`, label: 'Čeká na váš hlas', tone: 'waiting' }
 }
 
-export type OverviewCell = { label: string; slotId: number; tone: VoteCellTone }
+export type OverviewCell = { label: string; slotId: string; tone: VoteCellTone }
 
 export type OverviewRow = {
   cells: OverviewCell[]
-  inviteeId: number
+  inviteeId: string
   /** The name is the person's address, since no name is known and the viewer may see it. */
   isAddress: boolean
   /** ⋯ _Odebrat…_ (`17h`): the organiser's, while voting, for who came through the open link. */
@@ -239,7 +239,7 @@ export type Overview =
 function overviewCell(
   meeting: Meeting,
   invitee: MeetingInvitee,
-  slotId: number,
+  slotId: string,
   estimate: Availability | null,
 ): OverviewCell {
   let vote = meeting.votes.find((each) => each.inviteeId === invitee.id && each.slotId === slotId)
@@ -322,7 +322,7 @@ export function overviewFor(
     isCancelled || confirmed?.isMoved === true ? CHOSEN_LABELS.moved : CHOSEN_LABELS.chosen
   let leading = isChoosing
     ? leadingSlots(totals.filter((total) => !begun.has(total.slotId)))
-    : new Set<number>()
+    : new Set<string>()
   let leadingOfAll = leadingSlots(totals)
   let columns = meeting.slots.map((slot, index) => ({
     ...totals[index]!,
@@ -424,7 +424,7 @@ export type OwnVotePart = {
 /** The dates of `inviteeId`'s sent vote, as the folded line reads them, in the dates' order. */
 export function ownVoteParts(
   meeting: Pick<Meeting, 'slots' | 'votes'>,
-  inviteeId: number,
+  inviteeId: string,
 ): OwnVotePart[] {
   let days = meeting.slots.map((slot) => slot.startsAt.toPlainDate().toString())
   return meeting.slots.map((slot, index) => {

@@ -12,7 +12,7 @@ export type CalendarEstimates = {
    * What the viewer's own calendar says of each date ahead, for their vote form; empty when it
    * knows none of them, so the form says nothing of it (`13i`).
    */
-  own: ReadonlyMap<number, Availability>
+  own: ReadonlyMap<string, Availability>
 }
 
 export type EstimatesFor = ReturnType<typeof createEstimatesFor>
@@ -56,7 +56,7 @@ export function createEstimatesFor({ freeBusy }: { freeBusy: Pick<FreeBusy, 'at'
       let said = availability.get(person.email)
       return new Map(slots.map((slot, index) => [slot.id, said?.[index] ?? 'unknown'] as const))
     }
-    let own = hasOwn ? saidOf(invitee) : new Map<number, Availability>()
+    let own = hasOwn ? saidOf(invitee) : new Map<string, Availability>()
     let isOwnKnown = [...own.values()].some((each) => each !== 'unknown')
     return {
       estimates: {

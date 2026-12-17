@@ -28,7 +28,7 @@ async function settingsHtml(browser: Browser): Promise<string> {
 function removalPath(html: string, kind: 'admins' | 'organiser-groups', who: string): string {
   let rows = html.split('<li')
   let row = rows.find((candidate) => candidate.includes(who)) ?? ''
-  let pattern = new RegExp(`/settings/${kind}/(\\d+)/remove`)
+  let pattern = new RegExp(`/settings/${kind}/([a-z0-9]+)/remove`)
   return pattern.exec(row)?.[0] ?? ''
 }
 
@@ -154,8 +154,9 @@ describe('Settings › Přístup (16a, 16b)', () => {
     await add(browser, 'account', EVA.email)
     let html = await settingsHtml(browser)
     let evaPath = removalPath(html, 'admins', EVA.email)
-    let marieId = Number(/\/settings\/admins\/(\d+)\//.exec(evaPath)?.[1]) - 1
-    let ownPath = routes.settings.removeAdmin.href({ id: String(marieId) })
+    let eva = await signedIn(EVA)
+    let ownPath = removalPath(await settingsHtml(eva), 'admins', MARIE.email)
+    assert.notEqual(ownPath, '')
 
     // No question for one's own row, and the post changes nothing.
     assert.equal((await browser.get(ownPath)).status, 303)
@@ -164,7 +165,6 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.match(await settingsHtml(browser), /\(vy\)/)
 
     // Eva removes Marie, and then cannot remove herself, the last one.
-    let eva = await signedIn(EVA)
     let evaToken = await eva.csrfToken(routes.settings.index.href())
     await eva.post(ownPath, { _csrf: evaToken })
     let evaHtml = await settingsHtml(eva)

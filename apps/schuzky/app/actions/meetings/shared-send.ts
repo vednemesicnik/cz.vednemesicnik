@@ -26,7 +26,6 @@ import { linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
 import { checkGuestName } from './guest-name.ts'
 import { limitKey } from './limit-key.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
-import { noticeKey } from '../../mail/notice-key.ts'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import { keepOpenVote, openVoteOf } from './open-vote.ts'
 import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
@@ -125,7 +124,7 @@ export function createSharedSendAction({
     sent: Extract<SubmitResult, { status: 'sent' }>,
   ): Promise<void> {
     let notice: VoteConfirmation = {
-      idempotencyKey: noticeKey(meeting.key, 'vote-confirmation', sent.noticeId),
+      idempotencyKey: sent.mailKey,
       kind: 'vote-confirmation',
       link: guestLink(origin, meeting.key, sent.token),
       meeting: noticeMeetingOf(meeting, now()),

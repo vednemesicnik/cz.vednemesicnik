@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
@@ -15,7 +16,7 @@ import { stateIn } from './meeting-moves.server.ts'
  */
 
 /** The link that holds, as the organiser's block draws it. */
-export type OpenLink = { createdAt: Temporal.Instant; id: number; key: string }
+export type OpenLink = { createdAt: Temporal.Instant; id: string; key: string }
 
 /** A key on a meeting's address, as the link's page finds it. */
 export type FoundOpenLink =
@@ -70,13 +71,13 @@ export type OpenLinkStore = {
   reissue(change: {
     at: Temporal.Instant
     meetingKey: string
-    replacing: number
+    replacing: string
   }): Promise<ChangeResult>
   /** _Vypnout odkaz_: the link the dialog showed revoked, and none in its place. */
   turnOff(change: {
     at: Temporal.Instant
     meetingKey: string
-    replacing: number
+    replacing: string
   }): Promise<ChangeResult>
 }
 
@@ -101,7 +102,7 @@ export async function holdingLink(
   if (row === undefined) return null
   return {
     createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    id: Number(row['id']),
+    id: String(row['id']),
     key: String(row['key']),
   }
 }
@@ -114,14 +115,14 @@ export async function findLink(
   database: Database,
   meetingKey: string,
   key: string,
-): Promise<(FoundOpenLink & { id: number }) | null> {
+): Promise<(FoundOpenLink & { id: string }) | null> {
   if (!KEY.test(key)) return null
   let found = await database.exec(
     sql`SELECT id, revoked_at FROM open_links WHERE key = ${key} AND meeting_key = ${meetingKey}`,
   )
   let row = found.rows?.[0]
   if (row === undefined) return null
-  let id = Number(row['id'])
+  let id = String(row['id'])
   if (row['revoked_at'] === null) return { id, status: 'open' }
   return { id, status: (await isReplaced(database, meetingKey, id)) ? 'replaced' : 'off' }
 }
@@ -130,10 +131,13 @@ export async function findLink(
 export async function isReplaced(
   database: Database,
   meetingKey: string,
-  linkId: number,
+  linkId: string,
 ): Promise<boolean> {
   let newer = await database.exec(
-    sql`SELECT 1 FROM open_links WHERE meeting_key = ${meetingKey} AND id > ${linkId} LIMIT 1`,
+    sql`SELECT 1 FROM open_links
+      WHERE meeting_key = ${meetingKey}
+        AND rowid > (SELECT rowid FROM open_links WHERE id = ${linkId})
+      LIMIT 1`,
   )
   return (newer.rows ?? []).length > 0
 }
@@ -144,13 +148,13 @@ export async function insertLink(
   meetingKey: string,
   at: Temporal.Instant,
 ): Promise<OpenLink> {
+  let id = newRowId()
   let key = newKey()
-  let inserted = await database.exec(
-    sql`INSERT INTO open_links (meeting_key, key, created_at)
-      VALUES (${meetingKey}, ${key}, ${stamp(at)})
-      RETURNING id`,
+  await database.exec(
+    sql`INSERT INTO open_links (id, meeting_key, key, created_at)
+      VALUES (${id}, ${meetingKey}, ${key}, ${stamp(at)})`,
   )
-  return { createdAt: at, id: Number(inserted.rows?.[0]?.['id']), key }
+  return { createdAt: at, id, key }
 }
 
 export function createOpenLinkStore(database: Database): OpenLinkStore {
@@ -158,7 +162,7 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
   async function revoke(
     db: Database,
     meetingKey: string,
-    replacing: number,
+    replacing: string,
     at: Temporal.Instant,
   ): Promise<ChangeResult> {
     let holding = await holdingLink(db, meetingKey)
@@ -198,8 +202,8 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
                 name = COALESCE(excluded.name, people.name)`,
           )
           await db.exec(
-            sql`INSERT INTO invitees (meeting_key, email, arrived_via)
-              VALUES (${meetingKey}, ${email}, 'open-link')`,
+            sql`INSERT INTO invitees (id, meeting_key, email, arrived_via)
+              VALUES (${newRowId()}, ${meetingKey}, ${email}, 'open-link')`,
           )
           return 'joined'
         }),

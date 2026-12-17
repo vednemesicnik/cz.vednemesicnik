@@ -1,4 +1,5 @@
 import { Session } from 'remix/session'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { PageContext } from './page-context.ts'
 import type { UnreachedAbout } from './unreached-text.ts'
@@ -10,7 +11,7 @@ import type { UnreachedAbout } from './unreached-text.ts'
  */
 const UNREACHED_SESSION_KEY = 'unreached'
 
-type Unreached = { about: UnreachedAbout; noticeIds: number[] }
+type Unreached = { about: UnreachedAbout; noticeIds: string[] }
 
 export function flashUnreached(
   context: PageContext,
@@ -30,5 +31,5 @@ export function takeUnreached(context: PageContext, key: string): Unreached | nu
   let { about, meetingKey, noticeIds } = value as Record<string, unknown>
   if (meetingKey !== key || !Array.isArray(noticeIds)) return null
   if (about !== 'cancellation' && about !== 'dates-changed') return null
-  return { about, noticeIds: noticeIds.filter((id): id is number => typeof id === 'number') }
+  return { about, noticeIds: noticeIds.filter((id) => isRowId(id)) }
 }

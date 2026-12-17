@@ -7,7 +7,7 @@ import { createSuggestedGroups } from './suggested-groups.server.ts'
 
 const START = Temporal.Instant.from('2026-12-14T10:00:00Z')
 
-function listed(email: string, name: string | null, id: number): InvitableGroup {
+function listed(email: string, name: string | null, id: string): InvitableGroup {
   return { addedAt: START, email, id, name }
 }
 
@@ -24,8 +24,8 @@ function start(answers: Record<string, GroupMembers | Promise<GroupMembers>>) {
   let asked: string[] = []
   let recorded: string[][] = []
   let list = [
-    listed('clenove@vednemesicnik.test', 'Členové', 1),
-    listed('web@vednemesicnik.test', null, 2),
+    listed('clenove@vednemesicnik.test', 'Členové', '1'),
+    listed('web@vednemesicnik.test', null, '2'),
   ]
   let search = createSuggestedGroups({
     directory: {

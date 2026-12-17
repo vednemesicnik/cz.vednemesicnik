@@ -42,9 +42,9 @@ let jakub: Browser
 let key: string
 let show: string
 let ask: string
-let first: number
-let second: number
-let third: number
+let first: string
+let second: string
+let third: string
 
 /** Confirms the first of `days`, at 18:00–19:30, after the organiser's vote in `votes`. */
 async function confirmedMeeting(
@@ -63,7 +63,7 @@ async function confirmedMeeting(
   )
   show = routes.meetings.show.href({ key })
   ask = routes.meetings.askChangeDate.href({ key })
-  ;[first, second, third] = (await slotIdsOf(jakub, key)) as [number, number, number]
+  ;[first, second, third] = (await slotIdsOf(jakub, key)) as [string, string, string]
   if (votes.length > 0) await vote(jakub, key, votes)
   await confirmDate(jakub, key, first)
   /* Takes the confirmation's toast away. */
@@ -76,7 +76,7 @@ async function openDialog(): Promise<Record<string, string[]>> {
 }
 
 /** Sends the dialog `drawn` with the date `slot` chosen. */
-function send(drawn: Record<string, string[]>, slot?: number): Promise<Response> {
+function send(drawn: Record<string, string[]>, slot?: string): Promise<Response> {
   return jakub.post(routes.meetings.changeDate.href({ key }), {
     ...drawn,
     ...(slot === undefined ? {} : { [SLOT_FIELD]: String(slot) }),
@@ -97,7 +97,7 @@ function dialogText(html: string): string {
 }
 
 /** Whether the choice of the date `slot` is drawn chosen. */
-function isChosen(html: string, slot: number): boolean {
+function isChosen(html: string, slot: string): boolean {
   return new RegExp(`<input(?=[^>]*value="${slot}")(?=[^>]* checked)[^>]*>`).test(dialogOf(html))
 }
 

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -251,7 +252,7 @@ describe('the open link’s pending votes', () => {
       let email = `clen-${index}@vednemesicnik.test`
       await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
       await opened!.database.exec(
-        sql`INSERT INTO invitees (meeting_key, email) VALUES (${meeting.key}, ${email})`,
+        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
       )
     }
     for (let email of [KLARA, GUEST]) {
@@ -412,7 +413,7 @@ describe('confirming a pending vote (17f)', () => {
       let email = `clen-${index}@vednemesicnik.test`
       await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
       await opened!.database.exec(
-        sql`INSERT INTO invitees (meeting_key, email) VALUES (${meeting.key}, ${email})`,
+        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
       )
     }
     assert.deepEqual(
@@ -446,7 +447,7 @@ describe('confirming a pending vote (17f)', () => {
       let email = `clen-${index}@vednemesicnik.test`
       await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
       await opened!.database.exec(
-        sql`INSERT INTO invitees (meeting_key, email) VALUES (${meeting.key}, ${email})`,
+        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
       )
     }
     assert.equal(

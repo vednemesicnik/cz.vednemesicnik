@@ -149,7 +149,7 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
 
   it('stays while the organiser picks, at dates ahead, and goes once the meeting is decided', async () => {
     let { jakub, key } = await meetingWith()
-    let [first = 0, second = 0] = await slotIdsOf(jakub, key)
+    let [first = '', second = ''] = await slotIdsOf(jakub, key)
     await setDeadline(key, inDays(-1))
     await setState(key, 'pick')
     await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first}`)
@@ -220,7 +220,7 @@ describe('The voter’s own calendar in their form (13a, 13f)', () => {
     assert.match(form, /váš kalendář: nevíme/)
     assertSays(form, ESTIMATE_TEXT.fill)
     // The island is handed the known date alone.
-    let [first = 0] = await slotIdsOf(eva, far)
+    let [first = ''] = await slotIdsOf(eva, far)
     assert.match(html, new RegExp(`"choices":\\[\\{"name":"slot-${first}","value":"no"\\}\\]`))
   })
 
@@ -270,8 +270,8 @@ describe('A calendar’s estimate and a viewer outside the domain (security.md �
     let { key } = await meetingWith()
     let token = newToken()
     await write(
-      sql`INSERT INTO guest_links (invitee_id, token_hash, created_at)
-        SELECT id, ${hashToken(token)}, ${stamp(now())} FROM invitees
+      sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
+        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), id, ${hashToken(token)}, ${stamp(now())} FROM invitees
         WHERE meeting_key = ${key} AND email = ${EVA.email}`,
     )
     let eva = testApp.browser()

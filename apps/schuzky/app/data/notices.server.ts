@@ -1,8 +1,11 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { stamp } from '../domain/time.ts'
+import { noticeKey } from '../mail/notice-key.ts'
+import type { Notice } from '../mail/send-notice.server.ts'
 
 /**
  * The record of every e-mail the app sends on an organiser's behalf: the daily cap of
@@ -12,11 +15,14 @@ import { stamp } from '../domain/time.ts'
 
 export type NoticeStatus = 'failed' | 'pending' | 'sent'
 
+/** A notice as it was written: its row, and the key every attempt at its e-mail is sent under. */
+export type InsertedNotice = { mailKey: string; noticeId: string }
+
 export type NoticeStore = {
   /** Who the e-mails `ids` of meeting `key` were for, those of them that did not leave. */
-  failedAddresses(key: string, ids: readonly number[]): Promise<string[]>
+  failedAddresses(key: string, ids: readonly string[]): Promise<string[]>
   /** Records how the mail line answered an e-mail. */
-  mark(id: number, status: Exclude<NoticeStatus, 'pending'>): Promise<void>
+  mark(id: string, status: Exclude<NoticeStatus, 'pending'>): Promise<void>
 }
 
 /**
@@ -51,6 +57,33 @@ export async function confirmationsSince(
   return Number(result.rows?.[0]?.['n'] ?? 0)
 }
 
+/**
+ * Writes the notice of one e-mail as `pending`, inside the caller's transaction, with its
+ * idempotency key made once here and kept in `mail_key`.
+ *
+ * @param notice.inviteeId `null` only for a vote's confirmation, which goes to no invitee.
+ */
+export async function insertNotice(
+  database: Database,
+  notice: {
+    at: Temporal.Instant
+    inviteeId: string | null
+    kind: Notice['kind']
+    meetingKey: string
+    organiser: string
+  },
+): Promise<InsertedNotice> {
+  let noticeId = newRowId()
+  let mailKey = noticeKey(notice.meetingKey, notice.kind, noticeId)
+  await database.exec(
+    sql`INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind, status, created_at,
+        mail_key)
+      VALUES (${noticeId}, ${notice.meetingKey}, ${notice.inviteeId}, ${notice.organiser},
+        ${notice.kind}, 'pending', ${stamp(notice.at)}, ${mailKey})`,
+  )
+  return { mailKey, noticeId }
+}
+
 export function createNoticeStore(database: Database): NoticeStore {
   return {
     async failedAddresses(key, ids) {
@@ -58,10 +91,10 @@ export function createNoticeStore(database: Database): NoticeStore {
         sql`SELECT notices.id, invitees.email
           FROM notices JOIN invitees ON invitees.id = notices.invitee_id
           WHERE notices.meeting_key = ${key} AND notices.status = 'failed'
-          ORDER BY invitees.id`,
+          ORDER BY invitees.rowid`,
       )
       return (found.rows ?? [])
-        .filter((row) => ids.includes(Number(row['id'])))
+        .filter((row) => ids.includes(String(row['id'])))
         .map((row) => String(row['email']))
     },
 

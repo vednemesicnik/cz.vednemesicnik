@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -96,7 +97,7 @@ describe('the meetings', () => {
         [GUEST, true],
       ],
     )
-    let pending = await rows(sql`SELECT status FROM notices ORDER BY id`)
+    let pending = await rows(sql`SELECT status FROM notices ORDER BY rowid`)
     assert.deepEqual(
       pending.map((row) => row['status']),
       ['pending', 'pending'],
@@ -176,7 +177,7 @@ describe('the meetings', () => {
     let [first, second] = result.invitations
     await notices.mark(first!.noticeId, 'sent')
     await notices.mark(second!.noticeId, 'failed')
-    let statuses = await rows(sql`SELECT status FROM notices ORDER BY id`)
+    let statuses = await rows(sql`SELECT status FROM notices ORDER BY rowid`)
     assert.deepEqual(
       statuses.map((row) => row['status']),
       ['sent', 'failed'],
@@ -213,8 +214,8 @@ describe('the meetings', () => {
 
 describe('the votes', () => {
   let key: string
-  let slotIds: number[]
-  let inviteeOf: (email: string) => number
+  let slotIds: string[]
+  let inviteeOf: (email: string) => string
   let own: OpenDatabase | undefined
 
   /* A database of its own: the meetings' suite closes theirs after it. */
@@ -240,7 +241,7 @@ describe('the votes', () => {
     assert.ok(found)
     slotIds = found.slots.map((slot) => slot.id)
     let ids = new Map(found.invitees.map((invitee) => [invitee.email, invitee.id]))
-    inviteeOf = (email) => ids.get(email) ?? -1
+    inviteeOf = (email) => ids.get(email) ?? ''
   })
 
   after(async () => {
@@ -284,10 +285,10 @@ describe('the votes', () => {
     let other = await meetings.create(meeting())
     assert.equal(other.status, 'created')
     if (other.status !== 'created') return
-    let otherSlot = (await meetings.find(other.key, AT))?.slots[0]?.id ?? -1
+    let otherSlot = (await meetings.find(other.key, AT))?.slots[0]?.id ?? ''
     let otherInvitee =
       (await meetings.find(other.key, AT))?.invitees.find((invitee) => invitee.email === EVA)?.id ??
-      -1
+      ''
     assert.equal(
       await meetings.vote({
         at: AT,
@@ -413,7 +414,7 @@ describe("one person's meetings", () => {
     assert.equal(before?.lastSlot?.toString(), '2026-12-09T18:00:00')
 
     await opened!.database.exec(
-      sql`INSERT INTO slots (meeting_key, starts_at) VALUES (${key}, '2026-12-10T18:00')`,
+      sql`INSERT INTO slots (id, meeting_key, starts_at) VALUES (${newRowId()}, ${key}, '2026-12-10T18:00')`,
     )
     let [after] = await meetings.current(EVA, AT)
     assert.equal(after?.votedAt?.toString(), AT.toString())

@@ -9,9 +9,9 @@ import {
 } from './meeting-edit.ts'
 import { hasUnsavedChange, unsavedTexts } from './unsaved-edit.ts'
 
-const FIRST = { id: 101, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
-const SECOND = { id: 102, startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
-const THIRD = { id: 103, startsAt: Temporal.PlainDateTime.from('2026-12-22T18:00') }
+const FIRST = { id: '101', startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
+const SECOND = { id: '102', startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
+const THIRD = { id: '103', startsAt: Temporal.PlainDateTime.from('2026-12-22T18:00') }
 
 function meeting(overrides: Partial<EditableMeeting> = {}): EditableMeeting {
   return {
@@ -137,8 +137,8 @@ describe('whether an edit that can be saved no more had changed anything (14n)',
     let now = meeting({
       durationMinutes: 60,
       slots: [
-        { ...FIRST, id: 201 },
-        { ...SECOND, id: 202 },
+        { ...FIRST, id: '201' },
+        { ...SECOND, id: '202' },
       ],
     })
     assert.equal(hasUnsavedChange(now, sent(OPEN)), false)

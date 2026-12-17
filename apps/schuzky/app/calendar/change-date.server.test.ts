@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import {
@@ -37,9 +38,9 @@ let cancellation: MeetingCancellation
 let dateChange: DateChange
 let clock: Temporal.Instant
 let key: string
-let first: number
-let second: number
-let third: number
+let first: string
+let second: string
+let third: string
 
 /** The change of a date, with the calendar's answer to it replaced by `change`. */
 function dateChangeOver(change: Calendar['change']): DateChange {
@@ -61,7 +62,7 @@ async function found(): Promise<Meeting> {
 }
 
 /** Asks for `slotId` from a dialog drawn when the event started at `seen`. */
-function ask(slotId: number, seen = FIRST, through = dateChange) {
+function ask(slotId: string, seen = FIRST, through = dateChange) {
   let startsAt = Temporal.PlainDateTime.from(seen)
   return through.change({ from: { endsAt: startsAt.add({ minutes: 90 }), startsAt }, key, slotId })
 }
@@ -73,7 +74,7 @@ function ask(slotId: number, seen = FIRST, through = dateChange) {
 async function assertStands(expected: {
   changes: number
   isMoved?: boolean
-  slotId: number
+  slotId: string
   startsAt: string
 }): Promise<Meeting> {
   assert.equal(fake.events.length, 1)
@@ -143,7 +144,7 @@ beforeEach(async () => {
   })
   if (created.status !== 'created') throw new Error(created.status)
   key = created.key
-  ;[first, second, third] = (await found()).slots.map(({ id }) => id) as [number, number, number]
+  ;[first, second, third] = (await found()).slots.map(({ id }) => id) as [string, string, string]
   await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: first })
 })
 
@@ -192,7 +193,7 @@ describe('moving a confirmed meeting to another date', () => {
   })
 
   it('refuses a date of another meeting and one that has begun, and sends nothing', async () => {
-    assert.deepEqual(await ask(third + 1000), { status: 'unknown-slot' })
+    assert.deepEqual(await ask(newRowId()), { status: 'unknown-slot' })
     await ask(third)
     clock = Temporal.Instant.from('2026-12-11T17:00:00Z')
     assert.deepEqual(await ask(second, THIRD), { status: 'begun' })

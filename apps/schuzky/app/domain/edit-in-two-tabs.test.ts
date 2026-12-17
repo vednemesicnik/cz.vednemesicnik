@@ -19,9 +19,9 @@ import { hasUnsavedChange } from './unsaved-edit.ts'
 /* Tuesday 1 December 2026, 9:00 in Prague. */
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 
-const FIRST = { id: 101, startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
-const SECOND = { id: 102, startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
-const THIRD = { id: 103, startsAt: Temporal.PlainDateTime.from('2026-12-22T18:00') }
+const FIRST = { id: '101', startsAt: Temporal.PlainDateTime.from('2026-12-08T18:00') }
+const SECOND = { id: '102', startsAt: Temporal.PlainDateTime.from('2026-12-15T18:00') }
+const THIRD = { id: '103', startsAt: Temporal.PlainDateTime.from('2026-12-22T18:00') }
 
 function meeting(overrides: Partial<EditableMeeting> = {}): EditableMeeting {
   return {
@@ -45,8 +45,8 @@ type Row = EditFormValues['slots'][number]
 const LONGER = meeting({
   durationMinutes: 90,
   slots: [
-    { ...FIRST, id: 201 },
-    { ...SECOND, id: 202 },
+    { ...FIRST, id: '201' },
+    { ...SECOND, id: '202' },
   ],
 })
 
@@ -138,7 +138,7 @@ describe('the dates of a form another tab saved under', () => {
   })
 
   it('both stay when each tab gave the same one another time', () => {
-    let current = meeting({ slots: [{ ...THIRD, id: 104 }, SECOND] })
+    let current = meeting({ slots: [{ ...THIRD, id: '104' }, SECOND] })
     let form = sent({ slots: [{ ...FIRST_ROW, time: '19:00' }, SECOND_ROW] })
     assert.deepEqual(startsAfter(current, planOf(current, form)), [
       '2026-12-08T19:00',

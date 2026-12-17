@@ -87,7 +87,7 @@ export async function inviteeEmails(key: string): Promise<string[]> {
   let opened = openDatabase(testApp.databaseFile)
   try {
     let result = await opened.database.exec(
-      sql`SELECT email FROM invitees WHERE meeting_key = ${key} ORDER BY id`,
+      sql`SELECT email FROM invitees WHERE meeting_key = ${key} ORDER BY rowid`,
     )
     return (result.rows ?? []).map((row) => String(row['email']))
   } finally {
@@ -96,11 +96,11 @@ export async function inviteeEmails(key: string): Promise<string[]> {
 }
 
 /** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
-export async function slotIdsOf(browser: Browser, key: string): Promise<number[]> {
+export async function slotIdsOf(browser: Browser, key: string): Promise<string[]> {
   for (let href of [routes.meetings.show.href({ key }), routes.meetings.editVote.href({ key })]) {
     let html = await (await browser.get(href)).text()
     let ids = [
-      ...new Set([...html.matchAll(/name="slot-(\d+)"/g)].map((match) => Number(match[1]))),
+      ...new Set([...html.matchAll(/name="slot-([a-z0-9]+)"/g)].map((match) => String(match[1]))),
     ]
     if (ids.length > 0) return ids
   }
@@ -201,7 +201,7 @@ export async function stateOf(key: string): Promise<string> {
 export async function confirmDate(
   browser: Browser,
   key: string,
-  slot: number,
+  slot: string,
   hasMeet = true,
   from = routes.meetings.askConfirm.href({ key, slot: String(slot) }),
 ): Promise<Response> {
@@ -263,9 +263,11 @@ export async function leaveEmails(key: string, left: number): Promise<void> {
   let count = NOTICES_PER_DAY - left - testApp.notices.outbox.length
   await write(
     sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-      INSERT INTO notices (meeting_key, invitee_id, organiser_email, kind, status, created_at)
-      SELECT ${key}, (SELECT MIN(id) FROM invitees WHERE meeting_key = ${key}), ${JAKUB.email},
-        'invitation', 'sent', ${stamp(now())}
+      INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind, status, created_at,
+        mail_key)
+      SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key},
+        (SELECT id FROM invitees WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1), ${JAKUB.email},
+        'invitation', 'sent', ${stamp(now())}, ${key} || ':invitation:filler-' || n
       FROM counter`,
   )
 }
@@ -312,7 +314,7 @@ export async function eventRowOf(key: string): Promise<Record<string, unknown> |
   let opened = openDatabase(testApp.databaseFile)
   try {
     let result = await opened.database.exec(
-      sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} ORDER BY id DESC LIMIT 1`,
+      sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} ORDER BY rowid DESC LIMIT 1`,
     )
     return result.rows?.[0]
   } finally {

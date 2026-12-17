@@ -60,7 +60,7 @@ export type DateChangeRequest = {
   /** When the event took place as the organiser saw it; `null` when the form did not say. */
   from: EventWindow | null
   key: string
-  slotId: number
+  slotId: string
 }
 
 export type DateChange = {

@@ -12,7 +12,7 @@ type Window = { endsAt: Temporal.PlainDateTime; startsAt: Temporal.PlainDateTime
 type ChangeableMeeting = {
   confirmedEvent: (Window & { cancelAttempt: { failedAt: Temporal.Instant | null } | null }) | null
   durationMinutes: number
-  slots: readonly { id: number; startsAt: Temporal.PlainDateTime }[]
+  slots: readonly { id: string; startsAt: Temporal.PlainDateTime }[]
   state: MeetingState
 }
 

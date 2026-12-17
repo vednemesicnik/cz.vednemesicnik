@@ -51,7 +51,7 @@ async function refused(browser: Browser, email: string): Promise<string> {
 async function removeGroup(browser: Browser, who: string): Promise<Response> {
   let html = await section(browser)
   let row = html.split('<li').find((candidate) => candidate.includes(who)) ?? ''
-  let path = /\/settings\/invitable-groups\/\d+\/remove/.exec(row)?.[0] ?? ''
+  let path = /\/settings\/invitable-groups\/[a-z0-9]+\/remove/.exec(row)?.[0] ?? ''
   return browser.post(path, { _csrf: await browser.csrfToken(SETTINGS_PATH) })
 }
 
@@ -187,7 +187,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     let eva = testApp.browser()
     await eva.signIn(EVA)
     let adding = await eva.csrfToken(SETTINGS_PATH)
-    let row = /\/settings\/admins\/\d+\/remove/.exec(await textOf(marie.get(SETTINGS_PATH)))
+    let row = /\/settings\/admins\/[a-z0-9]+\/remove/.exec(await textOf(marie.get(SETTINGS_PATH)))
     t.mock.method(testApp.directory.directory, 'members', async () => {
       await marie.post(row?.[0] ?? '', { _csrf: await marie.csrfToken(SETTINGS_PATH) })
       return { members: [], name: 'Šéfredakce', status: 'ok' }
