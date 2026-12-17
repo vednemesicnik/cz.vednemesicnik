@@ -107,8 +107,9 @@ const separatorStyle = css({
 /**
  * Where the open menu stands, in the trigger's own coordinates: the menu's top, and the trigger's
  * edge the menu meets, its right edge as `.vdm-menu--end`, or its left edge as `.vdm-menu--start`
- * where the menu has no room to the left. Nothing is measured against the window, whose width and
- * height a page wider than a phone's screen would make wrong.
+ * where the menu would run past the left of the screen by more than past the right. Nothing is
+ * measured against the window, whose width and height a page wider than a phone's screen would
+ * make wrong.
  */
 type Place = { edge: number; isFromStart: boolean; top: number }
 
@@ -124,8 +125,8 @@ type Place = { edge: number; isFromStart: boolean; top: number }
  * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
  * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
  * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, to the left of `⋯`'s right edge, rightwards from
- * its left edge where the window has no room to the left, and closes when the page scrolls or resizes,
+ * above it where the window has no room below, and to the left of `⋯`'s right edge, rightwards
+ * from its left edge where that cuts less of it off. It closes when the page scrolls or resizes,
  * which would leave it behind its row.
  */
 export const ActionMenu = clientEntry(
@@ -188,9 +189,9 @@ export const ActionMenu = clientEntry(
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
       /* Measured once drawn: above `⋯` only where it fits there and not below, and from `⋯`'s
-         left edge only where it would run past the left of the screen and fits to the right, as
-         from a `⋯` near the start of a narrow column. The visible part of the page is the visual viewport, which a
-         zoomed-out phone makes smaller. */
+         left edge only where it would run past the left of the screen by more than it then runs
+         past the right, as from a `⋯` near the start of a narrow column. The visible part of the
+         page is the visual viewport, which a zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
         let { height, width } = menu.getBoundingClientRect()
@@ -202,7 +203,9 @@ export const ActionMenu = clientEntry(
         let isShortBelow = box.bottom + GAP + height > visibleBottom
         let top =
           isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let isFromStart = box.right - width < visibleLeft && box.left + width <= visibleRight
+        let overLeft = visibleLeft - (box.right - width)
+        let overRight = box.left + width - visibleRight
+        let isFromStart = overLeft > 0 && overRight < overLeft
         if (top !== place.top || isFromStart) {
           place = { edge: isFromStart ? box.left : box.right, isFromStart, top }
           handle.update()
