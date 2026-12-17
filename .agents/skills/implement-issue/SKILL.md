@@ -127,6 +127,12 @@ said it would not — a state, a limit, an endpoint, a job, a boundary — the d
 the code here, and the deviation is named in the Finish report. A work-log entry the plan
 calls for is written in this branch too (`/log-work`).
 
+**So does the manual.** When the app has a **Manual**, make the edits the plan's _The manual_
+names, and retake from the fake app every screenshot of a screen the change redrew. Before the
+Finish report, read the manual's sections on what the diff touched once more: a step, a label
+or a rule the code changed that the plan missed is fixed here and named as a deviation. A gated
+change leaves the manual alone until the gate comes off.
+
 **A gated change is gated everywhere.** When the plan's _Release_ puts the change behind the
 app's **Release gate**, every surface it adds calls the gate's helper — the UI hides it and its
 route or action answers 404 in production — and a migration only expands; dropping the old
