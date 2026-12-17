@@ -6,6 +6,10 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import {
+  createTestBrowser,
+  type TestBrowser,
+} from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import {
   createFakeGoogle,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
@@ -43,65 +47,17 @@ const ENVIRONMENT: Environment = {
   NODE_ENV: 'test',
 }
 
-/** A browser with a cookie jar, following no redirect. */
-function browserOf(app: Ucty) {
-  let jar = new Map<string, string>()
-
-  function keep(response: Response): Response {
-    for (let line of response.headers.getSetCookie()) {
-      let [pair = '', ...attributes] = line.split(';')
-      let separator = pair.indexOf('=')
-      let name = pair.slice(0, separator).trim()
-      let value = pair.slice(separator + 1).trim()
-      let isGone =
-        value === '' || attributes.some((attribute) => /^\s*max-age=0\s*$/i.test(attribute))
-      if (isGone) jar.delete(name)
-      else jar.set(name, value)
-    }
-    return response
-  }
-
-  function headers(extra: HeadersInit = {}): Headers {
-    let all = new Headers(extra)
-    if (jar.size > 0)
-      all.set('Cookie', [...jar].map(([name, value]) => `${name}=${value}`).join('; '))
-    return all
-  }
-
-  async function get(path: string): Promise<Response> {
-    return keep(await app.fetch(new Request(new URL(path, ORIGIN), { headers: headers() })))
-  }
-
-  return {
-    cookie: (name: string) => jar.get(name),
-    /** Puts a cookie into the jar as a response would, `name=value` with its attributes. */
-    keepCookie: (line: string) => keep(new Response(null, { headers: { 'Set-Cookie': line } })),
-    get,
-    async post(
-      path: string,
-      fields: Record<string, string>,
-      origin = ORIGIN,
-      extra: HeadersInit = {},
-    ): Promise<Response> {
-      let request = new Request(new URL(path, ORIGIN), {
-        body: new URLSearchParams(fields),
-        headers: headers({ ...Object.fromEntries(new Headers(extra)), Origin: origin }),
-        method: 'POST',
-      })
-      return keep(await app.fetch(request))
+/** A browser with a cookie jar, following no redirect, that signs in through the fake Google. */
+function browserOf(app: Ucty): TestBrowser {
+  return createTestBrowser({
+    fetch: (request) => app.fetch(request),
+    origin: ORIGIN,
+    signIn: {
+      google,
+      page: routes.admin.signIn.href(),
+      start: routes.admin.google.start.href(),
     },
-    /** `Přihlásit se přes Google` and the return from the fake Google, as a browser follows them. */
-    async signIn(redirectTo?: string): Promise<Response> {
-      await get(routes.admin.signIn.href())
-      let query = redirectTo === undefined ? '' : `?${new URLSearchParams({ redirectTo })}`
-      let start = await get(`${routes.admin.google.start.href()}${query}`)
-      return get(start.headers.get('Location') ?? '')
-    },
-    async csrfToken(from: string): Promise<string> {
-      let html = await (await get(from)).text()
-      return /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-    },
-  }
+  })
 }
 
 let directory: string
@@ -208,10 +164,10 @@ describe('the administrators’ sign-in', () => {
 
   it('follows the page it was headed to, and only within the app', async () => {
     google.answerAs(MARIE)
-    let local = await browserOf(app).signIn(routes.admin.settings.href())
+    let local = await browserOf(app).signIn(MARIE, routes.admin.settings.href())
     assert.equal(local.headers.get('Location'), routes.admin.settings.href())
 
-    let foreign = await browserOf(app).signIn('//external.test/')
+    let foreign = await browserOf(app).signIn(MARIE, '//external.test/')
     assert.equal(foreign.headers.get('Location'), routes.admin.requests.index.href())
   })
 
