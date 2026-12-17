@@ -87,7 +87,6 @@ export function EveryoneRow(_handle: Handle) {
         <AccessText>
           <AccessName>Pro všechny</AccessName>
           <AccessMeta>každý přihlášený</AccessMeta>
-          <AccessMeta>{EMPTY_SECTION_LINE}</AccessMeta>
         </AccessText>
       </AccessWho>
     </AccessRow>

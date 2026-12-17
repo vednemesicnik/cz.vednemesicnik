@@ -41,7 +41,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
     let admin = `admin@${domain}`
 
     return (
-      <Document>
+      <Document title="Přehled">
         <Layout active="overview" person={person} title="Přehled" toast={toast}>
           <PageTitle>Přehled</PageTitle>
           {membership.sections.map((section) => (
