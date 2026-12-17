@@ -16,7 +16,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
-  `packages/ui/favicon/` at the app's root, and `logRequests()`, Remix's logger with what the
+  `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
+  app's own `static/manual/` without a session, with the stylesheet every manual shares under
+  `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (a callback's query, a shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot.

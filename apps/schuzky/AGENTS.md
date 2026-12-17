@@ -94,7 +94,8 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
   ([docs/google-workspace.md](docs/google-workspace.md)). No person's Google token is kept.
 - **Two kinds of visitor.** A member signs in with Google on the domain and sees every meeting
   they are invited to; a guest without an account votes through a personal link from the
-  invitation, in that one meeting ([docs/product.md § People](docs/product.md#people)).
+  invitation, in that one meeting ([docs/product.md § People](docs/product.md#people)). The
+  manual at `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 
 ## For the workflow skills
 

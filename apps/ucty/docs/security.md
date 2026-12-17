@@ -41,7 +41,7 @@ flowchart TB
     MAIL["Mail service<br/>the sending mailbox"]
   end
   CONSOLE["Admin console<br/>(a person, by hand)"]
-  ANON -- "form, code, no cookie" --> HOST
+  ANON -- "form, code, /manual, no cookie" --> HOST
   ADM -- "session cookie, CSRF" --> HOST
   CALLER -- "HMAC envelope" --> HOST
   HOST -- "ucty.vednemesicnik.cz" --> APP
@@ -134,7 +134,10 @@ The dotted line is the one step the app leaves to a person: creating the account
   read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
   marked removed and its sessions are deleted in the same transaction. Changing who administers
   needs the deployment's secrets; no request can.
-- Every screen but the public form, the code and the sign-in is behind `requireAdministrator()`.
+- `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
+  session, so it sets no cookie and reads nothing from the database.
+- Every screen but the public form, the code, the sign-in and the manual is behind
+  `requireAdministrator()`.
   The administrators' pages all sit under `/admin`, the only part of the app with a session, and
   the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
   router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before

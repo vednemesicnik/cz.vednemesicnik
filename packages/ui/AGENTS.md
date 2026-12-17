@@ -55,7 +55,13 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
-  since all of it is served: the one folder outside `ds/` and `public/` that a browser fetches.
+  since all of it is served.
+- **`manual/`** — `manual.css`, the stylesheet of every app's static manual at `/manual`, on the
+  design system's tokens and fonts (`public/tokens.css`). The asset server's fingerprinted
+  addresses cannot be written into a static page, so the server kit's `serveManual()` answers it,
+  `public/tokens.css` and the two fonts under `/manual/ui/` in this package's layout, and nothing
+  else of the package. With `favicon/`, the only folders outside `ds/` and `public/` that a
+  browser fetches.
 - **`lint/`** — `plugin.ts`, the oxlint plugin every Remix app's `.oxlintrc.json` and the
   package's own load through `jsPlugins`: `vdm/no-design-system-class` fails on a `vdm-*` class
   written anywhere but `vdm-sr-only` (Component API, § A design-system component is drawn through
