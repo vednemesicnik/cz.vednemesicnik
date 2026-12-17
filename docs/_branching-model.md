@@ -169,7 +169,7 @@ One deploy ships every application, but each has its own tags and GitHub Release
 
 **After every merge into `main`** `.github/workflows/release.yml` looks at each `apps/<app>/`.
 An application counts as its folder and every workspace package in `packages/` its manifest
-depends on (`workspace:*`; Publikace, Účty and Schůzky use `packages/ui/` and
+depends on (`workspace:*`; Publikace, Účty, Schůzky and Portál use `packages/ui/` and
 `packages/server-kit/`). One that changed since its newest tag (with no tag yet: in the commits
 the PR brings into `main`) gets a tag `<app>-<version>` on the merge commit and a Release of
 the same name, whose notes are the commits that touched those paths. An unchanged application

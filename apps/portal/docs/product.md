@@ -3,7 +3,8 @@
 What the portal does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**, nothing built. The first questions were answered the same day
+**Status: draft of 1 Dec 2026**; the package and a placeholder page are built (#1499), no screen
+yet. The first questions were answered the same day
 ([Decisions](#decisions)); the task board became an app of its own,
 [Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
 2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16; the security
