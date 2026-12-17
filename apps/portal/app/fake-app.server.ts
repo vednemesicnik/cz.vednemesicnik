@@ -142,6 +142,7 @@ function controlsPage(current: AnswerKey, mode: FakeMembershipMode): Response {
         <p>
           <a href="${routes.signIn.href()}">Sign in</a> ·
           <a href="${routes.home.href()}">The overview</a> ·
+          <a href="${routes.links.index.href()}">Links</a> ·
           <a href="${routes.settings.index.href()}">Settings</a>
         </p>
       </section>`,

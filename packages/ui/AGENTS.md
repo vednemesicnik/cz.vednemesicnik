@@ -50,7 +50,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
-  `panel-sign-out/` and `toast-action-form/`. `public-boundary.test.ts` holds both sides: a module under `public/`
+  `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -133,8 +133,9 @@ rows and bands select as their container, and `data-framed` for a short, closed 
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
 `data-toast-close`) and the stack the apps put them in, `ToastStack` with its regions
 `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
-(`data-toast-slot`), and `PageToasts`, the one report a request left for the page, drawn in all
-of them with the app's tallest toast; forms and actions, which are `Dialog`
+(`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request
+left for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
+action as a form; forms and actions, which are `Dialog`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
@@ -168,7 +169,7 @@ with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) wi
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
 `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
-types too; the access list of a Settings: `AccessHeading`
+types too, and `FieldSelect` is a native select drawn as the field's input; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho` (`data-access-who`), `AccessGroupIcon` (`isEveryone` for a row
 everybody signed in shares), `AccessText`, `AccessName`, `AccessYou`, `AccessMeta`, `AccessEnd`
@@ -176,7 +177,13 @@ and `AccessNote` (`data-access-note`, a sentence on a line of its own under the 
 top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu switch whose labels and hints follow
 `data-kind`, or the account field alone with `isAccountOnly`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s with
 `AccountCardHead`, `AccountCardName`, which divides the address at its `@`, `AccountCardText`,
-`AccountCardAction` and `AccountCardHint`; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+`AccountCardAction` and `AccountCardHint`; the links of a signpost: `ListBox` (`data-list-box`, a framed
+card whose width a `LinkRow` reads) with its `ListBoxHead` and `ListBoxTitle`, `LinkList` of
+`LinkListItem`s (a label, its description and where it leads, in `public/link-text-style.ts`),
+`LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
+(`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
+(`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at
+the list's end (`isAtEnd`, `aria-disabled`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its

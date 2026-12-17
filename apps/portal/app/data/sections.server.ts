@@ -12,8 +12,8 @@ import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
  * At most one carries `keepsContent`: its group's members are the members of the association who
  * keep the guides and the links (product decisions 8, 20). The mark is set by a save that asks for
  * it, which takes it from the section that had it in the same transaction; a save never takes it
- * away otherwise, and the marked section cannot be removed. Every change checks first that the one
- * asking still administers.
+ * away otherwise, and the marked section cannot be removed, nor one that holds a link. Every change
+ * checks first that the one asking still administers.
  */
 export type Section = {
   /** The group's address, lower-cased. */
@@ -107,6 +107,10 @@ export function createSectionStore(database: Database): SectionStore {
           let row = found.rows?.[0]
           if (row === undefined) return REFUSED('not-found')
           if (Number(row['keeps_content']) === 1) return REFUSED('keeps-content')
+          let held = await db.exec(
+            sql`SELECT 1 FROM links WHERE section_id = ${id} AND removed_at IS NULL LIMIT 1`,
+          )
+          if ((held.rows?.length ?? 0) > 0) return REFUSED('not-empty')
 
           await db.exec(sql`DELETE FROM sections WHERE id = ${id}`)
           return DONE

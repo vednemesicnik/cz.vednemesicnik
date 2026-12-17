@@ -4,7 +4,7 @@ import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
 import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { PageToasts } from '@vednemesicnik/ui/public/page-toasts/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 
 import { TALLEST_TOAST } from '../tallest-toast.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'

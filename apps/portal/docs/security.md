@@ -80,7 +80,8 @@ and gives nothing: what a person sees comes from their groups.
 - **A guide is found by its key within what the person may read**: the sections of their groups
   and the shared guides. A guide of a section they are not in answers 404, the same page as a
   guide that does not exist or was deleted (`12e`), so its existence leaks nothing. The same
-  holds for a link's edit and remove paths.
+  holds for a link's edit, move and remove paths; its _Vrátit_ answers as for a link already
+  deleted (_Odkaz už vrátit nejde._), whether it exists or not.
 - **Administrators keep Settings only** (product decision 8): the sections, their groups and the
   administrators. Being an administrator opens no section and edits no guide or link. Their list
   is read on every request; the last cannot be removed.
@@ -105,6 +106,8 @@ and gives nothing: what a person sees comes from their groups.
   guide's `version`, and the update is one statement with `WHERE version = ?`. No row changed
   means somebody saved first, and the page shows the guide as it is now beside the unsaved text
   (`13c`). Moving a guide between a section and _shared_ is a save like any other.
+  A link's edit and removal carry its `version` too, and its move the order the person saw; a
+  change made meanwhile, or a right lost meanwhile, writes nothing.
 - **Deleting a guide is a member's, after a confirmation** (product decision 13): the guide and
   its history go in one transaction. Nothing of it is kept.
 - **Every change to a guide writes its event** in the same transaction, so the history cannot

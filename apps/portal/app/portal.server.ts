@@ -22,12 +22,13 @@ import {
   initialAdminEmail,
   isProduction,
 } from './environment.server.ts'
+import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Portal = {
-  /** Stops the sweep and closes the asset server and the database. A second call does nothing. */
+  /** Stops the background jobs and closes the asset server and the database. A second call does nothing. */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
@@ -88,14 +89,17 @@ export async function createPortal(
       environment,
       fakeGoogle: host.fakeGoogle,
     })
-    let sweep = startSessionSweep(database.database, { reportError })
+    let jobs = [
+      startRetention(database.database, { reportError }),
+      startSessionSweep(database.database, { reportError }),
+    ]
 
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The sweep first: a run still writes into the database. */
+    /* The jobs first: a run still writes into the database. */
     async function close(): Promise<void> {
-      await sweep.stop()
+      await Promise.allSettled(jobs.map((job) => job.stop()))
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 
