@@ -6,7 +6,10 @@ import {
 import { html } from 'remix/html-template'
 
 import type { Environment } from './environment.server.ts'
-import { createFakeMembership, type FakeMembershipMode } from './fake-membership.server.ts'
+import {
+  createFakeMembership,
+  type FakeMembershipMode,
+} from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { routes } from './routes.ts'
 import { createPortal, type Portal } from './portal.server.ts'
 

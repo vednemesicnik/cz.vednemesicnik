@@ -8,7 +8,7 @@ import {
 
 import type { Environment } from './environment.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-app.server.ts'
-import { createFakeMembership } from './fake-membership.server.ts'
+import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { createPortal, type Portal } from './portal.server.ts'
 import { routes } from './routes.ts'
 

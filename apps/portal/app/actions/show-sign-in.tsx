@@ -4,7 +4,7 @@ import { Session } from 'remix/session'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 
 import { SIGNED_OUT_AT_SESSION_KEY } from '../auth/session.server.ts'
-import { SIGN_IN_ERRORS } from '../auth/sign-in.ts'
+import { DOMAIN_SIGN_IN_ERRORS } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { atTime, parseStamp } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { SignInPage } from './sign-in-page.tsx'
@@ -18,7 +18,7 @@ export function createShowSignInAction({ domain }: { domain: string }) {
     let params = context.url.searchParams
     let redirectTo = localPath(params.get('redirectTo'))
     let errorParam = params.get('error')
-    let error = SIGN_IN_ERRORS.find((code) => code === errorParam)
+    let error = DOMAIN_SIGN_IN_ERRORS.find((code) => code === errorParam)
     let isSignedOut = params.get('signed-out') === '1'
 
     if (context.auth.ok && error === undefined) {
