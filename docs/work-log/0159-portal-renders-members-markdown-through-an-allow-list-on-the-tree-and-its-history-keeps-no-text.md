@@ -24,7 +24,10 @@ the sources' last answers are kept, or what happens to a deleted guide's key.
      (`https`, `mailto`);
   4. `hast-util-to-jsx-runtime`, into Remix's `jsx`.
 
-  The page never sets HTML from a string, and Portál does not use `unsafeHTML`.
+  Between the last two, Portál's own step keeps a link only when its address begins with
+  `https:` or `mailto:`, because the sanitiser checks the protocol only of an address that has
+  one and lets relative ones through. The page never sets HTML from a string, and Portál does
+  not use `unsafeHTML`.
 - **Raw HTML shows as text, and images are refused** when a guide is saved, so nothing a member
   typed disappears without a trace. The allow-list drops whatever gets past the save.
 - **Only the Markdown is stored.** A guide is rendered on every read, so a tighter allow-list

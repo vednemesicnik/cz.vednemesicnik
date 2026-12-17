@@ -90,9 +90,15 @@ and gives nothing: what a person sees comes from their groups.
 - **A member of the association keeps the guides and the links of the sections whose groups
   they are in, plus the links for everybody and the shared guides** (product decision 8).
   _Member of the association_ means a member of the group of the one section marked
-  `keeps_content` (Spolek). A person who cannot read a section cannot change it, and the rule is
-  checked on the server inside the transaction that makes the change, not only by hiding a
-  button.
+  `keeps_content` (Spolek). So a guide or a link of a section is changed by a person in **both**
+  that section's group and the Spolek group; a shared guide or a link for everybody by anybody
+  in the Spolek group (`12b`, `12c`). A person who cannot read a section cannot change it, and
+  the rule is checked on the server inside the transaction that makes the change, not only by
+  hiding a button.
+- **A move needs the right at both ends.** Moving a guide or a link to another section, sharing
+  a guide or unsharing it is allowed only to a person who may change it where it is and where it
+  goes, so nobody publishes a section's guide they cannot keep or pushes one into a section they
+  cannot read.
 - **A save never silently overwrites another's** (product decision 12): the form carries the
   guide's `version`, and the update is one statement with `WHERE version = ?`. No row changed
   means somebody saved first, and the page shows the guide as it is now beside the unsaved text
@@ -126,11 +132,18 @@ so it is held twice: when it is saved and when it is rendered.
    - the attributes `href` on `a`, only with the protocol `https` or `mailto`; `align` on `th`
      and `td`, only `left`, `center` or `right`; `start` on `ol`;
    - nothing else: no `id`, `class`, `style`, `on…`, no `img`, `iframe`, `script`, `form`,
-     `input`, no `data:` or `javascript:` and no relative address. A link that loses its `href`
-     renders as its text.
-4. After the allow-list the portal adds its own, fixed values: `rel="noopener noreferrer"` on
-   every link, and the `.vdm-prose__table` frame around a table so a wide one scrolls in its own
-   frame (`12d`). Nothing a member wrote reaches an attribute the allow-list did not check.
+     `input`, no `data:` or `javascript:`.
+4. After the allow-list the portal's own step walks the tree once more:
+   - **it keeps a link only when its `href` begins with `https:` or `mailto:`**, compared
+     case-insensitively on the value the sanitiser left, and otherwise unwraps the `a` into its
+     text. The sanitiser checks the protocol only of an address that has one, so a relative
+     (`/guides/…`), protocol-relative (`//external.test`) or fragment (`#…`) address would pass
+     it; this step is what refuses them;
+   - it adds its own, fixed values: `rel="noopener noreferrer"` on every link, and the
+     `.vdm-prose__table` frame around a table so a wide one scrolls in its own frame (`12d`).
+
+   Nothing a member wrote reaches an attribute that neither the allow-list nor this step
+   checked.
 5. `hast-util-to-jsx-runtime` turns the tree into Remix elements through its `jsx` runtime
    (`elementAttributeNameCase: 'html'`). **The page never sets HTML from a string**: Remix's
    `unsafeHTML` is not used anywhere in the portal, so every text node is escaped by Remix as any
@@ -152,8 +165,9 @@ the issue that first renders a guide (#1502).
 - a title over 120 or a body over 40 000 characters, counted before anything is parsed;
 - an image (`![…](…)`): no images in the first version (product decision 11);
 - a link whose address is neither `https:` nor `mailto:`;
-- a tree nested deeper than 32 levels (lists in quotes in lists…), since the tree utilities
-  recurse and a body of 40 000 `>` would otherwise be a stack to exhaust.
+- a tree nested deeper than 32 levels (lists in quotes in lists…). The parser keeps its own
+  stack and works through a deep body without recursing; the utilities after it recurse, so the
+  depth is checked on the parsed tree before they run, at save and at every render.
 
 Raw HTML is not refused: it shows as text, so the author sees in the preview what they typed.
 
@@ -166,8 +180,9 @@ a save; it stores nothing and renders through the same chain, so the preview sho
 readers will see.
 
 **Tests** in the issue that builds it render hostile bodies and check the output: a `<script>`, an
-`<img onerror>`, an `<a href="javascript:…">`, a Markdown link to `javascript:`, `data:` and an
-entity-encoded `java&#115;cript:`, raw HTML attributes, a heading with an `id`, a 40 000-character
+`<img onerror>`, an `<a href="javascript:…">`, a Markdown link to `javascript:`, `data:`, an
+entity-encoded `java&#115;cript:` and one with leading whitespace, links to `/guides/…`,
+`//external.test` and `#…`, raw HTML attributes, a heading with an `id`, a 40 000-character
 nesting, and a table cell with markup.
 
 ### The links
@@ -191,7 +206,8 @@ nesting, and a table cell with markup.
   no form and no link into the portal (`14a`). A member's link inside the body is the only way
   out, and it is the member's own `https:` or `mailto:` link.
 - **No other guide is reachable from it.** The page carries no list and no navigation, and a
-  guide's links to `/guides/…` are relative addresses, which the allow-list drops; an `https:`
+  guide's links to `/guides/…` are relative addresses, which the save refuses and the render
+  unwraps into text; an `https:`
   link to another portal page needs a session.
 - **One answer for every miss.** A guide that is not shared, was shared and no longer is, was
   deleted, or never existed answers the same 404 page (`14c`), so the path does not tell a

@@ -7,7 +7,7 @@ What the portal does, for whom, and the rules every screen follows. How it is bu
 ([Decisions](#decisions)); the task board became an app of its own,
 [Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
 2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16; the security
-document and the data model on 17 Dec 2026 ([security.md](security.md)), decision 17.
+document and the data model on 17 Dec 2026 ([security.md](security.md)), decisions 17–19.
 
 ## Purpose
 
@@ -188,6 +188,11 @@ Decided on 17 Dec 2026 with the security document and the data model (#1498).
     kept 3 years, as Úkoly keeps its tasks; the guide's last change stays with the guide. The
     last answer of a source for an address is kept 30 days and dropped when the source answers
     that nothing waits: after a month, a card where it last stood would mislead more than no
-    card. A link in a
-    guide goes to `https:` or `mailto:` only; raw HTML shows as text and an image is refused
+    card.
+18. **A link in a guide goes to `https:` or `mailto:` only**, and the save refuses any other,
+    as it refuses an image (`13e`). Raw HTML is not refused: it shows as the text it is, so
+    nothing a member typed disappears unseen
     ([security.md](security.md#what-members-write-the-guides-markdown)).
+19. **The groups are asked again every 10 minutes**, as in Publikace and Úkoly, so leaving a
+    group or a section's new group takes effect within 10 minutes, not at the next sign-in
+    (`20b` said the latter and is corrected).

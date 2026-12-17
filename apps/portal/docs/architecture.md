@@ -54,7 +54,9 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   Google session lasts.
 - **Groups through `SCRIPT__Auth__Group_Membership`**, as Publikace and Schůzky ask it: which of
   the groups listed in Settings (`vsichni@`, `sefredaktorstvo@` today) the account is in. The
-  answer is cached for the session's request and read again at the next sign-in.
+  answers are kept in the process for 10 minutes, as Úkoly keeps them, so a person who leaves a
+  group, or whose section gets another group, sees the change within 10 minutes rather than at
+  the next sign-in ([security.md](security.md#who-sees-what)).
 
 ## Shared guides
 
@@ -168,10 +170,20 @@ erDiagram
     text display_name "from Google at each sign-in"
     instant last_seen_at
   }
+  ADMINISTRATOR {
+    text email PK
+    text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
+    instant added_at
+  }
+  SESSION {
+    text id PK "the kit's table, log 0104"
+    text email
+    instant expires_at "7 days from sign-in, fixed"
+  }
 ```
 
-Beside them stand the kit's `sessions` (log 0104), keyed by `email`, and `administrators` as in
-Úkoly (`email`, who added them, when; the first from `INITIAL_ADMIN_EMAIL`).
+`SESSION` is the kit's `sessions` table as every Remix app keeps it (log 0104); `ADMINISTRATOR`
+is as in Úkoly, and the last one cannot be removed.
 
 - **A section is a group's.** One group has at most one section (`group_email` unique), and
   changing it in Settings keeps the section with its links and guides (`20b`). Exactly one
@@ -209,8 +221,8 @@ Beside them stand the kit's `sessions` (log 0104), keyed by `email`, and `admini
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Work             | Does                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
 | Retention        | deletes guide events older than 3 years, source answers older than 30 days, links removed before today |
-| Expired sessions | deletes them                                                                                        |
-| People           | deletes a person no link, guide, event, administrator or session names                              |
+| Expired sessions | deletes them                                                                                            |
+| People           | deletes a person no link, guide, event, administrator or session names                                  |
