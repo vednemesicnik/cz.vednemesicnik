@@ -27,6 +27,7 @@ import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type {
   Decision,
@@ -47,8 +48,6 @@ import { calendarDate, clockTime } from '../../../domain/time.ts'
 import type { SignedInAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
-import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-
 import { Layout } from '../../../ui/layout/component.tsx'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'

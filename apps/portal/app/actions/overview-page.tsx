@@ -9,12 +9,12 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Membership } from '../domain/membership.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
-import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Document } from './document.tsx'
 
 export type OverviewPageProps = {

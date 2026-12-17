@@ -72,9 +72,11 @@ and gives nothing: what a person sees comes from their groups.
 ### Who sees what
 
 - **Groups through the group-membership script**, as Úkoly asks it: every section's group, in
-  parallel, kept for 10 minutes, fail-closed. An unreachable script shows no group section, says
-  the check failed, and signs nobody out (product decision 15); the sources' cards and the links
-  for everybody still show, since they need no group.
+  parallel, fail-closed; a settled answer is kept 10 minutes, a service that did not answer 1
+  minute, and _Zkusit znovu_ asks again at most every 10 seconds. A section shows only when its
+  group answered _member_; for the groups the script did not answer the overview says the check
+  failed, and nobody is signed out (product decision 15). The sources' cards and the links for
+  everybody still show, since they need no group.
 - **A guide is found by its key within what the person may read**: the sections of their groups
   and the shared guides. A guide of a section they are not in answers 404, the same page as a
   guide that does not exist or was deleted (`12e`), so its existence leaks nothing. The same

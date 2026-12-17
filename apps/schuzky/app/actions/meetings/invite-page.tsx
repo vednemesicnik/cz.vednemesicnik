@@ -8,6 +8,7 @@ import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Meeting } from '../../data/meetings.server.ts'
 import {
@@ -20,7 +21,6 @@ import {
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { actionsStyle, columnStyle, headStyle, noteStyle } from './form-style.ts'

@@ -1,10 +1,10 @@
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Meeting, VoteValue } from '../../data/meetings.server.ts'
 import { now } from '../../domain/time.ts'
 import { overviewFor, visitorStatusFor } from '../../domain/votes.ts'
 import type { sessionSecrets } from '../../environment.server.ts'
-import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { MeetingPage, type OwnBallot, type Viewer, type VisitorForm } from './meeting-page.tsx'
 import type { OrganiserNameOf } from '../../mail/organiser-name.ts'
 import type { PageContext } from './page-context.ts'

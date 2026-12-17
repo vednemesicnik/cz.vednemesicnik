@@ -1,5 +1,6 @@
-import type { Meeting } from '../../data/meetings.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import type { Meeting } from '../../data/meetings.server.ts'
 import { CANCEL_TEXT, cancellationsSentText } from './cancel-text.ts'
 import type { PageContext } from './page-context.ts'
 

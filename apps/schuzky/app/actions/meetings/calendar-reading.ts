@@ -1,7 +1,8 @@
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
 import type { DateConfirmation } from '../../calendar/confirm-date.server.ts'
 import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
 import { now } from '../../domain/time.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { flashCancelled } from './cancelled-toast.ts'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import type { PageContext } from './page-context.ts'

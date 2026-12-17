@@ -4,6 +4,7 @@ import {
   checkAddress,
   duplicateMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvitableGroupStore } from '../../../data/invitable-groups.server.ts'
 import type { Directory } from '../../../directory/directory.server.ts'
@@ -17,7 +18,6 @@ import { now } from '../../../domain/time.ts'
 import type { AppAccount } from '../../../middleware/app-account.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { backToGroups } from './back-to-groups.ts'
 import { formText, roleLost } from '../change-steps.ts'
 import type { RenderSettings } from '../render-settings.tsx'

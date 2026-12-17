@@ -1,5 +1,6 @@
-import type { Meeting } from '../../data/meetings.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import type { Meeting } from '../../data/meetings.server.ts'
 import { ConfirmationSentPage } from './guest-card-page.tsx'
 import type { PageContext } from './page-context.ts'
 import { sharedHeaders } from './shared-headers.ts'

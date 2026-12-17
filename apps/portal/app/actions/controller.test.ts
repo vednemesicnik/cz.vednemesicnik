@@ -1,8 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
+import { createSignedInUntilCookie } from '../auth/session.server.ts'
+import { stamp } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import {
+  ENVIRONMENT,
   EVA,
   JANA,
   MARIE,
@@ -67,6 +70,34 @@ describe('sign-in and the overview', () => {
 
     assert.match(page, /vednemesicnik\.test/)
     assert.equal((await browser.get(routes.home.href())).status, 303)
+  })
+
+  it('says a failed return from Google, with nobody signed in', async () => {
+    let browser = testApp.browser()
+    let returned = await browser.signIn(new Error('access_denied'))
+
+    assert.equal(returned.headers.get('Location'), `${routes.signIn.href()}?error=oauth`)
+    assert.match(
+      await textOf(browser.get(`${routes.signIn.href()}?error=oauth`)),
+      /Zkuste přihlášení přes Google znovu\./,
+    )
+    assert.equal((await browser.get(routes.home.href())).status, 303)
+  })
+
+  it('tells a sign-in that ran out, once, and keeps where it was headed', async () => {
+    let browser = testApp.browser()
+    await browser.signIn(JANA)
+    browser.forgetCookie('portal_session')
+    let past = Temporal.Now.instant().subtract({ hours: 1 })
+    browser.keepCookie(await createSignedInUntilCookie(ENVIRONMENT).serialize(stamp(past)))
+
+    let response = await browser.get(routes.settings.index.href())
+    let location = `${routes.signIn.href()}?${new URLSearchParams({ redirectTo: '/admin/settings', error: 'expired' })}`
+    assert.equal(response.headers.get('Location'), location)
+    assert.match(await textOf(browser.get(location)), /Přihlášení vypršelo\./)
+
+    let again = await browser.get(routes.settings.index.href())
+    assert.doesNotMatch(again.headers.get('Location') ?? '', /expired/)
   })
 
   it('tells somebody in no section’s group whom to write to (10b)', async () => {

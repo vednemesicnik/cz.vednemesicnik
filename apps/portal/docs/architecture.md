@@ -56,9 +56,9 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   Google session lasts.
 - **Groups through `SCRIPT__Auth__Group_Membership`**, as Publikace and Schůzky ask it: which of
   the groups listed in Settings (`vsichni@`, `sefredaktorstvo@` today) the account is in. The
-  answers are kept in the process for 10 minutes, as Úkoly keeps them, so a person who leaves a
-  group, or whose section gets another group, sees the change within 10 minutes rather than at
-  the next sign-in ([security.md](security.md#who-sees-what)).
+  answers are kept in the process, a settled one for 10 minutes and a service that did not answer
+  for 1, so a person who leaves a group, or whose section gets another group, sees the change
+  within 10 minutes rather than at the next sign-in ([security.md](security.md#who-sees-what)).
 
 ## Shared guides
 
@@ -173,7 +173,8 @@ erDiagram
     instant last_seen_at
   }
   ADMINISTRATOR {
-    text email PK
+    int id PK "names the row in an address, so no address reaches a URL or the log"
+    text email "unique"
     text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at
   }

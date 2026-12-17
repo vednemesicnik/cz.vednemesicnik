@@ -1,9 +1,9 @@
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Section } from '../../../data/sections.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { backToSettings, idParam, type PageContext, roleLost } from '../change-steps.ts'
 import { keeperNotRemovedMessage, removedMessage } from '../section-words.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
