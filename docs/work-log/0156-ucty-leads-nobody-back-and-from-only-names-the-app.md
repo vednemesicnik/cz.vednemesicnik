@@ -9,7 +9,7 @@ Log 0106 gave Účty a way back. The deployment's `ENTRY_SOURCES` held each app 
 
 The only app that links to Účty is Schůzky, and the only people it sends are guests without an account on the domain. Two facts made the way back useless for them. Schůzky's `/` is a Google sign-in, which a guest cannot pass. Their meeting opens only through the personal link in the invitation, and Účty does not hold that link's key and must not. Schůzky went live on 15 Dec 2026, so guests would meet this.
 
-On 13 Dec 2026 (#1359, design answer `loxmhlk4`) Schůzky started opening Účty in a new tab, so the meeting stays open in the original tab. Schůzky's canvas `15e` decided what follows for Účty: no link back above the form, and a sentence in place of the button.
+On 13 Dec 2026 (#1359) Schůzky started opening Účty in a new tab, so the meeting stays open in the original tab. Schůzky's canvas `15e` decided what follows for Účty: no link back above the form, and a sentence in place of the button.
 
 ## Outcome
 

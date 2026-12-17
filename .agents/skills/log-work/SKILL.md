@@ -26,8 +26,9 @@ a reason that will come up again.
 
 Do not log:
 
-- UX, layout or visuals — the design project owns them (`/ask-design`); an entry may cite its
-  answer when the outcome also shapes code;
+- UX, layout or visuals — the design project owns them (`/ask-design`); when the outcome also
+  shapes code, an entry states what the design decided and names the screen that draws it, never
+  the question's code;
 - user-facing Czech — the copywriter owns it (`/ask-copy`);
 - a convention for writing code — that is a rule in `.agents/rules/`, or a skill when it applies
   to one kind of work;
