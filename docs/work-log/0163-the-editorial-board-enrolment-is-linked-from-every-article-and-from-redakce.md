@@ -19,8 +19,9 @@ the pages people land on from shares.
 
 **The form is linked from the site.** Every article page, including draft and archived previews,
 and `/editorial-board` end with one panel, `EditorialBoardInvitation`, that links to the form in the
-same tab (design `lxmfb86q`: 12a, 12d, 15a, 15b). The leaflet's QR code leads to the same address.
-The form does not change with where someone came from: no parameter, nothing stored.
+same tab (design 12a and 12d for the article, 15a and 15b for *Redakce*). The leaflet's QR
+code leads to the same address. The form does not change with where someone came from: no
+parameter, nothing stored.
 
 **The form has `‹ Redakce` above its headline.** A pathless layout,
 `routes/editorial-board/__layout`, gives `/editorial-board` and the form a `Redakce` breadcrumb, as
@@ -48,8 +49,8 @@ carrying the links waits for its first real reminder to arrive.
 
 ## Turned down
 
-- **A `Callout`, a full-width band, a sticky bar or a dialog** — design `lxmfb86q`: an invitation
-  that repeats under every article reads as an advertisement the louder it is.
+- **A `Callout`, a full-width band, a sticky bar or a dialog** — the design drew a quiet panel (12a), since an
+  invitation that repeats under every article reads as an advertisement the louder it is.
 - **A form that changes by where someone came from** (a parameter, a different sentence): nothing
   needs to know, and it would be something to store.
 - **A rate limit added now** for the Mailer quota: no evidence of abuse yet, and the limits above

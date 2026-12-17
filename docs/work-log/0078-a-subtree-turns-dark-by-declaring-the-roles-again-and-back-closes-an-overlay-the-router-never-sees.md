@@ -5,7 +5,7 @@
 
 ## Context
 
-The article gallery's image viewer (#1022, design 12b, `zn43av9y`) fills the window on a
+The article gallery's image viewer (#1022, design 12b) fills the window on a
 near-black backdrop and is dark on the light site too. Two things it needed had no precedent in
 the app.
 

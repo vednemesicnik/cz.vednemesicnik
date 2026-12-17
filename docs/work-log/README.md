@@ -12,8 +12,9 @@ about an area before changing it, so that a change of direction is deliberate. T
 direction when it is better, and log it.
 
 UX, layout and visuals are worked out in the design project (`apps/web/docs/_design-project.md`), and
-user-facing Czech by the copywriter (`apps/web/docs/_copy-context.md`). An entry cites those answers;
-it does not restate them.
+user-facing Czech by the copywriter (`apps/web/docs/_copy-context.md`). An entry names what the
+design decided and the screen that draws it (`12a`), never a design question's code: the questions
+are working files, retired once settled. It does not restate the drawing.
 
 Agents write entries with the `/log-work` skill.
 
