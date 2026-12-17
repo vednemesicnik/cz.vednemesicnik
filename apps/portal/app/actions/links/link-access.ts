@@ -1,5 +1,6 @@
 import { membership } from '../../auth/membership.server.ts'
-import type { Keeper, Link } from '../../data/links.server.ts'
+import type { Keeper } from '../../data/keeper.server.ts'
+import type { Link } from '../../data/links.server.ts'
 import { canKeep, type Membership } from '../../domain/membership.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 

@@ -108,7 +108,8 @@ export function createSectionStore(database: Database): SectionStore {
           if (row === undefined) return REFUSED('not-found')
           if (Number(row['keeps_content']) === 1) return REFUSED('keeps-content')
           let held = await db.exec(
-            sql`SELECT 1 FROM links WHERE section_id = ${id} AND removed_at IS NULL LIMIT 1`,
+            sql`SELECT 1 FROM links WHERE section_id = ${id} AND removed_at IS NULL
+              UNION ALL SELECT 1 FROM guides WHERE section_id = ${id} LIMIT 1`,
           )
           if ((held.rows?.length ?? 0) > 0) return REFUSED('not-empty')
 

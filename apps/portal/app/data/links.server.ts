@@ -4,6 +4,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
+import { type Keeper, mayKeep } from './keeper.server.ts'
 
 /**
  * The links of the sections and of _Pro všechny_ (`15a`–`15d`), in their order within each.
@@ -33,9 +34,6 @@ export type LinkDraft = {
   sectionId: number | null
   url: string
 }
-
-/** Who asks for a change: their address and the groups the membership service answered _member_ for. */
-export type Keeper = { email: string; groups: readonly string[] }
 
 export type LinkStore = {
   /** Adds a link at the end of its section. */
@@ -82,27 +80,6 @@ function toLink(row: Record<string, unknown>): Link {
     url: String(row['url']),
     version: Number(row['version']),
   }
-}
-
-/**
- * Whether the keeper may change what is in `sectionId` (`null`: _Pro všechny_), read inside the
- * caller's transaction. `not-found` when the section is gone.
- */
-async function mayKeep(
-  database: Database,
-  keeper: Keeper,
-  sectionId: number | null,
-): Promise<'not-found' | 'not-keeper' | null> {
-  let groups = new Set(keeper.groups.map((group) => group.toLowerCase()))
-  let marked = await database.exec(sql`SELECT group_email FROM sections WHERE keeps_content = 1`)
-  let markedGroup = marked.rows?.[0]?.['group_email']
-  if (typeof markedGroup !== 'string' || !groups.has(markedGroup)) return 'not-keeper'
-  if (sectionId === null) return null
-
-  let found = await database.exec(sql`SELECT group_email FROM sections WHERE id = ${sectionId}`)
-  let group = found.rows?.[0]?.['group_email']
-  if (typeof group !== 'string') return 'not-found'
-  return groups.has(group) ? null : 'not-keeper'
 }
 
 /**

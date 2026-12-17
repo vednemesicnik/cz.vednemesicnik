@@ -3,9 +3,10 @@ import { after, describe, it } from 'remix/test'
 
 import { createAdministratorStore } from '../data/administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import { createGuideStore } from '../data/guides.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createSectionStore } from '../data/sections.server.ts'
-import { sweepRemovedLinks } from './retention.server.ts'
+import { sweepOldGuideEvents, sweepRemovedLinks } from './retention.server.ts'
 
 const MARIE = 'marie.horakova@vednemesicnik.test'
 const SPOLEK_GROUP = 'vsichni@vednemesicnik.test'
@@ -45,5 +46,25 @@ describe('the retention', () => {
     assert.equal(await sweepRemovedLinks(opened.database, AT), 1)
     assert.equal(await links.find(yesterday!.id), null)
     assert.equal((await links.find(today!.id))?.isRemoved, true)
+  })
+  it('deletes the guide events older than three years and keeps the guide', async () => {
+    await opened?.close()
+    opened = openDatabase(':memory:')
+    await migrateDatabase(opened.database)
+    await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
+    let spolek = { groupEmail: SPOLEK_GROUP, keepsContent: true, name: 'Spolek' }
+    await createSectionStore(opened.database).add(MARIE, spolek, AT)
+    let guides = createGuideStore(opened.database)
+    let old = Temporal.Instant.from('2023-12-18T09:59:00Z')
+    await guides.create(KEEPER, 'tahak', { body: 'Text', sectionId: null, title: 'Tahák' }, old)
+    let id = (await guides.find('tahak'))!.id
+    await guides.update(KEEPER, id, 1, { body: 'Nový', sectionId: null, title: 'Tahák' }, AT)
+
+    assert.equal(await sweepOldGuideEvents(opened.database, AT), 1)
+    assert.deepEqual(
+      (await guides.history(id)).map(({ kind }) => kind),
+      ['edited'],
+    )
+    assert.ok(await guides.find('tahak'))
   })
 })

@@ -16,7 +16,7 @@ export type PeopleStore = {
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /**
    * Deletes the people nothing names (`security.md` § Personal data): no session, no
-   * administrator and no link. One seen since `seenBefore` stays, as their session may not be
+   * administrator, no link, no guide and no guide's event. One seen since `seenBefore` stays, as their session may not be
    * written yet.
    * Answers how many went.
    */
@@ -50,7 +50,9 @@ export function createPeopleStore(database: Database): PeopleStore {
             WHERE last_seen_at < ${stamp(seenBefore)}
               AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)
               AND NOT EXISTS (SELECT 1 FROM administrators WHERE email = people.email)
-              AND NOT EXISTS (SELECT 1 FROM links WHERE updated_by = people.email)`,
+              AND NOT EXISTS (SELECT 1 FROM links WHERE updated_by = people.email)
+              AND NOT EXISTS (SELECT 1 FROM guides WHERE updated_by = people.email)
+              AND NOT EXISTS (SELECT 1 FROM guide_events WHERE actor_email = people.email)`,
         )
         return result.affectedRows ?? 0
       })
