@@ -1,4 +1,4 @@
-/* A section's space above, as before the gallery and the tags (12d). */
+/* The space drawn above it: 40 px, 24 px on a phone (12d). */
 .invitation {
   @layer variant {
     margin-block-start: 24px;

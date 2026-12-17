@@ -11,7 +11,6 @@ const Context = createContext<NextStepAreaContextValue | undefined>(undefined)
 
 type Props = {
   children: ReactNode
-  /** `aside` for an area outside the page's own content, named by its heading. */
   element?: 'section' | 'aside'
   className?: string
 }
@@ -23,7 +22,8 @@ type Props = {
  *
  * @param props.children - `NextStepAreaHeading`, `NextStepAreaText` and
  * optionally `NextStepAreaLink`
- * @param props.element - `section` (default) or `aside`
+ * @param props.element - `section` (default), or `aside` for an area outside
+ * the page's own content
  * @returns The area
  */
 export const NextStepArea = ({
