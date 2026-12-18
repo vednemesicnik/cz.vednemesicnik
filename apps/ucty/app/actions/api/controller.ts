@@ -1,12 +1,12 @@
 import { createController } from 'remix/router'
-import { readCappedText } from '@vednemesicnik/server-kit/capped-body.server.ts'
 import {
-  type EnvelopeCaller,
-  verifyEnvelope,
-} from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+  readSignedAddress,
+  SIGNED_ADDRESS_STATUS,
+  type SignedAddressRefusal,
+} from '@vednemesicnik/server-kit/signed-address.server.ts'
+import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 import type { RequestStore } from '../../data/requests.server.ts'
-import { normalizeEmail } from '../../domain/email.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
@@ -17,27 +17,11 @@ export const STATUS_BODY_LIMIT = 4096
 type StatusAnswer =
   | { ok: true; pending: true; since: string }
   | { ok: true; pending: false }
-  | { ok: false; error: 'invalid_payload' | 'invalid_signature' | 'too_large' }
-
-const STATUS_CODES = { invalid_payload: 400, invalid_signature: 401, too_large: 413 } as const
+  | { ok: false; error: SignedAddressRefusal }
 
 function answer(body: StatusAnswer): Response {
-  let status = body.ok ? 200 : STATUS_CODES[body.error]
+  let status = body.ok ? 200 : SIGNED_ADDRESS_STATUS[body.error]
   return Response.json(body, { headers: { 'Cache-Control': 'no-store' }, status })
-}
-
-/** The asked address, or `null` when the signed payload is not `{ "email": "…" }`. */
-function askedAddress(payload: string): string | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(payload)
-  } catch {
-    return null
-  }
-  let email = (parsed as Record<string, unknown> | null)?.['email']
-  if (typeof email !== 'string') return null
-  let address = normalizeEmail(email)
-  return /^[^@\s]+@[^@\s]+$/.test(address) ? address : null
 }
 
 /**
@@ -53,23 +37,17 @@ export default function createStatusController(dependencies: {
   return createController(routes.api, {
     actions: {
       async requestStatus(context: AppContext) {
-        let body = await readCappedText(context.request, STATUS_BODY_LIMIT)
-        if (body === null) {
-          console.log('[status] refused: too_large')
-          return answer({ error: 'too_large', ok: false })
+        let asked = await readSignedAddress(context.request, callers, now(), STATUS_BODY_LIMIT)
+        if (!asked.ok) {
+          console.log(
+            asked.caller === null
+              ? `[status] refused: ${asked.error}`
+              : `[status] ${asked.caller}: refused, ${asked.error}`,
+          )
+          return answer({ error: asked.error, ok: false })
         }
-        let envelope = verifyEnvelope(body, callers, now())
-        if (!envelope.ok) {
-          console.log('[status] refused: invalid_signature')
-          return answer({ error: 'invalid_signature', ok: false })
-        }
-        let address = askedAddress(envelope.payload)
-        if (address === null) {
-          console.log(`[status] ${envelope.caller}: refused, invalid_payload`)
-          return answer({ error: 'invalid_payload', ok: false })
-        }
-        let since = await requests.waitingSince(address)
-        console.log(`[status] ${envelope.caller}: ${since === null ? 'not pending' : 'pending'}`)
+        let since = await requests.waitingSince(asked.email)
+        console.log(`[status] ${asked.caller}: ${since === null ? 'not pending' : 'pending'}`)
         return answer(
           since === null
             ? { ok: true, pending: false }

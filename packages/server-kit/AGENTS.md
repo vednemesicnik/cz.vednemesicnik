@@ -21,7 +21,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (a callback's query, a shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
-  under `RunningVersionKey` for the panel's foot.
+  under `RunningVersionKey` for the panel's foot, and `path-scope.ts`: `outsideSegments()`, which
+  keeps a middleware off the paths of a route group by their first segment, decoded as the router
+  decodes it (the form parser off an API that reads its own body), with `firstSegments()` and
+  `firstSegmentOf()`.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
   (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
@@ -51,6 +54,11 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
   app's server (Účty's status API, a source Portál asks), five minutes either way.
+- **`signed-address.server.ts`** — `readSignedAddress(request, callers, at, limit)`, another
+  app's server asking about one address: the body capped, the envelope verified, the signed
+  `{ "email" }` normalized, or a refusal (`too_large`, `invalid_signature`, `invalid_payload`) with
+  its status in `SIGNED_ADDRESS_STATUS`. What the app answers stays its own (Účty's status API,
+  Publikace's answer to Portál).
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
@@ -225,8 +233,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Each app keeps its port, its entry and the lines it prints.
 
-- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret every app's fake signs and
-  verifies envelopes with, so one running fake can ask another (Portál's asks Publikace's).
+- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's and Publikace's
+  fakes share, so a running Portál fake can ask a running Publikace fake.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

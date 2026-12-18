@@ -1,6 +1,8 @@
 import { redirect } from 'remix/response/redirect'
-import { RoutePattern } from 'remix/route-pattern'
+import { firstSegmentOf } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
+
+export { firstSegmentOf, firstSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 
 /*
  * Only the administrators' pages have a session (`20a`–`20f`). The applicant's pages are public,
@@ -14,30 +16,6 @@ import type { Middleware } from 'remix/router'
  */
 
 const ADMIN_SEGMENT = 'admin'
-
-/* A route is `{ method, pattern }`, whose pattern serializes its pathname without the leading `/`
-   (`admin/sign-in/google`); anything else in the group is a group of its own. */
-export function firstSegments(tree: object): string[] {
-  if ('pattern' in tree && tree.pattern instanceof RoutePattern) {
-    return [tree.pattern.toJSON().pathname.split('/')[0] ?? '']
-  }
-  return Object.values(tree).flatMap(firstSegments)
-}
-
-/**
- * The first segment of a request's path, decoded, because the router decodes a path before it
- * matches: `/%61dmin` reaches the administrators' pages as `/admin` does, and a middleware
- * scoped by this segment has to agree with it.
- */
-export function firstSegmentOf(pathname: string): string {
-  let segment = pathname.split('/')[1] ?? ''
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    /* A malformed escape matches no route, so the raw text is as good as any. */
-    return segment
-  }
-}
 
 /** Whether the path is one of the administrators'. */
 export function isAdminPath(pathname: string): boolean {
