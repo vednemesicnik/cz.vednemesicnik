@@ -1,7 +1,7 @@
 import { createController } from 'remix/router'
 
 import { requireAdministrator } from '../../middleware/auth.server.ts'
-import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
+import { ORDER_SECTIONS, routes } from '../../routes.ts'
 import type { RenderSettings } from './render-settings.tsx'
 
 /**
@@ -18,7 +18,7 @@ export default function createSettingsController({
     actions: {
       index: (context) =>
         renderSettings(context, context.auth.identity, {
-          isOrdering: context.url.search === ORDER_SECTIONS_QUERY,
+          isOrdering: context.url.searchParams.get('order') === ORDER_SECTIONS,
         }),
     },
   })

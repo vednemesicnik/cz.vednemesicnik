@@ -57,5 +57,8 @@ export const routes = route({
   },
 })
 
-/** The query of Settings' order mode of the sections (`20a`). */
-export const ORDER_SECTIONS_QUERY = '?order=sections'
+/** The value of `order` that opens Settings' order mode of the sections (`20a`). */
+export const ORDER_SECTIONS = 'sections'
+
+/** The query of Settings' order mode of the sections. */
+export const ORDER_SECTIONS_QUERY = `?order=${ORDER_SECTIONS}`
