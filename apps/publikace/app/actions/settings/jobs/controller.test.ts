@@ -71,7 +71,10 @@ describe('Úlohy na pozadí (14d)', () => {
       let html = await (await browser.get('/settings/jobs')).text()
       assert.match(html, /každých 30 min/)
       assert.match(html, /V\u00a0pořádku/)
-      assert.match(html, /Poslední běh ve?\u00a0\d+:\d\d\u00a0· další\u00a0kolem\u00a0\d+:\d\d/)
+      assert.match(
+        html,
+        /Poslední běh (\d+\. \d+\.( \d{4})? )?ve?\u00a0\d+:\d\d\u00a0· další\u00a0kolem\u00a0\d+:\d\d/,
+      )
       assert.doesNotMatch(html, /href="\/settings\/jobs\/artwork-replies"/)
       assert.match(html, /action="\/settings\/jobs\/artwork-replies\/start"/)
     } finally {
@@ -297,7 +300,7 @@ describe('the history of a job (14e)', () => {
       )
       assert.match(
         html,
-        /Úloha má běžet každých 30 min\. Z\u00a0běhu podle plánu se naposledy ohlásila ve?\u00a0\d+:\d\d\. Příčinu aplikace nezná\./,
+        /Úloha má běžet každých 30 min\. Z\u00a0běhu podle plánu se naposledy ohlásila (\d+\. \d+\.( \d{4})? )?ve?\u00a0\d+:\d\d\. Příčinu aplikace nezná\./,
       )
       assert.match(
         html,
