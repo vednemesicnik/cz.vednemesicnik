@@ -188,7 +188,12 @@ with a `badge` at that line's end, `data-link-list-item-row`),
 `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
 (`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
 (`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at
-the list's end (`isAtEnd`, `aria-disabled`); `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+the list's end (`isAtEnd`, `aria-disabled`); the cards of a dashboard: `Dashcards`
+(`data-dashcards`, the grid a wide card's span reads) of `Dashcard`s (`data-dashcard`, the whole
+card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`) with
+`DashcardSource`, `DashcardCount` (`isMissing`, a dash only the eye reads) and its `DashcardUnit`,
+`DashcardLabel` with the arrow, `DashcardBar`, `DashcardMeta` (`data-late`) and `DashcardAge`,
+whose words end with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
