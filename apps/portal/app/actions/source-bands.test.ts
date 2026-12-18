@@ -32,7 +32,7 @@ describe('the sources’ cards on the overview', () => {
     let page = await overviewOf(MARIE)
     assert.match(page, /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Jak to stojí/)
     assert.match(page, /nejbližší termín/)
-    assert.match(page, /nejstarší čeká 4 dny/)
+    assert.match(page, /nejdéle čeká 4 dny/)
     assert.match(page, /9 z 14<[\s\S]*?schváleno/)
     let html = await htmlOf(MARIE)
     assert.match(html, /href="http:\/\/[^"]*\/_fake\/sources\/ukoly\/work"/)
@@ -42,9 +42,9 @@ describe('the sources’ cards on the overview', () => {
     await overviewOf(MARIE)
     await sleep(50)
     let page = await overviewOf(MARIE)
-    assert.match(page, /Přihlášky za člena[\s\S]*nejstarší čeká 12 dní/)
+    assert.match(page, /Přihlášky za člena[\s\S]*nejdéle čeká 12 dní/)
     assert.match(page, /termín \d+\. \d+\. už byl/)
-    assert.match(page, /stav z \d+:\d\d/)
+    assert.match(page, /stav v \d+:\d\d/)
   })
 
   it('draws no band for somebody nothing waits for', async () => {
@@ -100,6 +100,6 @@ describe('the sources’ cards when a source is slow', () => {
     assert.ok(performance.now() - started < 790, 'the page did not wait for the slow source')
     assert.doesNotMatch(page, /Žádosti o účet/)
     await sleep(900)
-    assert.match(await overviewOf(MARIE), /Žádosti o účet[\s\S]*nejstarší čeká 4 dny/)
+    assert.match(await overviewOf(MARIE), /Žádosti o účet[\s\S]*nejdéle čeká 4 dny/)
   })
 })

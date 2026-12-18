@@ -1,10 +1,7 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/*
- * The words of the dashboard's source cards (`11a`–`11e`). Working copy until the copywriter has
- * been through it (`docs/copy-context.md`).
- */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (thread `wvvd857m`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'
@@ -13,19 +10,19 @@ export const WAITING_BAND = 'Čeká na vás'
 export const PROGRESS_BAND = 'Jak to stojí'
 
 /** Publikace's card: the source and the issue in progress. */
-export const PUBLIKACE_LABEL = 'Publikace · aktivní vydání'
+export const PUBLIKACE_LABEL = 'Publikace · rozpracované vydání'
 
 /** What Publikace's card counts, under its figure. */
 export const ISSUE_PROGRESS_TITLE = 'Články ve vydání'
 
-/** The word after its figure, invariant whatever the number. */
+/** The word after its figure, invariant whatever the number: Publikace's article state. */
 export const ISSUE_PROGRESS_UNIT = 'schváleno'
 
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'
 
-/** A source that did not answer, where its last answer stood. */
-export const UNAVAILABLE = tied`Teď neodpovídá. Zkuste to za chvíli.`
+/** A source whose last answer did not come or broke the contract, where its last answer stood. */
+export const UNAVAILABLE = tied`Počet teď není k dispozici.`
 
 /* Short weekday names, Monday first, as `11b`'s _čt 10. 12._ */
 const WEEKDAYS = ['po', 'út', 'st', 'čt', 'pá', 'so', 'ne']
@@ -65,18 +62,18 @@ export function waitingMeta(
     return { isLate: false, text }
   }
   if (card.oldestAt === null) return null
-  let waits = card.count > 1 ? 'nejstarší čeká' : 'čeká'
+  let waits = card.count > 1 ? 'nejdéle čeká' : 'čeká'
   let days = inPrague(card.oldestAt).toPlainDate().until(today).days
   if (days <= 0) return { isLate: false, text: tied`${waits} od ${clockTime(card.oldestAt)}` }
   return { isLate: false, text: tied`${waits} ${days} ${dayWord(days)}` }
 }
 
-/** When a kept answer was taken (`11b`): _stav z 9:40_, _stav ze včera 18:05_, _stav z 12. 12. 18:05_. */
+/** When a kept answer was taken (`11b`): _stav v 9:40_, _stav včera v 18:05_, _stav 12. 12. v 18:05_. */
 export function answerAge(takenAt: Temporal.Instant, at: Temporal.Instant): string {
   let day = inPrague(takenAt).toPlainDate()
   let today = inPrague(at).toPlainDate()
   let clock = clockTime(takenAt)
-  if (day.equals(today)) return tied`stav z ${clock}`
-  if (day.equals(today.subtract({ days: 1 }))) return tied`stav ze včera ${clock}`
-  return tied`stav z ${dayMonth(day)} ${clock}`
+  if (day.equals(today)) return tied`stav v ${clock}`
+  if (day.equals(today.subtract({ days: 1 }))) return tied`stav včera v ${clock}`
+  return tied`stav ${dayMonth(day)} v ${clock}`
 }

@@ -46,14 +46,11 @@ describe('the words of a source card', () => {
   it('says since when the oldest waits, by the clock today and in days before', () => {
     assert.deepEqual(meta({ count: 2, oldestAt: '2026-12-17T08:14:00Z' }), {
       isLate: false,
-      text: 'nejstarší čeká od 9:14',
+      text: 'nejdéle čeká od 9:14',
     })
     assert.equal(meta({ count: 1, oldestAt: '2026-12-16T08:00:00Z' })?.text, 'čeká 1 den')
-    assert.equal(meta({ count: 2, oldestAt: '2026-12-13T08:00:00Z' })?.text, 'nejstarší čeká 4 dny')
-    assert.equal(
-      meta({ count: 2, oldestAt: '2026-12-01T08:00:00Z' })?.text,
-      'nejstarší čeká 16 dní',
-    )
+    assert.equal(meta({ count: 2, oldestAt: '2026-12-13T08:00:00Z' })?.text, 'nejdéle čeká 4 dny')
+    assert.equal(meta({ count: 2, oldestAt: '2026-12-01T08:00:00Z' })?.text, 'nejdéle čeká 16 dní')
   })
 
   it('says nothing under a card with no time', () => {
@@ -61,14 +58,14 @@ describe('the words of a source card', () => {
   })
 
   it('says when an answer was taken: today, yesterday or on a day before', () => {
-    assert.equal(plain(answerAge(Temporal.Instant.from('2026-12-17T08:40:00Z'), AT)), 'stav z 9:40')
+    assert.equal(plain(answerAge(Temporal.Instant.from('2026-12-17T08:40:00Z'), AT)), 'stav v 9:40')
     assert.equal(
       plain(answerAge(Temporal.Instant.from('2026-12-16T17:05:00Z'), AT)),
-      'stav ze včera 18:05',
+      'stav včera v 18:05',
     )
     assert.equal(
       plain(answerAge(Temporal.Instant.from('2026-12-12T17:05:00Z'), AT)),
-      'stav z 12. 12. 18:05',
+      'stav 12. 12. v 18:05',
     )
   })
 })

@@ -30,7 +30,7 @@ describe('Dashcard', () => {
           <DashcardSource>Účty</DashcardSource>
           <DashcardCount>2</DashcardCount>
           <DashcardLabel>Žádosti o účet</DashcardLabel>
-          <DashcardMeta>nejstarší čeká 4 dny</DashcardMeta>
+          <DashcardMeta>nejdéle čeká 4 dny</DashcardMeta>
         </Dashcard>
       </Dashcards>,
     )
@@ -38,7 +38,7 @@ describe('Dashcard', () => {
       html,
       /<ul data-dashcards="" class="rmxc-[^"]+"><li class="rmxc-[^"]+"><a data-dashcard="" href="https:\/\/ucty.vednemesicnik.test\/admin\/requests" class="rmxc-[^"]+">/,
     )
-    assert.equal(heard(html), 'Účty, 2, Žádosti o účet, nejstarší čeká 4 dny')
+    assert.equal(heard(html), 'Účty, 2, Žádosti o účet, nejdéle čeká 4 dny')
     assert.match(html, /<span aria-hidden="true" class="rmxc-[^"]+">→<\/span>/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
@@ -49,14 +49,14 @@ describe('Dashcard', () => {
         <DashcardSource>Tabulka Google</DashcardSource>
         <DashcardCount isMissing />
         <DashcardLabel>Žádosti o potvrzení daru</DashcardLabel>
-        <DashcardMeta>Teď neodpovídá. Zkuste to za chvíli.</DashcardMeta>
+        <DashcardMeta>Počet teď není k dispozici.</DashcardMeta>
       </Dashcard>,
     )
     assert.match(html, /<a data-dashcard="" data-state="unavailable"/)
     assert.match(html, /<span aria-hidden="true" class="rmxc-[^"]+">–<\/span>/)
     assert.equal(
       heard(html),
-      'Tabulka Google, Žádosti o potvrzení daru, Teď neodpovídá. Zkuste to za chvíli.',
+      'Tabulka Google, Žádosti o potvrzení daru, Počet teď není k dispozici.',
     )
     assert.match(html, new RegExp(`${STYLE}\\[data-dashcard\\]\\[data-state\\] > &`))
   })
@@ -68,17 +68,17 @@ describe('Dashcard', () => {
         <DashcardCount>3</DashcardCount>
         <DashcardLabel>Moje úkoly</DashcardLabel>
         <DashcardMeta isLate>termín 28. 11. už byl</DashcardMeta>
-        <DashcardAge>stav z 9:40</DashcardAge>
+        <DashcardAge>stav v 9:40</DashcardAge>
       </Dashcard>,
     )
     assert.match(html, /<span data-late="" class="rmxc-[^"]+">termín 28\. 11\. už byl<\/span>/)
-    assert.match(html, /už byl<\/span><span class="rmxc-[^"]+">stav z 9:40<\/span><\/a>/)
+    assert.match(html, /už byl<\/span><span class="rmxc-[^"]+">stav v 9:40<\/span><\/a>/)
   })
 
   it('spans two tracks as a progress card, with its unit and its bar', async () => {
     let html = await renderToString(
       <Dashcard href="https://publikace.vednemesicnik.test/issues/1" isWide>
-        <DashcardSource>Publikace · aktivní vydání</DashcardSource>
+        <DashcardSource>Publikace · rozpracované vydání</DashcardSource>
         <DashcardCount>
           9 z 14<DashcardUnit>schváleno</DashcardUnit>
         </DashcardCount>
@@ -88,7 +88,7 @@ describe('Dashcard', () => {
     )
     assert.match(html, /<li data-wide="" class="rmxc-[^"]+">/)
     assert.match(html, /<span style="width: ?64\.3%;?" class="rmxc-[^"]+"><\/span>/)
-    assert.equal(heard(html), 'Publikace · aktivní vydání, 9 z 14 schváleno, Články, ')
+    assert.equal(heard(html), 'Publikace · rozpracované vydání, 9 z 14 schváleno, Články, ')
     assert.match(
       html,
       new RegExp(

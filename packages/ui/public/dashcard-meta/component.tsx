@@ -25,7 +25,7 @@ const metaStyle = css({
 
 /**
  * A `Dashcard`'s foot: since when the oldest waits, the nearest due day, that nothing waits, or
- * that the source does not answer.
+ * that its number is not available now.
  */
 export function DashcardMeta(handle: Handle<DashcardMetaProps>) {
   return () => {
