@@ -3,7 +3,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { linkCount } from '../links/link-words.ts'
 
 /* The sentences of the sections in Settings (`20a`–`20d`), as the copywriter settled them
-   (thread f7bu46ic, and without the guides 8ik4q6sk). */
+   (threads f7bu46ic and 8ik4q6sk). */
 
 /** The longest name a section takes, which its field holds to as well. */
 export const NAME_MAX_LENGTH = 40

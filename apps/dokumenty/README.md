@@ -20,6 +20,9 @@ working code rather than from nothing:
   `app/ui/guide-body/`) and their tests. `db/migrations/20261219120000_guides/` is a copy of the
   schema as Portál first created it. Portál's later migration keyed its rows by CUIDs, as every
   Remix app's rows are.
+- `packages/ui` keeps the shared parts the parked code draws with, unused by any app until then:
+  `Prose` and `ProseTable` (`public/prose/`, `public/prose-table/`) and the `badge` of
+  `LinkListItem`.
 - `docs/from-portal.md`: what Portál's written design said of the guides, and what #1503 found
   about a page without script before it was closed.
 

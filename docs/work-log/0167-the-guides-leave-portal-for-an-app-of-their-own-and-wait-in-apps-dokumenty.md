@@ -45,7 +45,8 @@ link's form.
 - Portál's important documents for a group wait for Dokumenty and are not drawn.
 - Portál's written design states the present: [product.md](../../apps/portal/docs/product.md)
   keeps decisions 4, 6, 10, 11, 13 and 18 as lines pointing at the parked design. Decision 12 now
-  speaks of the links.
+  speaks of the links, and decision 17 keeps its part on the sources' answers while its part on
+  the guides' history moved with the guides.
 - The canvas pages 12–14 are left as they are and marked as Dokumenty's starting point
   ([design-project.md](../../apps/portal/docs/design-project.md)).
 

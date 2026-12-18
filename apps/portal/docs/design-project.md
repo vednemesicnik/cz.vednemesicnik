@@ -49,7 +49,7 @@ The dashboard card and the reading text went into the design system as `.vdm-das
 `.vdm-prose` is `Prose`, with `ProseTable` for its table frame, in `packages/ui` (#1502), which
 Portál no longer uses; the card's component comes with the dashboard (#1504).
 
-**Pages 12–14 and the guides in `11a` are no longer Portál's.** The guides left Portál on 18 Dec
+**Pages 12–14, the guides in `11a` and _Návody_ in `Panel.dc.html` are no longer Portál's.** The guides left Portál on 18 Dec
 2026 for an app of their own, Dokumenty (#1546, deferred, #1547), and those drawings are its
 starting point; Portál's overview shows a section's links only. The canvas is left as it is until
 Dokumenty takes them.
