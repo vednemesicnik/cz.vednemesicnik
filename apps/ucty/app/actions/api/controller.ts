@@ -1,6 +1,9 @@
 import { createController } from 'remix/router'
 
-import { type StatusCaller, verifyEnvelope } from '../../api/signed-envelope.server.ts'
+import {
+  type EnvelopeCaller,
+  verifyEnvelope,
+} from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import type { RequestStore } from '../../data/requests.server.ts'
 import { normalizeEmail } from '../../domain/email.ts'
 import { now, pragueDate } from '../../domain/time.ts'
@@ -66,7 +69,7 @@ function askedAddress(payload: string): string | null {
  * all answer `pending: false`. The log names the caller and the answer, never the address.
  */
 export default function createStatusController(dependencies: {
-  callers: readonly StatusCaller[]
+  callers: readonly EnvelopeCaller[]
   requests: RequestStore
 }) {
   let { callers, requests } = dependencies
