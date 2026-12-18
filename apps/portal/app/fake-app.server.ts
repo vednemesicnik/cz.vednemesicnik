@@ -125,20 +125,39 @@ function choices<Key extends string>(
   )
 }
 
-function sourceRows(sources: FakeSources) {
-  return FAKE_CATALOGUE.map(
-    ({ label, name }) =>
-      html`<h3>${label} (<code>${name}</code>)</h3>
-        <ul>
-          ${choices(`${CONTROLS_PATH}/sources/${name}`, 'mode', FAKE_SOURCE_MODES, sources.modeOf(name))}
-        </ul>`,
+/**
+ * The sources the variables point away from the fake ones, such as a running Publikace's fake, by
+ * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead.
+ */
+function sourcesElsewhere(environment: Environment, origin: string): Map<string, string> {
+  let own = `${origin}${FAKE_SOURCES_PATH}/`
+  return new Map(
+    FAKE_CATALOGUE.flatMap(({ name }) => {
+      let url = environment[`SOURCE_URL_${name.toUpperCase()}`]
+      return url === undefined || url === '' || url.startsWith(own) ? [] : [[name, url]]
+    }),
   )
+}
+
+function sourceRows(sources: FakeSources, elsewhere: ReadonlyMap<string, string>) {
+  return FAKE_CATALOGUE.map(({ label, name }) => {
+    let url = elsewhere.get(name)
+    return html`<h3>${label} (<code>${name}</code>)</h3>
+      ${
+        url === undefined
+          ? html`<ul>
+              ${choices(`${CONTROLS_PATH}/sources/${name}`, 'mode', FAKE_SOURCE_MODES, sources.modeOf(name))}
+            </ul>`
+          : html`<p>Answered by the app at <code>${url}</code>, not by a fake.</p>`
+      }`
+  })
 }
 
 function controlsPage(
   current: AnswerKey,
   mode: FakeMembershipMode,
   sources: FakeSources,
+  elsewhere: ReadonlyMap<string, string>,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -179,7 +198,7 @@ function controlsPage(
           the process is shown again for 30 seconds without asking, the sheet for 5 minutes, and one
           that did not answer is asked again after a minute.
         </p>
-        ${sourceRows(sources)}
+        ${sourceRows(sources, elsewhere)}
       </section>
       <section>
         <h2>Pages</h2>
@@ -213,12 +232,25 @@ function backToControls(): Response {
  * says, the fake Google signing in as the administrator and the fake script answering by its
  * groups until the controls say otherwise, and the controls in front of it.
  */
-export async function createFakeApp(environment: Environment): Promise<FakeApp> {
+export async function createFakeApp(
+  environment: Environment,
+  options: { fetch?: typeof fetch } = {},
+): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(answerOf(current))
   let membership = createFakeMembership(FAKE_GROUPS)
   let sources = createFakeSources({ audiences: FAKE_SOURCE_AUDIENCES })
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
+  let elsewhere = sourcesElsewhere(environment, origin)
+  let send = options.fetch ?? globalThis.fetch
+  /* A fake source answers in this process; one pointed elsewhere is asked there, still signed
+     with the fakes' shared secret, which that app's fake checks. */
+  let fetchSource: typeof fetch = (input, init) => {
+    let url = input instanceof Request ? input.url : String(input)
+    return url.startsWith(`${origin}${FAKE_SOURCES_PATH}/`)
+      ? sources.fetch(input, init)
+      : send(input, init)
+  }
   let app: Portal = await createPortal(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -230,7 +262,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       checkMembership: membership.check,
       fakeGoogle: google,
-      fetchSource: sources.fetch,
+      fetchSource,
       sources: FAKE_CATALOGUE,
     },
   )
@@ -243,7 +275,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, membership.mode, sources)
+      if (pathname === CONTROLS_PATH) {
+        return controlsPage(current, membership.mode, sources, elsewhere)
+      }
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isOneOf(ANSWERS, chosen)) return new Response('Unknown answer', { status: 400 })

@@ -1,6 +1,6 @@
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
-import type { GroupAnswers } from '../../auth/group-answers.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { AdministratorStore } from '../../data/administrators.server.ts'
 import type { LinkStore } from '../../data/links.server.ts'
 import type { SectionStore } from '../../data/sections.server.ts'

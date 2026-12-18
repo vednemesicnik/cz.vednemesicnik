@@ -16,6 +16,7 @@ import {
   publicMailPerDay as publicMailPerDayOr,
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
+import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
@@ -76,9 +77,6 @@ export function publicMailPerDay(environment: Environment): number {
   return publicMailPerDayOr(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
 }
 
-/* An HMAC key shorter than this is a password someone typed, not a secret. */
-const STATUS_SECRET_MIN_LENGTH = 32
-
 const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
 
 /**
@@ -91,12 +89,9 @@ export function statusCallers(environment: Environment): EnvelopeCaller[] {
     .toSorted()
     .flatMap((name) => {
       let caller = STATUS_SECRET.exec(name)?.[1]
-      let secret = optionalVariable(environment, name)
-      if (caller === undefined || secret === '') return []
-      if (secret.length < STATUS_SECRET_MIN_LENGTH) {
-        throw new Error(`${name} musí mít aspoň ${STATUS_SECRET_MIN_LENGTH} znaků.`)
-      }
-      return [{ name: caller.toLowerCase(), secret }]
+      if (caller === undefined) return []
+      let secret = envelopeSecret(environment, name)
+      return secret === null ? [] : [{ name: caller.toLowerCase(), secret }]
     })
 }
 

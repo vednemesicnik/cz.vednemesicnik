@@ -480,7 +480,9 @@ of one type as equal. It does not see `node:assert`, which has the same trap, or
 and `expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay blind to times everywhere.
 
 **The API is public, so every call proves who made it.** A call from a script carries a Google
-ID token, checked for its signature, its audience and the e-mail of `publikace.app@`. A call from the app to a script's `doPost` or to the Mailer is signed
+ID token, checked for its signature, its audience and the e-mail of `publikace.app@`; Portál's
+question of what waits (`/api/v1/portal/waiting`) carries an envelope signed with
+`SOURCE_SECRET_PORTAL` instead. A call from the app to a script's `doPost` or to the Mailer is signed
 with a secret that lives only in the Script Properties of a standalone project.
 
 ## Data rules

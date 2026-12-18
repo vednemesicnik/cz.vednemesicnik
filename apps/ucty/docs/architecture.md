@@ -300,8 +300,9 @@ POST /api/v1/requests/status
 - **The envelope is the estate's**, the same shape `Toolkit.readSignedRequest` reads and the
   Mailer takes: `timestamp` is Unix seconds, as `signEnvelope` in the server kit writes it, and
   `signature` is HMAC-SHA256 of `${timestamp}.${payload}` in hex. A request more than 5 minutes
-  off, either way, is refused. Účty verifies it with `verifyEnvelope` from the server kit's
-  `signed-envelope.server.ts`, beside the signer.
+  off, either way, is refused. Účty reads it with `readSignedAddress` from the server kit's
+  `signed-address.server.ts`, which caps the body, verifies the envelope with `verifyEnvelope`
+  (`signed-envelope.server.ts`, beside the signer) and reads the signed address.
 - **One secret per caller** (`STATUS_SECRET_SCHUZKY`, …), so that a leaked one is replaced
   without touching the others and a log line names the caller. The request names no caller:
   Účty tries every configured secret, and the one that matches names it. With none configured,

@@ -19,6 +19,7 @@ import createApprovalsController from './actions/api/approvals/controller.ts'
 import createArticleCommentsController from './actions/api/article-comments/controller.ts'
 import createPrintHandoffController from './actions/api/print-handoff/controller.ts'
 import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
+import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createProofreadingDigestController from './actions/api/proofreading-digest/controller.ts'
 import createArtworksController from './actions/links/artworks/controller.tsx'
 import createLinksController from './actions/links/controller.tsx'
@@ -28,6 +29,7 @@ import createSettingsController from './actions/settings/controller.tsx'
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import type { Assets } from './assets.ts'
 import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
+import { createEditorStanding } from './auth/editor-standing.server.ts'
 import {
   appOrigin,
   articleTemplateDocumentId,
@@ -41,11 +43,14 @@ import {
   issuesFolderId,
   jobStartEndpoints,
   mailSendEndpoint,
+  portalCallers,
   publicMailPerDay,
   registrySpreadsheetId,
   scriptJobAccount,
   scriptTokenAudiences,
 } from './auth/environment.server.ts'
+import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
@@ -420,7 +425,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     `provideRunningVersion()` beside it, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body; a body
      *     that will not parse reads as an empty form, which `csrf()` then refuses, rather than
-     *     a 500 reported for every bot that sends one,
+     *     a 500 reported for every bot that sends one; never on the API's paths (decoded, as the
+     *     router matches them), which read their own body under a far smaller cap,
      *   - `session()` before `csrf()`, whose token lives in it, and before `loadAuth()`, which
      *     reads the person out of it,
      *   - `loadAccess()` before `loadAuth()`, whose ten-minute check asks the access list, and
@@ -447,7 +453,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(dependencies.environment, 'publikace')),
-      formData({ suppressErrors: true }),
+      outsideSegments(firstSegments(routes.api), formData({ suppressErrors: true })),
       skipWithoutSession(session(sessionCookie, createSqliteSessionStorage(dependencies.database))),
       loadAccess({
         checkMembership,
@@ -589,6 +595,21 @@ export function createAppRouter(dependencies: AppDependencies) {
           audiences: scriptTokenAudiences(dependencies.environment),
           fetch,
         }),
+    }),
+  )
+  router.map(
+    routes.api.portal,
+    createPortalWaitingController({
+      articles: articleSetup.articles,
+      callers: portalCallers(dependencies.environment),
+      isEditor: createEditorStanding({
+        answers: createGroupAnswers(checkMembership),
+        directory,
+        domain: dependencies.domain ?? authorizedDomain(dependencies.environment),
+      }),
+      issues: issueStore,
+      now,
+      origin: articleSetup.origin,
     }),
   )
   router.map(

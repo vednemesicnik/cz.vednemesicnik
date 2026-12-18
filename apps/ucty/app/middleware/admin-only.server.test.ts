@@ -1,8 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { firstSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import { describe, it } from 'remix/test'
 
 import { routes } from '../routes.ts'
-import { firstSegments, isAdminPath } from './admin-only.server.ts'
+import { isAdminPath } from './admin-only.server.ts'
 
 describe('isAdminPath', () => {
   it('knows the administrators’ pages by the prefix /admin', () => {

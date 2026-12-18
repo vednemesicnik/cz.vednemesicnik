@@ -17,6 +17,7 @@ flowchart LR
     HOST["Front server<br/>routes by Host"]
     APP["Publikace<br/>Remix 3, Node 26, SQLite"]
     WEB["The magazine's web"]
+    PORTAL["Portál"]
   end
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in"]
@@ -35,6 +36,7 @@ flowchart LR
   APP -- "shared secret" --> GM
   APP -- "HMAC envelope" --> MS
   JOBS -- "Google ID token, /api/v1" --> APP
+  PORTAL -- "HMAC envelope, /api/v1/portal" --> APP
   JOBS -- "signed" --> MS
   JOBS -- "signed" --> RC
   JOBS --> DRV
@@ -107,6 +109,7 @@ flowchart LR
 | `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                             |
 | `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                         |
 | The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups              |
+| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; it reads counts and a link, never a name       |
 
 Only `DRIVE_ACCOUNT_EMAIL` can be connected in Nastavení (`14g`, `14h`). A disconnected account
 blocks every action that creates files, and a banner over every screen says so (`14c`).
@@ -427,13 +430,24 @@ Artwork groups were added that way (cz.vednemesicnik.publikace#133): `artwork-re
 and `print-handoff/claim` gives each issue its `groups` with their notes, which `…/report` takes
 back the same way and a job written before groups leaves out.
 
+**Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
+[§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the
+call carries an envelope signed with `SOURCE_SECRET_PORTAL` (the kit's `verifyEnvelope`, five
+minutes either way) instead of a Google ID token; without the secret the path answers 404. An
+editor-in-chief, by the rule of the sign-in, is told how the newest active issue stands: one
+`issue-progress` card with how many of its articles are _Schváleno_ of how many there are, and a
+link to its detail. Anybody else gets an empty list. A named account is answered from the database;
+a member of a listed group is asked of the membership service, whose answer per group is kept in
+the process by the kit's group answers, ten minutes, and a "don't know" for one with an empty list
+meanwhile, so the service is asked no more often than for the person's own requests.
+
 ## Configuration
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There is one exception:
+missing. There are two exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
-Evidence.
+Evidence; `SOURCE_SECRET_PORTAL` is optional, and without it Portál's path answers 404.
 
 | Group            | Variables                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -442,6 +456,7 @@ Evidence.
 | Drive            | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
 | Mail             | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
 | Jobs             | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
+| Portál           | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
 | Storage          | `DATABASE_PATH`                                                                                                         |
 | Build            | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
 

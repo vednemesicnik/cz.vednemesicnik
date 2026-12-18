@@ -1,7 +1,11 @@
+import {
+  firstSegmentOf,
+  firstSegments,
+  outsideSegments,
+} from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
 
 import { routes } from '../routes.ts'
-import { firstSegmentOf, firstSegments } from './admin-only.server.ts'
 
 /*
  * The status API (`30b`) reads its body itself, capped at 4 KiB before a byte past it is read.
@@ -20,7 +24,5 @@ export function isApiPath(pathname: string): boolean {
 
 /** Runs `middleware` everywhere but the status API's paths. */
 export function outsideApi<T extends Middleware<any>>(middleware: T): T {
-  let scoped: Middleware<any> = (context, next) =>
-    isApiPath(context.url.pathname) ? next() : middleware(context, next)
-  return scoped as T
+  return outsideSegments(API_SEGMENTS, middleware)
 }

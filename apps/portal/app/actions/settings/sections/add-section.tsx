@@ -1,7 +1,7 @@
 import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
-import type { GroupAnswers } from '../../../auth/group-answers.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { LinkStore } from '../../../data/links.server.ts'
 import type { SectionStore } from '../../../data/sections.server.ts'
 import { now } from '../../../domain/time.ts'

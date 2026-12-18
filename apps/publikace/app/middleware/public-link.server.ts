@@ -1,3 +1,4 @@
+import { firstSegmentOf } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
 
 /**
@@ -18,11 +19,12 @@ import type { Middleware } from 'remix/router'
 const PUBLIC_LINK_PREFIX = '/l/'
 
 /**
- * The API the background jobs call (`/api/v1/…`) is sessionless too: a script carries no cookie.
- * What proves the call is the Google identity token in it and the job account it names, never a
- * session (`identity-token.server.ts`).
+ * The API (`/api/v1/…`) is sessionless too: a script or another app's server carries no cookie.
+ * What proves a job's call is the Google identity token in it and the job account it names
+ * (`identity-token.server.ts`), and Portál's an envelope signed with `SOURCE_SECRET_PORTAL`, never
+ * a session. Its segment is read decoded, as the router matches it, so `/%61pi/…` is the API too.
  */
-const API_PREFIX = '/api/'
+const API_SEGMENT = 'api'
 
 export function isPublicLinkPath(pathname: string): boolean {
   return pathname.startsWith(PUBLIC_LINK_PREFIX)
@@ -38,7 +40,7 @@ export function withoutLinkKey(pathname: string): string {
 
 /** A shared link's page or the API: answered without a session, a sign-in or CSRF. */
 export function isSessionlessPath(pathname: string): boolean {
-  return isPublicLinkPath(pathname) || pathname.startsWith(API_PREFIX)
+  return isPublicLinkPath(pathname) || firstSegmentOf(pathname) === API_SEGMENT
 }
 
 /** Runs `middleware` for every request except those to a shared link or the API. */

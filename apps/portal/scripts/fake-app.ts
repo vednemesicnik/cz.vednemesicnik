@@ -14,7 +14,14 @@ import { createFakeApp } from '../app/fake-app.server.ts'
 refuseProduction(process.env)
 
 const address = fakeAddress(process.env, 44410)
-const fakeApp = await createFakeApp({ APP_ORIGIN: address.origin, NODE_ENV: process.env.NODE_ENV })
+/* `SOURCE_URL_PUBLIKACE` alone may come from the shell, so Portál asks a running Publikace's fake
+   (`pnpm publikace:app:fake`) instead of its own fake source. */
+const publikace = process.env.SOURCE_URL_PUBLIKACE
+const fakeApp = await createFakeApp({
+  APP_ORIGIN: address.origin,
+  NODE_ENV: process.env.NODE_ENV,
+  ...(publikace ? { SOURCE_URL_PUBLIKACE: publikace } : {}),
+})
 await serveFake(fakeApp, address)
 
 let addresses = fakeApp.addresses()
