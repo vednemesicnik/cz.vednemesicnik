@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -73,6 +73,15 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 → { "cards": [ { "kind": "requests", "count": 2, "oldestAt": "2026-11-28T09:14:00Z", "href": "https://…" } ] }
 ```
 
+- **A source is configured, not coded.** It is on when `SOURCE_URL_<SOURCE>` and
+  `SOURCE_SECRET_<SOURCE>` are set (`PORTAL_…` in production), its name lower-case letters and
+  digits; without a secret it is off, and a secret without a URL, a secret under 32 characters or
+  a URL that is not `https:` in production refuses the deployment. What its cards are called,
+  their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
+  code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
+  accepts only a kind the source is known to give; a source joins it in the issue that makes it
+  answer. Outside production `http:` is allowed, so a source can be an app on the same machine.
+
 - **Signed with a secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>` on the portal's side, the
   portal's own secret on the source's side), the envelope Účty's status API uses: HMAC-SHA256 over
   the timestamp and the payload, a window of minutes.
@@ -80,11 +89,19 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   would show nothing.
 - **Counts, a time and a link, never names or contents**, so no personal data of an applicant or a
   donor reaches the portal.
-- **Short timeouts and a cache.** An app in the process answers in milliseconds; an Apps Script
-  source can take seconds, so its answer is cached for minutes and the dashboard renders without
-  waiting for it. A source that fails shows as unavailable on its card, where its last answer
-  for that address put it; with no earlier answer, nothing shows.
-- A progress card (Publikace's issue) uses the same endpoint with its own `kind`.
+- **Short timeouts and a cache: the last answer.** The last answer of each source for each
+  address is kept, and an answer younger than the source's freshness (30 seconds for an app, 5
+  minutes for a sheet) is shown without asking. Otherwise the source is asked, once for any
+  number of pages at the same time, with a hard timeout of 10 seconds: the page waits half a
+  second at most for an app in the process and never for an Apps Script source, and an answer
+  that comes later is kept for the next view, which meanwhile shows the last answer with when it
+  was taken. A source that fails shows as unavailable on its card, where its last answer for that
+  address put it; with no earlier answer, nothing shows. A source that did not answer or refused
+  the call is not asked for a minute; an answer outside the contract fails that address alone. An
+  empty list deletes the kept answer, and is remembered in the process while it is fresh, so a
+  person nothing waits for does not make every view ask. A redirect counts as a refusal.
+- A progress card (Publikace's issue) uses the same endpoint with its own `kind`, and carries
+  `total`, of how many (`9 z 14`), an integer from 0 to 9 999 and at least `count`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
   a source whose items have one (Úkoly).
 
@@ -132,7 +149,7 @@ erDiagram
   SOURCE_ANSWER {
     text email PK "the address asked for"
     text source PK "publikace, ucty, …"
-    text cards "JSON as validated: kind, count, oldestAt or dueOn, href"
+    text cards "JSON as validated: kind, count, oldestAt or dueOn, total, href"
     instant received_at
   }
   PERSON {

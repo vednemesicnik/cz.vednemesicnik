@@ -115,12 +115,13 @@ and gives nothing: what a person sees comes from their groups.
   counts, a time and a link. It opens no other source and nothing in the portal.
 - **The source decides**, by its own rules, what waits for the address; the portal sends only the
   signed-in person's address, never another.
-- **An answer is read under a strict schema**, from the source's configured URL over HTTPS, with
-  a short timeout and at most 16 KiB of body:
+- **An answer is read under a strict schema**, from the source's configured URL over HTTPS (the
+  deployment refuses any other in production), with a short timeout, no redirect followed and at
+  most 16 KiB of body:
   - at most 10 cards;
   - each card a `kind` that source is known to give, a `count` that is an integer from 0 to
-    9 999, an `oldestAt` instant or a `dueOn` day, and an `href` that is `https:` on that
-    source's own configured origin;
+    9 999, an `oldestAt` instant or a `dueOn` day, on a progress kind a `total` from `count` to
+    9 999, and an `href` on that source's own configured origin, without credentials;
   - **anything more is dropped**: an unknown field is never stored or shown, a card that fails
     the schema is left out and reported to Sentry with the source and the field (never the
     address), and an answer that is not JSON, too large or late counts as no answer. So a source
@@ -129,6 +130,8 @@ and gives nothing: what a person sees comes from their groups.
   only in its validated form, and it is what the card shows while the source does not answer.
 - **The answer is not signed**: the portal asked a configured URL over HTTPS, and an in-process
   app is reached through the host on the same machine.
+- **The fake sources run outside production only.** The suite and the fake app hand `createPortal`
+  their own catalogue and the way to reach them, and production refuses both.
 
 ### The group-membership script
 

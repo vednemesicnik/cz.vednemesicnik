@@ -199,3 +199,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) | The Remix apps' SQLite conventions live in the server kit, and a test holds every schema to them | 2026-12-17 |  |
 | [0166](0166-schuzkys-rows-move-to-cuids-and-an-e-mails-key-is-stored-with-its-notice.md) | Schůzky's rows move to CUIDs, and an e-mail's key is stored with its notice | 2026-12-17 |  |
 | [0167](0167-the-guides-leave-portal-for-an-app-of-their-own-and-wait-in-apps-dokumenty.md) | The guides leave Portál for an app of their own, and wait in `apps/dokumenty` | 2026-12-18 |  |
+| [0168](0168-portals-sources-are-configured-by-address-and-secret-and-their-last-answer-is-both-cache-and-unavailable-card.md) | Portál's sources are configured by address and secret, and their last answer is both the cache and the unavailable card | 2026-12-18 |  |

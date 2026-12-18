@@ -16,7 +16,7 @@ import {
   publicMailPerDay as publicMailPerDayOr,
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
-import type { StatusCaller } from './api/signed-envelope.server.ts'
+import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 
@@ -86,7 +86,7 @@ const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
  * the suffix in lower case (`STATUS_SECRET_SCHUZKY` → `schuzky`). None means every call is
  * refused. A secret shorter than 32 characters refuses the deployment.
  */
-export function statusCallers(environment: Environment): StatusCaller[] {
+export function statusCallers(environment: Environment): EnvelopeCaller[] {
   return Object.keys(environment)
     .toSorted()
     .flatMap((name) => {

@@ -3,10 +3,11 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Portál se teprve staví: běží jen u vývojářů a do první verze `portal-v1.0.0` ho nikdo jiný
-neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení, odkazy a přehled, na
-kterém jsou sekce s odkazy. Karty ostatních aplikací přijdou později, a text na přehledu je proto
-neslibuje. Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se
-teprve rozhodne, a do té doby zůstávají tam, kde jsou dnes.
+neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení, odkazy a přehled se
+sekcemi a nad nimi kartami ostatních aplikací. Karty umí Portál ukázat, ale žádná aplikace mu
+zatím neodpovídá: první bude Publikace s kartou rozpracovaného vydání, ostatní po první verzi.
+Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
+rozhodne, a do té doby zůstávají tam, kde jsou dnes.
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí

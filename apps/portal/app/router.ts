@@ -49,6 +49,7 @@ import { readForm } from './middleware/form-data.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
+import type { WaitingFor } from './sources/waiting.server.ts'
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in, and the
@@ -85,6 +86,8 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** What the sources say waits for an address (`architecture.md` § Sources). */
+  waitingFor: WaitingFor
 }
 
 /** The app's router, on what `createPortal` hands it. */
@@ -151,7 +154,15 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, links, signedInUntil }))
+  router.map(
+    routes,
+    createHomeController({
+      domain,
+      links,
+      signedInUntil,
+      waitingFor: dependencies.waitingFor,
+    }),
+  )
   router.map(
     routes.google,
     createGoogleController({

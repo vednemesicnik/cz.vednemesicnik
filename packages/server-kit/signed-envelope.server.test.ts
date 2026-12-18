@@ -1,14 +1,13 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
-import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
-import { type StatusCaller, verifyEnvelope } from './signed-envelope.server.ts'
+import * as assert from './assert.ts'
+import { type EnvelopeCaller, signEnvelope, verifyEnvelope } from './signed-envelope.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-03T21:00:00Z')
 const NOW = AT.epochMilliseconds / 1000
 
-const SCHUZKY: StatusCaller = { name: 'schuzky', secret: 'schuzky-secret-of-at-least-32-chars' }
-const UKOLY: StatusCaller = { name: 'ukoly', secret: 'ukoly-secret-of-at-least-32-chars!!' }
+const SCHUZKY: EnvelopeCaller = { name: 'schuzky', secret: 'schuzky-secret-of-at-least-32-chars' }
+const UKOLY: EnvelopeCaller = { name: 'ukoly', secret: 'ukoly-secret-of-at-least-32-chars!!' }
 
 const PAYLOAD = JSON.stringify({ email: 'petr.maly@external.test' })
 

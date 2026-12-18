@@ -45,8 +45,12 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
   names, so one form's stamp never passes another's (Účty's request, Schůzky's open link).
+- **`capped-body.server.ts`** — `readCappedText(message, limit)`, a request another app sent or
+  the answer of one an app asked, as text, or `null` past the limit, read no further than it.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
-  web app: HMAC-SHA256 over `${timestamp}.${payload}`, which `Toolkit.readSignedRequest` checks.
+  web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
+  `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
+  app's server (Účty's status API, a source Portál asks), five minutes either way.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;

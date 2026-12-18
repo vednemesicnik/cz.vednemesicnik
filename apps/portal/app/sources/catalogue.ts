@@ -1,0 +1,56 @@
+import { ISSUE_PROGRESS_TITLE, ISSUE_PROGRESS_UNIT, PUBLIKACE_LABEL } from './source-words.ts'
+
+/*
+ * The sources Portál knows (`architecture.md` § Sources). Configuration turns one on with its
+ * address and secret; what its cards are called, their band, its place in the dashboard's fixed
+ * order and whether it is slow are here, since the words go through the copywriter and the
+ * contract accepts only a kind the source is known to give. A source joins in the issue that
+ * makes it answer.
+ */
+
+/** What waits for the person (count, since when, by when) or how something stands. */
+export type Band = 'progress' | 'waiting'
+
+export type SourceKind = {
+  band: Band
+  /** What the card counts, a fixed noun phrase that never agrees with the number. */
+  title: string
+  /** The word after a progress card's figure. */
+  unit?: string
+}
+
+export type Source = {
+  /** The card's first line. */
+  label: string
+  /** Lower case letters and digits, so `SOURCE_URL_<NAME>` is a portable variable name. */
+  name: string
+  /**
+   * An Apps Script source, which takes seconds: the page never waits for it, and its card always
+   * says when its answer was taken.
+   */
+  isSlow: boolean
+  /** How long an answer is shown without asking again. */
+  freshFor: Temporal.Duration
+  kinds: Readonly<Record<string, SourceKind>>
+}
+
+/** In the order the dashboard draws them, whatever their counts (`11a`). */
+export type Catalogue = readonly Source[]
+
+export const SOURCE_NAME = /^[a-z][a-z0-9]*$/
+
+export const CATALOGUE: Catalogue = [
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: {
+      'issue-progress': {
+        band: 'progress',
+        title: ISSUE_PROGRESS_TITLE,
+        unit: ISSUE_PROGRESS_UNIT,
+      },
+    },
+    label: PUBLIKACE_LABEL,
+    name: 'publikace',
+  },
+]

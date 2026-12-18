@@ -10,6 +10,14 @@ import {
   createFakeMembership,
   type FakeMembershipMode,
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import {
+  createFakeSources,
+  FAKE_CATALOGUE,
+  FAKE_SOURCE_MODES,
+  FAKE_SOURCES_PATH,
+  type FakeSourceMode,
+  type FakeSources,
+} from './fake-sources.server.ts'
 import { routes } from './routes.ts'
 import { createPortal, type Portal } from './portal.server.ts'
 
@@ -17,7 +25,7 @@ import { createPortal, type Portal } from './portal.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createPortal`. Each fake of what the app calls has
- * its switches on this page: the Google sign-in and the group-membership script.
+ * its switches on this page: the Google sign-in, the group-membership script and the sources.
  */
 
 export const CONTROLS_PATH = '/_fake'
@@ -57,6 +65,18 @@ export const FAKE_GROUPS = {
     name: 'Všichni členové spolku',
   },
   'vybor@vednemesicnik.test': { members: [FAKE_ACCOUNTS.administrator.email], name: 'Výbor' },
+}
+
+/**
+ * Whom each fake source has something for, as a real one decides by its own rules: the
+ * administrator everywhere, a member of the association their tasks, the editor-in-chief the
+ * issue and the sheet's queues (`11c`); Eva Malá nothing.
+ */
+export const FAKE_SOURCE_AUDIENCES: Record<string, readonly string[]> = {
+  publikace: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
+  tabulka: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
+  ucty: [FAKE_ACCOUNTS.administrator.email],
+  ukoly: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
 }
 
 type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
@@ -105,7 +125,21 @@ function choices<Key extends string>(
   )
 }
 
-function controlsPage(current: AnswerKey, mode: FakeMembershipMode): Response {
+function sourceRows(sources: FakeSources) {
+  return FAKE_CATALOGUE.map(
+    ({ label, name }) =>
+      html`<h3>${label} (<code>${name}</code>)</h3>
+        <ul>
+          ${choices(`${CONTROLS_PATH}/sources/${name}`, 'mode', FAKE_SOURCE_MODES, sources.modeOf(name))}
+        </ul>`,
+  )
+}
+
+function controlsPage(
+  current: AnswerKey,
+  mode: FakeMembershipMode,
+  sources: FakeSources,
+): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
       html`<li><code>${email}</code> (${group.name}): ${group.members.join(', ')}</li>`,
@@ -136,6 +170,16 @@ function controlsPage(current: AnswerKey, mode: FakeMembershipMode): Response {
         <ul>
           ${choices(`${CONTROLS_PATH}/membership`, 'mode', MODES, mode)}
         </ul>
+      </section>
+      <section>
+        <h2>Sources</h2>
+        <p>
+          What each source answers Portál for any address, under
+          <code>${FAKE_SOURCES_PATH}/&lt;name&gt;</code>. Portál keeps the last answer: a source in
+          the process is shown again for 30 seconds without asking, the sheet for 5 minutes, and one
+          that did not answer is asked again after a minute.
+        </p>
+        ${sourceRows(sources)}
       </section>
       <section>
         <h2>Pages</h2>
@@ -173,16 +217,23 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(answerOf(current))
   let membership = createFakeMembership(FAKE_GROUPS)
+  let sources = createFakeSources({ audiences: FAKE_SOURCE_AUDIENCES })
+  let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let app: Portal = await createPortal(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      ...sources.environment(origin),
       ...environment,
       DATABASE_PATH: ':memory:',
     },
-    { checkMembership: membership.check, fakeGoogle: google },
+    {
+      checkMembership: membership.check,
+      fakeGoogle: google,
+      fetchSource: sources.fetch,
+      sources: FAKE_CATALOGUE,
+    },
   )
-  let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
 
   return {
     addresses: () => ({
@@ -192,7 +243,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, membership.mode)
+      if (pathname === CONTROLS_PATH) return controlsPage(current, membership.mode, sources)
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isOneOf(ANSWERS, chosen)) return new Response('Unknown answer', { status: 400 })
@@ -206,6 +257,17 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         membership.setMode(chosen)
         return backToControls()
       }
+      let sourceName = pathname.match(/^\/_fake\/sources\/([a-z0-9]+)$/)?.[1]
+      if (sourceName !== undefined && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let isKnown = FAKE_CATALOGUE.some((source) => source.name === sourceName)
+        if (!isKnown || !isOneOf<FakeSourceMode>(FAKE_SOURCE_MODES, chosen)) {
+          return new Response('Unknown source or mode', { status: 400 })
+        }
+        sources.setMode(sourceName, chosen)
+        return backToControls()
+      }
+      if (pathname.startsWith(`${FAKE_SOURCES_PATH}/`)) return sources.fetch(request)
       if (pathname.startsWith(`${CONTROLS_PATH}/`)) {
         return new Response('Not Found', { status: 404 })
       }

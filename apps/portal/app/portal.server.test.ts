@@ -138,6 +138,34 @@ describe('createPortal', () => {
     )
   })
 
+  it('refuses a source without its URL, with a short secret, or not on https in production', async () => {
+    let secret = 'tajemstvi-zdroje-nejmene-32-znaku-dlouhe'
+    await assert.rejects(
+      createPortal({ ...PRODUCTION, SOURCE_SECRET_PUBLIKACE: secret }),
+      /SOURCE_URL_PUBLIKACE/,
+    )
+    await assert.rejects(
+      createPortal({
+        ...PRODUCTION,
+        SOURCE_SECRET_PUBLIKACE: 'kratke',
+        SOURCE_URL_PUBLIKACE: 'https://publikace.vednemesicnik.test',
+      }),
+      /SOURCE_SECRET_PUBLIKACE/,
+    )
+    await assert.rejects(
+      createPortal({
+        ...PRODUCTION,
+        SOURCE_SECRET_PUBLIKACE: secret,
+        SOURCE_URL_PUBLIKACE: 'http://publikace.vednemesicnik.test',
+      }),
+      /SOURCE_URL_PUBLIKACE/,
+    )
+  })
+
+  it('refuses the fake sources in production', async () => {
+    await assert.rejects(createPortal(PRODUCTION, { sources: [] }), /Falešné zdroje/)
+  })
+
   it('closes once, however often it is asked', async () => {
     let app = await createPortal({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' })
     let first = app.close()

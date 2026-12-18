@@ -47,7 +47,7 @@ First drawn on 2 Dec 2026.
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,
 `.vdm-dashcard` and `.vdm-prose` (`components/bundle.css`, preview `components/Dashcard/preview.html`);
 `.vdm-prose` is `Prose`, with `ProseTable` for its table frame, in `packages/ui` (#1502), which
-Portál no longer uses; the card's component comes with the dashboard (#1504).
+Portál no longer uses; the card is `Dashcards` and `Dashcard` with its parts in `packages/ui` (#1504).
 
 **Pages 12–14, the guides in `11a` and _Návody_ in `Panel.dc.html` are no longer Portál's.** The guides left Portál on 18 Dec
 2026 for an app of their own, Dokumenty (#1546, deferred, #1547), and those drawings are its
