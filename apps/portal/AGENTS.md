@@ -78,8 +78,8 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **Its own links and the others' counts.** The portal keeps links per section; what waits in
   the other apps it asks of each source, which answers counts and a link, never names
   ([docs/architecture.md § Sources](docs/architecture.md#sources)). No path but the sign-in
-  answers without a session, and the manual at `/manual` (`static/manual/`), a static page
-  anybody reads.
+  and the manual at `/manual` (`static/manual/`), a static page anybody reads, answers without
+  a session.
 
 ## For the workflow skills
 
