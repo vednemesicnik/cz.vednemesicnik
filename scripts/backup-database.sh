@@ -1,14 +1,14 @@
 #!/bin/sh
 
-# Backs up the production SQLite databases (the web's, Publikace's, Účty's and Schůzky's) to
-# the Tigris bucket under db/.
+# Backs up the production SQLite databases (the web's, Publikace's, Účty's, Schůzky's and
+# Portál's) to the Tigris bucket under db/.
 # Runs the whole payload on the app machine (fast egress) over `fly ssh console`:
 # sqlite3 .backup -> gzip -> integrity check -> upload -> verify -> prune. The S3
 # parts use the in-image `object-store` CLI (apps/web/scripts/object-store-cli.ts over
 # @aws-sdk, baked in as /usr/local/bin/object-store) — the image ships no `aws`
 # binary. The machine already has $DATABASE_URL, $PUBLIKACE_DATABASE_PATH,
-# $UCTY_DATABASE_PATH, $SCHUZKY_DATABASE_PATH, $BUCKET_NAME and the Tigris credentials in its
-# environment.
+# $UCTY_DATABASE_PATH, $SCHUZKY_DATABASE_PATH, $PORTAL_DATABASE_PATH, $BUCKET_NAME and the
+# Tigris credentials in its environment.
 #
 # Usage: sh ./scripts/backup-database.sh [key-suffix]   (pnpm db:backup)
 #   key-suffix — optional, e.g. -pre-migration for the deploy-time backup.
@@ -32,14 +32,14 @@ esac
 FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 
 # Remote payload. Everything here runs on the machine: $DATABASE_URL,
-# $PUBLIKACE_DATABASE_PATH, $UCTY_DATABASE_PATH, $SCHUZKY_DATABASE_PATH, $STAMP and the
-# object-store credentials expand THERE (kept literal inside single quotes below); only
+# $PUBLIKACE_DATABASE_PATH, $UCTY_DATABASE_PATH, $SCHUZKY_DATABASE_PATH,
+# $PORTAL_DATABASE_PATH, $STAMP and the object-store credentials expand THERE (kept literal inside single quotes below); only
 # ${SUFFIX} is spliced in locally. Prints BACKUP_OK as the final line iff every backup +
 # upload + verify succeeded — the caller greps for it so a failure (or a truncated stream)
 # can never masquerade as success.
-# Four databases share the volume: the web's under db/backup-…, Publikace's under
-# db/publikace-backup-…, Účty's under db/ucty-backup-… and Schůzky's under
-# db/schuzky-backup-…, one timestamp for all. A machine whose image predates an app has no
+# Five databases share the volume: the web's under db/backup-…, Publikace's under
+# db/publikace-backup-…, Účty's under db/ucty-backup-…, Schůzky's under db/schuzky-backup-…
+# and Portál's under db/portal-backup-…, one timestamp for all. A machine whose image predates an app has no
 # <APP>_DATABASE_PATH, and an app that never started (its configuration refused) has no file
 # yet; either skips that app with a line, so an app's problem never blocks the web's backup.
 # Each app creates its file at the path this reads, so the two cannot point at different
@@ -54,7 +54,8 @@ WEB=/tmp/backup-$$-web.db
 PUBLIKACE=/tmp/backup-$$-publikace.db
 UCTY=/tmp/backup-$$-ucty.db
 SCHUZKY=/tmp/backup-$$-schuzky.db
-trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $UCTY $UCTY.gz $SCHUZKY $SCHUZKY.gz" 0
+PORTAL=/tmp/backup-$$-portal.db
+trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $UCTY $UCTY.gz $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz" 0
 STAMP=$(date +%F-%H%M%S)
 backup() {
   sqlite3 "$1" ".backup $2"
@@ -78,9 +79,10 @@ backup "$DATABASE_URL" "$WEB" "db/backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$UCTY_DATABASE_PATH" UCTY "$UCTY" "db/ucty-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$SCHUZKY_DATABASE_PATH" SCHUZKY "$SCHUZKY" "db/schuzky-backup-$STAMP'"$SUFFIX"'.db.gz"
+backup_app "$PORTAL_DATABASE_PATH" PORTAL "$PORTAL" "db/portal-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the
 # job, the backups above already succeeded. ISO date -> YYYYMMDD integer compare;
-# the date starts right after each prefix (10, 20, 15 and 18 characters).
+# the date starts right after each prefix (10, 20, 15, 18 and 17 characters).
 CUTOFF=$(date -d "-2 years" +%Y%m%d)
 object-store ls db/ | while read -r _ NAME; do
   case "$NAME" in
@@ -88,6 +90,7 @@ object-store ls db/ | while read -r _ NAME; do
     db/publikace-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c21-30 | tr -d -) ;;
     db/ucty-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c16-25 | tr -d -) ;;
     db/schuzky-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c19-28 | tr -d -) ;;
+    db/portal-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c18-27 | tr -d -) ;;
     *) continue ;;
   esac
   case "$D" in

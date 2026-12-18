@@ -118,6 +118,12 @@ ENV SCHUZKY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV SCHUZKY_DATABASE_PATH="/data/schuzky.sqlite"
 ENV SCHUZKY_APP_ACCOUNT_EMAIL="schuzky.app@vednemesicnik.cz"
 ENV SCHUZKY_UCTY_ORIGIN="https://ucty.vednemesicnik.cz"
+ENV PORTAL_APP_ORIGIN="https://portal.vednemesicnik.cz"
+ENV PORTAL_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV PORTAL_DATABASE_PATH="/data/portal.sqlite"
+# Publikace's public address: the host answers Portál's question to it in the process, so it
+# never leaves the machine (log 0170). The source stays off until its secret is set.
+ENV PORTAL_SOURCE_URL_PUBLIKACE="https://publikace.vednemesicnik.cz"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
@@ -141,6 +147,7 @@ COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_module
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
 COPY --from=production-deps /srv/apps/ucty/node_modules /srv/apps/ucty/node_modules
 COPY --from=production-deps /srv/apps/schuzky/node_modules /srv/apps/schuzky/node_modules
+COPY --from=production-deps /srv/apps/portal/node_modules /srv/apps/portal/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
@@ -194,6 +201,13 @@ COPY apps/schuzky/app apps/schuzky/app
 COPY apps/schuzky/db/migrations apps/schuzky/db/migrations
 # The manual at /manual, a static page with its screenshots.
 COPY apps/schuzky/static apps/schuzky/static
+# Portál runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
+COPY apps/portal/package.json apps/portal/tsconfig.json apps/portal/remix.json apps/portal/.browserslistrc apps/portal/
+COPY apps/portal/app apps/portal/app
+COPY apps/portal/db/migrations apps/portal/db/migrations
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
@@ -201,20 +215,24 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's, Účty's and Schůzky's tags and commits, from deploy.yml, last so that every layer above
-# stays cached when only the commit changes. Empty outside a deploy; each app then shows the
-# commit alone, or nothing.
+# Publikace's, Účty's, Schůzky's and Portál's tags and commits, from deploy.yml, last so that every
+# layer above stays cached when only the commit changes. Empty outside a deploy; each app then
+# shows the commit alone, or nothing, and Sentry's reports carry what there is.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
 ARG UCTY_VERSION=""
 ARG UCTY_COMMIT=""
 ARG SCHUZKY_VERSION=""
 ARG SCHUZKY_COMMIT=""
+ARG PORTAL_VERSION=""
+ARG PORTAL_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
 ENV UCTY_VERSION=$UCTY_VERSION
 ENV UCTY_COMMIT=$UCTY_COMMIT
 ENV SCHUZKY_VERSION=$SCHUZKY_VERSION
 ENV SCHUZKY_COMMIT=$SCHUZKY_COMMIT
+ENV PORTAL_VERSION=$PORTAL_VERSION
+ENV PORTAL_COMMIT=$PORTAL_COMMIT
 
 ENTRYPOINT [ "/srv/scripts/docker-entry-point.sh" ]
