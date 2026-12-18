@@ -18,6 +18,7 @@ The findings of the review that are not fixed yet are in
 | The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                        | `/api/v1/*`                                                                                                                                      |
 | The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                    | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`                                                                                                         |
 | `GAS_<JOB>_SECRET`, one per job                                                                                    | start that job once, as `publikace.app@` (_Spustit teď_)                                                    | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
+| `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief and how the issue in progress stands                           | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
 
 ## Trust boundaries
 
@@ -132,6 +133,14 @@ that needs a session belongs behind a guard instead.
 - **A job claims before it acts and reports with the run's key.** What a claim returns is leased
   for 10 minutes. A report for an unknown or closed run gets 409. A sent clause is never turned
   back into a failed one.
+- **Portál's call is the one without a token.** `/api/v1/portal/waiting` is proved by an envelope:
+  HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
+  five minutes off, and a body over 4 KiB is refused unread. Without the secret the path answers 404. It answers counts and a link only, never a title or a name, and the log names the outcome,
+  never the address. What a holder of the secret learns is whether an address is an
+  editor-in-chief, which is what Portál shows it. The membership service is asked about an
+  address and a group at most once in ten minutes, and the process keeps at most 2,000 answers
+  (the kit's `sign-in/group-answers.server.ts`), so the memory has a ceiling; a leaked secret
+  asking about ever new addresses would still spend the service's quota, and is replaced.
 
 ### Outbound calls
 
@@ -166,7 +175,7 @@ that needs a session belongs behind a guard instead.
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
   membership service and the job account. It also refuses to start when nobody could ever change
-  the access list.
+  the access list, or when `SOURCE_SECRET_PORTAL` is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,
   never a `PUBLIKACE_NODE_ENV`, and refuses to start it when the machine is on Fly and that value
   is not `production` (`server/app-environment.ts`). Any other host that forgets it gets
