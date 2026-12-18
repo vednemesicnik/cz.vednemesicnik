@@ -26,7 +26,7 @@ import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSectionsController from './actions/settings/sections/controller.ts'
 import type { Assets } from './assets.ts'
-import { createGroupAnswers } from './auth/group-answers.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import { provideGroups } from './auth/membership.server.ts'
 import {
   createSessionCookie,

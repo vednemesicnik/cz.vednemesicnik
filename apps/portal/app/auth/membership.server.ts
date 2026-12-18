@@ -3,7 +3,7 @@ import { createContextKey, type Middleware, type RequestContext } from 'remix/ro
 
 import type { SectionStore } from '../data/sections.server.ts'
 import { type Membership, membershipOf } from '../domain/membership.ts'
-import type { GroupAnswers } from './group-answers.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 /** What the membership of a person is asked with. */
 export type Groups = {

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { describe, it } from 'remix/test'
 
@@ -21,15 +22,14 @@ async function standingOf(app: TestApp, answer: (email: string) => MembershipAns
   assert.equal(added.ok, true)
   let clock = { at: 1_000_000 }
   let asks: string[] = []
-  let standing = createEditorStanding({
-    async checkMembership(email, group) {
+  let answers = createGroupAnswers(
+    async (email, group) => {
       asks.push(`${email} ${group}`)
       return answer(email)
     },
-    directory: app.directory,
-    domain: TEST_DOMAIN,
-    now: () => clock.at,
-  })
+    () => Temporal.Instant.fromEpochMilliseconds(clock.at),
+  )
+  let standing = createEditorStanding({ answers, directory: app.directory, domain: TEST_DOMAIN })
   return { asks, clock, standing }
 }
 
@@ -102,23 +102,6 @@ describe('the editor standing', () => {
       let answers = await Promise.all([standing(TOMAS), standing(TOMAS), standing(TOMAS)])
       assert.deepEqual(answers, ['editor', 'editor', 'editor'])
       assert.equal(asks.length, 1)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('keeps at most a thousand addresses, forgetting the oldest first', async () => {
-    let app = await createTestApp()
-    try {
-      let { asks, standing } = await standingOf(app, () => NOT_MEMBER)
-      for (let index = 0; index <= 1000; index += 1) {
-        await standing(`redaktor${index}@vednemesicnik.test`)
-      }
-      assert.equal(asks.length, 1001)
-      await standing('redaktor1000@vednemesicnik.test')
-      assert.equal(asks.length, 1001, 'the newest is still kept')
-      await standing('redaktor0@vednemesicnik.test')
-      assert.equal(asks.length, 1002, 'the oldest was forgotten')
     } finally {
       await app.close()
     }

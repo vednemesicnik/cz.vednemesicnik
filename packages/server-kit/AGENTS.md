@@ -132,6 +132,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `group-membership.server.ts` — the client of `SCRIPT__Auth__Group_Membership`: whether an
     address is in a Google group, asked with a signed envelope, an unreachable service an
     answer of its own (`unavailable`), never a yes;
+  - `group-answers.server.ts` — that service's answers kept in the process by address and group
+    (`createGroupAnswers()`): a yes or a no 10 minutes, a "don't know" 1 minute, one question in
+    flight per key, at most 2,000 kept; for an app that asks about a group beyond a sign-in
+    (Portál's sections, Publikace's answer to Portál);
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,

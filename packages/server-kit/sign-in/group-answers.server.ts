@@ -1,19 +1,14 @@
-import type {
-  MembershipAnswer,
-  MembershipCheck,
-} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-
-import { now } from '../domain/time.ts'
+import type { MembershipAnswer, MembershipCheck } from './group-membership.server.ts'
 
 /**
- * The membership service's answers, kept in the process (`architecture.md` § Sign-in and groups),
- * by address and group.
+ * The membership service's answers, kept in the process by address and group, for an app that
+ * asks about a group on more than a sign-in (Portál's sections, Publikace's answer to Portál).
  *
- * A yes or a no is kept 10 minutes, so leaving a group, or a section getting another group, takes
- * effect within that (product decision 19). A "don't know" — the service unavailable, or a group
- * missing from its `allowedGroups` — is kept 1 minute, so a service that is down is not asked on
- * every page, and is not stuck for long either (log 0125). A question already on its way is
- * shared, so two pages at once ask once.
+ * A yes or a no is kept 10 minutes, so leaving a group takes effect within that, as a sign-in's
+ * answer is trusted. A "don't know" — the service unavailable, or a group missing from its
+ * `allowedGroups` — is kept 1 minute, so a service that is down is not asked on every page, and is
+ * not stuck for long either (log 0125). A question already on its way is shared, so two pages at
+ * once ask once.
  */
 
 /** How long a yes or a no is kept. */
@@ -27,6 +22,10 @@ export const RETRY_FLOOR = Temporal.Duration.from({ seconds: 10 })
 
 /* Past this many answers the expired ones are dropped when the next is kept. */
 const PRUNE_AT = 500
+
+/* The most answers kept: past it the oldest goes too, so a caller asking about made-up addresses
+   cannot grow the process without end. */
+export const MAX_KEPT = 2000
 
 type Kept = { answer: MembershipAnswer; askedAt: Temporal.Instant; until: Temporal.Instant }
 
@@ -46,7 +45,7 @@ function isSettled(answer: MembershipAnswer): boolean {
 /** The answers of `check`, kept as above; `clock` stands in for the time in a test. */
 export function createGroupAnswers(
   check: MembershipCheck,
-  clock: () => Temporal.Instant = now,
+  clock: () => Temporal.Instant = () => Temporal.Now.instant(),
 ): GroupAnswers {
   let kept = new Map<string, Kept>()
   let asking = new Map<string, Promise<MembershipAnswer>>()
@@ -57,6 +56,8 @@ export function createGroupAnswers(
         if (Temporal.Instant.compare(entry.until, askedAt) <= 0) kept.delete(other)
       }
     }
+    /* A map iterates in the order of insertion, so the first key is the oldest. */
+    if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value as string)
     let ttl = isSettled(answer) ? SETTLED_TTL : UNSETTLED_TTL
     kept.set(key, { answer, askedAt, until: askedAt.add(ttl) })
   }

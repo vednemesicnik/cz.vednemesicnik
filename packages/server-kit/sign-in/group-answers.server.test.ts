@@ -1,11 +1,8 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import type {
-  MembershipAnswer,
-  MembershipCheck,
-} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { describe, it } from 'remix/test'
 
-import { createGroupAnswers } from './group-answers.server.ts'
+import * as assert from '../assert.ts'
+import { createGroupAnswers, MAX_KEPT } from './group-answers.server.ts'
+import type { MembershipAnswer, MembershipCheck } from './group-membership.server.ts'
 
 const JANA = 'jana.novakova@vednemesicnik.test'
 const SPOLEK = 'vsichni@vednemesicnik.test'
@@ -100,5 +97,17 @@ describe('createGroupAnswers', () => {
     })
 
     assert.deepEqual(await answers.ask(JANA, SPOLEK), { status: 'unavailable' })
+  })
+
+  it('keeps at most MAX_KEPT answers, forgetting the oldest first', async () => {
+    let service = setUp({ groupName: null, status: 'not-member' })
+    for (let index = 0; index <= MAX_KEPT; index += 1) {
+      await service.answers.ask(`clen${index}@vednemesicnik.test`, SPOLEK)
+    }
+    assert.equal(service.asked(), MAX_KEPT + 1)
+    await service.answers.ask(`clen${MAX_KEPT}@vednemesicnik.test`, SPOLEK)
+    assert.equal(service.asked(), MAX_KEPT + 1, 'the newest is still kept')
+    await service.answers.ask('clen0@vednemesicnik.test', SPOLEK)
+    assert.equal(service.asked(), MAX_KEPT + 2, 'the oldest was forgotten')
   })
 })

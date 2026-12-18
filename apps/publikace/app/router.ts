@@ -49,6 +49,7 @@ import {
   scriptJobAccount,
   scriptTokenAudiences,
 } from './auth/environment.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
@@ -600,7 +601,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       articles: articleSetup.articles,
       callers: portalCallers(dependencies.environment),
       isEditor: createEditorStanding({
-        checkMembership,
+        answers: createGroupAnswers(checkMembership),
         directory,
         domain: dependencies.domain ?? authorizedDomain(dependencies.environment),
       }),
