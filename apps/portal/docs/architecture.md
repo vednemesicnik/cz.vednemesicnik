@@ -117,7 +117,7 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   address is kept, and an answer younger than the source's freshness (30 seconds for an app, 5
   minutes for a sheet) is shown without asking. Otherwise the source is asked, once for any
   number of pages at the same time, with a hard timeout of 10 seconds: the page waits half a
-  second at most for an app in the process and never for an Apps Script source, and an answer
+  second at most for an app of the host and never for an Apps Script source, and an answer
   that comes later is kept for the next view, which meanwhile shows the last answer with when it
   was taken. A source that fails shows as unavailable on its card, where its last answer for that
   address put it; with no earlier answer, nothing shows. A source that did not answer or refused

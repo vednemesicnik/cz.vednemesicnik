@@ -188,7 +188,8 @@ a `-pre-migration` suffix for the deploy-time ones (e.g.
 prefix and copy the exact key rather than assuming the date-only form the manual
 command above produces. Publikace's, Účty's, Schůzky's and Portál's sit beside them as
 `db/publikace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/ucty-backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
-`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and `db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the
+`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and
+`db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the
 same run.
 
 **Retention:** the script prunes `db/` backups older than **2 years** after each
