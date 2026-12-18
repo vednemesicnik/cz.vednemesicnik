@@ -12,7 +12,7 @@ const footStyle = css({
   padding: '0 8px',
 })
 
-/** The panel's foot: `PanelUser`, `PanelSignOut`, and whatever an app adds under them. */
+/** The panel's foot: `PanelUser`, any `PanelLink` rows, `PanelSignOut`, and whatever an app adds under them. */
 export function PanelFoot(handle: Handle<PanelFootProps>) {
   return () => <div mix={footStyle}>{handle.props.children}</div>
 }
