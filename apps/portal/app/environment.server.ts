@@ -3,6 +3,7 @@ import {
   isProduction,
   optionalVariable,
 } from '@vednemesicnik/server-kit/environment.ts'
+import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import { checkAddress, normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import {
   authorizedDomain,
@@ -67,9 +68,6 @@ export type SourceEndpoint = {
   url: string
 }
 
-/* As long as the secrets of Účty's status API (`STATUS_SECRET_<CALLER>`). */
-const SOURCE_SECRET_MIN_LENGTH = 32
-
 /**
  * The sources of the catalogue that are turned on (`architecture.md` § Sources): each by
  * `SOURCE_URL_<NAME>` and `SOURCE_SECRET_<NAME>`, the name in upper case. A source without a
@@ -79,14 +77,11 @@ const SOURCE_SECRET_MIN_LENGTH = 32
 export function sourceEndpoints(environment: Environment, catalogue: Catalogue): SourceEndpoint[] {
   return catalogue.flatMap((source) => {
     let suffix = source.name.toUpperCase()
-    let secret = optionalVariable(environment, `SOURCE_SECRET_${suffix}`)
-    if (secret === '') return []
+    let secret = envelopeSecret(environment, `SOURCE_SECRET_${suffix}`)
+    if (secret === null) return []
     let address = optionalVariable(environment, `SOURCE_URL_${suffix}`)
     if (address === '') {
       throw new Error(`Chybí SOURCE_URL_${suffix} ke zdroji se SOURCE_SECRET_${suffix}.`)
-    }
-    if (secret.length < SOURCE_SECRET_MIN_LENGTH) {
-      throw new Error(`SOURCE_SECRET_${suffix} musí mít aspoň ${SOURCE_SECRET_MIN_LENGTH} znaků.`)
     }
     let url: URL
     try {

@@ -1,4 +1,5 @@
 import { readCappedText } from '@vednemesicnik/server-kit/capped-body.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import { verifyEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 import type { Environment } from './environment.server.ts'
@@ -13,9 +14,6 @@ import { CATALOGUE, type Catalogue } from './sources/catalogue.ts'
  */
 
 export const FAKE_SOURCES_PATH = '/_fake/sources'
-
-/** The secret Portál signs with and the fake sources check, outside production only. */
-export const FAKE_SOURCE_SECRET = 'fake-source-secret-of-at-least-32-characters'
 
 /* The secret a source checks in the mode `bad-signature`, which Portál never signs with. */
 const OTHER_SECRET = 'another-secret-portal-was-never-given-!!'
@@ -134,7 +132,7 @@ export function createFakeSources(options: {
   async function answer(request: Request, name: string): Promise<Response> {
     let mode = modes.get(name) ?? 'answers'
     let body = (await readCappedText(request, 4096)) ?? ''
-    let secret = mode === 'bad-signature' ? OTHER_SECRET : FAKE_SOURCE_SECRET
+    let secret = mode === 'bad-signature' ? OTHER_SECRET : FAKE_ENVELOPE_SECRET
     let envelope = verifyEnvelope(body, [{ name: 'portal', secret }], Temporal.Now.instant())
     if (!envelope.ok) return Response.json({ error: 'invalid_signature' }, { status: 401 })
     if (mode === 'failing') return new Response('Internal Server Error', { status: 500 })
@@ -165,7 +163,7 @@ export function createFakeSources(options: {
       return Object.fromEntries(
         FAKE_CATALOGUE.flatMap(({ name }) => [
           [`SOURCE_URL_${name.toUpperCase()}`, `${origin}${FAKE_SOURCES_PATH}/${name}`],
-          [`SOURCE_SECRET_${name.toUpperCase()}`, FAKE_SOURCE_SECRET],
+          [`SOURCE_SECRET_${name.toUpperCase()}`, FAKE_ENVELOPE_SECRET],
         ]),
       )
     },

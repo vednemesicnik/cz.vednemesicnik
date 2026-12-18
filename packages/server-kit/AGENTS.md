@@ -51,6 +51,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
   app's server (Účty's status API, a source Portál asks), five minutes either way.
+- **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
+  from the variable the app names: `null` when unset, a deployment refused under
+  `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
@@ -217,6 +220,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     app's `scripts/fake-app.ts` runs (`app:fake`): on 127.0.0.1 alone, an error a 500.
 
   Each app keeps its port, its entry and the lines it prints.
+
+- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret every app's fake signs and
+  verifies envelopes with, so one running fake can ask another (Portál's asks Publikace's).
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

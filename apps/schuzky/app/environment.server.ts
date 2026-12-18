@@ -1,4 +1,5 @@
 import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-account/environment.ts'
+import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import {
   type Environment,
   isProduction,
@@ -76,21 +77,13 @@ export function uctyOrigin(environment: Environment): string {
   return url.origin
 }
 
-/* An HMAC key shorter than this is a password someone typed, not a secret; Účty asks the same. */
-const STATUS_SECRET_MIN_LENGTH = 32
-
 /**
  * The secret the calls to Účty are signed with, the one Účty holds as `STATUS_SECRET_SCHUZKY`, or
  * `null` while there is none: the app then never asks, and the page keeps the nudge. A short one
  * refuses the deployment.
  */
 export function uctyStatusSecret(environment: Environment): string | null {
-  let secret = optionalVariable(environment, 'UCTY_STATUS_SECRET')
-  if (secret === '') return null
-  if (secret.length < STATUS_SECRET_MIN_LENGTH) {
-    throw new Error(`UCTY_STATUS_SECRET musí mít aspoň ${STATUS_SECRET_MIN_LENGTH} znaků.`)
-  }
-  return secret
+  return envelopeSecret(environment, 'UCTY_STATUS_SECRET')
 }
 
 /** The key the app account's refresh token is encrypted with: base64 of 32 bytes. */
