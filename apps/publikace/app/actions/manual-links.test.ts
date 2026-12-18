@@ -5,12 +5,12 @@ import { createTestApp, seedAdmin } from '../test-app.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 
-describe('the way to the manual (30a, 30b)', () => {
-  it('ends the sign-in with the page foot to the whole manual', async () => {
+describe('the way to the manual (30a)', () => {
+  it('leaves the sign-in without the manual, a single step that explains itself', async () => {
     let app = await createTestApp()
     try {
       let html = await (await app.browser().get('/sign-in')).text()
-      assert.match(html, /<footer data-page-foot="" [^>]*><a href="\/manual" [^>]*>Manuál/)
+      assert.doesNotMatch(html, /href="\/manual/)
     } finally {
       await app.close()
     }

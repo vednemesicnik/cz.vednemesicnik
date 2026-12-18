@@ -18,7 +18,6 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
-import { APPLICANTS_MANUAL } from './applicants-manual.ts'
 import { CODE_LENGTH } from '../../domain/code.ts'
 import { routes } from '../../routes.ts'
 import { Document } from '../document.tsx'
@@ -101,7 +100,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
 
     return (
       <Document title="Kód z e-mailu">
-        <CardPage manualHref={APPLICANTS_MANUAL}>
+        <CardPage>
           <div {...PENDING_SCOPE_MARK} mix={scopeStyle}>
             <SoloCard title="Zadejte kód z e-mailu">
               <NoAnswerMessage

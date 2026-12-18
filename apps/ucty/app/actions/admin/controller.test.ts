@@ -92,9 +92,7 @@ describe('the administrators’ sign-in', () => {
   it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
-    let signIn = await (await browser.get(routes.admin.signIn.href())).text()
-    // The sign-in ends with the page foot to the whole manual (30b).
-    assert.match(signIn, /<footer data-page-foot="" [^>]*><a href="\/manual" [^>]*>Manuál/)
+    await browser.get(routes.admin.signIn.href())
     let before = browser.cookie('ucty_session')
 
     let response = await browser.signIn()

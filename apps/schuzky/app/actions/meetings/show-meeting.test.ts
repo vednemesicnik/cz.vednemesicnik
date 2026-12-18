@@ -62,8 +62,6 @@ describe('A meeting’s page (/m/{key})', () => {
       /Požádejte organizátora o pozvání pro účet eva\.mala@vednemesicnik\.test\. Schůzku Redakční rada · prosinec organizuje Jakub Novák\./,
     )
     assert.doesNotMatch(html, /18:00/)
-    // A member who is not invited may organise too, so the foot leads to the whole manual (30b).
-    assert.match(html, /<footer data-page-foot="" [^>]*><a href="\/manual" [^>]*>Manuál/)
 
     assert.equal((await eva.get('/m/does-not-exist')).status, 404)
   })

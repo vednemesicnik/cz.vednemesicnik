@@ -6,7 +6,7 @@ import { MARIE, startTestApp, type TestApp } from '../test-app.server.ts'
 
 let testApp: TestApp
 
-describe('the way to the manual (30a, 30b)', () => {
+describe('the way to the manual (30a)', () => {
   before(async () => {
     testApp = await startTestApp('manual-links')
   })
@@ -15,9 +15,9 @@ describe('the way to the manual (30a, 30b)', () => {
     await testApp.close()
   })
 
-  it('ends the sign-in with the page foot to the whole manual', async () => {
+  it('leaves the sign-in without the manual, a single step that explains itself', async () => {
     let html = await (await testApp.browser().get(routes.signIn.href())).text()
-    assert.match(html, /<footer data-page-foot="" [^>]*><a href="\/manual" [^>]*>Manuál/)
+    assert.doesNotMatch(html, /href="\/manual/)
   })
 
   it('puts Manuál under Odhlásit se in the panel, in the column and the menu', async () => {

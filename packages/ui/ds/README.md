@@ -39,7 +39,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element, `__manual`
   into `public/panel-manual/` and its rule on `__version` into `public/panel-version/`;
   `.vdm-topbar` and `__title` into `public/app-shell/`, `__menu` into `public/button-style.ts`;
-  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-brandhead*` into `public/brand-head/`; `.vdm-pagefoot` and `__link` into `public/page-foot/`, which `public/card-page/` and `public/footed-page/` draw; `.vdm-signin`, `__head`,
+  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-brandhead*` into `public/brand-head/`; `.vdm-pagefoot` into nothing, since no page outside the panel links the manual (#1554); `.vdm-signin`, `__head`,
   `__names`, `__title` and `--wordmark` into `public/solo-card/`, `__text` into `public/solo-card-text/`,
   `__note` and `--quiet` into `public/solo-card-note/`, its rules for a link and a button into
   `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `public/parent-link/`;

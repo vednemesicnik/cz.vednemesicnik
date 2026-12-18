@@ -173,8 +173,6 @@ describe('the applicant’s request', () => {
     assert.doesNotMatch(body, /<span aria-hidden="true">‹<\/span>/)
     assert.notEqual(drawnAtOf(body), '')
     assert.match(body, /<div hidden><label>Fax<input autocomplete="off" name="fax" tabindex="-1"/i)
-    // The page ends with the way to the applicants' chapter of the manual (30b).
-    assert.match(body, /<footer data-page-foot="" [^>]*><a href="\/manual#zadatele" [^>]*>Manuál/)
   })
 
   it('carries an app the code names and links back to none', async () => {
@@ -325,7 +323,6 @@ describe('the applicant’s request', () => {
     assert.equal(codeStep.headers.get('Cache-Control'), 'no-store')
     assert.match(body, /jana\.novakova@external\.test/)
     assert.match(body, /autocomplete="one-time-code"/)
-    assert.match(body, /<footer data-page-foot="" [^>]*><a href="\/manual#zadatele" [^>]*>Manuál/)
 
     let wrong = await browser.post('/code', { code: 'AAAAAAAA' })
     assert.equal(wrong.status, 422)
@@ -347,10 +344,6 @@ describe('the applicant’s request', () => {
     )
     assert.match(sentBody, RETURN_HINT)
     assert.doesNotMatch(sentBody, /Zpět do Schůzek|schuzky\.vednemesicnik/)
-    assert.match(
-      sentBody,
-      /<footer data-page-foot="" [^>]*><a href="\/manual#zadatele" [^>]*>Manuál/,
-    )
 
     let row = ucty.database
       .prepare(

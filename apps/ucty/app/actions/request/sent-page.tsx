@@ -4,7 +4,6 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
-import { APPLICANTS_MANUAL } from './applicants-manual.ts'
 import type { EntrySource } from '../../domain/entry-sources.ts'
 import { Document } from '../document.tsx'
 
@@ -27,7 +26,7 @@ export function SentPage(handle: Handle<SentPageProps>) {
 
     return (
       <Document title={outcome.kind === 'sent' ? 'Žádost je odeslaná' : 'Žádost už čeká'}>
-        <CardPage manualHref={APPLICANTS_MANUAL}>
+        <CardPage>
           {outcome.kind === 'sent' ? (
             <SoloCard title="Žádost je odeslaná">
               <SoloCardText>{tied`Zpráva o vyřízení žádosti se odešle na ${email}.`}</SoloCardText>
