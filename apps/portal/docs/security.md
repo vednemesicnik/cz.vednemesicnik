@@ -6,7 +6,7 @@ whose § What it keeps is the data model this document names.
 **Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked with their security design in `apps/dokumenty` (#1547). Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
-[../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the sign-in answers without a session**, and nothing a
+[../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the sign-in and the manual at `/manual` answers without a session**, and nothing a
 member writes becomes markup: a link's label and description are text, rendered through JSX.
 
 ## What is worth protecting
@@ -40,7 +40,7 @@ flowchart TB
     GM["Group-membership script"]
     SHEETS["Sheet scripts<br/>as sources"]
   end
-  MEM -- "session cookie, CSRF" --> HOST
+  MEM -- "session cookie, CSRF; /sign-in, /manual without one" --> HOST
   HOST -- "portal.vednemesicnik.cz" --> APP
   APP --> DB
   APP -- "code + PKCE, userinfo" --> OAUTH
@@ -78,6 +78,8 @@ and gives nothing: what a person sees comes from their groups.
 - **Administrators keep Settings only** (product decision 8): the sections, their groups and the
   administrators. Being an administrator opens no section and edits no link. Their list
   is read on every request; the last cannot be removed.
+- **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above
+  the session, so it sets no cookie and reads nothing from the database.
 - **The group addresses are not secret, the groups' members are.** The portal never lists a
   group's members; it only asks whether one address is in it.
 

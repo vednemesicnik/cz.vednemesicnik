@@ -32,7 +32,7 @@ místo, kde se pracuje: karta řekne, kolik čeká, a odkáže tam, kde se to vy
 - **Správce** je jmenovaný účet, který spravuje jen Nastavení: sekce, jejich skupiny a správce.
   Být správcem neotevírá žádnou sekci a nedovoluje upravit odkaz.
 
-Bez přihlášení Portál neukáže nic: jediná stránka, která přihlášení nechce, je přihlášení samo.
+Bez přihlášení Portál neukáže nic: přihlášení nechce jen samo přihlášení a manuál na `/manual`.
 
 Technické účty na doméně (`oznameni@`, `publikace.app@`, …) se přihlásit mohou a uvidí jen to,
 co je pro všechny.
@@ -70,6 +70,7 @@ co je pro všechny.
 ## Povrchy
 
 - **Obrazovky aplikace**: přihlášení, přehled, odkazy, Nastavení (jen správce). Panel vlevo, na telefonu horní lišta s nabídkou.
+- **Manuál** na `/manual`: statická stránka se snímky smyšlených údajů.
 - **E-maily** Portál neposílá žádné.
 - **Dialogy** mají vlastní adresu a fungují bez skriptu.
 

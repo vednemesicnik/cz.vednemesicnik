@@ -209,6 +209,8 @@ COPY apps/schuzky/static apps/schuzky/static
 COPY apps/portal/package.json apps/portal/tsconfig.json apps/portal/remix.json apps/portal/.browserslistrc apps/portal/
 COPY apps/portal/app apps/portal/app
 COPY apps/portal/db/migrations apps/portal/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/portal/static apps/portal/static
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui

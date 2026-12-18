@@ -78,7 +78,8 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **Its own links and the others' counts.** The portal keeps links per section; what waits in
   the other apps it asks of each source, which answers counts and a link, never names
   ([docs/architecture.md § Sources](docs/architecture.md#sources)). No path but the sign-in
-  answers without a session.
+  and the manual at `/manual` (`static/manual/`), a static page anybody reads, answers without
+  a session.
 
 ## For the workflow skills
 
@@ -103,6 +104,11 @@ What the repository's workflow skills read for Portál. Their map is the reposit
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what members, editors and
+  administrators read at `/manual`, with its screenshots in
+  `static/manual/img/`. It changes in the PR that changes a screen, a step or a rule it
+  describes: the text, and a screenshot retaken from `pnpm app:fake` when the screen no longer
+  looks like it. Its Czech goes through `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Portál._),
   the shared design system, the page map with its anchors (`11a`) and `03 K rozhodnutí`. The pages
   follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its screen cutter reads them:

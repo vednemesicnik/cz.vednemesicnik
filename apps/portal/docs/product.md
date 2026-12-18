@@ -37,7 +37,7 @@ their own, Dokumenty (#1546), and stay on GitBook until it exists. It grows by a
 - **Not a replacement for Publikace.** Publikace stays the newsroom's tool for the issues; the
   portal shows how an issue stands and links there.
 - **Not public.** Only accounts on the domain sign in and see a dashboard; no path but the
-  sign-in answers without a session.
+  sign-in and the manual at `/manual` answers without a session.
 - **Not where texts are written.** Guides and the association's other texts belong to Dokumenty
   (#1546); the portal links to them.
 

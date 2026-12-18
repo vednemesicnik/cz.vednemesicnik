@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -13,6 +14,7 @@ import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
+import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
@@ -50,6 +52,9 @@ import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 import type { WaitingFor } from './sources/waiting.server.ts'
+
+/* The app's `static/` folder, whichever directory the process was started in: the manual's. */
+const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in, and the
@@ -116,8 +121,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so a file request reaches
-     *     no session; `serveAssets()` also leaves the assets in the context,
+     *   - the fast exits next — `serveFavicons()`, `serveManual()` and `serveAssets()` — so a
+     *     file request reaches no session and the manual sets no cookie; `serveAssets()` also
+     *     leaves the assets in the context,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
@@ -136,6 +142,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
+      serveManual(STATIC_DIR),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
