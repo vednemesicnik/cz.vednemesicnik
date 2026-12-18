@@ -43,7 +43,7 @@ describe('asking a source', () => {
     let [request] = source.requests
     assert.equal(request?.url, `${ORIGIN}/portal${WAITING_PATH}`)
     assert.equal(request?.method, 'POST')
-    assert.equal(request?.redirect, 'error')
+    assert.equal(request?.redirect, 'manual')
     let envelope = verifyEnvelope(
       (await request?.text()) ?? '',
       [{ name: 'portal', secret: SECRET }],
@@ -70,6 +70,15 @@ describe('asking a source', () => {
     assert.deepEqual(await source.ask(EVA), { isTransport: true, kind: 'failed' })
     await source.ask(EVA)
     assert.deepEqual(source.reports, ['zdroj answered with HTTP 401'])
+  })
+
+  it('reports a redirect as a refusal, never following it', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let source = asking(
+      () => new Response(null, { headers: { Location: `${ORIGIN}/sign-in` }, status: 302 }),
+    )
+    assert.deepEqual(await source.ask(EVA), { isTransport: true, kind: 'failed' })
+    assert.deepEqual(source.reports, ['zdroj answered with HTTP 302'])
   })
 
   it('reports an answer too long or outside the contract, which fails the address alone', async (t) => {

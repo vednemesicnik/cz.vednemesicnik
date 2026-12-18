@@ -99,14 +99,17 @@ describe('what waits for an address in the sources', () => {
     assert.deepEqual(await sources.shown(), [{ count: 5, isUnavailable: false, takenAt: null }])
   })
 
-  it('shows nothing for an empty answer and forgets the kept one', async () => {
+  it('shows nothing for an empty answer, forgets the kept one and asks again once it is stale', async () => {
     let sources = await setUp()
-    sources.answers.push(answer(2), { cards: [], kind: 'answer' }, transport)
+    sources.answers.push(answer(2), { cards: [], kind: 'answer' }, answer(3))
     await sources.shown()
     sources.later({ minutes: 1 })
     assert.deepEqual(await sources.shown(), [])
-    sources.later({ minutes: 1 })
+    sources.later({ seconds: 29 })
     assert.deepEqual(await sources.shown(), [])
+    assert.equal(sources.asked.length, 2, 'a fresh empty answer is not asked again')
+    sources.later({ seconds: 1 })
+    assert.deepEqual(await sources.shown(), [{ count: 3, isUnavailable: false, takenAt: null }])
   })
 
   it('does not wait for a late answer: shows the kept one with its age and keeps the new one', async () => {

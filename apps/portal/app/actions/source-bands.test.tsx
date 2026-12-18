@@ -2,7 +2,13 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
+import { renderToString } from 'remix/component/server'
+
+import { FAKE_CATALOGUE } from '../fake-sources.server.ts'
 import { routes } from '../routes.ts'
+import type { SourceCard } from '../sources/answer.ts'
+import { CATALOGUE } from '../sources/catalogue.ts'
+import { SourceBands } from './source-bands.tsx'
 import { EVA, JANA, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
 
 let testApp: TestApp
@@ -95,11 +101,48 @@ describe('the sources’ cards when a source is slow', () => {
   })
 
   it('draws the page without a source past half a second, and its answer on the next view', async () => {
+    let browser = testApp.browser()
+    await browser.signIn(MARIE)
     let started = performance.now()
-    let page = await overviewOf(MARIE)
+    let page = await textOf(browser.get(routes.home.href()))
     assert.ok(performance.now() - started < 790, 'the page did not wait for the slow source')
     assert.doesNotMatch(page, /Žádosti o účet/)
     await sleep(900)
     assert.match(await overviewOf(MARIE), /Žádosti o účet[\s\S]*nejdéle čeká 4 dny/)
+  })
+})
+
+describe('a source card whose source did not answer', () => {
+  it('stands where its last answer put it, with a dash, the sentence, and no bar or age', async () => {
+    let at = Temporal.Instant.from('2026-12-17T09:00:00Z')
+    let takenAt = Temporal.Instant.from('2026-12-17T08:40:00Z')
+    let card = (fields: Partial<SourceCard>): SourceCard => ({
+      count: 2,
+      dueOn: null,
+      href: 'https://zdroj.vednemesicnik.test/',
+      kind: 'requests',
+      oldestAt: null,
+      total: null,
+      ...fields,
+    })
+    let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
+    let publikace = CATALOGUE[0]!
+    let html = await renderToString(
+      <SourceBands
+        at={at}
+        cards={[
+          { card: card({}), isUnavailable: true, source: ucty, takenAt },
+          {
+            card: card({ count: 9, kind: 'issue-progress', total: 14 }),
+            isUnavailable: true,
+            source: publikace,
+            takenAt,
+          },
+        ]}
+      />,
+    )
+    assert.equal(html.match(/data-state="unavailable"/g)?.length, 2)
+    assert.equal(html.replaceAll('\u00a0', ' ').match(/Počet teď není k dispozici\./g)?.length, 2)
+    assert.doesNotMatch(html, /9 z 14|stav v|style="width/)
   })
 })

@@ -98,7 +98,8 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   was taken. A source that fails shows as unavailable on its card, where its last answer for that
   address put it; with no earlier answer, nothing shows. A source that did not answer or refused
   the call is not asked for a minute; an answer outside the contract fails that address alone. An
-  empty list deletes the kept answer.
+  empty list deletes the kept answer, and is remembered in the process while it is fresh, so a
+  person nothing waits for does not make every view ask. A redirect counts as a refusal.
 - A progress card (Publikace's issue) uses the same endpoint with its own `kind`, and carries
   `total`, of how many (`9 z 14`), an integer from 0 to 9 999 and at least `count`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for

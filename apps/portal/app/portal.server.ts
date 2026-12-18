@@ -127,9 +127,9 @@ export async function createPortal(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The jobs first: a run still writes into the database. */
+    /* The jobs and the sources' questions first: either still writes into the database. */
     async function close(): Promise<void> {
-      await Promise.allSettled(jobs.map((job) => job.stop()))
+      await Promise.allSettled([...jobs.map((job) => job.stop()), waitingFor.settle()])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 

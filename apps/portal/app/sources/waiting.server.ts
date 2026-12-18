@@ -35,11 +35,19 @@ export type ShownCard = {
   takenAt: Temporal.Instant | null
 }
 
-/** The cards of every source for the signed-in person's address, in the catalogue's order. */
-export type WaitingFor = (email: string) => Promise<ShownCard[]>
+/**
+ * The cards of every source for the signed-in person's address, in the catalogue's order, and
+ * `settle()`, which waits for the questions still out, so none writes after the database closes.
+ */
+export type WaitingFor = {
+  (email: string): Promise<ShownCard[]>
+  settle(): Promise<void>
+}
 
 /** The sources' cards for nobody: no source is turned on. */
-export const nothingWaiting: WaitingFor = async () => []
+export const nothingWaiting: WaitingFor = Object.assign(async () => [], {
+  settle: async () => {},
+})
 
 const LATE = Symbol('late')
 
@@ -56,6 +64,8 @@ function waitFor(milliseconds: number): Promise<typeof LATE> {
  *   comes later is kept for the next page, which meanwhile shows the last answer with its age;
  * - when the last attempt for the address failed, its last cards show as unavailable, and with no
  *   last answer nothing shows;
+ * - an empty answer deletes the kept one (product decision 17) and is remembered in the process
+ *   for as long as an answer is fresh, so a person nothing waits for does not ask on every view;
  * - a source that did not answer or refused the call is not asked for `SOURCE_PAUSE`, while an
  *   answer outside the contract fails that one address alone.
  */
@@ -74,16 +84,17 @@ export function createWaitingFor({
 }): WaitingFor {
   let asking = new Map<string, Promise<SourceOutcome>>()
   let failures = new Map<string, Temporal.Instant>()
+  let emptied = new Map<string, Temporal.Instant>()
   let pausedUntil = new Map<string, Temporal.Instant>()
 
-  function failedAt(key: string, at: Temporal.Instant): void {
-    if (failures.size >= PRUNE_AT) {
-      for (let [other, when] of failures) {
-        if (Temporal.Instant.compare(when.add(FORGET_FAILURE_AFTER), at) <= 0)
-          failures.delete(other)
+  /* Notes `key` in `times`, first forgetting the notes older than an hour once there are many. */
+  function note(times: Map<string, Temporal.Instant>, key: string, at: Temporal.Instant): void {
+    if (times.size >= PRUNE_AT) {
+      for (let [other, when] of times) {
+        if (Temporal.Instant.compare(when.add(FORGET_FAILURE_AFTER), at) <= 0) times.delete(other)
       }
     }
-    failures.set(key, at)
+    times.set(key, at)
   }
 
   function start({ ask, endpoint: { source } }: AskedSource, email: string, key: string) {
@@ -91,13 +102,18 @@ export function createWaitingFor({
       .then(async (outcome) => {
         let at = now()
         if (outcome.kind === 'failed') {
-          failedAt(key, at)
+          note(failures, key, at)
           if (outcome.isTransport) pausedUntil.set(source.name, at.add(SOURCE_PAUSE))
           return outcome
         }
         failures.delete(key)
-        if (outcome.cards.length === 0) await store.forget(email, source.name)
-        else await store.keep(email, source.name, writeCards(outcome.cards), at)
+        if (outcome.cards.length === 0) {
+          note(emptied, key, at)
+          await store.forget(email, source.name)
+        } else {
+          emptied.delete(key)
+          await store.keep(email, source.name, writeCards(outcome.cards), at)
+        }
         return outcome
       })
       .catch((error: unknown): SourceOutcome => {
@@ -143,6 +159,12 @@ export function createWaitingFor({
     if (kept !== null && Temporal.Instant.compare(at, kept.receivedAt.add(source.freshFor)) < 0) {
       return show(kept.cards, false, source.isSlow ? kept.receivedAt : null)
     }
+    let emptyAt = emptied.get(key)
+    let isFreshlyEmpty =
+      kept === null &&
+      emptyAt !== undefined &&
+      Temporal.Instant.compare(at, emptyAt.add(source.freshFor)) < 0
+    if (isFreshlyEmpty) return []
     let pause = pausedUntil.get(source.name)
     if (pause !== undefined && Temporal.Instant.compare(at, pause) < 0) return shownKept(true)
 
@@ -153,5 +175,13 @@ export function createWaitingFor({
     return show(outcome.cards, false, null)
   }
 
-  return async (email) => (await Promise.all(sources.map((entry) => shownFor(entry, email)))).flat()
+  return Object.assign(
+    async (email: string) =>
+      (await Promise.all(sources.map((entry) => shownFor(entry, email)))).flat(),
+    {
+      async settle() {
+        await Promise.allSettled(asking.values())
+      },
+    },
+  )
 }

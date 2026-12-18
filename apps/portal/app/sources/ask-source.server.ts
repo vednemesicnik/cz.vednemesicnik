@@ -38,8 +38,8 @@ export type AskSource = (email: string) => Promise<SourceOutcome>
 /**
  * The client of one source. The address travels in the signed body alone: no log line, report or
  * URL carries it, which is why a failure is named by its kind and never by the error it came with.
- * A refusal or an answer outside the contract is reported as well as logged, since it does not fix
- * itself; a timeout or a server error is only logged.
+ * A refusal (a redirect included) or an answer outside the contract is reported as well as logged,
+ * since it does not fix itself; a timeout or a server error is only logged.
  */
 export function createAskSource({
   endpoint,
@@ -83,7 +83,7 @@ export function createAskSource({
         body: JSON.stringify(signEnvelope(endpoint.secret, JSON.stringify({ email }), timestamp)),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(timeoutMs),
       })
       text = response.ok ? await readCappedText(response, ANSWER_BYTE_LIMIT) : null
