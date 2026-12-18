@@ -21,9 +21,9 @@ on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canv
 `portal`: `createPortal`, its SQLite database, the asset server on `packages/ui` and the fake app
 (#1499); the Google sign-in, the groups asked of the membership script, the panel, Settings and a
 placeholder overview listing the person's sections (#1500); the links on their page `/links` and
-on the overview (#1501); the guides on `/guides`, written in Markdown, previewed without script and
-rendered through the allow-list chain, and on the overview (#1502). The shared address without a
-session (#1503) and the dashboard are not built yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
+on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
+Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard is not built
+yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -73,11 +73,10 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 - **Everybody on the domain signs in; groups decide what they see.** The groups listed in
   Settings each open a section, asked of `SCRIPT__Auth__Group_Membership`
   ([docs/architecture.md § Sign-in and groups](docs/architecture.md#sign-in-and-groups)).
-- **Its own content and the others' counts.** The portal keeps guides (Markdown, rendered through
-  an allow-list, [docs/security.md](docs/security.md)) and links per section; what waits in the
-  other apps it asks of each source, which answers counts and a link, never names
-  ([docs/architecture.md § Sources](docs/architecture.md#sources)). A shared guide is the one
-  path that answers without a session.
+- **Its own links and the others' counts.** The portal keeps links per section; what waits in
+  the other apps it asks of each source, which answers counts and a link, never names
+  ([docs/architecture.md § Sources](docs/architecture.md#sources)). No path but the sign-in
+  answers without a session.
 
 ## For the workflow skills
 
@@ -108,8 +107,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md), which every thread to the
   copywriter opens with. Until the copywriter has been through a string, the Czech in the canvas
   and in the code is working copy.
-- **Commit scopes** — `portal` or `portal/<area>`: `dashboard`, `guides`, `links`, `shared`,
-  `sources`, `settings`, `auth`, `data`, `ui`, `copy` — `feat(portal/guides): …`. The repository's
+- **Commit scopes** — `portal` or `portal/<area>`: `dashboard`, `links`, `sources`,
+  `settings`, `auth`, `data`, `ui`, `copy` — `feat(portal/links): …`. The repository's
   own work keeps its scopes.
 - **Rules** — Portál's rules (§ Agent Rules below) and the repository's shared rules; for a migration or a new table, the server kit's
   [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix`
@@ -169,7 +168,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/shared/{key}`, never `/sdileno/{klic}`.
+  commit messages and issues.** `/links/new`, never `/odkazy/novy`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`.
 - An issue title is a plain English sentence about the problem; `type(scope):` belongs to commits
@@ -192,7 +191,7 @@ database. Nothing inside it waits on another call of it, nor on anything but the
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through
-`packages/ui`, and a part the package lacks (the dashboard card, the guide's text) is added there
+`packages/ui`, and a part the package lacks (the dashboard card) is added there
 in the change that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
@@ -214,8 +213,8 @@ a change in `docs/` or the push fails on `format:check`.
 **This repository is public. No real data belongs in it** — not in fixtures, tests, comments or
 the design. Names and addresses are fictional, on two reserved `.test` domains:
 `vednemesicnik.test` for the association (members, editors-in-chief, groups, the app's own
-accounts in tests) and `external.test` for everybody outside it (a writer a guide is shared
-with).
+accounts in tests) and `external.test` for everybody outside it (the address of a link
+elsewhere).
 
 **Never open `.env`.** It will hold live secrets (the Google OAuth client, the session secret, the
 sources' secrets); on Fly.io they are `fly secrets` as `PORTAL_<name>`. `.env.example` documents
