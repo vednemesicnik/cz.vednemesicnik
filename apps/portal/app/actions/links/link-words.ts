@@ -33,19 +33,6 @@ export function destinationOf(url: string): string {
   return host === 'drive.google.com' || host === 'docs.google.com' ? 'Disk Google' : host
 }
 
-export function moveUpLabel(label: string): string {
-  return `Výš: ${label}`
-}
-
-export function moveDownLabel(label: string): string {
-  return `Níž: ${label}`
-}
-
-/** The heading of a section being ordered (`15c`). */
-export function orderingTitle(sectionName: string): string {
-  return `${sectionName} · řazení`
-}
-
 export function addedMessage(label: string): string {
   return `Přidán odkaz ${label}.`
 }
