@@ -7,9 +7,13 @@ import {
   type SectionActionDependencies,
 } from './add-section.tsx'
 import { createShowEditSectionAction, createUpdateSectionAction } from './edit-section.tsx'
+import { createMoveSectionAction } from './move-section.ts'
 import { createAskRemoveSectionAction, createRemoveSectionAction } from './remove-section.tsx'
 
-/** Settings › _Sekce_ (`20a`, `20b`): adding, editing and removing a section, each a dialog. */
+/**
+ * Settings › _Sekce_ (`20a`, `20b`): adding, editing and removing a section, each a dialog, and
+ * moving one in the order mode.
+ */
 export default function createSectionsController(dependencies: SectionActionDependencies) {
   return createController(routes.settings.sections, {
     actions: {
@@ -19,6 +23,7 @@ export default function createSectionsController(dependencies: SectionActionDepe
       update: createUpdateSectionAction(dependencies),
       askRemove: createAskRemoveSectionAction(dependencies),
       remove: createRemoveSectionAction(dependencies),
+      move: createMoveSectionAction(dependencies),
     },
   })
 }

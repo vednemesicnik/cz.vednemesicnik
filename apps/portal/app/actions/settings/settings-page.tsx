@@ -17,17 +17,20 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { Administrator } from '../../data/administrators.server.ts'
 import type { Section } from '../../data/sections.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
-import { routes } from '../../routes.ts'
+import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
+import { orderingTitle } from '../../ui/order-words.ts'
 import { Document } from '../document.tsx'
 import { AdminRow } from './admin-row.tsx'
 import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
 import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
+import { SectionOrderRow } from './section-order-row.tsx'
 import { EveryoneRow, SectionRow } from './section-row.tsx'
 import {
   ADMINISTRATORS_LEAD,
   NO_KEEPER_TEXT,
   NO_KEEPER_TITLE,
+  SECTIONS_TITLE,
   sectionsLead,
 } from './section-words.ts'
 
@@ -39,6 +42,8 @@ export type SettingsPageProps = {
   administrators: readonly Administrator[]
   /** Without the `@`. */
   domain: string
+  /** The sections' order mode (`20a`): _Výš_ and _Níž_ on each section, _Hotovo_ in the head. */
+  isOrdering: boolean
   person: SignedInPerson
   question?: RemovalQuestion
   sectionQuestion?: SectionQuestion
@@ -63,14 +68,18 @@ const columnStyle = css({
 /* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
+/* The head's buttons side by side, as on Odkazy. */
+const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
+
 /* The hairline between the parts, as the design system's detail column draws it. */
 const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
 
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
- * them. A section's dialog or a removal's question stands over the page at its own address
- * (`20b`). Only an administrator reaches it.
+ * them. In the sections' order mode each section has _Výš_ and _Níž_ in place of its buttons and
+ * notes, and _Pro všechny_, which no order moves, stays last. A section's dialog or a removal's
+ * question stands over the page at its own address (`20b`). Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -78,6 +87,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       adminForm,
       administrators,
       domain,
+      isOrdering,
       person,
       question,
       sectionQuestion,
@@ -89,6 +99,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     let keeper = sections.find((section) => section.keepsContent)
     let keeperName = keeper?.name ?? null
     let isLast = administrators.length <= 1
+    let seen = sections.map(({ id }) => id).join(',')
 
     return (
       <Document title="Nastavení">
@@ -113,27 +124,59 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DetailSection mix={partStyle} titleId="sections-title">
               <DetailSectionHead>
-                <DetailSectionTitle>Sekce</DetailSectionTitle>
+                <DetailSectionTitle>
+                  {isOrdering ? orderingTitle(SECTIONS_TITLE) : SECTIONS_TITLE}
+                </DetailSectionTitle>
                 <DetailSectionActions>
-                  <ButtonLink
-                    data-rmx-document
-                    href={routes.settings.sections.add.href()}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Přidat sekci
-                  </ButtonLink>
+                  {isOrdering ? (
+                    <ButtonLink
+                      href={`${routes.settings.index.href()}#sections-title`}
+                      size="sm"
+                      variant="outline"
+                    >
+                      Hotovo
+                    </ButtonLink>
+                  ) : (
+                    <span mix={actionsStyle}>
+                      {sections.length > 1 ? (
+                        <ButtonLink
+                          href={`${routes.settings.index.href()}${ORDER_SECTIONS_QUERY}#sections-title`}
+                          size="sm"
+                          variant="ghost"
+                        >
+                          Seřadit
+                        </ButtonLink>
+                      ) : null}
+                      <ButtonLink
+                        data-rmx-document
+                        href={routes.settings.sections.add.href()}
+                        size="sm"
+                        variant="outline"
+                      >
+                        Přidat sekci
+                      </ButtonLink>
+                    </span>
+                  )}
                 </DetailSectionActions>
               </DetailSectionHead>
               <AccessLead>{sectionsLead(keeperName)}</AccessLead>
               <AccessList>
-                {sections.map((section) => (
-                  <SectionRow
-                    isUnknownGroup={unknownGroups.has(section.id)}
-                    links={linkCounts.get(section.id) ?? 0}
-                    section={section}
-                  />
-                ))}
+                {sections.map((section, index) =>
+                  isOrdering ? (
+                    <SectionOrderRow
+                      index={index}
+                      section={section}
+                      seen={seen}
+                      total={sections.length}
+                    />
+                  ) : (
+                    <SectionRow
+                      isUnknownGroup={unknownGroups.has(section.id)}
+                      links={linkCounts.get(section.id) ?? 0}
+                      section={section}
+                    />
+                  ),
+                )}
                 <EveryoneRow links={linkCounts.get(null) ?? 0} />
               </AccessList>
             </DetailSection>

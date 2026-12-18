@@ -12,6 +12,8 @@ import { type AdminForm, SettingsPage } from './settings-page.tsx'
 
 type PageState = {
   adminForm?: AdminForm
+  /** The sections' order mode (`20a`). */
+  isOrdering?: boolean
   question?: RemovalQuestion
   sectionQuestion?: SectionQuestion
 }
@@ -72,6 +74,7 @@ export function createRenderSettings({
         adminForm={state.adminForm}
         administrators={admins}
         domain={domain}
+        isOrdering={state.isOrdering === true}
         linkCounts={linkCounts}
         person={person}
         question={state.question}
