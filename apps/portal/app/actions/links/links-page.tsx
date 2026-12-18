@@ -11,7 +11,6 @@ import { LinkRow } from '@vednemesicnik/ui/public/link-row/component.tsx'
 import { LinkRowActions } from '@vednemesicnik/ui/public/link-row-actions/component.tsx'
 import { LinkRowText } from '@vednemesicnik/ui/public/link-row-text/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
-import { OrderButton } from '@vednemesicnik/ui/public/order-button/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
@@ -19,16 +18,11 @@ import type { Link } from '../../data/links.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
+import { OrderForm } from '../../ui/order-form/component.tsx'
+import { orderingTitle } from '../../ui/order-words.ts'
 import { Document } from '../document.tsx'
 import { LinkDialog, type LinkQuestion } from './link-dialog.tsx'
-import {
-  destinationOf,
-  LINKS_TITLE,
-  moveDownLabel,
-  moveUpLabel,
-  NO_LINK_YET,
-  orderingTitle,
-} from './link-words.ts'
+import { destinationOf, LINKS_TITLE, NO_LINK_YET } from './link-words.ts'
 
 /** One section of the page, or _Pro všechny_, as the person may see and keep it. */
 export type LinkGroup = {
@@ -117,33 +111,13 @@ function OrderedRow(handle: Handle<{ index: number; link: Link; seen: string; to
       <LinkRow id={linkAnchor(link)}>
         <LinkRowText href={link.url}>{link.label}</LinkRowText>
         <LinkRowActions>
-          {/* Updated in place, the page keeps its scroll and the pressed button its focus, so the
-              next press moves the same link on; the row's key keeps the button with it, and a
-              button at the end stays focusable. */}
-          <form
+          <OrderForm
             action={routes.links.move.href({ id: String(link.id) })}
-            data-rmx-reset-focus="false"
-            data-rmx-reset-scroll="false"
-            method="post"
-            mix={inlineFormStyle}
-          >
-            <CsrfField />
-            <input name="seen" type="hidden" value={seen} />
-            <OrderButton
-              direction="up"
-              isAtEnd={index === 0}
-              label={moveUpLabel(link.label)}
-              name="direction"
-              value="up"
-            />
-            <OrderButton
-              direction="down"
-              isAtEnd={index === total - 1}
-              label={moveDownLabel(link.label)}
-              name="direction"
-              value="down"
-            />
-          </form>
+            isFirst={index === 0}
+            isLast={index === total - 1}
+            name={link.label}
+            seen={seen}
+          />
         </LinkRowActions>
       </LinkRow>
     )

@@ -6,6 +6,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 import { type Keeper, mayKeep } from './keeper.server.ts'
+import { type Direction, moveOneStep } from './order.ts'
 
 /**
  * The links of the sections and of _Pro všechny_ (`15a`–`15d`), in their order within each.
@@ -52,7 +53,7 @@ export type LinkStore = {
     keeper: Keeper,
     id: string,
     seen: readonly string[],
-    direction: 'down' | 'up',
+    direction: Direction,
   ): Promise<ChangeResult>
   remove(keeper: Keeper, id: string, version: number, when: Temporal.Instant): Promise<ChangeResult>
   /** Clears a removal the night has not swept yet. */
@@ -155,15 +156,8 @@ export function createLinkStore(database: Database): LinkStore {
           let refusal = await mayKeep(db, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          let order = await liveIdsOf(db, link.sectionId)
-          let isAsSeen = order.length === seen.length && order.every((one, i) => one === seen[i])
-          if (link.isRemoved || !isAsSeen) return REFUSED('changed')
-
-          let from = order.indexOf(id)
-          let to = direction === 'up' ? from - 1 : from + 1
-          if (to < 0 || to >= order.length) return DONE
-          order[from] = order[to]!
-          order[to] = id
+          let order = moveOneStep(await liveIdsOf(db, link.sectionId), seen, id, direction)
+          if (link.isRemoved || order === null) return REFUSED('changed')
 
           for (let [index, linkId] of order.entries()) {
             await db.exec(sql`UPDATE links SET position = ${index + 1} WHERE id = ${linkId}`)

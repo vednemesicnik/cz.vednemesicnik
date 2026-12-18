@@ -207,13 +207,15 @@ is as in Úkoly, and the last one cannot be removed.
   cannot be removed (`20a`).
 - **_Pro všechny_ is no row.** A link with no section is for everybody.
 - **The order** is a plain `position`, rewritten for the few rows of one section when a link
-  moves up or down (`15c`); links and sections are few.
+  moves up or down (`15c`), and for the sections when an administrator moves one in Settings
+  (`20a`); links and sections are few. _Pro všechny_ is no row and stays last.
 - **A removed link** keeps its row with `removed_at`, so _Vrátit_ in the toast clears it; it is
   deleted the next night, once the day it was removed on is over in Prague.
 - **A save carries the `version` it was made on.** A link's edit and removal are one statement
   with `WHERE version = ?`, and a move carries the section's order as the person saw it: when the
   link or the order changed meanwhile, nothing is written and the page shows the links as they are
-  now (product decision 12). The link's own `updated_by` and `updated_at` say who changed it last.
+  now (product decision 12). A section's move in Settings carries the sections' order the same
+  way. The link's own `updated_by` and `updated_at` say who changed it last.
 - **The last answer of a source** is one row per address and source, replaced by each answer
   that passes the schema and deleted when the source answers an empty list. It serves both as
   the cache of minutes for a slow source and as the card shown while the source does not answer

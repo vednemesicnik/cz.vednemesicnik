@@ -22,8 +22,10 @@ export type PageContext = {
 
 export { formText, rowIdParam }
 
-export function backToSettings(): Response {
-  return redirect(routes.settings.index.href(), 303)
+/** Back to Settings, with `query` (`?order=sections`) and at `anchor` when given. */
+export function backToSettings(query = '', anchor?: string): Response {
+  let hash = anchor === undefined ? '' : `#${anchor}`
+  return redirect(`${routes.settings.index.href()}${query}${hash}`, 303)
 }
 
 /**

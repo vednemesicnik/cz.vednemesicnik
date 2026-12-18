@@ -97,8 +97,8 @@ and gives nothing: what a person sees comes from their groups.
   they cannot read.
 - **A save never silently overwrites another's** (product decision 12): a link's edit and
   removal carry its `version`, and the update is one statement with `WHERE version = ?`; its move
-  carries the order the person saw. A change made meanwhile, or a right lost meanwhile, writes
-  nothing.
+  carries the order the person saw, as a section's move in Settings carries the sections' order. A
+  change made meanwhile, or a right lost meanwhile, writes nothing.
 - **CSRF**: `Origin` against `APP_ORIGIN` and a token in the session, on every form.
 
 ### The links

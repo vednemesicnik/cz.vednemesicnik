@@ -36,7 +36,8 @@ export const routes = route({
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`).
-     A row is named by its id, so no address reaches a URL or the request log. */
+     A row is named by its id, so no address reaches a URL or the request log. `?order=sections`
+     is the sections' order mode. */
   settings: {
     index: get('/admin/settings'),
     sections: {
@@ -46,6 +47,7 @@ export const routes = route({
       update: post('/admin/settings/sections/:id/edit'),
       askRemove: get('/admin/settings/sections/:id/remove'),
       remove: post('/admin/settings/sections/:id/remove'),
+      move: post('/admin/settings/sections/:id/move'),
     },
     admins: {
       add: post('/admin/settings/admins'),
@@ -54,3 +56,9 @@ export const routes = route({
     },
   },
 })
+
+/** The value of `order` that opens Settings' order mode of the sections (`20a`). */
+export const ORDER_SECTIONS = 'sections'
+
+/** The query of Settings' order mode of the sections. */
+export const ORDER_SECTIONS_QUERY = `?order=${ORDER_SECTIONS}`

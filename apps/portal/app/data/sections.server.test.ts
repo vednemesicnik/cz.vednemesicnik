@@ -19,6 +19,11 @@ const SPOLEK: SectionDraft = {
   keepsContent: true,
   name: 'Spolek',
 }
+const VYBOR: SectionDraft = {
+  groupEmail: 'vybor@vednemesicnik.test',
+  keepsContent: false,
+  name: 'Výbor',
+}
 
 let opened: OpenDatabase | undefined
 let sections: SectionStore
@@ -88,7 +93,48 @@ describe('the section store', () => {
     assert.equal((await sections.list()).length, 1)
   })
 
+  it('moves a section up or down from the order seen, and refuses an order that changed', async () => {
+    await sections.add(MARIE, SPOLEK, AT)
+    await sections.add(MARIE, REDAKCE, AT)
+    await sections.add(MARIE, VYBOR, AT)
+    let seen = (await sections.list()).map(({ id }) => id)
+    let names = async () => (await sections.list()).map(({ name }) => name)
+
+    assert.deepEqual(await sections.move(MARIE, seen[2]!, seen, 'up'), { ok: true })
+    assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
+
+    assert.deepEqual(await sections.move(MARIE, seen[0]!, seen, 'down'), {
+      ok: false,
+      reason: 'changed',
+    })
+    assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
+
+    let now = (await sections.list()).map(({ id }) => id)
+    assert.deepEqual(await sections.move(MARIE, now[0]!, now, 'up'), { ok: true })
+    assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
+  })
+
+  it('puts a new section at the end of an order that was changed', async () => {
+    await sections.add(MARIE, SPOLEK, AT)
+    await sections.add(MARIE, REDAKCE, AT)
+    let seen = (await sections.list()).map(({ id }) => id)
+    await sections.move(MARIE, seen[1]!, seen, 'up')
+    await sections.add(MARIE, VYBOR, AT)
+
+    assert.deepEqual(
+      (await sections.list()).map(({ name }) => name),
+      ['Redakce', 'Spolek', 'Výbor'],
+    )
+  })
+
   it('refuses every change of somebody who does not administer', async () => {
     assert.deepEqual(await sections.add(JANA, SPOLEK, AT), { ok: false, reason: 'not-admin' })
+    await sections.add(MARIE, SPOLEK, AT)
+    await sections.add(MARIE, REDAKCE, AT)
+    let seen = (await sections.list()).map(({ id }) => id)
+    assert.deepEqual(await sections.move(JANA, seen[1]!, seen, 'up'), {
+      ok: false,
+      reason: 'not-admin',
+    })
   })
 })

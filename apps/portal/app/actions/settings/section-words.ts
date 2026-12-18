@@ -5,6 +5,9 @@ import { linkCount } from '../links/link-words.ts'
 /* The sentences of the sections in Settings (`20a`–`20d`), as the copywriter settled them
    (threads f7bu46ic and 8ik4q6sk). */
 
+/** The heading of the sections' part of Settings. */
+export const SECTIONS_TITLE = 'Sekce'
+
 /** The longest name a section takes, which its field holds to as well. */
 export const NAME_MAX_LENGTH = 40
 
