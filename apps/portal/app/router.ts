@@ -18,7 +18,6 @@ import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.s
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import createHomeController from './actions/controller.tsx'
-import createGuidesController from './actions/guides/controller.ts'
 import createLinksController from './actions/links/controller.ts'
 import { createRenderLinks } from './actions/links/render-links.tsx'
 import createGoogleController from './actions/google/controller.tsx'
@@ -35,7 +34,6 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
-import { createGuideStore } from './data/guides.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
@@ -99,7 +97,6 @@ export function createAppRouter(dependencies: AppDependencies) {
   let people = createPeopleStore(database)
   let sections = createSectionStore(database)
   let links = createLinkStore(database)
-  let guides = createGuideStore(database)
   let answers = createGroupAnswers(dependencies.checkMembership, now)
   let groups = { answers, sections }
 
@@ -154,7 +151,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, guides, links, signedInUntil }))
+  router.map(routes, createHomeController({ domain, links, signedInUntil }))
   router.map(
     routes.google,
     createGoogleController({
@@ -168,7 +165,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  router.map(routes.guides, createGuidesController({ guides, origin }))
   router.map(
     routes.links,
     createLinksController({ links, renderLinks: createRenderLinks({ links }) }),
@@ -178,14 +174,13 @@ export function createAppRouter(dependencies: AppDependencies) {
     administrators,
     answers,
     domain,
-    guides,
     links,
     sections,
   })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(
     routes.settings.sections,
-    createSectionsController({ answers, domain, guides, links, renderSettings, sections }),
+    createSectionsController({ answers, domain, links, renderSettings, sections }),
   )
   router.map(
     routes.settings.admins,

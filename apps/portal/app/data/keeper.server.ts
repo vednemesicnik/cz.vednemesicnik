@@ -5,7 +5,7 @@ import { sql } from 'remix/data-table'
 export type Keeper = { email: string; groups: readonly string[] }
 
 /**
- * Whether the keeper may change what is in `sectionId` (`null`: _Pro všechny_, or a shared guide),
+ * Whether the keeper may change what is in `sectionId` (`null`: _Pro všechny_),
  * read inside the caller's transaction (`security.md` § Who may change what): the group of the
  * section marked to keep content is among their groups, and for a section, that section's group
  * too. `not-found` when the section is gone.

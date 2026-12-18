@@ -37,8 +37,8 @@ describe('Settings', () => {
     assert.equal((await jana.get(routes.settings.sections.add.href())).status, 404)
   })
 
-  it('warns while no section keeps the guides and links, until one is marked', async () => {
-    assert.match(await settingsPage(), /Návody a odkazy zatím nikdo nemůže upravovat/)
+  it('warns while no section keeps the links, until one is marked', async () => {
+    assert.match(await settingsPage(), /Odkazy zatím nikdo nemůže upravovat/)
 
     let saved = await addSection({
       group: 'vsichni@vednemesicnik.test',
@@ -47,7 +47,7 @@ describe('Settings', () => {
     })
     assert.equal(saved.status, 303)
     let page = await settingsPage()
-    assert.doesNotMatch(page, /Návody a odkazy zatím nikdo nemůže upravovat/)
+    assert.doesNotMatch(page, /Odkazy zatím nikdo nemůže upravovat/)
     assert.match(page, /Spolek/)
   })
 

@@ -7,9 +7,10 @@ import {
 } from 'remix/form-data-parser'
 import { formData } from 'remix/middleware/form-data'
 
-/* The largest form Portál reads: a guide of 40 000 characters, each up to 12 bytes once
-   URL-encoded, with room to spare. Portál takes no uploads. */
-const FORM_MAX_SIZE = 1024 * 1024
+/* The largest form Portál reads: a link, whose address of 2 000 characters, label of 80 and
+   description of 160 take up to 12 bytes each once URL-encoded, with room to spare. Portál takes
+   no uploads. */
+const FORM_MAX_SIZE = 64 * 1024
 
 function isLimitError(error: unknown): boolean {
   return (

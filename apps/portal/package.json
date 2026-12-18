@@ -21,12 +21,6 @@
   "dependencies": {
     "@vednemesicnik/server-kit": "workspace:*",
     "@vednemesicnik/ui": "workspace:*",
-    "hast-util-sanitize": "5.0.2",
-    "hast-util-to-jsx-runtime": "2.3.7",
-    "mdast-util-from-markdown": "2.1.0",
-    "mdast-util-gfm-table": "2.0.1",
-    "mdast-util-to-hast": "13.2.2",
-    "micromark-extension-gfm-table": "2.1.2",
     "remix": "3.4.0"
   },
   "devDependencies": {

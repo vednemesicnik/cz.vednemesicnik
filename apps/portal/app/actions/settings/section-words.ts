@@ -1,10 +1,9 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { guideCount } from '../guides/guide-words.ts'
 import { linkCount } from '../links/link-words.ts'
 
 /* The sentences of the sections in Settings (`20a`–`20d`), as the copywriter settled them
-   (thread f7bu46ic). */
+   (thread f7bu46ic, and without the guides 8ik4q6sk). */
 
 /** The longest name a section takes, which its field holds to as well. */
 export const NAME_MAX_LENGTH = 40
@@ -21,47 +20,42 @@ export function duplicateGroupMessage(sectionName: string): string {
 }
 
 /** `20c`: no section carries the mark yet. */
-export const NO_KEEPER_TITLE = 'Návody a odkazy zatím nikdo nemůže upravovat'
+export const NO_KEEPER_TITLE = 'Odkazy zatím nikdo nemůže upravovat'
 export const NO_KEEPER_TEXT = tied`U sekce, jejíž skupina sdružuje členy spolku, zvolte Upravit a zaškrtněte políčko „Podle této skupiny Portál pozná členy spolku“. Políčko můžete zaškrtnout i při přidání sekce.`
 
 /**
  * The lead of _Sekce_: who sees a section and in what order, and once a section is marked, who
- * may change the guides and the links.
+ * may change the links.
  */
 export function sectionsLead(keeperName: string | null): string {
   let lead =
     'Každou sekci vidí jen členové její skupiny Google. Na přehledu jsou sekce ve stejném pořadí jako tady.'
   return keeperName === null
     ? tied`${lead}`
-    : tied`${lead} Za členy spolku považuje Portál členy skupiny u sekce ${keeperName}. Ti mohou upravovat návody a odkazy jen v sekcích, které vidí. Sdílené návody a odkazy pro všechny mohou upravovat všichni členové spolku.`
+    : tied`${lead} Za členy spolku považuje Portál členy skupiny u sekce ${keeperName}. V každé sekci mohou odkazy upravovat jen členové spolku, kteří ji vidí. Odkazy v části Pro všechny mohou upravovat všichni členové spolku.`
 }
 
-export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení. Samotné oprávnění správce jim nedává přístup k sekcím ani právo upravovat návody a odkazy.`
+export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení. Samotné oprávnění správce jim nedává přístup k sekcím ani právo upravovat odkazy.`
 
 /** The mark, as the dialog's checkbox and the marked section's row say it (`20a`, `20b`). */
 export const KEEPER_LINE = 'Podle této skupiny Portál pozná členy spolku'
 
-/** The line of a section with no link and no guide. */
+/** The line of a section with no link. */
 export const EMPTY_SECTION_LINE = 'prázdná sekce'
 
 /**
- * What a section holds, on its row (`20a`): _2 odkazy · 1 návod_, a count of none left out, or that
- * it is empty. A narrow row may wrap: each number stays with its noun, and the dot with the count
- * before it, so no line starts with it.
+ * What a section holds, on its row (`20a`): _2 odkazy_, or that it is empty. The number stays with
+ * its noun on a narrow row.
  */
-export function contentsLine(links: number, guides: number): string {
-  let parts = [
-    ...(links === 0 ? [] : [linkCount(links)]),
-    ...(guides === 0 ? [] : [guideCount(guides)]),
-  ].map((part) => part.replace(' ', '\u00a0'))
-  return parts.length === 0 ? EMPTY_SECTION_LINE : parts.join('\u00a0· ')
+export function contentsLine(links: number): string {
+  return links === 0 ? EMPTY_SECTION_LINE : linkCount(links).replace(' ', '\u00a0')
 }
 
 /** `20d`: the note under a section whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string, keepsContent: boolean): string {
   let first = `Požádejte správce domény o povolení ověřování členství ve skupině ${groupEmail}.`
   return keepsContent
-    ? tied`${first} Bez ověření členství se sekce na přehledu nezobrazí a nikdo nebude moct upravovat návody ani odkazy.`
+    ? tied`${first} Bez ověření členství se sekce na přehledu nezobrazí a nikdo nebude moct upravovat odkazy.`
     : tied`${first} Bez ověření členství se sekce na přehledu nezobrazí.`
 }
 
@@ -72,18 +66,18 @@ export function unknownGroupNote(groupEmail: string, keepsContent: boolean): str
  */
 export function keeperCheckHint(isMarked: boolean, keeperName: string | null): string {
   if (isMarked) {
-    return tied`Chcete-li pro úpravy návodů a odkazů vybrat jinou sekci, zaškrtněte toto políčko u ní.`
+    return tied`Chcete-li, aby Portál poznal členy spolku podle jiné skupiny, zaškrtněte toto políčko u příslušné sekce.`
   }
   return keeperName === null
-    ? tied`Zaškrtnutím umožníte členům skupiny upravovat návody a odkazy v sekcích, které vidí. Teď je nemůže upravovat nikdo.`
-    : tied`Teď Portál pozná členy spolku podle skupiny u sekce ${keeperName}. Po uložení bude o právu upravovat návody a odkazy rozhodovat skupina vybraná výše.`
+    ? tied`Zaškrtnutím umožníte členům této skupiny upravovat odkazy v sekcích, které vidí, i v části Pro všechny. Teď odkazy nemůže upravovat nikdo.`
+    : tied`Teď Portál pozná členy spolku podle skupiny u sekce ${keeperName}. Pokud políčko zaškrtnete, po uložení bude Portál poznávat členy spolku podle skupiny vybrané výše.`
 }
 
 /** The hint under the group's field: what a change of the group does to people. */
 export function groupHint(dialog: 'add' | 'edit', isMarked: boolean): string {
   if (dialog === 'add') return tied`Sekci uvidí jen členové této skupiny.`
   return isMarked
-    ? tied`Po změně uvidí sekci jen členové nové skupiny. Podle ní také Portál pozná členy spolku pro úpravy návodů a odkazů. Obojí se projeví do deseti minut.`
+    ? tied`Po změně uvidí sekci jen členové nové skupiny. Podle nové skupiny také Portál pozná členy spolku. Obojí se projeví do deseti minut.`
     : tied`Po změně uvidí sekci jen členové nové skupiny. Změna se projeví do deseti minut.`
 }
 
@@ -109,14 +103,12 @@ export function removedMessage(name: string): string {
 }
 
 /** The error toast of an old link to the removal of the marked section (`20a`). */
-export function keeperNotRemovedMessage(name: string): string {
-  return `Nejdřív vyberte pro úpravy návodů a odkazů jinou sekci. Pak můžete sekci ${name} odebrat.`
-}
+export const KEEPER_NOT_REMOVED = tied`U jiné sekce nejdřív zaškrtněte políčko „${KEEPER_LINE}“ a změnu uložte.`
 
 /**
- * The error toast of an old link to the removal of a section that holds links or guides (`20a`),
- * as the copywriter settled it in #1500.
+ * The error toast of an old link to the removal of a section that holds a link (`20a`): the step
+ * first, which names no one, since an administrator outside the section's group cannot take it.
  */
 export function notEmptyMessage(name: string): string {
-  return tied`Sekci ${name} nejde odebrat. Jsou v ní odkazy nebo návody.`
+  return tied`Nejdřív je potřeba ze sekce ${name} odebrat všechny odkazy.`
 }

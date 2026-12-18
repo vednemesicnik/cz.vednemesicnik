@@ -5,20 +5,20 @@ import type { Section } from '../../../data/sections.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToSettings, rowIdParam, type PageContext, roleLost } from '../change-steps.ts'
-import { keeperNotRemovedMessage, notEmptyMessage, removedMessage } from '../section-words.ts'
+import { KEEPER_NOT_REMOVED, notEmptyMessage, removedMessage } from '../section-words.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
 
 /**
  * The marked section cannot be removed and its row has no _Odebrat_, so only an old link or a
  * second tab comes here: back to Settings with why (`20a`).
  */
-function keeperRefused(context: PageContext, section: Section): Response {
-  flashToast(context, { message: keeperNotRemovedMessage(section.name), tone: 'error' })
+function keeperRefused(context: PageContext): Response {
+  flashToast(context, { message: KEEPER_NOT_REMOVED, tone: 'error' })
   return backToSettings()
 }
 
 /**
- * A section that holds links or guides has no _Odebrat_ either: an old link or a second tab, back to Settings
+ * A section that holds links has no _Odebrat_ either: an old link or a second tab, back to Settings
  * with why (`20a`).
  */
 function notEmptyRefused(context: PageContext, section: Section): Response {
@@ -28,7 +28,6 @@ function notEmptyRefused(context: PageContext, section: Section): Response {
 
 /** _Odebrat_ of a section (`20b`): the question over Settings, for an empty one alone. */
 export function createAskRemoveSectionAction({
-  guides,
   links,
   renderSettings,
   sections,
@@ -39,10 +38,9 @@ export function createAskRemoveSectionAction({
       let id = rowIdParam(context.params.id)
       let section = id === null ? null : await sections.find(id)
       if (section === null) return backToSettings()
-      if (section.keepsContent) return keeperRefused(context, section)
-      let [live, written] = await Promise.all([links.list(), guides.list()])
-      let holds = (item: { sectionId: string | null }) => item.sectionId === section.id
-      if (live.some(holds) || written.some(holds)) {
+      if (section.keepsContent) return keeperRefused(context)
+      let live = await links.list()
+      if (live.some((link) => link.sectionId === section.id)) {
         return notEmptyRefused(context, section)
       }
 
@@ -65,7 +63,7 @@ export function createRemoveSectionAction({ sections }: SectionActionDependencie
       let result = await sections.remove(context.auth.identity.email, section.id)
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
-        if (result.reason === 'keeps-content') return keeperRefused(context, section)
+        if (result.reason === 'keeps-content') return keeperRefused(context)
         if (result.reason === 'not-empty') return notEmptyRefused(context, section)
         return backToSettings()
       }

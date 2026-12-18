@@ -22,7 +22,7 @@ export function notFound(): Response {
 
 /**
  * A change refused because somebody changed the link, its section's order or the person's right
- * to it first: the page as it is now, with why (product decision 12, as the guides have it).
+ * to it first: the page as it is now, with why (product decision 12).
  */
 export function changedMeanwhile(
   context: { get(key: unknown): unknown },

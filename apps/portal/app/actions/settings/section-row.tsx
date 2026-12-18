@@ -16,8 +16,6 @@ import { routes } from '../../routes.ts'
 import { contentsLine, KEEPER_LINE, unknownGroupNote } from './section-words.ts'
 
 export type SectionRowProps = {
-  /** How many guides the section holds. */
-  guides: number
   /** The membership service no longer knows the section's group (`20d`). */
   isUnknownGroup: boolean
   /** How many links the section holds that are not removed. */
@@ -27,14 +25,14 @@ export type SectionRowProps = {
 
 /**
  * `20a`: one section, its name over its group's address and what is in it; the marked section
- * says so on a third line, and neither it nor a section with links or guides has _Odebrat_. A group the service no longer knows has its note
- * under the row (`20d`).
+ * says so on a third line, and neither it nor a section with links has _Odebrat_. A group the
+ * service no longer knows has its note under the row (`20d`).
  */
 export function SectionRow(handle: Handle<SectionRowProps>) {
   return () => {
-    let { guides, isUnknownGroup, links, section } = handle.props
+    let { isUnknownGroup, links, section } = handle.props
     let id = String(section.id)
-    let isRemovable = !section.keepsContent && links === 0 && guides === 0
+    let isRemovable = !section.keepsContent && links === 0
 
     return (
       <AccessRow>
@@ -45,7 +43,7 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
             <AccessMeta>
               <EmailAddress email={section.groupEmail} />
             </AccessMeta>
-            <AccessMeta>{contentsLine(links, guides)}</AccessMeta>
+            <AccessMeta>{contentsLine(links)}</AccessMeta>
             {section.keepsContent ? <AccessMeta>{`${KEEPER_LINE}.`}</AccessMeta> : null}
           </AccessText>
         </AccessWho>
@@ -85,9 +83,9 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
 
 /**
  * `20a`, _Pro všechny_: what everybody signed in sees, which no group holds and nothing here edits,
- * with how many links and shared guides it holds.
+ * with how many links it holds.
  */
-export function EveryoneRow(handle: Handle<{ guides: number; links: number }>) {
+export function EveryoneRow(handle: Handle<{ links: number }>) {
   return () => (
     <AccessRow>
       <AccessWho>
@@ -95,8 +93,8 @@ export function EveryoneRow(handle: Handle<{ guides: number; links: number }>) {
         <AccessText>
           <AccessName>Pro všechny</AccessName>
           <AccessMeta>každý přihlášený</AccessMeta>
-          {handle.props.links === 0 && handle.props.guides === 0 ? null : (
-            <AccessMeta>{contentsLine(handle.props.links, handle.props.guides)}</AccessMeta>
+          {handle.props.links === 0 ? null : (
+            <AccessMeta>{contentsLine(handle.props.links)}</AccessMeta>
           )}
         </AccessText>
       </AccessWho>
