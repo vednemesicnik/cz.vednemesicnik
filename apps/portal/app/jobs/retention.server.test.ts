@@ -5,7 +5,8 @@ import { createAdministratorStore } from '../data/administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createSectionStore } from '../data/sections.server.ts'
-import { sweepRemovedLinks } from './retention.server.ts'
+import { createSourceAnswerStore } from '../data/source-answers.server.ts'
+import { SOURCE_ANSWER_DAYS, sweepRemovedLinks, sweepSourceAnswers } from './retention.server.ts'
 
 const MARIE = 'marie.horakova@vednemesicnik.test'
 const SPOLEK_GROUP = 'vsichni@vednemesicnik.test'
@@ -45,5 +46,20 @@ describe('the retention', () => {
     assert.equal(await sweepRemovedLinks(opened.database, AT), 1)
     assert.equal(await links.find(yesterday!.id), null)
     assert.equal((await links.find(today!.id))?.isRemoved, true)
+  })
+
+  it('deletes the sources’ answers received more than 30 days ago', async () => {
+    let answers = createSourceAnswerStore(opened!.database)
+    let old = AT.subtract({ hours: 24 * SOURCE_ANSWER_DAYS, seconds: 1 })
+    let recent = AT.subtract({ hours: 24 * SOURCE_ANSWER_DAYS - 1 })
+    await answers.keep(MARIE, 'publikace', '{"cards":[]}', old)
+    await answers.keep(MARIE, 'ucty', '{"cards":[]}', recent)
+
+    assert.equal(await sweepSourceAnswers(opened!.database, AT), 1)
+    assert.equal(await answers.read(MARIE, 'publikace'), null)
+    assert.deepEqual(await answers.read(MARIE, 'ucty'), {
+      cards: '{"cards":[]}',
+      receivedAt: recent,
+    })
   })
 })

@@ -44,7 +44,7 @@ export const nothingWaiting: WaitingFor = async () => []
 const LATE = Symbol('late')
 
 function waitFor(milliseconds: number): Promise<typeof LATE> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds, LATE).unref())
+  return new Promise((resolve) => setTimeout(resolve, milliseconds, LATE))
 }
 
 /**
