@@ -43,6 +43,7 @@ export type AppStyle = {
 
 /** Every folder in apps/ and its style; a new application picks one here. */
 export const RELEASE_STYLES: Record<string, AppStyle> = {
+  dokumenty: { latest: false, style: 'semver' },
   portal: { latest: false, style: 'semver' },
   publikace: { latest: false, style: 'semver' },
   schuzky: { latest: false, style: 'semver' },

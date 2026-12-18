@@ -664,7 +664,7 @@ button.vdm-sidebar__row { appearance: none; border: 0; background: transparent; 
 .vdm-sidebar__row + .vdm-sidebar__form > .vdm-sidebar__row { margin-top: -8px; }
 /* Nastavení is a page, so it has an active state like an item; Odhlásit se is an action and has none. */
 .vdm-sidebar__account--active, .vdm-sidebar__account--active:hover { background: var(--primary-light); color: var(--link-strong); font-weight: var(--font-weight-semibold); }
-/* App version (from Publikace): the last line of the foot, under Odhlásit se, in the column and in the menu, for
+/* App version (from Publikace): the last line of the foot, under Odhlásit se and Manuál, in the column and in the menu, for
    every signed-in role. Read a few times a month, so it is quieter than the rows above it: 12px in --text-tertiary, and the
    foot's 10px gap parts it from the account rows. A link to the version's release notes opens in a new tab with the
    external-link icon at the text's size and the hidden new-tab note, the shape of __site; with nothing to link to
@@ -673,6 +673,17 @@ button.vdm-sidebar__row { appearance: none; border: 0; background: transparent; 
 a.vdm-sidebar__version { transition: background-color var(--transition-fast), color var(--transition-fast); }
 a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .vdm-sidebar__version svg { flex: none; }
+/* Manuál (manualLabel): the app's manual, a public page opened in a new tab. A foot row under Odhlásit se and right above
+   the version, in the column and in the menu, for every signed-in role. It has the account rows' box, 13px text, colour
+   and hover, because someone new or stuck has to find it, not skip it like the version; the external-link icon at 1em and
+   the hidden new-tab note are the shape of __site; no active state, the manual is not a section of the app. The foot's
+   10px gap parts it from the account rows (also where Odhlásit se is a link row), and the version follows it 2px below
+   like a second row, so Manuál and the version read as one group about the app under the group about the person.
+   Measured: Manuál with its icon is about 62px of the column's 184px. Rozhodnuto 18. 12. 2026. */
+.vdm-sidebar__manual { display: flex; align-items: center; gap: 4px; }
+.vdm-sidebar__manual svg { flex: none; }
+.vdm-sidebar__row + .vdm-sidebar__manual { margin-top: 0; }
+.vdm-sidebar__manual + .vdm-sidebar__version { margin-top: -8px; }
 /* Below 768px: whole screen from Menu in AdminTopBar. */
 .vdm-sidebar--menu { width: 100%; min-height: 100dvh; padding: 0 12px 20px; gap: 16px; border-right: 0; }
 .vdm-sidebar--menu .vdm-sidebar__brand { margin: 0 -12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -705,6 +716,22 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-brandhead__end { margin-inline-start: auto; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--text-secondary); text-align: end; overflow-wrap: anywhere; }
 .vdm-brandhead__end strong { display: block; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
 @media (min-width: 768px) { .vdm-brandhead { padding: 20px 32px 14px; } }
+
+/* ---------- Page foot ----------
+   The last row of a page without the panel that a reader of the app's manual sees (a sign-in, a public form and its steps,
+   a guest's page): the way to the manual, the counterpart of the brand head at the top. The page is a
+   column at least the window's height and the foot is its last child, so on a short page it stands on the window's
+   bottom edge and on a long one after the content: one place at every width, never pinned over the content. A hairline
+   across the page over it, like the one under .vdm-brandhead, tells it from the page's last step: a form still ends with
+   its button. __link is centred, 13px in --text-secondary, a 44px tap target, the external-link icon at 1em and the
+   hidden new-tab note like the panel's Manuál; the manual opens in a new tab, so what the page holds stays filled in.
+   It carries the manual and nothing else, and only where the page's reader has a chapter in it. Padding 20px below 768px, 32px from 768px, as the brand head.
+   Rozhodnuto 18. 12. 2026. */
+.vdm-pagefoot { box-sizing: border-box; display: flex; justify-content: center; margin-top: auto; padding: 4px 20px 8px; border-top: 1px solid var(--border); font-family: var(--font-family); font-size: 13px; line-height: 1.5; }
+.vdm-pagefoot__link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-lg); color: var(--text-secondary); text-decoration: none; transition: background-color var(--transition-fast), color var(--transition-fast); }
+.vdm-pagefoot__link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.vdm-pagefoot__link svg { flex: none; }
+@media (min-width: 768px) { .vdm-pagefoot { padding: 4px 32px 8px; } }
 
 /* ---------- Tabs ---------- */
 .vdm-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); }

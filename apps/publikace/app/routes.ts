@@ -112,7 +112,8 @@ export const routes = route({
     },
   },
 
-  /* What the background jobs in Apps Script call, with a Google identity token and no cookie. A
+  /* What the background jobs in Apps Script call, with a Google identity token and no cookie, and
+     what Portál asks with a signed envelope. A
      deployed script keeps calling what it was written against, so a path here and a field in what
      it sends or gets back are never renamed in place: a change is a new version. */
   api: {
@@ -145,6 +146,12 @@ export const routes = route({
     articleComments: {
       claim: post('/api/v1/article-comments/claim'),
       report: post('/api/v1/article-comments/report'),
+    },
+    /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
+       § Sources): another app's server, so the call carries an envelope signed with
+       `SOURCE_SECRET_PORTAL` instead of a Google identity token. */
+    portal: {
+      waiting: post('/api/v1/portal/waiting'),
     },
   },
 

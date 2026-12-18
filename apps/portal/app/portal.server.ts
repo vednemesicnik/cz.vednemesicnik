@@ -14,6 +14,7 @@ import {
   openDatabase,
 } from './data/database.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
+import { createSourceAnswerStore } from './data/source-answers.server.ts'
 import { now } from './domain/time.ts'
 import {
   checkConfiguration,
@@ -21,10 +22,14 @@ import {
   groupMembershipEndpoint,
   initialAdminEmail,
   isProduction,
+  sourceEndpoints,
 } from './environment.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { createAppRouter } from './router.ts'
+import { createAskSource } from './sources/ask-source.server.ts'
+import { CATALOGUE, type Catalogue } from './sources/catalogue.ts'
+import { createWaitingFor, nothingWaiting } from './sources/waiting.server.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Portal = {
@@ -46,13 +51,19 @@ export type Portal = {
  *   the log line is all there is.
  * @param host.checkMembership The suite's and the fake app's membership service; never in production.
  * @param host.fakeGoogle The suite's and the fake app's Google; never in production.
+ * @param host.fetchSource How the suite and the fake app reach their fake sources; never in
+ *   production.
+ * @param host.sources The suite's and the fake app's catalogue of sources, in place of the real
+ *   one; never in production.
  */
 export async function createPortal(
   environment: Environment,
   host: {
     checkMembership?: MembershipCheck
     fakeGoogle?: FakeGoogle
+    fetchSource?: typeof fetch
     reportError?: ReportError
+    sources?: Catalogue
   } = {},
 ): Promise<Portal> {
   let reportError = host.reportError ?? ignoreErrors
@@ -64,6 +75,10 @@ export async function createPortal(
   if (host.checkMembership !== undefined && isProduction(environment)) {
     throw new Error('Falešná služba členství nikdy neběží jako produkce.')
   }
+  if ((host.fetchSource !== undefined || host.sources !== undefined) && isProduction(environment)) {
+    throw new Error('Falešné zdroje nikdy neběží jako produkce.')
+  }
+  let endpoints = sourceEndpoints(environment, host.sources ?? CATALOGUE)
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
@@ -81,6 +96,20 @@ export async function createPortal(
       host.checkMembership ??
       (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
+    let sources = endpoints.map((endpoint) => ({
+      ask: createAskSource({ endpoint, fetch: host.fetchSource, now, reportError }),
+      endpoint,
+    }))
+    let waitingFor =
+      sources.length === 0
+        ? nothingWaiting
+        : createWaitingFor({
+            now,
+            reportError,
+            sources,
+            store: createSourceAnswerStore(database.database),
+          })
+
     assets = await createAssets(environment)
     let router = createAppRouter({
       assets,
@@ -88,6 +117,7 @@ export async function createPortal(
       database: database.database,
       environment,
       fakeGoogle: host.fakeGoogle,
+      waitingFor,
     })
     let jobs = [
       startRetention(database.database, { reportError }),
@@ -97,9 +127,9 @@ export async function createPortal(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The jobs first: a run still writes into the database. */
+    /* The jobs and the sources' questions first: either still writes into the database. */
     async function close(): Promise<void> {
-      await Promise.allSettled(jobs.map((job) => job.stop()))
+      await Promise.allSettled([...jobs.map((job) => job.stop()), waitingFor.settle()])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 

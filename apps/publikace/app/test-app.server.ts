@@ -387,7 +387,8 @@ export async function seedAdmin(app: TestApp, email: string): Promise<void> {
   await app.directory.seedInitialAdmin(email, now())
 }
 
-const SEEDED_AT = Temporal.Instant.from('2026-11-18T09:00:00Z')
+/** When the seeds below happened. */
+export const SEEDED_AT = Temporal.Instant.from('2026-11-18T09:00:00Z')
 
 /** An issue with its three folders stored, completed or not. */
 export async function seedIssue(

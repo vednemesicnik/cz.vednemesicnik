@@ -1,7 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createTestBrowser, textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+import { routes } from './routes.ts'
 
 let fakeApp: FakeApp
 
@@ -47,5 +49,56 @@ describe('the fake app', () => {
       app: 'http://127.0.0.1:44410/',
       controls: 'http://127.0.0.1:44410/_fake',
     })
+  })
+})
+
+describe('the fake app pointed at a running Publikace', () => {
+  it('asks that app for its card, and says so on the controls', async () => {
+    let asked: string[] = []
+    let fake = await createFakeApp(
+      {
+        APP_ORIGIN: 'http://127.0.0.1:44410',
+        NODE_ENV: 'test',
+        SOURCE_URL_PUBLIKACE: 'http://127.0.0.1:44110',
+      },
+      {
+        async fetch(input) {
+          asked.push(input instanceof Request ? input.url : String(input))
+          return Response.json({
+            cards: [
+              {
+                count: 2,
+                href: 'http://127.0.0.1:44110/issues/VDM_2026_6',
+                kind: 'issue-progress',
+                total: 5,
+              },
+            ],
+          })
+        },
+      },
+    )
+    try {
+      let browser = createTestBrowser({
+        fetch: (request) => fake.fetch(request),
+        origin: 'http://127.0.0.1:44410',
+        /* The fake Google comes back as the administrator until the controls say otherwise. */
+        signIn: {
+          google: { answerAs() {} },
+          page: routes.signIn.href(),
+          start: routes.google.start.href(),
+        },
+      })
+      await browser.signIn()
+      let page = await textOf(browser.get(routes.home.href()))
+
+      assert.deepEqual(asked, ['http://127.0.0.1:44110/api/v1/portal/waiting'])
+      assert.match(page, /2 z 5/)
+      assert.match(
+        await textOf(fake.fetch(new Request('http://127.0.0.1:44410/_fake'))),
+        /Answered by the app at <code>http:\/\/127\.0\.0\.1:44110<\/code>/,
+      )
+    } finally {
+      await fake.close()
+    }
   })
 })

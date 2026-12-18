@@ -1,4 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it } from 'remix/test'
 
 import { appOrigin } from './auth/environment.server.ts'
@@ -196,4 +198,33 @@ describe('the fake app (pnpm app:fake)', () => {
       await control(fake, '/drive/down')
       assert.equal(fake.app.drive.calls.length, calls)
     }))
+
+  it('answers Portál’s fake with how the issue stands, for its editors-in-chief alone', async () => {
+    await withFakeApp(async (fake) => {
+      let ask = async (email: string) => {
+        let envelope = signEnvelope(
+          FAKE_ENVELOPE_SECRET,
+          JSON.stringify({ email }),
+          Math.floor(Date.now() / 1000),
+        )
+        let response = await fake.fetch(
+          new Request(new URL('/api/v1/portal/waiting', appOrigin(TEST_ENVIRONMENT)), {
+            body: JSON.stringify(envelope),
+            method: 'POST',
+          }),
+        )
+        assert.equal(response.status, 200)
+        return ((await response.json()) as { cards: unknown[] }).cards
+      }
+      assert.deepEqual(await ask('tomas.dvorak@vednemesicnik.test'), [
+        {
+          count: 1,
+          href: `${appOrigin(TEST_ENVIRONMENT)}/issues/VDM_2026_6`,
+          kind: 'issue-progress',
+          total: 4,
+        },
+      ])
+      assert.deepEqual(await ask('eva.mala@vednemesicnik.test'), [])
+    })
+  })
 })

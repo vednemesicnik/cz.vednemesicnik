@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -13,12 +14,12 @@ import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
+import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import createHomeController from './actions/controller.tsx'
-import createGuidesController from './actions/guides/controller.ts'
 import createLinksController from './actions/links/controller.ts'
 import { createRenderLinks } from './actions/links/render-links.tsx'
 import createGoogleController from './actions/google/controller.tsx'
@@ -27,7 +28,7 @@ import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSectionsController from './actions/settings/sections/controller.ts'
 import type { Assets } from './assets.ts'
-import { createGroupAnswers } from './auth/group-answers.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import { provideGroups } from './auth/membership.server.ts'
 import {
   createSessionCookie,
@@ -35,7 +36,6 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
-import { createGuideStore } from './data/guides.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
@@ -51,6 +51,10 @@ import { readForm } from './middleware/form-data.server.ts'
 import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
+import type { WaitingFor } from './sources/waiting.server.ts'
+
+/* The app's `static/` folder, whichever directory the process was started in: the manual's. */
+const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
 
 /**
  * The answer to a form whose CSRF token did not hold: a bare 403 for somebody signed in, and the
@@ -87,6 +91,8 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** What the sources say waits for an address (`architecture.md` § Sources). */
+  waitingFor: WaitingFor
 }
 
 /** The app's router, on what `createPortal` hands it. */
@@ -99,7 +105,6 @@ export function createAppRouter(dependencies: AppDependencies) {
   let people = createPeopleStore(database)
   let sections = createSectionStore(database)
   let links = createLinkStore(database)
-  let guides = createGuideStore(database)
   let answers = createGroupAnswers(dependencies.checkMembership, now)
   let groups = { answers, sections }
 
@@ -116,8 +121,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `compression()` above the files, because the stylesheet and the fonts are the
      *     largest things the app sends; Brotli at quality 4, as the host compresses the web,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - the fast exits next — `serveFavicons()` and `serveAssets()` — so a file request reaches
-     *     no session; `serveAssets()` also leaves the assets in the context,
+     *   - the fast exits next — `serveFavicons()`, `serveManual()` and `serveAssets()` — so a
+     *     file request reaches no session and the manual sets no cookie; `serveAssets()` also
+     *     leaves the assets in the context,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
@@ -136,6 +142,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
+      serveManual(STATIC_DIR),
       serveAssets(dependencies.assets),
       asyncContext(),
       render(dependencies.assets),
@@ -154,7 +161,15 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, guides, links, signedInUntil }))
+  router.map(
+    routes,
+    createHomeController({
+      domain,
+      links,
+      signedInUntil,
+      waitingFor: dependencies.waitingFor,
+    }),
+  )
   router.map(
     routes.google,
     createGoogleController({
@@ -168,7 +183,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  router.map(routes.guides, createGuidesController({ guides, origin }))
   router.map(
     routes.links,
     createLinksController({ links, renderLinks: createRenderLinks({ links }) }),
@@ -178,14 +192,13 @@ export function createAppRouter(dependencies: AppDependencies) {
     administrators,
     answers,
     domain,
-    guides,
     links,
     sections,
   })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(
     routes.settings.sections,
-    createSectionsController({ answers, domain, guides, links, renderSettings, sections }),
+    createSectionsController({ answers, domain, links, renderSettings, sections }),
   )
   router.map(
     routes.settings.admins,

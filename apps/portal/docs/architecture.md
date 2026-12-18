@@ -3,14 +3,14 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview, the links and the guides are built (#1499–#1502). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
 
 ```mermaid
 flowchart LR
-  P[Person on the domain] -- browser --> PORTAL
+  P[Person on the domain] -- "browser; /manual without a session" --> PORTAL
   subgraph Fly["Fly app cz-vednemesicnik, one process"]
     PORTAL["Portal<br/>portal.vednemesicnik.cz"]
     PUB["Publikace"]
@@ -38,12 +38,29 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 
 - **Remix 3**, server rendering, Node 26, `node:sqlite`, the design system and components from
   `packages/ui`, the server code from `packages/server-kit`;
-- `createPortal(environment, { reportError })` behind the host on `portal.vednemesicnik.cz`, its
-  variables `PORTAL_<name>`, its database `/data/portal.sqlite` beside the others;
+- `createPortal(environment, { reportError })` in `app/portal.server.ts`, the whole app as
+  `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened;
 - `APP_ORIGIN`, where the app is reached, required in production and `http://localhost:44400`
   outside it; `server.ts` serves the app alone on that port, and the fake app on
   `127.0.0.1:44410`;
 - semver versions, `portal-v1.0.0` first, the whole app behind its release gate until then.
+- **Production**: `portal.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web, Publikace, Účty and Schůzky
+  (`docs/_deploy-to-fly.md` § Portál):
+  - its variables are `PORTAL_<name>`, handed over without the prefix by the host's one rule for
+    every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
+    `production` is refused;
+  - only its start fails alone: a refused configuration leaves its host answering 503, and the
+    other apps keep serving;
+  - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
+    tagged `app: portal`; `app/host-contract.test.ts` holds `createPortal` to the shape the host
+    loads;
+  - the image knows which version it runs: the deploy bakes in the tag Portál's merge gets, or its
+    newest one, as `PORTAL_VERSION`, beside the short commit as `PORTAL_COMMIT`, which the panel's
+    foot shows and every error sent to Sentry carries;
+  - its database is `/data/portal.sqlite`, beside the others, and the host's backup copies it too;
+  - its DNS record is not proxied by Cloudflare, as every app's is, so that Fly holds its
+    certificate and another app's server or a script can reach it.
 
 ## Sign-in and groups
 
@@ -60,23 +77,6 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   for 1, so a person who leaves a group, or whose section gets another group, sees the change
   within 10 minutes rather than at the next sign-in ([security.md](security.md#who-sees-what)).
 
-## Shared guides
-
-The one part of the portal that answers without a session. A shared guide has an address of its
-own, readable by anybody who has it; every other path needs the session.
-
-- **Read only**: the public path renders a guide and nothing else: no form, no dashboard, no list
-  of the other guides. Writing a guide needs the session of a member of the association.
-- **Not indexed**: the public path answers with `X-Robots-Tag: noindex` and the page carries
-  `<meta name="robots" content="noindex">`, so a shared guide reaches only those it was sent to.
-- **No session on it**: no session middleware runs on `/shared/`, so it reads and sets no
-  cookie; it answers `Cache-Control: no-store`, `Referrer-Policy: same-origin` and a CSP without
-  script. Every miss is the same 404. The whole of it is in
-  [security.md § The shared path](security.md#the-shared-path).
-- **The old address keeps working**: the host answers `dokumenty.vednemesicnik.cz` with a
-  permanent redirect to the shared guides, so links sent out while the guides were on GitBook
-  still open. GitBook's site and its DNS record go once the redirect stands.
-
 ## Sources
 
 **The portal never reads another app's database or sheet** (decided 1 Dec 2026). Reading it
@@ -90,6 +90,22 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 → { "cards": [ { "kind": "requests", "count": 2, "oldestAt": "2026-11-28T09:14:00Z", "href": "https://…" } ] }
 ```
 
+- **A source is configured, not coded.** It is on when `SOURCE_URL_<SOURCE>` and
+  `SOURCE_SECRET_<SOURCE>` are set (`PORTAL_…` in production), its name lower-case letters and
+  digits; without a secret it is off, and a secret without a URL, a secret under 32 characters or
+  a URL that is not `https:` in production refuses the deployment. What its cards are called,
+  their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
+  code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
+  accepts only a kind the source is known to give; a source joins it in the issue that makes it
+  answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
+  computer, as the fake pair is.
+
+- **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
+  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, set in the image, with the plain
+  `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
+  Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
+  the link is checked against the origin it really has.
+
 - **Signed with a secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>` on the portal's side, the
   portal's own secret on the source's side), the envelope Účty's status API uses: HMAC-SHA256 over
   the timestamp and the payload, a window of minutes.
@@ -97,18 +113,26 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   would show nothing.
 - **Counts, a time and a link, never names or contents**, so no personal data of an applicant or a
   donor reaches the portal.
-- **Short timeouts and a cache.** An app in the process answers in milliseconds; an Apps Script
-  source can take seconds, so its answer is cached for minutes and the dashboard renders without
-  waiting for it. A source that fails shows as unavailable on its card, where its last answer
-  for that address put it; with no earlier answer, nothing shows.
-- A progress card (Publikace's issue) uses the same endpoint with its own `kind`.
+- **Short timeouts and a cache: the last answer.** The last answer of each source for each
+  address is kept, and an answer younger than the source's freshness (30 seconds for an app, 5
+  minutes for a sheet) is shown without asking. Otherwise the source is asked, once for any
+  number of pages at the same time, with a hard timeout of 10 seconds: the page waits half a
+  second at most for an app of the host and never for an Apps Script source, and an answer
+  that comes later is kept for the next view, which meanwhile shows the last answer with when it
+  was taken. A source that fails shows as unavailable on its card, where its last answer for that
+  address put it; with no earlier answer, nothing shows. A source that did not answer or refused
+  the call is not asked for a minute; an answer outside the contract fails that address alone. An
+  empty list deletes the kept answer, and is remembered in the process while it is fresh, so a
+  person nothing waits for does not make every view ask. A redirect counts as a refusal.
+- A progress card (Publikace's issue) uses the same endpoint with its own `kind`, and carries
+  `total`, of how many (`9 z 14`), an integer from 0 to 9 999 and at least `count`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
   a source whose items have one (Úkoly).
 
 ## What it keeps
 
 The portal's own database holds only what is its own: sessions, Settings (administrators, which
-group opens which section), the links, the guides with who changed them and when, and the last
+group opens which section), the links, and the last
 answer of each source for each address (kind, count, time and link, no names), so a source that
 fails keeps its card in place as unavailable ([product.md](product.md) decision 14). The media
 partnerships and the events stay on Google Drive and are only linked; the tasks are
@@ -125,16 +149,13 @@ SQL says for every Remix app; the order of writing is `rowid`, never the ID (#15
 ```mermaid
 erDiagram
   SECTION ||--o{ LINK : holds
-  SECTION ||--o{ GUIDE : holds
-  GUIDE ||--o{ GUIDE_EVENT : history
-  PERSON ||--o{ GUIDE_EVENT : acted
 
   SECTION {
     text id PK "a CUID"
     text name "Redakce; unique"
     text group_email "sefredaktorstvo@…; unique, changeable"
     int position "order on the dashboard"
-    int keeps_content "1 for the one section whose members keep guides and links (Spolek)"
+    int keeps_content "1 for the one section whose members keep the links (Spolek)"
     instant created_at
   }
   LINK {
@@ -149,28 +170,10 @@ erDiagram
     instant updated_at
     instant removed_at "set by Odebrat, cleared by Vrátit"
   }
-  GUIDE {
-    text id PK "a CUID"
-    text key "korektoruv-tahak; unique, at most 60, never changed"
-    text title "at most 120"
-    text body "Markdown, at most 40 000"
-    text section_id FK "null: shared at /shared/{key}"
-    int version "raised by every save"
-    instant created_at
-    text updated_by FK "email"
-    instant updated_at
-  }
-  GUIDE_EVENT {
-    text id PK "a CUID"
-    text guide_id FK "ON DELETE CASCADE"
-    text kind "created, imported, edited, shared, unshared, moved"
-    text actor_email FK
-    instant at
-  }
   SOURCE_ANSWER {
     text email PK "the address asked for"
     text source PK "publikace, ucty, …"
-    text cards "JSON as validated: kind, count, oldestAt or dueOn, href"
+    text cards "JSON as validated: kind, count, oldestAt or dueOn, total, href"
     instant received_at
   }
   PERSON {
@@ -195,50 +198,38 @@ erDiagram
 is as in Úkoly, and the last one cannot be removed.
 
 - **A section is a group's.** One group has at most one section (`group_email` unique), and
-  changing it in Settings keeps the section with its links and guides (`20b`). Exactly one
+  changing it in Settings keeps the section with its links (`20b`). Exactly one
   section may carry `keeps_content`, held by a partial unique index: its group's members are the
-  _members of the association_ who keep the guides and the links (product decision 8). An
+  _members of the association_ who keep the links (product decision 8). An
   administrator sets it with a checkbox in the section's dialog (`20b`), which moves it from the
   section that had it; nothing marks a section by itself, Settings warns while none is marked
-  (`20c`), and the marked section cannot be removed (product decision 20). A section with a link or
-  a guide cannot be removed (`20a`).
-- **_Pro všechny_ is no row.** A link with no section is for everybody; a guide with no section
-  is shared, so _shared_ is `section_id IS NULL` and nothing else. There is no guide for every
-  signed-in person that is not also public (`13a`: a section's group, or _Kdokoli s odkazem_).
+  (`20c`), and the marked section cannot be removed (product decision 20). A section with a link
+  cannot be removed (`20a`).
+- **_Pro všechny_ is no row.** A link with no section is for everybody.
 - **The order** is a plain `position`, rewritten for the few rows of one section when a link
-  moves up or down (`15c`); links and sections are few.
+  moves up or down (`15c`), and for the sections when an administrator moves one in Settings
+  (`20a`); links and sections are few. _Pro všechny_ is no row and stays last.
 - **A removed link** keeps its row with `removed_at`, so _Vrátit_ in the toast clears it; it is
   deleted the next night, once the day it was removed on is over in Prague.
-- **A save carries the `version` it was made on.** The update is one statement with
-  `WHERE version = ?`; no row changed means somebody saved first, and the page shows the guide as
-  it is now beside the unsaved text (product decision 12, `13c`). Every save writes a
-  `GUIDE_EVENT` in the same transaction: `edited` when the title or the text changed, and
-  `shared`, `unshared` or `moved` when the section did; a save that changes nothing writes
-  nothing, and `imported` marks a guide brought from GitBook (#1506). The person's unsaved text
-  comes back with the refused form only: nothing of it is stored. A link's edit
-  and removal carry its `version` the same way, and a move carries the section's order as the
-  person saw it: when the link or the order changed meanwhile, nothing is written and the page
-  shows the links as they are now.
-- **The history keeps no text**: who, when and what kind (`12b`). The guide's own `updated_by`
-  and `updated_at` say who changed it last, so the page and the list need no event.
-- **Deleting a guide** deletes its row and, by the cascade, its events, in one transaction
-  (product decision 13). No tombstone remains, and a key is free again: a new guide under it
-  answers at `/shared/{key}` only if it is shared itself, which makes it public by definition
-  ([security.md](security.md#the-shared-path)).
+- **A save carries the `version` it was made on.** A link's edit and removal are one statement
+  with `WHERE version = ?`, and a move carries the section's order as the person saw it: when the
+  link or the order changed meanwhile, nothing is written and the page shows the links as they are
+  now (product decision 12). A section's move in Settings carries the sections' order the same
+  way. The link's own `updated_by` and `updated_at` say who changed it last.
 - **The last answer of a source** is one row per address and source, replaced by each answer
   that passes the schema and deleted when the source answers an empty list. It serves both as
   the cache of minutes for a slow source and as the card shown while the source does not answer
   (product decision 14). Only the validated fields are stored: never a name, a title or a field
   the schema does not know.
-- **People are rows by address.** Links, guides and events name the address; the name shown is
+- **People are rows by address.** Links name the address; the name shown is
   the latest from Google.
 
 ### Background work
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Retention        | deletes guide events older than 3 years, source answers older than 30 days, links removed before today (Prague's day) |
-| Expired sessions | deletes them                                                                                                          |
-| People           | deletes a person no link, guide, event, administrator or session names                                                |
+| Work             | Does                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| Retention        | deletes source answers older than 30 days, links removed before today (Prague's day) |
+| Expired sessions | deletes them                                                                         |
+| People           | deletes a person no link, administrator or session names                             |

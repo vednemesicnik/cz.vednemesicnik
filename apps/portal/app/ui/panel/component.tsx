@@ -6,6 +6,7 @@ import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.t
 import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
 import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
+import { PanelManual } from '@vednemesicnik/ui/public/panel-manual/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
 import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
@@ -15,7 +16,7 @@ import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 
 /** The section a page belongs to. */
-export type PanelSection = 'guides' | 'links' | 'overview' | 'settings'
+export type PanelSection = 'links' | 'overview' | 'settings'
 
 export type PanelProps = {
   active: PanelSection
@@ -25,8 +26,9 @@ export type PanelProps = {
 
 /**
  * Portál's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Portál_, the
- * overview, _Návody_ (`12a`) and _Odkazy_ (`15a`), a line and _Nastavení_ for an administrator
- * alone, and in the foot the signed-in person with _Odhlásit se_ and, last, the version that runs.
+ * overview and _Odkazy_ (`15a`), a line and _Nastavení_ for an administrator
+ * alone, and in the foot the signed-in person with _Odhlásit se_, _Manuál_ and, last, the version
+ * that runs (`30a`).
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -38,9 +40,6 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelNav>
           <PanelItem href={routes.home.href()} isActive={active === 'overview'}>
             Přehled
-          </PanelItem>
-          <PanelItem href={routes.guides.index.href()} isActive={active === 'guides'}>
-            Návody
           </PanelItem>
           <PanelItem href={routes.links.index.href()} isActive={active === 'links'}>
             Odkazy
@@ -57,6 +56,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelFoot>
           <PanelUser displayName={person.displayName} email={person.email} />
           <PanelSignOut action={routes.signOut.href()} />
+          <PanelManual />
           <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>
       </SharedPanel>

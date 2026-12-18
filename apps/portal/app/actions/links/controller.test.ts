@@ -340,7 +340,16 @@ describe('Links', () => {
     })
     assert.equal(refused.status, 303)
     let after = await textOf(marie.get(routes.settings.index.href()))
-    assert.match(after, /Sekci Redakce nejde odebrat\. Jsou v\sní odkazy nebo návody\./)
+    assert.match(after, /Nejdřív je potřeba ze sekce Redakce odebrat všechny odkazy\./)
     assert.match(after, /Redakce/)
+  })
+
+  it('answers a form over its size 413, before anything reads it', async () => {
+    let response = await addLink(marie, {
+      label: 'a'.repeat(70_000),
+      section: 'everyone',
+      url: 'https://slack.external.test/',
+    })
+    assert.equal(response.status, 413)
   })
 })

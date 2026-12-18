@@ -1,6 +1,7 @@
 # 0159. Portál renders members' Markdown through an allow-list on the tree, and its history keeps no text
 
 - Date: 2026-12-17
+- Later: 0167
 - Issues: #1498
 
 ## Context

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manuál · Portál</title>
+    <meta
+      name="description"
+      content="Co v Portálu Vedneměsíčníku uvidíte, jak se starat o odkazy a jak správci nastavují sekce."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="/manual/ui/manual/manual.css" />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="Obsah">
+        <p><a href="#uvod">Úvod</a></p>
+        <ol>
+          <li><a href="#prihlaseni">Přihlášení</a></li>
+          <li><a href="#sekce-ktere-uvidite">Které sekce uvidíte</a></li>
+        </ol>
+        <p><a href="#prehled">Přehled</a></p>
+        <ol>
+          <li><a href="#karty">Karty</a></li>
+          <li><a href="#nedostupne">Když počet chybí</a></li>
+          <li><a href="#odkazy-na-prehledu">Odkazy sekcí</a></li>
+        </ol>
+        <p><a href="#odkazy">Odkazy</a></p>
+        <ol>
+          <li><a href="#kdo-upravuje">Kdo může odkazy upravovat</a></li>
+          <li><a href="#pridat-odkaz">Přidání a&nbsp;úprava odkazu</a></li>
+          <li><a href="#seradit">Pořadí odkazů</a></li>
+          <li><a href="#odebrat">Odebrání odkazu</a></li>
+        </ol>
+        <p><a href="#spravci">Správci</a></p>
+        <ol>
+          <li><a href="#sekce">Sekce a&nbsp;skupiny</a></li>
+          <li><a href="#clenove-spolku">Podle které skupiny Portál pozná členy spolku</a></li>
+          <li><a href="#pridat-spravce">Přidání a&nbsp;odebrání správce</a></li>
+        </ol>
+        <p><a href="#otazky">Když něco nejde</a></p>
+        <ol>
+          <li><a href="#chybi-sekce">Chybí mi sekce</a></li>
+          <li><a href="#nejde-prihlasit">Nejde se přihlásit</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <header id="uvod">
+          <p class="eyebrow">Vedneměsíčník · Portál</p>
+          <h1>Manuál Portálu</h1>
+          <p class="lead">
+            Na přehledu najdete odkazy pro všechny i&nbsp;pro své skupiny. Karty ukazují, co na vás
+            čeká v&nbsp;dalších aplikacích spolku. Z&nbsp;karty přejdete přímo do aplikace nebo
+            tabulky, kde věc vyřídíte.
+          </p>
+          <p>
+            Přejít na část o&nbsp;<a href="#prehled"><strong>přehledu</strong></a
+            >, o&nbsp;<a href="#odkazy"><strong>odkazech</strong></a> nebo na část pro
+            <a href="#spravci"><strong>správce</strong></a
+            >.
+          </p>
+          <p class="note-inline">
+            Všechny údaje na obrázcích jsou smyšlené, včetně jmen, adres a&nbsp;domény
+            vednemesicnik.test.
+          </p>
+        </header>
+
+        <section aria-labelledby="prihlaseni">
+          <h3 id="prihlaseni">Přihlášení</h3>
+          <p>
+            Otevřete <a href="/">portal.vednemesicnik.cz</a> a&nbsp;zvolte
+            <span class="ui">Přihlásit se přes Google</span>. Vyberte účet s&nbsp;adresou končící na
+            @vednemesicnik.cz. Přihlášení platí sedm dní od okamžiku přihlášení.
+          </p>
+          <figure>
+            <a href="/manual/img/prihlaseni.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/prihlaseni.webp"
+                width="2560"
+                height="1428"
+                alt="Přihlášení do Portálu s tlačítkem Přihlásit se přes Google."
+            /></a>
+            <figcaption>Přihlášení do Portálu.</figcaption>
+          </figure>
+          <p>Do Portálu se přihlaste zvlášť, i&nbsp;když už používáte třeba Publikaci.</p>
+          <p>
+            Odkaz <span class="ui">Manuál</span> najdete po přihlášení pod
+            <span class="ui">Odhlásit se</span> v&nbsp;panelu nebo v&nbsp;nabídce na telefonu.
+          </p>
+
+          <h3 id="sekce-ktere-uvidite">Které sekce uvidíte</h3>
+          <p>
+            Každá sekce patří jedné skupině Google. Na přehledu uvidíte všechny sekce, do jejichž
+            skupin patříte.
+          </p>
+          <ul>
+            <li>
+              Odkazy <strong>Pro všechny</strong> vidí každý po přihlášení. Na přehledu i&nbsp;na
+              stránce <span class="ui">Odkazy</span> jsou vždy poslední.
+            </li>
+            <li>
+              Pokud nepatříte do žádné skupiny, která tu má sekci, uvidíte odkazy
+              <strong>Pro všechny</strong> a&nbsp;mohou se vám zobrazit i&nbsp;karty. O&nbsp;přidání
+              do skupiny požádejte správce domény na adrese uvedené na přehledu.
+            </li>
+            <li>
+              Změna členství ve skupině se na přehledu projeví <strong>do deseti minut</strong>.
+            </li>
+          </ul>
+          <figure>
+            <a href="/manual/img/bez-skupiny.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/bez-skupiny.webp"
+                width="2560"
+                height="1428"
+                alt="Na přehledu je zpráva „Nejste v žádné skupině, která tu má sekci.“ a pod ní odkazy Pro všechny."
+            /></a>
+            <figcaption>Přehled bez sekcí skupin.</figcaption>
+          </figure>
+        </section>
+
+        <section aria-labelledby="prehled">
+          <h2 id="prehled">Přehled</h2>
+          <p>
+            Po přihlášení se otevře <span class="ui">Přehled</span>. Nahoře se mohou zobrazit karty.
+            Pod nimi najdete sekce svých skupin a&nbsp;na konci odkazy Pro všechny.
+          </p>
+          <figure>
+            <a href="/manual/img/prehled.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/prehled.webp"
+                width="2560"
+                height="1428"
+                alt="V řadě Čeká na vás jsou Úkoly, Účty a dvě tabulky Google. V řadě Jak to stojí hlásí Publikace 9 ze 14 schválených článků. Pod kartami je sekce Spolek."
+            /></a>
+            <figcaption>Karty nad sekcí Spolek.</figcaption>
+          </figure>
+
+          <h3 id="karty">Karty</h3>
+          <p>
+            Karty v&nbsp;řadě <span class="ui">Čeká na vás</span> ukazují, kolik věcí máte vyřídit,
+            třeba kolik žádostí o&nbsp;účet čeká. V&nbsp;řadě <span class="ui">Jak to stojí</span>
+            uvidíte například počet schválených článků v&nbsp;rozpracovaném vydání.
+          </p>
+          <ul>
+            <li>Celá karta slouží jako odkaz do aplikace nebo tabulky.</li>
+            <li>
+              Na kartě nenajdete jména ani obsah žádostí. Vedle počtu může být uvedeno, jak dlouho
+              čeká nejstarší žádost nebo kdy je nejbližší termín. Uplynulý termín je zvýrazněný.
+            </li>
+            <li>
+              O&nbsp;tom, komu se karta zobrazí, rozhoduje příslušná aplikace. Kartu s&nbsp;počtem
+              žádostí o&nbsp;účet vidí jen správci Účtů, kartu rozpracovaného vydání jen
+              šéfredaktoři.
+            </li>
+            <li>
+              <span class="ui">Nic nečeká</span> znamená, že při posledním ověření nebylo
+              v&nbsp;dané aplikaci nebo tabulce co vyřídit. Odkaz na kartě funguje dál.
+            </li>
+            <li>
+              U&nbsp;karet z&nbsp;tabulek Google je čas, kdy Portál počet zjistil, například
+              <span class="ui">stav v&nbsp;16:39</span>.
+            </li>
+          </ul>
+
+          <h3 id="nedostupne">Když počet chybí</h3>
+          <p>
+            Když se počet nepodaří zjistit, na kartě se místo něj zobrazí pomlčka a&nbsp;věta
+            <span class="ui">Počet teď není k&nbsp;dispozici.</span> Odkaz i&nbsp;zbytek přehledu
+            fungují dál. Stránku načtěte znovu nejdřív za minutu.
+          </p>
+          <figure>
+            <a href="/manual/img/karta-nedostupna.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/karta-nedostupna.webp"
+                width="2560"
+                height="1428"
+                alt="Karta Účty s pomlčkou místo počtu a větou Počet teď není k dispozici, vedle ní ostatní karty s počty."
+            /></a>
+            <figcaption>Na kartě Účtů chybí počet žádostí.</figcaption>
+          </figure>
+
+          <h3 id="odkazy-na-prehledu">Odkazy sekcí</h3>
+          <p>
+            V&nbsp;každé sekci najdete její odkazy. Pokud je můžete upravovat, zvolte vedle nadpisu
+            <span class="ui">Odkazy</span> možnost <span class="ui">Spravovat</span>. Otevře se
+            stránka <span class="ui">Odkazy</span>.
+          </p>
+        </section>
+
+        <section aria-labelledby="odkazy">
+          <h2 id="odkazy">Odkazy</h2>
+          <p>
+            V&nbsp;panelu nebo v&nbsp;nabídce na telefonu zvolte <span class="ui">Odkazy</span>.
+            Najdete tu odkazy ze všech sekcí, které vidíte, a&nbsp;nakonec odkazy Pro všechny.
+          </p>
+          <figure>
+            <a href="/manual/img/odkazy.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/odkazy.webp"
+                width="2560"
+                height="1428"
+                alt="Stránka Odkazy se sekcemi Spolek, Redakce a Výbor. U sekcí jsou volby Seřadit a Přidat odkaz, u každého odkazu Upravit a Odebrat."
+            /></a>
+            <figcaption>Odkazy z&nbsp;pohledu člena spolku.</figcaption>
+          </figure>
+
+          <h3 id="kdo-upravuje">Kdo může odkazy upravovat</h3>
+          <p>
+            Odkazy upravují <strong>členové spolku</strong>, a&nbsp;to v&nbsp;sekcích, které vidí,
+            a&nbsp;v&nbsp;části Pro všechny. Za členy spolku Portál považuje členy skupiny, kterou
+            správce označil v&nbsp;<a href="#clenove-spolku">Nastavení</a>. Pokud správce žádnou
+            skupinu neoznačí, odkazy nemůže upravovat nikdo.
+          </p>
+
+          <h3 id="pridat-odkaz">Přidání a&nbsp;úprava odkazu</h3>
+          <p>
+            U&nbsp;sekce zvolte <span class="ui">Přidat odkaz</span>, u&nbsp;odkazu
+            <span class="ui">Upravit</span>.
+          </p>
+          <figure>
+            <a href="/manual/img/pridat-odkaz.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/pridat-odkaz.webp"
+                width="2560"
+                height="1428"
+                alt="Dialog Přidat odkaz s poli Popisek, Adresa, Popis (nepovinné) a Sekce, kde je zvoleno Pro všechny."
+            /></a>
+            <figcaption>Dialog Přidat odkaz.</figcaption>
+          </figure>
+          <ul>
+            <li><strong>Popisek</strong> je text odkazu.</li>
+            <li>
+              <strong>Adresa</strong> musí začínat na https://. Pokud odkaz vede na Disk Google,
+              nastavte přístup k&nbsp;souboru nebo složce přímo na Disku. Přidáním odkazu se přístup
+              nezmění.
+            </li>
+            <li><strong>Popis</strong> je nepovinný řádek pod popiskem.</li>
+            <li>
+              V&nbsp;poli <strong>Sekce</strong> vyberte sekci nebo možnost
+              <strong>Pro všechny</strong>. Změnou výběru odkaz přesunete.
+            </li>
+          </ul>
+          <p>
+            Nový odkaz přidáte volbou <span class="ui">Přidat odkaz</span>, změny uložíte volbou
+            <span class="ui">Uložit</span>. Volbou <span class="ui">Zpět</span> dialog zavřete bez
+            uložení.
+          </p>
+
+          <h3 id="seradit">Pořadí odkazů</h3>
+          <p>
+            U&nbsp;sekce zvolte <span class="ui">Seřadit</span>. Šipkou u&nbsp;odkazu ho posunete
+            o&nbsp;jedno místo výš nebo níž. Řazení ukončíte volbou <span class="ui">Hotovo</span>.
+            Odkazy jsou na přehledu ve stejném pořadí.
+          </p>
+          <figure>
+            <a href="/manual/img/seradit.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/seradit.webp"
+                width="2560"
+                height="1428"
+                alt="V sekci Redakce jsou u odkazů šipky pro změnu pořadí a nahoře tlačítko Hotovo."
+            /></a>
+            <figcaption>Řazení odkazů v&nbsp;sekci Redakce.</figcaption>
+          </figure>
+
+          <h3 id="odebrat">Odebrání odkazu</h3>
+          <p>
+            Volbou <span class="ui">Odebrat</span> odkaz hned odeberete bez potvrzení. Pokud ho
+            chcete vrátit, ve zprávě dole zvolte <span class="ui">Vrátit</span>. Po dalším načtení
+            stránky už odkaz vrátit nepůjde.
+          </p>
+        </section>
+
+        <section aria-labelledby="spravci">
+          <h2 id="spravci">Správci</h2>
+          <p>
+            Správci vidí v&nbsp;panelu <span class="ui">Nastavení</span>. V&nbsp;Nastavení určují,
+            která skupina uvidí kterou sekci, a&nbsp;spravují sekce i&nbsp;seznam správců. Členství
+            ve skupinách spravuje správce domény v&nbsp;Google Workspace. Samotné oprávnění správce
+            nedává přístup k&nbsp;sekcím ani právo upravovat odkazy.
+          </p>
+          <figure>
+            <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/nastaveni.webp"
+                width="2560"
+                height="1428"
+                alt="V Nastavení jsou sekce Spolek, Redakce a Výbor. Za nimi následuje položka Pro všechny a pod ní začíná část Správci."
+            /></a>
+            <figcaption>Nastavení: sekce a&nbsp;správci.</figcaption>
+          </figure>
+
+          <h3 id="sekce">Sekce a&nbsp;skupiny</h3>
+          <p>
+            Zvolte <span class="ui">Přidat sekci</span>. Vyplňte pole
+            <strong>Název</strong> a&nbsp;<strong>Skupina Google</strong>. U&nbsp;sekce zvolte
+            <span class="ui">Upravit</span>, když chcete změnit její název nebo skupinu. Po změně
+            uvidí sekci jen členové nové skupiny. Změna se projeví do deseti minut.
+          </p>
+          <figure>
+            <a href="/manual/img/upravit-sekci.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/upravit-sekci.webp"
+                width="2560"
+                height="1428"
+                alt="Dialog Upravit sekci Spolek s poli Název a Skupina Google a se zaškrtnutým políčkem Podle této skupiny Portál pozná členy spolku."
+            /></a>
+            <figcaption>Úprava sekce Spolek.</figcaption>
+          </figure>
+          <ul>
+            <li>
+              Máte-li v&nbsp;Nastavení aspoň dvě sekce, zvolte u&nbsp;nadpisu Sekce tlačítko
+              <span class="ui">Seřadit</span>. Šipkou u&nbsp;sekce ji posunete o&nbsp;jedno místo
+              výš nebo níž. Řazení ukončíte volbou <span class="ui">Hotovo</span>. Na přehledu
+              i&nbsp;na stránce Odkazy jsou sekce ve stejném pořadí jako v&nbsp;Nastavení. Odkazy
+              Pro všechny jsou vždy poslední.
+            </li>
+            <li>
+              Volbu <span class="ui">Odebrat</span> najdete jen u&nbsp;prázdné sekce, u&nbsp;které
+              není zaškrtnuté políčko
+              <span class="ui">Podle této skupiny Portál pozná členy spolku</span>. Pokud
+              v&nbsp;sekci zbývají odkazy, požádejte člena spolku, který ji vidí, aby je přesunul
+              nebo odebral. Skupina v&nbsp;Googlu zůstane, i&nbsp;když sekci odeberete.
+            </li>
+            <li>
+              Pokud Nastavení skupinu nepřijme kvůli ověřování členství, požádejte správce domény,
+              aby pro ni ověřování povolil. Bez něj se sekce na přehledu nezobrazí.
+            </li>
+          </ul>
+
+          <h3 id="clenove-spolku">Podle které skupiny Portál pozná členy spolku</h3>
+          <p>
+            U&nbsp;sekce, jejíž skupina sdružuje členy spolku, zaškrtněte
+            <span class="ui">Podle této skupiny Portál pozná členy spolku</span>. Její členové pak
+            mohou upravovat odkazy v&nbsp;sekcích, které vidí, i&nbsp;v&nbsp;části Pro všechny.
+            Políčko můžete zaškrtnout jen u&nbsp;jedné sekce. Dokud ho nemá žádná, odkazy nemůže
+            upravovat nikdo a&nbsp;Nastavení na to upozorní.
+          </p>
+
+          <h3 id="pridat-spravce">Přidání a&nbsp;odebrání správce</h3>
+          <p>
+            Do pole <strong>Adresa účtu</strong> napište adresu na doméně spolku a&nbsp;zvolte
+            <span class="ui">Přidat</span>. U&nbsp;jiného správce zvolte
+            <span class="ui">Odebrat</span> a&nbsp;odebrání potvrďte. Účet hned ztratí možnost měnit
+            Nastavení. Přihlášení i&nbsp;přístup k&nbsp;sekcím jeho skupin zůstanou beze změny.
+          </p>
+        </section>
+
+        <section aria-labelledby="otazky">
+          <h2 id="otazky">Když něco nejde</h2>
+
+          <h3 id="chybi-sekce">Chybí mi sekce</h3>
+          <p>
+            Pokud vidíte upozornění <span class="ui">Na přehledu mohou chybět sekce</span>,
+            u&nbsp;některých skupin se nepodařilo ověřit členství. Za chvíli zvolte
+            <span class="ui">Zkusit znovu</span>.
+          </p>
+          <figure>
+            <a href="/manual/img/chybi-sekce.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/chybi-sekce.webp"
+                width="2560"
+                height="1428"
+                alt="Upozornění Na přehledu mohou chybět sekce s tlačítkem Zkusit znovu."
+            /></a>
+            <figcaption>U&nbsp;některých skupin se nepodařilo ověřit členství.</figcaption>
+          </figure>
+          <p>
+            Pokud upozornění nevidíte, počítejte s&nbsp;tím, že změna členství nebo skupiny
+            přiřazené k&nbsp;sekci se může projevit až za deset minut. Pokud sekce stále chybí,
+            požádejte správce domény o&nbsp;ověření členství ve skupině.
+          </p>
+
+          <h3 id="nejde-prihlasit">Nejde se přihlásit</h3>
+          <p>
+            Při přihlášení přes Google vyberte účet s&nbsp;adresou končící na @vednemesicnik.cz.
+            Pokud přihlášení vypršelo, přihlaste se znovu.
+          </p>
+        </section>
+
+        <footer>
+          <p>Manuál Portálu · Vedneměsíčník</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

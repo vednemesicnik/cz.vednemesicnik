@@ -21,19 +21,6 @@ export const routes = route({
     callback: get('/sign-in/google/callback'),
   },
 
-  /* Návody (`12a`–`13e`): a guide is named by its key, set once (decision 10); `new` is the form
-     of a new one, so no guide has that key. The delete's question has its address (`13d`). */
-  guides: {
-    index: get('/guides'),
-    add: get('/guides/new'),
-    create: post('/guides/new'),
-    show: get('/guides/:key'),
-    edit: get('/guides/:key/edit'),
-    update: post('/guides/:key/edit'),
-    askDelete: get('/guides/:key/delete'),
-    remove: post('/guides/:key/delete'),
-  },
-
   /* Odkazy (`15a`–`15d`), every signed-in person's to read and a member's of the association to
      keep. `?order=<section>` is the order mode of one section (`15c`), `?section=<section>` the
      section the new link's dialog starts in; a section is its id or `everyone` (Pro všechny). */
@@ -49,7 +36,8 @@ export const routes = route({
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`).
-     A row is named by its id, so no address reaches a URL or the request log. */
+     A row is named by its id, so no address reaches a URL or the request log. `?order=sections`
+     is the sections' order mode. */
   settings: {
     index: get('/admin/settings'),
     sections: {
@@ -59,6 +47,7 @@ export const routes = route({
       update: post('/admin/settings/sections/:id/edit'),
       askRemove: get('/admin/settings/sections/:id/remove'),
       remove: post('/admin/settings/sections/:id/remove'),
+      move: post('/admin/settings/sections/:id/move'),
     },
     admins: {
       add: post('/admin/settings/admins'),
@@ -67,3 +56,9 @@ export const routes = route({
     },
   },
 })
+
+/** The value of `order` that opens Settings' order mode of the sections (`20a`). */
+export const ORDER_SECTIONS = 'sections'
+
+/** The query of Settings' order mode of the sections. */
+export const ORDER_SECTIONS_QUERY = `?order=${ORDER_SECTIONS}`

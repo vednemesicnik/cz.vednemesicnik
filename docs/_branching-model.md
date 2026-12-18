@@ -76,7 +76,7 @@ flowchart LR
 4. **Contract.** Dropping the old structure is an issue of its own, and ships in a later
    release than the turn-on, never the same one, so rolling back to the previous image still
    works. It is the one destructive step: the web's deploy takes the pre-migration backup
-   itself, of every app's database: the web's, Publikace's, Účty's and Schůzky's.
+   itself, of every app's database: the web's, Publikace's, Účty's, Schůzky's and Portál's.
 
 When the old and the new structure cannot coexist — a new constraint the old data breaks, say
 — a gate does not help. That is the integration branch above: data and code land in one
@@ -250,8 +250,10 @@ so it cannot count on the tag existing yet: it finds the PR the push merged and 
 `MODE=version` for each application that shows its version (Publikace,
 [apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), Účty,
 [apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md), § The stack and where it
-runs, and Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
-§ The stack). An unchanged application runs its newest tag. A version that cannot be worked
+runs, Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
+§ The stack, and Portál,
+[apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md), § The stack and where
+it runs). An unchanged application runs its newest tag. A version that cannot be worked
 out never stops the deploy: the image then carries the commit alone.
 
 **When a run fails or is cancelled**, re-run it from the Actions page: the event is the same,

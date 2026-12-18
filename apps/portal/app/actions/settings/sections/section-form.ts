@@ -4,7 +4,7 @@ import {
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
-import type { GroupAnswers } from '../../../auth/group-answers.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { Section, SectionDraft } from '../../../data/sections.server.ts'
 import {
   duplicateGroupMessage,

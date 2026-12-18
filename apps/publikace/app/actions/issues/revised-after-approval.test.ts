@@ -15,9 +15,9 @@ import {
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { seedApproval } from '../../seed-approval.server.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
-const LENKA = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobodová' }
 const ISSUE = 'VDM_2026_7'
 const DETAIL = `/issues/${ISSUE}`
 const MARKED_AT = Temporal.Instant.from('2026-11-21T09:12:00Z')
@@ -122,34 +122,6 @@ async function reloaded(editor: TestBrowser, load: string, path = DETAIL): Promi
   return html
 }
 
-/** Every author of the article agreed through a run, archived in `Licence`: _Schváleno_. */
-async function approve(app: TestApp, articleId: string): Promise<void> {
-  let articles = createArticleStore(app.database)
-  await articles.takeProofreading(articleId, LENKA, MARKED_AT.subtract({ hours: 1 }), 'writing')
-  let marked = await articles.markFinalVersion({
-    at: MARKED_AT,
-    by: LENKA,
-    id: articleId,
-    pdf: {
-      attemptKey: `a-${articleId}`,
-      docModifiedAt: EXPORTED_AT,
-      fileId: `pdf-${articleId}`,
-      hash: `h-${articleId}`,
-    },
-    takenAt: MARKED_AT.subtract({ hours: 1 }),
-  })
-  assert.equal(marked.kind, 'done')
-  let at = stamp(MARKED_AT.add({ hours: 2 }))
-  await app.database.exec(
-    sql`UPDATE article_clauses
-        SET state = 'sent', claim_key = 'run-' || article_id, first_claimed_at = ${at},
-            sent_at = ${at}, reply_message_id = 'm-' || id, reply_received_at = ${at},
-            reply_text = 'Souhlasím', is_exact_consent = 1, approved_at = ${at},
-            consent_file_id = 'c-' || id
-        WHERE article_id = ${articleId}`,
-  )
-}
-
 /**
  * An article of two authors whose final version Lenka marked from the Doc as it was at
  * `EXPORTED_AT`, and whose both conversations are in `Licence`: _Schváleno_.
@@ -170,7 +142,7 @@ async function approved(): Promise<{
     sql`INSERT INTO article_authors (article_id, position, name, email)
         VALUES (${articleId}, 2, 'Ondřej Beneš', 'ondrej.benes@external.test')`,
   )
-  await approve(app, articleId)
+  await seedApproval(app, articleId, MARKED_AT, EXPORTED_AT)
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
   return { app, articleId, docId, editor, issueId }
@@ -597,7 +569,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
     let { app, articleId, docId, editor, issueId } = await approved()
     try {
       let newer = await seedArticle(app, issueId, 'Kino v tělocvičně')
-      await approve(app, newer.articleId)
+      await seedApproval(app, newer.articleId, MARKED_AT, EXPORTED_AT)
       let before = await opened(editor)
       assert.deepEqual(rowOrder(before.html), [newer.articleId, articleId])
 
@@ -618,7 +590,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
     let { app, articleId, docId, editor, issueId } = await approved()
     try {
       let second = await seedArticle(app, issueId, 'Kino v tělocvičně')
-      await approve(app, second.articleId)
+      await seedApproval(app, second.articleId, MARKED_AT, EXPORTED_AT)
       app.drive.reviseDoc(docId, EDITED_AT)
       app.drive.reviseDoc(second.docId, EDITED_AT)
       let { changed, html } = await opened(editor)
