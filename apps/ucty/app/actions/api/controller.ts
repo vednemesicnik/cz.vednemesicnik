@@ -1,9 +1,10 @@
 import { createController } from 'remix/router'
-
+import { readCappedText } from '@vednemesicnik/server-kit/capped-body.server.ts'
 import {
   type EnvelopeCaller,
   verifyEnvelope,
 } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+
 import type { RequestStore } from '../../data/requests.server.ts'
 import { normalizeEmail } from '../../domain/email.ts'
 import { now, pragueDate } from '../../domain/time.ts'
@@ -23,30 +24,6 @@ const STATUS_CODES = { invalid_payload: 400, invalid_signature: 401, too_large: 
 function answer(body: StatusAnswer): Response {
   let status = body.ok ? 200 : STATUS_CODES[body.error]
   return Response.json(body, { headers: { 'Cache-Control': 'no-store' }, status })
-}
-
-/**
- * The body as text, or `null` past `limit` bytes. A declared length over the limit is refused
- * before a byte is read; a body without one is read only as far as the limit.
- */
-async function readCapped(request: Request, limit: number): Promise<string | null> {
-  let declared = Number(request.headers.get('Content-Length') ?? 0)
-  if (declared > limit) return null
-  if (request.body === null) return ''
-  let reader = request.body.getReader()
-  let chunks: Uint8Array[] = []
-  let size = 0
-  while (true) {
-    let chunk = await reader.read()
-    if (chunk.done) return Buffer.concat(chunks).toString('utf8')
-    let { value } = chunk
-    size += value.byteLength
-    if (size > limit) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
 }
 
 /** The asked address, or `null` when the signed payload is not `{ "email": "…" }`. */
@@ -76,7 +53,7 @@ export default function createStatusController(dependencies: {
   return createController(routes.api, {
     actions: {
       async requestStatus(context: AppContext) {
-        let body = await readCapped(context.request, STATUS_BODY_LIMIT)
+        let body = await readCappedText(context.request, STATUS_BODY_LIMIT)
         if (body === null) {
           console.log('[status] refused: too_large')
           return answer({ error: 'too_large', ok: false })
