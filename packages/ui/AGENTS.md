@@ -193,7 +193,7 @@ the list's end (`isAtEnd`, `aria-disabled`); the cards of a dashboard: `Dashcard
 card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`) with
 `DashcardSource`, `DashcardCount` (`isMissing`, a dash only the eye reads) and its `DashcardUnit`,
 `DashcardLabel` with the arrow, `DashcardBar`, `DashcardMeta` (`data-late`) and `DashcardAge`,
-whose words end with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
+each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its

@@ -32,6 +32,7 @@ export function DashcardMeta(handle: Handle<DashcardMetaProps>) {
     let { children, isLate = false } = handle.props
     return (
       <span data-late={isLate ? '' : undefined} mix={metaStyle}>
+        <span class="vdm-sr-only">, </span>
         {children}
       </span>
     )

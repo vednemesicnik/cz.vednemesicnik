@@ -57,8 +57,8 @@ const cardStyle = css({
 /**
  * The design system's `Dashcard` (`11b`): a count from another app with the way to it. Its parts
  * are `DashcardSource`, `DashcardCount` (with `DashcardUnit`), `DashcardLabel`, `DashcardBar`,
- * `DashcardMeta` and `DashcardAge`; the parts end their words with a comma only a reader hears,
- * so the link is named _Účty, 2, Žádosti o účet, nejdéle čeká 4 dny_.
+ * `DashcardMeta` and `DashcardAge`; each part after the source starts with a comma only a reader
+ * hears, so the link is named _Účty, 2, Žádosti o účet, nejdéle čeká 4 dny_.
  */
 export function Dashcard(handle: Handle<DashcardProps>) {
   return () => {

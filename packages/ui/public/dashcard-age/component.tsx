@@ -16,5 +16,10 @@ const ageStyle = css({
  * just done the work can tell why the number does not match yet.
  */
 export function DashcardAge(handle: Handle<DashcardAgeProps>) {
-  return () => <span mix={ageStyle}>{handle.props.children}</span>
+  return () => (
+    <span mix={ageStyle}>
+      <span class="vdm-sr-only">, </span>
+      {handle.props.children}
+    </span>
+  )
 }

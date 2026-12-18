@@ -28,11 +28,11 @@ const goStyle = css({
 export function DashcardLabel(handle: Handle<DashcardLabelProps>) {
   return () => (
     <span mix={labelStyle}>
+      <span class="vdm-sr-only">, </span>
       {handle.props.children}
       <span aria-hidden="true" mix={goStyle}>
         →
       </span>
-      <span class="vdm-sr-only">, </span>
     </span>
   )
 }

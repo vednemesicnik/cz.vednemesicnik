@@ -38,8 +38,8 @@ export function DashcardCount(handle: Handle<DashcardCountProps>) {
     }
     return (
       <span mix={countStyle}>
-        {children}
         <span class="vdm-sr-only">, </span>
+        {children}
       </span>
     )
   }

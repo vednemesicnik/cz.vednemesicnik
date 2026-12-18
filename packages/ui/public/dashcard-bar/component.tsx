@@ -27,7 +27,8 @@ const fillStyle = css({
 /** A progress card's share done, under its label. */
 export function DashcardBar(handle: Handle<DashcardBarProps>) {
   return () => {
-    let share = Math.min(1, Math.max(0, handle.props.share))
+    let { share: given } = handle.props
+    let share = Number.isFinite(given) ? Math.min(1, Math.max(0, given)) : 0
     return (
       <span aria-hidden="true" mix={barStyle}>
         <span mix={fillStyle} style={{ width: `${Math.round(share * 1000) / 10}%` }} />

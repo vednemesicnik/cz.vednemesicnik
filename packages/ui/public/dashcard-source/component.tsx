@@ -13,10 +13,5 @@ const sourceStyle = css({
 
 /** A `Dashcard`'s first line: the app or the sheet that counted (_Účty_, _Tabulka Google_). */
 export function DashcardSource(handle: Handle<DashcardSourceProps>) {
-  return () => (
-    <span mix={sourceStyle}>
-      {handle.props.children}
-      <span class="vdm-sr-only">, </span>
-    </span>
-  )
+  return () => <span mix={sourceStyle}>{handle.props.children}</span>
 }

@@ -71,8 +71,8 @@ describe('Dashcard', () => {
         <DashcardAge>stav v 9:40</DashcardAge>
       </Dashcard>,
     )
-    assert.match(html, /<span data-late="" class="rmxc-[^"]+">termín 28\. 11\. už byl<\/span>/)
-    assert.match(html, /už byl<\/span><span class="rmxc-[^"]+">stav v 9:40<\/span><\/a>/)
+    assert.match(html, /<span data-late="" class="rmxc-[^"]+">.*?termín 28\. 11\. už byl<\/span>/)
+    assert.equal(heard(html), 'Úkoly, 3, Moje úkoly, termín 28. 11. už byl, stav v 9:40')
   })
 
   it('spans two tracks as a progress card, with its unit and its bar', async () => {
@@ -88,7 +88,7 @@ describe('Dashcard', () => {
     )
     assert.match(html, /<li data-wide="" class="rmxc-[^"]+">/)
     assert.match(html, /<span style="width: ?64\.3%;?" class="rmxc-[^"]+"><\/span>/)
-    assert.equal(heard(html), 'Publikace · rozpracované vydání, 9 z 14 schváleno, Články, ')
+    assert.equal(heard(html), 'Publikace · rozpracované vydání, 9 z 14 schváleno, Články')
     assert.match(
       html,
       new RegExp(
@@ -100,5 +100,6 @@ describe('Dashcard', () => {
   it('keeps the bar between empty and full', async () => {
     assert.match(await renderToString(<DashcardBar share={1.5} />), /width: ?100%/)
     assert.match(await renderToString(<DashcardBar share={-1} />), /width: ?0%/)
+    assert.match(await renderToString(<DashcardBar share={Number.NaN} />), /width: ?0%/)
   })
 })
