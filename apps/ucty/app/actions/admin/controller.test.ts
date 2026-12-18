@@ -92,7 +92,9 @@ describe('the administrators’ sign-in', () => {
   it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
-    await browser.get(routes.admin.signIn.href())
+    let signIn = await (await browser.get(routes.admin.signIn.href())).text()
+    // The sign-in ends with the page foot to the whole manual (30b).
+    assert.match(signIn, /<footer data-page-foot="" [^>]*><a href="\/manual" [^>]*>Manuál/)
     let before = browser.cookie('ucty_session')
 
     let response = await browser.signIn()
@@ -119,6 +121,11 @@ describe('the administrators’ sign-in', () => {
     assert.doesNotMatch(body, /ADMIN_EMAIL/)
     assert.doesNotMatch(body, /Přidáno|Správci|Odebrat|Změnit/)
     assert.match(body, /Odhlásit se/)
+    // Manuál stands under Odhlásit se, in the column and in the menu (30a).
+    assert.equal(
+      body.match(/Odhlásit se<\/button><\/form><a data-panel-manual="" href="\/manual"/g)?.length,
+      2,
+    )
     // Outside production the foot's last line says so and links nothing, in the column and in
     // the menu (2h61bu5l).
     assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)

@@ -6,6 +6,7 @@ import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.t
 import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
 import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
+import { PanelManual } from '@vednemesicnik/ui/public/panel-manual/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
 import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
@@ -29,8 +30,8 @@ export type PanelProps = {
 /**
  * Účty's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Účty_, the
  * sections with a line before _Nastavení_, and in the foot the signed-in administrator with
- * _Odhlásit se_ and, last, the version that runs, as the design system's sidebar gives every
- * app's panel (2h61bu5l).
+ * _Odhlásit se_, _Manuál_ and, last, the version that runs, as the design system's sidebar gives
+ * every app's panel (2h61bu5l, `30a`).
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -55,6 +56,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelFoot>
           <PanelUser displayName={administrator.displayName} email={administrator.email} />
           <PanelSignOut action={routes.admin.signOut.href()} />
+          <PanelManual />
           <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>
       </SharedPanel>
