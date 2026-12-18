@@ -117,6 +117,12 @@ describe('the page behind the link (20a)', () => {
       assert.ok(!textOf(html).includes('Zkuste článek vytvořit znovu.'))
     }))
 
+  it('ends without the manual’s page foot, since its readers have no chapter (30b)', () =>
+    withLink(async ({ key, visitor }) => {
+      let html = await (await visitor.get(`/l/${key}/article`)).text()
+      assert.doesNotMatch(html, /data-page-foot|href="\/manual/)
+    }))
+
   it('warns at once while the account is disconnected', () =>
     withLink(
       async ({ key, visitor }) => {
