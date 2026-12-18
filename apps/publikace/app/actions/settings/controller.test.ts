@@ -421,7 +421,9 @@ describe('settings, Soubory na Disku (14a, 14j)', () => {
         html.includes(`href="https://docs.google.com/spreadsheets/d/${TEST_REGISTRY}/edit"`),
       )
       assert.ok(html.includes(`href="https://docs.google.com/document/d/${TEST_TEMPLATE}/edit"`))
-      assert.equal(html.match(/target="_blank"/g)?.length, 3)
+      // The panel's _Manuál_, in the column and in the menu, opens a new tab too.
+      let newTabs = html.match(/<a [^>]*target="_blank"[^>]*>/g) ?? []
+      assert.equal(newTabs.filter((link) => !link.includes('href="/manual"')).length, 3)
     } finally {
       await app.close()
     }

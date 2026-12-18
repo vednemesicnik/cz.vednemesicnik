@@ -11,8 +11,9 @@ export type PanelVersionProps = {
 }
 
 /* The design system's `.vdm-sidebar__version` (`ds/components/bundle.css`, 2h61bu5l): quieter than the
-   rows above it, the hover only on the link, the whole width at 44 px in the menu. The line's
-   own gap spaces the icon, so the mark's margin goes. */
+   rows above it, the hover only on the link, the whole width at 44 px in the menu, and 2 px under
+   `PanelManual` like a second row of its group (`30a`). The line's own gap spaces the icon, so
+   the mark's margin goes. */
 const versionStyle = css({
   alignItems: 'center',
   alignSelf: 'flex-start',
@@ -32,12 +33,13 @@ const versionStyle = css({
   },
   '&:is(a):hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
   '& svg': { flex: 'none', marginLeft: 0 },
+  '[data-panel-manual] + &': { marginTop: '-8px' },
   '[data-panel][data-menu] &': { alignSelf: 'stretch', minHeight: '44px' },
 })
 
 /**
  * The design system's `.vdm-sidebar__version`, the last line of the panel's foot under _Odhlásit
- * se_ (2h61bu5l): _Verze ‹1.1.1›_ linking to the release's notes, or _Verze ‹commit›_ linking to
+ * se_ and _Manuál_ (2h61bu5l, `30a`): _Verze ‹1.1.1›_ linking to the release's notes, or _Verze ‹commit›_ linking to
  * the commit when no tag stands for it, in a new tab; _Vývojové prostředí_ as plain text outside
  * production; nothing when production has no version.
  */

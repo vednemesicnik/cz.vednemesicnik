@@ -45,6 +45,12 @@ describe('PanelVersion', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&:is\(a\):hover/)
   })
 
+  it('stands 2 px under the manual, as the second row of its group', async () => {
+    let html = await renderToString(<PanelVersion version={{ kind: 'development' }} />)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-panel-manual\] \+ & \{/)
+    assert.match(html, /margin-top: -8px/)
+  })
+
   it('draws nothing when production has no version', async () => {
     assert.equal(await renderToString(<PanelVersion version={null} />), '')
   })
