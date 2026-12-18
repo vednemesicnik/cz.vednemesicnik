@@ -92,7 +92,9 @@ describe('the administrators’ sign-in', () => {
   it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
     google.answerAs(MARIE)
     let browser = browserOf(app)
-    await browser.get(routes.admin.signIn.href())
+    let signIn = await (await browser.get(routes.admin.signIn.href())).text()
+    // The sign-in is one step that explains itself: the manual is linked from the panel only.
+    assert.doesNotMatch(signIn, /href="\/manual/)
     let before = browser.cookie('ucty_session')
 
     let response = await browser.signIn()
