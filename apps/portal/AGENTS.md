@@ -94,8 +94,10 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   Tomáš Dvořák in `sefredaktorstvo@`; Eva Malá in no group; an account off the domain; a failed
   return) and how the group-membership script answers (by its groups, not at all, or knowing no
   group), and what each fake source answers (its cards, nothing waiting, an empty list, slowly,
-  an error, a refused signature, or more than counts). It listens on 127.0.0.1
-  alone. `pnpm app:dev` will sign in with the real Google,
+  an error, a refused signature, or more than counts). With
+  `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` it asks a running `pnpm publikace:app:fake`
+  instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief. It
+  listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
