@@ -7,6 +7,7 @@ import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { createLinkStore } from '../data/links.server.ts'
+import { createSourceAnswerStore } from '../data/source-answers.server.ts'
 import { now } from '../domain/time.ts'
 import { SWEEP_INTERVAL_MS } from './session-sweep.server.ts'
 
@@ -21,6 +22,19 @@ export function sweepRemovedLinks(database: Database, at: Temporal.Instant): Pro
   return createLinkStore(database).sweep(today)
 }
 
+/** How long a source's last answer is kept after it came (product decision 17). */
+export const SOURCE_ANSWER_DAYS = 30
+
+/**
+ * Deletes the sources' answers that came more than `SOURCE_ANSWER_DAYS` ago: after a month, a card
+ * where it last stood would mislead more than no card.
+ *
+ * @returns How many answers went.
+ */
+export function sweepSourceAnswers(database: Database, at: Temporal.Instant): Promise<number> {
+  return createSourceAnswerStore(database).sweep(at.subtract({ hours: 24 * SOURCE_ANSWER_DAYS }))
+}
+
 /** The retention (`architecture.md` § Background work): once at the start and then every day. */
 export function startRetention(
   database: Database,
@@ -28,10 +42,12 @@ export function startRetention(
 ): PeriodicJob {
   return startPeriodicJob(
     async () => {
-      await sweepRemovedLinks(database, now())
+      let at = now()
+      await sweepRemovedLinks(database, at)
+      await sweepSourceAnswers(database, at)
     },
     {
-      failure: 'Removed links were not deleted',
+      failure: 'Removed links or old source answers were not deleted',
       intervalMs: SWEEP_INTERVAL_MS,
       reportError,
     },
