@@ -51,16 +51,6 @@ describe('sign-in and the overview', () => {
     )
   })
 
-  it('links the manual from the panel, opening it in a new tab', async () => {
-    let browser = testApp.browser()
-    await browser.signIn(JANA)
-    let html = await (await browser.get(routes.home.href())).text()
-
-    let link = html.match(/<a [^>]*href="\/manual"[^>]*>/)?.[0] ?? ''
-    assert.match(link, /target="_blank"/)
-    assert.match(link, /rel="noopener"/)
-  })
-
   it('signs in anybody on the domain and lands them on the overview', async () => {
     let browser = testApp.browser()
     let returned = await browser.signIn(JANA)

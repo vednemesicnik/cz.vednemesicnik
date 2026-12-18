@@ -6,7 +6,6 @@ import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.t
 import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
 import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
-import { PanelLink } from '@vednemesicnik/ui/public/panel-link/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
 import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
@@ -14,9 +13,6 @@ import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.t
 
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-
-/* Served by `serveManual()` above the routes, so it is no entry of `routes`. */
-const MANUAL_PATH = '/manual'
 
 /** The section a page belongs to. */
 export type PanelSection = 'links' | 'overview' | 'settings'
@@ -30,9 +26,7 @@ export type PanelProps = {
 /**
  * Portál's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Portál_, the
  * overview and _Odkazy_ (`15a`), a line and _Nastavení_ for an administrator
- * alone, and in the foot the signed-in person, _Manuál_ in a new tab, _Odhlásit se_ and, last,
- * the version that runs. The manual is a row of the foot rather than an item, since it is no
- * section of the app; `Panel.dc.html` draws no place for it.
+ * alone, and in the foot the signed-in person with _Odhlásit se_ and, last, the version that runs.
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -59,7 +53,6 @@ export function Panel(handle: Handle<PanelProps>) {
         </PanelNav>
         <PanelFoot>
           <PanelUser displayName={person.displayName} email={person.email} />
-          <PanelLink href={MANUAL_PATH}>Manuál</PanelLink>
           <PanelSignOut action={routes.signOut.href()} />
           <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>

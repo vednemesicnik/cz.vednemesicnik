@@ -70,8 +70,7 @@ co je pro všechny.
 ## Povrchy
 
 - **Obrazovky aplikace**: přihlášení, přehled, odkazy, Nastavení (jen správce). Panel vlevo, na telefonu horní lišta s nabídkou.
-- **Manuál** na `/manual`: statická stránka se snímky smyšlených údajů, odkaz _Manuál_ v patě
-  panelu ji otevře v nové záložce.
+- **Manuál** na `/manual`: statická stránka se snímky smyšlených údajů.
 - **E-maily** Portál neposílá žádné.
 - **Dialogy** mají vlastní adresu a fungují bez skriptu.
 

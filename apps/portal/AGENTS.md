@@ -105,7 +105,7 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
 - **Manual** — [static/manual/index.html](static/manual/index.html), what members, editors and
-  administrators read at `/manual`, linked from the panel, with its screenshots in
+  administrators read at `/manual`, with its screenshots in
   `static/manual/img/`. It changes in the PR that changes a screen, a step or a rule it
   describes: the text, and a screenshot retaken from `pnpm app:fake` when the screen no longer
   looks like it. Its Czech goes through `/ask-copy`.
