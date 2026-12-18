@@ -10,12 +10,12 @@ import {
   createTestApp,
   JOB_TOKEN,
   seedAdmin,
-  seedApproval,
   seedArticle,
   seedIssue,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { seedApproval } from '../../seed-approval.server.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
 const ISSUE = 'VDM_2026_7'

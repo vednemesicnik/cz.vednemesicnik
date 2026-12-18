@@ -33,6 +33,7 @@ flowchart TB
     HOST["The host<br/>routes by Host"]
     APP["Publikace<br/>createPublikace(environment)"]
     WEB["The magazine's web"]
+    PORTAL["Portál"]
     DB[("SQLite<br/>on the volume")]
   end
   SENTRY["Sentry"]
@@ -47,6 +48,7 @@ flowchart TB
   LINK -- "/l/{key}/…, no cookie, no CSRF" --> HOST
   USER -- "session cookie, CSRF" --> HOST
   JOBS -- "Google ID token" --> HOST
+  PORTAL -- "HMAC envelope<br/>SOURCE_SECRET_PORTAL" --> HOST
   HOST -- "publikace.vednemesicnik.cz" --> APP
   HOST --> WEB
   HOST -. "errors, scrubbed" .-> SENTRY
@@ -117,7 +119,7 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, or by the job's token, instead. A page under `/l/` or `/api/`
+page there is protected by its key, by the job's token, or by Portál's signed envelope, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
@@ -135,10 +137,12 @@ that needs a session belongs behind a guard instead.
   back into a failed one.
 - **Portál's call is the one without a token.** `/api/v1/portal/waiting` is proved by an envelope:
   HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
-  five minutes off, and a body over 4 KiB is refused unread. Without the secret the path answers 404. It answers counts and a link only, never a title or a name, and the log names the outcome,
+  five minutes off, and a body over 4 KiB is refused unread, a form's included: the form parser
+  never runs on `/api/`, nor on `/%61pi/`, which the router reads as the same path. Without the secret the path answers 404. It answers counts and a link only, never a title or a name, and the log names the outcome,
   never the address. What a holder of the secret learns is whether an address is an
   editor-in-chief, which is what Portál shows it. The membership service is asked about an
-  address and a group at most once in ten minutes, and the process keeps at most 2,000 answers
+  address and a group for a yes or a no at most once in ten minutes and for a "don't know" once a
+  minute, and the process keeps at most 2,000 answers
   (the kit's `sign-in/group-answers.server.ts`), so the memory has a ceiling; a leaked secret
   asking about ever new addresses would still spend the service's quota, and is replaced.
 

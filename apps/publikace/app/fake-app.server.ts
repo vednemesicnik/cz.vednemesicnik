@@ -26,11 +26,11 @@ import {
   createTestApp,
   JOB_TOKEN,
   seedAdmin,
-  seedApproval,
   seedArticle,
   seedBatch,
   type TestApp,
 } from './test-app.server.ts'
+import { seedApproval } from './seed-approval.server.ts'
 
 /*
  * The app on the fake Drive, the fake Mailer and a `:memory:` database, for trying the pages in a
@@ -167,7 +167,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     now().subtract({ hours: 20 }),
     'handedOver',
   )
-  /* One article its authors approved, for the count Portál's card shows (`9 z 14`). */
+  /* One article its authors approved, for the count Portál's card shows. */
   let approved = await seedArticle(app, issueId, 'Rozhovor s novou ředitelkou')
   await seedApproval(app, approved.articleId, now().subtract({ hours: 30 }))
   await app.directory.addGroup(MARIE.email, EDITORS, 'Šéfredaktorstvo', now())

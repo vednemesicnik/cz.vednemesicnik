@@ -1,0 +1,53 @@
+import { sql } from 'remix/data-table'
+
+import { createArticleStore } from './data/articles.server.ts'
+import { stamp } from './domain/time.ts'
+import { SEEDED_AT, type TestApp } from './test-app.server.ts'
+
+/**
+ * Makes an article _Schváleno_ (`01a`): a proofreader marks its final version at `marked` from
+ * the Doc as it was at `exported`, and every author agrees in a run two hours later, archived in
+ * `Licence`.
+ */
+export async function seedApproval(
+  app: TestApp,
+  articleId: string,
+  marked = SEEDED_AT.add({ hours: 1 }),
+  exported = marked.subtract({ minutes: 5 }),
+): Promise<void> {
+  /* To the millisecond the database keeps, so the take the mark names is the one stored. */
+  let markedAt = marked.round({ roundingMode: 'floor', smallestUnit: 'millisecond' })
+  let exportedAt = exported.round({ roundingMode: 'floor', smallestUnit: 'millisecond' })
+  let articles = createArticleStore(app.database)
+  let proofreader = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobodová' }
+  await articles.takeProofreading(
+    articleId,
+    proofreader,
+    markedAt.subtract({ hours: 1 }),
+    'writing',
+  )
+  let outcome = await articles.markFinalVersion({
+    at: markedAt,
+    by: proofreader,
+    id: articleId,
+    pdf: {
+      attemptKey: `a-${articleId}`,
+      docModifiedAt: exportedAt,
+      fileId: `pdf-${articleId}`,
+      hash: `h-${articleId}`,
+    },
+    takenAt: markedAt.subtract({ hours: 1 }),
+  })
+  if (outcome.kind !== 'done') {
+    throw new Error(`The final version was not marked (${outcome.kind}).`)
+  }
+  let at = stamp(markedAt.add({ hours: 2 }))
+  await app.database.exec(
+    sql`UPDATE article_clauses
+        SET state = 'sent', claim_key = 'run-' || article_id, first_claimed_at = ${at},
+            sent_at = ${at}, reply_message_id = 'm-' || id, reply_received_at = ${at},
+            reply_text = 'Souhlasím', is_exact_consent = 1, approved_at = ${at},
+            consent_file_id = 'c-' || id
+        WHERE article_id = ${articleId}`,
+  )
+}

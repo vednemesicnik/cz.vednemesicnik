@@ -10,13 +10,13 @@ import { now, stamp } from '../../../domain/time.ts'
 import {
   createTestApp,
   seedAdmin,
-  seedApproval,
   seedArticle,
   seedIssue,
   TEST_ENVIRONMENT,
   type TestApp,
 } from '../../../test-app.server.ts'
-import { WAITING_BODY_LIMIT } from './controller.ts'
+import { WAITING_BODY_LIMIT } from './answer-waiting.ts'
+import { seedApproval } from '../../../seed-approval.server.ts'
 
 const WAITING = '/api/v1/portal/waiting'
 const SECRET = 'portal-secret-of-at-least-thirty-two-characters'
@@ -119,6 +119,57 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       assert.equal((await post(app, 'x'.repeat(WAITING_BODY_LIMIT + 1))).status, 413)
       assert.equal((await ask(app, 42)).status, 400)
       assert.equal((await ask(app, 'no address')).status, 400)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('reads a form body itself, under its own limit, on the path as written or percent-encoded', async () => {
+    let { app } = await setup()
+    try {
+      for (let path of [WAITING, WAITING.replace('/api/', '/%61pi/')]) {
+        /* Node sends a streamed body only half-duplex, an option the DOM's `RequestInit` lacks. */
+        let init: RequestInit & { duplex: 'half' } = {
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(`a=${'x'.repeat(WAITING_BODY_LIMIT)}`))
+              controller.close()
+            },
+          }),
+          duplex: 'half',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          method: 'POST',
+        }
+        let response = await app.fetch(new Request(new URL(path, appOrigin(ENVIRONMENT)), init))
+        assert.equal(response.status, 413, path)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('logs the caller and the outcome, never the address', async (t) => {
+    let { app } = await setup((email) => (email === TOMAS ? MEMBER : NOT_MEMBER))
+    try {
+      let lines: string[] = []
+      t.mock.method(console, 'log', (line: unknown) => {
+        lines.push(String(line))
+      })
+      await ask(app, MARIE)
+      await ask(app, TOMAS)
+      await ask(app, EVA)
+      await ask(app, 'no address')
+      let portal = lines.filter((line) => line.startsWith('[portal]'))
+      assert.deepEqual(portal, [
+        '[portal] portal: nothing, no issue in progress',
+        '[portal] portal: nothing, no issue in progress',
+        '[portal] portal: nothing, not-editor',
+        '[portal] portal: refused, invalid_payload',
+      ])
+      assert.equal(
+        lines.some((line) => line.includes('vednemesicnik.test')),
+        false,
+      )
     } finally {
       await app.close()
     }

@@ -17,6 +17,7 @@ flowchart LR
     HOST["Front server<br/>routes by Host"]
     APP["Publikace<br/>Remix 3, Node 26, SQLite"]
     WEB["The magazine's web"]
+    PORTAL["Portál"]
   end
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in"]
@@ -35,6 +36,7 @@ flowchart LR
   APP -- "shared secret" --> GM
   APP -- "HMAC envelope" --> MS
   JOBS -- "Google ID token, /api/v1" --> APP
+  PORTAL -- "HMAC envelope, /api/v1/portal" --> APP
   JOBS -- "signed" --> MS
   JOBS -- "signed" --> RC
   JOBS --> DRV
