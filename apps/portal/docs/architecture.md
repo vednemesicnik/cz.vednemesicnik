@@ -10,7 +10,7 @@ since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ```mermaid
 flowchart LR
-  P[Person on the domain] -- browser --> PORTAL
+  P[Person on the domain] -- "browser; /manual without a session" --> PORTAL
   subgraph Fly["Fly app cz-vednemesicnik, one process"]
     PORTAL["Portal<br/>portal.vednemesicnik.cz"]
     PUB["Publikace"]
