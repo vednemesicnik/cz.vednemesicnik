@@ -12,7 +12,7 @@ export type Membership = {
   isUnsettled: boolean
   /**
    * Whether the person is a member of the association: in the group of the section marked to keep
-   * the guides and the links (product decisions 8, 20). `false` while no section carries the mark.
+   * the links (product decisions 8, 20). `false` while no section carries the mark.
    */
   keepsContent: boolean
   /** The sections whose group answered _member_, in their order. */
@@ -34,7 +34,7 @@ export function membershipOf(
 
 /**
  * Whether the person may change what belongs to a section, or with `null` what is for everybody
- * and the shared guides (`security.md` § Who may change what): a member of the association, and
+ * (`security.md` § Who may change what): a member of the association, and
  * for a section also in its group.
  */
 export function canKeep(membership: Membership, sectionId: string | null): boolean {

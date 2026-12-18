@@ -13,7 +13,7 @@ application has its own guide, read when the work is inside it:
 - **Schůzky** — [apps/schuzky/AGENTS.md](apps/schuzky/AGENTS.md): the association agrees on a
   meeting date, Remix 3 on `packages/ui`; first released as `schuzky-v1.0.0` (#1303).
 - **Portál** — [apps/portal/AGENTS.md](apps/portal/AGENTS.md): the association's intranet, what
-  waits for a person and their groups' guides and links, Remix 3 on `packages/ui`; being built
+  waits for a person and their groups' links, Remix 3 on `packages/ui`; being built
   for `portal-v1.0.0` (#1497).
 
 ## Repository Layout

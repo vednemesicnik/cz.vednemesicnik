@@ -6,11 +6,9 @@ import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { ListBoxHead } from '@vednemesicnik/ui/public/list-box-head/component.tsx'
 import { ListBoxTitle } from '@vednemesicnik/ui/public/list-box-title/component.tsx'
 
-import type { GuideSummary } from '../data/guides.server.ts'
 import type { Link } from '../data/links.server.ts'
 import { routes } from '../routes.ts'
 import { destinationOf, LINKS_TITLE } from './links/link-words.ts'
-import { OverviewGuideItem } from './overview-guides.tsx'
 
 export type OverviewLinksProps = {
   /** Whether the person may keep these links, who then sees _Spravovat_. */
@@ -64,21 +62,16 @@ export function OverviewLinks(handle: Handle<OverviewLinksProps>) {
 }
 
 /**
- * What is for everybody on the overview (`11a`): one plain list under _Pro všechny_, its links and
- * then the shared guides, with no head, since the section holds nothing else to tell them from;
- * Odkazy and Návody in the panel keep them.
+ * What is for everybody on the overview (`11a`): one plain list of links under _Pro všechny_,
+ * with no head, since the section holds nothing else to tell them from; Odkazy in the panel keeps
+ * them.
  */
-export function OverviewEveryoneLinks(
-  handle: Handle<{ guides: readonly GuideSummary[]; links: readonly Link[] }>,
-) {
+export function OverviewEveryoneLinks(handle: Handle<{ links: readonly Link[] }>) {
   return () => (
     <ListBox>
       <LinkList>
         {handle.props.links.map((link) => (
           <OverviewLinkItem link={link} />
-        ))}
-        {handle.props.guides.map((guide) => (
-          <OverviewGuideItem guide={guide} />
         ))}
       </LinkList>
     </ListBox>

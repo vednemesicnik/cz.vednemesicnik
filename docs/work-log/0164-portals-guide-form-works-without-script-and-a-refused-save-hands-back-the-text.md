@@ -1,6 +1,7 @@
 # 0164. Portál's guide form works without script, and a refused save hands back the text
 
 - Date: 2026-12-17
+- Later: 0167
 - Issues: #1502
 
 ## Context
