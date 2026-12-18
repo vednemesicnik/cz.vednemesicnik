@@ -2,8 +2,6 @@ import { redirect } from 'remix/response/redirect'
 import { firstSegmentOf } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
 
-export { firstSegmentOf, firstSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
-
 /*
  * Only the administrators' pages have a session (`20a`–`20f`). The applicant's pages are public,
  * so the session, the sign-in and CSRF, whose token lives in the session, do not run for them at
