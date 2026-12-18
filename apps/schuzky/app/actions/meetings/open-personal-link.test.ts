@@ -68,6 +68,8 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.doesNotMatch(html, /data-panel/)
     assert.doesNotMatch(html, /href="\/"/)
     assert.doesNotMatch(html, /Odhlásit se/)
+    // The page ends with the way to the invited's chapter of the manual (30b).
+    assert.match(html, /<footer data-page-foot="" [^>]*><a href="\/manual#pozvani" [^>]*>Manuál/)
   })
 
   it('reaches nothing but its meeting', async () => {
@@ -104,6 +106,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.match(choice, /href="\/sign-in\/google\?redirectTo=%2Fm%2F[^"]+"/)
     assert.match(choice, /E-mail, na který přišla pozvánka/)
     assert.doesNotMatch(choice, /Redakční rada/)
+    assert.match(choice, /<footer data-page-foot="" [^>]*><a href="\/manual#pozvani" [^>]*>Manuál/)
     assert.equal((await nobody.get('/m/nothing-here/i/x')).status, 404)
 
     await setState(key, 'cancelled')

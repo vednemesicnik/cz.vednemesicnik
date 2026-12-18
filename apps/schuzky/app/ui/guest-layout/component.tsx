@@ -2,11 +2,13 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { BrandHead } from '@vednemesicnik/ui/public/brand-head/component.tsx'
 import { BrandHeadEnd } from '@vednemesicnik/ui/public/brand-head-end/component.tsx'
+import { FootedPage } from '@vednemesicnik/ui/public/footed-page/component.tsx'
 import { GROWING_PAGE_COLUMN, PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
+import { INVITED_MANUAL } from '../invited-manual.ts'
 import { TALLEST_TOAST } from '../tallest-toast.ts'
 
 export type GuestLayoutProps = {
@@ -34,13 +36,14 @@ const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
 
 /**
  * A guest's page (`13b`): no panel and no _Odhlásit se_, since the link opens this one meeting
- * and nothing else; the brand row above says whose vote it is, so a forwarded link shows.
+ * and nothing else; the brand row above says whose vote it is, so a forwarded link shows, and
+ * the page ends with the way to the invited's chapter of the manual (`30b`).
  */
 export function GuestLayout(handle: Handle<GuestLayoutProps>) {
   return () => {
     let { children, email, isGrowing = false, isVoting = true, toast } = handle.props
     return (
-      <>
+      <FootedPage manualHref={INVITED_MANUAL}>
         <BrandHead appName="Schůzky">
           {email === undefined ? null : (
             <BrandHeadEnd>
@@ -53,7 +56,7 @@ export function GuestLayout(handle: Handle<GuestLayoutProps>) {
           {children}
           <PageToasts tallest={TALLEST_TOAST} toast={toast} />
         </main>
-      </>
+      </FootedPage>
     )
   }
 }

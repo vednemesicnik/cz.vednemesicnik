@@ -22,6 +22,7 @@ import { MAX_INVITEES } from '../../domain/public/invitees.ts'
 import type { SharedLinkEnd } from '../../domain/shared-link-end.ts'
 import { calendarDay } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
+import { INVITED_MANUAL } from '../../ui/invited-manual.ts'
 import { OrDivider } from '../../ui/or-divider/component.tsx'
 import { Document } from '../document.tsx'
 
@@ -53,7 +54,7 @@ export function GuestChoicePage(handle: Handle<GuestChoicePageProps>) {
     let start = `${routes.google.start.href()}?${new URLSearchParams({ redirectTo: meetingPath })}`
     return (
       <Document title="Schůzka je jen pro pozvané">
-        <CardPage>
+        <CardPage manualHref={INVITED_MANUAL}>
           <SoloCard hasWordmark title="Schůzka je jen pro pozvané">
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
@@ -108,7 +109,7 @@ export function LinkSentPage(handle: Handle<LinkSentPageProps>) {
     let { email, meetingKey } = handle.props
     return (
       <Document title="Podívejte se do e-mailu">
-        <CardPage>
+        <CardPage manualHref={INVITED_MANUAL}>
           <SoloCard title="Podívejte se do e-mailu">
             <SoloCardText>
               {tied`Pokud vám na adresu ${email} přijde nový osobní odkaz, otevřete ho. Nahradí předchozí.`}
@@ -146,7 +147,7 @@ export function ConfirmationSentPage(handle: Handle<ConfirmationSentPageProps>) 
     let { email, linkKey, meetingKey, refusal, title, toast } = handle.props
     return (
       <Document title="Podívejte se do e-mailu">
-        <CardPage>
+        <CardPage manualHref={INVITED_MANUAL}>
           <SoloCard title="Podívejte se do e-mailu">
             {refusal === undefined ? null : <Callout tone="error">{refusal}</Callout>}
             <SoloCardText>
@@ -203,7 +204,7 @@ export function LinkEndedPage(handle: Handle<LinkEndedPageProps>) {
     let { ended, title } = handle.props
     return (
       <Document title="Odkaz už neplatí">
-        <CardPage>
+        <CardPage manualHref={INVITED_MANUAL}>
           <SoloCard title="Odkaz už neplatí">
             <SoloCardText>{endedSentence(ended, title)}</SoloCardText>
           </SoloCard>
@@ -275,7 +276,7 @@ export function SharedLinkEndedPage(handle: Handle<SharedLinkEndedPageProps>) {
     let cardTitle = sharedEndTitle(ended)
     return (
       <Document title={cardTitle}>
-        <CardPage>
+        <CardPage manualHref={INVITED_MANUAL}>
           <SoloCard title={cardTitle}>
             <SoloCardText>{sharedEndSentence(ended, title, isFromEmail)}</SoloCardText>
           </SoloCard>
