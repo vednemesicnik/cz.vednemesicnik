@@ -34,7 +34,7 @@ A new source is a catalogue entry (its words through `/ask-copy`) plus its pair 
 owner answers the contract. The client follows no redirect and reports one as a refusal, so an
 Apps Script source, whose `/exec` always redirects, and whose links lead to another origin than
 its script, needs the contract weighed in its own issue first, as does a card
-that needs a status row such as `11a`'s, is a contract change to weigh in its own issue. Reasons to
+that needs a status row such as `11a`'s. Reasons to
 revisit: a source needing a per-person freshness, or the stored answers' 30 days proving too long.
 
 ## Turned down
