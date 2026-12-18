@@ -105,20 +105,20 @@ jobs:
           head_repo=$(jq -r .head.repo.full_name <<<"$pr")
           body=$(jq -r '.body // ""' <<<"$pr")
           merged_at=$(jq -r .merged_at <<<"$pr")
-          for app in publikace ucty schuzky; do
+          for app in publikace ucty schuzky portal; do
             BASE_REF=main HEAD_REF=$head_ref HEAD_REPO=$head_repo BODY=$body \
               MERGED_AT=$merged_at MODE=version APP=$app node scripts/release-version.ts \
               || echo "No version for $app; its image carries the commit alone."
           done
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
-      # Publikace's in createPublikace, Účty's in createUcty, Schůzky's in createSchuzky), so
-      # back up the still-running old machine BEFORE deploying when this push ships new
-      # migrations of any; the backup covers every database. base: main is required —
-      # paths-filter's default base is the repo default branch (dev), so without it the
-      # release diffs against merge-base(dev, main), which is empty at a dev→main merge and
-      # skips the backup every release. When base names the branch that was pushed to,
-      # paths-filter diffs against the commit before the push (github.event.before,
+      # Publikace's in createPublikace, Účty's in createUcty, Schůzky's in createSchuzky,
+      # Portál's in createPortal), so back up the still-running old machine BEFORE deploying
+      # when this push ships new migrations of any; the backup covers every database. base:
+      # main is required — paths-filter's default base is the repo default branch (dev), so
+      # without it the release diffs against merge-base(dev, main), which is empty at a
+      # dev→main merge and skips the backup every release. When base names the branch that was
+      # pushed to, paths-filter diffs against the commit before the push (github.event.before,
       # i.e. the previous main tip) — not a self-comparison — and auto-fetches that
       # base commit, so the default shallow checkout is fine.
       - uses: dorny/paths-filter@v4
@@ -131,6 +131,7 @@ jobs:
               - 'apps/publikace/db/migrations/**'
               - 'apps/ucty/db/migrations/**'
               - 'apps/schuzky/db/migrations/**'
+              - 'apps/portal/db/migrations/**'
       - name: Pre-migration database backup
         if: steps.changes.outputs.migrations == 'true'
         # No continue-on-error: a failed backup must block the deploy.
@@ -141,8 +142,8 @@ jobs:
       # a Fly runtime secret); org/project are non-secret build args. The build then
       # uploads source maps to Sentry and deletes them from the deployed assets. When
       # the secret/vars are unset the build simply skips Sentry (see docker/fly).
-      # Publikace's, Účty's and Schůzky's versions and commits are build args too, set as ENV in
-      # the image.
+      # Publikace's, Účty's, Schůzky's and Portál's versions and commits are build args too, set
+      # as ENV in the image.
       - run: >
           flyctl deploy --remote-only --wait-timeout 5m
           --build-secret sentry_auth_token="$SENTRY_AUTH_TOKEN"
@@ -154,11 +155,14 @@ jobs:
           --build-arg UCTY_COMMIT="${GITHUB_SHA::7}"
           --build-arg SCHUZKY_VERSION="$SCHUZKY_VERSION"
           --build-arg SCHUZKY_COMMIT="${GITHUB_SHA::7}"
+          --build-arg PORTAL_VERSION="$PORTAL_VERSION"
+          --build-arg PORTAL_COMMIT="${GITHUB_SHA::7}"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           PUBLIKACE_VERSION: ${{ steps.version.outputs.publikace }}
           UCTY_VERSION: ${{ steps.version.outputs.ucty }}
           SCHUZKY_VERSION: ${{ steps.version.outputs.schuzky }}
+          PORTAL_VERSION: ${{ steps.version.outputs.portal }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}

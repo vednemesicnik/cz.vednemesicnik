@@ -128,8 +128,9 @@ and gives nothing: what a person sees comes from their groups.
     that answers a name, a title or a link elsewhere puts none of it on a page.
 - **The answer is kept as the last answer** for that address and source (product decision 14),
   only in its validated form, and it is what the card shows while the source does not answer.
-- **The answer is not signed**: the portal asked a configured URL over HTTPS, and an in-process
-  app is reached through the host on the same machine.
+- **The answer is not signed**: the portal asked a configured URL over HTTPS, an app of the host
+  at its own public address and certificate ([architecture.md](architecture.md#sources),
+  log 0170).
 - **The fake sources run outside production only.** The suite and the fake app hand `createPortal`
   their own catalogue and the way to reach them, and production refuses both.
 

@@ -1,6 +1,7 @@
 # 0169. Publikace answers Portál by its own editor-in-chief rule, and an answer it is unsure of is an empty list
 
 - Date: 2026-12-18
+- Later: 0170
 - Issues: #1505
 
 ## Context
