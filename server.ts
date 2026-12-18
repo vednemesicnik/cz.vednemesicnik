@@ -1,6 +1,6 @@
 // The host: one Node server in front of the apps on this machine, the React Router web app
-// in apps/web, Publikace in apps/publikace, Účty in apps/ucty and Schůzky in apps/schuzky,
-// each by its hosts. Run directly by Node's type stripping.
+// in apps/web, Publikace in apps/publikace, Účty in apps/ucty, Schůzky in apps/schuzky and
+// Portál in apps/portal, each by its hosts. Run directly by Node's type stripping.
 
 import './server/default-node-env.ts'
 
@@ -11,6 +11,7 @@ import type { ServerBuild } from 'react-router'
 
 import { appEnvironment } from './server/app-environment.ts'
 import {
+  PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
   UCTY_HOSTS,
@@ -19,6 +20,7 @@ import {
   type AppRoute,
   createHostHandler,
 } from './server/create-host-handler.ts'
+import { createInProcessFetch } from './server/create-in-process-fetch.ts'
 import { createWebHandler } from './server/create-web-handler.ts'
 import { createEventStreams } from './server/event-streams.ts'
 import { registerShutdown } from './server/register-shutdown.ts'
@@ -74,6 +76,13 @@ const APPS: readonly AppEntry[] = [
     name: 'schuzky',
     prefix: 'SCHUZKY_',
   },
+  {
+    entry: 'portal.server.ts',
+    exportName: 'createPortal',
+    hosts: PORTAL_HOSTS,
+    name: 'portal',
+    prefix: 'PORTAL_',
+  },
 ]
 
 // An app's sources carry JSX, which Node's type stripping can't run. Its own loader from its
@@ -96,11 +105,17 @@ const loadApp = (app: AppEntry) => async () => {
   return appModule[app.exportName]
 }
 
+// How an app reaches another one in this process: in the process, never over the network, where
+// Cloudflare refuses the machine's own address (log 0170). It reads the apps at each call, by
+// which time the list below exists.
+const fetchInProcess = createInProcessFetch(() => hostedApps)
+
 // Started now and awaited by each app's requests only: a start runs on later ticks, so the port
 // below opens for the web first, and an app that fails to start fails alone.
 const hostedApps: (AppRoute & HostedApp)[] = APPS.map((app) => {
   const { close, fetch } = startApp({
     environment: appEnvironment(app.prefix, process.env),
+    fetch: fetchInProcess,
     load: loadApp(app),
     name: app.name,
     reportError: createAppErrorReporter({

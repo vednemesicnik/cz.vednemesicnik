@@ -4,7 +4,8 @@ import type { AppEnvironment, AppEnvironmentResult } from './app-environment.ts'
 /**
  * A running app as its entry returns it (`createPublikace` in
  * `apps/publikace/app/publikace.server.ts`, `createUcty` in `apps/ucty/app/ucty.server.ts`,
- * `createSchuzky` in `apps/schuzky/app/schuzky.server.ts`). Written out here so the host's
+ * `createSchuzky` in `apps/schuzky/app/schuzky.server.ts`, `createPortal` in
+ * `apps/portal/app/portal.server.ts`). Written out here so the host's
  * typecheck never reads an app's sources; each app's own typecheck holds its export to this
  * shape (`app/host-contract.test.ts`).
  */
@@ -21,6 +22,11 @@ export type ReportError = (error: unknown, area: string) => void
 
 /** What the host gives an app beside its record. */
 export type AppHost = {
+  /**
+   * Reaches a URL as `fetch` does, except that a URL on a host of an app in this process is
+   * answered by that app in the process, never over the network (log 0170).
+   */
+  fetch?: typeof fetch
   reportError?: ReportError
 }
 
@@ -32,6 +38,7 @@ export type CreateApp = (
 
 type StartAppOptions = {
   environment: AppEnvironmentResult
+  fetch?: typeof fetch
   load: () => Promise<CreateApp>
   logError?: (message: string, error?: unknown) => void
   name: string
@@ -59,14 +66,16 @@ const unavailable = () =>
  * isolated: once running, the app shares the process with the others (log 0084).
  *
  * @param options.environment The app's record, or why the host refuses to start it.
+ * @param options.fetch The host's fetch, handed to the app (`AppHost.fetch`).
  * @param options.load Imports the app's entry.
  * @param options.logError Where the reason a start failed goes; `console.error` by default.
- * @param options.name The app's name in the log, `publikace`, `ucty` or `schuzky`.
+ * @param options.name The app's name in the log, `publikace`, `ucty`, `schuzky` or `portal`.
  * @param options.reportError The host's error tracking: a failed start, and everything the app
  *   reports once running. Nothing by default.
  */
 export function startApp({
   environment,
+  fetch,
   load,
   logError = console.error,
   name,
@@ -84,7 +93,7 @@ export function startApp({
         })
       : load()
           .then((createApp) =>
-            createApp(environment.environment, { reportError }),
+            createApp(environment.environment, { fetch, reportError }),
           )
           .catch((error: unknown) => {
             logError(`[${name}] the start failed:`, error)
