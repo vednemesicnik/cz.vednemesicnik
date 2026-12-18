@@ -1,4 +1,5 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import { sql } from 'remix/data-table'
 import { html, type SafeHtml } from 'remix/html-template'
 
@@ -25,6 +26,7 @@ import {
   createTestApp,
   JOB_TOKEN,
   seedAdmin,
+  seedApproval,
   seedArticle,
   seedBatch,
   type TestApp,
@@ -47,6 +49,10 @@ const LENKA = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobod
 const ISSUE_NAME = 'VDM_2026_6'
 const ARTICLE_NAME = 'Školní jídelna po roce'
 const PROOFREADERS = 'korektori@vednemesicnik.test'
+/* The group Portál's fake lists its editors-in-chief in, with the two of its people in it
+   (`apps/portal/app/fake-app.server.ts`), so that each app's fake answers the other alike. */
+const EDITORS = 'sefredaktorstvo@vednemesicnik.test'
+const PORTAL_EDITORS = ['marie.horakova@vednemesicnik.test', 'tomas.dvorak@vednemesicnik.test']
 
 export const CONTROLS_PATH = '/_fake'
 
@@ -77,7 +83,10 @@ function button(path: string, label: string, fields: Record<string, string> = {}
 }
 
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
-  let app = await createTestApp({ environment })
+  /* Portál's fake signs its question of what waits with the same secret. */
+  let app = await createTestApp({
+    environment: { SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET, ...environment },
+  })
   let issues = createIssueStore(app.database)
   let links = createLinkStore(app.database)
   let articles = createArticleStore(app.database)
@@ -157,6 +166,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     JAKUB,
     now().subtract({ hours: 20 }),
     'handedOver',
+  )
+  /* One article its authors approved, for the count Portál's card shows (`9 z 14`). */
+  let approved = await seedArticle(app, issueId, 'Rozhovor s novou ředitelkou')
+  await seedApproval(app, approved.articleId, now().subtract({ hours: 30 }))
+  await app.directory.addGroup(MARIE.email, EDITORS, 'Šéfredaktorstvo', now())
+  app.setMembership(EDITORS, (email) =>
+    PORTAL_EDITORS.includes(email)
+      ? { displayName: null, groupName: 'Šéfredaktorstvo', status: 'member' }
+      : { groupName: 'Šéfredaktorstvo', status: 'not-member' },
   )
 
   async function articlePath(): Promise<string> {
@@ -342,6 +360,16 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <p>
             ${button('/sign-in', `Sign in as ${MARIE.email}`)}
             ${button('/sign-in/proofreader', `Sign in as ${LENKA.email}, a proofreader`)}
+          </p>
+        </section>
+
+        <section>
+          <h2>Portál</h2>
+          <p>
+            Portál's fake asks this app what waits for its person when it is started with
+            <code>SOURCE_URL_PUBLIKACE=${origin} pnpm portal:app:fake</code>. Its Marie Horáková and
+            Tomáš Dvořák are editors-in-chief here through <code>${EDITORS}</code>, so they see how
+            ${ISSUE_NAME} stands; its other people see nothing.
           </p>
         </section>
 

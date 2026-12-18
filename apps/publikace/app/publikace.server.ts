@@ -13,6 +13,7 @@ import {
   isProduction,
   issuesFolderId,
   mailSendEndpoint,
+  portalCallers,
   publicMailPerDay,
   scriptJobAccount,
   scriptTokenAudiences,
@@ -71,6 +72,7 @@ function checkConfiguration(environment: Environment): void {
   publicMailPerDay(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
   scriptTokenAudiences(environment)
   scriptJobAccount(environment)
+  portalCallers(environment)
 }
 
 /**
