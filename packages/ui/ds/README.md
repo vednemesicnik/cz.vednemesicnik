@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797514830-5d8c`** on 17 December 2026.
+**Copied from version `1797610423-5025`** on 18 December 2026.
 
 - **One copy for every Remix app.** Publikace, Účty, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -36,9 +36,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
-  `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element;
+  `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element, `__manual`
+  into `public/panel-manual/` and its rule on `__version` into `public/panel-version/`;
   `.vdm-topbar` and `__title` into `public/app-shell/`, `__menu` into `public/button-style.ts`;
-  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-brandhead*` into `public/brand-head/`; `.vdm-signin`, `__head`,
+  `.vdm-avatar` into `public/avatar/`; `.vdm-wordmark*` into `public/wordmark/`; `.vdm-brandhead*` into `public/brand-head/`; `.vdm-pagefoot` and `__link` into `public/page-foot/`, which `public/card-page/` and `public/footed-page/` draw; `.vdm-signin`, `__head`,
   `__names`, `__title` and `--wordmark` into `public/solo-card/`, `__text` into `public/solo-card-text/`,
   `__note` and `--quiet` into `public/solo-card-note/`, its rules for a link and a button into
   `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `public/parent-link/`;

@@ -15,12 +15,16 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **`public/`** is the whole of what the asset server hands a browser, and so every component
   and module that a browser can load: anything that imports nothing server-only lives here, an
   island or not (log 0118). The page frames are here, `public/card-page/` (`CardPage`, one card in
-  the middle of the window) and `public/brand-head/` (`BrandHead`, the mark and the two names
+  the middle of the window, which ends with the page foot), `public/footed-page/` (`FootedPage`, a
+  page at least the window's height that ends with it, which an app's frame under `BrandHead`
+  wraps itself in where the page's reader has a chapter in the manual), `public/page-foot/`
+  (`PageFoot`, _Manuál_ after a hairline, linking the manual or a chapter of it, whose address is
+  `public/manual-path.ts`) and `public/brand-head/` (`BrandHead`, the mark and the two names
   above a hairline) with `public/brand-head-end/` (`BrandHeadEnd`, whose page it is, at the row's
   end), and the page shell of the administrators' screens: `public/app-shell/` (the panel beside
   the page, the phone's top bar and menu), the panel's parts (`public/panel/`,
   `public/panel-brand/`, `public/panel-nav/`, `public/panel-item/`, `public/panel-separator/`,
-  `public/panel-foot/`, `public/panel-user/`, `public/panel-version/`),
+  `public/panel-foot/`, `public/panel-user/`, `public/panel-manual/`, `public/panel-version/`),
   `public/page-column.ts`, the page's padding and width, and the toast's place at the page's end:
   `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and `public/toast-room.ts`
   (`TOAST_ROOM`, spread into the page column's `css()`, and `toastScrollPadding`), both keyed on
@@ -102,9 +106,11 @@ asserts.
 attributes read by selectors in that one style, and writes no `vdm-*` class (Component API, § A
 package component styles itself). Ported so far: `Button`; `public/status-tag/` (`StatusTag`:
 `data-tone`, `data-on-tint`, `data-inline`); the page shell and navigation, which are the panel
-and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`),
+and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-count`,
+`PanelManual`'s `data-panel-manual`, which the version under it reads),
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
-(`data-brand-head`) and its `BrandHeadEnd` (`data-brand-head-end`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
+(`data-brand-head`) and its `BrandHeadEnd` (`data-brand-head-end`), `CardPage`, `FootedPage`,
+`PageFoot` (`data-page-foot`), `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
 sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
 `data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
 (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
