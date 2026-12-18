@@ -22,8 +22,9 @@ on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canv
 (#1499); the Google sign-in, the groups asked of the membership script, the panel, Settings and a
 placeholder overview listing the person's sections (#1500); the links on their page `/links` and
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
-Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard is not built
-yet, and the host does not serve it yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
+Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
+are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
+first (#1505). The host does not serve the app yet (#1507). Until `portal-v1.0.0` every path answers 404 in production.
 
 ## Commands
 
@@ -92,7 +93,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   returns (Marie Horáková, the first administrator, in every group; Jana Nováková in `vsichni@`;
   Tomáš Dvořák in `sefredaktorstvo@`; Eva Malá in no group; an account off the domain; a failed
   return) and how the group-membership script answers (by its groups, not at all, or knowing no
-  group). The sources' fakes arrive with the issue that calls them. It listens on 127.0.0.1
+  group), and what each fake source answers (its cards, nothing waiting, an empty list, slowly,
+  an error, a refused signature, or more than counts). It listens on 127.0.0.1
   alone. `pnpm app:dev` will sign in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
@@ -191,7 +193,7 @@ database. Nothing inside it waits on another call of it, nor on anything but the
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through
-`packages/ui`, and a part the package lacks (the dashboard card) is added there
+`packages/ui`, and a part the package lacks is added there, as the dashboard card was (#1504),
 in the change that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the

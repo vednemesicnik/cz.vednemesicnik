@@ -3,7 +3,7 @@
 What the portal does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500), and the links of the sections and of _Pro všechny_, on their page and on the overview (#1501). The guides, built in Portál (#1502), left it on 18 Dec 2026 for an app of their own, Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The first questions were answered the same day
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings and a placeholder overview are built (#1499, #1500), and the links of the sections and of _Pro všechny_, on their page and on the overview (#1501), and the dashboard's source cards on Portál's side, answered so far by a fake source (#1504). The guides, built in Portál (#1502), left it on 18 Dec 2026 for an app of their own, Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The first questions were answered the same day
 ([Decisions](#decisions)); the task board became an app of its own,
 [Úkoly](../../ukoly/docs/product.md), the same day (decision 7). The screens were first drawn on
 2 Dec 2026 ([design-project.md](design-project.md)), which settled decisions 8–16; the security
