@@ -16,18 +16,24 @@ import { canKeep, type Membership } from '../domain/membership.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
+import type { ShownCard } from '../sources/waiting.server.ts'
 import { Document } from './document.tsx'
 import { sectionKey } from './links/link-access.ts'
 import { EVERYONE_NAME } from './links/link-words.ts'
 import { OverviewEveryoneLinks, OverviewLinks } from './overview-links.tsx'
+import { SourceBands } from './source-bands.tsx'
 
 export type OverviewPageProps = {
+  /** Now, which the source cards' days and ages are said from. */
+  at: Temporal.Instant
   /** Without the `@`: the domain administrator's address is `admin@` on it (product decision 16). */
   domain: string
   /** The links that are not removed, each section's in its order. */
   links: readonly StoredLink[]
   membership: Membership
   person: SignedInPerson
+  /** What the sources say waits for the person, in the catalogue's order. */
+  sourceCards: readonly ShownCard[]
   toast?: PageToast
 }
 
@@ -35,16 +41,16 @@ export type OverviewPageProps = {
 const RETRY_HREF = `${routes.home.href()}?retry=1`
 
 /**
- * `/`, the overview, until the dashboard's cards take their place (#1504): the sections the
+ * `/`, the overview (`11a`): the sources' cards in their two bands, then the sections the
  * person's groups open, in their order, each with its links, and last _Pro všechny_ with the
- * links for everybody, which every signed-in person sees, in no group too (`11a`). In no group,
- * the sentence of `10b` naming whom to
- * write to; when a group could not be checked, the callout of `10c` in place of what is missing,
- * which never says the person is in no group (product decision 15).
+ * links for everybody, which every signed-in person sees, in no group too. In no group, the
+ * sentence of `10b` naming whom to write to; when a group could not be checked, the callout of
+ * `10c` in place of what is missing, which never says the person is in no group, while the
+ * sources' cards still show (product decision 15).
  */
 export function OverviewPage(handle: Handle<OverviewPageProps>) {
   return () => {
-    let { domain, links, membership, person, toast } = handle.props
+    let { at, domain, links, membership, person, sourceCards, toast } = handle.props
     let linksOf = (sectionId: string | null) => links.filter((link) => link.sectionId === sectionId)
     let forEverybody = linksOf(null)
     let isInNoGroup = !membership.isUnsettled && membership.sections.length === 0
@@ -54,6 +60,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
       <Document title="Přehled">
         <Layout active="overview" person={person} title="Přehled" toast={toast}>
           <PageTitle>Přehled</PageTitle>
+          <SourceBands at={at} cards={sourceCards} />
           {membership.sections.map((section) => {
             let own = linksOf(section.id)
             return (
