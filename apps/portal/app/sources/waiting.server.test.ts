@@ -65,6 +65,7 @@ async function setUp({ isHeld = false, isSlow = false } = {}) {
   return {
     answers,
     asked,
+    settle: () => waitingFor.settle(),
     /** Lets every held question answer, and the waiting store write. */
     async release() {
       for (let resolve of waiting.splice(0)) resolve()
@@ -158,5 +159,22 @@ describe('what waits for an address in the sources', () => {
     sources.later(SOURCE_PAUSE)
     sources.answers.push(answer(4))
     assert.deepEqual(await sources.shown(JANA), [{ count: 4, isUnavailable: false, takenAt: null }])
+  })
+
+  it('waits for a question still out when closing, and asks nothing new after', async () => {
+    let sources = await setUp({ isHeld: true })
+    sources.answers.push(answer(2))
+    await sources.shown()
+    let isSettled = false
+    let settled = sources.settle().then(() => {
+      isSettled = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(isSettled, false)
+    await sources.release()
+    await settled
+    sources.later({ minutes: 1 })
+    assert.deepEqual(await sources.shown(), [{ count: 2, isUnavailable: false, takenAt: START }])
+    assert.equal(sources.asked.length, 1)
   })
 })

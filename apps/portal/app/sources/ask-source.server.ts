@@ -91,6 +91,7 @@ export function createAskSource({
       return failed(`${source.name} did not answer`, { isOurs: false, isTransport: true })
     }
     if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
       let isRefusal = response.status < 500
       return failed(`${source.name} answered with HTTP ${response.status}`, {
         isOurs: isRefusal,

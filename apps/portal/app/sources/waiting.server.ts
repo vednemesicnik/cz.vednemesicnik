@@ -18,9 +18,12 @@ export const PAGE_WAIT_MS = 500
 /** How long nobody asks a source that did not answer, so a dead one does not slow every page. */
 export const SOURCE_PAUSE = Temporal.Duration.from({ minutes: 1 })
 
-/* Past this many failures kept, those older than an hour are forgotten. */
+/* Past this many notes in one map of failures or empty answers, those older than an hour go. */
 const PRUNE_AT = 1000
-const FORGET_FAILURE_AFTER = Temporal.Duration.from({ hours: 1 })
+const FORGET_NOTE_AFTER = Temporal.Duration.from({ hours: 1 })
+
+/* How long closing waits for the questions still out, inside the host's limit for every app. */
+const SETTLE_MS = 3000
 
 /** A source that is turned on, with its client. */
 export type AskedSource = { ask: AskSource; endpoint: SourceEndpoint }
@@ -37,7 +40,8 @@ export type ShownCard = {
 
 /**
  * The cards of every source for the signed-in person's address, in the catalogue's order, and
- * `settle()`, which waits for the questions still out, so none writes after the database closes.
+ * `settle()`, which starts no question any more and waits a few seconds at most for those still
+ * out, so that none is cut off mid-write when the database closes.
  */
 export type WaitingFor = {
   (email: string): Promise<ShownCard[]>
@@ -86,12 +90,13 @@ export function createWaitingFor({
   let failures = new Map<string, Temporal.Instant>()
   let emptied = new Map<string, Temporal.Instant>()
   let pausedUntil = new Map<string, Temporal.Instant>()
+  let isClosing = false
 
   /* Notes `key` in `times`, first forgetting the notes older than an hour once there are many. */
   function note(times: Map<string, Temporal.Instant>, key: string, at: Temporal.Instant): void {
     if (times.size >= PRUNE_AT) {
       for (let [other, when] of times) {
-        if (Temporal.Instant.compare(when.add(FORGET_FAILURE_AFTER), at) <= 0) times.delete(other)
+        if (Temporal.Instant.compare(when.add(FORGET_NOTE_AFTER), at) <= 0) times.delete(other)
       }
     }
     times.set(key, at)
@@ -167,6 +172,7 @@ export function createWaitingFor({
     if (isFreshlyEmpty) return []
     let pause = pausedUntil.get(source.name)
     if (pause !== undefined && Temporal.Instant.compare(at, pause) < 0) return shownKept(true)
+    if (isClosing) return shownKept(false)
 
     let attempt = asking.get(key) ?? start(entry, email, key)
     let outcome = source.isSlow ? LATE : await Promise.race([attempt, waitFor(pageWaitMs)])
@@ -180,7 +186,9 @@ export function createWaitingFor({
       (await Promise.all(sources.map((entry) => shownFor(entry, email)))).flat(),
     {
       async settle() {
-        await Promise.allSettled(asking.values())
+        isClosing = true
+        let limit = new Promise((resolve) => setTimeout(resolve, SETTLE_MS).unref())
+        await Promise.race([Promise.allSettled(asking.values()), limit])
       },
     },
   )
