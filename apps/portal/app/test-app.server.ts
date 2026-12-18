@@ -53,8 +53,12 @@ export const ENVIRONMENT: Environment = {
 
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
-/** Starts the app on a temporary database; `close()` removes it. */
-export async function startTestApp(prefix: string) {
+/**
+ * Starts the app on a temporary database; `close()` removes it. With `isHostFetch` the fake
+ * sources answer through the host's `fetch`, as the apps in its process do, rather than the fake's
+ * own `fetchSource`.
+ */
+export async function startTestApp(prefix: string, { isHostFetch = false } = {}) {
   let directory = await mkdtemp(join(tmpdir(), `portal-${prefix}-`))
   let databaseFile = join(directory, 'portal.sqlite')
   let google = createFakeGoogle(MARIE)
@@ -70,7 +74,7 @@ export async function startTestApp(prefix: string) {
         return membership.check(email, group)
       },
       fakeGoogle: google,
-      fetchSource: sources.fetch,
+      ...(isHostFetch ? { fetch: sources.fetch } : { fetchSource: sources.fetch }),
       sources: FAKE_CATALOGUE,
     },
   )
