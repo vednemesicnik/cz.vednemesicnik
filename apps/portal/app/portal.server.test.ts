@@ -166,18 +166,6 @@ describe('createPortal', () => {
     await assert.rejects(createPortal(PRODUCTION, { sources: [] }), /Falešné zdroje/)
   })
 
-  it('takes the host’s fetch for its sources in production', async () => {
-    let app = await createPortal(
-      {
-        ...PRODUCTION,
-        SOURCE_SECRET_PUBLIKACE: 'tajemstvi-zdroje-nejmene-32-znaku-dlouhe',
-        SOURCE_URL_PUBLIKACE: 'https://publikace.vednemesicnik.test',
-      },
-      { fetch: async () => Response.json({ cards: [] }) },
-    )
-    await app.close()
-  })
-
   it('closes once, however often it is asked', async () => {
     let app = await createPortal({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' })
     let first = app.close()

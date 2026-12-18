@@ -22,11 +22,6 @@ export type ReportError = (error: unknown, area: string) => void
 
 /** What the host gives an app beside its record. */
 export type AppHost = {
-  /**
-   * Reaches a URL as `fetch` does, except that a URL on a host of an app in this process is
-   * answered by that app in the process, never over the network (log 0170).
-   */
-  fetch?: typeof fetch
   reportError?: ReportError
 }
 
@@ -38,7 +33,6 @@ export type CreateApp = (
 
 type StartAppOptions = {
   environment: AppEnvironmentResult
-  fetch?: typeof fetch
   load: () => Promise<CreateApp>
   logError?: (message: string, error?: unknown) => void
   name: string
@@ -66,7 +60,6 @@ const unavailable = () =>
  * isolated: once running, the app shares the process with the others (log 0084).
  *
  * @param options.environment The app's record, or why the host refuses to start it.
- * @param options.fetch The host's fetch, handed to the app (`AppHost.fetch`).
  * @param options.load Imports the app's entry.
  * @param options.logError Where the reason a start failed goes; `console.error` by default.
  * @param options.name The app's name in the log, `publikace`, `ucty`, `schuzky` or `portal`.
@@ -75,7 +68,6 @@ const unavailable = () =>
  */
 export function startApp({
   environment,
-  fetch,
   load,
   logError = console.error,
   name,
@@ -93,7 +85,7 @@ export function startApp({
         })
       : load()
           .then((createApp) =>
-            createApp(environment.environment, { fetch, reportError }),
+            createApp(environment.environment, { reportError }),
           )
           .catch((error: unknown) => {
             logError(`[${name}] the start failed:`, error)

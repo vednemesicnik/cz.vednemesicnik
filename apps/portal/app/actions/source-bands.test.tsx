@@ -112,21 +112,6 @@ describe('the sources’ cards when a source is slow', () => {
   })
 })
 
-describe('the sources’ cards through the host’s fetch', () => {
-  before(async () => {
-    testApp = await startTestApp('source-bands-host', { isHostFetch: true })
-  })
-
-  after(async () => {
-    await testApp.close()
-  })
-
-  it('asks the sources through the fetch the host hands over', async () => {
-    let page = await overviewOf(MARIE)
-    assert.match(page, /Moje úkoly[\s\S]*Jak to stojí[\s\S]*9 z 14<[\s\S]*?schváleno/)
-  })
-})
-
 describe('a source card whose source did not answer', () => {
   it('stands where its last answer put it, with a dash, the sentence, and no bar or age', async () => {
     let at = Temporal.Instant.from('2026-12-17T09:00:00Z')

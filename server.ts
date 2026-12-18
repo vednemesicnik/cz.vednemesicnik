@@ -20,7 +20,6 @@ import {
   type AppRoute,
   createHostHandler,
 } from './server/create-host-handler.ts'
-import { createInProcessFetch } from './server/create-in-process-fetch.ts'
 import { createWebHandler } from './server/create-web-handler.ts'
 import { createEventStreams } from './server/event-streams.ts'
 import { registerShutdown } from './server/register-shutdown.ts'
@@ -105,17 +104,11 @@ const loadApp = (app: AppEntry) => async () => {
   return appModule[app.exportName]
 }
 
-// How an app reaches another one in this process: in the process, never over the network, where
-// Cloudflare refuses the machine's own address (log 0170). It reads the apps at each call, by
-// which time the list below exists.
-const fetchInProcess = createInProcessFetch(() => hostedApps)
-
 // Started now and awaited by each app's requests only: a start runs on later ticks, so the port
 // below opens for the web first, and an app that fails to start fails alone.
 const hostedApps: (AppRoute & HostedApp)[] = APPS.map((app) => {
   const { close, fetch } = startApp({
     environment: appEnvironment(app.prefix, process.env),
-    fetch: fetchInProcess,
     load: loadApp(app),
     name: app.name,
     reportError: createAppErrorReporter({

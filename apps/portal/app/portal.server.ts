@@ -49,8 +49,6 @@ export type Portal = {
  *
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
- * @param host.fetch The host's fetch, which answers a source in its process without leaving it
- *   (`architecture.md` § Sources); the global `fetch` without it.
  * @param host.checkMembership The suite's and the fake app's membership service; never in production.
  * @param host.fakeGoogle The suite's and the fake app's Google; never in production.
  * @param host.fetchSource How the suite and the fake app reach their fake sources; never in
@@ -63,7 +61,6 @@ export async function createPortal(
   host: {
     checkMembership?: MembershipCheck
     fakeGoogle?: FakeGoogle
-    fetch?: typeof fetch
     fetchSource?: typeof fetch
     reportError?: ReportError
     sources?: Catalogue
@@ -100,7 +97,7 @@ export async function createPortal(
       (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
     let sources = endpoints.map((endpoint) => ({
-      ask: createAskSource({ endpoint, fetch: host.fetchSource ?? host.fetch, now, reportError }),
+      ask: createAskSource({ endpoint, fetch: host.fetchSource, now, reportError }),
       endpoint,
     }))
     let waitingFor =

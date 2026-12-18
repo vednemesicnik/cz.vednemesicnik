@@ -43,26 +43,6 @@ describe('startApp', () => {
     )
   })
 
-  test('hands the app the host’s fetch', async () => {
-    const create = vi.fn(async () => runningApp())
-    const fetch = vi.fn(async () => new Response('in process'))
-    const reportError = vi.fn()
-    const hosted = startApp({
-      environment: ENVIRONMENT,
-      fetch,
-      load: async () => create,
-      name: 'portal',
-      reportError,
-    })
-
-    await hosted.fetch(new Request(REQUEST_URL))
-
-    expect(create).toHaveBeenCalledWith(
-      { NODE_ENV: 'production' },
-      { fetch, reportError },
-    )
-  })
-
   test('answers 503, logs and reports once when the start rejects', async () => {
     const failure = new Error(
       'Chybí povinná proměnná prostředí SESSION_SECRET.',
