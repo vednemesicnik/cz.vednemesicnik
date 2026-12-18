@@ -90,11 +90,12 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's, Účty's and Schůzky's versions: their panels then show no version
-line. To keep them, pass the tags and the short commit the CI deploy would
+It ships without Publikace's, Účty's, Schůzky's and Portál's versions: their panels then show no
+version line, and their Sentry reports carry none. To keep them, pass the tags and the short
+commit the CI deploy would
 (`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
-and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z` and
-`SCHUZKY_COMMIT` the same way).
+and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
+`SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z` and `PORTAL_COMMIT` the same way).
 
 ## Sign-in secrets
 
@@ -484,6 +485,50 @@ Vedneměsíčník_. `SCHUZKY_GAS_MAIL_SEND_URL` is that deployment's `/exec` and
      SCHUZKY_GAS_MAIL_SEND_SECRET="…"
    ```
 4. **One real e-mail of each kind**, read in Gmail, from `schuzky@`.
+
+## Portál
+
+The host serves Portál (`apps/portal`) on `portal.vednemesicnik.cz` from the same machine and the
+same process, as it serves Schůzky
+([apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md#the-stack-and-where-it-runs)).
+Every variable of [apps/portal/.env.example](../apps/portal/.env.example) is set as
+`PORTAL_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Portál
+that cannot start answers 503 on its hosts, and the others keep serving. Until `portal-v1.0.0` a
+started Portál answers 404 on every path behind its release gate.
+
+**Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
+`PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`) and
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Publikace runs in the same
+process, so the host answers Portál's question to it there: it never leaves the machine, where
+Cloudflare would refuse it (log 0170).
+
+**Secret, `fly secrets`, set at the production setup** (#1508): `PORTAL_GOOGLE_CLIENT_ID`,
+`PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and
+`PORTAL_GAS_GROUP_MEMBERSHIP_SECRET`, all required in production; `PORTAL_INITIAL_ADMIN_EMAIL` is
+required at the first start, while Portál has no administrator, and read only then.
+`PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
+`PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
+with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
+**Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
+one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
+machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+
+### Before the go-live
+
+Hand steps, once, in any order:
+
+1. **DNS** in Cloudflare: `CNAME portal → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied,
+   as every app's record is, so that Fly issues the certificate itself and `Fly-Client-IP` is the
+   visitor's address.
+2. **The certificate**, then wait for _Issued_:
+   ```shell
+   fly certs add portal.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs show portal.vednemesicnik.cz --app cz-vednemesicnik
+   ```
+
+The production setup itself (the OAuth client, the secrets, the sections' groups in the
+membership script's `allowedGroups`) and the go-live (the gate's removal and a smoke test after
+each deploy, as the other apps have) are #1508, the last step of the epic #1497.
 
 ## Image store
 

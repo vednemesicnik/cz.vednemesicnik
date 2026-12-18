@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` and answers its questions to Publikace in the process (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -38,12 +38,28 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 
 - **Remix 3**, server rendering, Node 26, `node:sqlite`, the design system and components from
   `packages/ui`, the server code from `packages/server-kit`;
-- `createPortal(environment, { reportError })` behind the host on `portal.vednemesicnik.cz`, its
-  variables `PORTAL_<name>`, its database `/data/portal.sqlite` beside the others;
+- `createPortal(environment, { fetch, reportError })` in `app/portal.server.ts`, the whole app as
+  `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened;
 - `APP_ORIGIN`, where the app is reached, required in production and `http://localhost:44400`
   outside it; `server.ts` serves the app alone on that port, and the fake app on
   `127.0.0.1:44410`;
 - semver versions, `portal-v1.0.0` first, the whole app behind its release gate until then.
+- **Production**: `portal.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web, Publikace, Účty and Schůzky
+  (`docs/_deploy-to-fly.md` § Portál):
+  - its variables are `PORTAL_<name>`, handed over without the prefix by the host's one rule for
+    every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
+    `production` is refused;
+  - only its start fails alone: a refused configuration leaves its host answering 503, and the
+    other apps keep serving;
+  - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
+    tagged `app: portal`, with the tag and the short commit the deploy baked in as
+    `PORTAL_VERSION` and `PORTAL_COMMIT`; `app/host-contract.test.ts` holds `createPortal` to the
+    shape the host loads;
+  - the host's `fetch` answers a request for another app in the process in the process
+    (§ Sources);
+  - its database is `/data/portal.sqlite`, beside the others, and the host's backup copies it too;
+  - its DNS record is not proxied by Cloudflare, as every app's is.
 
 ## Sign-in and groups
 
@@ -80,7 +96,18 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
   code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
-  answer. Outside production `http:` is allowed, so a source can be an app on the same machine.
+  answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
+  computer, as the fake pair is.
+
+- **An app in the host's process is asked in the process** (decided 18 Dec 2026, log 0170). Its
+  `SOURCE_URL_<SOURCE>` is its public address (`https://publikace.vednemesicnik.cz`), and the
+  host's `fetch`, which `createPortal` is handed, gives a request for one of its apps' hosts to
+  that app's handler without leaving the process; anything else, such as an Apps Script source,
+  goes out over the network. Sent out, the call would leave the Fly machine through Cloudflare,
+  which refuses datacenter addresses. The URL stays the public one, so a card's link is checked
+  against the origin it really leads to, and the call answers well inside the half second a page
+  waits for it. The host races the call against its signal, so the 10-second timeout holds in the
+  process too.
 
 - **Signed with a secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>` on the portal's side, the
   portal's own secret on the source's side), the envelope Účty's status API uses: HMAC-SHA256 over
