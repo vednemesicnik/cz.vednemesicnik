@@ -33,17 +33,17 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 
 # Remote payload. Everything here runs on the machine: $DATABASE_URL,
 # $PUBLIKACE_DATABASE_PATH, $UCTY_DATABASE_PATH, $SCHUZKY_DATABASE_PATH,
-# $PORTAL_DATABASE_PATH, $STAMP and the object-store credentials expand THERE (kept literal inside single quotes below); only
-# ${SUFFIX} is spliced in locally. Prints BACKUP_OK as the final line iff every backup +
-# upload + verify succeeded — the caller greps for it so a failure (or a truncated stream)
-# can never masquerade as success.
+# $PORTAL_DATABASE_PATH, $STAMP and the object-store credentials expand THERE (kept literal
+# inside single quotes below); only ${SUFFIX} is spliced in locally. Prints BACKUP_OK as the
+# final line iff every backup + upload + verify succeeded — the caller greps for it so a
+# failure (or a truncated stream) can never masquerade as success.
 # Five databases share the volume: the web's under db/backup-…, Publikace's under
 # db/publikace-backup-…, Účty's under db/ucty-backup-…, Schůzky's under db/schuzky-backup-…
-# and Portál's under db/portal-backup-…, one timestamp for all. A machine whose image predates an app has no
-# <APP>_DATABASE_PATH, and an app that never started (its configuration refused) has no file
-# yet; either skips that app with a line, so an app's problem never blocks the web's backup.
-# Each app creates its file at the path this reads, so the two cannot point at different
-# files.
+# and Portál's under db/portal-backup-…, one timestamp for all. A machine whose image
+# predates an app has no <APP>_DATABASE_PATH, and an app that never started (its
+# configuration refused) has no file yet; either skips that app with a line, so an app's
+# problem never blocks the web's backup. Each app creates its file at the path this reads, so
+# the two cannot point at different files.
 # The key carries a full timestamp (not just the date) so a second migration deploy
 # on the same day can't overwrite the morning's backup; the temp files are PID-scoped
 # ($$) so a concurrent quarterly + deploy run can't upload each other's torn file.

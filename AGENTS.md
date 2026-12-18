@@ -38,8 +38,6 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 - **Portál lives in `apps/portal`** (package `portal`): a Remix 3 app on the same stack and
   tools, being built behind its release gate for `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
-  An app asks another app of the process through the `fetch` the host hands it, which answers in
-  the process, never over the network (log 0170).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,

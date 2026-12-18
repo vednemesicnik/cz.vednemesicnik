@@ -251,7 +251,7 @@ so it cannot count on the tag existing yet: it finds the PR the push merged and 
 [apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), Účty,
 [apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md), § The stack and where it
 runs, Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
-§ The stack, and Portál, whose version reaches only Sentry's reports,
+§ The stack, and Portál,
 [apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md), § The stack and where
 it runs). An unchanged application runs its newest tag. A version that cannot be worked
 out never stops the deploy: the image then carries the commit alone.

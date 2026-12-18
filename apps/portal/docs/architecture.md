@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` and answers its questions to Publikace in the process (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -38,7 +38,7 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 
 - **Remix 3**, server rendering, Node 26, `node:sqlite`, the design system and components from
   `packages/ui`, the server code from `packages/server-kit`;
-- `createPortal(environment, { fetch, reportError })` in `app/portal.server.ts`, the whole app as
+- `createPortal(environment, { reportError })` in `app/portal.server.ts`, the whole app as
   `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened;
 - `APP_ORIGIN`, where the app is reached, required in production and `http://localhost:44400`
   outside it; `server.ts` serves the app alone on that port, and the fake app on
@@ -53,13 +53,14 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   - only its start fails alone: a refused configuration leaves its host answering 503, and the
     other apps keep serving;
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
-    tagged `app: portal`, with the tag and the short commit the deploy baked in as
-    `PORTAL_VERSION` and `PORTAL_COMMIT`; `app/host-contract.test.ts` holds `createPortal` to the
-    shape the host loads;
-  - the host's `fetch` answers a request for another app in the process in the process
-    (§ Sources);
+    tagged `app: portal`; `app/host-contract.test.ts` holds `createPortal` to the shape the host
+    loads;
+  - the image knows which version it runs: the deploy bakes in the tag Portál's merge gets, or its
+    newest one, as `PORTAL_VERSION`, beside the short commit as `PORTAL_COMMIT`, which the panel's
+    foot shows and every error sent to Sentry carries;
   - its database is `/data/portal.sqlite`, beside the others, and the host's backup copies it too;
-  - its DNS record is not proxied by Cloudflare, as every app's is.
+  - its DNS record is not proxied by Cloudflare, as every app's is, so that Fly holds its
+    certificate and another app's server or a script can reach it.
 
 ## Sign-in and groups
 
@@ -99,15 +100,11 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
-- **An app in the host's process is asked in the process** (decided 18 Dec 2026, log 0170). Its
-  `SOURCE_URL_<SOURCE>` is its public address (`https://publikace.vednemesicnik.cz`), and the
-  host's `fetch`, which `createPortal` is handed, gives a request for one of its apps' hosts to
-  that app's handler without leaving the process; anything else, such as an Apps Script source,
-  goes out over the network. Sent out, the call would leave the Fly machine through Cloudflare,
-  which refuses datacenter addresses. The URL stays the public one, so a card's link is checked
-  against the origin it really leads to, and the call answers well inside the half second a page
-  waits for it. The host races the call against its signal, so the 10-second timeout holds in the
-  process too.
+- **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
+  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, set in the image, with the plain
+  `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
+  Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
+  the link is checked against the origin it really has.
 
 - **Signed with a secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>` on the portal's side, the
   portal's own secret on the source's side), the envelope Účty's status API uses: HMAC-SHA256 over

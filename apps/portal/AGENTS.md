@@ -24,9 +24,8 @@ placeholder overview listing the person's sections (#1500); the links on their p
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
 Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
 are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505). The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables and
-answers its questions to Publikace in the process (#1507), and answers 503 there until the
-production setup sets its secrets (#1508). Until `portal-v1.0.0` every path answers 404 in production.
+first (#1505). The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables
+(#1507), and answers 503 there until the production setup sets its secrets (#1508). Until `portal-v1.0.0` every path answers 404 in production.
 
 ## Commands
 

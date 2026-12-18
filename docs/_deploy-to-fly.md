@@ -498,9 +498,11 @@ started Portál answers 404 on every path behind its release gate.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`) and
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Publikace runs in the same
-process, so the host answers Portál's question to it there: it never leaves the machine, where
-Cloudflare would refuse it (log 0170).
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Portál asks Publikace at that
+address over the network, as Schůzky asks Účty: Publikace's record is DNS only, so the call
+reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
+The first production call is the first proof that the machine reaches its own app this way; the
+go-live's smoke test of Publikace's card checks it (#1508).
 
 **Secret, `fly secrets`, set at the production setup** (#1508): `PORTAL_GOOGLE_CLIENT_ID`,
 `PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and

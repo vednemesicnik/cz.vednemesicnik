@@ -113,11 +113,11 @@ jobs:
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
       # Publikace's in createPublikace, Účty's in createUcty, Schůzky's in createSchuzky,
-      # Portál's in createPortal), so back up the still-running old machine BEFORE deploying when this push ships new
-      # migrations of any; the backup covers every database. base: main is required —
-      # paths-filter's default base is the repo default branch (dev), so without it the
-      # release diffs against merge-base(dev, main), which is empty at a dev→main merge and
-      # skips the backup every release. When base names the branch that was pushed to,
+      # Portál's in createPortal), so back up the still-running old machine BEFORE deploying
+      # when this push ships new migrations of any; the backup covers every database. base:
+      # main is required — paths-filter's default base is the repo default branch (dev), so
+      # without it the release diffs against merge-base(dev, main), which is empty at a
+      # dev→main merge and skips the backup every release. When base names the branch that was pushed to,
       # paths-filter diffs against the commit before the push (github.event.before,
       # i.e. the previous main tip) — not a self-comparison — and auto-fetches that
       # base commit, so the default shallow checkout is fine.

@@ -14,8 +14,8 @@ The interface is Czech, because the people using it are. The code is English.
 the domain signs in and sees the sections of their groups with their links on the overview, above
 them the cards of the other apps, answered so far by fake sources (#1504), the
 members of the association keep those links on `/links`, and an administrator maps sections to
-groups in Settings; the host does not serve it
-yet.
+groups in Settings. The host serves it on `portal.vednemesicnik.cz` (#1507), where it answers 404
+until the gate comes off.
 Its issues carry the label `portal` and sit on the board
 [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9); how to work on it is in
 [AGENTS.md](AGENTS.md).
