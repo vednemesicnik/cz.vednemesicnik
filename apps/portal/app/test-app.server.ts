@@ -12,14 +12,21 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
 import type { Environment } from './environment.server.ts'
-import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-app.server.ts'
+import {
+  FAKE_ACCOUNTS,
+  FAKE_DOMAIN,
+  FAKE_GROUPS,
+  FAKE_SOURCE_AUDIENCES,
+} from './fake-app.server.ts'
+import { createFakeSources, FAKE_CATALOGUE } from './fake-sources.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { createPortal, type Portal } from './portal.server.ts'
 import { routes } from './routes.ts'
 
 /*
- * The app as the suite drives it: on a database file of its own, the fake Google and the fake
- * membership script of the fake app, with a browser that keeps cookies and follows no redirect.
+ * The app as the suite drives it: on a database file of its own, the fake Google, the fake
+ * membership script and the fake sources of the fake app, with a browser that keeps cookies and
+ * follows no redirect.
  */
 
 export const ORIGIN = 'http://127.0.0.1:44410'
@@ -53,14 +60,18 @@ export async function startTestApp(prefix: string) {
   let google = createFakeGoogle(MARIE)
   let membership = createFakeMembership(FAKE_GROUPS)
   let calls: { email: string; group: string }[] = []
+  /* Past the half second a page waits for a source in the process. */
+  let sources = createFakeSources({ audiences: FAKE_SOURCE_AUDIENCES, slowMs: 800 })
   let app: Portal = await createPortal(
-    { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
+    { ...ENVIRONMENT, ...sources.environment(ORIGIN), DATABASE_PATH: databaseFile },
     {
       checkMembership: (email, group) => {
         calls.push({ email, group })
         return membership.check(email, group)
       },
       fakeGoogle: google,
+      fetchSource: sources.fetch,
+      sources: FAKE_CATALOGUE,
     },
   )
 
@@ -76,6 +87,8 @@ export async function startTestApp(prefix: string) {
     databaseFile,
     google,
     membership,
+    /** The fake sources, each answering with its cards until a test switches its mode. */
+    sources,
   }
 }
 
