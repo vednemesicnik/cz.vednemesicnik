@@ -81,3 +81,42 @@ export async function readSignInEnd(
 export function forgetSignInEnd(cookie: SignedInUntilCookie): Promise<string> {
   return cookie.serialize('', { maxAge: 0 })
 }
+
+/**
+ * Says that the next sign-in in this browser is one the person chooses in Google's account
+ * chooser: while it lasts, a request without a session goes to the sign-in page rather than to
+ * Google silently. A sign-out sets it for the sign-in's lifetime, so signing out does not sign
+ * the person straight back in; a silent attempt sets it for `SILENT_ATTEMPT_PAUSE`, so one that
+ * failed is not tried again on every request; a sign-in of either kind forgets it.
+ */
+export function createChooseAccountCookie(environment: Environment, options: SignInCookieOptions) {
+  return createCookie(`${options.prefix}_choose_account`, {
+    httpOnly: true,
+    maxAge: options.lifetime.total({ unit: 'seconds' }),
+    path: options.path ?? '/',
+    sameSite: 'Lax',
+    secrets: sessionSecrets(environment),
+    secure: isProduction(environment),
+  })
+}
+
+export type ChooseAccountCookie = ReturnType<typeof createChooseAccountCookie>
+
+/** Whether the request brought the marker, so its sign-in must be a chosen one. */
+export async function choosesAccount(cookie: ChooseAccountCookie, request: Request) {
+  return (await cookie.parse(request.headers.get('Cookie'))) === '1'
+}
+
+/** The `Set-Cookie` line of the marker, for `duration` or the cookie's own lifetime. */
+export function chooseAccountFor(
+  cookie: ChooseAccountCookie,
+  duration?: Temporal.Duration,
+): Promise<string> {
+  let props = duration === undefined ? undefined : { maxAge: duration.total({ unit: 'seconds' }) }
+  return cookie.serialize('1', props)
+}
+
+/** The `Set-Cookie` line that forgets the marker, once somebody has signed in. */
+export function forgetChooseAccount(cookie: ChooseAccountCookie): Promise<string> {
+  return cookie.serialize('', { maxAge: 0 })
+}
