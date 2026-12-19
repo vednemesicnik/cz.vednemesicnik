@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505) and Schůzky next (#1568); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -99,12 +99,13 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
   code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
-  answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
+  answer. A kind may carry its own words for its due day where the general ones would read wrong
+  (Schůzky's last day of voting). Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
-  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, set in the image, with the plain
-  `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
+  Schůzky asks Účty: `https://publikace.vednemesicnik.cz` and `https://schuzky.vednemesicnik.cz`,
+  set in the image, with the plain `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.
 
@@ -129,7 +130,7 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 - A progress card (Publikace's issue) uses the same endpoint with its own `kind`, and carries
   `total`, of how many (`9 z 14`), an integer from 0 to 9 999 and at least `count`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
-  a source whose items have one (Úkoly).
+  a source whose items have one (Úkoly; Schůzky's nearest last day of voting).
 
 ## What it keeps
 

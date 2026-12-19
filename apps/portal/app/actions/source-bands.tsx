@@ -52,7 +52,7 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
         ? { isLate: false, text: NOTHING_WAITS }
         : isProgress
           ? null
-          : waitingMeta(card, at)
+          : waitingMeta(card, at, kind.due)
     return (
       <Dashcard
         href={card.href}

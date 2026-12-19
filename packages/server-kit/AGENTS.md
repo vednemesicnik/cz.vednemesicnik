@@ -58,7 +58,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   app's server asking about one address: the body capped, the envelope verified, the signed
   `{ "email" }` normalized, or a refusal (`too_large`, `invalid_signature`, `invalid_payload`) with
   its status in `SIGNED_ADDRESS_STATUS`. What the app answers stays its own (Účty's status API,
-  Publikace's answer to Portál).
+  the cards a source answers Portál).
+- **`portal-waiting.server.ts`** — `answerPortalWaiting(request, { answer, callers, now })`, a
+  source's answer to Portál's `POST /api/v1/portal/waiting`: 404 without a caller, the signed
+  address read under `WAITING_BODY_LIMIT`, a refusal logged, the app's `PortalAnswer` sent as
+  `{ cards }` uncached with its outcome in the log, never the address; and `portalCallers()`,
+  Portál as the one caller, from `SOURCE_SECRET_PORTAL`. Whom a card is for and what it counts
+  stay in each source (Publikace, Schůzky).
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
@@ -247,8 +253,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Each app keeps its port, its entry and the lines it prints.
 
-- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's and Publikace's
-  fakes share, so a running Portál fake can ask a running Publikace fake.
+- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake and its
+  sources' fakes share, so a running Portál fake can ask a running Publikace or Schůzky fake.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

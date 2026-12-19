@@ -5,7 +5,8 @@ import { get, post, route } from 'remix/routes'
  * words on the page are Czech.
  *
  * The built client modules are not a route: `serveAssets()` answers them above the routes, so
- * nothing here names `/assets`.
+ * nothing here names `/assets`. Nothing but `api` starts with `/api`: the router keeps the
+ * session, the sign-in and CSRF off its paths by their first segment.
  */
 export const routes = route({
   /* The overview of one's meetings (`11a`–`11c`), where a sign-in lands. */
@@ -129,6 +130,15 @@ export const routes = route({
       index: get('/settings/jobs'),
       show: get('/settings/jobs/:job'),
       start: post('/settings/jobs/:job/start'),
+    },
+  },
+
+  api: {
+    /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
+       § Sources): another app's server, so the call carries an envelope signed with
+       `SOURCE_SECRET_PORTAL` instead of a session. */
+    portal: {
+      waiting: post('/api/v1/portal/waiting'),
     },
   },
 })

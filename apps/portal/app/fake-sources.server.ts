@@ -22,7 +22,7 @@ const OTHER_SECRET = 'another-secret-portal-was-never-given-!!'
 const SLOW_MS = 3000
 
 /*
- * The fake catalogue: Publikace's real entry, after three fake sources of the shapes the design
+ * The fake catalogue: the real entries, after three fake sources of the shapes the design
  * draws (`11c`), a sheet among them. Their words are the fake's, never the copywriter's.
  */
 export const FAKE_CATALOGUE: Catalogue = [
@@ -84,6 +84,8 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
       return [{ count: 3, dueOn: inDays(3), href: work, kind: 'my-tasks' }]
     case 'ucty':
       return [{ count: 2, href: work, kind: 'requests', oldestAt: ago(4) }]
+    case 'schuzky':
+      return [{ count: 2, dueOn: inDays(2), href: work, kind: 'meetings' }]
     case 'tabulka':
       return [
         { count: 5, href: work, kind: 'applications', oldestAt: ago(12) },

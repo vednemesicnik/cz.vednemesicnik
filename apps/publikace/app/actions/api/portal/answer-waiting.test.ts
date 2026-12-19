@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { sql } from 'remix/data-table'
@@ -15,7 +16,6 @@ import {
   TEST_ENVIRONMENT,
   type TestApp,
 } from '../../../test-app.server.ts'
-import { WAITING_BODY_LIMIT } from './answer-waiting.ts'
 import { seedApproval } from '../../../seed-approval.server.ts'
 
 const WAITING = '/api/v1/portal/waiting'
@@ -42,17 +42,12 @@ function post(app: TestApp, body: string): Promise<Response> {
   )
 }
 
-/** Asks as Portál does: `{ email }` signed with `secret`, at `at`. */
-function ask(
-  app: TestApp,
-  email: unknown,
-  options: { at?: Temporal.Instant; secret?: string } = {},
-): Promise<Response> {
-  let at = options.at ?? now()
+/** Asks as Portál does: `{ email }` signed with Portál's secret, now. */
+function ask(app: TestApp, email: unknown): Promise<Response> {
   let envelope = signEnvelope(
-    options.secret ?? SECRET,
+    SECRET,
     JSON.stringify({ email }),
-    Math.floor(at.epochMilliseconds / 1000),
+    Math.floor(now().epochMilliseconds / 1000),
   )
   return post(app, JSON.stringify(envelope))
 }
@@ -93,32 +88,6 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
         }),
       )
       assert.equal(response.status, 404)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('refuses a wrong secret, an old signature and a body that is no envelope', async () => {
-    let { app } = await setup()
-    try {
-      let wrong = await ask(app, MARIE, { secret: 'another-secret-of-at-least-thirty-two-chars' })
-      assert.equal(wrong.status, 401)
-      let old = await ask(app, MARIE, { at: now().subtract({ minutes: 6 }) })
-      assert.equal(old.status, 401)
-      assert.equal((await post(app, 'not json')).status, 401)
-      assert.equal((await post(app, '{}')).status, 401)
-      assert.deepEqual(await wrong.json(), { error: 'invalid_signature' })
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('refuses a body over the limit and a payload without an address', async () => {
-    let { app } = await setup()
-    try {
-      assert.equal((await post(app, 'x'.repeat(WAITING_BODY_LIMIT + 1))).status, 413)
-      assert.equal((await ask(app, 42)).status, 400)
-      assert.equal((await ask(app, 'no address')).status, 400)
     } finally {
       await app.close()
     }
