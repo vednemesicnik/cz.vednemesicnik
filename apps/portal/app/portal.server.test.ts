@@ -109,7 +109,7 @@ describe('createPortal', () => {
     /* Only production refuses to start without an administrator. */
     await assert.rejects(
       createPortal({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined, NODE_ENV: undefined }),
-      /INITIAL_ADMIN_EMAIL/,
+      /Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL\./,
     )
   })
 

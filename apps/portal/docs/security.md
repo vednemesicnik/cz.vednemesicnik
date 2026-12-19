@@ -3,7 +3,7 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: draft of 17 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked with their security design in `apps/dokumenty` (#1547). Where the portal does what Publikace, Účty or
+**Status: describes `portal-v1.0.0`**, drafted on 17 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked with their security design in `apps/dokumenty` (#1547). Where the portal does what Publikace, Účty or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ucty/docs/security.md](../../ucty/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the sign-in and the manual at `/manual` answers without a session**, and nothing a

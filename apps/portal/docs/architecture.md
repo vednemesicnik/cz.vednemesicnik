@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with a fake source in place of every real one (#1504), Publikace answering first (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
