@@ -1,7 +1,7 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`, `hzbkfyno`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'
@@ -9,14 +9,26 @@ export const WAITING_BAND = 'Čeká na vás'
 /** The band of how shared work goes. */
 export const PROGRESS_BAND = 'Jak postupuje práce'
 
-/** Publikace's card: the source and the issue in progress. */
-export const PUBLIKACE_LABEL = 'Publikace · rozpracované vydání'
+/** Publikace's waiting cards: the source. */
+export const PUBLIKACE_LABEL = 'Publikace'
 
-/** What Publikace's card counts, under its figure. */
+/** Publikace's progress card: the source and the issue in progress. */
+export const ISSUE_PROGRESS_LABEL = 'Publikace · rozpracované vydání'
+
+/** What Publikace's progress card counts, under its figure. */
 export const ISSUE_PROGRESS_TITLE = 'Články ve vydání'
 
 /** The word after its figure, invariant whatever the number: Publikace's article state. */
 export const ISSUE_PROGRESS_UNIT = 'schváleno'
+
+/**
+ * What Publikace's card for an editor-in-chief counts: whatever _Ke kontrole_ holds, a reply or a
+ * consent whose archive failed, so not only replies.
+ */
+export const REVIEW_TITLE = 'Položky ke kontrole'
+
+/** What Publikace's card for a proofreader counts: the articles nobody has taken yet. */
+export const PROOFREADING_TITLE = 'Články ke korektuře'
 
 /** Účty's card for its administrator: the source. */
 export const UCTY_LABEL = 'Účty'

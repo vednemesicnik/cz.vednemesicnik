@@ -38,8 +38,13 @@ describe('the sources’ cards on the overview', () => {
     let page = await overviewOf(MARIE)
     assert.match(
       page,
-      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
+      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
     )
+    /* Publikace's waiting cards name only the source; its progress card names the issue too. */
+    assert.match(page, /Publikace<[\s\S]*?Položky ke kontrole/)
+    assert.match(page, /Publikace · rozpracované vydání<[\s\S]*?9 z 14/)
+    assert.match(page, /Položky ke kontrole<[\s\S]*?nejdéle čeká 2 dny/)
+    assert.match(page, /Články ke korektuře<[\s\S]*?čeká 1 den/)
     assert.match(page, /nejbližší termín/)
     assert.match(page, /nejdéle čeká 4 dny/)
     assert.match(page, /9 z 14<[\s\S]*?schváleno/)
@@ -87,7 +92,9 @@ describe('the sources’ cards when a source fails', () => {
     await overviewOf(MARIE)
     await sleep(50)
     let page = await overviewOf(MARIE)
-    assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Čeká na vás/)
+    assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Schůzky k vyřízení/)
+    /* Publikace answered beside its names, and only its counts are drawn. */
+    assert.match(page, /Čeká na vás[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře/)
     assert.match(page, /Jak postupuje práce[\s\S]*9 z 14<[\s\S]*?schváleno/)
     let html = await htmlOf(MARIE)
     assert.doesNotMatch(html, /Petr Malý|petr\.maly|elsewhere\.external\.test/)

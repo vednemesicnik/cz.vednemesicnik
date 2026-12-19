@@ -1,9 +1,12 @@
 import {
+  ISSUE_PROGRESS_LABEL,
   ISSUE_PROGRESS_TITLE,
   ISSUE_PROGRESS_UNIT,
   MEETINGS_TITLE,
+  PROOFREADING_TITLE,
   PUBLIKACE_LABEL,
   REQUESTS_TITLE,
+  REVIEW_TITLE,
   SCHUZKY_LABEL,
   type DueWords,
   UCTY_LABEL,
@@ -29,6 +32,8 @@ export type SourceKind = {
   unit?: string
   /** Its own foot for a due day, where the general _termín …_ would read wrong. */
   due?: DueWords
+  /** Its own first line, where the source's would not be true of what this card counts. */
+  label?: string
 }
 
 export type Source = {
@@ -58,9 +63,12 @@ export const CATALOGUE: Catalogue = [
     kinds: {
       'issue-progress': {
         band: 'progress',
+        label: ISSUE_PROGRESS_LABEL,
         title: ISSUE_PROGRESS_TITLE,
         unit: ISSUE_PROGRESS_UNIT,
       },
+      proofreading: { band: 'waiting', title: PROOFREADING_TITLE },
+      review: { band: 'waiting', title: REVIEW_TITLE },
     },
     label: PUBLIKACE_LABEL,
     name: 'publikace',

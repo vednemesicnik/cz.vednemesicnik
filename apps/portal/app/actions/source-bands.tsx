@@ -59,7 +59,7 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
         isWide={isProgress}
         state={isUnavailable ? 'unavailable' : isZero ? 'zero' : undefined}
       >
-        <DashcardSource>{source.label}</DashcardSource>
+        <DashcardSource>{kind.label ?? source.label}</DashcardSource>
         {isUnavailable ? (
           <DashcardCount isMissing />
         ) : (

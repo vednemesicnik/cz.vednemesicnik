@@ -24,6 +24,24 @@ describe('the catalogue of sources', () => {
     )
   })
 
+  it('draws Publikace’s issue as progress, and what waits in Ke kontrole and for proofreading as waiting', () => {
+    let publikace = CATALOGUE.find((source) => source.name === 'publikace')
+    assert.ok(publikace !== undefined)
+    assert.deepEqual(Object.keys(publikace.kinds).sort(), [
+      'issue-progress',
+      'proofreading',
+      'review',
+    ])
+    assert.equal(publikace.kinds['issue-progress']?.band, 'progress')
+    assert.equal(publikace.kinds['review']?.band, 'waiting')
+    assert.equal(publikace.kinds['proofreading']?.band, 'waiting')
+    /* The waiting cards count across every open issue, so only the progress card names one. */
+    assert.equal(publikace.label, 'Publikace')
+    assert.equal(publikace.kinds['issue-progress']?.label, 'Publikace · rozpracované vydání')
+    assert.equal(publikace.kinds['review']?.label, undefined)
+    assert.equal(publikace.kinds['proofreading']?.label, undefined)
+  })
+
   it('draws Účty’s requests in the band of what waits', () => {
     let ucty = CATALOGUE.find((source) => source.name === 'ucty')
     assert.equal(ucty?.kinds['requests']?.band, 'waiting')

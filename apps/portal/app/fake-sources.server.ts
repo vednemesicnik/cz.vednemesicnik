@@ -95,7 +95,11 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
         { count: 1, dueOn: inDays(-2), href: work, kind: 'confirmations' },
       ]
     default:
-      return [{ count: 9, href: work, kind: 'issue-progress', total: 14 }]
+      return [
+        { count: 9, href: work, kind: 'issue-progress', total: 14 },
+        { count: 3, href: work, kind: 'review', oldestAt: ago(2) },
+        { count: 1, href: work, kind: 'proofreading', oldestAt: ago(1) },
+      ]
   }
 }
 

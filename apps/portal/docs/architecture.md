@@ -100,7 +100,9 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
   answer. A kind may carry its own words for its due day where the general ones would read wrong
-  (Schůzky's last day of voting). Outside production `http:` is allowed, so a source can be an app run apart on the same
+  (Schůzky's last day of voting), and its own first line where the source's would not be true of
+  what it counts (Publikace's progress card names the issue in progress, its waiting cards count
+  across every open issue). Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as

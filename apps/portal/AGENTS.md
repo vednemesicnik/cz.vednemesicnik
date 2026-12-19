@@ -100,7 +100,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   group), and what each fake source answers (its cards, nothing waiting, an empty list, slowly,
   an error, a refused signature, or more than counts). With
   `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` it asks a running `pnpm publikace:app:fake`
-  instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief, and
+  instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief and
+  Marie a proofreader too, and
   with `SOURCE_URL_UCTY=http://127.0.0.1:44210` a running `pnpm ucty:app:fake`, where Marie
   Horáková is the administrator, and with `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running
   `pnpm schuzky:app:fake`, where Marie Horáková is the first administrator and the meetings are
