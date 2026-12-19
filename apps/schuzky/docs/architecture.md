@@ -468,9 +468,9 @@ sequenceDiagram
     alt a guest
       A-->>U: 303 → /m/{key}, the meeting cookie, toast
     else a domain address
-      A-->>U: 303 → /sign-in?redirectTo=/m/{key}
-      U->>G: Google sign-in
-      G-->>U: back to the meeting, toast
+      A-->>U: 303 → /sign-in/google?silent=1&redirectTo=/m/{key}
+      U->>G: Google sign-in, silent first
+      G-->>U: back to the meeting, toast (or /sign-in?redirectTo=/m/{key}: with error=expired when the sign-in ran out, with no message when nobody was let in)
     else off, replaced, voting over (or 409, full)
       A-->>U: 410, its card (17g) with the vote that did not count
     else every date it answers was removed meanwhile

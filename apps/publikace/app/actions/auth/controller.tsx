@@ -5,6 +5,7 @@ import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
 
 import {
+  type ChooseAccountCookie,
   EDITOR_SESSION_KEY,
   REFUSED_EMAIL_SESSION_KEY,
   SIGNED_OUT_AT_SESSION_KEY,
@@ -15,7 +16,10 @@ import { Access } from '../../middleware/access.server.ts'
 import { routes } from '../../routes.ts'
 import { SIGN_IN_ERRORS, type SignInError, SignInPage } from './sign-in-page.tsx'
 
-export default function createAuthController(signedInUntil: SignedInUntilCookie) {
+export default function createAuthController(
+  signedInUntil: SignedInUntilCookie,
+  chooseAccount: ChooseAccountCookie,
+) {
   return createController(routes.auth, {
     actions: {
       signIn(context) {
@@ -49,6 +53,7 @@ export default function createAuthController(signedInUntil: SignedInUntilCookie)
       /* Leaves without asking (`10b`): nothing is lost, the app holds no unsaved work. */
       signOut(context) {
         return signOut(context, {
+          chooseAccount,
           identityKeys: [EDITOR_SESSION_KEY],
           signInPath: routes.auth.signIn.href(),
           signedInUntil,

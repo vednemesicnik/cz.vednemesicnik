@@ -24,6 +24,17 @@ describe('createGoogleProvider', () => {
     assert.equal(provider('vednemesicnik.test'), first)
     assert.notEqual(provider('external.test'), first)
   })
+
+  it('builds another provider for the silent prompt, and the chooser is the default', () => {
+    let provider = createGoogleProvider({
+      callbackPath: '/auth/google/callback',
+      credentials: { clientId: 'id', clientSecret: 'secret' },
+      origin: 'http://localhost:44100',
+    })
+    let chooser = provider('vednemesicnik.test')
+    assert.equal(provider('vednemesicnik.test', 'select_account'), chooser)
+    assert.notEqual(provider('vednemesicnik.test', 'none'), chooser)
+  })
 })
 
 describe('googleProfile', () => {

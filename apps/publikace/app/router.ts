@@ -61,7 +61,11 @@ import {
   createIdentityTokenVerifier,
   type IdentityTokenVerifier,
 } from './auth/identity-token.server.ts'
-import { createSessionCookie, createSignedInUntilCookie } from './auth/session.server.ts'
+import {
+  createChooseAccountCookie,
+  createSessionCookie,
+  createSignedInUntilCookie,
+} from './auth/session.server.ts'
 import { createAccessDirectory } from './data/access.server.ts'
 import { createAnswerStore } from './data/answers.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
@@ -624,10 +628,15 @@ export function createAppRouter(dependencies: AppDependencies) {
       runs: jobRuns,
     }),
   )
-  router.map(routes.auth, createAuthController(signedInUntil))
+  let chooseAccount = createChooseAccountCookie(dependencies.environment)
+  router.map(routes.auth, createAuthController(signedInUntil, chooseAccount))
   router.map(
     routes.auth.google,
-    createGoogleController(signedInUntil, { credentials, origin: articleSetup.origin }),
+    createGoogleController(signedInUntil, {
+      chooseAccount,
+      credentials,
+      origin: articleSetup.origin,
+    }),
   )
   router.map(
     routes.settings,

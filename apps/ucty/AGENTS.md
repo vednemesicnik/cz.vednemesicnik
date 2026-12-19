@@ -105,7 +105,8 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   database in memory, and the page of controls where each fake the app calls adds its switches.
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
-  domain, or a return that fails; the suite signs in through the same fake. The fake mail service
+  domain, or a return that fails, and a silent sign-in meets that account alone or an answer that
+  asks for a choice; the suite signs in through the same fake. The fake mail service
   lists every e-mail it took, with its sender and Reply-To, and opens each as a mail client gets
   it (`/_fake/mail/<n>`), so the code the form sent can be read and typed in, and can be
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a

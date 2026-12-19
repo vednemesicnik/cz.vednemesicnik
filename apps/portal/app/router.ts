@@ -31,6 +31,7 @@ import type { Assets } from './assets.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import { provideGroups } from './auth/membership.server.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -100,6 +101,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
   let administrators = createAdministratorStore(database)
   let people = createPeopleStore(database)
   let sections = createSectionStore(database)
@@ -160,6 +162,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes,
     createHomeController({
+      chooseAccount,
       domain,
       links,
       signedInUntil,
@@ -169,6 +172,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.google,
     createGoogleController({
+      chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,

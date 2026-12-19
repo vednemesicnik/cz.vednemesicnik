@@ -21,6 +21,11 @@ function signInAddress(params: Record<string, string>): string {
   return `${routes.signIn.href()}?${new URLSearchParams(params)}`
 }
 
+/** The way to Google without a click, coming back to `redirectTo`. */
+function silentAddress(redirectTo: string): string {
+  return `${routes.google.start.href()}?${new URLSearchParams({ silent: '1', redirectTo })}`
+}
+
 describe('the sign-in (10a)', () => {
   before(async () => {
     testApp = await startTestApp('sign-in')
@@ -30,11 +35,11 @@ describe('the sign-in (10a)', () => {
     await testApp.close()
   })
 
-  it('sends a visitor without a session to the sign-in, keeping where they were headed', async () => {
+  it('sends a visitor without a session to Google silently, keeping where they were headed', async () => {
     let response = await testApp.browser().get(routes.home.href())
 
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), signInAddress({ redirectTo: '/' }))
+    assert.equal(response.headers.get('Location'), silentAddress('/'))
   })
 
   it('draws the card with the wordmark, the domain and the guests’ sentence under it', async () => {
@@ -109,7 +114,7 @@ describe('the sign-in (10a)', () => {
     assert.match(html, /Zkuste přihlášení přes Google znovu\./)
   })
 
-  it('says nothing when a session ended before its time', async () => {
+  it('says nothing when a session ended before its time, and signs in silently', async () => {
     let browser = testApp.browser()
     await browser.signIn(EVA)
     // The session is gone, and the marker of when it would end is still ahead.
@@ -117,7 +122,7 @@ describe('the sign-in (10a)', () => {
 
     let response = await browser.get(routes.home.href())
 
-    assert.equal(response.headers.get('Location'), signInAddress({ redirectTo: '/' }))
+    assert.equal(response.headers.get('Location'), silentAddress('/'))
     assert.equal(browser.cookie('schuzky_signed_in_until'), undefined)
   })
 
@@ -149,7 +154,7 @@ describe('the sign-in (10a)', () => {
       undefined,
       { Referer: `${ORIGIN}${routes.settings.addAccess.href()}` },
     )
-    assert.equal(again.headers.get('Location'), signInAddress({ redirectTo: '/settings' }))
+    assert.equal(again.headers.get('Location'), silentAddress('/settings'))
   })
 
   it('tells an expired sign-in in an info Callout and keeps where it was headed', async () => {

@@ -17,10 +17,12 @@ export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
 export type StoredUser = { displayName: string; email: string }
 
 /*
- * `schuzky_session` and `schuzky_signed_in_until`, sent under `/`, since every page of the app but
- * the sign-in reads them; the rows of Schůzky's `sessions` table, seven days from the sign-in.
+ * `schuzky_session`, `schuzky_signed_in_until` and `schuzky_choose_account`, sent under `/`, since
+ * every page of the app but the sign-in reads them; the rows of Schůzky's `sessions` table, seven
+ * days from the sign-in.
  */
 export const {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -32,4 +34,7 @@ export const {
   prefix: 'schuzky',
 })
 
-export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+export type {
+  ChooseAccountCookie,
+  SignedInUntilCookie,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'

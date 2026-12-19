@@ -16,11 +16,12 @@ import { routes } from '../routes.ts'
 export type { SignInSetup }
 
 /**
- * The refusal of a request without a sign-in: Portál's sign-in page, and `/` for a refused form
- * no page of the app vouches for.
+ * The refusal of a request without a sign-in: a silent sign-in through Google, else Portál's
+ * sign-in page, and `/` for a refused form no page of the app vouches for.
  */
 const refusal = createSignInRedirect({
   fallbackPath: routes.home.href(),
+  googleStartPath: routes.google.start.href(),
   pages: appPages(routes),
   signInPath: routes.signIn.href(),
 })
@@ -64,9 +65,9 @@ export function loadPerson(
 }
 
 /**
- * The answer to a request that needs a signed-in person and has none: the sign-in page, with where
- * it was headed and `expired` when the sign-in ran out. `csrf()` gives the same answer to a form
- * whose session expired with its token.
+ * The answer to a request that needs a signed-in person and has none: a silent sign-in through
+ * Google that comes back where it was headed, or the sign-in page with `expired` when the sign-in
+ * ran out. `csrf()` gives the same answer to a form whose session expired with its token.
  */
 export const signInRedirect = refusal.signInRedirect
 

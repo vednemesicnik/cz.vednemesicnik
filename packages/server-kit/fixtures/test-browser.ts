@@ -79,6 +79,21 @@ export function createTestBrowser(options: TestBrowserOptions) {
       jar = new Map(saved)
     },
     get,
+    /**
+     * `GET path` and every redirect after it, as a browser follows them, such as a silent
+     * sign-in's way to the fake Google and back.
+     *
+     * @returns The answer that redirects no further, and the path it came from.
+     */
+    async follow(path: string): Promise<{ path: string; response: Response }> {
+      let response = await get(path)
+      for (let hops = 0; response.status >= 300 && response.status < 400; hops += 1) {
+        if (hops === 10) throw new Error(`More than ten redirects from ${path}`)
+        path = response.headers.get('Location') ?? ''
+        response = await get(path)
+      }
+      return { path, response }
+    },
     request,
     /** Sends `fields` as a form with `Origin: sentFrom`, the app's own unless a test says otherwise. */
     async post(

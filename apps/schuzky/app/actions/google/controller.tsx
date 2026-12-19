@@ -8,6 +8,7 @@ import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/
 
 import { askOrganiser, type Organising } from '../../auth/organiser.server.ts'
 import {
+  type ChooseAccountCookie,
   SESSION_LIFETIME,
   type SignedInUntilCookie,
   type StoredUser,
@@ -19,6 +20,7 @@ import { SHARED_FORM_PATH } from '../../meetings/links.ts'
 import { routes } from '../../routes.ts'
 
 export type GoogleSignIn = {
+  chooseAccount: ChooseAccountCookie
   /** Schůzky's own OAuth client, or `null` outside production when none is configured. */
   credentials: GoogleCredentials | null
   /** Without the `@`. */
@@ -37,6 +39,7 @@ export type GoogleSignIn = {
  * meetings, asked now so the first page that needs it already knows.
  */
 export default function createGoogleController({
+  chooseAccount,
   credentials,
   domain,
   fake,
@@ -46,6 +49,7 @@ export default function createGoogleController({
   users,
 }: GoogleSignIn) {
   return createGoogleSignInController(routes.google, {
+    chooseAccount,
     credentials,
     decide: (_context, profile) => decideDomainSignIn(profile, domain),
     domain,
@@ -72,5 +76,6 @@ export default function createGoogleController({
       return redirect(`${routes.signIn.href()}?${params}`, 303)
     },
     signedInUntil,
+    signInPath: routes.signIn.href(),
   })
 }

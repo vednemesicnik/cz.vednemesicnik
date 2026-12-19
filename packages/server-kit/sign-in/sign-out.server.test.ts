@@ -5,14 +5,20 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { createSessionCookie, createSignedInUntilCookie } from './cookies.ts'
+import {
+  choosesAccount,
+  createChooseAccountCookie,
+  createSessionCookie,
+  createSignedInUntilCookie,
+} from './cookies.ts'
 import { signOut } from './sign-out.server.ts'
 
 const ENVIRONMENT = { NODE_ENV: 'test', SESSION_SECRET: 'test-secret' }
 const COOKIES = { lifetime: Temporal.Duration.from({ hours: 7 * 24 }), prefix: 'app' }
 
 describe('signOut', () => {
-  it('forgets the identity, rotates the id, flashes when and forgets the marker', async () => {
+  it('forgets the identity, rotates the id, flashes when, forgets the marker and makes the next sign-in a chosen one', async () => {
+    let chooseAccount = createChooseAccountCookie(ENVIRONMENT, COOKIES)
     let router = createRouter({
       middleware: [
         session(createSessionCookie(ENVIRONMENT, COOKIES), createMemorySessionStorage()),
@@ -27,6 +33,7 @@ describe('signOut', () => {
     })
     router.post('/out', (context) =>
       signOut(context, {
+        chooseAccount,
         identityKeys: ['person', 'organiser'],
         now: () => Temporal.Instant.from('2026-12-17T08:00:00Z'),
         signInPath: '/sign-in',
@@ -64,6 +71,12 @@ describe('signOut', () => {
         .getSetCookie()
         .some((line) => line.startsWith('app_signed_in_until=;') && line.includes('Max-Age=0')),
     )
+    let chosen = out.headers.getSetCookie().find((line) => line.startsWith('app_choose_account='))
+    assert.ok(chosen?.includes(`Max-Age=${7 * 24 * 60 * 60}`))
+    let next = new Request('http://localhost/', {
+      headers: { Cookie: chosen?.split(';')[0] ?? '' },
+    })
+    assert.equal(await choosesAccount(chooseAccount, next), true)
 
     let after = await router.fetch('http://localhost/peek', { headers: { Cookie: cookieOf(out) } })
     let read = (await after.json()) as Record<string, unknown>

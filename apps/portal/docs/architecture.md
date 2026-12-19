@@ -69,8 +69,10 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`. Every account on the domain may sign in.
 - **No sign-in shared across the subdomains.** A session cookie on `.vednemesicnik.cz` would reach
   the web and every app; each app keeps its own client and session, so a leak of one does not
-  touch another. Signing in to an app the portal links to is one choice of account while the
-  Google session lasts.
+  touch another. Moving to an app the portal links to signs in through Google without a click
+  while the browser holds one Google session on the domain; otherwise it is one choice of
+  account. Each app still checks the account itself
+  ([security.md](security.md#signing-in)).
 - **Groups through `SCRIPT__Auth__Group_Membership`**, as Publikace and Schůzky ask it: which of
   the groups listed in Settings (`vsichni@`, `sefredaktorstvo@` today) the account is in. The
   answers are kept in the process, a settled one for 10 minutes and a service that did not answer

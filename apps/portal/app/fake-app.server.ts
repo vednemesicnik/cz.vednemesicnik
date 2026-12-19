@@ -1,6 +1,7 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import {
   createFakeGoogle,
+  FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { html } from 'remix/html-template'
@@ -155,6 +156,7 @@ function sourceRows(sources: FakeSources, elsewhere: ReadonlyMap<string, string>
 
 function controlsPage(
   current: AnswerKey,
+  googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   mode: FakeMembershipMode,
   sources: FakeSources,
   elsewhere: ReadonlyMap<string, string>,
@@ -175,6 +177,14 @@ function controlsPage(
         </p>
         <ul>
           ${choices(`${CONTROLS_PATH}/google`, 'as', ANSWERS, current)}
+        </ul>
+        <h3>Google session</h3>
+        <p>
+          What a request without a session meets when it goes to Google silently, as from another
+          app. Once tried, it is not tried again for 10 minutes, nor after <em>Odhlásit se</em>.
+        </p>
+        <ul>
+          ${choices(`${CONTROLS_PATH}/google-session`, 'as', FAKE_GOOGLE_SESSIONS, googleSession)}
         </ul>
       </section>
       <section>
@@ -276,13 +286,28 @@ export async function createFakeApp(
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership.mode, sources, elsewhere)
+        let googleSession = google.googleSession()
+        return controlsPage(
+          current,
+          googleSession instanceof Error ? 'login_required' : googleSession,
+          membership.mode,
+          sources,
+          elsewhere,
+        )
       }
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isOneOf(ANSWERS, chosen)) return new Response('Unknown answer', { status: 400 })
         current = chosen
         google.answerAs(answerOf(chosen))
+        return backToControls()
+      }
+      if (pathname === `${CONTROLS_PATH}/google-session` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('as')
+        if (!isOneOf(FAKE_GOOGLE_SESSIONS, chosen)) {
+          return new Response('Unknown session', { status: 400 })
+        }
+        google.answerSilentlyAs(chosen)
         return backToControls()
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {

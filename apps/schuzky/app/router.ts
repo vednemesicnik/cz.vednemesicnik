@@ -39,6 +39,7 @@ import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -177,6 +178,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
   let users = createUserStore(database)
   let groups = createOrganiserGroupStore(database)
   let meetings = createMeetingStore(database)
@@ -249,10 +251,11 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ domain, meetings, signedInUntil }))
+  router.map(routes, createHomeController({ chooseAccount, domain, meetings, signedInUntil }))
   router.map(
     routes.google,
     createGoogleController({
+      chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,

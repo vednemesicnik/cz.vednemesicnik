@@ -12,12 +12,13 @@ import { routes } from '../routes.ts'
 export type { SignInSetup }
 
 /**
- * The refusal of a request without a sign-in (`20t`): the sign-in page under `/admin`, and the
- * requests for a refused form no page of the administrators' vouches for, so the action is
- * dropped and the dialog opens again.
+ * The refusal of a request without a sign-in (`20t`): a silent sign-in through Google, else the
+ * sign-in page under `/admin`, and the requests for a refused form no page of the administrators'
+ * vouches for, so the action is dropped and the dialog opens again.
  */
 const refusal = createSignInRedirect({
   fallbackPath: routes.admin.requests.index.href(),
+  googleStartPath: routes.admin.google.start.href(),
   pages: appPages(routes),
   signInPath: routes.admin.signIn.href(),
   under: routes.admin.index.href(),
@@ -63,10 +64,10 @@ export function loadAdministrator(administrators: AdministratorStore, setup: Sig
 }
 
 /**
- * The answer to a request that needs a signed-in administrator and has none: the sign-in page,
- * with where it was headed and `expired` when the sign-in ran out (`20t`). A marker still ahead
- * means the administrator was replaced in the deployment, whose sessions go with it: nothing is
- * said.
+ * The answer to a request that needs a signed-in administrator and has none: a silent sign-in
+ * through Google that comes back where it was headed, or the sign-in page with `expired` when the
+ * sign-in ran out (`20t`). A marker still ahead means the administrator was replaced in the
+ * deployment, whose sessions go with it: nothing is said.
  */
 export const signInRedirect = refusal.signInRedirect
 

@@ -182,7 +182,7 @@ describe('expiry', () => {
         { _csrf: token, email: 'eva@vednemesicnik.test', kind: 'account' },
         '/settings/access',
       )
-      assert.equal(locationOf(again).pathname, '/sign-in')
+      assert.equal(locationOf(again).pathname, '/sign-in/google')
       assert.equal(locationOf(again).searchParams.get('redirectTo'), '/settings')
     } finally {
       await app.close()

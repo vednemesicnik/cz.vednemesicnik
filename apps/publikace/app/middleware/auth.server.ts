@@ -4,6 +4,7 @@ import { createContextKey, type Middleware, type RequestContext } from 'remix/ro
 import { Session } from 'remix/session'
 import { forgetSignInEnd, readSignInEnd } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 import { appPages, formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
+import { silentStartPath } from '@vednemesicnik/server-kit/sign-in/silent-sign-in.ts'
 
 import { type AccessRefusal, decideAccess } from '../auth/access.server.ts'
 import type { AccessRechecks } from '../auth/access-rechecks.server.ts'
@@ -149,16 +150,19 @@ function returnPath(context: RequestContext): string {
 }
 
 /**
- * The answer to a request that needs a signed-in editor and has none: the sign-in page, with
- * where it was headed and the reason when there is one to tell. `csrf()` gives the same answer
- * to a form whose session expired with its token, so an expiry mid-submit reads as one.
+ * The answer to a request that needs a signed-in editor and has none: the sign-in page with the
+ * reason when there is one to tell, a lost access or an expiry, which is said rather than renewed;
+ * otherwise a silent sign-in through Google, which comes back where it was headed or ends on the
+ * sign-in page without a message. `csrf()` gives the same answer to a form whose session expired
+ * with its token, so an expiry mid-submit reads as one.
  */
 export async function signInRedirect(
   context: RequestContext,
   signedInUntil: SignedInUntilCookie,
   returnTo?: string,
 ): Promise<Response> {
-  let params = new URLSearchParams({ redirectTo: returnTo ?? returnPath(context) })
+  let redirectTo = returnTo ?? returnPath(context)
+  let params = new URLSearchParams({ redirectTo })
   let headers = new Headers()
 
   let loss = context.get(AccessLoss)
@@ -175,7 +179,9 @@ export async function signInRedirect(
     headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
   }
 
-  let response = redirect(`${routes.auth.signIn.href()}?${params}`, 303)
+  let response = params.has('error')
+    ? redirect(`${routes.auth.signIn.href()}?${params}`, 303)
+    : redirect(silentStartPath(routes.auth.google.start.href(), redirectTo), 303)
   for (let cookie of headers.getSetCookie()) response.headers.append('Set-Cookie', cookie)
   return response
 }
