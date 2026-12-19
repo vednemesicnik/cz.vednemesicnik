@@ -15,11 +15,12 @@ import { routes } from '../routes.ts'
 export type { SignInSetup }
 
 /**
- * The refusal of a request without a sign-in: Schůzky's sign-in page, and `/` for a refused form
- * no page of the app vouches for.
+ * The refusal of a request without a sign-in: a silent sign-in through Google, else Schůzky's
+ * sign-in page, and `/` for a refused form no page of the app vouches for.
  */
 const refusal = createSignInRedirect({
   fallbackPath: routes.home.href(),
+  googleStartPath: routes.google.start.href(),
   pages: appPages(routes),
   signInPath: routes.signIn.href(),
 })
@@ -65,8 +66,9 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
 }
 
 /**
- * The answer to a request that needs a signed-in user and has none: the sign-in page, with where
- * it was headed and `expired` when the sign-in ran out.
+ * The answer to a request that needs a signed-in user and has none: a silent sign-in through
+ * Google that comes back where it was headed, or the sign-in page with `expired` when the sign-in
+ * ran out.
  *
  * @param returnTo Where to come back to instead of the request's own path: a path that carries a
  *   token (a confirmation link, `17f`) must not reach the sign-in's query.

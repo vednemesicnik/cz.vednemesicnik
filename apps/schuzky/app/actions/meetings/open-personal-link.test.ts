@@ -79,7 +79,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     for (let path of ['/', '/new', '/new/directory?q=red', '/settings']) {
       let response = await guest.get(path)
       assert.equal(response.status, 303, path)
-      assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/, path)
+      assert.match(response.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/, path)
     }
     let other = await textOf(guest.get(`/m/${otherKey}`))
     assert.match(other, /Schůzka je jen pro pozvané/)
@@ -193,7 +193,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     let opened = await browser.get(confirmationPath(EVA.email))
     assert.equal(opened.status, 303)
     let location = new URL(opened.headers.get('Location') ?? '', 'http://x')
-    assert.equal(location.pathname, routes.signIn.href())
+    assert.equal(location.pathname, routes.google.start.href())
     assert.equal(location.searchParams.get('redirectTo'), `/m/${key}`)
     assert.doesNotMatch(opened.headers.get('Location') ?? '', /\/i\//)
     assert.ok((await inviteeEmails(key)).includes(EVA.email))

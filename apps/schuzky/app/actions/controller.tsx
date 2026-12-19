@@ -8,6 +8,7 @@ import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { canOrganise, ORGANISER_SESSION_KEY } from '../auth/organiser.server.ts'
 import {
+  type ChooseAccountCookie,
   SIGNED_OUT_AT_SESSION_KEY,
   type SignedInUntilCookie,
   USER_SESSION_KEY,
@@ -23,6 +24,7 @@ import { OverviewPage } from './overview-page.tsx'
 import { SignInPage } from './sign-in-page.tsx'
 
 export type HomeControllerDependencies = {
+  chooseAccount: ChooseAccountCookie
   /** Without the `@`. */
   domain: string
   meetings: MeetingStore
@@ -42,6 +44,7 @@ function pageOf(value: string | null): number | null {
  * (`google/controller.tsx`).
  */
 export default function createHomeController({
+  chooseAccount,
   domain,
   meetings,
   signedInUntil,
@@ -116,6 +119,7 @@ export default function createHomeController({
       /* Leaves without asking, onto the signed-out card; whether one may organise goes too. */
       signOut(context) {
         return signOut(context, {
+          chooseAccount,
           identityKeys: [USER_SESSION_KEY, ORGANISER_SESSION_KEY],
           signInPath: routes.signIn.href(),
           signedInUntil,
