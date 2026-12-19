@@ -389,6 +389,10 @@ describe('the requests as the administrator reads them', () => {
     await opened.close()
   })
 
+  it('sums up no waiting request as a count of 0 and no time', async () => {
+    assert.deepEqual(await requests.waitingSummary(), { count: 0, oldestAt: null })
+  })
+
   it('lists the waiting requests oldest first, never an unverified one, and counts them', async () => {
     let later = await waiting({ contactEmail: 'jana.novakova@external.test' }, AT.add({ hours: 2 }))
     let earlier = await waiting({ contactEmail: 'petr.maly@external.test' }, AT)
@@ -408,6 +412,7 @@ describe('the requests as the administrator reads them', () => {
       [earlier, later],
     )
     assert.deepEqual(await requests.countByState(), { declined: 0, done: 0, waiting: 2 })
+    assert.deepEqual(await requests.waitingSummary(), { count: 2, oldestAt: AT })
     assert.deepEqual(await requests.listByState('done'), [])
   })
 
@@ -447,9 +452,12 @@ describe('the requests as the administrator reads them', () => {
   })
 
   it('leaves the name of a decided request, and of none that is verified', async () => {
+    let before = await requests.waitingSummary()
     let id = await waiting({ contactEmail: 'karel.novy@external.test' }, AT)
     let decidedAt = Temporal.Instant.from('2026-12-02T08:00:00Z')
     await requests.decide(id, { kind: 'done' }, administratorId, decidedAt)
+    /* A decided request no longer waits. */
+    assert.deepEqual(await requests.waitingSummary(), before)
     let name = { firstName: 'Karel', lastName: 'Starý', proposedAddress: null }
 
     assert.deepEqual(await requests.correctName(id, name, administratorId, AT), {

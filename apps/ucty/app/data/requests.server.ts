@@ -249,6 +249,11 @@ export type RequestStore = {
    * @returns The instant its code was entered, or `null`.
    */
   waitingSince(contactEmail: string): Promise<Temporal.Instant | null>
+  /**
+   * How many requests are _Čeká_, and when the one waiting longest started to wait, or `null`
+   * with none waiting: what Portál's card shows the administrator, with no name or address.
+   */
+  waitingSummary(): Promise<{ count: number; oldestAt: Temporal.Instant | null }>
 }
 
 /** Whether the code can still be entered: not expired and with attempts left. */
@@ -677,6 +682,16 @@ export function createRequestStore(database: Database): RequestStore {
 
     waitingSince(contactEmail) {
       return waitingSince(normalizeEmail(contactEmail))
+    },
+
+    async waitingSummary() {
+      /* Every stamp has the same width, so the smallest text is the earliest instant. */
+      let result = await database.exec(
+        sql`SELECT count(*) AS waiting, min(verified_at) AS oldest FROM requests
+            WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL`,
+      )
+      let row = result.rows?.[0] ?? {}
+      return { count: Number(row['waiting'] ?? 0), oldestAt: instantOf(row['oldest']) }
     },
   }
 

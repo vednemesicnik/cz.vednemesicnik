@@ -1,4 +1,5 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeMailer,
   type FakeMailer,
@@ -244,6 +245,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
+         running Portál fake can ask this one. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     { fakeGoogle: google, mailer: mailer.send },

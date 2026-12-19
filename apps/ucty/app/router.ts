@@ -27,6 +27,7 @@ import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import createRequestsController from './actions/admin/requests/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
+import createPortalWaitingController from './actions/api/portal/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
@@ -48,6 +49,7 @@ import {
   type Environment,
   googleCredentials,
   mailSendEndpoint,
+  portalCallers,
   publicMailPerDay,
   sessionSecrets,
   statusCallers,
@@ -183,6 +185,15 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes, createHomeController(applicant))
   router.map(routes.request, createRequestController(applicant))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
+  router.map(
+    routes.api.portal,
+    createPortalWaitingController({
+      administrators,
+      callers: portalCallers(environment),
+      origin,
+      requests,
+    }),
+  )
   router.map(
     routes.admin,
     createAdminController({
