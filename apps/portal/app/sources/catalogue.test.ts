@@ -15,4 +15,14 @@ describe('the catalogue of sources', () => {
       assert.equal(new Set(names).size, names.length)
     }
   })
+
+  it('asks Schůzky what waits, in the band of what waits, after Publikace', () => {
+    let names = CATALOGUE.map((source) => source.name)
+    assert.ok(names.indexOf('schuzky') > names.indexOf('publikace'))
+    let schuzky = CATALOGUE.find((source) => source.name === 'schuzky')
+    assert.ok(schuzky !== undefined)
+    assert.equal(schuzky.isSlow, false)
+    assert.deepEqual(Object.keys(schuzky.kinds), ['meetings'])
+    assert.equal(schuzky.kinds['meetings']?.band, 'waiting')
+  })
 })

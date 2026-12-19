@@ -5,6 +5,7 @@ import {
 } from '@vednemesicnik/server-kit/standalone/fake-server.server.ts'
 
 import { createFakeApp } from '../app/fake-app.server.ts'
+import { FAKE_CATALOGUE } from '../app/fake-sources.server.ts'
 
 /*
  * `pnpm app:fake`: the app on a database in memory, with its controls at `/_fake`
@@ -14,13 +15,17 @@ import { createFakeApp } from '../app/fake-app.server.ts'
 refuseProduction(process.env)
 
 const address = fakeAddress(process.env, 44410)
-/* `SOURCE_URL_PUBLIKACE` alone may come from the shell, so Portál asks a running Publikace's fake
-   (`pnpm publikace:app:fake`) instead of its own fake source. */
-const publikace = process.env.SOURCE_URL_PUBLIKACE
+/* A source's `SOURCE_URL_<NAME>` alone may come from the shell, so Portál asks a running app's
+   fake (`pnpm publikace:app:fake`, `pnpm schuzky:app:fake`) instead of its own fake source. */
+const elsewhere = FAKE_CATALOGUE.flatMap(({ name }) => {
+  let variable = `SOURCE_URL_${name.toUpperCase()}`
+  let url = process.env[variable]
+  return url ? [[variable, url]] : []
+})
 const fakeApp = await createFakeApp({
   APP_ORIGIN: address.origin,
   NODE_ENV: process.env.NODE_ENV,
-  ...(publikace ? { SOURCE_URL_PUBLIKACE: publikace } : {}),
+  ...Object.fromEntries(elsewhere),
 })
 await serveFake(fakeApp, address)
 

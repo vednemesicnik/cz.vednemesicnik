@@ -247,8 +247,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 
   Each app keeps its port, its entry and the lines it prints.
 
-- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's and Publikace's
-  fakes share, so a running Portál fake can ask a running Publikace fake.
+- **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake and its
+  sources' fakes share, so a running Portál fake can ask a running Publikace or Schůzky fake.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

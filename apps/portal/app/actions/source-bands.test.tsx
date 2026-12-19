@@ -38,7 +38,7 @@ describe('the sources’ cards on the overview', () => {
     let page = await overviewOf(MARIE)
     assert.match(
       page,
-      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Jak postupuje práce/,
+      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
     )
     assert.match(page, /nejbližší termín/)
     assert.match(page, /nejdéle čeká 4 dny/)
@@ -74,6 +74,7 @@ describe('the sources’ cards when a source fails', () => {
     testApp.sources.setMode('ukoly', 'bad-signature')
     testApp.sources.setMode('ucty', 'failing')
     testApp.sources.setMode('tabulka', 'empty')
+    testApp.sources.setMode('schuzky', 'empty')
     testApp.sources.setMode('publikace', 'more-than-counts')
   })
 

@@ -125,6 +125,8 @@ ENV PORTAL_DATABASE_PATH="/data/portal.sqlite"
 # is DNS only, so the call never meets Cloudflare (log 0170). The source stays off until its
 # secret is set.
 ENV PORTAL_SOURCE_URL_PUBLIKACE="https://publikace.vednemesicnik.cz"
+# Schůzky's, asked the same way; off until its secret is set.
+ENV PORTAL_SOURCE_URL_SCHUZKY="https://schuzky.vednemesicnik.cz"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
