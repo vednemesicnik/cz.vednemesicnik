@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { EXTRA_NOTE, parseEnv, repeatedNames, syncEnv } from './env-sync.ts'
+import {
+  ambiguousNames,
+  EXTRA_NOTE,
+  isInFolder,
+  parseEnv,
+  repeatedNames,
+  syncEnv,
+} from './env-sync.ts'
 
 const EXAMPLE = [
   '# The app origin, as the browser sees it.',
@@ -23,11 +30,19 @@ describe('parseEnv', () => {
     ].join('\n')
     expect(parseEnv(text)).toEqual([
       {
+        isAmbiguous: false,
         kind: 'variable',
+        line: 1,
         name: 'KEY',
         raw: 'KEY="-----BEGIN KEY-----\nabc\n-----END KEY-----"',
       },
-      { kind: 'variable', name: 'NEXT', raw: 'NEXT=1' },
+      {
+        isAmbiguous: false,
+        kind: 'variable',
+        line: 4,
+        name: 'NEXT',
+        raw: 'NEXT=1',
+      },
     ])
   })
 
@@ -41,9 +56,45 @@ describe('parseEnv', () => {
 
   it('takes a commented-out assignment and an export for what they are', () => {
     expect(parseEnv('# OLD=1\nexport NEW=2\n')).toEqual([
-      { kind: 'text', raw: '# OLD=1' },
-      { kind: 'variable', name: 'NEW', raw: 'export NEW=2' },
+      { kind: 'commented', line: 1, name: 'OLD', raw: '# OLD=1' },
+      {
+        isAmbiguous: false,
+        kind: 'variable',
+        line: 2,
+        name: 'NEW',
+        raw: 'export NEW=2',
+      },
     ])
+  })
+
+  it('reads a name Node reads, whatever stands before = without a space', () => {
+    expect(
+      parseEnv('MY-KEY=fake\nmy.key=fake\n').map((part) => part.kind),
+    ).toEqual(['variable', 'variable'])
+  })
+
+  it('keeps the # lines a commented-out quoted value goes on over', () => {
+    const text = '# K="-----BEGIN-----\n# body\n# -----END-----"\n# remark\n'
+    expect(parseEnv(text).map((part) => part.raw)).toEqual([
+      '# K="-----BEGIN-----\n# body\n# -----END-----"',
+      '# remark',
+    ])
+  })
+})
+
+describe('ambiguousNames', () => {
+  it('names a value Node ends at an escaped quote and dotenv does not', () => {
+    const text = 'A="C:\\dir\\"\nB=fake-b\nC="x"\n'
+    expect(ambiguousNames(parseEnv(text))).toEqual(['A'])
+    expect(ambiguousNames(parseEnv('A="one \\" two"\nB=2\n'))).toEqual([])
+  })
+})
+
+describe('isInFolder', () => {
+  it('takes every path in the root and only its own in a folder', () => {
+    expect(isInFolder('apps/web/.env.example', '')).toBe(true)
+    expect(isInFolder('apps/web/.env.example', 'apps')).toBe(true)
+    expect(isInFolder('apps/website/.env.example', 'apps/web')).toBe(false)
   })
 })
 
@@ -106,6 +157,55 @@ describe('syncEnv', () => {
       extra: [],
       text: EXAMPLE,
     })
+  })
+
+  it('keeps a commented-out assignment the example lacks, not one it has', () => {
+    const example = '# APP_ORIGIN=http://localhost:44400\nAPP_ORIGIN=\n'
+    const env = [
+      '# APP_ORIGIN=http://localhost:44400',
+      '# APP_ORIGIN=https://staging.vednemesicnik.test',
+      'APP_ORIGIN=http://127.0.0.1:44400',
+      '# a remark of my own',
+      '',
+    ].join('\n')
+    const result = syncEnv(example, env)
+    expect(result.extra).toEqual(['# APP_ORIGIN'])
+    expect(result.text).toBe(
+      [
+        '# APP_ORIGIN=http://localhost:44400',
+        'APP_ORIGIN=http://127.0.0.1:44400',
+        '',
+        EXTRA_NOTE,
+        '# APP_ORIGIN=https://staging.vednemesicnik.test',
+        '',
+      ].join('\n'),
+    )
+    expect(syncEnv(example, result.text).text).toBe(result.text)
+  })
+
+  it('keeps a line it cannot read and names it by its number', () => {
+    const result = syncEnv(
+      EXAMPLE,
+      'APP_ORIGIN=x\nKEY: fake\nfake-token-on-its-own\n# my remark\n',
+    )
+    expect(result.extra).toEqual(['line 2', 'line 3'])
+    expect(
+      result.text.endsWith(`${EXTRA_NOTE}\nKEY: fake\nfake-token-on-its-own\n`),
+    ).toBe(true)
+    expect(syncEnv(EXAMPLE, result.text).text).toBe(result.text)
+  })
+
+  it('keeps a commented-out multiline value whole', () => {
+    const block = '# K="-----BEGIN-----\n# body\n# -----END-----"'
+    const result = syncEnv(EXAMPLE, `${block}\n`)
+    expect(result.extra).toEqual(['# K'])
+    expect(result.text.endsWith(`${EXTRA_NOTE}\n${block}\n`)).toBe(true)
+  })
+
+  it('reads the values of a file saved with CRLF', () => {
+    const result = syncEnv(EXAMPLE, 'APP_ORIGIN=http://127.0.0.1:44400\r\n')
+    expect(result.added).toEqual(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'])
+    expect(result.text).toContain('APP_ORIGIN=http://127.0.0.1:44400\r\n')
   })
 
   it('changes nothing on a second run', () => {
