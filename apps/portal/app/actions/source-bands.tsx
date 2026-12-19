@@ -83,7 +83,7 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
 
 /**
  * The sources' cards above the group sections, in two bands: what waits for the person, and how
- * things stand (product decision 9). A band without cards is not drawn at all (`11e`).
+ * the shared work goes (product decision 9). A band without cards is not drawn at all (`11e`).
  */
 export function SourceBands(handle: Handle<SourceBandsProps>) {
   return () => {

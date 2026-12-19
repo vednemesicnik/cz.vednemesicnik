@@ -1,13 +1,13 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (thread `wvvd857m`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'
 
-/** The band of how things stand. */
-export const PROGRESS_BAND = 'Jak to stojí'
+/** The band of how shared work goes. */
+export const PROGRESS_BAND = 'Jak postupuje práce'
 
 /** Publikace's card: the source and the issue in progress. */
 export const PUBLIKACE_LABEL = 'Publikace · rozpracované vydání'
