@@ -37,7 +37,7 @@ export const FAKE_CATALOGUE: Catalogue = [
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
-    kinds: { 'my-tasks': { band: 'waiting', title: 'Moje úkoly' } },
+    kinds: { 'my-tasks': { group: 'waiting', title: 'Moje úkoly' } },
     label: 'Úkoly',
     name: 'ukoly',
   },
@@ -46,8 +46,8 @@ export const FAKE_CATALOGUE: Catalogue = [
     freshFor: Temporal.Duration.from({ minutes: 5 }),
     isSlow: true,
     kinds: {
-      applications: { band: 'waiting', title: 'Přihlášky za člena' },
-      confirmations: { band: 'waiting', title: 'Žádosti o potvrzení daru' },
+      applications: { group: 'waiting', title: 'Přihlášky za člena' },
+      confirmations: { group: 'waiting', title: 'Žádosti o potvrzení daru' },
     },
     label: 'Tabulka Google',
     name: 'tabulka',
@@ -95,7 +95,11 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
         { count: 1, dueOn: inDays(-2), href: work, kind: 'confirmations' },
       ]
     default:
-      return [{ count: 9, href: work, kind: 'issue-progress', total: 14 }]
+      return [
+        { count: 9, href: work, kind: 'issue-progress', total: 14 },
+        { count: 3, href: work, kind: 'review', oldestAt: ago(2) },
+        { count: 1, href: work, kind: 'proofreading', oldestAt: ago(1) },
+      ]
   }
 }
 

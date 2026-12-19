@@ -13,7 +13,7 @@ const AT = Temporal.Instant.from('2026-12-17T09:00:00Z')
 const SOURCE: Source = {
   freshFor: Temporal.Duration.from({ seconds: 30 }),
   isSlow: false,
-  kinds: { requests: { band: 'waiting', title: 'Žádosti' } },
+  kinds: { requests: { group: 'waiting', title: 'Žádosti' } },
   label: 'Zdroj',
   name: 'zdroj',
 }

@@ -12,7 +12,8 @@ The interface is Czech, because the people using it are. The code is English.
 Remix 3 app on `packages/ui` and `packages/server-kit`, built in the epic
 [#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497). Everybody on
 the domain signs in and sees the sections of their groups with their links on the overview, above
-them the cards of the other apps, Publikace's (#1505) and Účty's (#1567), the
+them the cards of the other apps, Publikace's (#1505, #1573), Účty's (#1567) and Schůzky's
+(#1568), the
 members of the association keep those links on `/links`, and an administrator maps sections to
 groups in Settings; the manual is at `/manual`. The host serves it on `portal.vednemesicnik.cz`.
 Its issues carry the label `portal` and sit on the board

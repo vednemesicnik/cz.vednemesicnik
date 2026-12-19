@@ -30,6 +30,7 @@ import createJobsController from './actions/settings/jobs/controller.tsx'
 import type { Assets } from './assets.ts'
 import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
 import { createEditorStanding } from './auth/editor-standing.server.ts'
+import { createProofreaderStanding } from './auth/proofreader-standing.server.ts'
 import {
   appOrigin,
   articleTemplateDocumentId,
@@ -601,15 +602,26 @@ export function createAppRouter(dependencies: AppDependencies) {
         }),
     }),
   )
+  /*
+   * One store of the service's answers for both roles, so a person asked about twice is asked once.
+   * Both roles read an unknown group as a no, so it is kept as one, ten minutes as the sign-in does.
+   */
+  let portalAnswers = createGroupAnswers(async (email, group) => {
+    let answer = await checkMembership(email, group)
+    return answer.status === 'unknown-group' ? { groupName: null, status: 'not-member' } : answer
+  })
+  let portalDomain = dependencies.domain ?? authorizedDomain(dependencies.environment)
   router.map(
     routes.api.portal,
     createPortalWaitingController({
       articles: articleSetup.articles,
+      artworks: artworksSetup.artworks,
       callers: portalCallers(dependencies.environment),
-      isEditor: createEditorStanding({
-        answers: createGroupAnswers(checkMembership),
-        directory,
-        domain: dependencies.domain ?? authorizedDomain(dependencies.environment),
+      isEditor: createEditorStanding({ answers: portalAnswers, directory, domain: portalDomain }),
+      isProofreader: createProofreaderStanding({
+        answers: portalAnswers,
+        domain: portalDomain,
+        proofreadersAddress: async () => (await proofreaders.find())?.email ?? null,
       }),
       issues: issueStore,
       now,

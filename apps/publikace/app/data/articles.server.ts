@@ -25,6 +25,7 @@ import type { ApprovedCount } from '../domain/issue.ts'
 import type { DigestCandidate } from '../domain/proofreading-digest.ts'
 import { type BatchReport, decideReport } from '../domain/reply-check.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { summarize, type WaitingSummary } from '../domain/waiting-summary.ts'
 import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
 import { insertLink } from './links.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
@@ -378,6 +379,8 @@ export type ArticleStore = {
   listForQueue(): Promise<QueueArticle[]>
   /** The articles in _Dopsáno_ of open issues: the number beside _Korektura_ in the panel. */
   queueCount(): Promise<number>
+  /** `queueCount()` and since when the earliest of those articles was handed over, for Portál. */
+  queueSummary(): Promise<WaitingSummary>
   /**
    * _Odebrat článek_ (`12z`): marks the article removed while it is in _Píše se_ or _Dopsáno_ of an
    * open issue and has no batch that is not discarded, an upload still being sent counted. Its
@@ -559,6 +562,11 @@ export type ArticleStore = {
   reviewQueue(including?: string): Promise<QueuedClause[]>
   /** How many cards of articles _Ke kontrole_ has, for the panel. */
   reviewCount(): Promise<number>
+  /**
+   * `reviewCount()` and since when the oldest of those cards waits: its reply, or the failed
+   * archive of a clause that has none, for Portál.
+   */
+  reviewSummary(): Promise<WaitingSummary>
   markWelcome(
     articleId: string,
     position: number,
@@ -1034,6 +1042,28 @@ async function byId(db: Database, id: string): Promise<ArticleRow | null> {
   return row ?? null
 }
 
+/** The articles a proofreader may take, the panel's number and Portál's card alike. */
+async function queueSummaryOf(database: Database): Promise<WaitingSummary> {
+  /* A stamp's text order is its time order, so `min` is the earliest handover. */
+  let result = await database.exec(
+    sql`SELECT count(*) AS count, min(handed_over_at) AS oldest FROM articles
+        WHERE created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE} AND ${IN_OPEN_ISSUE}
+          AND handed_over_at IS NOT NULL AND handover_cancelled_at IS NULL`,
+  )
+  let row = result.rows?.[0]
+  return { count: Number(row?.['count'] ?? 0), oldestAt: parseStamp(row?.['oldest']) }
+}
+
+/** The clauses of _Ke kontrole_, the panel's number and Portál's card alike. */
+async function reviewSummaryOf(database: Database): Promise<WaitingSummary> {
+  let result = await database.exec(clauseQueueCandidates(null))
+  return summarize(
+    (result.rows ?? [])
+      .filter(isQueuedClause)
+      .map((row) => parseStamp(row['reply_received_at']) ?? parseStamp(row['archive_failed_at'])),
+  )
+}
+
 export function createArticleStore(database: Database): ArticleStore {
   return {
     async abandonedAttempts() {
@@ -1250,12 +1280,11 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async queueCount() {
-      let result = await database.exec(
-        sql`SELECT count(*) AS count FROM articles
-            WHERE created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE} AND ${IN_OPEN_ISSUE}
-              AND handed_over_at IS NOT NULL AND handover_cancelled_at IS NULL`,
-      )
-      return Number(result.rows?.[0]?.['count'] ?? 0)
+      return (await queueSummaryOf(database)).count
+    },
+
+    queueSummary() {
+      return queueSummaryOf(database)
     },
 
     markAnnounced(digest, at) {
@@ -1891,8 +1920,11 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async reviewCount() {
-      let result = await database.exec(clauseQueueCandidates(null))
-      return (result.rows ?? []).filter(isQueuedClause).length
+      return (await reviewSummaryOf(database)).count
+    },
+
+    reviewSummary() {
+      return reviewSummaryOf(database)
     },
 
     async markWelcome(articleId, position, outcome, at) {

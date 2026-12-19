@@ -24,7 +24,8 @@ placeholder overview listing the person's sections (#1500); the links on their p
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
 Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
 are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505), then Účty (#1567) and Schůzky (#1568). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
+first (#1505), then Účty (#1567) and Schůzky (#1568), and Publikace what waits for
+editors-in-chief and proofreaders (#1573). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
 The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables (#1507), set up for
 production in #1508, and every deploy asks its sign-in and its manual through the Fly origin.
 
@@ -100,7 +101,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   group), and what each fake source answers (its cards, nothing waiting, an empty list, slowly,
   an error, a refused signature, or more than counts). With
   `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` it asks a running `pnpm publikace:app:fake`
-  instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief, and
+  instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief and
+  Marie a proofreader too, and
   with `SOURCE_URL_UCTY=http://127.0.0.1:44210` a running `pnpm ucty:app:fake`, where Marie
   Horáková is the administrator, and with `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running
   `pnpm schuzky:app:fake`, where Marie Horáková is the first administrator and the meetings are

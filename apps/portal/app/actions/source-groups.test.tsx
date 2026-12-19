@@ -8,7 +8,7 @@ import { FAKE_CATALOGUE } from '../fake-sources.server.ts'
 import { routes } from '../routes.ts'
 import type { SourceCard } from '../sources/answer.ts'
 import { CATALOGUE } from '../sources/catalogue.ts'
-import { SourceBands } from './source-bands.tsx'
+import { SourceGroups } from './source-groups.tsx'
 import { EVA, JANA, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
 
 let testApp: TestApp
@@ -27,7 +27,7 @@ async function htmlOf(account: typeof MARIE): Promise<string> {
 
 describe('the sources’ cards on the overview', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands')
+    testApp = await startTestApp('source-groups')
   })
 
   after(async () => {
@@ -38,8 +38,13 @@ describe('the sources’ cards on the overview', () => {
     let page = await overviewOf(MARIE)
     assert.match(
       page,
-      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
+      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
     )
+    /* Publikace's waiting cards name only the source; its progress card names the issue too. */
+    assert.match(page, /Publikace<[\s\S]*?Položky ke kontrole/)
+    assert.match(page, /Publikace · rozpracované vydání<[\s\S]*?9 z 14/)
+    assert.match(page, /Položky ke kontrole<[\s\S]*?nejdéle čeká 2 dny/)
+    assert.match(page, /Články ke korektuře<[\s\S]*?čeká 1 den/)
     assert.match(page, /nejbližší termín/)
     assert.match(page, /nejdéle čeká 4 dny/)
     assert.match(page, /9 z 14<[\s\S]*?schváleno/)
@@ -56,7 +61,7 @@ describe('the sources’ cards on the overview', () => {
     assert.match(page, /stav v \d+:\d\d/)
   })
 
-  it('draws no band for somebody nothing waits for', async () => {
+  it('draws no group for somebody nothing waits for', async () => {
     let page = await overviewOf(EVA)
     assert.doesNotMatch(page, /Čeká na vás|Jak postupuje práce/)
   })
@@ -70,7 +75,7 @@ describe('the sources’ cards on the overview', () => {
 
 describe('the sources’ cards when a source fails', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands-failing')
+    testApp = await startTestApp('source-groups-failing')
     testApp.sources.setMode('ukoly', 'bad-signature')
     testApp.sources.setMode('ucty', 'failing')
     testApp.sources.setMode('tabulka', 'empty')
@@ -87,7 +92,9 @@ describe('the sources’ cards when a source fails', () => {
     await overviewOf(MARIE)
     await sleep(50)
     let page = await overviewOf(MARIE)
-    assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Čeká na vás/)
+    assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Schůzky k vyřízení/)
+    /* Publikace answered beside its names, and only its counts are drawn. */
+    assert.match(page, /Čeká na vás[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře/)
     assert.match(page, /Jak postupuje práce[\s\S]*9 z 14<[\s\S]*?schváleno/)
     let html = await htmlOf(MARIE)
     assert.doesNotMatch(html, /Petr Malý|petr\.maly|elsewhere\.external\.test/)
@@ -96,7 +103,7 @@ describe('the sources’ cards when a source fails', () => {
 
 describe('the sources’ cards when a source is slow', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands-slow')
+    testApp = await startTestApp('source-groups-slow')
     testApp.sources.setMode('ucty', 'slow')
   })
 
@@ -132,7 +139,7 @@ describe('a source card whose source did not answer', () => {
     let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
     let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
-      <SourceBands
+      <SourceGroups
         at={at}
         cards={[
           { card: card({}), isUnavailable: true, source: ucty, takenAt },

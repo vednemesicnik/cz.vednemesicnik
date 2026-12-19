@@ -51,3 +51,22 @@ export async function seedApproval(
         WHERE article_id = ${articleId}`,
   )
 }
+
+/**
+ * Puts an article's clauses in _Ke kontrole_ (`13a`): its final version marked as `seedApproval`
+ * marks it, and every author answering at `at` with `reply`, which is not „Souhlasím“.
+ */
+export async function seedClauseReply(
+  app: TestApp,
+  articleId: string,
+  at: Temporal.Instant,
+  reply = 'Souhlasím, jen opravte prosím jméno fotografa.',
+): Promise<void> {
+  await seedApproval(app, articleId, at.subtract({ hours: 3 }))
+  await app.database.exec(
+    sql`UPDATE article_clauses SET approved_at = NULL, consent_file_id = NULL, is_exact_consent = 0,
+          reply_received_at = ${stamp(at.round({ roundingMode: 'floor', smallestUnit: 'millisecond' }))},
+          reply_text = ${reply}
+        WHERE article_id = ${articleId}`,
+  )
+}

@@ -30,7 +30,7 @@ import {
   seedBatch,
   type TestApp,
 } from './test-app.server.ts'
-import { seedApproval } from './seed-approval.server.ts'
+import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
 
 /*
  * The app on the fake Drive, the fake Mailer and a `:memory:` database, for trying the pages in a
@@ -151,9 +151,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
      took, so the detail shows all three states (`12k`). */
   let proofreaders = createProofreadersStore(app.database)
   await proofreaders.save(PROOFREADERS, MARIE.email, now())
-  /* Jakub and Lenka proofread through the group, as `korektura@` lets its members in (`10d`). */
+  /* Jakub and Lenka proofread through the group, as `korektura@` lets its members in (`10d`), and
+     so does Portál's Marie, who sees both roles' cards there. */
   app.setMembership(PROOFREADERS, (email) =>
-    email === JAKUB.email || email === LENKA.email
+    email === JAKUB.email || email === LENKA.email || email === PORTAL_EDITORS[0]
       ? { displayName: null, groupName: 'Korektoři', status: 'member' }
       : { groupName: 'Korektoři', status: 'not-member' },
   )
@@ -170,6 +171,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   /* One article its authors approved, for the count Portál's card shows. */
   let approved = await seedArticle(app, issueId, 'Rozhovor s novou ředitelkou')
   await seedApproval(app, approved.articleId, now().subtract({ hours: 30 }))
+  /* One whose author answered with more than „Souhlasím“, for _Ke kontrole_ and Portál's card. */
+  let replied = await seedArticle(app, issueId, 'Divadelní soubor slaví deset let')
+  await seedClauseReply(app, replied.articleId, now().subtract({ hours: 5 }))
   await app.directory.addGroup(MARIE.email, EDITORS, 'Šéfredaktorstvo', now())
   app.setMembership(EDITORS, (email) =>
     PORTAL_EDITORS.includes(email)
@@ -369,7 +373,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             Portál's fake asks this app what waits for its person when it is started with
             <code>SOURCE_URL_PUBLIKACE=${origin} pnpm portal:app:fake</code>. Its Marie Horáková and
             Tomáš Dvořák are editors-in-chief here through <code>${EDITORS}</code>, so they see how
-            ${ISSUE_NAME} stands; its other people see nothing.
+            ${ISSUE_NAME} stands and what waits in Ke kontrole; Marie is a member of
+            <code>${PROOFREADERS}</code> too, so she also sees the articles waiting to be taken. Its
+            other people see nothing.
           </p>
         </section>
 
