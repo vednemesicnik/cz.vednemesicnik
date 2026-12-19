@@ -106,6 +106,13 @@ describe('the Google sign-in controller', () => {
     assert.equal(foreign.headers.get('Location'), '/sign-in/google/callback')
   })
 
+  it('opens no session at a chosen start on the fake Google’s way', async () => {
+    let { cookieOf, router } = signInApp()
+
+    let start = await router.fetch('http://localhost/sign-in/google?redirectTo=%2Fsettings')
+    assert.equal(cookieOf(start), '')
+  })
+
   it('records the sign-in, rotates the session, fills it and goes on with the marker', async () => {
     let { calls, cookieOf, router } = signInApp()
 
