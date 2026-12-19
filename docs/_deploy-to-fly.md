@@ -513,19 +513,21 @@ Publikace's card after the first deploy checks it (§ After the first deploy bel
 `PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and
 `PORTAL_GAS_GROUP_MEMBERSHIP_SECRET`, all required in production; `PORTAL_INITIAL_ADMIN_EMAIL` is
 required at the first start, while Portál has no administrator, and read only then.
-`PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
-`PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
-with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
-`PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same way, with Účty's
-`UCTY_SOURCE_SECRET_PORTAL`, set together in one `fly secrets set`:
+**Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
+one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
+machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+
+**Secret and optional, one pair per source:** each turns a source's cards on, and Portál starts
+without them. `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as
+Publikace's `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one
+`fly secrets set`, since with Portál's alone Publikace answers 404 and Portál pauses the source a
+minute at a time. `PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same
+way, with Účty's `UCTY_SOURCE_SECRET_PORTAL`:
 
 ```shell
 secret=$(pnpm -s secret:generate)
 fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
 ```
-**Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
-one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
-machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
 
 ### Before the go-live
 

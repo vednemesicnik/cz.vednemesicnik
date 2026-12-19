@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { after, describe, it } from 'remix/test'
@@ -167,6 +168,30 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       assert.equal((await cardsOf(await ask(replaced, JAKUB))).length, 1)
     } finally {
       await replaced.close()
+    }
+  })
+
+  it('refuses a form body over the limit unread, on the path as written or percent-encoded', async () => {
+    let { app } = await start()
+    try {
+      for (let path of [PATH, PATH.replace('/api/', '/%61pi/')]) {
+        /* Node sends a streamed body only half-duplex, an option the DOM's `RequestInit` lacks. */
+        let init: RequestInit & { duplex: 'half' } = {
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(`a=${'x'.repeat(WAITING_BODY_LIMIT)}`))
+              controller.close()
+            },
+          }),
+          duplex: 'half',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          method: 'POST',
+        }
+        let response = await app.fetch(new Request(new URL(path, ORIGIN), init))
+        assert.equal(response.status, 413, path)
+      }
+    } finally {
+      await app.close()
     }
   })
 

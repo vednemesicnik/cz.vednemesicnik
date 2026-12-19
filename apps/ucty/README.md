@@ -10,7 +10,7 @@ The interface is Czech, because the people using it are. The code is English.
 
 **Status: built, and released as `ucty-v1.0.0`.** The folder is the package `ucty`: a Remix 3
 app with the applicant's form and code step, the administrators' sign-in and their requests
-under `/admin`, and the status API Schůzky asks, checked in CI by its `ucty-…` jobs and run
+under `/admin`, the status API Schůzky asks and the answer to Portál's question of what waits, checked in CI by its `ucty-…` jobs and run
 locally with `pnpm ucty:app:dev` from the root. The host serves it on `ucty.vednemesicnik.cz`. Beside it
 are the written design, the pointer to the design canvas
 ([docs/design-project.md](docs/design-project.md)) and the guide for working in it
