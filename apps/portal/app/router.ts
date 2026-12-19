@@ -48,7 +48,6 @@ import {
 } from './environment.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { readForm } from './middleware/form-data.server.ts'
-import { releaseGate } from './middleware/release-gate.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 import type { WaitingFor } from './sources/waiting.server.ts'
@@ -114,8 +113,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
      *     query there,
-     *   - `releaseGate()` right under it, so in production nothing of the app answers, not even
-     *     a file,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
@@ -138,7 +135,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
-      releaseGate(environment),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),

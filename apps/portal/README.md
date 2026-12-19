@@ -8,14 +8,13 @@ their groups. The association's texts, the guides among them, wait for an app of
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: being built.** The folder is the workspace package `portal`: a Remix 3 app on
-`packages/ui` and `packages/server-kit`, behind its release gate until `portal-v1.0.0` (epic
-[#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497)). So far everybody on
+**Status: released as `portal-v1.0.0`.** The folder is the workspace package `portal`: a
+Remix 3 app on `packages/ui` and `packages/server-kit`, built in the epic
+[#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497). Everybody on
 the domain signs in and sees the sections of their groups with their links on the overview, above
-them the cards of the other apps, answered by fake sources (#1504) and by Publikace (#1505), the
+them the cards of the other apps, Publikace's first (#1505), the
 members of the association keep those links on `/links`, and an administrator maps sections to
-groups in Settings. The host serves it on `portal.vednemesicnik.cz` (#1507), where it answers 503
-until #1508 sets its secrets, and 404 behind the gate after that.
+groups in Settings; the manual is at `/manual`. The host serves it on `portal.vednemesicnik.cz`.
 Its issues carry the label `portal` and sit on the board
 [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9); how to work on it is in
 [AGENTS.md](AGENTS.md).

@@ -10,8 +10,9 @@ npm-debug.log
 **/storybook-static
 apps/web/generated
 
-# Ignore environment variables
+# Ignore environment variables, with the backups and temporary files of `pnpm env:sync`
 **/.env
+**/.env.*
 
 # Ignore local data volumes (SQLite DB + image store) and the Remix apps' local databases
 data

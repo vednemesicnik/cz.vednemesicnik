@@ -13,8 +13,8 @@ application has its own guide, read when the work is inside it:
 - **Schůzky** — [apps/schuzky/AGENTS.md](apps/schuzky/AGENTS.md): the association agrees on a
   meeting date, Remix 3 on `packages/ui`; first released as `schuzky-v1.0.0` (#1303).
 - **Portál** — [apps/portal/AGENTS.md](apps/portal/AGENTS.md): the association's intranet, what
-  waits for a person and their groups' links, Remix 3 on `packages/ui`; being built
-  for `portal-v1.0.0` (#1497).
+  waits for a person and their groups' links, Remix 3 on `packages/ui`; first released as
+  `portal-v1.0.0` (#1497).
 
 ## Repository Layout
 
@@ -36,7 +36,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools, first released as `schuzky-v1.0.0` (#1303). The host serves it
   on `schuzky.vednemesicnik.cz` from its sources, with its variables prefixed `SCHUZKY_`.
 - **Portál lives in `apps/portal`** (package `portal`): a Remix 3 app on the same stack and
-  tools, being built behind its release gate for `portal-v1.0.0` (#1497). The host serves it
+  tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
@@ -83,6 +83,7 @@ pnpm app:start                     # Run the host over the web's production buil
 pnpm docker:compose:up             # Start the local Docker containers
 pnpm docker:compose:down           # Stop them
 pnpm db:backup                     # Back up the production database to the bucket
+pnpm env:sync                      # Bring every .env up to date with its .env.example (--check)
 ```
 
 Each application's own commands are in its guide.
@@ -237,7 +238,17 @@ The repository's documents are in `docs/`; each application documents itself in 
 
 Node.js >= 26.0.0 required (see `engines.node` in `package.json`; `.nvmrc` pins the major to
 `26`), pnpm 12.18 (`packageManager`). Each application reads its own `.env` in its folder (see
-its `.env.example`).
+its `.env.example`). `pnpm env:sync` (`pnpm -w env:sync` inside an app's folder) rebuilds each
+`.env` on its example after a pull: the example's comments and order, the file's own values, a new
+variable with the example's value, and whatever else the file holds (a variable the example no
+longer names, a commented-out value, a comment of its own) kept at the end, never dropped; only a
+comment the example has or once had gives way. The file before the last change stays in
+`.env.backup`, which `.gitignore` leaves out of Git with every `.env.*` but the example, and
+`.dockerignore` out of the image with every `.env.*`. A `.env` it cannot rebuild safely is left
+alone and named, and it writes nothing that Node's parser would read differently; dotenv (the
+web's Prisma CLI) and Docker Compose are not compared. It prints the example's names and line
+numbers, never values. An agent never runs it and never opens `.env.backup` either: both hold the
+live secrets.
 
 ## Agent Skills
 

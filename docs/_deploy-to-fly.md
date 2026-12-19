@@ -308,8 +308,8 @@ Before the release that first carries Publikace:
    session secret and the Drive key fresh:
    ```shell
    fly secrets set --stage --app cz-vednemesicnik \
-     PUBLIKACE_SESSION_SECRET="$(openssl rand -hex 32)" \
-     PUBLIKACE_DRIVE_TOKEN_KEY="$(openssl rand -base64 32)" \
+     PUBLIKACE_SESSION_SECRET="$(pnpm -s secret:generate)" \
+     PUBLIKACE_DRIVE_TOKEN_KEY="$(pnpm -s token:generate)" \
      PUBLIKACE_GOOGLE_CLIENT_ID="…" PUBLIKACE_GOOGLE_CLIENT_SECRET="…" …
    ```
 6. **The database starts empty** at `/data/publikace.sqlite`; the first administrator is
@@ -493,16 +493,17 @@ same process, as it serves Schůzky
 ([apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md#the-stack-and-where-it-runs)).
 Every variable of [apps/portal/.env.example](../apps/portal/.env.example) is set as
 `PORTAL_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Portál
-that cannot start answers 503 on its hosts, and the others keep serving. Until `portal-v1.0.0` a
-started Portál answers 404 on every path behind its release gate.
+that cannot start answers 503 on its hosts, and the others keep serving. After every deploy a
+fifth smoke test asks `/sign-in` and `/manual` on Portál's certificate through the Fly origin, as
+the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`) and
 `PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Portál asks Publikace at that
 address over the network, as Schůzky asks Účty: Publikace's record is DNS only, so the call
 reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
-The first production call is the first proof that the machine reaches its own app this way; the
-go-live's smoke test of Publikace's card checks it (#1508).
+The first production call is the first proof that the machine reaches its own app this way;
+Publikace's card after the first deploy checks it (§ After the first deploy below).
 
 **Secret, `fly secrets`, set at the production setup** (#1508): `PORTAL_GOOGLE_CLIENT_ID`,
 `PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and
@@ -517,7 +518,8 @@ machine start. **The database starts empty** at `/data/portal.sqlite` at Portál
 
 ### Before the go-live
 
-Hand steps, once, in any order:
+Hand steps, once, the first two in any order, all three before the release carrying #1508 merges
+into `main`, whose smoke test fails the deploy on a Portál that cannot start:
 
 1. **DNS** in Cloudflare: `CNAME portal → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied,
    as every app's record is, so that Fly issues the certificate itself and `Fly-Client-IP` is the
@@ -527,10 +529,29 @@ Hand steps, once, in any order:
    fly certs add portal.vednemesicnik.cz --app cz-vednemesicnik
    fly certs show portal.vednemesicnik.cz --app cz-vednemesicnik
    ```
+3. **The secrets**: the five required `PORTAL_*`, `PORTAL_INITIAL_ADMIN_EMAIL`, and
+   `PORTAL_SOURCE_SECRET_PUBLIKACE` with `PUBLIKACE_SOURCE_SECRET_PORTAL` in one `fly secrets set`.
+   With them set, Portál starts, and its gate still answers 404 on `/sign-in` until that release.
 
 The production setup itself (the OAuth client, the secrets, the sections' groups in the
-membership script's `allowedGroups`) and the go-live (the gate's removal and a smoke test after
-each deploy, as the other apps have) are #1508, the last step of the epic #1497.
+membership script's `allowedGroups`) and the go-live (the gate's removal, the deploy's smoke test
+and the steps below) are #1508, the last step of the epic #1497.
+
+### After the first deploy
+
+What the gate hid until `portal-v1.0.0`, once, in production:
+
+1. Sign in at `https://portal.vednemesicnik.cz` as `PORTAL_INITIAL_ADMIN_EMAIL`, the first
+   administrator.
+2. Settings: the sections _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`),
+   both listed in the membership script's `allowedGroups`;
+   mark _Spolek_ as the section whose members keep the links, and set the order.
+3. On `/links`, put the links of each section and of _Pro všechny_ in place.
+4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
+   shows on the overview. On a first deploy a failing source shows no card at all, since nothing
+   of it has been kept yet. So if no card shows while `https://publikace.vednemesicnik.cz/sign-in`
+   answers, read the `[sources]` lines in the log (`fly logs --app cz-vednemesicnik`). The
+   fallback is the in-process fetch log 0170 describes.
 
 ## Image store
 

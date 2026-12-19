@@ -199,6 +199,15 @@ jobs:
             --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
             --connect-to schuzky.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
             https://schuzky.vednemesicnik.cz/sign-in
+      # Portál the same way: its sign-in and its manual answer only once createPortal started.
+      - name: Smoke test Portál on the Fly origin
+        run: |
+          for path in sign-in manual; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
+              --connect-to portal.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
+              "https://portal.vednemesicnik.cz/$path"
+          done
       - name: Show app status
         if: always()
         run: flyctl status --app cz-vednemesicnik
