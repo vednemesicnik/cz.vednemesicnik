@@ -349,6 +349,9 @@ certificate through the Fly origin, as the one for Publikace does.
 and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
 keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
 `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+`UCTY_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
+(`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_UCTY`, at least 32
+characters, and without it the path answers 404 (§ Portál).
 
 ### Before the go-live
 
@@ -500,10 +503,11 @@ the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start f
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`) and
-`PORTAL_SOURCE_URL_SCHUZKY` (`https://schuzky.vednemesicnik.cz`). Portál asks Publikace and
-Schůzky at those addresses over the network, as Schůzky asks Účty: both records are DNS only, so the call
-reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`), `PORTAL_SOURCE_URL_UCTY`
+(`https://ucty.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_SCHUZKY`
+(`https://schuzky.vednemesicnik.cz`). Portál asks each source at its address over the network, as
+Schůzky asks Účty: every app's record is DNS only, so the call reaches its certificate through
+Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
 Publikace's card after the first deploy checks it (§ After the first deploy below).
 
@@ -511,23 +515,32 @@ Publikace's card after the first deploy checks it (§ After the first deploy bel
 `PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and
 `PORTAL_GAS_GROUP_MEMBERSHIP_SECRET`, all required in production; `PORTAL_INITIAL_ADMIN_EMAIL` is
 required at the first start, while Portál has no administrator, and read only then.
-`PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
-`PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
-with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
-**Until the required ones are set, Portál's start is refused and `portal.vednemesicnik.cz` answers
-503**, with one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at
-each machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+**Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
+one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
+machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
 
-**Schůzky's card** (#1568) is turned on by `PORTAL_SOURCE_SECRET_SCHUZKY` and Schůzky's
-`SCHUZKY_SOURCE_SECRET_PORTAL`, the same value of at least 32 characters, set in one command:
+**Secret and optional, one pair per source:** each turns a source's cards on, and Portál starts
+without them. `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as
+Publikace's `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one
+`fly secrets set`, since with Portál's alone Publikace answers 404 and Portál pauses the source a
+minute at a time. `PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same
+way, with Účty's `UCTY_SOURCE_SECRET_PORTAL`:
 
 ```shell
-fly secrets set --app cz-vednemesicnik \
-  PORTAL_SOURCE_SECRET_SCHUZKY="$secret" SCHUZKY_SOURCE_SECRET_PORTAL="$secret"
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
 ```
 
-where `secret=$(pnpm -s secret:generate)`. Neither app needs them to start. Then sign in to Portál
-as somebody a meeting in Schůzky waits for: the card _Schůzky k vyřízení_ counts it.
+`PORTAL_SOURCE_SECRET_SCHUZKY` turns Schůzky's card on (#1568) the same way, with Schůzky's
+`SCHUZKY_SOURCE_SECRET_PORTAL`:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_SCHUZKY="$secret" SCHUZKY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+```
+
+Then sign in to Portál as somebody a meeting in Schůzky waits for: the card _Schůzky k vyřízení_
+counts it.
 
 ### Before the go-live
 

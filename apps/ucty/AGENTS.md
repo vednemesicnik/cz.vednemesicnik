@@ -19,8 +19,9 @@ on the board [Účty (8)](https://github.com/orgs/vednemesicnik/projects/8) and 
 the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, a read-only Settings and the
-status API Schůzky asks (`/api/v1/requests/status`). The host serves it on
+znovu_, the nightly deletion of requests decided six months ago, a read-only Settings, the
+status API Schůzky asks (`/api/v1/requests/status`) and the answer to Portál's question of what
+waits (`/api/v1/portal/waiting`, the administrator's count of requests waiting). The host serves it on
 `ucty.vednemesicnik.cz` with its `UCTY_` variables; the release gate that hid it is gone, and
 `ucty-v1.0.0` is its first version.
 
@@ -113,7 +114,9 @@ What the repository's workflow skills read for Účty. Their map is the reposito
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand;
   `/?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
-  status API as Schůzky would, signed with the fake app's own secret, and show the answer. `pnpm app:dev` signs in
+  status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
+  running `pnpm portal:app:fake` started with `SOURCE_URL_UCTY=http://127.0.0.1:44210` asks this
+  fake for its card, and Marie Horáková is the administrator in both. `pnpm app:dev` signs in
   with the real Google, which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
@@ -230,7 +233,10 @@ administrator goes once and is never repeated.
 
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per
-caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone.
+caller (`STATUS_SECRET_<CALLER>`), so a leaked one is replaced alone. Portál's question
+(`/api/v1/portal/waiting`) is a contract too, Portál's
+([apps/portal/docs/architecture.md § Sources](../portal/docs/architecture.md#sources)), with its
+own secret, `SOURCE_SECRET_PORTAL`.
 
 **One transaction at a time.** The app holds one SQLite connection, and a second `BEGIN` while
 another request's transaction waits on an `await` fails, and a lone write in the meantime joins

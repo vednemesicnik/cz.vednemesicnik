@@ -121,11 +121,11 @@ ENV SCHUZKY_UCTY_ORIGIN="https://ucty.vednemesicnik.cz"
 ENV PORTAL_APP_ORIGIN="https://portal.vednemesicnik.cz"
 ENV PORTAL_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV PORTAL_DATABASE_PATH="/data/portal.sqlite"
-# Publikace's public address, which Portál asks over the network as Schůzky asks Účty: its record
-# is DNS only, so the call never meets Cloudflare (log 0170). The source stays off until its
-# secret is set.
+# The public addresses of the sources Portál asks over the network, as Schůzky asks Účty: their
+# records are DNS only, so the call never meets Cloudflare (log 0170). Each source stays off until
+# its secret is set.
 ENV PORTAL_SOURCE_URL_PUBLIKACE="https://publikace.vednemesicnik.cz"
-# Schůzky's, asked the same way; off until its secret is set.
+ENV PORTAL_SOURCE_URL_UCTY="https://ucty.vednemesicnik.cz"
 ENV PORTAL_SOURCE_URL_SCHUZKY="https://schuzky.vednemesicnik.cz"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"

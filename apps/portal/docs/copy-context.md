@@ -4,8 +4,9 @@ Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho n�
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení se sekcemi a jejich
 pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
-Karty posílá Publikace (rozpracované vydání) a Schůzky (schůzky, které čekají na hlas nebo na
-výběr termínu); ostatní aplikace přibudou.
+Karty zatím posílají Publikace (rozpracované vydání, jen šéfredaktorům), Účty (žádosti o účet,
+které čekají, jen správci Účtů) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
+ostatní aplikace přibudou.
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.
 

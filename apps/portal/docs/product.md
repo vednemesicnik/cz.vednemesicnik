@@ -79,7 +79,7 @@ organiser, a date to pick. The portal never reads another app's database or shee
 | ------------------------------ | ----------------------------------------- | --------------------------------------------- | --------------------- | ---------------------------------------- |
 | Publikace                      | `apps/publikace`                          | the issue in progress, its articles done      | editors-in-chief      | the app, live; answers (#1505)           |
 | Editorial-board applications   | the editorial-board sheet's script (#385) | applications waiting for a decision           | editors-in-chief      | the sheet; the query is new              |
-| Account requests               | `apps/ucty`                               | requests waiting                              | Účty's administrators | the app, live; the query is new          |
+| Account requests               | `apps/ucty`                               | requests waiting                              | Účty's administrators | the app, live; answers (#1567)           |
 | Membership applications        | the membership sheet's script             | applications not yet decided                  | who decides them      | the sheet, live; the query is new        |
 | Donation-confirmation requests | the donation requests' sheet (#1058)      | requests not yet confirmed                    | who handles them      | rows arrive; the workflow waits on #1058 |
 | Meeting votes                  | `apps/schuzky`                            | meetings waiting for a vote or a date to pick | anybody Schůzky knows | the app, live; answers (#1568)           |

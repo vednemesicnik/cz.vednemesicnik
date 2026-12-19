@@ -17,11 +17,13 @@ import {
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
+import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 
 export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
+export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
   type MailSendEndpoint,
   mailSendEndpoint,
@@ -108,6 +110,7 @@ export function checkConfiguration(environment: Environment): void {
   mailSendEndpoint(environment)
   publicMailPerDay(environment)
   statusCallers(environment)
+  portalCallers(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */
