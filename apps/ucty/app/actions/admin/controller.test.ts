@@ -61,6 +61,11 @@ function browserOf(app: Ucty): TestBrowser {
   })
 }
 
+/** The way to Google without a click, coming back to `redirectTo`. */
+function silentAddress(redirectTo: string): string {
+  return `${routes.admin.google.start.href()}?${new URLSearchParams({ silent: '1', redirectTo })}`
+}
+
 let directory: string
 let databaseFile: string
 let google: ReturnType<typeof createFakeGoogle>
@@ -79,14 +84,11 @@ describe('the administrators’ sign-in', () => {
     await rm(directory, { force: true, recursive: true })
   })
 
-  it('sends a visitor without a session to the sign-in, keeping where they were headed', async () => {
+  it('sends a visitor without a session to Google silently, keeping where they were headed', async () => {
     let response = await browserOf(app).get(routes.admin.settings.href())
 
     assert.equal(response.status, 303)
-    assert.equal(
-      response.headers.get('Location'),
-      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
-    )
+    assert.equal(response.headers.get('Location'), silentAddress(routes.admin.settings.href()))
   })
 
   it('lets a listed administrator in, rotating the id, and lands on the requests', async () => {
@@ -142,7 +144,7 @@ describe('the administrators’ sign-in', () => {
     assert.equal(admin.headers.get('Location'), routes.admin.requests.index.href())
     let list = await browser.get(routes.admin.requests.index.href())
     assert.equal(list.status, 303)
-    assert.match(list.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
+    assert.match(list.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
 
     google.answerAs(MARIE)
     await browser.signIn()
@@ -201,6 +203,7 @@ describe('the administrators’ sign-in', () => {
       {
         fakeGoogle: {
           answer: () => ({ ...(unverified.answer() as object), email_verified: false }),
+          silentAnswer: () => 'login_required',
         },
       },
     )
@@ -330,10 +333,7 @@ describe('the administrators’ sign-in', () => {
       Referer: page,
     })
     assert.equal(fromOurs.status, 303)
-    assert.equal(
-      fromOurs.headers.get('Location'),
-      `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.settings.href() })}`,
-    )
+    assert.equal(fromOurs.headers.get('Location'), silentAddress(routes.admin.settings.href()))
 
     for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`, `${ORIGIN}/admin`]) {
       let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
@@ -341,7 +341,7 @@ describe('the administrators’ sign-in', () => {
       })
       assert.equal(
         fromElsewhere.headers.get('Location'),
-        `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: routes.admin.requests.index.href() })}`,
+        silentAddress(routes.admin.requests.index.href()),
         referer,
       )
     }
@@ -867,7 +867,7 @@ describe('the requests', () => {
       reason: 'Ne.',
     })
     assert.equal(stranger.status, 303)
-    assert.match(stranger.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
+    assert.match(stranger.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
 
     let browser = browserOf(app)
     await browser.signIn()
@@ -899,7 +899,7 @@ describe('the requests', () => {
   it('lets nobody without a sign-in see a request', async () => {
     let response = await browserOf(app).get(routes.admin.requests.show.href({ id: newRowId() }))
     assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/admin\/sign-in\?/)
+    assert.match(response.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
   })
 })
 

@@ -187,7 +187,9 @@ describe('createUcty', () => {
 
   it('refuses a fake Google in production', async () => {
     await assert.rejects(
-      createUcty(PRODUCTION, { fakeGoogle: { answer: () => new Error('never') } }),
+      createUcty(PRODUCTION, {
+        fakeGoogle: { answer: () => new Error('never'), silentAnswer: () => 'login_required' },
+      }),
       /Falešné/,
     )
   })

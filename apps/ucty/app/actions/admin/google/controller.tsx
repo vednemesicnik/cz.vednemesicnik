@@ -5,6 +5,7 @@ import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/
 
 import {
   ADMINISTRATOR_SESSION_KEY,
+  type ChooseAccountCookie,
   REFUSED_EMAIL_SESSION_KEY,
   SESSION_LIFETIME,
   type SignedInUntilCookie,
@@ -17,6 +18,7 @@ import { routes } from '../../../routes.ts'
 
 export type GoogleSignIn = {
   administrators: AdministratorStore
+  chooseAccount: ChooseAccountCookie
   /** Účty's own OAuth client, or `null` outside production when none is configured. */
   credentials: GoogleCredentials | null
   /** Without the `@`. */
@@ -34,6 +36,7 @@ export type GoogleSignIn = {
  */
 export default function createGoogleController({
   administrators,
+  chooseAccount,
   credentials,
   domain,
   fake,
@@ -41,6 +44,7 @@ export default function createGoogleController({
   signedInUntil,
 }: GoogleSignIn) {
   return createGoogleSignInController(routes.admin.google, {
+    chooseAccount,
     credentials,
     decide: (_context, profile) =>
       decideSignIn(profile, domain, async (email) => (await administrators.find(email)) !== null),
@@ -66,5 +70,6 @@ export default function createGoogleController({
       return redirect(`${routes.admin.signIn.href()}?${params}`, 303)
     },
     signedInUntil,
+    signInPath: routes.admin.signIn.href(),
   })
 }

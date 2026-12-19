@@ -26,10 +26,12 @@ export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
 export type StoredAdministrator = { displayName: string; email: string }
 
 /*
- * `ucty_session` and `ucty_signed_in_until`, sent under `/admin` only, the one part of the app
- * that reads them; the rows of Účty's `sessions` table, seven days from the sign-in.
+ * `ucty_session`, `ucty_signed_in_until` and `ucty_choose_account`, sent under `/admin` only, the
+ * one part of the app that reads them; the rows of Účty's `sessions` table, seven days from the
+ * sign-in.
  */
 export const {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -41,4 +43,7 @@ export const {
   prefix: 'ucty',
 })
 
-export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+export type {
+  ChooseAccountCookie,
+  SignedInUntilCookie,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'

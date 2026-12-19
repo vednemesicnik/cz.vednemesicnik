@@ -6,6 +6,7 @@ import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
 
 import {
   ADMINISTRATOR_SESSION_KEY,
+  type ChooseAccountCookie,
   REFUSED_EMAIL_SESSION_KEY,
   SIGNED_OUT_AT_SESSION_KEY,
   type SignedInUntilCookie,
@@ -21,6 +22,7 @@ import { SignInPage } from './sign-in-page.tsx'
 export type AdminControllerDependencies = {
   /** The administrator and the notice address, from the deployment. */
   adminEmail: string
+  chooseAccount: ChooseAccountCookie
   /** Without the `@`. */
   domain: string
   requests: RequestStore
@@ -34,6 +36,7 @@ export type AdminControllerDependencies = {
  */
 export default function createAdminController({
   adminEmail,
+  chooseAccount,
   domain,
   requests,
   signedInUntil,
@@ -75,6 +78,7 @@ export default function createAdminController({
       /* Leaves without asking, onto the signed-out state (`20u`). */
       signOut(context) {
         return signOut(context, {
+          chooseAccount,
           identityKeys: [ADMINISTRATOR_SESSION_KEY],
           signInPath: routes.admin.signIn.href(),
           signedInUntil,

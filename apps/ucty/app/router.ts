@@ -33,6 +33,7 @@ import createRequestController from './actions/request/controller.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createRequestCookie } from './auth/request-cookie.server.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -99,6 +100,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let { database, environment } = dependencies
   let origin = appOrigin(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
   let domain = authorizedDomain(environment)
   let administrators = createAdministratorStore(database)
   let endpoint = mailSendEndpoint(environment)
@@ -183,7 +185,13 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, requests, signedInUntil }),
+    createAdminController({
+      adminEmail: adminEmail(environment),
+      chooseAccount,
+      domain,
+      requests,
+      signedInUntil,
+    }),
   )
   router.map(
     routes.admin.requests,
@@ -193,6 +201,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.admin.google,
     createGoogleController({
       administrators,
+      chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,
