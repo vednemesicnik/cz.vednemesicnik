@@ -87,11 +87,11 @@ and gives nothing: what a person sees comes from their groups.
 
 - **A member of the association keeps the links of the sections whose groups they are in, plus
   the links for everybody** (product decision 8). _Member of the association_ means a member of
-  the group of the one section marked `keeps_content` (Členové spolku, the group `vsichni@`). So a link of a section is
-  changed by a person in **both** that section's group and `vsichni@`; a link for everybody by
-  anybody in `vsichni@`. A person who cannot read a section cannot change it, and
-  the rule is checked on the server inside the transaction that makes the change, not only by
-  hiding a button.
+  the group of the one section marked `keeps_content` (Členové spolku, today the group
+  `vsichni@`). So a link of a section is changed by a person in **both** that section's group and
+  the marked section's group; a link for everybody by anybody in the marked section's group. A
+  person who cannot read a section cannot change it, and the rule is checked on the server inside
+  the transaction that makes the change, not only by hiding a button.
 - **A move needs the right at both ends.** Moving a link to another section is allowed only to a
   person who may change it where it is and where it goes, so nobody pushes one into a section
   they cannot read.

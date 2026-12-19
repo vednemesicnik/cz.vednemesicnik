@@ -57,8 +57,8 @@ co je pro všechny.
 | Termín                       | Význam                                                                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **přehled**                  | Úvodní stránka po přihlášení: karty ze zdrojů nahoře, pod nimi sekce skupin a _Pro všechny_.                                                     |
-| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Členové spolku_, _Šéfredakce_). Ne „oddíl“, ne „kategorie“.                                        |
-| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                            |
+| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Členové spolku_, _Šéfredakce_). Ne „oddíl“, ne „kategorie“.                                       |
+| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`, `vedeni@`, `korektura@`). Ne „tým“, ne „role“.                                                   |
 | **Pro všechny**              | Co vidí každý přihlášený, přesně takto. Není to sekce a nemá skupinu.                                                                            |
 | **člen spolku**              | Člověk ve skupině sekce, jejíž členové upravují odkazy. Ne „editor“. V Nastavení to říká políčko _Podle této skupiny Portál pozná členy spolku_. |
 | **odkaz**                    | Adresa na Disk, nástroj nebo stránku, s popiskem a krátkým popisem.                                                                              |
