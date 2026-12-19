@@ -11,7 +11,7 @@ model in its [§ What it keeps](docs/architecture.md#what-it-keeps), and
 
 ## Where the project stands
 
-**Being built, behind its release gate.** The written design was settled on 1 and 2 Dec 2026
+**Built, and released as `portal-v1.0.0`.** The written design was settled on 1 and 2 Dec 2026
 (decisions 1–16 of [docs/product.md](docs/product.md)), the security document and the data model
 on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canvas
 ([docs/design-project.md](docs/design-project.md)). The work is the epic
@@ -24,8 +24,9 @@ placeholder overview listing the person's sections (#1500); the links on their p
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
 Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
 are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505). The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables
-(#1507), and answers 503 there until the production setup sets its secrets (#1508). Until `portal-v1.0.0` every path answers 404 in production.
+first (#1505). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
+The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables (#1507), set up for
+production in #1508, and every deploy asks its sign-in and its manual through the Fly origin.
 
 ## Commands
 
@@ -53,7 +54,7 @@ and run, that one that has run is never edited, how the SQL is written (a CUID f
 `TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
-## What the app will be
+## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
   `cz-vednemesicnik`, in the same process as the web and the other apps, with its own SQLite file
@@ -126,31 +127,33 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `portal`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
-  against **reaching `portal-v1.0.0`**: before it nobody uses the app, so what counts is what
-  holds the build up.
-  - **Urgent** — `dev` or CI is broken for Portál, so no issue of the epic can land;
-  - **High** — it blocks the next issue in the epic's build order, or leaves a door
-    [docs/security.md](docs/security.md) does not guard;
-  - **Medium** — in the scope of v1, and nothing waits on it yet;
-  - **Low** — polish, a departure from the drawing that misleads nobody, or anything after v1.
+  against **the live app doing its job**, since `portal-v1.0.0`: a person on the domain signs
+  in and sees the sections of their groups, their links and the other apps' cards, and the
+  members keep the links.
+  - **Urgent** — production is broken: a person cannot sign in, the overview or the links do not
+    load, or Settings cannot be saved; the fix goes out as a hotfix;
+  - **High** — it loses or corrupts data, shows a section or a link to somebody whose groups do
+    not open it, or leaves a door [docs/security.md](docs/security.md) does not guard;
+  - **Medium** — a person, a member or an administrator meets it and it misleads or slows them,
+    nothing waits on it;
+  - **Low** — can wait: polish, a departure from the drawing that misleads nobody, a second way to
+    do what works.
 
   Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
   Priority and Effort itself, opens it with `--label portal` and adds it to the board
-  [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9), which holds no priority, and
-  into the milestone `portal-v1.0.0` when v1 needs it.
+  [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9), which holds no priority.
 
   A version moves as Účty's does: a **patch** carries only fixes or only gated work, a **minor**
   turns on something new nobody has to change for, a **major** is something its users have to
-  relearn. Only a major is planned, as a milestone
-  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
+  relearn. Patches and minors are not planned: a release names the next one by what it carries.
+  Only a major is planned, as a milestone (`portal-v2.0.0`) that the first issue whose work needs
+  it creates ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
 
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   re-exported by `app/environment.server.ts`, true only where `NODE_ENV` is `development` or
-  `test`. Until `portal-v1.0.0` the whole app is gated: `releaseGate()`
-  (`app/middleware/release-gate.server.ts`) stands under the logger and answers 404 on every
-  path in production, files and assets included. The PR that releases the first version takes
-  it out of the router (#1508); after that, work not to be released yet is gated where it is
-  drawn and served, and its route or action answers 404 in production.
+  `test`. It takes the environment `createPortal` was handed, since nothing under `app/` reads
+  `process.env`. Work not to be released yet is gated by it where it is drawn and served, and its
+  route or action answers 404 in production.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules

@@ -2,10 +2,10 @@
 
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
-Portál se teprve staví: běží jen u vývojářů a do první verze `portal-v1.0.0` ho nikdo jiný
-neuvidí. Popis níž je aplikace, jak bude; dnes umí přihlášení, Nastavení, odkazy a přehled se
-sekcemi a nad nimi kartami ostatních aplikací. Karty umí Portál ukázat, ale žádná aplikace mu
-zatím neodpovídá: první bude Publikace s kartou rozpracovaného vydání, ostatní po první verzi.
+Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení se sekcemi a jejich
+pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
+Kartu zatím posílá jen Publikace, kartu rozpracovaného vydání; ostatní aplikace přibudou po první
+verzi.
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.
 

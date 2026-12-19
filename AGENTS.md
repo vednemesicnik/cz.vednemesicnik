@@ -13,8 +13,8 @@ application has its own guide, read when the work is inside it:
 - **Schůzky** — [apps/schuzky/AGENTS.md](apps/schuzky/AGENTS.md): the association agrees on a
   meeting date, Remix 3 on `packages/ui`; first released as `schuzky-v1.0.0` (#1303).
 - **Portál** — [apps/portal/AGENTS.md](apps/portal/AGENTS.md): the association's intranet, what
-  waits for a person and their groups' links, Remix 3 on `packages/ui`; being built
-  for `portal-v1.0.0` (#1497).
+  waits for a person and their groups' links, Remix 3 on `packages/ui`; first released as
+  `portal-v1.0.0` (#1497).
 
 ## Repository Layout
 
@@ -36,7 +36,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools, first released as `schuzky-v1.0.0` (#1303). The host serves it
   on `schuzky.vednemesicnik.cz` from its sources, with its variables prefixed `SCHUZKY_`.
 - **Portál lives in `apps/portal`** (package `portal`): a Remix 3 app on the same stack and
-  tools, being built behind its release gate for `portal-v1.0.0` (#1497). The host serves it
+  tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its

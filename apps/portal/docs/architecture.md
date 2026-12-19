@@ -43,7 +43,7 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 - `APP_ORIGIN`, where the app is reached, required in production and `http://localhost:44400`
   outside it; `server.ts` serves the app alone on that port, and the fake app on
   `127.0.0.1:44410`;
-- semver versions, `portal-v1.0.0` first, the whole app behind its release gate until then.
+- semver versions, `portal-v1.0.0` first.
 - **Production**: `portal.vednemesicnik.cz`, one more host behind the front server in the Fly app
   `cz-vednemesicnik`, in the same process as the web, Publikace, Účty and Schůzky
   (`docs/_deploy-to-fly.md` § Portál):
