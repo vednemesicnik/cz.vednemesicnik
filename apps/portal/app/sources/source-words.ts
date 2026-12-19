@@ -1,7 +1,7 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'

@@ -349,6 +349,9 @@ certificate through the Fly origin, as the one for Publikace does.
 and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
 keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
 `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+`UCTY_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
+(`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_UCTY`, at least 32
+characters, and without it the path answers 404 (§ Portál).
 
 ### Before the go-live
 
@@ -498,10 +501,11 @@ fifth smoke test asks `/sign-in` and `/manual` on Portál's certificate through 
 the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
-`PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`) and
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Portál asks Publikace at that
-address over the network, as Schůzky asks Účty: Publikace's record is DNS only, so the call
-reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
+`PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_UCTY`
+(`https://ucty.vednemesicnik.cz`). Portál asks each source at its address over the network, as
+Schůzky asks Účty: every app's record is DNS only, so the call reaches its certificate through
+Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
 Publikace's card after the first deploy checks it (§ After the first deploy below).
 
@@ -512,6 +516,13 @@ required at the first start, while Portál has no administrator, and read only t
 `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
 `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
 with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
+`PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same way, with Účty's
+`UCTY_SOURCE_SECRET_PORTAL`, set together in one `fly secrets set`:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+```
 **Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
 one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
 machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.

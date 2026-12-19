@@ -24,6 +24,7 @@ flowchart LR
     WEB["The magazine's web"]
   end
   SCH["Schůzky<br/>(designed, not built)"]
+  POR["Portál"]
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in"]
     MS["SCRIPT__Mail__Send<br/>ucty@"]
@@ -38,6 +39,7 @@ flowchart LR
   APP -- "HMAC envelope" --> MS
   SCH -- "link ?from=schuzky" --> AP
   SCH -- "HMAC envelope,<br/>/api/v1/requests/status" --> HOST
+  POR -- "HMAC envelope,<br/>/api/v1/portal/waiting" --> HOST
   AD -- "creates the user by hand" --> CONSOLE
 ```
 
@@ -88,12 +90,13 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## Identities
 
-| Identity                                          | Used for                                                | Never used for                          |
-| ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
-| The signed-in administrator                       | proving who they are (OAuth code flow + PKCE, userinfo) | any Google API call                     |
-| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request      | signing in; anything after the decision |
-| `ucty@`, the sending mailbox (through its Mailer) | every e-mail                                            | — the app never holds its credentials   |
-| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting     | anything else                           |
+| Identity                                          | Used for                                                    | Never used for                          |
+| ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| The signed-in administrator                       | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
+| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
+| `ucty@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
+| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting         | anything else                           |
+| Portál (its own secret)                           | asking what waits for an address: the administrator's count | anything else                           |
 
 **No app account in the first version.** Účty reads no Drive, no directory and no calendar, so it
 needs no `ucty.app@`. Its one account on the domain is the mailbox `ucty@`, which holds nothing
@@ -333,6 +336,42 @@ Every answer, a refusal included, carries `Cache-Control: no-store`.
 Schůzky and Účty will run in one process, but the call stays HTTP through the host: the apps stay
 apart and either can move out.
 
+## Portál's question
+
+Portál asks every source what waits for the person signed in to it
+([apps/portal/docs/architecture.md § Sources](../../portal/docs/architecture.md#sources)), and Účty
+is one: `POST /api/v1/portal/waiting`, in the same envelope as the status API, signed with
+`SOURCE_SECRET_PORTAL`. The contract is Portál's, so it is versioned there, and the call, its
+refusals and its log are the server kit's `answerPortalWaiting` (`portal-waiting.server.ts`),
+which Publikace answers with too. What Účty decides is whom it tells:
+
+- **the administrator `ADMIN_EMAIL` lists**, read from the `administrators` table without asking
+  Google, gets one card:
+
+  ```json
+  {
+    "cards": [
+      {
+        "kind": "requests",
+        "count": 2,
+        "oldestAt": "2026-12-15T09:14:00Z",
+        "href": "https://ucty.vednemesicnik.cz/admin/requests"
+      }
+    ]
+  }
+  ```
+
+  `count` is the requests _Čeká_, `oldestAt` when the one waiting longest had its code entered,
+  left out with none waiting, and `href` the requests' list. With none waiting the count is 0 and
+  the card stays, so Portál says _Nic nečeká_ and keeps the link;
+
+- **anybody else**, a replaced administrator included, gets `{ "cards": [] }`.
+
+The answer carries a count, a time and a link, never an applicant's name, address, kind or
+message. Without the secret the path answers 404; the refusals are the status API's (413, 401,
+400), every answer is `no-store` and sets no cookie, and the log line names the caller and the
+outcome (`[portal] portal: 2 waiting`), never the address.
+
 ## The UI shared with Publikace
 
 Účty draws the same design system as Publikace, with the same kind of components: Remix 3
@@ -402,6 +441,7 @@ Each is `UCTY_<name>` in production; `createUcty` refuses to start without the r
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                               |
 | Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `ucty@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                       |
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                             |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                              |
 | Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                        |
 
@@ -413,4 +453,5 @@ URI, so a leak of one app's secret does not touch the other.
 As Publikace: a fake app on fakes of the sign-in and the mail service, bound to `127.0.0.1`, with
 `/_fake` for switching their answers; the suite uses the same fakes. A fake caller signs status
 requests with `signEnvelope` in the tests, and the fake app's controls ask the status API as
-Schůzky would, under the fake deployment's own secret.
+Schůzky would, under the fake deployment's own secret. The fake answers Portál's question under
+the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it.
