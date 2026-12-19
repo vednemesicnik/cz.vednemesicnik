@@ -71,7 +71,7 @@ A dashboard is made of sections, one per group, and a section of cards. A card i
 
 **The source decides what a person may see.** The portal asks a source what waits for the
 signed-in address, and the source answers by its own rules: Účty counts requests only for one of
-its administrators, Schůzky counts the votes of that invitee. The portal never reads another
+its administrators, Schůzky counts the meetings waiting for that person's vote or, for an organiser, a date to pick. The portal never reads another
 app's database or sheet (decided 1 Dec 2026).
 
 | Source                         | Owner                                     | Answers                                       | Who sees it           | Exists today                             |
@@ -81,7 +81,7 @@ app's database or sheet (decided 1 Dec 2026).
 | Account requests               | `apps/ucty`                               | requests waiting                              | Účty's administrators | the app, live; the query is new          |
 | Membership applications        | the membership sheet's script             | applications not yet decided                  | who decides them      | the sheet, live; the query is new        |
 | Donation-confirmation requests | the donation requests' sheet (#1058)      | requests not yet confirmed                    | who handles them      | rows arrive; the workflow waits on #1058 |
-| Meeting votes                  | `apps/schuzky`                            | meetings waiting for a vote or a date to pick | every invitee         | the app, live; answers (#1568)           |
+| Meeting votes                  | `apps/schuzky`                            | meetings waiting for a vote or a date to pick | anybody Schůzky knows | the app, live; answers (#1568)           |
 | Tasks                          | `apps/ukoly`                              | tasks they solve, free tasks on their boards  | members of a board    | designed, not built                      |
 
 Each source is its own issue, in the app or the script that owns it, and joins the dashboard when

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { sql } from 'remix/data-table'
 import { afterEach, describe, it } from 'remix/test'
@@ -142,6 +143,26 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     let old = Math.floor(now().epochMilliseconds / 1000) - 600
     assert.equal((await ask(app, EVA.email, { at: old })).status, 401)
     assert.equal((await post(app, 'x'.repeat(5000))).status, 413)
+  })
+
+  it('reads a form body itself, under its own limit, on the path as written or percent-encoded', async () => {
+    let app = await start()
+    for (let path of [WAITING, WAITING.replace('/api/', '/%61pi/')]) {
+      /* Node sends a streamed body only half-duplex, an option the DOM's `RequestInit` lacks. */
+      let init: RequestInit & { duplex: 'half' } = {
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(`a=${'x'.repeat(WAITING_BODY_LIMIT)}`))
+            controller.close()
+          },
+        }),
+        duplex: 'half',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        method: 'POST',
+      }
+      let response = await app.app.fetch(new Request(new URL(path, ORIGIN), init))
+      assert.equal(response.status, 413, path)
+    }
   })
 
   it('is not refused for a missing CSRF token and sets no cookie', async () => {

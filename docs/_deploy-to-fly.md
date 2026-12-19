@@ -502,7 +502,7 @@ the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start f
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
 `PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`) and
 `PORTAL_SOURCE_URL_SCHUZKY` (`https://schuzky.vednemesicnik.cz`). Portál asks Publikace and
-Schůzky at those addresses over the network, as Schůzky asks Účty: Publikace's record is DNS only, so the call
+Schůzky at those addresses over the network, as Schůzky asks Účty: both records are DNS only, so the call
 reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
 Publikace's card after the first deploy checks it (§ After the first deploy below).
@@ -514,19 +514,20 @@ required at the first start, while Portál has no administrator, and read only t
 `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
 `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
 with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
-`PORTAL_SOURCE_SECRET_SCHUZKY` turns Schůzky's card on the same way, with Schůzky's
-`SCHUZKY_SOURCE_SECRET_PORTAL`, both in one `fly secrets set`:
+**Until the required ones are set, Portál's start is refused and `portal.vednemesicnik.cz` answers
+503**, with one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at
+each machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+
+**Schůzky's card** (#1568) is turned on by `PORTAL_SOURCE_SECRET_SCHUZKY` and Schůzky's
+`SCHUZKY_SOURCE_SECRET_PORTAL`, the same value of at least 32 characters, set in one command:
 
 ```shell
 fly secrets set --app cz-vednemesicnik \
   PORTAL_SOURCE_SECRET_SCHUZKY="$secret" SCHUZKY_SOURCE_SECRET_PORTAL="$secret"
 ```
 
-where `secret=$(pnpm -s secret:generate)`. Then sign in to Portál as somebody a meeting in Schůzky
-waits for: the card _Schůzky k vyřízení_ counts it.
-**Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
-one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
-machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+where `secret=$(pnpm -s secret:generate)`. Neither app needs them to start. Then sign in to Portál
+as somebody a meeting in Schůzky waits for: the card _Schůzky k vyřízení_ counts it.
 
 ### Before the go-live
 

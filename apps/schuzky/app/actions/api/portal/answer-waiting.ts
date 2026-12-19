@@ -26,8 +26,8 @@ export type PortalWaitingDependencies = {
  * many meetings wait for the address, the number beside _Schůzky_ in its own panel (a vote, also
  * on a date added since, or a date for the organiser to pick), the nearest last day of voting
  * among them, and a link to the overview, which lists them under _Čeká na vás_. Somebody with
- * nothing waiting gets a card of 0; an address Schůzky has never seen signed in and finds in no
- * current meeting, an empty list.
+ * nothing waiting gets a card of 0; an address Schůzky keeps no user for and finds in no current
+ * meeting, an empty list.
  *
  * The call, its refusals and the log are the server kit's (`answerPortalWaiting`). The answer is
  * read from the database alone, never from Google, and carries counts, a day and a link, never a

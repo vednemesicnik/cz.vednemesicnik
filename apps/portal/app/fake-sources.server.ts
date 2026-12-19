@@ -22,7 +22,7 @@ const OTHER_SECRET = 'another-secret-portal-was-never-given-!!'
 const SLOW_MS = 3000
 
 /*
- * The fake catalogue: Publikace's real entry, after three fake sources of the shapes the design
+ * The fake catalogue: the real entries (Publikace, Schůzky), after three fake sources of the shapes the design
  * draws (`11c`), a sheet among them. Their words are the fake's, never the copywriter's.
  */
 export const FAKE_CATALOGUE: Catalogue = [

@@ -214,6 +214,13 @@ describe('createSchuzky', () => {
     })
   })
 
+  it('refuses a short secret of Portál', async () => {
+    await assert.rejects(
+      createSchuzky({ ...PRODUCTION, SOURCE_SECRET_PORTAL: 'short' }),
+      /SOURCE_SECRET_PORTAL/,
+    )
+  })
+
   it('never runs the fake Účty as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { askRequestStatus: async () => ({ kind: 'none' }) }),

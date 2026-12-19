@@ -16,6 +16,7 @@ flowchart LR
   subgraph Fly["Fly.io"]
     APP["Schůzky<br/>Remix 3, Node 26, SQLite"]
     ACC["Účty<br/>apps/ucty"]
+    PORTAL["Portál<br/>apps/portal"]
   end
   subgraph Google["Google Workspace"]
     OID[Google sign-in<br/>Internal OAuth client]
@@ -35,6 +36,7 @@ flowchart LR
   APP -- signed --> GM
   APP -- signed --> MS
   APP -. link, signed status call .-> ACC
+  PORTAL -. signed question .-> APP
 ```
 
 ## The stack
@@ -1048,7 +1050,7 @@ The answer is one `meetings` card, read from the database alone, never from Goog
 (`app/actions/api/portal/answer-waiting.ts`): the count of the address's meetings tagged _Čeká na
 vás_, the number beside _Schůzky_ in the panel (`portalWaiting()` in `domain/overview.ts`), the
 nearest last day of voting among them as `dueOn`, and a link to `/`. Somebody with nothing waiting
-gets a card of 0; an address that never signed in and is invited to no current meeting, an empty
+gets a card of 0; an address Schůzky keeps no user for and finds in no current meeting, an empty
 list. Counts, a day and a link only: never a meeting's title, its dates, its invitees or their
 votes.
 
