@@ -8,7 +8,7 @@ import { FAKE_CATALOGUE } from '../fake-sources.server.ts'
 import { routes } from '../routes.ts'
 import type { SourceCard } from '../sources/answer.ts'
 import { CATALOGUE } from '../sources/catalogue.ts'
-import { SourceBands } from './source-bands.tsx'
+import { SourceGroups } from './source-groups.tsx'
 import { EVA, JANA, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
 
 let testApp: TestApp
@@ -27,7 +27,7 @@ async function htmlOf(account: typeof MARIE): Promise<string> {
 
 describe('the sources’ cards on the overview', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands')
+    testApp = await startTestApp('source-groups')
   })
 
   after(async () => {
@@ -61,7 +61,7 @@ describe('the sources’ cards on the overview', () => {
     assert.match(page, /stav v \d+:\d\d/)
   })
 
-  it('draws no band for somebody nothing waits for', async () => {
+  it('draws no group for somebody nothing waits for', async () => {
     let page = await overviewOf(EVA)
     assert.doesNotMatch(page, /Čeká na vás|Jak postupuje práce/)
   })
@@ -75,7 +75,7 @@ describe('the sources’ cards on the overview', () => {
 
 describe('the sources’ cards when a source fails', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands-failing')
+    testApp = await startTestApp('source-groups-failing')
     testApp.sources.setMode('ukoly', 'bad-signature')
     testApp.sources.setMode('ucty', 'failing')
     testApp.sources.setMode('tabulka', 'empty')
@@ -103,7 +103,7 @@ describe('the sources’ cards when a source fails', () => {
 
 describe('the sources’ cards when a source is slow', () => {
   before(async () => {
-    testApp = await startTestApp('source-bands-slow')
+    testApp = await startTestApp('source-groups-slow')
     testApp.sources.setMode('ucty', 'slow')
   })
 
@@ -139,7 +139,7 @@ describe('a source card whose source did not answer', () => {
     let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
     let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
-      <SourceBands
+      <SourceGroups
         at={at}
         cards={[
           { card: card({}), isUnavailable: true, source: ucty, takenAt },

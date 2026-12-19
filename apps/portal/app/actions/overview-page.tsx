@@ -21,7 +21,7 @@ import { Document } from './document.tsx'
 import { sectionKey } from './links/link-access.ts'
 import { EVERYONE_NAME } from './links/link-words.ts'
 import { OverviewEveryoneLinks, OverviewLinks } from './overview-links.tsx'
-import { SourceBands } from './source-bands.tsx'
+import { SourceGroups } from './source-groups.tsx'
 
 export type OverviewPageProps = {
   /** Now, which the source cards' days and ages are said from. */
@@ -41,7 +41,7 @@ export type OverviewPageProps = {
 const RETRY_HREF = `${routes.home.href()}?retry=1`
 
 /**
- * `/`, the overview (`11a`): the sources' cards in their two bands, then the sections the
+ * `/`, the overview (`11a`): the sources' cards in their two groups, then the sections the
  * person's groups open, in their order, each with its links, and last _Pro všechny_ with the
  * links for everybody, which every signed-in person sees, in no group too. In no group, the
  * sentence of `10b` naming whom to write to; when a group could not be checked, the callout of
@@ -60,7 +60,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
       <Document title="Přehled">
         <Layout active="overview" person={person} title="Přehled" toast={toast}>
           <PageTitle>Přehled</PageTitle>
-          <SourceBands at={at} cards={sourceCards} />
+          <SourceGroups at={at} cards={sourceCards} />
           {membership.sections.map((section) => {
             let own = linksOf(section.id)
             return (

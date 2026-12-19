@@ -151,7 +151,7 @@ Decided on 2 Dec 2026 while the screens were drawn.
    plus the links for everybody. Nobody edits what they
    cannot see. The administrator keeps only Settings: the sections, their groups and the
    administrators.
-9. **The sources' cards stand above the group sections**, in two bands: what waits for the
+9. **The sources' cards stand above the group sections**, in two groups of cards: what waits for the
    person, and how things stand. A source answers by address, not by group, so its card belongs
    to no section.
 10. Moved to Dokumenty (#1546) with the guides: [apps/dokumenty/docs/from-portal.md](../../dokumenty/docs/from-portal.md).

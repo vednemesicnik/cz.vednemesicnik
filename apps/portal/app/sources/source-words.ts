@@ -3,11 +3,11 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`, `hzbkfyno`). */
 
-/** The band of what waits for the person (product decision 9). */
-export const WAITING_BAND = 'Čeká na vás'
+/** The group of what waits for the person (product decision 9). */
+export const WAITING_GROUP = 'Čeká na vás'
 
-/** The band of how shared work goes. */
-export const PROGRESS_BAND = 'Jak postupuje práce'
+/** The group of how shared work goes. */
+export const PROGRESS_GROUP = 'Jak postupuje práce'
 
 /** Publikace's waiting cards: the source. */
 export const PUBLIKACE_LABEL = 'Publikace'

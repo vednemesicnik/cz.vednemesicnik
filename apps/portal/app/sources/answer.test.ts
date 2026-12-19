@@ -9,8 +9,8 @@ const SOURCE: Source = {
   freshFor: Temporal.Duration.from({ seconds: 30 }),
   isSlow: false,
   kinds: {
-    progress: { band: 'progress', title: 'Postup' },
-    requests: { band: 'waiting', title: 'Žádosti' },
+    progress: { group: 'progress', title: 'Postup' },
+    requests: { group: 'waiting', title: 'Žádosti' },
   },
   label: 'Zdroj',
   name: 'zdroj',

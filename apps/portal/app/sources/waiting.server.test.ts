@@ -17,7 +17,7 @@ function sourceOf(name: string, isSlow: boolean): Source {
   return {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow,
-    kinds: { requests: { band: 'waiting', title: 'Žádosti' } },
+    kinds: { requests: { group: 'waiting', title: 'Žádosti' } },
     label: name,
     name,
   }

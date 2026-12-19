@@ -88,7 +88,7 @@ function readCard(raw: unknown, source: Source, origin: string): SourceCard | { 
   let due = dayOf(dueOn)
   if (due === undefined) return { field: 'dueOn' }
   let of: number | null = null
-  if (sourceKind.band === 'progress' && total !== undefined && total !== null) {
+  if (sourceKind.group === 'progress' && total !== undefined && total !== null) {
     if (!isFigure(total) || total < count) return { field: 'total' }
     of = total
   }
