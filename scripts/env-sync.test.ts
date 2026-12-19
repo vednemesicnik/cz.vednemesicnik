@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  changedNames,
   EXTRA_NOTE,
   isInFolder,
   parseEnv,
@@ -137,6 +138,19 @@ describe('printable', () => {
 describe('repeatedNames', () => {
   it('names each repeated variable once', () => {
     expect(repeatedNames(parseEnv('A=1\nB=2\nA=3\nA=4\n'))).toEqual(['A'])
+  })
+})
+
+describe('changedNames', () => {
+  it('finds nothing when every value reads as before and a new one as the example', () => {
+    const env = 'GOOGLE_CLIENT_SECRET="a\nb"\nOLD=1\nAPP_ORIGIN=x\n'
+    expect(changedNames(EXAMPLE, env, syncEnv(EXAMPLE, env).text)).toEqual([])
+  })
+
+  it('names a value Node would read differently, and counts a name that may be a value', () => {
+    expect(
+      changedNames('A=\nB=\n', 'B=fake-b\nA= \n', 'A= \nB=fake-b\nZmFrZQ=x\n'),
+    ).toEqual(['A', 'B', '1 more'])
   })
 })
 

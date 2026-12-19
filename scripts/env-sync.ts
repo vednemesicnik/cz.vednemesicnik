@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { parseEnv as parseWithNode } from 'node:util'
 
 /*
  * Brings every `.env` up to date with the `.env.example` beside it, so a variable a PR adds or a
@@ -32,7 +33,9 @@ import { dirname, join, relative, resolve } from 'node:path'
  * one that is a symbolic link, assigns a name twice, or has a value whose end is unclear: a
  * quoted one that never closes or that Node's `--env-file` and dotenv close on different lines,
  * or one of spaces alone, which Node reads as the next line. Moved, such a value would take in
- * the lines after it. How Docker Compose reads `docker/local/.env` is not modelled.
+ * the lines after it. Last, before it writes, it reads the old file and the new one with Node's
+ * own parser and leaves the file alone if any value would read differently. How Docker Compose
+ * reads `docker/local/.env` is not modelled.
  *
  * Usage: `pnpm env:sync [--check] [folder…]`, a folder relative to where it is typed. With no
  * folder, every tracked `.env.example` of the repository. `--check` writes nothing, says what
@@ -317,6 +320,41 @@ export function syncEnv(example: string, env: string | null): EnvSync {
 }
 
 /**
+ * What the rebuilt file would change for the apps, read as they read it, with Node's own parser
+ * (`--env-file`, and Vite for the web): every variable `.env` held must keep its value, and every
+ * other must have the example's. It is the last check before a write, so that a case the
+ * script's own reading gets wrong leaves the file alone rather than changing a value.
+ *
+ * @param example The content of `.env.example`.
+ * @param env The content of `.env`, or `null` when it does not exist.
+ * @param rebuilt The content {@link syncEnv} made.
+ * @returns The names whose value would change, a name that may be a value counted apart.
+ */
+export function changedNames(
+  example: string,
+  env: string | null,
+  rebuilt: string,
+): string[] {
+  const before = parseWithNode(env ?? '')
+  const after = parseWithNode(rebuilt)
+  const fromExample = parseWithNode(example)
+  const names = new Set([...Object.keys(before), ...Object.keys(after)])
+  const changed: string[] = []
+  let unprintable = 0
+  for (const name of names) {
+    const expected = name in before ? before[name] : fromExample[name]
+    if (after[name] === expected) continue
+    if (PRINTABLE_NAME.test(name)) {
+      changed.push(name)
+    } else {
+      unprintable++
+    }
+  }
+  if (unprintable > 0) changed.push(`${unprintable} more`)
+  return changed
+}
+
+/**
  * The tracked `.env.example` files of the repository.
  *
  * @param root The repository's root.
@@ -406,9 +444,18 @@ function main(): void {
       continue
     }
 
-    const result = syncEnv(readFileSync(join(root, examplePath), 'utf8'), env)
+    const example = readFileSync(join(root, examplePath), 'utf8')
+    const result = syncEnv(example, env)
     if (result.text === env) {
       console.log(`${envPath}: up to date`)
+      continue
+    }
+    const changed = changedNames(example, env, result.text)
+    if (changed.length > 0) {
+      console.log(
+        `${envPath}: left alone, the rebuilt file would read ${changed.join(', ')} differently`,
+      )
+      isAnyRefused = true
       continue
     }
     isAnyChange = true
