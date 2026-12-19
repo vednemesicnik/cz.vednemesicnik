@@ -136,12 +136,13 @@ The dotted line is the one step the app leaves to a person: creating the account
   needs the deployment's secrets; no request can.
 - **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
   `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
-  Google session on the domain, the person is let in after a redirect. Never after an expiry, which
-  the sign-in screen says; never in the 7 days after a sign-out here, until a sign-in by choice; at
-  most once in 10 minutes. Both are one signed `HttpOnly` cookie, `ucty_choose_account`. Every other
-  answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and an
-  answer other than Google's four that only ask for a choice writes a log line. A member who is not
-  an administrator is refused as quietly, and their address is shown nowhere.
+  Google session on the domain, the person is let in after a redirect. The request that finds the
+  sign-in expired goes to the sign-in screen with that message, and only a later one may sign in
+  silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at most
+  one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `ucty_choose_account`. Every
+  other answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and
+  an answer other than Google's four that only ask for a choice writes a log line. A member who is
+  not an administrator is refused as quietly, and their address is shown nowhere.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
   session, so it sets no cookie and reads nothing from the database.
 - Every screen but the public form, the code, the sign-in and the manual is behind

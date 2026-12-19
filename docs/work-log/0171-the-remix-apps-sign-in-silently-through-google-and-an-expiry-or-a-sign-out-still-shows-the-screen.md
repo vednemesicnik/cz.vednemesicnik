@@ -1,4 +1,4 @@
-# 0171. The Remix apps sign in silently through Google, but never after an expiry or a sign-out
+# 0171. The Remix apps sign in silently through Google, and an expiry or a sign-out still shows the screen
 
 - Date: 2026-12-19
 - Issues: #1192
@@ -27,9 +27,12 @@ had sent the person there: Google's four answers that only ask for a choice
 app's own refusal (without its `refuse` or `record`), and any other failure, which alone writes
 the usual log line.
 
-**An expiry is said, not renewed.** A session lasts 7 days, fixed, in every app's
-`docs/security.md`, so a request whose sign-in expired still goes to the screen with `expired`.
-A lost access in Publikace goes there with its message too.
+**An expiry is said before anything is renewed.** A session lasts 7 days, fixed, in every app's
+`docs/security.md`, so the request that finds the sign-in expired goes to the screen with
+`expired`, as a lost access in Publikace goes there with its message. The marker that tells it is
+forgotten once it has been told, so a later request without a session (another tab, a reload)
+may sign in silently: the expiry was said, and the screen would only ask for the same account
+again.
 
 **One cookie stops the attempt, `<prefix>_choose_account`.** A sign-out sets it for the session's
 lifetime, 7 days, so that leaving does not sign the person straight back in; a silent attempt sets
@@ -50,8 +53,11 @@ it. While it lasts, a silent start goes to the screen and only a chosen sign-in 
 
 - **A session cookie on `.vednemesicnik.cz`.** It would reach the web and every app, and a leak of
   one would be a leak of all.
-- **Renewing an expired session silently.** The 7 days would stop being fixed in all but name, and
-  the screen that says the session expired would never show.
+- **Renewing an expired session silently on the request that finds it.** The screen that says
+  the session expired would never show.
+- **No silent attempt at all after an expiry**, by setting the choose-account marker with the
+  expiry as a sign-out does. A person who has been told and comes back would click through the
+  same account for nothing; it is one line in `createSignInRedirect()` if that changes.
 - **A sign-out marker of a few minutes**, as the issue first put it. The next visit after it would
   sign a person who had just left straight back in; the marker lasts until a chosen sign-in, at
   most a week.
