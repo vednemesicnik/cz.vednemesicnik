@@ -58,14 +58,15 @@ function activeFilter(html: string): string {
 }
 
 describe('home, the shell', () => {
-  it('sends an anonymous visitor to the sign-in page, remembering where they were headed', async () => {
+  it('sends an anonymous visitor to Google silently, remembering where they were headed', async () => {
     let app = await createTestApp()
     try {
       let response = await app.browser().get('/?state=all')
 
       assert.equal(response.status, 303)
       let location = new URL(response.headers.get('Location') ?? '', 'http://localhost')
-      assert.equal(location.pathname, '/sign-in')
+      assert.equal(location.pathname, '/sign-in/google')
+      assert.equal(location.searchParams.get('silent'), '1')
       assert.equal(location.searchParams.get('redirectTo'), '/?state=all')
       assert.equal(location.searchParams.get('error'), null)
     } finally {
