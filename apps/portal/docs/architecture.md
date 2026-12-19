@@ -103,7 +103,8 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
-  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, set in the image, with the plain
+  Schůzky asks Účty: `https://publikace.vednemesicnik.cz` and `https://ucty.vednemesicnik.cz`, set
+  in the image, with the plain
   `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.

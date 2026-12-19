@@ -21,9 +21,17 @@ const OTHER_SECRET = 'another-secret-portal-was-never-given-!!'
 /* How long a source in the mode `slow` takes, past what a page waits. */
 const SLOW_MS = 3000
 
+/** A source of the real catalogue, by its name, as the fake catalogue places it. */
+function realSource(name: string): Catalogue[number] {
+  let source = CATALOGUE.find((item) => item.name === name)
+  if (source === undefined) throw new Error(`The catalogue has no source ${name}.`)
+  return source
+}
+
 /*
- * The fake catalogue: Publikace's real entry, after three fake sources of the shapes the design
- * draws (`11c`), a sheet among them. Their words are the fake's, never the copywriter's.
+ * The fake catalogue: the real entries among fake sources of the shapes the design draws
+ * (`11c`), a sheet among them, in the order the design draws them. The fake sources' words are
+ * the fake's, never the copywriter's.
  */
 export const FAKE_CATALOGUE: Catalogue = [
   {
@@ -33,13 +41,7 @@ export const FAKE_CATALOGUE: Catalogue = [
     label: 'Úkoly',
     name: 'ukoly',
   },
-  {
-    freshFor: Temporal.Duration.from({ seconds: 30 }),
-    isSlow: false,
-    kinds: { requests: { band: 'waiting', title: 'Žádosti o účet' } },
-    label: 'Účty',
-    name: 'ucty',
-  },
+  realSource('ucty'),
   {
     freshFor: Temporal.Duration.from({ minutes: 5 }),
     isSlow: true,
@@ -50,7 +52,7 @@ export const FAKE_CATALOGUE: Catalogue = [
     label: 'Tabulka Google',
     name: 'tabulka',
   },
-  ...CATALOGUE,
+  realSource('publikace'),
 ]
 
 export const FAKE_SOURCE_MODES = [

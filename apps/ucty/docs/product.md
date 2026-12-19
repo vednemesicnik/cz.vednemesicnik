@@ -29,17 +29,18 @@ home, on `ucty.vednemesicnik.cz`. There:
 - an administrator sees every request in one list, checks who it is, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
-- Schůzky sends people here and asks whether a request is waiting.
+- Schůzky sends people here and asks whether a request is waiting;
+- Portál asks how many requests wait for the administrator, and shows the count on its overview.
 
 The account itself is created by a person in Google's Admin console, never by the app.
 
 ## People
 
-| Who               | How they get in                                                               | What they can do                                                                     |
-| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it | send a request, see that one from the same address is already waiting                |
-| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names   | see and decide the requests; Settings shows who administers and where the notices go |
-| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status`          | send a person here; ask whether a request from an address is waiting                 |
+| Who               | How they get in                                                                                                     | What they can do                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
+| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                         | see and decide the requests; Settings shows who administers and where the notices go                          |
+| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether a request from an address is waiting; ask how many wait for the administrator |
 
 An administrator of Účty should be a Workspace administrator who can create users, or a person who
 hands the request to one. The app cannot tell, and does not need to.

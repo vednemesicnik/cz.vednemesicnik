@@ -15,4 +15,18 @@ describe('the catalogue of sources', () => {
       assert.equal(new Set(names).size, names.length)
     }
   })
+
+  it('keeps every real source in the fake catalogue, so the fake app can ask it', () => {
+    let fakes = new Set(FAKE_CATALOGUE.map((source) => source.name))
+    assert.deepEqual(
+      CATALOGUE.filter((source) => !fakes.has(source.name)).map((source) => source.name),
+      [],
+    )
+  })
+
+  it('draws Účty’s requests in the band of what waits', () => {
+    let ucty = CATALOGUE.find((source) => source.name === 'ucty')
+    assert.equal(ucty?.kinds['requests']?.band, 'waiting')
+    assert.equal(ucty?.isSlow, false)
+  })
 })
