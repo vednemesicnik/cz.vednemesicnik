@@ -152,10 +152,10 @@ erDiagram
 
   SECTION {
     text id PK "a CUID"
-    text name "Redakce; unique"
+    text name "Šéfredakce; unique"
     text group_email "sefredaktorstvo@…; unique, changeable"
     int position "order on the dashboard"
-    int keeps_content "1 for the one section whose members keep the links (Spolek)"
+    int keeps_content "1 for the one section whose members keep the links (Členové spolku)"
     instant created_at
   }
   LINK {

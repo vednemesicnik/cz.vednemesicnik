@@ -543,9 +543,10 @@ What the gate hid until `portal-v1.0.0`, once, in production:
 
 1. Sign in at `https://portal.vednemesicnik.cz` as `PORTAL_INITIAL_ADMIN_EMAIL`, the first
    administrator.
-2. Settings: the sections _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`),
-   both listed in the membership script's `allowedGroups`;
-   mark _Spolek_ as the section whose members keep the links, and set the order.
+2. Settings: the sections _Členové spolku_ (the group `vsichni@`), _Šéfredakce_
+   (`sefredaktorstvo@`), _Vedení spolku_ (`vedeni@`) and _Korektoři_ (`korektura@`), every group
+   listed in the membership script's `allowedGroups`; mark _Členové spolku_ as the section whose
+   members keep the links, and set the order. The names went through the copywriter.
 3. On `/links`, put the links of each section and of _Pro všechny_ in place.
 4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
    shows on the overview. On a first deploy a failing source shows no card at all, since nothing

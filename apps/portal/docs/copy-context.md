@@ -22,10 +22,11 @@ místo, kde se pracuje: karta řekne, kolik čeká, a odkáže tam, kde se to vy
 - **Uživatel domény** má účet `@vednemesicnik.cz` a přihlašuje se přes Google. Přihlásit se smí
   každý účet na doméně; co uvidí, rozhodují jeho skupiny Google.
 - **Sekce** patří jedné skupině Google: kdo je ve skupině, vidí sekci na přehledu i s jejími
-  odkazy. Dnes jsou dvě: _Spolek_ (skupina `vsichni@`, členové spolku) a _Redakce_
-  (skupina `sefredaktorstvo@`, šéfredaktoři). Člověk ve více skupinách vidí více sekcí.
+  odkazy. Dnes jsou čtyři: _Členové spolku_ (skupina `vsichni@`), _Šéfredakce_
+  (`sefredaktorstvo@`, šéfredaktoři), _Vedení spolku_ (`vedeni@`) a _Korektoři_ (`korektura@`).
+  Člověk ve více skupinách vidí více sekcí.
 - **Člen spolku** je člověk ve skupině té sekce, kterou správce označil jako sekci, jejíž členové
-  upravují odkazy (dnes _Spolek_). Odkaz sekce upraví jen ten, kdo je ve skupině té sekce
+  upravují odkazy (dnes _Členové spolku_). Odkaz sekce upraví jen ten, kdo je ve skupině té sekce
   **a zároveň** člen spolku; odkazy _Pro všechny_ upraví každý člen spolku.
 - **Pro všechny** není sekce ani skupina: odkazy, které vidí každý přihlášený.
 - **Správce** je jmenovaný účet, který spravuje jen Nastavení: sekce, jejich skupiny a správce.
@@ -56,7 +57,7 @@ co je pro všechny.
 | Termín                       | Význam                                                                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **přehled**                  | Úvodní stránka po přihlášení: karty ze zdrojů nahoře, pod nimi sekce skupin a _Pro všechny_.                                                     |
-| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Spolek_, _Redakce_). Ne „oddíl“, ne „kategorie“.                                                  |
+| **sekce**                    | Část přehledu jedné skupiny Google, s názvem (_Členové spolku_, _Šéfredakce_). Ne „oddíl“, ne „kategorie“.                                        |
 | **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                            |
 | **Pro všechny**              | Co vidí každý přihlášený, přesně takto. Není to sekce a nemá skupinu.                                                                            |
 | **člen spolku**              | Člověk ve skupině sekce, jejíž členové upravují odkazy. Ne „editor“. V Nastavení to říká políčko _Podle této skupiny Portál pozná členy spolku_. |
