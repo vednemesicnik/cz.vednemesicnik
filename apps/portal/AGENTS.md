@@ -24,7 +24,8 @@ placeholder overview listing the person's sections (#1500); the links on their p
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
 Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
 are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505), then Účty (#1567) and Schůzky (#1568). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
+first (#1505), then Účty (#1567) and Schůzky (#1568), and Publikace what waits for
+editors-in-chief and proofreaders (#1573). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
 The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables (#1507), set up for
 production in #1508, and every deploy asks its sign-in and its manual through the Fly origin.
 
