@@ -102,14 +102,14 @@ flowchart LR
 
 ## Identities
 
-| Identity                                                    | Used for                                                              | Never used for                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)           | any Drive or Gmail call                                       |
-| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence | mail; any drive other than _Publikace_ and its own _Můj disk_ |
-| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                             |
-| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                         |
-| The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups              |
-| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; it reads counts and a link, never a name       |
+| Identity                                                    | Used for                                                              | Never used for                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)           | any Drive or Gmail call                                                  |
+| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence | mail; any drive other than _Publikace_ and its own _Můj disk_            |
+| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                                        |
+| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                                    |
+| The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups                         |
+| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; counts, times and links, never a title, a name or a reply |
 
 Only `DRIVE_ACCOUNT_EMAIL` can be connected in Nastavení (`14g`, `14h`). A disconnected account
 blocks every action that creates files, and a banner over every screen says so (`14c`).
@@ -446,12 +446,12 @@ role is decided by the rule of the sign-in:
   handed over and a link to `/proofreading`.
 
 A waiting card is sent with a count of 0 when nothing waits; a person with both roles gets all
-three cards, and anybody else an empty list. A named account and the proofreaders' address itself
-are answered from the database; a member of a listed group or of the proofreaders' address is
-asked of the membership service, whose answer per group is kept in the process by the kit's group
-answers, one store for both roles, ten minutes, and a "don't know" for one. A role the service
-cannot vouch for gives none of its cards meanwhile, so the service is asked no more often than for
-the person's own requests.
+three cards, and anybody else an empty list. A named account is an editor-in-chief from the
+database alone, and the proofreaders' address is a proofreader the same way; anybody else is asked
+of the membership service, for each role, whose answer per group is kept in the process by the
+kit's group answers, one store for both roles, ten minutes, and a "don't know" for one. An unknown
+group is kept as a no, as the sign-in keeps it, so the service is asked no more often than for the
+person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
 
 ## Configuration
 

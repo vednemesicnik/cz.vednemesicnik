@@ -602,8 +602,14 @@ export function createAppRouter(dependencies: AppDependencies) {
         }),
     }),
   )
-  /* One store of the service's answers for both roles, so a person asked about twice is asked once. */
-  let portalAnswers = createGroupAnswers(checkMembership)
+  /*
+   * One store of the service's answers for both roles, so a person asked about twice is asked once.
+   * Both roles read an unknown group as a no, so it is kept as one, ten minutes as the sign-in does.
+   */
+  let portalAnswers = createGroupAnswers(async (email, group) => {
+    let answer = await checkMembership(email, group)
+    return answer.status === 'unknown-group' ? { groupName: null, status: 'not-member' } : answer
+  })
   let portalDomain = dependencies.domain ?? authorizedDomain(dependencies.environment)
   router.map(
     routes.api.portal,

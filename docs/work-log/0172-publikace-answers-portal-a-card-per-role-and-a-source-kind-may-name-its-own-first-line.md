@@ -20,6 +20,10 @@ is true of the progress card only.
   are sent with 0. The proofreader half of `decideAccess` is
   `app/auth/proofreader-standing.server.ts`; both halves share one kit group-answers store, and a
   role the membership service cannot vouch for leaves out only its own cards.
+- **It narrows log 0169.** An answer Publikace is unsure of leaves out that role's cards rather
+  than the whole answer, and a named editor-in-chief is still asked of the service whether they
+  are a proofreader, so a named account no longer stays in the process. An unknown group is kept
+  as a no, ten minutes, as the sign-in keeps it.
 - **The count is the panel's.** Each store's summary (count and oldest time) is the one query the
   panel's `reviewCount()` and `queueCount()` derive from, so Portál and Publikace cannot disagree.
 - **A catalogue kind may carry its own `label`.** Publikace's source line is plain _Publikace_;
