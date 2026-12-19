@@ -57,7 +57,7 @@ it. While it lasts, a silent start goes to the screen and only a chosen sign-in 
   the session expired would never show.
 - **No silent attempt at all after an expiry**, by setting the choose-account marker with the
   expiry as a sign-out does. A person who has been told and comes back would click through the
-  same account for nothing; it is one line in `createSignInRedirect()` if that changes.
+  same account for nothing; it is one line in `createSignInRedirect()` and one in Publikace's `signInRedirect()` if that changes.
 - **A sign-out marker of a few minutes**, as the issue first put it. The next visit after it would
   sign a person who had just left straight back in; the marker lasts until a chosen sign-in, at
   most a week.

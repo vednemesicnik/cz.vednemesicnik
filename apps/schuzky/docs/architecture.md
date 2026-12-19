@@ -470,7 +470,7 @@ sequenceDiagram
     else a domain address
       A-->>U: 303 → /sign-in/google?silent=1&redirectTo=/m/{key}
       U->>G: Google sign-in, silent first
-      G-->>U: back to the meeting, toast (or /sign-in?redirectTo=/m/{key} when nobody was let in)
+      G-->>U: back to the meeting, toast (or /sign-in?redirectTo=/m/{key}: with error=expired when the sign-in ran out, with no message when nobody was let in)
     else off, replaced, voting over (or 409, full)
       A-->>U: 410, its card (17g) with the vote that did not count
     else every date it answers was removed meanwhile
