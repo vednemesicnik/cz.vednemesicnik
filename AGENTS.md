@@ -83,6 +83,7 @@ pnpm app:start                     # Run the host over the web's production buil
 pnpm docker:compose:up             # Start the local Docker containers
 pnpm docker:compose:down           # Stop them
 pnpm db:backup                     # Back up the production database to the bucket
+pnpm env:sync                      # Bring every .env up to date with its .env.example (--check)
 ```
 
 Each application's own commands are in its guide.
@@ -237,7 +238,10 @@ The repository's documents are in `docs/`; each application documents itself in 
 
 Node.js >= 26.0.0 required (see `engines.node` in `package.json`; `.nvmrc` pins the major to
 `26`), pnpm 12.18 (`packageManager`). Each application reads its own `.env` in its folder (see
-its `.env.example`).
+its `.env.example`). `pnpm env:sync` rebuilds each `.env` on its example after a pull: the
+example's comments and order, the file's own values, a new variable with the example's value, and
+a variable the example no longer names kept at the end, never dropped. It prints names, never
+values; an agent never runs it, since it reads `.env`.
 
 ## Agent Skills
 

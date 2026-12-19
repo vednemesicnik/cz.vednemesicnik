@@ -45,6 +45,7 @@
     "design:screen": "pnpm --silent --filter web design:screen",
     "docker:compose:down": "sh ./scripts/docker-compose-down.sh",
     "docker:compose:up": "sh ./scripts/docker-compose-up.sh",
+    "env:sync": "node scripts/env-sync.ts",
     "gas:schema:fetch": "pnpm --filter web gas:schema:fetch",
     "gas:types:generate": "pnpm --filter web gas:types:generate",
     "generate:static-images": "pnpm --filter web generate:static-images",
