@@ -531,7 +531,7 @@ into `main`, whose smoke test fails the deploy on a Portál that cannot start:
    ```
 3. **The secrets**: the five required `PORTAL_*`, `PORTAL_INITIAL_ADMIN_EMAIL`, and
    `PORTAL_SOURCE_SECRET_PUBLIKACE` with `PUBLIKACE_SOURCE_SECRET_PORTAL` in one `fly secrets set`.
-   A started Portál answers 404 on `/sign-in` until that release.
+   With them set, Portál starts, and its gate still answers 404 on `/sign-in` until that release.
 
 The production setup itself (the OAuth client, the secrets, the sections' groups in the
 membership script's `allowedGroups`) and the go-live (the gate's removal, the deploy's smoke test
@@ -548,10 +548,10 @@ What the gate hid until `portal-v1.0.0`, once, in production:
    mark _Spolek_ as the section whose members keep the links, and set the order.
 3. On `/links`, put the links of each section and of _Pro všechny_ in place.
 4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
-   shows on the overview. A source that fails shows no card while nothing of it has been kept, as
-   one with nothing waiting does, so if no card shows while
-   `https://publikace.vednemesicnik.cz/sign-in` answers, read the `[sources]` lines in the log
-   (`fly logs --app cz-vednemesicnik`): the fallback is the in-process fetch log 0170 describes.
+   shows on the overview. On a first deploy a failing source shows no card at all, since nothing
+   of it has been kept yet. So if no card shows while `https://publikace.vednemesicnik.cz/sign-in`
+   answers, read the `[sources]` lines in the log (`fly logs --app cz-vednemesicnik`). The
+   fallback is the in-process fetch log 0170 describes.
 
 ## Image store
 
