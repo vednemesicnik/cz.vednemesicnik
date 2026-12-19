@@ -451,7 +451,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
 3. _Kalendář spolku_: pick the calendar _Schůzky_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
-   (`vsichni@vednemesicnik.cz`, which the membership script's `allowedGroups` lists).
+   (`vsichni@`, which the membership script's `allowedGroups` lists).
 
 Then the round trip:
 
