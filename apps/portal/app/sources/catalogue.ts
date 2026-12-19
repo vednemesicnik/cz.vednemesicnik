@@ -1,4 +1,10 @@
-import { ISSUE_PROGRESS_TITLE, ISSUE_PROGRESS_UNIT, PUBLIKACE_LABEL } from './source-words.ts'
+import {
+  ISSUE_PROGRESS_TITLE,
+  ISSUE_PROGRESS_UNIT,
+  PUBLIKACE_LABEL,
+  REQUESTS_TITLE,
+  UCTY_LABEL,
+} from './source-words.ts'
 
 /*
  * The sources Portál knows (`architecture.md` § Sources). Configuration turns one on with its
@@ -40,6 +46,13 @@ export type Catalogue = readonly Source[]
 export const SOURCE_NAME = /^[a-z][a-z0-9]*$/
 
 export const CATALOGUE: Catalogue = [
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: { requests: { band: 'waiting', title: REQUESTS_TITLE } },
+    label: UCTY_LABEL,
+    name: 'ucty',
+  },
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,

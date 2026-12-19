@@ -18,6 +18,12 @@ export const ISSUE_PROGRESS_TITLE = 'Články ve vydání'
 /** The word after its figure, invariant whatever the number: Publikace's article state. */
 export const ISSUE_PROGRESS_UNIT = 'schváleno'
 
+/** Účty's card for its administrator: the source. */
+export const UCTY_LABEL = 'Účty'
+
+/** What Účty's card counts, under its figure: the requests that wait for a decision. */
+export const REQUESTS_TITLE = 'Žádosti o účet'
+
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'
 
