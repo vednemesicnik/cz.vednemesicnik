@@ -63,6 +63,14 @@ session lasts 7 days from sign-in, fixed, in the kit's `sessions`; the cookie is
 id is rotated at sign-in and sign-out, and sign-out is a `POST`. The domain is enough to sign in
 and gives nothing: what a person sees comes from their groups.
 
+**Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
+`prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
+Google session on the domain, the person is let in after a redirect. Never after an expiry, which
+the sign-in screen says; never in the 7 days after a sign-out here, until a sign-in by choice; at
+most once in 10 minutes. Both are one signed `HttpOnly` cookie, `portal_choose_account`. Every other
+answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and an
+answer other than Google's four that only ask for a choice writes a log line.
+
 ### Who sees what
 
 - **Groups through the group-membership script**, as Úkoly asks it: every section's group, in

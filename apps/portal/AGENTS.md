@@ -95,7 +95,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   in memory, and the page of controls where each fake the app calls has its switches: who the Google sign-in
   returns (Marie Horáková, the first administrator, in every group; Jana Nováková in `vsichni@`;
   Tomáš Dvořák in `sefredaktorstvo@`; Eva Malá in no group; an account off the domain; a failed
-  return) and how the group-membership script answers (by its groups, not at all, or knowing no
+  return), what a silent sign-in meets at Google (that account alone, or each answer that asks for
+  a choice) and how the group-membership script answers (by its groups, not at all, or knowing no
   group), and what each fake source answers (its cards, nothing waiting, an empty list, slowly,
   an error, a refused signature, or more than counts). With
   `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` it asks a running `pnpm publikace:app:fake`

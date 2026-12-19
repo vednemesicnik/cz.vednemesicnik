@@ -76,6 +76,14 @@ and it is why a link is never put where it would be read by more people than it 
 - **A session lasts 7 days from sign-in, fixed.** Activity does not extend it (`03` row 3). The
   cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production. The id is rotated at sign-in and
   sign-out, and sign-out is a `POST` (`03` row 38).
+- **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
+  `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
+  Google session on the domain, the person is let in after a redirect. Never after an expiry, which
+  the sign-in screen says, or after a lost access, which the screen says too; never in the 7 days
+  after a sign-out here, until a sign-in by choice; at most once in 10 minutes. Both are one signed
+  `HttpOnly` cookie, `publikace_choose_account`. Every other answer, Google's or the app's own
+  refusal, ends on the sign-in screen without a message, and an answer other than Google's four that
+  only ask for a choice writes a log line.
 - **Roles are asked again every 10 minutes.** While somebody works, the next answer is asked in
   the background from five minutes on, so a page waits only after a pause; that answer is kept in
   the process, never written into the session from outside its request. An unreachable

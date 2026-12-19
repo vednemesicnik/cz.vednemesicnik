@@ -47,8 +47,13 @@ co je pro všechny.
 - **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce Google Workspace
   povolí pro ověřování členství; dokud to neudělá, sekci nikdo neuvidí a Nastavení skupinu
   nepřijme.
-- **Přihlášení není sdílené s ostatními aplikacemi spolku.** Kdo je přihlášený v Publikaci, vybírá
-  účet Google v Portálu znovu.
+- **Přihlášení není sdílené s ostatními aplikacemi spolku, ale Google ho zařídí bez klikání.**
+  Každá aplikace má vlastní přihlášení. Kdo ji otevře nepřihlášený, toho pošle nejdřív potichu
+  na Google: je-li v prohlížeči přihlášený ke Googlu jediným účtem na doméně, je po přesměrování
+  uvnitř, bez obrazovky přihlášení a bez výběru účtu. Jinak (žádný účet, víc účtů, účet mimo
+  doménu, účet, který aplikace nepustí) uvidí obrazovku přihlášení jako dřív, bez chybové
+  hlášky, a vybírá účet. Potichu to nejde po vypršení přihlášení (obrazovka to řekne), týden po
+  odhlášení z té aplikace, dokud se člověk nepřihlásí sám, a víc než jednou za deset minut.
 - **Karta počítá, neukazuje.** Počet, čas a odkaz; žádná jména ani obsah z jiných aplikací.
 
 ## Termíny: co se nesmí přejmenovat

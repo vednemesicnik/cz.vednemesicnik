@@ -112,7 +112,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
   in memory, and the page of controls where each fake the app calls has its switches: the Google
-  sign-in (who comes back, or a failed return), the consent for the app's account (the expected account, another, a missing
+  sign-in (who comes back, or a failed return, and what a silent sign-in meets at Google), the consent for the app's account (the expected account, another, a missing
   permission, a cancelled or a failed consent, and Google no longer accepting the token), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, one of them closed and one with it inside, which
   may be invited at the start, an answer after 4 seconds, `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or

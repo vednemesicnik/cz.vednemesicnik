@@ -122,10 +122,16 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
     `groupMembershipEndpoint()` (`GAS_GROUP_MEMBERSHIP_URL`/`_SECRET`, required in production);
-  - `cookies.ts` — the session cookie and the signed-in-until marker, named by the app's prefix,
-    as long as its lifetime and sent under its `path` (`/` unless the app narrows it), and
-    `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session that ended early
-    and forget the marker once it has been told;
+  - `cookies.ts` — the session cookie, the signed-in-until marker and the choose-account marker,
+    named by the app's prefix, as long as its lifetime and sent under its `path` (`/` unless the
+    app narrows it); `readSignInEnd()`/`forgetSignInEnd()`, which tell an expiry from a session
+    that ended early and forget the marker once it has been told; and `choosesAccount()`,
+    `chooseAccountFor()` and `forgetChooseAccount()`, the marker that makes the next sign-in a
+    chosen one, set by a sign-out for the lifetime and by a silent attempt for 10 minutes;
+  - `silent-sign-in.ts` — the silent sign-in's words: `SILENT_ATTEMPT_PAUSE`, Google's answers
+    to `prompt=none` that only say the person has to choose (`QUIET_GOOGLE_ERRORS`), the way to
+    Google without a click (`silentStartPath()`) and the sign-in page an attempt that let nobody
+    in ends on (`quietSignInPath()`);
   - `form-page.ts` — `formPagePath()`, the page a form refused for lack of a sign-in comes back
     to, only when `Referer` says it is the app's own: that page, or the nearest page above an
     address that answers no `GET`, among the app's pages that `appPages(routes)` reads off its
@@ -134,8 +140,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the module), the lifetime fixed at the insert, a save that cannot bring back an ended row;
     the app hands in the lifetime and the reader of the `email` column;
   - `session-sweep.server.ts` — `sweepExpiredSessions()`, which an app's job calls;
-  - `google.server.ts` — the OAuth provider for a Workspace domain, the profile read off the
-    verified token, and the one-line log of a return that did not finish;
+  - `google.server.ts` — the OAuth provider for a Workspace domain, with Google's account chooser
+    or silent (`prompt=none`), the profile read off the verified token, and the one-line log of a
+    return that did not finish;
   - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows;
   - `group-membership.server.ts` — the client of `SCRIPT__Auth__Group_Membership`: whether an
     address is in a Google group, asked with a signed envelope, an unreachable service an
@@ -149,7 +156,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
-    (`createFakeGoogle()`), its accounts switched on `/_fake`;
+    (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
+    switched on `/_fake`;
   - `domain-decision.ts` — `decideDomainSignIn()`, whether Google vouched for an account of the
     domain (a verified address, `hd` and the address both on it), and `DOMAIN_SIGN_IN_ERRORS`,
     the `?error=` codes of a sign-in the domain alone decides, and their sentences
@@ -162,15 +170,20 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
     code flow on the app's `start` and `callback` routes, the fake Google's way included, and
     after it the order every app keeps: the app's `decide`, its `refuse` for a refusal or a
     failed return, its `record` before `completeAuth()` rotates the id, its `open` that fills the
-    new session, then `redirectTo` or `home` with the marker. Its hooks see the app's own request
-    context, as `RouterTypes` declares it;
+    new session, then `redirectTo` or `home` with the marker. `start` with `?silent=1` asks Google
+    with `prompt=none` once a visit, never while the choose-account marker lasts; an attempt that
+    lets nobody in, whatever Google or the app's policy answered, ends on the app's `signInPath`
+    without a message and without `refuse`. Its hooks see the app's own request context, as
+    `RouterTypes` declares it;
   - `sign-out.server.ts` — `signOut(context, options)`: the app's identity keys unset, the id
-    rotated, the moment flashed under the app's key, the marker forgotten, and
-    `<signInPath>?signed-out=1`;
-  - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, pages, signInPath, under })`,
-    the answer to a request that needs a sign-in and has none (`signInRedirect()`, also for
-    `csrf()`), `hasSignInExpired()`, and `withSignInSetup()`, which wraps the app's identity
-    middleware so that both read its origin and marker;
+    rotated, the moment flashed under the app's key, the signed-in-until marker forgotten, the
+    choose-account marker set, and `<signInPath>?signed-out=1`;
+  - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
+    signInPath, under })`, the answer to a request that needs a sign-in and has none
+    (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
+    with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
+    `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin
+    and marker;
   - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
     an app's suite and fake, its mode switched on `/_fake`.
 
@@ -215,7 +228,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   without a 500 or a report.
 
 - **`fixtures/test-browser.ts`** — `createTestBrowser({ fetch, origin, headers, signIn })`, the
-  browser an app's suite drives its router with: a cookie jar, no redirect followed, `get`,
+  browser an app's suite drives its router with: a cookie jar, no redirect followed but by
+  `follow` (a silent sign-in's way to the fake Google and back), `get`,
   `post` of a form with `Origin`, `request` for any other, `csrfToken(from)`, `snapshot()` and
   `restore()` of the jar, and `signIn(account, redirectTo)` through the app's sign-in page, its
   Google start and the fake Google; and `textOf(response)`, a page with `tied`'s non-breaking
