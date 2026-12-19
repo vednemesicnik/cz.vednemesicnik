@@ -102,14 +102,14 @@ flowchart LR
 
 ## Identities
 
-| Identity                                                    | Used for                                                              | Never used for                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)           | any Drive or Gmail call                                       |
-| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence | mail; any drive other than _Publikace_ and its own _Můj disk_ |
-| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                             |
-| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                         |
-| The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups              |
-| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; it reads counts and a link, never a name       |
+| Identity                                                    | Used for                                                              | Never used for                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)           | any Drive or Gmail call                                                  |
+| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence | mail; any drive other than _Publikace_ and its own _Můj disk_            |
+| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                                        |
+| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                                    |
+| The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups                         |
+| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; counts, times and links, never a title, a name or a reply |
 
 Only `DRIVE_ACCOUNT_EMAIL` can be connected in Nastavení (`14g`, `14h`). A disconnected account
 blocks every action that creates files, and a banner over every screen says so (`14c`).
@@ -433,13 +433,25 @@ back the same way and a job written before groups leaves out.
 **Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
 [§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the
 call carries an envelope signed with `SOURCE_SECRET_PORTAL` (the kit's `verifyEnvelope`, five
-minutes either way) instead of a Google ID token; without the secret the path answers 404. An
-editor-in-chief, by the rule of the sign-in, is told how the newest active issue stands: one
-`issue-progress` card with how many of its articles are _Schváleno_ of how many there are, and a
-link to its detail. Anybody else gets an empty list. A named account is answered from the database;
-a member of a listed group is asked of the membership service, whose answer per group is kept in
-the process by the kit's group answers, ten minutes, and a "don't know" for one with an empty list
-meanwhile, so the service is asked no more often than for the person's own requests.
+minutes either way) instead of a Google ID token; without the secret the path answers 404. Each
+role is decided by the rule of the sign-in:
+
+- an editor-in-chief is told how the newest active issue stands, one `issue-progress` card with
+  how many of its articles are _Schváleno_ of how many there are and a link to its detail, and
+  what _Ke kontrole_ holds, one `review` card with the panel's number of articles and artworks
+  together, since when the oldest of them waits (its reply, or the failed archive of one without)
+  and a link to `/review`;
+- a proofreader, the address in Nastavení › Korektura or a member of it, is told how many articles
+  wait to be taken, one `proofreading` card with the panel's number, since when the earliest was
+  handed over and a link to `/proofreading`.
+
+A waiting card is sent with a count of 0 when nothing waits; a person with both roles gets all
+three cards, and anybody else an empty list. A named account is an editor-in-chief from the
+database alone, and the proofreaders' address is a proofreader the same way; anybody else is asked
+of the membership service, for each role, whose answer per group is kept in the process by the
+kit's group answers, one store for both roles, ten minutes, and a "don't know" for one. An unknown
+group is kept as a no, as the sign-in keeps it, so the service is asked no more often than for the
+person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
 
 ## Configuration
 

@@ -11,31 +11,31 @@ import { Dashcards } from '@vednemesicnik/ui/public/dashcards/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 
-import type { Band } from '../sources/catalogue.ts'
+import type { CardGroup } from '../sources/catalogue.ts'
 import {
   answerAge,
   cardFigure,
   NOTHING_WAITS,
-  PROGRESS_BAND,
+  PROGRESS_GROUP,
   UNAVAILABLE,
-  WAITING_BAND,
+  WAITING_GROUP,
   waitingMeta,
 } from '../sources/source-words.ts'
 import type { ShownCard } from '../sources/waiting.server.ts'
 
-export type SourceBandsProps = {
+export type SourceGroupsProps = {
   /** Now, which the cards' days and ages are said from. */
   at: Temporal.Instant
   cards: readonly ShownCard[]
 }
 
-const BANDS: readonly { band: Band; title: string }[] = [
-  { band: 'waiting', title: WAITING_BAND },
-  { band: 'progress', title: PROGRESS_BAND },
+const GROUPS: readonly { group: CardGroup; title: string }[] = [
+  { group: 'waiting', title: WAITING_GROUP },
+  { group: 'progress', title: PROGRESS_GROUP },
 ]
 
-function bandOf({ card, source }: ShownCard): Band | null {
-  return Object.hasOwn(source.kinds, card.kind) ? source.kinds[card.kind].band : null
+function groupOf({ card, source }: ShownCard): CardGroup | null {
+  return Object.hasOwn(source.kinds, card.kind) ? source.kinds[card.kind].group : null
 }
 
 /** One source card (`11b`): the whole card one link to where the work is done. */
@@ -44,7 +44,7 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
     let { at, shown } = handle.props
     let { card, isUnavailable, source, takenAt } = shown
     let kind = source.kinds[card.kind]
-    let isProgress = kind.band === 'progress'
+    let isProgress = kind.group === 'progress'
     let isZero = !isProgress && card.count === 0
     let meta = isUnavailable
       ? { isLate: false, text: UNAVAILABLE }
@@ -59,7 +59,7 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
         isWide={isProgress}
         state={isUnavailable ? 'unavailable' : isZero ? 'zero' : undefined}
       >
-        <DashcardSource>{source.label}</DashcardSource>
+        <DashcardSource>{kind.label ?? source.label}</DashcardSource>
         {isUnavailable ? (
           <DashcardCount isMissing />
         ) : (
@@ -82,14 +82,14 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
 }
 
 /**
- * The sources' cards above the group sections, in two bands: what waits for the person, and how
- * the shared work goes (product decision 9). A band without cards is not drawn at all (`11e`).
+ * The sources' cards above the group sections, in two groups of cards: what waits for the person, and how
+ * the shared work goes (product decision 9). A group without cards is not drawn at all (`11e`).
  */
-export function SourceBands(handle: Handle<SourceBandsProps>) {
+export function SourceGroups(handle: Handle<SourceGroupsProps>) {
   return () => {
     let { at, cards } = handle.props
-    return BANDS.map(({ band, title }) => {
-      let own = cards.filter((shown) => bandOf(shown) === band)
+    return GROUPS.map(({ group, title }) => {
+      let own = cards.filter((shown) => groupOf(shown) === group)
       if (own.length === 0) return null
       return (
         <DetailSection>

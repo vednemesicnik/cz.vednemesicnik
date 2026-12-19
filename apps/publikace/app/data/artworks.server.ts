@@ -19,6 +19,7 @@ import {
   decideReport,
 } from '../domain/reply-check.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { summarize, type WaitingSummary } from '../domain/waiting-summary.ts'
 import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
@@ -272,6 +273,11 @@ export type ArtworkStore = {
   reviewQueue(including?: string): Promise<QueuedBatch[]>
   /** How many cards _Ke kontrole_ has, for the panel. */
   reviewCount(): Promise<number>
+  /**
+   * `reviewCount()` and since when the oldest of those cards waits: its reply, or the failed
+   * archive of a batch that has none, for Portál.
+   */
+  reviewSummary(): Promise<WaitingSummary>
 }
 
 type Row = Record<string, unknown>
@@ -460,6 +466,17 @@ async function freeTag(db: Database, holder: HolderRef, at: Temporal.Instant): P
     if ((taken.rows ?? []).length === 0) return tag
     candidate = candidate.add({ seconds: 1 })
   }
+}
+
+/** The batches of _Ke kontrole_, the panel's number and Portál's card alike. */
+async function reviewSummaryOf(database: Database): Promise<WaitingSummary> {
+  let result = await database.exec(queueCandidates(null))
+  return summarize(
+    (result.rows ?? [])
+      .map((row) => toBatch(row, []))
+      .filter(isQueued)
+      .map((batch) => batch.replyReceivedAt ?? batch.archiveFailedAt),
+  )
 }
 
 export function createArtworkStore(database: Database): ArtworkStore {
@@ -892,8 +909,11 @@ export function createArtworkStore(database: Database): ArtworkStore {
     },
 
     async reviewCount() {
-      let result = await database.exec(queueCandidates(null))
-      return (result.rows ?? []).filter((row) => isQueued(toBatch(row, []))).length
+      return (await reviewSummaryOf(database)).count
+    },
+
+    reviewSummary() {
+      return reviewSummaryOf(database)
     },
   }
 }

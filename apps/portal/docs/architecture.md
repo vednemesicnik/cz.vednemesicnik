@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Účty (#1567) and Schůzky (#1568); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Účty (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -96,11 +96,13 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   `SOURCE_SECRET_<SOURCE>` are set (`PORTAL_…` in production), its name lower-case letters and
   digits; without a secret it is off, and a secret without a URL, a secret under 32 characters or
   a URL that is not `https:` in production refuses the deployment. What its cards are called,
-  their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
+  their group, its place in the dashboard's fixed order and whether it is slow are a catalogue in
   code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
   answer. A kind may carry its own words for its due day where the general ones would read wrong
-  (Schůzky's last day of voting). Outside production `http:` is allowed, so a source can be an app run apart on the same
+  (Schůzky's last day of voting), and its own first line where the source's would not be true of
+  what it counts (Publikace's progress card names the issue in progress, its waiting cards count
+  across every open issue). Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as

@@ -24,19 +24,37 @@ describe('the catalogue of sources', () => {
     )
   })
 
-  it('draws Účty’s requests in the band of what waits', () => {
+  it('draws Publikace’s issue as progress, and what waits in Ke kontrole and for proofreading as waiting', () => {
+    let publikace = CATALOGUE.find((source) => source.name === 'publikace')
+    assert.ok(publikace !== undefined)
+    assert.deepEqual(Object.keys(publikace.kinds).sort(), [
+      'issue-progress',
+      'proofreading',
+      'review',
+    ])
+    assert.equal(publikace.kinds['issue-progress']?.group, 'progress')
+    assert.equal(publikace.kinds['review']?.group, 'waiting')
+    assert.equal(publikace.kinds['proofreading']?.group, 'waiting')
+    /* The waiting cards count across every open issue, so only the progress card names one. */
+    assert.equal(publikace.label, 'Publikace')
+    assert.equal(publikace.kinds['issue-progress']?.label, 'Publikace · rozpracované vydání')
+    assert.equal(publikace.kinds['review']?.label, undefined)
+    assert.equal(publikace.kinds['proofreading']?.label, undefined)
+  })
+
+  it('draws Účty’s requests in the group of what waits', () => {
     let ucty = CATALOGUE.find((source) => source.name === 'ucty')
-    assert.equal(ucty?.kinds['requests']?.band, 'waiting')
+    assert.equal(ucty?.kinds['requests']?.group, 'waiting')
     assert.equal(ucty?.isSlow, false)
   })
 
-  it('asks Schůzky what waits, in the band of what waits, after Publikace and Účty', () => {
+  it('asks Schůzky what waits, in the group of what waits, after Publikace and Účty', () => {
     let names = CATALOGUE.map((source) => source.name)
     assert.deepEqual(names.slice(0, 3), ['publikace', 'ucty', 'schuzky'])
     let schuzky = CATALOGUE.find((source) => source.name === 'schuzky')
     assert.ok(schuzky !== undefined)
     assert.equal(schuzky.isSlow, false)
     assert.deepEqual(Object.keys(schuzky.kinds), ['meetings'])
-    assert.equal(schuzky.kinds['meetings']?.band, 'waiting')
+    assert.equal(schuzky.kinds['meetings']?.group, 'waiting')
   })
 })

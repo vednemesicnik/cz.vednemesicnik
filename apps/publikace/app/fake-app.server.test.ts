@@ -199,7 +199,7 @@ describe('the fake app (pnpm app:fake)', () => {
       assert.equal(fake.app.drive.calls.length, calls)
     }))
 
-  it('answers Portál’s fake with how the issue stands, for its editors-in-chief alone', async () => {
+  it('answers Portál’s fake by its people’s roles: the editors’ cards, and Marie’s as a proofreader', async () => {
     await withFakeApp(async (fake) => {
       let ask = async (email: string) => {
         let envelope = signEnvelope(
@@ -216,13 +216,23 @@ describe('the fake app (pnpm app:fake)', () => {
         assert.equal(response.status, 200)
         return ((await response.json()) as { cards: unknown[] }).cards
       }
-      assert.deepEqual(await ask('tomas.dvorak@vednemesicnik.test'), [
-        {
-          count: 1,
-          href: `${appOrigin(TEST_ENVIRONMENT)}/issues/VDM_2026_6`,
-          kind: 'issue-progress',
-          total: 4,
-        },
+      let kindsOf = (cards: unknown[]) =>
+        cards.map((card) => [(card as { kind: string }).kind, (card as { count: number }).count])
+      let tomas = await ask('tomas.dvorak@vednemesicnik.test')
+      assert.deepEqual(tomas[0], {
+        count: 1,
+        href: `${appOrigin(TEST_ENVIRONMENT)}/issues/VDM_2026_6`,
+        kind: 'issue-progress',
+        total: 5,
+      })
+      assert.deepEqual(kindsOf(tomas), [
+        ['issue-progress', 1],
+        ['review', 1],
+      ])
+      assert.deepEqual(kindsOf(await ask('marie.horakova@vednemesicnik.test')), [
+        ['issue-progress', 1],
+        ['review', 1],
+        ['proofreading', 1],
       ])
       assert.deepEqual(await ask('eva.mala@vednemesicnik.test'), [])
     })

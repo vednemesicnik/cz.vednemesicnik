@@ -1,9 +1,12 @@
 import {
+  ISSUE_PROGRESS_LABEL,
   ISSUE_PROGRESS_TITLE,
   ISSUE_PROGRESS_UNIT,
   MEETINGS_TITLE,
+  PROOFREADING_TITLE,
   PUBLIKACE_LABEL,
   REQUESTS_TITLE,
+  REVIEW_TITLE,
   SCHUZKY_LABEL,
   type DueWords,
   UCTY_LABEL,
@@ -12,27 +15,29 @@ import {
 
 /*
  * The sources Portál knows (`architecture.md` § Sources). Configuration turns one on with its
- * address and secret; what its cards are called, their band, its place in the dashboard's fixed
+ * address and secret; what its cards are called, their group, its place in the dashboard's fixed
  * order and whether it is slow are here, since the words go through the copywriter and the
  * contract accepts only a kind the source is known to give. A source joins in the issue that
  * makes it answer.
  */
 
 /** What waits for the person (count, since when, by when) or how something stands. */
-export type Band = 'progress' | 'waiting'
+export type CardGroup = 'progress' | 'waiting'
 
 export type SourceKind = {
-  band: Band
+  group: CardGroup
   /** What the card counts, a fixed noun phrase that never agrees with the number. */
   title: string
   /** The word after a progress card's figure. */
   unit?: string
   /** Its own foot for a due day, where the general _termín …_ would read wrong. */
   due?: DueWords
+  /** Its own first line, where the source's would not be true of what this card counts. */
+  label?: string
 }
 
 export type Source = {
-  /** The card's first line. */
+  /** The card's first line, unless its kind names its own (`SourceKind.label`). */
   label: string
   /** Lower case letters and digits, so `SOURCE_URL_<NAME>` is a portable variable name. */
   name: string
@@ -57,10 +62,13 @@ export const CATALOGUE: Catalogue = [
     isSlow: false,
     kinds: {
       'issue-progress': {
-        band: 'progress',
+        group: 'progress',
+        label: ISSUE_PROGRESS_LABEL,
         title: ISSUE_PROGRESS_TITLE,
         unit: ISSUE_PROGRESS_UNIT,
       },
+      proofreading: { group: 'waiting', title: PROOFREADING_TITLE },
+      review: { group: 'waiting', title: REVIEW_TITLE },
     },
     label: PUBLIKACE_LABEL,
     name: 'publikace',
@@ -68,14 +76,14 @@ export const CATALOGUE: Catalogue = [
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
-    kinds: { requests: { band: 'waiting', title: REQUESTS_TITLE } },
+    kinds: { requests: { group: 'waiting', title: REQUESTS_TITLE } },
     label: UCTY_LABEL,
     name: 'ucty',
   },
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
-    kinds: { meetings: { band: 'waiting', due: VOTING_DUE, title: MEETINGS_TITLE } },
+    kinds: { meetings: { group: 'waiting', due: VOTING_DUE, title: MEETINGS_TITLE } },
     label: SCHUZKY_LABEL,
     name: 'schuzky',
   },
