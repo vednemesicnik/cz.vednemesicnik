@@ -1,11 +1,13 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
-import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+import { CONTROLS_PATH, createFakeApp, FAKE_ACCOUNTS, type FakeApp } from './fake-app.server.ts'
 
 const ENVIRONMENT: Environment = {
   APP_ORIGIN: 'http://127.0.0.1:44210',
@@ -148,6 +150,29 @@ describe('the fake app', () => {
     let body = await (await fetchPath('/?from=schuzky')).text()
     assert.match(body, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
     assert.doesNotMatch(body, /Zpět do Schůzek/)
+  })
+
+  it('answers Portál’s fake with the requests waiting, for the administrator alone', async () => {
+    let ask = async (email: string) => {
+      let envelope = signEnvelope(
+        FAKE_ENVELOPE_SECRET,
+        JSON.stringify({ email }),
+        Math.floor(Date.now() / 1000),
+      )
+      let response = await fakeApp.fetch(
+        new Request('http://127.0.0.1:44210/api/v1/portal/waiting', {
+          body: JSON.stringify(envelope),
+          method: 'POST',
+        }),
+      )
+      assert.equal(response.status, 200)
+      return ((await response.json()) as { cards: { href: string; kind: string }[] }).cards
+    }
+    let [card, ...rest] = await ask(FAKE_ACCOUNTS.administrator.email)
+    assert.equal(card?.kind, 'requests')
+    assert.equal(card?.href, 'http://127.0.0.1:44210/admin/requests')
+    assert.deepEqual(rest, [])
+    assert.deepEqual(await ask(FAKE_ACCOUNTS.member.email), [])
   })
 
   it('prints the addresses on its own origin', () => {

@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'remix/test'
 
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { routes } from './routes.ts'
+import { REQUESTS_TITLE } from './sources/source-words.ts'
 
 let fakeApp: FakeApp
 
@@ -97,6 +98,46 @@ describe('the fake app pointed at a running Publikace', () => {
         await textOf(fake.fetch(new Request('http://127.0.0.1:44410/_fake'))),
         /Answered by the app at <code>http:\/\/127\.0\.0\.1:44110<\/code>/,
       )
+    } finally {
+      await fake.close()
+    }
+  })
+})
+
+describe('the fake app pointed at a running Účty', () => {
+  it('asks that app for its card instead of the fake one', async () => {
+    let asked: string[] = []
+    let fake = await createFakeApp(
+      {
+        APP_ORIGIN: 'http://127.0.0.1:44410',
+        NODE_ENV: 'test',
+        SOURCE_URL_UCTY: 'http://127.0.0.1:44210',
+      },
+      {
+        async fetch(input) {
+          asked.push(input instanceof Request ? input.url : String(input))
+          return Response.json({
+            cards: [{ count: 7, href: 'http://127.0.0.1:44210/admin/requests', kind: 'requests' }],
+          })
+        },
+      },
+    )
+    try {
+      let browser = createTestBrowser({
+        fetch: (request) => fake.fetch(request),
+        origin: 'http://127.0.0.1:44410',
+        signIn: {
+          google: { answerAs() {} },
+          page: routes.signIn.href(),
+          start: routes.google.start.href(),
+        },
+      })
+      await browser.signIn()
+      let page = await textOf(browser.get(routes.home.href()))
+
+      assert.deepEqual(asked, ['http://127.0.0.1:44210/api/v1/portal/waiting'])
+      assert.match(page, new RegExp(`7.*${REQUESTS_TITLE}`, 's'))
+      assert.match(page, /href="http:\/\/127\.0\.0\.1:44210\/admin\/requests"/)
     } finally {
       await fake.close()
     }

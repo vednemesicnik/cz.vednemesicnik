@@ -129,7 +129,7 @@ describe('a source card whose source did not answer', () => {
       ...fields,
     })
     let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
-    let publikace = CATALOGUE[0]!
+    let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
       <SourceBands
         at={at}

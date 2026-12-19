@@ -1,7 +1,7 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'
@@ -17,6 +17,12 @@ export const ISSUE_PROGRESS_TITLE = 'Články ve vydání'
 
 /** The word after its figure, invariant whatever the number: Publikace's article state. */
 export const ISSUE_PROGRESS_UNIT = 'schváleno'
+
+/** Účty's card for its administrator: the source. */
+export const UCTY_LABEL = 'Účty'
+
+/** What Účty's card counts, under its figure: the requests that wait for a decision. */
+export const REQUESTS_TITLE = 'Žádosti o účet'
 
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'

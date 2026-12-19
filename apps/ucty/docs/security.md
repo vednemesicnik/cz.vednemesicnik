@@ -8,15 +8,16 @@ named here.
 
 ## What is worth protecting
 
-| Asset                                                                                      | Why it matters                                                                                                    | Where it lives                                                      |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| A waiting request                                                                          | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
-| Personal data of applicants: name, contact address, kind, message                          | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
-| Codes                                                                                      | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
-| Sessions and the list of administrators                                                    | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `UCTY_<name>` in production        |
-| The mail budget                                                                            | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
-| The status API                                                                             | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
+| Asset                                                                                                              | Why it matters                                                                                                    | Where it lives                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A waiting request                                                                                                  | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
+| Personal data of applicants: name, contact address, kind, message                                                  | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
+| Codes                                                                                                              | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
+| Sessions and the list of administrators                                                                            | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `UCTY_<name>` in production        |
+| The mail budget                                                                                                    | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The status API                                                                                                     | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
+| Portál's question                                                                                                  | answers the administrator how many requests wait                                                                  | `/api/v1/portal/waiting`                                            |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
 Workspace, no Google token of any account.
@@ -85,6 +86,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   the code is entered. Only the owner of the address learns it.
 - **The status API answers only callers with a secret**, and only _waiting or not_, and since
   which day. It never says done or declined, the name, or the kind.
+- **Portál's question tells nothing about an asked address** but whether it is the administrator:
+  anybody else gets the same empty list, whether requests wait or not, and the administrator
+  gets a count and the time the oldest started waiting, never whose they are.
 
 ### Abuse of the public page
 
@@ -171,6 +175,19 @@ The dotted line is the one step the app leaves to a person: creating the account
   the asked address.
 - No rate limit: only a holder of a secret gets an answer, and the answer is one bit and a date.
 - A replay within 5 minutes only repeats a yes or a no.
+
+### Portál's question
+
+- The same envelope, limits and refusals as the status API, checked by the server kit's
+  `answerPortalWaiting`, under `SOURCE_SECRET_PORTAL` alone, at least 32 characters; without it
+  the path answers 404. It lies under `/api`, so the form parser, the session, the sign-in and
+  CSRF stay off it as off the status API.
+- Only the administrator `ADMIN_EMAIL` lists gets a card, read from the database: a replaced one
+  is out from the next start, and no answer waits on Google.
+- The card is a count, an instant and the requests' list, never an applicant's name, address,
+  kind or message; every answer is `no-store` and sets no cookie, and the log names the caller and
+  the outcome, never the asked address.
+- No rate limit: only Portál holds the secret, and the answer is one count.
 
 ### Outbound calls
 
