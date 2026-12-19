@@ -116,9 +116,16 @@ function sessionOf(context: AppRequestContext): Session {
 /** The silent attempt this return from Google answers, if it answers one, taken once. */
 function takeSilentAttempt(context: AppRequestContext): SilentAttempt | null {
   let session = sessionOf(context)
-  let attempt = session.get(SILENT_ATTEMPT_KEY) as SilentAttempt | undefined
+  if (!session.has(SILENT_ATTEMPT_KEY)) return null
+  let attempt = session.get(SILENT_ATTEMPT_KEY) as SilentAttempt
   session.unset(SILENT_ATTEMPT_KEY)
-  return attempt ?? null
+  return attempt
+}
+
+/** Forgets an attempt a chosen start replaces, without touching a session that holds none. */
+function forgetSilentAttempt(context: AppRequestContext) {
+  let session = sessionOf(context)
+  if (session.has(SILENT_ATTEMPT_KEY)) session.unset(SILENT_ATTEMPT_KEY)
 }
 
 /**
@@ -224,7 +231,7 @@ export function createGoogleSignInController<
             return startSilently(context, redirectTo, () => redirect(routes.callback.href(), 303))
           }
 
-          sessionOf(context).unset(SILENT_ATTEMPT_KEY)
+          forgetSilentAttempt(context)
           let params = new URLSearchParams(redirectTo === undefined ? {} : { redirectTo })
           let query = params.size === 0 ? '' : `?${params}`
           return redirect(`${routes.callback.href()}${query}`, 303)
@@ -269,7 +276,7 @@ export function createGoogleSignInController<
           })
         }
 
-        sessionOf(context).unset(SILENT_ATTEMPT_KEY)
+        forgetSilentAttempt(context)
         let google = provider(domainOf(context))
         if (google === null) return options.refuse(context, { reason: 'oauth' }, redirectTo)
 

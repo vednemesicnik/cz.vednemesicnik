@@ -211,9 +211,13 @@ function cookieJar() {
 }
 
 describe('a silent sign-in', () => {
-  async function silently(app: ReturnType<typeof signInApp>, jar = cookieJar()) {
+  async function silently(
+    app: ReturnType<typeof signInApp>,
+    jar = cookieJar(),
+    redirectTo = '%2Fsettings',
+  ) {
     let start = jar.take(
-      await app.router.fetch('http://localhost/sign-in/google?silent=1&redirectTo=%2Fsettings', {
+      await app.router.fetch(`http://localhost/sign-in/google?silent=1&redirectTo=${redirectTo}`, {
         headers: { Cookie: jar.header() },
       }),
     )
@@ -299,6 +303,18 @@ describe('a silent sign-in', () => {
     assert.ok(!jar.has('app_choose_account'))
   })
 
+  it('drops a `redirectTo` off the app, let in or not', async () => {
+    let foreign = 'https%3A%2F%2Fexternal.test%2F'
+    let quiet = signInApp()
+    let refused = await silently(quiet, cookieJar(), foreign)
+    assert.equal(refused.response.headers.get('Location'), '/sign-in')
+
+    let welcome = signInApp()
+    welcome.fake.answerSilentlyAs('account')
+    let admitted = await silently(welcome, cookieJar(), foreign)
+    assert.equal(admitted.response.headers.get('Location'), '/home')
+  })
+
   it('is not made after a sign-out, whose marker comes with the browser', async () => {
     let app = signInApp()
     app.fake.answerSilentlyAs('account')
@@ -371,5 +387,31 @@ describe('a silent sign-in with Google', () => {
       assert.deepEqual(app.calls, [])
     }
     assert.deepEqual(lines, ['[auth] A silent Google sign-in did not finish: access_denied'])
+  })
+
+  it('refuses a chosen return with Google’s `login_required` as `oauth`, with a log line', async (t) => {
+    let lines: string[] = []
+    t.mock.method(console, 'error', (line: string) => {
+      lines.push(line)
+    })
+    let app = signInApp({ credentials, fake: undefined })
+    let jar = cookieJar()
+    let start = jar.take(await app.router.fetch('http://localhost/sign-in/google'))
+    let state = new URL(start.headers.get('Location') ?? '').searchParams.get('state') ?? ''
+
+    await app.router.fetch(
+      `http://localhost/sign-in/google/callback?${new URLSearchParams({ error: 'login_required', state })}`,
+      { headers: { Cookie: jar.header() } },
+    )
+    assert.deepEqual(app.calls, ['refuse oauth - -'])
+    assert.deepEqual(lines, ['[auth] Google sign-in did not finish: login_required'])
+  })
+
+  it('opens no session for a return nobody started', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    let app = signInApp({ credentials, fake: undefined })
+
+    let stray = await app.router.fetch('http://localhost/sign-in/google/callback?code=x&state=y')
+    assert.equal(app.cookieOf(stray), '')
   })
 })
