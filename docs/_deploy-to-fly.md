@@ -308,8 +308,8 @@ Before the release that first carries Publikace:
    session secret and the Drive key fresh:
    ```shell
    fly secrets set --stage --app cz-vednemesicnik \
-     PUBLIKACE_SESSION_SECRET="$(openssl rand -hex 32)" \
-     PUBLIKACE_DRIVE_TOKEN_KEY="$(openssl rand -base64 32)" \
+     PUBLIKACE_SESSION_SECRET="$(pnpm -s secret:generate)" \
+     PUBLIKACE_DRIVE_TOKEN_KEY="$(pnpm -s token:generate)" \
      PUBLIKACE_GOOGLE_CLIENT_ID="…" PUBLIKACE_GOOGLE_CLIENT_SECRET="…" …
    ```
 6. **The database starts empty** at `/data/publikace.sqlite`; the first administrator is

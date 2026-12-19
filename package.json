@@ -112,6 +112,7 @@
     "sql:generate": "pnpm --filter web sql:generate",
     "storybook": "pnpm --filter web storybook",
     "test": "pnpm --filter web test && vitest run",
+    "token:generate": "sh ./scripts/generate-token.sh",
     "ucty:app:dev": "pnpm --filter ucty app:dev",
     "ucty:app:doctor": "pnpm --filter ucty app:doctor",
     "ucty:app:fake": "pnpm --filter ucty app:fake",
