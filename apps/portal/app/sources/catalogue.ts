@@ -49,13 +49,6 @@ export const CATALOGUE: Catalogue = [
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
-    kinds: { requests: { band: 'waiting', title: REQUESTS_TITLE } },
-    label: UCTY_LABEL,
-    name: 'ucty',
-  },
-  {
-    freshFor: Temporal.Duration.from({ seconds: 30 }),
-    isSlow: false,
     kinds: {
       'issue-progress': {
         band: 'progress',
@@ -65,5 +58,12 @@ export const CATALOGUE: Catalogue = [
     },
     label: PUBLIKACE_LABEL,
     name: 'publikace',
+  },
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: { requests: { band: 'waiting', title: REQUESTS_TITLE } },
+    label: UCTY_LABEL,
+    name: 'ucty',
   },
 ]

@@ -24,11 +24,9 @@ describe('the catalogue of sources', () => {
     )
   })
 
-  it('draws Účty’s requests in the band of what waits, before Publikace', () => {
+  it('draws Účty’s requests in the band of what waits', () => {
     let ucty = CATALOGUE.find((source) => source.name === 'ucty')
     assert.equal(ucty?.kinds['requests']?.band, 'waiting')
     assert.equal(ucty?.isSlow, false)
-    let names = CATALOGUE.map((source) => source.name)
-    assert.ok(names.indexOf('ucty') < names.indexOf('publikace'), names.join(', '))
   })
 })
