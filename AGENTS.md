@@ -240,8 +240,9 @@ Node.js >= 26.0.0 required (see `engines.node` in `package.json`; `.nvmrc` pins 
 `26`), pnpm 12.18 (`packageManager`). Each application reads its own `.env` in its folder (see
 its `.env.example`). `pnpm env:sync` rebuilds each `.env` on its example after a pull: the
 example's comments and order, the file's own values, a new variable with the example's value, and
-a variable the example no longer names kept at the end, never dropped. It prints names, never
-values; an agent never runs it, since it reads `.env`.
+a variable the example no longer names kept at the end, never dropped. The file before the change
+stays in `.env.backup`, which `.gitignore` keeps out of Git with every `.env.*` but the example.
+It prints names, never values; an agent never runs it, since it reads `.env`.
 
 ## Agent Skills
 

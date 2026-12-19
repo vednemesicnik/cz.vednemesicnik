@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import {
+  chmodSync,
+  copyFileSync,
   existsSync,
   readFileSync,
   renameSync,
@@ -16,9 +18,10 @@ import { dirname, join } from 'node:path'
  * `.env` holds and the example does not stays, moved under a note at the end, since it may be a
  * secret nobody wants lost. A `.env` that does not exist yet is created from its example.
  *
- * It prints names and never values, and writes through a temporary file renamed over `.env`,
- * keeping its mode; there is no backup, because the root's `.gitignore` ignores `.env` alone and
- * a copy beside it could be committed.
+ * It prints names and never values. Before it changes a `.env`, it copies it to `.env.backup`
+ * beside it, replacing the backup of the run before; the root's `.gitignore` ignores every
+ * `.env.*` but `.env.example`, so neither the backup nor the temporary file the new content is
+ * renamed over `.env` from can be committed. Both keep the file's mode.
  *
  * Usage: `pnpm env:sync [--check] [folder…]` from the root. With no folder, every tracked
  * `.env.example` of the repository. `--check` writes nothing, says what would change and exits
@@ -230,13 +233,19 @@ function main(): void {
     if (result.added.length > 0) notes.push(`added ${result.added.join(', ')}`)
     if (result.extra.length > 0)
       notes.push(`kept at the end ${result.extra.join(', ')}`)
+    if (env !== null && !isCheck) notes.push('the old one in .env.backup')
     console.log(
       `${envPath}: ${isCheck ? 'would change' : 'updated'} (${notes.join('; ')})`,
     )
     if (isCheck) continue
 
-    const temporary = `${absolute}.${process.pid}.tmp`
     const mode = env === null ? 0o600 : statSync(absolute).mode & 0o777
+    if (env !== null) {
+      const backup = `${absolute}.backup`
+      copyFileSync(absolute, backup)
+      chmodSync(backup, mode)
+    }
+    const temporary = `${absolute}.${process.pid}.tmp`
     writeFileSync(temporary, result.text, { mode })
     renameSync(temporary, absolute)
   }
