@@ -433,13 +433,25 @@ back the same way and a job written before groups leaves out.
 **Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
 [§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the
 call carries an envelope signed with `SOURCE_SECRET_PORTAL` (the kit's `verifyEnvelope`, five
-minutes either way) instead of a Google ID token; without the secret the path answers 404. An
-editor-in-chief, by the rule of the sign-in, is told how the newest active issue stands: one
-`issue-progress` card with how many of its articles are _Schváleno_ of how many there are, and a
-link to its detail. Anybody else gets an empty list. A named account is answered from the database;
-a member of a listed group is asked of the membership service, whose answer per group is kept in
-the process by the kit's group answers, ten minutes, and a "don't know" for one with an empty list
-meanwhile, so the service is asked no more often than for the person's own requests.
+minutes either way) instead of a Google ID token; without the secret the path answers 404. Each
+role is decided by the rule of the sign-in:
+
+- an editor-in-chief is told how the newest active issue stands, one `issue-progress` card with
+  how many of its articles are _Schváleno_ of how many there are and a link to its detail, and
+  what _Ke kontrole_ holds, one `review` card with the panel's number of articles and artworks
+  together, since when the oldest of them waits (its reply, or the failed archive of one without)
+  and a link to `/review`;
+- a proofreader, the address in Nastavení › Korektura or a member of it, is told how many articles
+  wait to be taken, one `proofreading` card with the panel's number, since when the earliest was
+  handed over and a link to `/proofreading`.
+
+A waiting card is sent with a count of 0 when nothing waits; a person with both roles gets all
+three cards, and anybody else an empty list. A named account and the proofreaders' address itself
+are answered from the database; a member of a listed group or of the proofreaders' address is
+asked of the membership service, whose answer per group is kept in the process by the kit's group
+answers, one store for both roles, ten minutes, and a "don't know" for one. A role the service
+cannot vouch for gives none of its cards meanwhile, so the service is asked no more often than for
+the person's own requests.
 
 ## Configuration
 
