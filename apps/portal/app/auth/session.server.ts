@@ -17,10 +17,12 @@ export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
 export type StoredPerson = { displayName: string; email: string }
 
 /*
- * `portal_session` and `portal_signed_in_until`, sent under `/`, since every page of the app but
- * the sign-in reads them; the rows of Portál's `sessions` table, seven days from the sign-in.
+ * `portal_session`, `portal_signed_in_until` and `portal_choose_account`, sent under `/`, since
+ * every page of the app but the sign-in reads them; the rows of Portál's `sessions` table, seven
+ * days from the sign-in.
  */
 export const {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -32,4 +34,7 @@ export const {
   prefix: 'portal',
 })
 
-export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+export type {
+  ChooseAccountCookie,
+  SignedInUntilCookie,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'

@@ -41,13 +41,13 @@ describe('sign-in and the overview', () => {
     await testApp.close()
   })
 
-  it('sends somebody not signed in to the sign-in, keeping where they were going', async () => {
+  it('sends somebody not signed in to Google silently, keeping where they were going', async () => {
     let response = await testApp.browser().get(routes.settings.index.href())
 
     assert.equal(response.status, 303)
     assert.equal(
       response.headers.get('Location'),
-      `${routes.signIn.href()}?${new URLSearchParams({ redirectTo: '/admin/settings' })}`,
+      `${routes.google.start.href()}?${new URLSearchParams({ silent: '1', redirectTo: '/admin/settings' })}`,
     )
   })
 
