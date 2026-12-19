@@ -18,16 +18,21 @@ import { dirname, join, relative, resolve } from 'node:path'
  * example names and `.env` lacks comes in with the example's value, usually empty. Whatever else
  * `.env` holds that is no plain comment (a variable the example does not name, a commented-out
  * assignment, a line it cannot read) stays, moved under a note at the end, since it may be a
- * secret nobody wants lost. A `.env` that does not exist yet is created from its example.
+ * secret nobody wants lost. The file's plain comments give way to the example's, and the lines
+ * of those that the example does not have are named. A `.env` that does not exist yet is created
+ * from its example.
  *
- * It prints names and never values. Before it changes a `.env`, it copies it to `.env.backup`
+ * It prints names and line numbers, never values: a name that does not look like one, which a
+ * base64 key ending in `=` can pass for, is printed as its line. Before it changes a `.env`, it
+ * copies it to `.env.backup`
  * beside it, replacing the backup of the run before. The root's `.gitignore` ignores every
  * `.env.*` but `.env.example` and `.dockerignore` every `.env.*`, so neither the backup nor the
  * temporary file the new content is renamed over `.env` from can be committed or reach an
  * image. Both keep the file's mode. A `.env` it cannot rebuild safely is left alone and named:
- * one that is a symbolic link, assigns a name twice, or has a quoted value whose end is unclear,
- * because it never closes or Node's `--env-file` and dotenv close it on different lines; moved,
- * such a value would take in the lines after it.
+ * one that is a symbolic link, assigns a name twice, or has a value whose end is unclear: a
+ * quoted one that never closes or that Node's `--env-file` and dotenv close on different lines,
+ * or one of spaces alone, which Node reads as the next line. Moved, such a value would take in
+ * the lines after it. How Docker Compose reads `docker/local/.env` is not modelled.
  *
  * Usage: `pnpm env:sync [--check] [folder…]`, a folder relative to where it is typed. With no
  * folder, every tracked `.env.example` of the repository. `--check` writes nothing, says what
@@ -49,7 +54,8 @@ export type EnvPart =
       raw: string
       /**
        * True when a quoted value never closes, or ends on another line for Node's `--env-file`,
-       * which closes it at the first quote, than for dotenv, which may skip one after a backslash.
+       * which closes it at the first quote, than for dotenv, which may skip one after a backslash,
+       * and when the value is spaces alone, which Node reads as the line after it.
        */
       hasUnclearEnd: boolean
     }
@@ -58,15 +64,17 @@ export type EnvPart =
 export type EnvSync = {
   /** The variables the example names and `.env` did not have. */
   added: string[]
+  /** The numbers of `.env`'s plain comment lines that the example does not have, dropped. */
+  dropped: number[]
   /**
-   * What `.env` holds and the example does not, kept at the end: a variable by its name, a
-   * commented-out assignment as `# NAME`, any other line that is no comment as `line N`.
+   * What `.env` holds and the example does not, kept at the end, as {@link printable} gives it:
+   * a variable by its name, a commented-out assignment as `# NAME`, any other line as `line N`.
    */
   extra: string[]
   text: string
 }
 
-/** The note the variables the example does not name stand under. */
+/** The note that what `.env` holds and the example does not stands under. */
 export const EXTRA_NOTE =
   '# Not in .env.example: kept by `pnpm env:sync` so that no value is lost. Delete what is no longer used.'
 
@@ -76,6 +84,20 @@ const ASSIGNMENT = /^\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
 const COMMENTED_ASSIGNMENT = /^\s*#+\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
 
 const COMMENT_MARK = /^\s*#+\s?/
+
+const PRINTABLE_NAME = /^[A-Z_][A-Z0-9_]*$/
+
+/**
+ * How the output names an assignment: by its name when it is a name as the repository writes
+ * them, otherwise by its line, since what stands before `=` may be a value.
+ *
+ * @param name What stands before `=`.
+ * @param line The number of the assignment's first line.
+ * @returns The name, or `line N`.
+ */
+export function printable(name: string, line: number): string {
+  return PRINTABLE_NAME.test(name) ? name : `line ${line}`
+}
 
 /**
  * Where a quoted value that opens on the first line closes, as the index of the line that
@@ -106,13 +128,13 @@ function lastLineOf(
  *
  * @param text The piece of the value.
  * @param quote The quote it opened with.
- * @param isEscapeAware Whether a backslash can keep a double quote from closing: as in dotenv,
- *   a quote after one closes only when nothing but a comment follows it on the line.
+ * @param isEscapeAware Whether a backslash can keep a quote from closing: as in dotenv, a quote
+ *   after one closes only when nothing but a comment follows it on the line.
  * @returns True when the quote closes in `text`.
  */
 function closes(text: string, quote: string, isEscapeAware: boolean): boolean {
   for (let index = 0; index < text.length; index++) {
-    if (isEscapeAware && quote === '"' && text[index] === '\\') {
+    if (isEscapeAware && text[index] === '\\') {
       const after = text.slice(index + 2).trim()
       if (
         text[index + 1] === quote &&
@@ -130,10 +152,11 @@ function closes(text: string, quote: string, isEscapeAware: boolean): boolean {
 
 /**
  * Splits a dotenv file into its parts, an assignment with every line of its value together,
- * and a commented-out one with the `#` lines its quoted value goes on over.
+ * and a commented-out one with the `#` and blank lines its quoted value goes on over.
  *
  * @param text The file's content.
- * @returns The parts in the file's order; joined with a line break they give `text` back.
+ * @returns The parts in the file's order; joined with a line break they give `text` back
+ *   without its last line break.
  */
 export function parseEnv(text: string): EnvPart[] {
   const lines = text.split('\n')
@@ -148,8 +171,9 @@ export function parseEnv(text: string): EnvPart[] {
       const escaped = lastLineOf(rest, assignment[2], true)
       const plain = lastLineOf(rest, assignment[2], false)
       const last = index + (escaped ?? 0)
+      const isSpacesAlone = assignment[2] !== '' && assignment[2].trim() === ''
       parts.push({
-        hasUnclearEnd: escaped === null || escaped !== plain,
+        hasUnclearEnd: escaped === null || escaped !== plain || isSpacesAlone,
         kind: 'variable',
         line: index + 1,
         name: assignment[1],
@@ -160,8 +184,14 @@ export function parseEnv(text: string): EnvPart[] {
     }
     const commented = COMMENTED_ASSIGNMENT.exec(bare[index])
     if (commented !== null) {
+      // An editor that comments out a block leaves its blank lines as they are.
       let end = index + 1
-      while (end < lines.length && COMMENT_MARK.test(bare[end])) end++
+      while (
+        end < lines.length &&
+        (COMMENT_MARK.test(bare[end]) || bare[end].trim() === '')
+      ) {
+        end++
+      }
       const block = bare
         .slice(index, end)
         .map((line) => line.replace(COMMENT_MARK, ''))
@@ -181,35 +211,38 @@ export function parseEnv(text: string): EnvPart[] {
 }
 
 /**
- * The names whose quoted value never closes or closes on different lines for Node's
- * `--env-file` and dotenv, each named once.
+ * The assignments whose value has no clear end, as {@link printable} names them.
  *
  * @param parts The file's parts.
- * @returns The names in the file's order.
+ * @returns Their names or lines, in the file's order.
  */
 export function unclearNames(parts: EnvPart[]): string[] {
   const names = new Set<string>()
   for (const part of parts) {
-    if (part.kind === 'variable' && part.hasUnclearEnd) names.add(part.name)
+    if (part.kind === 'variable' && part.hasUnclearEnd) {
+      names.add(printable(part.name, part.line))
+    }
   }
   return [...names]
 }
 
 /**
- * The names a file assigns more than once, each named once.
+ * The names a file assigns more than once, each once, as {@link printable} names the repeat.
  *
  * @param parts The file's parts.
- * @returns The repeated names, in the order they first repeat.
+ * @returns The repeated names or lines, in the order they first repeat.
  */
 export function repeatedNames(parts: EnvPart[]): string[] {
   const seen = new Set<string>()
-  const repeated = new Set<string>()
+  const repeated = new Map<string, string>()
   for (const part of parts) {
     if (part.kind !== 'variable') continue
-    if (seen.has(part.name)) repeated.add(part.name)
+    if (seen.has(part.name) && !repeated.has(part.name)) {
+      repeated.set(part.name, printable(part.name, part.line))
+    }
     seen.add(part.name)
   }
-  return [...repeated]
+  return [...repeated.values()]
 }
 
 /**
@@ -218,11 +251,12 @@ export function repeatedNames(parts: EnvPart[]): string[] {
  * `.env`'s order, everything else of `.env` that is no comment and not in the example word for
  * word: its other variables, its commented-out assignments, such as a second value kept aside,
  * and any line it does not read as either. Its plain comments and blank lines give way to the
- * example's, and a note left by an earlier run is not kept twice.
+ * example's, the comments named in `dropped`, and a note left by an earlier run is not kept
+ * twice.
  *
  * @param example The content of `.env.example`.
  * @param env The content of `.env`, or `null` when it does not exist.
- * @returns The new content and which names were added or kept apart.
+ * @returns The new content, which names were added or kept apart, and which comments dropped.
  */
 export function syncEnv(example: string, env: string | null): EnvSync {
   const envParts = env === null ? [] : parseEnv(env)
@@ -243,24 +277,31 @@ export function syncEnv(example: string, env: string | null): EnvSync {
     }
     named.add(part.name)
     const value = values.get(part.name)
-    if (value === undefined && env !== null) added.push(part.name)
+    if (value === undefined && env !== null) {
+      added.push(printable(part.name, part.line))
+    }
     lines.push(value ?? part.raw)
   }
 
   const extra: string[] = []
   const kept: string[] = []
+  const dropped: number[] = []
   for (const part of envParts) {
     if (part.kind === 'variable') {
       if (named.has(part.name)) continue
-      extra.push(part.name)
+      extra.push(printable(part.name, part.line))
       kept.push(part.raw)
       continue
     }
     const trimmed = part.raw.trim()
-    if (exampleTexts.has(trimmed)) continue
+    if (exampleTexts.has(trimmed) || trimmed === EXTRA_NOTE) continue
     if (part.kind === 'commented') {
-      extra.push(`# ${part.name}`)
-    } else if (trimmed === '' || trimmed.startsWith('#')) {
+      const name = printable(part.name, part.line)
+      extra.push(name.startsWith('line ') ? name : `# ${name}`)
+    } else if (trimmed === '') {
+      continue
+    } else if (trimmed.startsWith('#')) {
+      dropped.push(part.line)
       continue
     } else {
       extra.push(`line ${part.line}`)
@@ -272,7 +313,7 @@ export function syncEnv(example: string, env: string | null): EnvSync {
     lines.push('', EXTRA_NOTE, ...kept)
   }
 
-  return { added, extra, text: `${lines.join('\n')}\n` }
+  return { added, dropped, extra, text: `${lines.join('\n')}\n` }
 }
 
 /**
@@ -359,7 +400,7 @@ function main(): void {
     const unclear = unclearNames(parts)
     if (unclear.length > 0) {
       console.log(
-        `${envPath}: left alone, where the quoted value of ${unclear.join(', ')} ends is unclear`,
+        `${envPath}: left alone, where the value of ${unclear.join(', ')} ends is unclear`,
       )
       isAnyRefused = true
       continue
@@ -377,6 +418,10 @@ function main(): void {
     if (result.added.length > 0) notes.push(`added ${result.added.join(', ')}`)
     if (result.extra.length > 0)
       notes.push(`kept at the end ${result.extra.join(', ')}`)
+    if (result.dropped.length > 0) {
+      const dropped = result.dropped.map((line) => `line ${line}`).join(', ')
+      notes.push(`comments the example lacks dropped: ${dropped}`)
+    }
     if (env !== null && !isCheck) notes.push('the old one in .env.backup')
     console.log(
       `${envPath}: ${isCheck ? 'would change' : 'updated'} (${notes.join('; ')})`,

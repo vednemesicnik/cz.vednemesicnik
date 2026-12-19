@@ -4,6 +4,7 @@ import {
   EXTRA_NOTE,
   isInFolder,
   parseEnv,
+  printable,
   repeatedNames,
   syncEnv,
   unclearNames,
@@ -89,6 +90,16 @@ describe('unclearNames', () => {
     ])
   })
 
+  it('names a value of spaces alone, which Node reads as the next line', () => {
+    expect(unclearNames(parseEnv('A= \nB=fake-b\nC=\n'))).toEqual(['A'])
+  })
+
+  it('names a single-quoted value dotenv ends after an escaped quote', () => {
+    expect(unclearNames(parseEnv("A='one \\' two\nthree'\nB=2\n"))).toEqual([
+      'A',
+    ])
+  })
+
   it('names a value whose quote never closes', () => {
     expect(unclearNames(parseEnv('B="x"\nKEY="abc\n'))).toEqual(['KEY'])
   })
@@ -104,6 +115,22 @@ describe('isInFolder', () => {
     expect(isInFolder('apps/web/.env.example', '')).toBe(true)
     expect(isInFolder('apps/web/.env.example', 'apps')).toBe(true)
     expect(isInFolder('apps/website/.env.example', 'apps/web')).toBe(false)
+  })
+})
+
+describe('printable', () => {
+  it('prints a name as the repository writes them and the line of anything else', () => {
+    expect(printable('SESSION_SECRET', 3)).toBe('SESSION_SECRET')
+    expect(printable('ZmFrZS1rZXktZm9yLXJldmlldy0wMTIzNDU2Nzg5YWI', 7)).toBe(
+      'line 7',
+    )
+    expect(printable('my.key', 2)).toBe('line 2')
+  })
+
+  it('never prints a base64 key kept on a line of its own, commented or not', () => {
+    const key = 'ZmFrZS1rZXktZm9yLXJldmlldy0wMTIzNDU2Nzg5YWI='
+    const result = syncEnv('TOKEN_KEY=\n', `TOKEN_KEY=fake\n# ${key}\n${key}\n`)
+    expect(result.extra).toEqual(['line 2', 'line 3'])
   })
 })
 
@@ -124,6 +151,7 @@ describe('syncEnv', () => {
     ].join('\n')
     expect(syncEnv(EXAMPLE, env)).toEqual({
       added: [],
+      dropped: [2],
       extra: [],
       text: [
         '# The app origin, as the browser sees it.',
@@ -163,6 +191,7 @@ describe('syncEnv', () => {
   it('creates the file from the example when .env does not exist', () => {
     expect(syncEnv(EXAMPLE, null)).toEqual({
       added: [],
+      dropped: [],
       extra: [],
       text: EXAMPLE,
     })
@@ -209,7 +238,26 @@ describe('syncEnv', () => {
       EXAMPLE,
       '# MY-KEY=fake\n## OLD=fake\n# my.key=fake\n',
     )
-    expect(result.extra).toEqual(['# MY-KEY', '# OLD', '# my.key'])
+    expect(result.extra).toEqual(['line 1', '# OLD', 'line 3'])
+  })
+
+  it('keeps a commented-out multiline value whole across a blank line', () => {
+    const block = '# NOTE="first fake line\n\n# third fake line"'
+    const result = syncEnv(EXAMPLE, `${block}\n`)
+    expect(result.extra).toEqual(['# NOTE'])
+    expect(result.text.endsWith(`${EXTRA_NOTE}\n${block}\n`)).toBe(true)
+  })
+
+  it('names the lines of the comments it drops, not the example ones or its note', () => {
+    const env = [
+      '# The OAuth client.',
+      '# old B from staging: fake-staging-secret',
+      'OLD=1',
+      '',
+      EXTRA_NOTE,
+      '',
+    ].join('\n')
+    expect(syncEnv(EXAMPLE, env).dropped).toEqual([2])
   })
 
   it('keeps a commented-out multiline value whole', () => {

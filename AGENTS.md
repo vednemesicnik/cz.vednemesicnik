@@ -241,10 +241,11 @@ Node.js >= 26.0.0 required (see `engines.node` in `package.json`; `.nvmrc` pins 
 its `.env.example`). `pnpm env:sync` rebuilds each `.env` on its example after a pull: the
 example's comments and order, the file's own values, a new variable with the example's value, and
 whatever else the file holds that is no plain comment (a variable the example no longer names, a
-commented-out value) kept at the end, never dropped. The file before the change stays in
-`.env.backup`, which `.gitignore` leaves out of Git with every `.env.*` but the example, and
-`.dockerignore` out of the image with every `.env.*`. A `.env` it cannot rebuild safely is left alone and named. It prints names, never values;
-an agent never runs it, since it reads `.env`.
+commented-out value) kept at the end, never dropped; a plain comment the example lacks is
+dropped and its line named. The file before the change stays in `.env.backup`, which
+`.gitignore` leaves out of Git with every `.env.*` but the example, and `.dockerignore` out of the
+image with every `.env.*`. A `.env` it cannot rebuild safely is left alone and named. It prints
+names and line numbers, never values; an agent never runs it, since it reads `.env`.
 
 ## Agent Skills
 
