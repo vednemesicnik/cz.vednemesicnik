@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Účty (#1567) and Schůzky (#1568); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -69,8 +69,10 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`. Every account on the domain may sign in.
 - **No sign-in shared across the subdomains.** A session cookie on `.vednemesicnik.cz` would reach
   the web and every app; each app keeps its own client and session, so a leak of one does not
-  touch another. Signing in to an app the portal links to is one choice of account while the
-  Google session lasts.
+  touch another. Moving to an app the portal links to signs in through Google without a click
+  while the browser holds one Google session on the domain; otherwise it is one choice of
+  account. Each app still checks the account itself
+  ([security.md](security.md#signing-in)).
 - **Groups through `SCRIPT__Auth__Group_Membership`**, as Publikace and Schůzky ask it: which of
   the groups listed in Settings (`vsichni@`, `sefredaktorstvo@` today) the account is in. The
   answers are kept in the process, a settled one for 10 minutes and a service that did not answer
@@ -97,11 +99,13 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
   code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
-  answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
+  answer. A kind may carry its own words for its due day where the general ones would read wrong
+  (Schůzky's last day of voting). Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
-  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, set in the image, with the plain
+  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, `https://ucty.vednemesicnik.cz` and
+  `https://schuzky.vednemesicnik.cz`, set in the image, with the plain
   `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.
@@ -127,7 +131,7 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
 - A progress card (Publikace's issue) uses the same endpoint with its own `kind`, and carries
   `total`, of how many (`9 z 14`), an integer from 0 to 9 999 and at least `count`.
 - A card may carry `dueOn`, the nearest deadline as a day, in place of or beside `oldestAt`, for
-  a source whose items have one (Úkoly).
+  a source whose items have one (Úkoly; Schůzky's nearest last day of voting).
 
 ## What it keeps
 
@@ -152,10 +156,10 @@ erDiagram
 
   SECTION {
     text id PK "a CUID"
-    text name "Redakce; unique"
+    text name "Šéfredaktorstvo; unique"
     text group_email "sefredaktorstvo@…; unique, changeable"
     int position "order on the dashboard"
-    int keeps_content "1 for the one section whose members keep the links (Spolek)"
+    int keeps_content "1 for the one section whose members keep the links (Členstvo spolku)"
     instant created_at
   }
   LINK {

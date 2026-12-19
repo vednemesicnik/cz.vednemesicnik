@@ -1,4 +1,14 @@
-import { ISSUE_PROGRESS_TITLE, ISSUE_PROGRESS_UNIT, PUBLIKACE_LABEL } from './source-words.ts'
+import {
+  ISSUE_PROGRESS_TITLE,
+  ISSUE_PROGRESS_UNIT,
+  MEETINGS_TITLE,
+  PUBLIKACE_LABEL,
+  REQUESTS_TITLE,
+  SCHUZKY_LABEL,
+  type DueWords,
+  UCTY_LABEL,
+  VOTING_DUE,
+} from './source-words.ts'
 
 /*
  * The sources Portál knows (`architecture.md` § Sources). Configuration turns one on with its
@@ -17,6 +27,8 @@ export type SourceKind = {
   title: string
   /** The word after a progress card's figure. */
   unit?: string
+  /** Its own foot for a due day, where the general _termín …_ would read wrong. */
+  due?: DueWords
 }
 
 export type Source = {
@@ -52,5 +64,19 @@ export const CATALOGUE: Catalogue = [
     },
     label: PUBLIKACE_LABEL,
     name: 'publikace',
+  },
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: { requests: { band: 'waiting', title: REQUESTS_TITLE } },
+    label: UCTY_LABEL,
+    name: 'ucty',
+  },
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: { meetings: { band: 'waiting', due: VOTING_DUE, title: MEETINGS_TITLE } },
+    label: SCHUZKY_LABEL,
+    name: 'schuzky',
   },
 ]

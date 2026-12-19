@@ -10,7 +10,13 @@ import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { redirect } from 'remix/response/redirect'
-import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import {
+  createRouter,
+  type Middleware,
+  type MiddlewareContext,
+  type RequestContext,
+} from 'remix/router'
+import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -25,6 +31,7 @@ import {
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { AskRequestStatus } from './accounts/request-status.server.ts'
+import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createMeetingsController from './actions/meetings/controller.tsx'
@@ -39,6 +46,7 @@ import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -68,6 +76,7 @@ import {
   authorizedDomain,
   type Environment,
   googleCredentials,
+  portalCallers,
   uctyOrigin,
 } from './environment.server.ts'
 import type { JobRunner } from './jobs/job-runner.server.ts'
@@ -79,6 +88,7 @@ import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
+import { now } from './domain/time.ts'
 import { routes } from './routes.ts'
 
 /* The app's `static/` folder, whichever directory the process was started in: the manual's. */
@@ -112,7 +122,20 @@ function refusedForm(context: RequestContext): Response | Promise<Response> {
   return signInRedirect(context)
 }
 
-/** The context every controller sees. */
+/* Portál's question (`routes.api`) is another app's server: it reads its own capped body and
+   carries no session, no sign-in and no CSRF token. */
+const API_SEGMENTS = firstSegments(routes.api)
+
+/** Runs `middleware` everywhere but the API's paths. */
+function outsideApi<T extends Middleware<any>>(middleware: T): T {
+  return outsideSegments(API_SEGMENTS, middleware)
+}
+
+/**
+ * The context every controller sees. On the API's paths the parsed form, the session, the user
+ * and the panel's data are not there, though the type says they are: `outsideApi()` takes their
+ * middlewares out at runtime, and the API reads nothing of them.
+ */
 export type AppContext = MiddlewareContext<
   [
     ReturnType<typeof logger>,
@@ -177,6 +200,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
   let users = createUserStore(database)
   let groups = createOrganiserGroupStore(database)
   let meetings = createMeetingStore(database)
@@ -219,7 +243,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     administrators' screens.
      *
      * Every page runs with the session, a guest's too: their forms' CSRF token and their toasts
-     * live in an anonymous session beside the meeting cookie, which alone says who they are.
+     * live in an anonymous session beside the meeting cookie, which alone says who they are. The
+     * API (`/api/…`) runs without it, from `formData()` on (`outsideApi()`): it sets no cookie,
+     * reads its own body and is proved by its signature, not by a token.
      */
     middleware: [
       logRequests(),
@@ -232,27 +258,40 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'schuzky')),
-      formData({ suppressErrors: true }),
-      session(createSessionCookie(environment), createSessionStorage(database)),
-      loadUser(users, { origin, signedInUntil }),
-      provideOrganising(organising),
-      csrf({
-        // Behind a TLS-terminating proxy the request's own URL says `http:`.
-        origin,
-        /* A form sent after the session ended has lost its token with it: somebody not signed
+      outsideApi(formData({ suppressErrors: true })),
+      outsideApi(session(createSessionCookie(environment), createSessionStorage(database))),
+      outsideApi(loadUser(users, { origin, signedInUntil })),
+      outsideApi(provideOrganising(organising)),
+      outsideApi(
+        csrf({
+          // Behind a TLS-terminating proxy the request's own URL says `http:`.
+          origin,
+          /* A form sent after the session ended has lost its token with it: somebody not signed
            in is sent back where they can start again rather than shown a bare 403. */
-        onError: (_reason, context) => refusedForm(context as RequestContext),
-      }),
-      loadCurrentMeetings(meetings),
-      loadAccountStatus(dependencies.account),
-      loadFailingJobs(dependencies.jobRuns),
+          onError: (_reason, context) => refusedForm(context as RequestContext),
+        }),
+      ),
+      outsideApi(loadCurrentMeetings(meetings)),
+      outsideApi(loadAccountStatus(dependencies.account)),
+      outsideApi(loadFailingJobs(dependencies.jobRuns)),
     ],
   })
 
-  router.map(routes, createHomeController({ domain, meetings, signedInUntil }))
+  router.map(routes, createHomeController({ chooseAccount, domain, meetings, signedInUntil }))
+  router.map(
+    routes.api.portal,
+    createPortalWaitingController({
+      callers: portalCallers(environment),
+      meetings,
+      now,
+      origin,
+      users,
+    }),
+  )
   router.map(
     routes.google,
     createGoogleController({
+      chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,

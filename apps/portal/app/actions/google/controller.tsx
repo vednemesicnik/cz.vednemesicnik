@@ -5,6 +5,7 @@ import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/
 
 import { type Groups, startAsking } from '../../auth/membership.server.ts'
 import {
+  type ChooseAccountCookie,
   PERSON_SESSION_KEY,
   SESSION_LIFETIME,
   type SignedInUntilCookie,
@@ -15,6 +16,7 @@ import type { GoogleCredentials } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
 
 export type GoogleSignIn = {
+  chooseAccount: ChooseAccountCookie
   /** Portál's own OAuth client, or `null` outside production when none is configured. */
   credentials: GoogleCredentials | null
   /** Without the `@`. */
@@ -33,6 +35,7 @@ export type GoogleSignIn = {
  * without waiting, so the first page finds the answers kept.
  */
 export default function createGoogleController({
+  chooseAccount,
   credentials,
   domain,
   fake,
@@ -42,6 +45,7 @@ export default function createGoogleController({
   signedInUntil,
 }: GoogleSignIn) {
   return createGoogleSignInController(routes.google, {
+    chooseAccount,
     credentials,
     decide: (_context, profile) => decideDomainSignIn(profile, domain),
     domain,
@@ -62,5 +66,6 @@ export default function createGoogleController({
       return redirect(`${routes.signIn.href()}?${params}`, 303)
     },
     signedInUntil,
+    signInPath: routes.signIn.href(),
   })
 }

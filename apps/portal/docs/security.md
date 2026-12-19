@@ -63,6 +63,15 @@ session lasts 7 days from sign-in, fixed, in the kit's `sessions`; the cookie is
 id is rotated at sign-in and sign-out, and sign-out is a `POST`. The domain is enough to sign in
 and gives nothing: what a person sees comes from their groups.
 
+**Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
+`prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
+Google session on the domain, the person is let in after a redirect. The request that finds the
+sign-in expired goes to the sign-in screen with that message, and only a later one may sign in
+silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at most
+one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `portal_choose_account`. Every
+other answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and
+an answer other than Google's four that only ask for a choice writes a log line.
+
 ### Who sees what
 
 - **Groups through the group-membership script**, as Úkoly asks it: every section's group, in
@@ -87,11 +96,11 @@ and gives nothing: what a person sees comes from their groups.
 
 - **A member of the association keeps the links of the sections whose groups they are in, plus
   the links for everybody** (product decision 8). _Member of the association_ means a member of
-  the group of the one section marked `keeps_content` (Spolek). So a link of a section is changed
-  by a person in **both** that section's group and the Spolek group; a link for everybody by
-  anybody in the Spolek group. A person who cannot read a section cannot change it, and
-  the rule is checked on the server inside the transaction that makes the change, not only by
-  hiding a button.
+  the group of the one section marked `keeps_content` (Členstvo spolku, today the group
+  `vsichni@`). So a link of a section is changed by a person in **both** that section's group and
+  the marked section's group; a link for everybody by anybody in the marked section's group. A
+  person who cannot read a section cannot change it, and the rule is checked on the server inside
+  the transaction that makes the change, not only by hiding a button.
 - **A move needs the right at both ends.** Moving a link to another section is allowed only to a
   person who may change it where it is and where it goes, so nobody pushes one into a section
   they cannot read.

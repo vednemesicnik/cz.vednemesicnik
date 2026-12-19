@@ -349,6 +349,9 @@ certificate through the Fly origin, as the one for Publikace does.
 and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
 keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
 `ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
+`UCTY_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
+(`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_UCTY`, at least 32
+characters, and without it the path answers 404 (§ Portál).
 
 ### Before the go-live
 
@@ -418,7 +421,8 @@ Publikace and Účty do, so a Schůzky that cannot start fails the deploy.
 `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`, all required in production;
 `SCHUZKY_INITIAL_ADMIN_EMAIL` is required at the first start, while Schůzky has no
 administrator, and read only then; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the
-same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are set, Schůzky's start is
+same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`; `SCHUZKY_SOURCE_SECRET_PORTAL` is optional and
+turns on Portál's question of what waits (§ Portál below). **Until they are set, Schůzky's start is
 refused and `schuzky.vednemesicnik.cz` answers 503**, with one `[schuzky]` line in the log and
 one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts
 empty** at `/data/schuzky.sqlite` at Schůzky's first start.
@@ -451,7 +455,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
 3. _Kalendář spolku_: pick the calendar _Schůzky_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
-   (`vsichni@vednemesicnik.cz`, which the membership script's `allowedGroups` lists).
+   (`vsichni@`, which the membership script's `allowedGroups` lists).
 
 Then the round trip:
 
@@ -498,10 +502,12 @@ fifth smoke test asks `/sign-in` and `/manual` on Portál's certificate through 
 the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
-`PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`) and
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`). Portál asks Publikace at that
-address over the network, as Schůzky asks Účty: Publikace's record is DNS only, so the call
-reaches its certificate through Fly's edge and never meets Cloudflare's bot protection (log 0170).
+`PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`), `PORTAL_SOURCE_URL_UCTY`
+(`https://ucty.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_SCHUZKY`
+(`https://schuzky.vednemesicnik.cz`). Portál asks each source at its address over the network, as
+Schůzky asks Účty: every app's record is DNS only, so the call reaches its certificate through
+Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
 Publikace's card after the first deploy checks it (§ After the first deploy below).
 
@@ -509,12 +515,32 @@ Publikace's card after the first deploy checks it (§ After the first deploy bel
 `PORTAL_GOOGLE_CLIENT_SECRET`, `PORTAL_SESSION_SECRET`, `PORTAL_GAS_GROUP_MEMBERSHIP_URL` and
 `PORTAL_GAS_GROUP_MEMBERSHIP_SECRET`, all required in production; `PORTAL_INITIAL_ADMIN_EMAIL` is
 required at the first start, while Portál has no administrator, and read only then.
-`PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as Publikace's
-`PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one `fly secrets set`, since
-with Portál's alone Publikace answers 404 and Portál pauses the source a minute at a time.
 **Until they are set, Portál's start is refused and `portal.vednemesicnik.cz` answers 503**, with
 one `[portal]` line in the log and one Sentry event (`app: portal`, `area: startup`) at each
 machine start. **The database starts empty** at `/data/portal.sqlite` at Portál's first start.
+
+**Secret and optional, one pair per source:** each turns a source's cards on, and Portál starts
+without them. `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as
+Publikace's `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one
+`fly secrets set`, since with Portál's alone Publikace answers 404 and Portál pauses the source a
+minute at a time. `PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same
+way, with Účty's `UCTY_SOURCE_SECRET_PORTAL`:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+```
+
+`PORTAL_SOURCE_SECRET_SCHUZKY` turns Schůzky's card on (#1568) the same way, with Schůzky's
+`SCHUZKY_SOURCE_SECRET_PORTAL`:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_SCHUZKY="$secret" SCHUZKY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+```
+
+Then sign in to Portál as somebody a meeting in Schůzky waits for: the card _Schůzky k vyřízení_
+counts it.
 
 ### Before the go-live
 
@@ -543,9 +569,10 @@ What the gate hid until `portal-v1.0.0`, once, in production:
 
 1. Sign in at `https://portal.vednemesicnik.cz` as `PORTAL_INITIAL_ADMIN_EMAIL`, the first
    administrator.
-2. Settings: the sections _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`),
-   both listed in the membership script's `allowedGroups`;
-   mark _Spolek_ as the section whose members keep the links, and set the order.
+2. Settings: the sections _Členstvo spolku_ (the group `vsichni@`), _Šéfredaktorstvo_
+   (`sefredaktorstvo@`), _Vedení spolku_ (`vedeni@`) and _Korektura_ (`korektura@`), every group
+   listed in the membership script's `allowedGroups`; mark _Členstvo spolku_ as the section whose
+   members keep the links, and set the order. The names went through the copywriter.
 3. On `/links`, put the links of each section and of _Pro všechny_ in place.
 4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
    shows on the overview. On a first deploy a failing source shows no card at all, since nothing

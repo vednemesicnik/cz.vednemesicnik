@@ -57,7 +57,10 @@ describe('Nová schůzka (12a–12c)', () => {
     let nobody = testApp.browser()
     let response = await nobody.get(routes.meetings.new.href())
     assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?redirectTo=%2Fnew/)
+    assert.match(
+      response.headers.get('Location') ?? '',
+      /^\/sign-in\/google\?silent=1&redirectTo=%2Fnew/,
+    )
   })
 
   it('saves the meeting, expands the group once and invites everybody but the organiser', async () => {

@@ -3,6 +3,7 @@ import { createContextKey, type Middleware, type RequestContext } from 'remix/ro
 
 import { forgetSignInEnd, readSignInEnd, type SignedInUntilCookie } from './cookies.ts'
 import { formPagePath, type IsPage } from './form-page.ts'
+import { silentStartPath } from './silent-sign-in.ts'
 
 /** What the refusal of a request without a sign-in reads, set by the app's identity middleware. */
 export type SignInSetup = {
@@ -18,6 +19,8 @@ export type SignInContext = Pick<RequestContext, 'get' | 'method' | 'request' | 
 export type SignInRedirectOptions = {
   /** Where a refused form comes back to when no page of the app vouches for it. */
   fallbackPath: string
+  /** The way to Google, which a request without a sign-in takes silently. */
+  googleStartPath: string
   now?: () => Temporal.Instant
   /** The app's pages, from `appPages(routes)`. */
   pages: IsPage
@@ -27,9 +30,11 @@ export type SignInRedirectOptions = {
 }
 
 /**
- * The answer to a request that needs a sign-in and has none: the app's sign-in page, with where
- * it was headed and `expired` when the sign-in ran out. `csrf()` gives the same answer to a form
- * whose session expired with its token, so an expiry mid-submit reads as one.
+ * The answer to a request that needs a sign-in and has none: a silent sign-in through Google,
+ * which comes back to where it was headed or ends on the app's sign-in page without a message;
+ * or, when the sign-in ran out, the sign-in page with `expired`, since an expiry is said rather
+ * than renewed. `csrf()` gives the same answer to a form whose session expired with its token, so
+ * an expiry mid-submit reads as one.
  *
  * Where it was headed: a page asked for with `GET` is itself; a form sent with `POST` cannot be
  * repeated by a redirect, so it is the page the form was on, or the page above an action a
@@ -40,6 +45,7 @@ export type SignInRedirectOptions = {
  */
 export function createSignInRedirect({
   fallbackPath,
+  googleStartPath,
   now = () => Temporal.Now.instant(),
   pages,
   signInPath,
@@ -70,12 +76,13 @@ export function createSignInRedirect({
       let setup = context.get(SignIn)
       if (setup === undefined) throw new Error('signInRedirect() runs behind withSignInSetup()')
       let { origin, signedInUntil } = setup
-      let params = new URLSearchParams({ redirectTo: returnTo ?? returnPath(context, origin) })
+      let redirectTo = returnTo ?? returnPath(context, origin)
 
       let end = await readSignInEnd(signedInUntil, context.request, now())
-      if (end === 'expired') params.set('error', 'expired')
-
-      let response = redirect(`${signInPath}?${params}`, 303)
+      let response =
+        end === 'expired'
+          ? redirect(`${signInPath}?${new URLSearchParams({ redirectTo, error: 'expired' })}`, 303)
+          : redirect(silentStartPath(googleStartPath, redirectTo), 303)
       if (end !== 'none')
         response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
       return response

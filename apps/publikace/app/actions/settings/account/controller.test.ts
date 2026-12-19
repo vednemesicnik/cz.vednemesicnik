@@ -126,7 +126,10 @@ describe('connecting publikace.app@, the routes', () => {
     try {
       let response = await app.browser().get('/settings/account/callback?code=x&state=y')
       assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), '/sign-in?redirectTo=%2Fsettings')
+      assert.equal(
+        response.headers.get('Location'),
+        '/sign-in/google?silent=1&redirectTo=%2Fsettings',
+      )
     } finally {
       await app.close()
     }

@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { answerAge, cardFigure, waitingMeta } from './source-words.ts'
+import { answerAge, cardFigure, VOTING_DUE, waitingMeta } from './source-words.ts'
 
 /* Thursday 17 Dec 2026, 10:00 in Prague. */
 const AT = Temporal.Instant.from('2026-12-17T09:00:00Z')
@@ -10,7 +10,7 @@ function plain(text: string | undefined): string | undefined {
   return text?.replaceAll('\u00a0', ' ')
 }
 
-function meta(card: { count: number; dueOn?: string; oldestAt?: string }) {
+function meta(card: { count: number; dueOn?: string; oldestAt?: string }, due?: typeof VOTING_DUE) {
   let shown = waitingMeta(
     {
       count: card.count,
@@ -18,6 +18,7 @@ function meta(card: { count: number; dueOn?: string; oldestAt?: string }) {
       oldestAt: card.oldestAt === undefined ? null : Temporal.Instant.from(card.oldestAt),
     },
     AT,
+    due,
   )
   return shown === null ? null : { isLate: shown.isLate, text: plain(shown.text) }
 }
@@ -41,6 +42,20 @@ describe('the words of a source card', () => {
       isLate: true,
       text: 'termín 16. 12. už byl',
     })
+  })
+
+  it('says when voting ends on the card of Schůzky, the same for any count', () => {
+    for (let count of [1, 3]) {
+      assert.deepEqual(meta({ count, dueOn: '2026-12-21' }, VOTING_DUE), {
+        isLate: false,
+        text: 'nejbližší konec hlasování po 21. 12.',
+      })
+    }
+    assert.deepEqual(meta({ count: 2, dueOn: '2026-12-16' }, VOTING_DUE), {
+      isLate: true,
+      text: 'hlasování skončilo 16. 12.',
+    })
+    assert.equal(meta({ count: 1 }, VOTING_DUE), null)
   })
 
   it('says since when the oldest waits, by the clock today and in days before', () => {

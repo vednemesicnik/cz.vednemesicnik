@@ -5,6 +5,7 @@ import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/
 import { decideAccess } from '../../../auth/access.server.ts'
 import type { GoogleCredentials } from '../../../auth/environment.server.ts'
 import {
+  type ChooseAccountCookie,
   EDITOR_SESSION_KEY,
   REFUSED_EMAIL_SESSION_KEY,
   SESSION_LIFETIME,
@@ -15,8 +16,15 @@ import { Access } from '../../../middleware/access.server.ts'
 import { routes } from '../../../routes.ts'
 import type { SignInError } from '../sign-in-page.tsx'
 
-/** The OAuth client and the origin Google sends the browser back to. */
-export type GoogleSignIn = { credentials: GoogleCredentials | null; origin: string }
+/**
+ * The OAuth client, the origin Google sends the browser back to, and the marker that makes the
+ * next sign-in a chosen one.
+ */
+export type GoogleSignIn = {
+  chooseAccount: ChooseAccountCookie
+  credentials: GoogleCredentials | null
+  origin: string
+}
 
 /**
  * Google's sign-in on the kit's controller, against Publikace's access (`03`): the domain, the
@@ -25,9 +33,10 @@ export type GoogleSignIn = { credentials: GoogleCredentials | null; origin: stri
  */
 export default function createGoogleController(
   signedInUntil: SignedInUntilCookie,
-  { credentials, origin }: GoogleSignIn,
+  { chooseAccount, credentials, origin }: GoogleSignIn,
 ) {
   return createGoogleSignInController(routes.auth.google, {
+    chooseAccount,
     credentials,
     decide: (context, profile) => decideAccess(profile, context.get(Access)),
     domain: (context) => context.get(Access).domain,
@@ -51,5 +60,6 @@ export default function createGoogleController(
       return redirect(`${routes.auth.signIn.href()}?${params}`, 303)
     },
     signedInUntil,
+    signInPath: routes.auth.signIn.href(),
   })
 }

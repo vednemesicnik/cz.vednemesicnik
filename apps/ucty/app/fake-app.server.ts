@@ -1,4 +1,5 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeMailer,
   type FakeMailer,
@@ -11,6 +12,7 @@ import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/componen
 
 import {
   createFakeGoogle,
+  FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
@@ -81,6 +83,7 @@ export type FakeApp = {
 
 function controlsPage(
   current: AnswerKey,
+  googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
@@ -92,6 +95,16 @@ function controlsPage(
           <input type="hidden" name="as" value="${key}" />
           <button type="submit" ${key === current ? html`disabled` : ''}>${label}</button>
           ${key === current ? html`<strong>← next answer</strong>` : ''}
+        </form>
+      </li>`,
+  )
+  let sessions = FAKE_GOOGLE_SESSIONS.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/google-session">
+          <input type="hidden" name="as" value="${key}" />
+          <button type="submit" ${key === googleSession ? html`disabled` : ''}>${label}</button>
+          ${key === googleSession ? html`<strong>← now</strong>` : ''}
         </form>
       </li>`,
   )
@@ -119,6 +132,15 @@ function controlsPage(
         </p>
         <ul>
           ${answers}
+        </ul>
+        <h3>Google session</h3>
+        <p>
+          What a request under <code>/admin</code> without a session meets when it goes to Google
+          silently, as from another app. Once tried, it is not tried again for 10 minutes, nor after
+          <em>Odhlásit se</em>.
+        </p>
+        <ul>
+          ${sessions}
         </ul>
       </section>
       <section>
@@ -223,6 +245,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
+         running Portál fake can ask this one. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     { fakeGoogle: google, mailer: mailer.send },
@@ -290,7 +315,16 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     close: () => app.close(),
     async fetch(request) {
       let { pathname } = new URL(request.url)
-      if (pathname === CONTROLS_PATH) return controlsPage(current, mailer, lastStatus, lastSeed)
+      if (pathname === CONTROLS_PATH) {
+        let googleSession = google.googleSession()
+        return controlsPage(
+          current,
+          googleSession instanceof Error ? 'login_required' : googleSession,
+          mailer,
+          lastStatus,
+          lastSeed,
+        )
+      }
       if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {
         lastSeed = await seedRequest()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
@@ -314,6 +348,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (!isAnswerKey(chosen)) return new Response('Unknown answer', { status: 400 })
         current = chosen
         google.answerAs(answerOf(chosen))
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/google-session` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('as')
+        let session = FAKE_GOOGLE_SESSIONS.find((candidate) => candidate.key === chosen)
+        if (session === undefined) return new Response('Unknown session', { status: 400 })
+        google.answerSilentlyAs(session.key)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/mail` && request.method === 'POST') {

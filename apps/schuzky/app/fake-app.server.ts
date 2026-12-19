@@ -1,6 +1,8 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeGoogle,
+  FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import {
@@ -161,6 +163,7 @@ function directorySection(directory: FakeDirectory) {
 
 function controlsPage(
   current: AnswerKey,
+  googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   consent: FakeConsent,
   membership: FakeMembership,
   directory: FakeDirectory,
@@ -169,6 +172,7 @@ function controlsPage(
   calendar: FakeCalendar,
   ucty: FakeRequestStatus,
   jobFailures: FakeJobFailures,
+  origin: string,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -187,6 +191,14 @@ function controlsPage(
         <p>What <em>Přihlásit se přes Google</em> comes back with next.</p>
         <ul>
           ${choiceList(`${CONTROLS_PATH}/google`, 'as', ANSWERS, current)}
+        </ul>
+        <h3>Google session</h3>
+        <p>
+          What a request without a session meets when it goes to Google silently, as from another
+          app. Once tried, it is not tried again for 10 minutes, nor after <em>Odhlásit se</em>.
+        </p>
+        <ul>
+          ${choiceList(`${CONTROLS_PATH}/google-session`, 'as', FAKE_GOOGLE_SESSIONS, googleSession)}
         </ul>
       </section>
       ${appAccountSection(consent)}
@@ -208,7 +220,16 @@ function controlsPage(
       </section>
       ${directorySection(directory)} ${mailSection(notices)}
       ${sharedCalendarsSection(sharedCalendars)} ${calendarSection(calendar)}
-      ${accountsSection(ucty)} ${jobsSection(jobFailures)}`,
+      ${accountsSection(ucty)} ${jobsSection(jobFailures)}
+      <section>
+        <h2>Portál</h2>
+        <p>
+          Portál's fake asks this app what waits for its person when it is started with
+          <code>SOURCE_URL_SCHUZKY=${origin} pnpm portal:app:fake</code>. Its Marie Horáková is the
+          administrator here too: she sees the meetings that wait for her vote, and a date to pick
+          for the meetings she organises once voting has ended.
+        </p>
+      </section>`,
   )
 }
 
@@ -238,6 +259,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      /* Portál's fake signs its question of what waits with the same secret. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       ...environment,
       DATABASE_PATH: ':memory:',
     },
@@ -266,8 +289,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
+        let googleSession = google.googleSession()
         return controlsPage(
           current,
+          googleSession instanceof Error ? 'login_required' : googleSession,
           consent,
           membership,
           directory,
@@ -276,6 +301,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           calendar,
           ucty,
           jobFailures,
+          origin,
         )
       }
 
@@ -290,6 +316,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
               : FAKE_ACCOUNTS[answer.key],
           )
         }
+        return backToControls()
+      }
+
+      if (pathname === `${CONTROLS_PATH}/google-session` && request.method === 'POST') {
+        let key = await formField(request, 'as')
+        let session = FAKE_GOOGLE_SESSIONS.find((candidate) => candidate.key === key)
+        if (session !== undefined) google.answerSilentlyAs(session.key)
         return backToControls()
       }
 

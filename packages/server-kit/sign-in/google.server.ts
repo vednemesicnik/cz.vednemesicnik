@@ -13,29 +13,36 @@ export type GoogleSignIn = {
 export type GoogleProvider = ReturnType<typeof createGoogleAuthProvider>
 
 /**
- * The Google OAuth client for a Workspace domain, built on first use for each domain, or `null`
- * outside production when no client is configured; then every attempt is refused.
+ * How Google is asked: `select_account` shows its account chooser, `none` answers without a
+ * click or with an error that says the person has to choose.
+ */
+export type GooglePrompt = 'none' | 'select_account'
+
+/**
+ * The Google OAuth client for a Workspace domain, built on first use for each domain and prompt,
+ * or `null` outside production when no client is configured; then every attempt is refused.
  */
 export function createGoogleProvider({ callbackPath, credentials, origin }: GoogleSignIn) {
   let cached = new Map<string, GoogleProvider>()
 
-  return (domain: string): GoogleProvider | null => {
+  return (domain: string, prompt: GooglePrompt = 'select_account'): GoogleProvider | null => {
     if (credentials === null) return null
 
-    let provider = cached.get(domain)
+    let key = `${prompt} ${domain}`
+    let provider = cached.get(key)
     if (provider === undefined) {
       provider = createGoogleAuthProvider({
         authorizationParams: {
-          /* A hint to Google's account chooser, not a check: a personal account can still come
-             back, which is why the app looks at the domain of the profile again. */
+          /* A hint to Google, not a check: a personal account can still come back, which is why
+             the app looks at the domain of the profile again. */
           hd: domain,
-          prompt: 'select_account',
+          prompt,
         },
         clientId: credentials.clientId,
         clientSecret: credentials.clientSecret,
         redirectUri: new URL(callbackPath, origin),
       })
-      cached.set(domain, provider)
+      cached.set(key, provider)
     }
 
     return provider

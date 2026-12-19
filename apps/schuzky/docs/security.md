@@ -35,6 +35,7 @@ flowchart TB
     MAIL["Mail service of schuzky@ (GAS)"]
   end
   ACC["Účty<br/>apps/ucty"]
+  PORTAL["Portál<br/>apps/portal"]
   G -- HTTPS, cookie for one meeting --> APP
   U -- HTTPS, session cookie --> APP
   U -- consent --> OAUTH
@@ -45,7 +46,12 @@ flowchart TB
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
   APP -- signed request, a guest's address --> ACC
+  PORTAL -- signed request, a member's address --> APP
 ```
+
+Portál's question (`/api/v1/portal/waiting`) is the one path a server calls: proved by its
+envelope, not by a session, and answered with counts, a day and a link to `/`, never a meeting's
+title, dates, invitees or votes ([architecture.md § Portál](architecture.md#portál-the-intranet)).
 
 ## Threats and controls
 
@@ -170,9 +176,18 @@ flowchart TB
   signature, audience, `email_verified` and the `hd` claim against `AUTHORIZED_DOMAIN`. The `hd`
   request parameter is only a hint.
 - **Session** 7 days from sign-in, fixed, as in Publikace and Účty (`10a`, decided 5 Dec 2026).
-  Activity does not extend it; signing in again is one choice in Google's account chooser. A
-  nightly job deletes expired sessions, as in Účty, and the users left with no session, meeting
-  or administrator role.
+  Activity does not extend it; signing in again after an expiry is one choice in Google's
+  account chooser. A nightly job deletes expired sessions, as in Účty, and the users left with no
+  session, meeting or administrator role.
+- **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
+  `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
+  Google session on the domain, the person is let in after a redirect. The request that finds the
+  sign-in expired goes to the sign-in screen with that message, and only a later one may sign in
+  silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at most
+  one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `schuzky_choose_account`. Every
+  other answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and
+  an answer other than Google's four that only ask for a choice writes a log line. A guest's meeting
+  page, which offers a sign-in or a vote as a guest, stays a choice.
 - **A suspended or deleted account keeps its session until it ends**, at most 7 days: it still
   sees its meetings, votes and sees the other invitees' _volno_ and _obsazeno_, which Google would
   no longer show it. Accepted: no directory lookup of every account is worth that week, and
@@ -359,5 +374,6 @@ meeting's event.
 | `SESSION_SECRET`                                           | `fly secrets`                                    |
 | Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
 | `UCTY_STATUS_SECRET` (signs the status call to Účty)       | `fly secrets` of both apps, the same value       |
+| `SOURCE_SECRET_PORTAL` (proves Portál's question)          | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

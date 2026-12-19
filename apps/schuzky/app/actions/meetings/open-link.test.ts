@@ -166,6 +166,6 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.equal(await openLinkCount(key), 0)
     let anonymous = testApp.browser()
     let response = await anonymous.get(routes.meetings.askSharedOn.href({ key }))
-    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/)
+    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
   })
 })

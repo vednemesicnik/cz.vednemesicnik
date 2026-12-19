@@ -34,9 +34,12 @@ describe('the sources’ cards on the overview', () => {
     await testApp.close()
   })
 
-  it('draws what waits and how things stand above the sections, each card a link to its work', async () => {
+  it('draws what waits and how the work goes above the sections, each card a link to its work', async () => {
     let page = await overviewOf(MARIE)
-    assert.match(page, /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Jak to stojí/)
+    assert.match(
+      page,
+      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
+    )
     assert.match(page, /nejbližší termín/)
     assert.match(page, /nejdéle čeká 4 dny/)
     assert.match(page, /9 z 14<[\s\S]*?schváleno/)
@@ -55,7 +58,7 @@ describe('the sources’ cards on the overview', () => {
 
   it('draws no band for somebody nothing waits for', async () => {
     let page = await overviewOf(EVA)
-    assert.doesNotMatch(page, /Čeká na vás|Jak to stojí/)
+    assert.doesNotMatch(page, /Čeká na vás|Jak postupuje práce/)
   })
 
   it('says that nothing waits, keeping the card and its link', async () => {
@@ -71,6 +74,7 @@ describe('the sources’ cards when a source fails', () => {
     testApp.sources.setMode('ukoly', 'bad-signature')
     testApp.sources.setMode('ucty', 'failing')
     testApp.sources.setMode('tabulka', 'empty')
+    testApp.sources.setMode('schuzky', 'empty')
     testApp.sources.setMode('publikace', 'more-than-counts')
   })
 
@@ -84,7 +88,7 @@ describe('the sources’ cards when a source fails', () => {
     await sleep(50)
     let page = await overviewOf(MARIE)
     assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Čeká na vás/)
-    assert.match(page, /Jak to stojí[\s\S]*9 z 14<[\s\S]*?schváleno/)
+    assert.match(page, /Jak postupuje práce[\s\S]*9 z 14<[\s\S]*?schváleno/)
     let html = await htmlOf(MARIE)
     assert.doesNotMatch(html, /Petr Malý|petr\.maly|elsewhere\.external\.test/)
   })
@@ -126,7 +130,7 @@ describe('a source card whose source did not answer', () => {
       ...fields,
     })
     let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
-    let publikace = CATALOGUE[0]!
+    let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
       <SourceBands
         at={at}

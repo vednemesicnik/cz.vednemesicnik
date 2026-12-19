@@ -3,6 +3,7 @@ import type { Session, SessionStorage } from 'remix/session'
 
 import type { Environment } from '../environment.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSignedInUntilCookie,
   type SignInCookieOptions,
@@ -27,6 +28,10 @@ export function signInSessions({ identityKey, ...cookies }: SignInSessionOptions
   }
 
   return {
+    /** `<prefix>_choose_account`: the next sign-in is a chosen one, after a sign-out or an attempt. */
+    createChooseAccountCookie: (environment: Environment) =>
+      createChooseAccountCookie(environment, cookies),
+
     /** `<prefix>_session`: only the id travels, the contents are a row. */
     createSessionCookie: (environment: Environment) => createSessionCookie(environment, cookies),
 

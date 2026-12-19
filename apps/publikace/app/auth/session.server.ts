@@ -1,12 +1,16 @@
 import type { Session } from 'remix/session'
 import {
+  createChooseAccountCookie as createKitChooseAccountCookie,
   createSessionCookie as createKitSessionCookie,
   createSignedInUntilCookie as createKitSignedInUntilCookie,
 } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 
 import type { Environment } from './environment.server.ts'
 
-export type { SignedInUntilCookie } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+export type {
+  ChooseAccountCookie,
+  SignedInUntilCookie,
+} from '@vednemesicnik/server-kit/sign-in/cookies.ts'
 
 /**
  * How long a sign-in lasts: seven days from the moment it happened, whatever happens after
@@ -108,6 +112,14 @@ export function createSessionCookie(environment: Environment) {
 /** When the sign-in in this browser ends, for `10a`'s `expired`. */
 export function createSignedInUntilCookie(environment: Environment) {
   return createKitSignedInUntilCookie(environment, COOKIES)
+}
+
+/**
+ * `publikace_choose_account`: the next sign-in in this browser is a chosen one, after a sign-out
+ * or a silent attempt.
+ */
+export function createChooseAccountCookie(environment: Environment) {
+  return createKitChooseAccountCookie(environment, COOKIES)
 }
 
 /** The identity column of a session row: the signed-in person's address. */

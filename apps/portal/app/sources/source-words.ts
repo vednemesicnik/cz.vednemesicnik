@@ -1,13 +1,13 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (thread `wvvd857m`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`). */
 
 /** The band of what waits for the person (product decision 9). */
 export const WAITING_BAND = 'Čeká na vás'
 
-/** The band of how things stand. */
-export const PROGRESS_BAND = 'Jak to stojí'
+/** The band of how shared work goes. */
+export const PROGRESS_BAND = 'Jak postupuje práce'
 
 /** Publikace's card: the source and the issue in progress. */
 export const PUBLIKACE_LABEL = 'Publikace · rozpracované vydání'
@@ -17,6 +17,39 @@ export const ISSUE_PROGRESS_TITLE = 'Články ve vydání'
 
 /** The word after its figure, invariant whatever the number: Publikace's article state. */
 export const ISSUE_PROGRESS_UNIT = 'schváleno'
+
+/** Účty's card for its administrator: the source. */
+export const UCTY_LABEL = 'Účty'
+
+/** What Účty's card counts, under its figure: the requests that wait for a decision. */
+export const REQUESTS_TITLE = 'Žádosti o účet'
+
+/** Schůzky's card: the source (copy thread `xpisjmu7`). */
+export const SCHUZKY_LABEL = 'Schůzky'
+
+/** What Schůzky's card counts, under its figure: meetings waiting for a vote or a date to pick. */
+export const MEETINGS_TITLE = 'Schůzky k vyřízení'
+
+/**
+ * The foot a kind writes for its due day in place of _termín …_, for a source whose own words
+ * give _termín_ another meaning.
+ */
+export type DueWords = {
+  /** The day still to come, as _čt 10. 12._, whatever the count. */
+  coming(day: string): string
+  /** The day that has passed, as _10. 12._ */
+  passed(day: string): string
+}
+
+/*
+ * Schůzky's due day is the last day of voting, and its _termín_ is a proposed date: the foot says
+ * when voting ends. The answer counts every meeting that waits, not how many vote, so one form
+ * serves every count.
+ */
+export const VOTING_DUE: DueWords = {
+  coming: (day) => tied`nejbližší konec hlasování ${day}`,
+  passed: (day) => tied`hlasování skončilo ${day}`,
+}
 
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'
@@ -47,17 +80,21 @@ export function cardFigure(count: number, total: number | null): string {
  *
  * @param card.count At least 1; a card of 0 says `NOTHING_WAITS`.
  * @param at Now, whose Prague day is today.
+ * @param due The kind's own words for its due day, in place of _termín …_
  */
 export function waitingMeta(
   card: { count: number; dueOn: Temporal.PlainDate | null; oldestAt: Temporal.Instant | null },
   at: Temporal.Instant,
+  due?: DueWords,
 ): { isLate: boolean; text: string } | null {
   let today = inPrague(at).toPlainDate()
   if (card.dueOn !== null) {
     if (Temporal.PlainDate.compare(card.dueOn, today) < 0) {
-      return { isLate: true, text: tied`termín ${dayMonth(card.dueOn)} už byl` }
+      let passed = dayMonth(card.dueOn)
+      return { isLate: true, text: due?.passed(passed) ?? tied`termín ${passed} už byl` }
     }
     let day = `${WEEKDAYS[card.dueOn.dayOfWeek - 1]} ${dayMonth(card.dueOn)}`
+    if (due !== undefined) return { isLate: false, text: due.coming(day) }
     let text = card.count > 1 ? tied`nejbližší termín ${day}` : tied`termín ${day}`
     return { isLate: false, text }
   }

@@ -73,7 +73,7 @@ describe('createPortal', () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
       let home = await fetch('/')
       assert.equal(home.status, 303)
-      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\?/)
+      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
 
       let response = await fetch('/sign-in')
       let body = await response.text()
@@ -94,7 +94,7 @@ describe('createPortal', () => {
     await withApp(PRODUCTION, async (fetch) => {
       let home = await fetch('/')
       assert.equal(home.status, 303)
-      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\?/)
+      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
 
       let paths = ['/sign-in', '/manual', '/favicon.svg', stylesheetHref, scriptEntry.href]
       for (let path of paths) {

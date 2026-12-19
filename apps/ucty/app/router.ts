@@ -27,12 +27,14 @@ import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import createRequestsController from './actions/admin/requests/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
+import createPortalWaitingController from './actions/api/portal/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createRequestCookie } from './auth/request-cookie.server.ts'
 import {
+  createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
@@ -47,6 +49,7 @@ import {
   type Environment,
   googleCredentials,
   mailSendEndpoint,
+  portalCallers,
   publicMailPerDay,
   sessionSecrets,
   statusCallers,
@@ -64,8 +67,8 @@ const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
  * The context every controller sees. Outside the administrators' pages the session, the sign-in
  * and CSRF are not
  * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
- * and the applicant's pages read nothing of them. On the status API's paths the parsed form is
- * not there either (`outsideApi()`): the API reads its own body.
+ * and the applicant's pages read nothing of them. On the API's paths (the status API, Portál's
+ * question) the parsed form is not there either (`outsideApi()`): the API reads its own body.
  */
 export type AppContext = MiddlewareContext<
   [
@@ -99,6 +102,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let { database, environment } = dependencies
   let origin = appOrigin(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
   let domain = authorizedDomain(environment)
   let administrators = createAdministratorStore(database)
   let endpoint = mailSendEndpoint(environment)
@@ -126,7 +130,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
-     *     on the status API, which reads its own body under a smaller cap
+     *     on the API (the status API, Portál's question), which reads its own body under a smaller cap
      *     (`outside-api.server.ts`); a body that will not parse reads as an empty form, refused
      *     as one sent empty is, rather than a 500 reported for every bot that sends one,
      *   - `session()` before `loadAdministrator()`, which reads who signed in out of it, and
@@ -182,8 +186,23 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.request, createRequestController(applicant))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
+    routes.api.portal,
+    createPortalWaitingController({
+      administrators,
+      callers: portalCallers(environment),
+      origin,
+      requests,
+    }),
+  )
+  router.map(
     routes.admin,
-    createAdminController({ adminEmail: adminEmail(environment), domain, requests, signedInUntil }),
+    createAdminController({
+      adminEmail: adminEmail(environment),
+      chooseAccount,
+      domain,
+      requests,
+      signedInUntil,
+    }),
   )
   router.map(
     routes.admin.requests,
@@ -193,6 +212,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.admin.google,
     createGoogleController({
       administrators,
+      chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,

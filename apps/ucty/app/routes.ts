@@ -62,5 +62,11 @@ export const routes = route({
     /* The status API (`30b`), another app's server asking whether a request from an address
        waits. A contract versioned in its path: a different shape is a `/v2` beside this one. */
     requestStatus: post('/api/v1/requests/status'),
+    /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
+       § Sources), signed with `SOURCE_SECRET_PORTAL`: a contract of Portál's, versioned the same
+       way. */
+    portal: {
+      waiting: post('/api/v1/portal/waiting'),
+    },
   },
 })

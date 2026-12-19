@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MeetingSummary } from '../data/meetings.server.ts'
-import { dateCount, overviewEntry, proposedCount, waitingCount } from './overview.ts'
+import { dateCount, overviewEntry, portalWaiting, proposedCount, waitingCount } from './overview.ts'
 
 const JAKUB = 'jakub.novak@vednemesicnik.test'
 const EVA = 'eva.kralova@vednemesicnik.test'
@@ -231,5 +231,50 @@ describe('the counts', () => {
     ]
     assert.equal(waitingCount(rows, EVA), 3)
     assert.equal(waitingCount([], EVA), 0)
+  })
+})
+
+describe("Portál's card", () => {
+  it('counts what the panel counts, by the nearest last day of voting', () => {
+    let rows = [
+      /* A vote missing, by 27 Nov. */
+      summary({ key: 'a' }),
+      /* A vote missing on a date added since, by 25 Nov. */
+      summary({
+        deadline: Temporal.PlainDate.from('2026-11-25'),
+        key: 'b',
+        slotsWithoutVote: 1,
+        votedAt: AT,
+      }),
+      /* Voting ended: Eva, its organiser, picks the date; no deadline. */
+      summary({
+        deadline: Temporal.PlainDate.from('2026-11-18'),
+        key: 'c',
+        organiser: EVA,
+        state: 'pick',
+      }),
+    ]
+    let waiting = portalWaiting(rows, EVA)
+    assert.equal(waiting.count, 3)
+    assert.equal(waiting.dueOn?.toString(), '2026-11-25')
+  })
+
+  it('gives no day when only a date to pick waits', () => {
+    let waiting = portalWaiting([summary({ organiser: EVA, state: 'pick' })], EVA)
+    assert.deepEqual(waiting, { count: 1, dueOn: null })
+  })
+
+  it('counts nothing voted, cancelled, past its deadline for an invitee, or confirmed', () => {
+    let rows = [
+      summary({ key: 'voted', votedAt: AT }),
+      summary({ cancelledAt: AT, key: 'cancelled', state: 'cancelled' }),
+      /* Past the deadline: Jakub picks the date, Eva has nothing to do. */
+      summary({ key: 'pick', state: 'pick' }),
+      summary({ key: 'confirmed', state: 'confirmed' }),
+      /* The organiser while voting runs, whether or not they voted. */
+      summary({ key: 'own', organiser: EVA }),
+    ]
+    assert.deepEqual(portalWaiting(rows, EVA), { count: 0, dueOn: null })
+    assert.deepEqual(portalWaiting([], EVA), { count: 0, dueOn: null })
   })
 })

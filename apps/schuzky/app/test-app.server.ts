@@ -79,8 +79,12 @@ export const ENVIRONMENT: Environment = {
 
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
-/** Starts the app on a temporary database; `close()` removes it. */
-export async function startTestApp(prefix: string) {
+/**
+ * Starts the app on a temporary database; `close()` removes it.
+ *
+ * @param environment Variables over `ENVIRONMENT`, such as Portál's secret.
+ */
+export async function startTestApp(prefix: string, environment: Environment = {}) {
   let directory = await mkdtemp(join(tmpdir(), `schuzky-${prefix}-`))
   let databaseFile = join(directory, 'schuzky.sqlite')
   let google = createFakeGoogle(MARIE)
@@ -94,7 +98,7 @@ export async function startTestApp(prefix: string) {
   let failingJobs = new Set<JobKey>()
   let errors: { area: string; error: unknown }[] = []
   let app: Schuzky = await createSchuzky(
-    { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
+    { ...ENVIRONMENT, ...environment, DATABASE_PATH: databaseFile },
     {
       askRequestStatus: ucty.ask,
       calendar: calendar.calendar,

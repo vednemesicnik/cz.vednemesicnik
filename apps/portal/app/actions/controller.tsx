@@ -1,6 +1,6 @@
 import { createController } from 'remix/router'
 
-import type { SignedInUntilCookie } from '../auth/session.server.ts'
+import type { ChooseAccountCookie, SignedInUntilCookie } from '../auth/session.server.ts'
 import type { LinkStore } from '../data/links.server.ts'
 import { routes } from '../routes.ts'
 import type { WaitingFor } from '../sources/waiting.server.ts'
@@ -9,6 +9,7 @@ import { createShowSignInAction } from './show-sign-in.tsx'
 import { createSignOutAction } from './sign-out.ts'
 
 export type HomeControllerDependencies = {
+  chooseAccount: ChooseAccountCookie
   /** Without the `@`. */
   domain: string
   links: LinkStore
@@ -21,6 +22,7 @@ export type HomeControllerDependencies = {
  * return have a controller of their own (`google/controller.tsx`), Settings too.
  */
 export default function createHomeController({
+  chooseAccount,
   domain,
   links,
   signedInUntil,
@@ -30,7 +32,7 @@ export default function createHomeController({
     actions: {
       home: createShowOverviewAction({ domain, links, waitingFor }),
       signIn: createShowSignInAction({ domain }),
-      signOut: createSignOutAction({ signedInUntil }),
+      signOut: createSignOutAction({ chooseAccount, signedInUntil }),
     },
   })
 }

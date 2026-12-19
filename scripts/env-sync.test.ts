@@ -322,6 +322,11 @@ describe('syncEnv', () => {
 describe('the command', () => {
   const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'env-sync.ts')
   const SECRET = 'fake-secret-value'
+  // A Git hook runs with GIT_DIR and others set to the repository being pushed; the throwaway
+  // repositories must not inherit them.
+  const ENVIRONMENT = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  )
   let roots: string[] = []
 
   afterEach(() => {
@@ -330,7 +335,7 @@ describe('the command', () => {
   })
 
   function commit(root: string, message: string) {
-    execFileSync('git', ['add', '-A'], { cwd: root })
+    execFileSync('git', ['add', '-A'], { cwd: root, env: ENVIRONMENT })
     execFileSync(
       'git',
       [
@@ -342,7 +347,7 @@ describe('the command', () => {
         '-qm',
         message,
       ],
-      { cwd: root },
+      { cwd: root, env: ENVIRONMENT },
     )
   }
 
@@ -350,7 +355,7 @@ describe('the command', () => {
   function repository(example: string) {
     const root = mkdtempSync(join(tmpdir(), 'env-sync-'))
     roots.push(root)
-    execFileSync('git', ['init', '-q'], { cwd: root })
+    execFileSync('git', ['init', '-q'], { cwd: root, env: ENVIRONMENT })
     mkdirSync(join(root, 'scripts'))
     mkdirSync(join(root, 'app'))
     copyFileSync(SCRIPT, join(root, 'scripts', 'env-sync.ts'))
@@ -366,7 +371,7 @@ describe('the command', () => {
       {
         cwd: tmpdir(),
         encoding: 'utf8',
-        env: { ...process.env, INIT_CWD: root },
+        env: { ...ENVIRONMENT, INIT_CWD: root },
       },
     )
     return {

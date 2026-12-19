@@ -45,7 +45,7 @@ na pozadí_ shows how (#1301); they are the morning reminders (#1428), the night
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
 sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
 Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
-the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), set up for production in #1467, and every deploy asks its sign-in through the Fly origin (#1468).
+the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), set up for production in #1467, and every deploy asks its sign-in through the Fly origin (#1468). Portál asks it what waits for a member, and its dashboard shows the count (#1568).
 
 ## Commands
 
@@ -112,7 +112,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44310/_fake`): the app on a database
   in memory, and the page of controls where each fake the app calls has its switches: the Google
-  sign-in (who comes back, or a failed return), the consent for the app's account (the expected account, another, a missing
+  sign-in (who comes back, or a failed return, and what a silent sign-in meets at Google), the consent for the app's account (the expected account, another, a missing
   permission, a cancelled or a failed consent, and Google no longer accepting the token), the membership script (its groups, `unavailable`,
   `unknown-group`), the directory (its people and groups, one of them closed and one with it inside, which
   may be invited at the start, an answer after 4 seconds, `unavailable`), the mail service (each e-mail it took with its sender and Reply-To, opened as a mail client gets it, or
@@ -123,7 +123,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
   also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
-  or no answer, and whom the app asked about), and the background jobs (each runs at once as its
+  or no answer, and whom the app asked about), Portál (how its fake asks this one), and the background jobs (each runs at once as its
   schedule would, also as if some days later, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
   as the organiser. _Skupiny k pozvání_ takes a group only once she has connected the app's account. The fake app listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,

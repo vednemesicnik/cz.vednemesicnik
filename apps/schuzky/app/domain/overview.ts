@@ -203,3 +203,25 @@ export function waitingCount(summaries: readonly MeetingSummary[], viewerEmail: 
   return summaries.filter((summary) => overviewEntry(summary, viewerEmail).group === 'waiting')
     .length
 }
+
+/**
+ * What Portál's card says of the viewer's meetings: the panel's count, and the last day of voting
+ * nearest to come among those that wait for the viewer's vote. A meeting whose date the organiser
+ * has to pick has no deadline, so it counts but adds no day.
+ */
+export function portalWaiting(
+  summaries: readonly MeetingSummary[],
+  viewerEmail: string,
+): { count: number; dueOn: Temporal.PlainDate | null } {
+  let waiting = summaries.filter(
+    (summary) => overviewEntry(summary, viewerEmail).group === 'waiting',
+  )
+  let dueOn: Temporal.PlainDate | null = null
+  for (let summary of waiting) {
+    if (summary.state !== 'voting') continue
+    if (dueOn === null || Temporal.PlainDate.compare(summary.deadline, dueOn) < 0) {
+      dueOn = summary.deadline
+    }
+  }
+  return { count: waiting.length, dueOn }
+}

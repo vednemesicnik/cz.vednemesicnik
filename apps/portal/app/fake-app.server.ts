@@ -1,6 +1,7 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import {
   createFakeGoogle,
+  FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { html } from 'remix/html-template'
@@ -74,6 +75,7 @@ export const FAKE_GROUPS = {
  */
 export const FAKE_SOURCE_AUDIENCES: Record<string, readonly string[]> = {
   publikace: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
+  schuzky: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
   tabulka: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
   ucty: [FAKE_ACCOUNTS.administrator.email],
   ukoly: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
@@ -127,7 +129,8 @@ function choices<Key extends string>(
 
 /**
  * The sources the variables point away from the fake ones, such as a running Publikace's fake, by
- * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead.
+ * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead, and
+ * `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running Schůzky's.
  */
 function sourcesElsewhere(environment: Environment, origin: string): Map<string, string> {
   let own = `${origin}${FAKE_SOURCES_PATH}/`
@@ -155,6 +158,7 @@ function sourceRows(sources: FakeSources, elsewhere: ReadonlyMap<string, string>
 
 function controlsPage(
   current: AnswerKey,
+  googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   mode: FakeMembershipMode,
   sources: FakeSources,
   elsewhere: ReadonlyMap<string, string>,
@@ -175,6 +179,14 @@ function controlsPage(
         </p>
         <ul>
           ${choices(`${CONTROLS_PATH}/google`, 'as', ANSWERS, current)}
+        </ul>
+        <h3>Google session</h3>
+        <p>
+          What a request without a session meets when it goes to Google silently, as from another
+          app. Once tried, it is not tried again for 10 minutes, nor after <em>Odhlásit se</em>.
+        </p>
+        <ul>
+          ${choices(`${CONTROLS_PATH}/google-session`, 'as', FAKE_GOOGLE_SESSIONS, googleSession)}
         </ul>
       </section>
       <section>
@@ -276,13 +288,28 @@ export async function createFakeApp(
     async fetch(request) {
       let { pathname } = new URL(request.url)
       if (pathname === CONTROLS_PATH) {
-        return controlsPage(current, membership.mode, sources, elsewhere)
+        let googleSession = google.googleSession()
+        return controlsPage(
+          current,
+          googleSession instanceof Error ? 'login_required' : googleSession,
+          membership.mode,
+          sources,
+          elsewhere,
+        )
       }
       if (pathname === `${CONTROLS_PATH}/google` && request.method === 'POST') {
         let chosen = (await request.formData()).get('as')
         if (!isOneOf(ANSWERS, chosen)) return new Response('Unknown answer', { status: 400 })
         current = chosen
         google.answerAs(answerOf(chosen))
+        return backToControls()
+      }
+      if (pathname === `${CONTROLS_PATH}/google-session` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('as')
+        if (!isOneOf(FAKE_GOOGLE_SESSIONS, chosen)) {
+          return new Response('Unknown session', { status: 400 })
+        }
+        google.answerSilentlyAs(chosen)
         return backToControls()
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
