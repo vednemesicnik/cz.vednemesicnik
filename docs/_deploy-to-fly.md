@@ -421,7 +421,8 @@ Publikace and Účty do, so a Schůzky that cannot start fails the deploy.
 `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`, all required in production;
 `SCHUZKY_INITIAL_ADMIN_EMAIL` is required at the first start, while Schůzky has no
 administrator, and read only then; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the
-same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`. **Until they are set, Schůzky's start is
+same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`; `SCHUZKY_SOURCE_SECRET_PORTAL` is optional and
+turns on Portál's question of what waits (§ Portál below). **Until they are set, Schůzky's start is
 refused and `schuzky.vednemesicnik.cz` answers 503**, with one `[schuzky]` line in the log and
 one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts
 empty** at `/data/schuzky.sqlite` at Schůzky's first start.
@@ -502,8 +503,9 @@ the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start f
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_UCTY`
-(`https://ucty.vednemesicnik.cz`). Portál asks each source at its address over the network, as
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`), `PORTAL_SOURCE_URL_UCTY`
+(`https://ucty.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_SCHUZKY`
+(`https://schuzky.vednemesicnik.cz`). Portál asks each source at its address over the network, as
 Schůzky asks Účty: every app's record is DNS only, so the call reaches its certificate through
 Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
@@ -528,6 +530,17 @@ way, with Účty's `UCTY_SOURCE_SECRET_PORTAL`:
 secret=$(pnpm -s secret:generate)
 fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
 ```
+
+`PORTAL_SOURCE_SECRET_SCHUZKY` turns Schůzky's card on (#1568) the same way, with Schůzky's
+`SCHUZKY_SOURCE_SECRET_PORTAL`:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set PORTAL_SOURCE_SECRET_SCHUZKY="$secret" SCHUZKY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+```
+
+Then sign in to Portál as somebody a meeting in Schůzky waits for: the card _Schůzky k vyřízení_
+counts it.
 
 ### Before the go-live
 

@@ -166,7 +166,7 @@ The overview at `/` (`11a`) lists the meetings a signed-in user organises or is 
 their own address, grouped by their tag for that user: _Čeká na vás_ when it is `waiting`, _Hledá
 se termín_ while the meeting is voting or its date is being picked, and _Potvrzené_ once
 confirmed; within a group, meetings still voting come before those whose voting ended, each by
-the soonest deadline. The panel counts _Čeká na vás_. _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
+the soonest deadline. The panel counts _Čeká na vás_, and so does Portál's card for a member, with the nearest last day of voting among them and never a title (`architecture.md` § Portál). _Proběhlo_ and _Zrušeno_ are in the archive at `/past`
 (`11d`) only, the latest first by the day they took place or were cancelled, twenty to a page. A meeting the app cancelled by itself says there why: nobody confirmed a date within 14 days of the last proposed one. One that had a date whose event was deleted does not. A guest's meetings do not show there (`15d`).
 
 ## Votes and what stands in for one

@@ -53,6 +53,7 @@ export const FAKE_CATALOGUE: Catalogue = [
     name: 'tabulka',
   },
   realSource('publikace'),
+  realSource('schuzky'),
 ]
 
 export const FAKE_SOURCE_MODES = [
@@ -86,6 +87,8 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
       return [{ count: 3, dueOn: inDays(3), href: work, kind: 'my-tasks' }]
     case 'ucty':
       return [{ count: 2, href: work, kind: 'requests', oldestAt: ago(4) }]
+    case 'schuzky':
+      return [{ count: 2, dueOn: inDays(2), href: work, kind: 'meetings' }]
     case 'tabulka':
       return [
         { count: 5, href: work, kind: 'applications', oldestAt: ago(12) },

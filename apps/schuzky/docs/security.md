@@ -35,6 +35,7 @@ flowchart TB
     MAIL["Mail service of schuzky@ (GAS)"]
   end
   ACC["Účty<br/>apps/ucty"]
+  PORTAL["Portál<br/>apps/portal"]
   G -- HTTPS, cookie for one meeting --> APP
   U -- HTTPS, session cookie --> APP
   U -- consent --> OAUTH
@@ -45,7 +46,12 @@ flowchart TB
   APP -- signed request --> DIR
   APP -- signed request --> MAIL
   APP -- signed request, a guest's address --> ACC
+  PORTAL -- signed request, a member's address --> APP
 ```
+
+Portál's question (`/api/v1/portal/waiting`) is the one path a server calls: proved by its
+envelope, not by a session, and answered with counts, a day and a link to `/`, never a meeting's
+title, dates, invitees or votes ([architecture.md § Portál](architecture.md#portál-the-intranet)).
 
 ## Threats and controls
 
@@ -368,5 +374,6 @@ meeting's event.
 | `SESSION_SECRET`                                           | `fly secrets`                                    |
 | Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
 | `UCTY_STATUS_SECRET` (signs the status call to Účty)       | `fly secrets` of both apps, the same value       |
+| `SOURCE_SECRET_PORTAL` (proves Portál's question)          | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

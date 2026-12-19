@@ -7,6 +7,7 @@ import {
   requiredVariable,
 } from '@vednemesicnik/server-kit/environment.ts'
 import { mailSendEndpoint } from '@vednemesicnik/server-kit/mail/environment.ts'
+import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { checkAddress, normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import {
   authorizedDomain,
@@ -25,6 +26,7 @@ export {
   isUnreleased,
 } from '@vednemesicnik/server-kit/environment.ts'
 export { mailSendEndpoint } from '@vednemesicnik/server-kit/mail/environment.ts'
+export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
   authorizedDomain,
   type GoogleCredentials,
@@ -117,4 +119,5 @@ export function checkConfiguration(environment: Environment): void {
   appAccountEmail(environment)
   uctyOrigin(environment)
   uctyStatusSecret(environment)
+  portalCallers(environment)
 }

@@ -1,4 +1,5 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeGoogle,
   FAKE_GOOGLE_SESSIONS,
@@ -171,6 +172,7 @@ function controlsPage(
   calendar: FakeCalendar,
   ucty: FakeRequestStatus,
   jobFailures: FakeJobFailures,
+  origin: string,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, group]) =>
@@ -218,7 +220,16 @@ function controlsPage(
       </section>
       ${directorySection(directory)} ${mailSection(notices)}
       ${sharedCalendarsSection(sharedCalendars)} ${calendarSection(calendar)}
-      ${accountsSection(ucty)} ${jobsSection(jobFailures)}`,
+      ${accountsSection(ucty)} ${jobsSection(jobFailures)}
+      <section>
+        <h2>Portál</h2>
+        <p>
+          Portál's fake asks this app what waits for its person when it is started with
+          <code>SOURCE_URL_SCHUZKY=${origin} pnpm portal:app:fake</code>. Its Marie Horáková is the
+          administrator here too: she sees the meetings that wait for her vote, and a date to pick
+          for the meetings she organises once voting has ended.
+        </p>
+      </section>`,
   )
 }
 
@@ -248,6 +259,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      /* Portál's fake signs its question of what waits with the same secret. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       ...environment,
       DATABASE_PATH: ':memory:',
     },
@@ -288,6 +301,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           calendar,
           ucty,
           jobFailures,
+          origin,
         )
       }
 

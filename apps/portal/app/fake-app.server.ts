@@ -75,6 +75,7 @@ export const FAKE_GROUPS = {
  */
 export const FAKE_SOURCE_AUDIENCES: Record<string, readonly string[]> = {
   publikace: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
+  schuzky: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
   tabulka: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
   ucty: [FAKE_ACCOUNTS.administrator.email],
   ukoly: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
@@ -128,7 +129,8 @@ function choices<Key extends string>(
 
 /**
  * The sources the variables point away from the fake ones, such as a running Publikace's fake, by
- * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead.
+ * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead, and
+ * `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running Schůzky's.
  */
 function sourcesElsewhere(environment: Environment, origin: string): Map<string, string> {
   let own = `${origin}${FAKE_SOURCES_PATH}/`

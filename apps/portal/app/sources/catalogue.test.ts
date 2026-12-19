@@ -29,4 +29,14 @@ describe('the catalogue of sources', () => {
     assert.equal(ucty?.kinds['requests']?.band, 'waiting')
     assert.equal(ucty?.isSlow, false)
   })
+
+  it('asks Schůzky what waits, in the band of what waits, after Publikace and Účty', () => {
+    let names = CATALOGUE.map((source) => source.name)
+    assert.deepEqual(names.slice(0, 3), ['publikace', 'ucty', 'schuzky'])
+    let schuzky = CATALOGUE.find((source) => source.name === 'schuzky')
+    assert.ok(schuzky !== undefined)
+    assert.equal(schuzky.isSlow, false)
+    assert.deepEqual(Object.keys(schuzky.kinds), ['meetings'])
+    assert.equal(schuzky.kinds['meetings']?.band, 'waiting')
+  })
 })
