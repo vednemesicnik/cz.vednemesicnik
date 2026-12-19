@@ -71,8 +71,9 @@ A dashboard is made of sections, one per group, and a section of cards. A card i
 
 **The source decides what a person may see.** The portal asks a source what waits for the
 signed-in address, and the source answers by its own rules: Účty counts requests only for one of
-its administrators, Schůzky counts the meetings waiting for that person's vote or, for an organiser, a date to pick. The portal never reads another
-app's database or sheet (decided 1 Dec 2026).
+its administrators, Schůzky counts the meetings waiting for that person's vote or, for an
+organiser, a date to pick. The portal never reads another app's database or sheet (decided 1 Dec
+2026).
 
 | Source                         | Owner                                     | Answers                                       | Who sees it           | Exists today                             |
 | ------------------------------ | ----------------------------------------- | --------------------------------------------- | --------------------- | ---------------------------------------- |

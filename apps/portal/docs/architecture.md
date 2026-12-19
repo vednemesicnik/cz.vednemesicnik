@@ -97,16 +97,15 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   digits; without a secret it is off, and a secret without a URL, a secret under 32 characters or
   a URL that is not `https:` in production refuses the deployment. What its cards are called,
   their band, its place in the dashboard's fixed order and whether it is slow are a catalogue in
-  code (`app/sources/catalogue.ts`), with a kind's own words for its due day where the general
-  ones would read wrong (Schůzky's last day of voting), since the words go through the copywriter and the schema
+  code (`app/sources/catalogue.ts`), since the words go through the copywriter and the schema
   accepts only a kind the source is known to give; a source joins it in the issue that makes it
-  answer. Outside production `http:` is allowed, so a source can be an app run apart on the same
+  answer. A kind may carry its own words for its due day where the general ones would read wrong
+  (Schůzky's last day of voting). Outside production `http:` is allowed, so a source can be an app run apart on the same
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
   Schůzky asks Účty: `https://publikace.vednemesicnik.cz` and `https://schuzky.vednemesicnik.cz`,
-  set in the image, with the plain
-  `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
+  set in the image, with the plain `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.
 

@@ -217,7 +217,7 @@ describe('createSchuzky', () => {
   it('refuses a short secret of Portál', async () => {
     await assert.rejects(
       createSchuzky({ ...PRODUCTION, SOURCE_SECRET_PORTAL: 'short' }),
-      /SOURCE_SECRET_PORTAL/,
+      /SOURCE_SECRET_PORTAL musí mít aspoň 32 znaků\./,
     )
   })
 
