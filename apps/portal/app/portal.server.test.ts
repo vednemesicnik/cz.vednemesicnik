@@ -85,25 +85,32 @@ describe('createPortal', () => {
     })
   })
 
-  it('answers 404 on every path in production, files and assets included', async () => {
+  it('serves the sign-in, the manual, its files and assets in production', async () => {
     /* Production fingerprints the assets, so their addresses come from the asset server. */
     let assets = await createAssets(PRODUCTION)
     let { scriptEntry, stylesheetHref } = assets
     await assets.close()
 
     await withApp(PRODUCTION, async (fetch) => {
-      let paths = ['/', '/sign-in', '/admin/settings', '/favicon.svg', stylesheetHref]
-      for (let path of [...paths, scriptEntry.href, '/anything']) {
+      let home = await fetch('/')
+      assert.equal(home.status, 303)
+      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\?/)
+
+      let paths = ['/sign-in', '/manual', '/favicon.svg', stylesheetHref, scriptEntry.href]
+      for (let path of paths) {
         let response = await fetch(path)
-        assert.equal(response.status, 404, path)
+        assert.equal(response.status, 200, path)
       }
+      assert.equal((await fetch('/anything')).status, 404)
     })
   })
 
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
-    })
+    /* Only production refuses to start without an administrator. */
+    await assert.rejects(
+      createPortal({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined, NODE_ENV: undefined }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
   })
 
   it('refuses production without APP_ORIGIN before it opens the database', async () => {
