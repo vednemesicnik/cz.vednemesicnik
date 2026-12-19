@@ -1,15 +1,18 @@
+import { isUtf8 } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import {
   chmodSync,
+  constants,
   copyFileSync,
-  existsSync,
   lstatSync,
   readFileSync,
+  realpathSync,
   renameSync,
-  statSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseEnv as parseWithNode } from 'node:util'
 
 /*
@@ -17,30 +20,34 @@ import { parseEnv as parseWithNode } from 'node:util'
  * comment it rewrites reaches the local file without copying it by hand. The example gives the
  * order and every comment; `.env` gives every value it has, byte for byte. A variable the
  * example names and `.env` lacks comes in with the example's value, usually empty. Whatever else
- * `.env` holds that is no plain comment (a variable the example does not name, a commented-out
- * assignment, a line it cannot read) stays, moved under a note at the end, since it may be a
- * secret nobody wants lost. The file's plain comments give way to the example's, and the lines
- * of those that the example does not have are named. A `.env` that does not exist yet is created
- * from its example.
+ * `.env` holds (a variable the example does not name, a commented-out assignment, a comment of
+ * its own, a line it cannot read) stays, moved under a note at the end, since it may be a secret
+ * nobody wants lost. Only a comment that the example has, or had at some point of its Git
+ * history, gives way to the example's. A `.env` that does not exist yet is created from its
+ * example.
  *
- * It prints names and line numbers, never values: a name that does not look like one, which a
- * base64 key ending in `=` can pass for, is printed as its line. Before it changes a `.env`, it
- * copies it to `.env.backup`
- * beside it, replacing the backup of the run before. The root's `.gitignore` ignores every
- * `.env.*` but `.env.example` and `.dockerignore` every `.env.*`, so neither the backup nor the
- * temporary file the new content is renamed over `.env` from can be committed or reach an
- * image. Both keep the file's mode. A `.env` it cannot rebuild safely is left alone and named:
- * one that is a symbolic link, assigns a name twice, or has a value whose end is unclear: a
- * quoted one that never closes or that Node's `--env-file` and dotenv close on different lines,
- * or one of spaces alone, which Node reads as the next line. Moved, such a value would take in
- * the lines after it. Last, before it writes, it reads the old file and the new one with Node's
- * own parser and leaves the file alone if any value would read differently. How Docker Compose
- * reads `docker/local/.env` is not modelled.
+ * It prints the example's names and line numbers, never values: a name the example does not
+ * have, which a key ending in `=` can pass for, is printed as its line. Before it changes a
+ * `.env`, it copies it to `.env.backup` beside it, which holds the file as it was before the last
+ * run that changed it. The root's `.gitignore` ignores every `.env.*` but `.env.example` and
+ * `.dockerignore` every `.env.*`, so neither the backup nor the temporary files can be committed
+ * or reach an image. Both keep the file's mode, and the files are replaced by a rename, which
+ * follows no symbolic link.
  *
- * Usage: `pnpm env:sync [--check] [folder…]`, a folder relative to where it is typed. With no
- * folder, every tracked `.env.example` of the repository. `--check` writes nothing, says what
- * would change and exits with 1 when something would; a `.env` left alone or a folder without an
- * example also exits with 1.
+ * A `.env` it cannot rebuild safely is left alone and named: one that is a symbolic link, is not
+ * UTF-8, assigns a name twice, or has a value whose end is unclear (a quoted one that never
+ * closes or that Node's `--env-file` and dotenv may close on different lines, or one of spaces
+ * alone, which Node reads as the next line), since moved, such a value would take in the lines
+ * after it; and one beside a `.env.backup` that is not a plain file, or an example with any of
+ * these faults. Last, before it writes, it reads the old file and the new one with Node's own
+ * parser, as every app reads its `.env` (`--env-file`, and Vite for the web), and leaves the file
+ * alone if any value would read differently. dotenv (the web's Prisma CLI) and Docker Compose
+ * (`docker/local/.env`) are not compared.
+ *
+ * Usage: `pnpm -w env:sync [--check] [folder…]`, a folder relative to where it is typed. With no
+ * folder, every tracked `.env.example` of the repository the script is in. `--check` writes
+ * nothing, says what would change and exits with 1 when something would; a `.env` left alone or
+ * not written, or a folder without an example, also exits with 1.
  */
 
 /**
@@ -56,9 +63,9 @@ export type EnvPart =
       name: string
       raw: string
       /**
-       * True when a quoted value never closes, or ends on another line for Node's `--env-file`,
-       * which closes it at the first quote, than for dotenv, which may skip one after a backslash,
-       * and when the value is spaces alone, which Node reads as the line after it.
+       * True when a quoted value never closes, may end on another line for Node's `--env-file`,
+       * which closes it at the first quote, than for dotenv, which may skip one after a
+       * backslash, or is spaces alone, which Node reads as the line after it.
        */
       hasUnclearEnd: boolean
     }
@@ -67,11 +74,9 @@ export type EnvPart =
 export type EnvSync = {
   /** The variables the example names and `.env` did not have. */
   added: string[]
-  /** The numbers of `.env`'s plain comment lines that the example does not have, dropped. */
-  dropped: number[]
   /**
-   * What `.env` holds and the example does not, kept at the end, as {@link printable} gives it:
-   * a variable by its name, a commented-out assignment as `# NAME`, any other line as `line N`.
+   * What `.env` holds and the example does not, kept at the end, as {@link labelOf} names it: by
+   * its line, or a commented-out assignment of a name the example has as `# NAME`.
    */
   extra: string[]
   text: string
@@ -81,25 +86,35 @@ export type EnvSync = {
 export const EXTRA_NOTE =
   '# Not in .env.example: kept by `pnpm env:sync` so that no value is lost. Delete what is no longer used.'
 
-// The name is whatever stands before `=` without a space, as Node's `--env-file` reads it.
-const ASSIGNMENT = /^\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
+// The name is whatever stands before the first `=`, without the spaces and tabs around it and
+// an `export ` before it, as Node's `--env-file` reads it.
+const ASSIGNMENT = /^[ \t]*(?:export +)?([^ \t=#](?:[^=]*[^ \t=])?)[ \t]*=(.*)$/
 
-const COMMENTED_ASSIGNMENT = /^\s*#+\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
+const COMMENTED_ASSIGNMENT =
+  /^[ \t]*#+[ \t]*(?:export +)?([^ \t=#](?:[^=]*[^ \t=])?)[ \t]*=(.*)$/
 
-const COMMENT_MARK = /^\s*#+\s?/
+const COMMENT_MARK = /^[ \t]*#+[ \t]?/
 
-const PRINTABLE_NAME = /^[A-Z_][A-Z0-9_]*$/
+// Two backslashes before a quote: dotenv may read the second as escaping the quote.
+const DOUBLE_BACKSLASH_QUOTE = /\\\\["'`]/
+
+const SCRIPT_FOLDER = dirname(fileURLToPath(import.meta.url))
 
 /**
- * How the output names an assignment: by its name when it is a name as the repository writes
- * them, otherwise by its line, since what stands before `=` may be a value.
+ * How the output names an assignment: by its name when the example has it, since the example is
+ * public, otherwise by its line, since what stands before `=` may be a value.
  *
  * @param name What stands before `=`.
  * @param line The number of the assignment's first line.
+ * @param exampleNames The names the example assigns.
  * @returns The name, or `line N`.
  */
-export function printable(name: string, line: number): string {
-  return PRINTABLE_NAME.test(name) ? name : `line ${line}`
+export function labelOf(
+  name: string,
+  line: number,
+  exampleNames: Set<string>,
+): string {
+  return exampleNames.has(name) ? name : `line ${line}`
 }
 
 /**
@@ -108,7 +123,7 @@ export function printable(name: string, line: number): string {
  *
  * @param lines The value's lines, the first of them from the assignment.
  * @param value What follows the `=` on the assignment's line.
- * @param isEscapeAware Whether a backslash can keep a double quote from closing, as in dotenv.
+ * @param isEscapeAware Whether a backslash can keep a quote from closing, as in dotenv.
  * @returns The index into `lines` of the assignment's last line, or `null` when it never closes.
  */
 function lastLineOf(
@@ -161,7 +176,7 @@ function closes(text: string, quote: string, isEscapeAware: boolean): boolean {
  * @returns The parts in the file's order; joined with a line break they give `text` back
  *   without its last line break.
  */
-export function parseEnv(text: string): EnvPart[] {
+export function splitEnv(text: string): EnvPart[] {
   const lines = text.split('\n')
   if (lines.at(-1) === '') lines.pop()
   // A file saved with CRLF keeps its `\r` in `raw`; the patterns read each line without it.
@@ -174,9 +189,16 @@ export function parseEnv(text: string): EnvPart[] {
       const escaped = lastLineOf(rest, assignment[2], true)
       const plain = lastLineOf(rest, assignment[2], false)
       const last = index + (escaped ?? 0)
-      const isSpacesAlone = assignment[2] !== '' && assignment[2].trim() === ''
+      const value = [assignment[2], ...bare.slice(index + 1, last + 1)].join(
+        '\n',
+      )
+      const isSpacesAlone = value !== '' && value.trim() === ''
       parts.push({
-        hasUnclearEnd: escaped === null || escaped !== plain || isSpacesAlone,
+        hasUnclearEnd:
+          escaped === null ||
+          escaped !== plain ||
+          isSpacesAlone ||
+          DOUBLE_BACKSLASH_QUOTE.test(value),
         kind: 'variable',
         line: index + 1,
         name: assignment[1],
@@ -214,34 +236,56 @@ export function parseEnv(text: string): EnvPart[] {
 }
 
 /**
- * The assignments whose value has no clear end, as {@link printable} names them.
+ * The names a file assigns.
  *
  * @param parts The file's parts.
+ * @returns The names of its variables.
+ */
+export function assignedNames(parts: EnvPart[]): Set<string> {
+  const names = new Set<string>()
+  for (const part of parts) {
+    if (part.kind === 'variable') names.add(part.name)
+  }
+  return names
+}
+
+/**
+ * The assignments whose value has no clear end, as {@link labelOf} names them.
+ *
+ * @param parts The file's parts.
+ * @param exampleNames The names the example assigns.
  * @returns Their names or lines, in the file's order.
  */
-export function unclearNames(parts: EnvPart[]): string[] {
+export function unclearNames(
+  parts: EnvPart[],
+  exampleNames: Set<string>,
+): string[] {
   const names = new Set<string>()
   for (const part of parts) {
     if (part.kind === 'variable' && part.hasUnclearEnd) {
-      names.add(printable(part.name, part.line))
+      names.add(labelOf(part.name, part.line, exampleNames))
     }
   }
   return [...names]
 }
 
 /**
- * The names a file assigns more than once, each once, as {@link printable} names the repeat.
+ * The names a file assigns more than once, each once, as {@link labelOf} names the repeat.
  *
  * @param parts The file's parts.
+ * @param exampleNames The names the example assigns.
  * @returns The repeated names or lines, in the order they first repeat.
  */
-export function repeatedNames(parts: EnvPart[]): string[] {
+export function repeatedNames(
+  parts: EnvPart[],
+  exampleNames: Set<string>,
+): string[] {
   const seen = new Set<string>()
   const repeated = new Map<string, string>()
   for (const part of parts) {
     if (part.kind !== 'variable') continue
     if (seen.has(part.name) && !repeated.has(part.name)) {
-      repeated.set(part.name, printable(part.name, part.line))
+      repeated.set(part.name, labelOf(part.name, part.line, exampleNames))
     }
     seen.add(part.name)
   }
@@ -251,64 +295,66 @@ export function repeatedNames(parts: EnvPart[]): string[] {
 /**
  * Rebuilds `.env` on its example: the example's comments and order, `.env`'s values, the
  * example's value for a variable `.env` lacks, and at the end under {@link EXTRA_NOTE}, in
- * `.env`'s order, everything else of `.env` that is no comment and not in the example word for
- * word: its other variables, its commented-out assignments, such as a second value kept aside,
- * and any line it does not read as either. Its plain comments and blank lines give way to the
- * example's, the comments named in `dropped`, and a note left by an earlier run is not kept
- * twice.
+ * `.env`'s order, everything else of `.env` that is not blank and that the example neither has
+ * nor had word for word: its other variables, its commented-out assignments, such as a second
+ * value kept aside, its own comments and any line it does not read. A note left by an earlier
+ * run is not kept twice.
  *
  * @param example The content of `.env.example`.
  * @param env The content of `.env`, or `null` when it does not exist.
- * @returns The new content, which names were added or kept apart, and which comments dropped.
+ * @param pastExampleLines The lines the example had at some point, trimmed.
+ * @returns The new content and which names were added or kept apart.
  */
-export function syncEnv(example: string, env: string | null): EnvSync {
-  const envParts = env === null ? [] : parseEnv(env)
+export function syncEnv(
+  example: string,
+  env: string | null,
+  pastExampleLines: Set<string> = new Set(),
+): EnvSync {
+  const envParts = env === null ? [] : splitEnv(env)
+  const exampleParts = splitEnv(example)
+  const exampleNames = assignedNames(exampleParts)
   const values = new Map<string, string>()
   for (const part of envParts) {
     if (part.kind === 'variable') values.set(part.name, part.raw)
   }
 
-  const named = new Set<string>()
   const exampleTexts = new Set<string>()
   const added: string[] = []
   const lines: string[] = []
-  for (const part of parseEnv(example)) {
+  for (const part of exampleParts) {
     if (part.kind !== 'variable') {
       exampleTexts.add(part.raw.trim())
       lines.push(part.raw)
       continue
     }
-    named.add(part.name)
     const value = values.get(part.name)
-    if (value === undefined && env !== null) {
-      added.push(printable(part.name, part.line))
-    }
+    if (value === undefined && env !== null) added.push(part.name)
     lines.push(value ?? part.raw)
   }
 
   const extra: string[] = []
   const kept: string[] = []
-  const dropped: number[] = []
   for (const part of envParts) {
     if (part.kind === 'variable') {
-      if (named.has(part.name)) continue
-      extra.push(printable(part.name, part.line))
+      if (exampleNames.has(part.name)) continue
+      extra.push(`line ${part.line}`)
       kept.push(part.raw)
       continue
     }
     const trimmed = part.raw.trim()
-    if (exampleTexts.has(trimmed) || trimmed === EXTRA_NOTE) continue
-    if (part.kind === 'commented') {
-      const name = printable(part.name, part.line)
-      extra.push(name.startsWith('line ') ? name : `# ${name}`)
-    } else if (trimmed === '') {
+    if (
+      trimmed === '' ||
+      trimmed === EXTRA_NOTE ||
+      exampleTexts.has(trimmed) ||
+      pastExampleLines.has(trimmed)
+    ) {
       continue
-    } else if (trimmed.startsWith('#')) {
-      dropped.push(part.line)
-      continue
-    } else {
-      extra.push(`line ${part.line}`)
     }
+    extra.push(
+      part.kind === 'commented' && exampleNames.has(part.name)
+        ? `# ${part.name}`
+        : `line ${part.line}`,
+    )
     kept.push(part.raw)
   }
   if (kept.length > 0) {
@@ -316,7 +362,7 @@ export function syncEnv(example: string, env: string | null): EnvSync {
     lines.push('', EXTRA_NOTE, ...kept)
   }
 
-  return { added, dropped, extra, text: `${lines.join('\n')}\n` }
+  return { added, extra, text: `${lines.join('\n')}\n` }
 }
 
 /**
@@ -328,7 +374,7 @@ export function syncEnv(example: string, env: string | null): EnvSync {
  * @param example The content of `.env.example`.
  * @param env The content of `.env`, or `null` when it does not exist.
  * @param rebuilt The content {@link syncEnv} made.
- * @returns The names whose value would change, a name that may be a value counted apart.
+ * @returns The example's names whose value would change, any other counted apart.
  */
 export function changedNames(
   example: string,
@@ -340,17 +386,17 @@ export function changedNames(
   const fromExample = parseWithNode(example)
   const names = new Set([...Object.keys(before), ...Object.keys(after)])
   const changed: string[] = []
-  let unprintable = 0
+  let unnamed = 0
   for (const name of names) {
     const expected = name in before ? before[name] : fromExample[name]
     if (after[name] === expected) continue
-    if (PRINTABLE_NAME.test(name)) {
+    if (name in fromExample) {
       changed.push(name)
     } else {
-      unprintable++
+      unnamed++
     }
   }
-  if (unprintable > 0) changed.push(`${unprintable} more`)
+  if (unnamed > 0) changed.push(`${unnamed} more`)
   return changed
 }
 
@@ -370,6 +416,30 @@ function trackedExamples(root: string): string[] {
 }
 
 /**
+ * Every line an example had in its Git history, trimmed, so that a comment `.env` copied from
+ * an older example gives way to the new one.
+ *
+ * @param root The repository's root.
+ * @param examplePath The example's path relative to the root.
+ * @returns The lines its commits added or removed.
+ */
+function pastLinesOf(root: string, examplePath: string): Set<string> {
+  const output = execFileSync(
+    'git',
+    ['log', '--follow', '--format=', '-p', '--', examplePath],
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  )
+  const lines = new Set<string>()
+  for (const line of output.split('\n')) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue
+    if (line.startsWith('+') || line.startsWith('-')) {
+      lines.add(line.slice(1).trim())
+    }
+  }
+  return lines
+}
+
+/**
  * Whether a path relative to the root lies in a folder relative to it; every path lies in the
  * root, which is the empty folder.
  *
@@ -379,6 +449,76 @@ function trackedExamples(root: string): string[] {
  */
 export function isInFolder(path: string, folder: string): boolean {
   return folder === '' || path.startsWith(`${folder}/`)
+}
+
+/**
+ * Reads a file that must be plain UTF-8 text.
+ *
+ * @param path The file's absolute path.
+ * @returns Its content, `null` when it does not exist, or `undefined` when it is not UTF-8.
+ */
+function readText(path: string): string | null | undefined {
+  const state = lstatSync(path, { throwIfNoEntry: false })
+  if (state === undefined) return null
+  const content = readFileSync(path)
+  return isUtf8(content) ? content.toString('utf8') : undefined
+}
+
+/**
+ * Why a `.env` or its example cannot be rebuilt safely, or nothing.
+ *
+ * @param parts The file's parts.
+ * @param exampleNames The names the example assigns.
+ * @returns The reason, or `null`.
+ */
+function faultOf(parts: EnvPart[], exampleNames: Set<string>): string | null {
+  const repeated = repeatedNames(parts, exampleNames)
+  if (repeated.length > 0) {
+    return `it assigns ${repeated.join(', ')} more than once`
+  }
+  const unclear = unclearNames(parts, exampleNames)
+  if (unclear.length > 0) {
+    return `where the value of ${unclear.join(', ')} ends is unclear`
+  }
+  return null
+}
+
+/**
+ * Writes the rebuilt `.env`: the old one copied to `.env.backup` first, each through a
+ * temporary file renamed over its target, with the old file's mode or 0600 for a new one.
+ *
+ * @param absolute The `.env`'s absolute path.
+ * @param text The new content.
+ * @param isNew Whether the `.env` did not exist.
+ */
+function writeEnv(absolute: string, text: string, isNew: boolean): void {
+  const mode = isNew ? 0o600 : lstatSync(absolute).mode & 0o777
+  const backupTemporary = `${absolute}.backup.${process.pid}.tmp`
+  const temporary = `${absolute}.${process.pid}.tmp`
+  try {
+    if (!isNew) {
+      copyFileSync(absolute, backupTemporary, constants.COPYFILE_EXCL)
+      chmodSync(backupTemporary, mode)
+      renameSync(backupTemporary, `${absolute}.backup`)
+    }
+    writeFileSync(temporary, text, { flag: 'wx', mode })
+    // The umask narrows the mode a new file is created with.
+    chmodSync(temporary, mode)
+    renameSync(temporary, absolute)
+  } finally {
+    rmSync(backupTemporary, { force: true })
+    rmSync(temporary, { force: true })
+  }
+}
+
+/**
+ * The notes of a line of output.
+ *
+ * @param notes What to say.
+ * @returns The notes in parentheses after a space, or nothing when there are none.
+ */
+function inParentheses(notes: string[]): string {
+  return notes.length === 0 ? '' : ` (${notes.join('; ')})`
 }
 
 function main(): void {
@@ -394,10 +534,12 @@ function main(): void {
   }
   const isCheck = parameters.includes('--check')
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: SCRIPT_FOLDER,
     encoding: 'utf8',
   }).trim()
   // pnpm runs the script from the root and leaves the folder it was typed in as INIT_CWD.
-  const typedIn = process.env.INIT_CWD ?? process.cwd()
+  // Git gives the root with its symbolic links resolved, so the folder typed in is resolved too.
+  const typedIn = realpathSync(process.env.INIT_CWD ?? process.cwd())
   const folders = parameters
     .filter((parameter) => parameter !== '--check')
     .map((folder) => relative(root, resolve(typedIn, folder)))
@@ -420,72 +562,85 @@ function main(): void {
   for (const examplePath of found) {
     const envPath = join(dirname(examplePath), '.env')
     const absolute = join(root, envPath)
-    if (lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()) {
-      console.log(`${envPath}: left alone, it is a symbolic link`)
+    const refuse = (reason: string) => {
+      console.log(`${envPath}: left alone, ${reason}`)
       isAnyRefused = true
+    }
+
+    const exampleAbsolute = join(root, examplePath)
+    if (lstatSync(exampleAbsolute).isSymbolicLink()) {
+      refuse('its example is a symbolic link')
       continue
     }
-    const env = existsSync(absolute) ? readFileSync(absolute, 'utf8') : null
-    const parts = env === null ? [] : parseEnv(env)
-    const repeated = repeatedNames(parts)
-    if (repeated.length > 0) {
-      console.log(
-        `${envPath}: left alone, it assigns ${repeated.join(', ')} more than once`,
-      )
-      isAnyRefused = true
+    const example = readText(exampleAbsolute)
+    if (typeof example !== 'string') {
+      refuse('its example is not UTF-8')
       continue
     }
-    const unclear = unclearNames(parts)
-    if (unclear.length > 0) {
-      console.log(
-        `${envPath}: left alone, where the value of ${unclear.join(', ')} ends is unclear`,
-      )
-      isAnyRefused = true
+    const exampleParts = splitEnv(example)
+    const exampleNames = assignedNames(exampleParts)
+    const exampleFault = faultOf(exampleParts, exampleNames)
+    if (exampleFault !== null) {
+      refuse(`in its example ${exampleFault}`)
       continue
     }
 
-    const example = readFileSync(join(root, examplePath), 'utf8')
-    const result = syncEnv(example, env)
+    if (lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      refuse('it is a symbolic link')
+      continue
+    }
+    const backupState = lstatSync(`${absolute}.backup`, {
+      throwIfNoEntry: false,
+    })
+    if (backupState !== undefined && !backupState.isFile()) {
+      refuse('.env.backup beside it is not a plain file')
+      continue
+    }
+    const env = readText(absolute)
+    if (env === undefined) {
+      refuse('it is not UTF-8')
+      continue
+    }
+    const fault = env === null ? null : faultOf(splitEnv(env), exampleNames)
+    if (fault !== null) {
+      refuse(fault)
+      continue
+    }
+
+    const result = syncEnv(example, env, pastLinesOf(root, examplePath))
     if (result.text === env) {
       console.log(`${envPath}: up to date`)
       continue
     }
     const changed = changedNames(example, env, result.text)
     if (changed.length > 0) {
-      console.log(
-        `${envPath}: left alone, the rebuilt file would read ${changed.join(', ')} differently`,
-      )
-      isAnyRefused = true
+      refuse(`the rebuilt file would read ${changed.join(', ')} differently`)
       continue
     }
     isAnyChange = true
-    const notes = [
-      env === null ? 'created' : 'comments and order from the example',
-    ]
+    const notes: string[] = []
+    if (env !== null) notes.push('comments and order from the example')
     if (result.added.length > 0) notes.push(`added ${result.added.join(', ')}`)
-    if (result.extra.length > 0)
+    if (result.extra.length > 0) {
       notes.push(`kept at the end ${result.extra.join(', ')}`)
-    if (result.dropped.length > 0) {
-      const dropped = result.dropped.map((line) => `line ${line}`).join(', ')
-      notes.push(`comments the example lacks dropped: ${dropped}`)
     }
-    if (env !== null && !isCheck) notes.push('the old one in .env.backup')
-    console.log(
-      `${envPath}: ${isCheck ? 'would change' : 'updated'} (${notes.join('; ')})`,
-    )
-    if (isCheck) continue
+    if (isCheck) {
+      const verb = env === null ? 'would be created' : 'would change'
+      console.log(`${envPath}: ${verb}${inParentheses(notes)}`)
+      continue
+    }
 
-    const mode = env === null ? 0o600 : statSync(absolute).mode & 0o777
-    if (env !== null) {
-      const backup = `${absolute}.backup`
-      copyFileSync(absolute, backup)
-      chmodSync(backup, mode)
+    try {
+      writeEnv(absolute, result.text, env === null)
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? 'an error'
+      console.log(`${envPath}: not written (${code}), the file is as it was`)
+      isAnyRefused = true
+      continue
     }
-    const temporary = `${absolute}.${process.pid}.tmp`
-    writeFileSync(temporary, result.text, { mode })
-    // The umask narrows the mode a new file is created with.
-    chmodSync(temporary, mode)
-    renameSync(temporary, absolute)
+    if (env !== null) notes.push('the old one in .env.backup')
+    const verb = env === null ? 'created' : 'updated'
+    console.log(`${envPath}: ${verb}${inParentheses(notes)}`)
   }
 
   if (isAnyRefused || (isCheck && isAnyChange)) process.exit(1)
