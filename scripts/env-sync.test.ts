@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  ambiguousNames,
   EXTRA_NOTE,
   isInFolder,
   parseEnv,
   repeatedNames,
   syncEnv,
+  unclearNames,
 } from './env-sync.ts'
 
 const EXAMPLE = [
@@ -30,14 +30,14 @@ describe('parseEnv', () => {
     ].join('\n')
     expect(parseEnv(text)).toEqual([
       {
-        isAmbiguous: false,
+        hasUnclearEnd: false,
         kind: 'variable',
         line: 1,
         name: 'KEY',
         raw: 'KEY="-----BEGIN KEY-----\nabc\n-----END KEY-----"',
       },
       {
-        isAmbiguous: false,
+        hasUnclearEnd: false,
         kind: 'variable',
         line: 4,
         name: 'NEXT',
@@ -58,7 +58,7 @@ describe('parseEnv', () => {
     expect(parseEnv('# OLD=1\nexport NEW=2\n')).toEqual([
       { kind: 'commented', line: 1, name: 'OLD', raw: '# OLD=1' },
       {
-        isAmbiguous: false,
+        hasUnclearEnd: false,
         kind: 'variable',
         line: 2,
         name: 'NEW',
@@ -82,11 +82,20 @@ describe('parseEnv', () => {
   })
 })
 
-describe('ambiguousNames', () => {
-  it('names a value Node ends at an escaped quote and dotenv does not', () => {
-    const text = 'A="C:\\dir\\"\nB=fake-b\nC="x"\n'
-    expect(ambiguousNames(parseEnv(text))).toEqual(['A'])
-    expect(ambiguousNames(parseEnv('A="one \\" two"\nB=2\n'))).toEqual([])
+describe('unclearNames', () => {
+  it('names a value Node ends at an escaped quote and dotenv on a later line', () => {
+    expect(unclearNames(parseEnv('A="one \\" two\nthree"\nB=2\n'))).toEqual([
+      'A',
+    ])
+  })
+
+  it('names a value whose quote never closes', () => {
+    expect(unclearNames(parseEnv('B="x"\nKEY="abc\n'))).toEqual(['KEY'])
+  })
+
+  it('leaves a value both close alike, a trailing backslash included', () => {
+    const text = 'A="C:\\dir\\"\nB=fake-b\nC="x"\nD="one \\" two"\n'
+    expect(unclearNames(parseEnv(text))).toEqual([])
   })
 })
 
@@ -193,6 +202,14 @@ describe('syncEnv', () => {
       result.text.endsWith(`${EXTRA_NOTE}\nKEY: fake\nfake-token-on-its-own\n`),
     ).toBe(true)
     expect(syncEnv(EXAMPLE, result.text).text).toBe(result.text)
+  })
+
+  it('keeps a commented-out value under any name and any number of #', () => {
+    const result = syncEnv(
+      EXAMPLE,
+      '# MY-KEY=fake\n## OLD=fake\n# my.key=fake\n',
+    )
+    expect(result.extra).toEqual(['# MY-KEY', '# OLD', '# my.key'])
   })
 
   it('keeps a commented-out multiline value whole', () => {

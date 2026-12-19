@@ -21,12 +21,13 @@ import { dirname, join, relative, resolve } from 'node:path'
  * secret nobody wants lost. A `.env` that does not exist yet is created from its example.
  *
  * It prints names and never values. Before it changes a `.env`, it copies it to `.env.backup`
- * beside it, replacing the backup of the run before; the root's `.gitignore` and
- * `.dockerignore` leave out every `.env.*` but `.env.example`, so neither the backup nor the
+ * beside it, replacing the backup of the run before. The root's `.gitignore` ignores every
+ * `.env.*` but `.env.example` and `.dockerignore` every `.env.*`, so neither the backup nor the
  * temporary file the new content is renamed over `.env` from can be committed or reach an
  * image. Both keep the file's mode. A `.env` it cannot rebuild safely is left alone and named:
- * one that is a symbolic link, assigns a name twice, or has a double-quoted value Node's
- * `--env-file` and dotenv end on different lines.
+ * one that is a symbolic link, assigns a name twice, or has a quoted value whose end is unclear,
+ * because it never closes or Node's `--env-file` and dotenv close it on different lines; moved,
+ * such a value would take in the lines after it.
  *
  * Usage: `pnpm env:sync [--check] [folder…]`, a folder relative to where it is typed. With no
  * folder, every tracked `.env.example` of the repository. `--check` writes nothing, says what
@@ -47,10 +48,10 @@ export type EnvPart =
       name: string
       raw: string
       /**
-       * True when a double-quoted value ends on another line for Node's `--env-file`, which
-       * closes it at the first quote, than for dotenv, which skips a quote after a backslash.
+       * True when a quoted value never closes, or ends on another line for Node's `--env-file`,
+       * which closes it at the first quote, than for dotenv, which may skip one after a backslash.
        */
-      isAmbiguous: boolean
+      hasUnclearEnd: boolean
     }
 
 /** What syncing one `.env` with its example gives. */
@@ -72,25 +73,24 @@ export const EXTRA_NOTE =
 // The name is whatever stands before `=` without a space, as Node's `--env-file` reads it.
 const ASSIGNMENT = /^\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
 
-const COMMENTED_ASSIGNMENT =
-  /^\s*#\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/
+const COMMENTED_ASSIGNMENT = /^\s*#+\s*(?:export\s+)?([^\s=#][^\s=]*)\s*=(.*)$/
 
-const COMMENT_MARK = /^\s*#\s?/
+const COMMENT_MARK = /^\s*#+\s?/
 
 /**
  * Where a quoted value that opens on the first line closes, as the index of the line that
- * holds its closing quote; the first line itself when the value is not quoted or never closes.
+ * holds its closing quote; the first line itself when the value is not quoted.
  *
  * @param lines The value's lines, the first of them from the assignment.
  * @param value What follows the `=` on the assignment's line.
- * @param isEscapeAware Whether a backslash keeps a double quote from closing, as in dotenv.
- * @returns The index into `lines` of the assignment's last line.
+ * @param isEscapeAware Whether a backslash can keep a double quote from closing, as in dotenv.
+ * @returns The index into `lines` of the assignment's last line, or `null` when it never closes.
  */
 function lastLineOf(
   lines: string[],
   value: string,
   isEscapeAware: boolean,
-): number {
+): number | null {
   const opening = value.trimStart()[0]
   if (opening !== '"' && opening !== "'" && opening !== '`') return 0
   const afterOpening = value.slice(value.indexOf(opening) + 1)
@@ -98,7 +98,7 @@ function lastLineOf(
   for (let index = 1; index < lines.length; index++) {
     if (closes(lines[index], opening, isEscapeAware)) return index
   }
-  return 0
+  return null
 }
 
 /**
@@ -106,12 +106,20 @@ function lastLineOf(
  *
  * @param text The piece of the value.
  * @param quote The quote it opened with.
- * @param isEscapeAware Whether a backslash keeps a double quote from closing.
+ * @param isEscapeAware Whether a backslash can keep a double quote from closing: as in dotenv,
+ *   a quote after one closes only when nothing but a comment follows it on the line.
  * @returns True when the quote closes in `text`.
  */
 function closes(text: string, quote: string, isEscapeAware: boolean): boolean {
   for (let index = 0; index < text.length; index++) {
     if (isEscapeAware && quote === '"' && text[index] === '\\') {
+      const after = text.slice(index + 2).trim()
+      if (
+        text[index + 1] === quote &&
+        (after === '' || after.startsWith('#'))
+      ) {
+        return true
+      }
       index++
     } else if (text[index] === quote) {
       return true
@@ -137,9 +145,11 @@ export function parseEnv(text: string): EnvPart[] {
     const assignment = ASSIGNMENT.exec(bare[index])
     if (assignment !== null) {
       const rest = bare.slice(index)
-      const last = index + lastLineOf(rest, assignment[2], true)
+      const escaped = lastLineOf(rest, assignment[2], true)
+      const plain = lastLineOf(rest, assignment[2], false)
+      const last = index + (escaped ?? 0)
       parts.push({
-        isAmbiguous: last !== index + lastLineOf(rest, assignment[2], false),
+        hasUnclearEnd: escaped === null || escaped !== plain,
         kind: 'variable',
         line: index + 1,
         name: assignment[1],
@@ -155,7 +165,7 @@ export function parseEnv(text: string): EnvPart[] {
       const block = bare
         .slice(index, end)
         .map((line) => line.replace(COMMENT_MARK, ''))
-      const last = index + lastLineOf(block, commented[2], true)
+      const last = index + (lastLineOf(block, commented[2], true) ?? 0)
       parts.push({
         kind: 'commented',
         line: index + 1,
@@ -171,16 +181,16 @@ export function parseEnv(text: string): EnvPart[] {
 }
 
 /**
- * The names whose double-quoted value Node's `--env-file` and dotenv end on different lines,
- * each named once.
+ * The names whose quoted value never closes or closes on different lines for Node's
+ * `--env-file` and dotenv, each named once.
  *
  * @param parts The file's parts.
  * @returns The names in the file's order.
  */
-export function ambiguousNames(parts: EnvPart[]): string[] {
+export function unclearNames(parts: EnvPart[]): string[] {
   const names = new Set<string>()
   for (const part of parts) {
-    if (part.kind === 'variable' && part.isAmbiguous) names.add(part.name)
+    if (part.kind === 'variable' && part.hasUnclearEnd) names.add(part.name)
   }
   return [...names]
 }
@@ -346,10 +356,10 @@ function main(): void {
       isAnyRefused = true
       continue
     }
-    const ambiguous = ambiguousNames(parts)
-    if (ambiguous.length > 0) {
+    const unclear = unclearNames(parts)
+    if (unclear.length > 0) {
       console.log(
-        `${envPath}: left alone, Node and dotenv end the quoted value of ${ambiguous.join(', ')} on different lines`,
+        `${envPath}: left alone, where the quoted value of ${unclear.join(', ')} ends is unclear`,
       )
       isAnyRefused = true
       continue
