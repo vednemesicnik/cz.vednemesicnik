@@ -1035,18 +1035,36 @@ after the first (decided 5 Dec 2026): on the first sign-in the app looks for gue
 name, sends a code to the old address and, once it is entered, rewrites the invitee's address in
 meetings that are still running.
 
+## Portál, the intranet
+
+[Portál](../../portal/docs/architecture.md) (`apps/portal`) shows a member what waits for them in
+the association's apps. It asks Schůzky `POST /api/v1/portal/waiting` with `{ "email" }` in an
+envelope signed with `SOURCE_SECRET_PORTAL` (the server kit's `answerPortalWaiting`, five minutes
+either way); without the secret the path answers 404. The path is outside the session, the sign-in
+and CSRF (`outsideApi()` in `app/router.ts`): it reads its own body, capped at 4 KiB, and sets no
+cookie.
+
+The answer is one `meetings` card, read from the database alone, never from Google
+(`app/actions/api/portal/answer-waiting.ts`): the count of the address's meetings tagged _Čeká na
+vás_, the number beside _Schůzky_ in the panel (`portalWaiting()` in `domain/overview.ts`), the
+nearest last day of voting among them as `dueOn`, and a link to `/`. Somebody with nothing waiting
+gets a card of 0; an address that never signed in and is invited to no current meeting, an empty
+list. Counts, a day and a link only: never a meeting's title, its dates, its invitees or their
+votes.
+
 ## Configuration
 
-| Variable                                                  | Meaning                                                                                                                       |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                                                         |
-| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither                                   |
-| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts; required in production                                     |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                     |
-| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token (base64 of 32 bytes), sessions; both required in production                     |
-| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                |
-| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                     |
-| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                 |
-| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                         |
-| `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https` |
-| `UCTY_STATUS_SECRET`                                      | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Účty, at least 32 characters; without it the app never asks    |
+| Variable                                                  | Meaning                                                                                                                                         |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTHORIZED_DOMAIN`                                       | the domain whose accounts may sign in                                                                                                           |
+| `INITIAL_ADMIN_EMAIL`                                     | the first administrator, read while there is none; production refuses to start with neither                                                     |
+| `APP_ACCOUNT_EMAIL`                                       | `schuzky.app@vednemesicnik.cz`; the only account Settings accepts; required in production                                                       |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                | the Internal OAuth client                                                                                                                       |
+| `TOKEN_KEY`, `SESSION_SECRET`                             | encryption of the app account's refresh token (base64 of 32 bytes), sessions; both required in production                                       |
+| `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` | the existing membership script                                                                                                                  |
+| `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                                       |
+| `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                                   |
+| `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                                           |
+| `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https`                   |
+| `UCTY_STATUS_SECRET`                                      | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Účty, at least 32 characters; without it the app never asks                      |
+| `SOURCE_SECRET_PORTAL`                                    | proves Portál's question of what waits, the value of `SOURCE_SECRET_SCHUZKY` in Portál, at least 32 characters; without it the path answers 404 |
