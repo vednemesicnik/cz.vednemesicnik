@@ -451,7 +451,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
 3. _Kalendář spolku_: pick the calendar _Schůzky_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
-   (`vsichni@vednemesicnik.cz`, which the membership script's `allowedGroups` lists).
+   (`vsichni@`, which the membership script's `allowedGroups` lists).
 
 Then the round trip:
 
@@ -543,9 +543,10 @@ What the gate hid until `portal-v1.0.0`, once, in production:
 
 1. Sign in at `https://portal.vednemesicnik.cz` as `PORTAL_INITIAL_ADMIN_EMAIL`, the first
    administrator.
-2. Settings: the sections _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`),
-   both listed in the membership script's `allowedGroups`;
-   mark _Spolek_ as the section whose members keep the links, and set the order.
+2. Settings: the sections _Členstvo spolku_ (the group `vsichni@`), _Šéfredaktorstvo_
+   (`sefredaktorstvo@`), _Vedení spolku_ (`vedeni@`) and _Korektura_ (`korektura@`), every group
+   listed in the membership script's `allowedGroups`; mark _Členstvo spolku_ as the section whose
+   members keep the links, and set the order. The names went through the copywriter.
 3. On `/links`, put the links of each section and of _Pro všechny_ in place.
 4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
    shows on the overview. On a first deploy a failing source shows no card at all, since nothing
