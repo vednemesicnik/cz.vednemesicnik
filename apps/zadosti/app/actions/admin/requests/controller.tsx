@@ -21,6 +21,7 @@ import { decisionEmail } from '../../../mail/decision-email.server.ts'
 import { requireDecider, type SignedInPerson } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
+import { retryHref } from '../../../ui/retry-href.ts'
 import { adminFrame } from '../admin-frame.ts'
 import { UnsurePage } from '../unsure-page.tsx'
 import { ListPage } from './list-page.tsx'
@@ -112,7 +113,16 @@ export default function createRequestsController({
     let standing = kind === null ? 'not' : context.auth.identity.access.kinds.get(kind.id)
     if (kind !== null && standing === 'unknown') {
       return context.render(
-        <UnsurePage about="request" active="none" frame={await frameOf(context)} title="Žádost" />,
+        <UnsurePage
+          about="request"
+          active="none"
+          frame={{
+            ...(await frameOf(context)),
+            // An action answers with this page too, and only the request's page is there to ask again.
+            retryHref: retryHref(new URL(routes.admin.requests.show.href({ id }), context.url)),
+          }}
+          title="Žádost"
+        />,
       )
     }
     if (kind === null || standing !== 'decides') return NOT_FOUND()

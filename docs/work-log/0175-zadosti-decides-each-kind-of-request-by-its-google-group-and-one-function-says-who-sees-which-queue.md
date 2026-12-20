@@ -38,7 +38,7 @@ Settings now writes, and people other than the administrator sign in.
 - A new kind is a definition in `request-kinds.ts`, its form and its queue's columns; access,
   Portál's card and Settings' row follow from the definition.
 - The status API stays about account requests only; a kind that needs one gets its own contract.
-- Each kind's public path is not decided here; the first second form (#1587) decides the scheme,
+- Each kind's public path is not decided here; the second kind's form (#1587) decides the scheme,
   and `/?from=…` keeps leading to the account form.
 - The current state is in [apps/zadosti/docs/architecture.md](../../apps/zadosti/docs/architecture.md)
   § Data model and [apps/zadosti/docs/security.md](../../apps/zadosti/docs/security.md)

@@ -13,10 +13,11 @@ PRAGMA foreign_keys = OFF;
 BEGIN;
 
 -- Everybody who signed in to the administration, the administrator and the members of the kinds'
--- groups alike: who a decision, a correction or a change of a group names. `administrators` keeps
--- only who `ADMIN_EMAIL` lists, which every start prunes, so nothing refers to it any more. A
--- person is seeded from each administrator's address under the oldest row's ID, so a reference
--- keeps its value; the other rows of the same address are mapped to it.
+-- groups alike: who a decision, a correction or a change of a group names. `administrators` stays
+-- as the history of `ADMIN_EMAIL`, which every start reconciles, and nothing refers to it any
+-- more. A person is seeded from each administrator's address under the oldest row's ID, so a
+-- reference keeps its value, with the newest name Google gave that address; the other rows of the
+-- same address are mapped to it.
 CREATE TABLE people (
   id TEXT PRIMARY KEY NOT NULL,
   email TEXT NOT NULL UNIQUE,
@@ -25,7 +26,11 @@ CREATE TABLE people (
 ) STRICT;
 
 INSERT INTO people (id, email, display_name, first_seen_at)
-SELECT a.id, a.email, a.display_name, a.added_at
+SELECT a.id, a.email,
+  (SELECT b.display_name FROM administrators AS b
+   WHERE b.email = a.email AND b.display_name IS NOT NULL
+   ORDER BY b.rowid DESC LIMIT 1),
+  a.added_at
 FROM administrators AS a
 WHERE a.rowid = (SELECT min(b.rowid) FROM administrators AS b WHERE b.email = a.email)
 ORDER BY a.rowid;

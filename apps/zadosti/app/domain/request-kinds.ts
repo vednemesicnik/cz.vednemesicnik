@@ -1,9 +1,10 @@
+import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
+
 /**
  * The kinds of request Žádosti takes (product § Decisions). A kind lives in code, with its form,
  * its mails and its rules; which Google group decides it is set in Settings (`kind_groups`). A
  * request's `kind` column holds the `id`.
  */
-
 export type RequestKind = {
   /** What the `kind` column, `?kind=` and the Settings' dialog path carry. */
   id: string
@@ -28,7 +29,7 @@ export const ACCOUNT_KIND: RequestKind = {
   id: 'account',
   isDecidedByAdministrator: true,
   portalCard: 'requests',
-  queueLabel: 'Žádosti o účet',
+  queueLabel: keepOneLetterWords('Žádosti o účet'),
   queueObject: 'účet',
 }
 

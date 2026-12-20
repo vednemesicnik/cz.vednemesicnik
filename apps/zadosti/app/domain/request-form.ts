@@ -51,7 +51,8 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   let lastName = text(form, 'lastName')
   let email = text(form, 'email')
   let message = text(form, 'message')
-  let role = ACCOUNT_ROLES.find((each) => each === form.get('role'))
+  // A form drawn before the field was renamed from `kind` still sends `kind`.
+  let role = ACCOUNT_ROLES.find((each) => each === (form.get('role') ?? form.get('kind')))
 
   if (
     role === undefined ||

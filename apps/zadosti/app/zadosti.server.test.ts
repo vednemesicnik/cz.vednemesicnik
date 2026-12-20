@@ -201,6 +201,17 @@ describe('createZadosti', () => {
     )
   })
 
+  it('refuses a fake membership script in production', async () => {
+    await assert.rejects(
+      createZadosti(PRODUCTION, { membership: async () => ({ status: 'unavailable' }) }),
+      /Falešné členství/,
+    )
+  })
+
+  it("refuses kinds of request other than the code's in production", async () => {
+    await assert.rejects(createZadosti(PRODUCTION, { kinds: [] }), /Jiné druhy žádostí/)
+  })
+
   it('refuses a form whose body is not UTF-8 without a 500 or a report', async () => {
     let reported: unknown[] = []
     let app = await createZadosti(

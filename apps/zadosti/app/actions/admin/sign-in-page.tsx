@@ -39,8 +39,8 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
 }
 
 /**
- * `20a`: the way in for the administrator and the members of the kinds' groups, with a refusal after the return from Google; `20t`
- * after the sign-in ran out; `20u` after leaving. The way to Google is a whole-page navigation
+ * `20a`: the way in for the administrator and the members of the kinds' groups, with a refusal
+ * after the return from Google; `20t` after the sign-in ran out; `20u` after leaving. The way to Google is a whole-page navigation
  * (`data-rmx-document`): the client runtime would otherwise fetch it within the page, and the
  * browser refuses to follow that fetch to accounts.google.com.
  */

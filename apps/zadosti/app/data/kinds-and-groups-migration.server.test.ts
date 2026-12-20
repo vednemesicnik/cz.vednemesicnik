@@ -145,7 +145,11 @@ describe('the kinds and groups migration (#1586)', () => {
       assert.deepEqual(
         await rows(db, 'SELECT id, email, display_name FROM people ORDER BY rowid'),
         [
-          { display_name: null, email: 'marie.horakova@vednemesicnik.test', id: MARIE_OLD },
+          {
+            display_name: 'Marie Horáková',
+            email: 'marie.horakova@vednemesicnik.test',
+            id: MARIE_OLD,
+          },
           { display_name: 'Tomáš Dvořák', email: 'tomas.dvorak@vednemesicnik.test', id: TOMAS },
         ],
       )

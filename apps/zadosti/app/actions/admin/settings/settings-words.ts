@@ -24,7 +24,9 @@ export function deciderLine(kind: RequestKind, hasGroup: boolean): string | null
 
 /** `20f`: the note under a kind whose group the membership service does not know. */
 export function unknownGroupNote(kind: RequestKind, group: string): string {
-  let first = `Požádejte správce domény o povolení ověřování členství ve skupině ${group}.`
+  let first = keepOneLetterWords(
+    `Požádejte správce domény o povolení ověřování členství ve skupině ${group}.`,
+  )
   return kind.isDecidedByAdministrator
     ? tied`${first} Bez ověření členství může o žádostech o ${kind.queueObject} rozhodovat jen správce.`
     : tied`${first} Bez ověření členství žádosti o ${kind.queueObject} nikdo nevidí.`

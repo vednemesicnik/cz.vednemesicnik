@@ -54,8 +54,8 @@ administrator is not a member of any kind's group by being the administrator: an
 requests reach them only through its group.
 
 The app has no Google account of its own in the first version: it calls no Google API beyond the
-administrators' sign-in. Its e-mails go through a mail service in Apps Script, like every e-mail
-of the estate ([architecture.md](architecture.md#identities)).
+sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
+whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
 
 ## The journey
 
@@ -172,7 +172,7 @@ app does not check that an address is free (decision 4): the Admin console refus
 | E-mail        | To                                          | When                    | Carries                                                                                                                                             |
 | ------------- | ------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Code          | the contact address                         | the form is sent        | the code under the logo, and nothing the form carried: no name, no link, no Reply-To (as the membership application)                                |
-| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which kind, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
+| Notice        | the administrator's address (`ADMIN_EMAIL`) | the code is entered     | who, which role, the message, the proposed address, a link to the request, Reply-To the contact address the code proved                             |
 | Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
 | Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
 
@@ -214,7 +214,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    changes Settings and always decides the account requests. Decided 30 Nov, changed 2 Dec 2026
    (#1189) and 20 Dec 2026 (#1586).
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
-   _šéfredaktor(ka)_, the only two kinds, and the administrator decides; the administrator can
+   _šéfredaktor(ka)_, the only two roles, and the administrator decides; the administrator can
    open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
    are the exceptions (a new member gets an account on admission), too few to earn two signed
    calls into the membership sheet and Publikace's access list. A later version may show a hint

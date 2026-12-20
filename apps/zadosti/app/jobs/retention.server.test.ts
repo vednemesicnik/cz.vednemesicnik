@@ -78,6 +78,11 @@ describe('the nightly retention', () => {
         sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
             VALUES ('session', 'prihlasena@vednemesicnik.test', '{}', ${at}, ${at}, ${at})`,
       )
+      // A session nobody is signed into has no address, and must not keep everybody.
+      await database.exec(
+        sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
+            VALUES ('anonymous', NULL, '{}', ${at}, ${at}, ${at})`,
+      )
 
       await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 

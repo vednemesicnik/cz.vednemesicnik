@@ -6,7 +6,7 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
-import type { AdminFrame } from '../../actions/admin/admin-frame.ts'
+import type { AdminFrame } from '../admin-frame.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
 
 export type LayoutProps = {

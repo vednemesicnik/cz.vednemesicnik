@@ -71,7 +71,7 @@ export function createPersonStore(database: Database): PersonStore {
               WHERE id NOT IN (SELECT decided_by FROM requests WHERE decided_by IS NOT NULL)
                 AND id NOT IN (SELECT person_id FROM request_events WHERE person_id IS NOT NULL)
                 AND id NOT IN (SELECT person_id FROM group_changes)
-                AND email NOT IN (SELECT email FROM sessions)`,
+                AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.email = people.email)`,
         )
         return result.affectedRows ?? 0
       })

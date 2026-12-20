@@ -13,7 +13,7 @@ import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
-import type { AdminFrame } from '../../actions/admin/admin-frame.ts'
+import type { AdminFrame } from '../admin-frame.ts'
 import { routes } from '../../routes.ts'
 
 /** The section a page belongs to: a queue by its kind's ID, Settings, or none. */

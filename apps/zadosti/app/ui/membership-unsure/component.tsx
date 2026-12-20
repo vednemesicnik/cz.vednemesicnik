@@ -15,13 +15,6 @@ export type MembershipUnsureProps = {
   retryHref: string
 }
 
-/** The same address with `?retry=1`, which asks the membership script again (_Zkusit znovu_). */
-export function retryHref(url: URL): string {
-  let again = new URL(url)
-  again.searchParams.set('retry', '1')
-  return `${again.pathname}${again.search}`
-}
-
 /**
  * The strip of `20y`: the membership script did not answer about a kind's group, so the page
  * shows nothing of that kind and says so, with _Zkusit znovu_.
@@ -33,7 +26,7 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
       <Callout tone="warning">
         {about === 'queues' ? (
           <>
-            <CalloutTitle>V panelu mohou chybět některé druhy žádostí</CalloutTitle>
+            <CalloutTitle>{tied`V panelu mohou chybět některé druhy žádostí`}</CalloutTitle>
             {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
           </>
         ) : (
