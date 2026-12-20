@@ -77,7 +77,9 @@ backup_app() {
 }
 backup "$DATABASE_URL" "$WEB" "db/backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
-backup_app "$ZADOSTI_DATABASE_PATH" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz"
+# A machine still on an image from before the rename (#1585), as the deploy of the rename backs up
+# before it starts the new one, knows the file only as UCTY_DATABASE_PATH.
+backup_app "${ZADOSTI_DATABASE_PATH:-$UCTY_DATABASE_PATH}" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$SCHUZKY_DATABASE_PATH" SCHUZKY "$SCHUZKY" "db/schuzky-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PORTAL_DATABASE_PATH" PORTAL "$PORTAL" "db/portal-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the
@@ -89,7 +91,7 @@ object-store ls db/ | while read -r _ NAME; do
     db/backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c11-20 | tr -d -) ;;
     db/publikace-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c21-30 | tr -d -) ;;
     db/zadosti-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c19-28 | tr -d -) ;;
-    # Účty's, from before it was renamed Žádosti (#1585), until they age out.
+    # Backups of Účty, from before it was renamed Žádosti (#1585), until they age out.
     db/ucty-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c16-25 | tr -d -) ;;
     db/schuzky-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c19-28 | tr -d -) ;;
     db/portal-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c18-27 | tr -d -) ;;

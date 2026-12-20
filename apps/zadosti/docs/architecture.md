@@ -286,7 +286,7 @@ The e-mail goes after the commit. A mail failure keeps the decision, writes `mai
 history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
 retry is one message. The key names the request by its `rowid`, which the migration to CUIDs set
 to each row's old number, so a decision e-mail that went before it, its answer lost, is not sent
-twice after it. A sent decision e-mail stamps `decision_mailed_at`; the request's page offers
+twice after it. The keys took the prefix `zadosti-` with the rename (#1585), so that guarantee does not reach across its deploy. A sent decision e-mail stamps `decision_mailed_at`; the request's page offers
 _Poslat znovu_ while a decided request has none, and every failed attempt is one more `mail_failed`
 row. A decision is never changed: one posted for a request another window decided first writes
 nothing. The notice of a new request fails the same way, without _Poslat znovu_: it goes once.

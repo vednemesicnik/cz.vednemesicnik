@@ -22,9 +22,17 @@ their host and cannot.
   exists and the new one does not. Nothing is moved by hand and no write is lost in between.
 - **Sessions do not survive.** The administrator signs in again, and an applicant halfway
   through the code starts over.
-- **The secrets are copied on the machine.** The `UCTY_` values are piped from the running
-  machine into `fly secrets import --stage` under `ZADOSTI_`, so nobody sees them. The old ones
-  are unset after the deploy.
+- **The deploy backs the file up under its old name.** The pre-migration backup runs on the old
+  machine, which knows the database only as `UCTY_DATABASE_PATH`, so the backup script falls back to
+  it. A rollback across this deploy has to move the file back by hand (`docs/_deploy-to-fly.md`).
+- **The secrets are copied on the machine.** The values of the `UCTY_` secrets, named one by one
+  (never every `UCTY_` variable, since the image's own `UCTY_APP_ORIGIN` or `UCTY_DATABASE_PATH`
+  would then override the new ones), are piped from the running machine into
+  `fly secrets import --stage` under `ZADOSTI_`, so nobody sees them. The old ones are unset after
+  the deploy.
+- **E-mail keys start again too.** The idempotency keys are now prefixed `zadosti-`, so a decision
+  e-mail lost before the deploy and sent again after it could arrive twice. Účty had no traffic
+  worth guarding, so the keys were not kept.
 - **Versions start again at `zadosti-v1.0.0`**, after `ucty-v1.0.0` to `ucty-v1.4.0`. The
   release script names a first version 1.0.0, and carrying 1.5.0 over would need an alias in
   the script for nothing anybody reads. The old tags and Releases stay as history.
