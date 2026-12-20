@@ -375,12 +375,10 @@ step of the epic #1174. **The database starts empty** at `/data/zadosti.sqlite` 
 start.
 
 Žádosti went live as Účty on `ucty.vednemesicnik.cz` with `UCTY_` variables and was renamed in
-#1585. The machine's entry point (`scripts/docker-entry-point-fly.sh`) moves `/data/ucty.sqlite`
-to `ZADOSTI_DATABASE_PATH` at the first start that finds the old file and no new one. The old host
-answers 404 like any host nobody serves; its CNAME, its certificate and its redirect URI in the
-OAuth client go once the rename is deployed. A rollback to an image from before the rename finds
-no `/data/ucty.sqlite` and starts Účty on an empty file: move `/data/zadosti.sqlite` back to
-`/data/ucty.sqlite` by hand before it starts, or restore Účty from the deploy's backup. Once the `UCTY_` secrets are unset, it also refuses to start until they are set again from the `ZADOSTI_` ones, so they are unset only when the rename is known to work.
+#1585, released on 20 Dec 2026: the database moved to `/data/zadosti.sqlite` at the first start,
+and the `UCTY_` secrets, the `ucty` CNAME, its certificate and its redirect URI are gone. Nothing
+serves `ucty.vednemesicnik.cz`, and an image from before the rename no longer starts: it finds
+neither its secrets nor its file.
 
 After the deploy, the round trip in production:
 
