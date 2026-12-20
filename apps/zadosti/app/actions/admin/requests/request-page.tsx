@@ -42,13 +42,15 @@ import {
   NAME_MAX_LENGTH,
   type NameForm,
   type NameProblem,
-  REQUEST_KIND_LABELS,
+  ACCOUNT_ROLE_LABELS,
 } from '../../../domain/request-form.ts'
+import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { calendarDate, clockTime } from '../../../domain/time.ts'
-import type { SignedInAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
+import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import type { AdminFrame } from '../admin-frame.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
 import { RequestStatus } from './request-status.tsx'
@@ -63,13 +65,14 @@ export type RequestDialog =
   | { form: DeclineForm; kind: 'decline' }
 
 export type RequestPageProps = {
-  administrator: SignedInAdministrator
   dialog?: RequestDialog
+  frame: AdminFrame
   history: readonly RequestEvent[]
+  /** The request's kind, which the person decides. */
+  kind: RequestKind
   request: VerifiedRequest
   /** The report the previous request left (`20l`, `20n`, `20p`). */
   toast?: PageToast
-  waiting: number
 }
 
 /* Google's Admin console, where the administrator creates the user (decision 2). */
@@ -471,7 +474,7 @@ function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: strin
  */
 export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
-    let { administrator, dialog, history, request, toast, waiting } = handle.props
+    let { dialog, frame, history, kind, request, toast } = handle.props
     let { decision } = request
     let id = request.id
     let name = `${request.firstName} ${request.lastName}`
@@ -482,21 +485,25 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     return (
       <Document title={name}>
         <Layout
-          active="requests"
-          administrator={administrator}
+          active={{ queue: kind.id }}
+          frame={frame}
           isInert={dialog !== undefined}
-          title="Žádosti o účet"
+          title={kind.queueLabel}
           toast={toast}
-          waiting={waiting}
         >
           <div mix={columnStyle}>
             {/* The tab the request is listed in, so going through declined ones stays there. */}
-            <ParentLink href={listHref(request.state)}>Žádosti o účet</ParentLink>
+            <ParentLink href={listHref({ kind: kind.id, state: request.state })}>
+              {kind.queueLabel}
+            </ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <DetailHeader>
               <PageTitle>{name}</PageTitle>
               <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
             </DetailHeader>
+            {frame.isUnsure ? (
+              <MembershipUnsure about="queues" retryHref={frame.retryHref} />
+            ) : null}
             {decision !== null && decision.mailedAt === null ? (
               <UnsentCallout kind={decision.kind} requestId={id} />
             ) : null}
@@ -505,7 +512,9 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 <Fact label="Kontaktní e-mail">
                   {request.contactEmail} <span mix={metaStyle}>· ověřený kódem</span>
                 </Fact>
-                <Fact label="Účet chce jako">{REQUEST_KIND_LABELS[request.kind]}</Fact>
+                {request.role === null ? null : (
+                  <Fact label="Účet chce jako">{ACCOUNT_ROLE_LABELS[request.role]}</Fact>
+                )}
                 {origin === null ? null : <Fact label="Odkud žádost přišla">{origin}</Fact>}
                 {request.message === '' ? null : (
                   <Fact label="Zpráva">

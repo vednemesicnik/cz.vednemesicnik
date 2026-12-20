@@ -51,9 +51,10 @@ function insert(
 ) {
   database
     .prepare(
-      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, message, created_at,
-         verified_at, done_at, declined_at, decline_reason)
-       VALUES (?, 'Tereza', 'Vlková', ?, 'member', 'Píšu do rubriky Kultura.', ?, ?, ?, ?, ?)`,
+      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, account_role, message,
+         created_at, verified_at, done_at, declined_at, decline_reason)
+       VALUES (?, 'Tereza', 'Vlková', ?, 'account', 'member', 'Píšu do rubriky Kultura.', ?, ?, ?,
+         ?, ?)`,
     )
     .run(
       newRowId(),
@@ -117,7 +118,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       insert(database, 'ondrej.benes@external.test', {})
       insert(database, 'klara.dvorakova@external.test', { done: NEWER, verified: OLDEST })
       assert.deepEqual(await cardsOf(await ask(app, MARIE)), [
-        { count: 0, href: `${ORIGIN}/admin/requests`, kind: 'requests' },
+        { count: 0, href: `${ORIGIN}/admin/requests?kind=account`, kind: 'requests' },
       ])
     } finally {
       await app.close()
@@ -135,7 +136,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       assert.deepEqual(await cardsOf(response), [
         {
           count: 2,
-          href: `${ORIGIN}/admin/requests`,
+          href: `${ORIGIN}/admin/requests?kind=account`,
           kind: 'requests',
           oldestAt: '2026-12-15T09:14:00Z',
         },
@@ -206,8 +207,8 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       await ask(app, JAKUB)
       let portal = lines.filter((line) => line.startsWith('[portal]'))
       assert.deepEqual(portal, [
-        '[portal] portal: 0 waiting',
-        '[portal] portal: nothing, not-administrator',
+        '[portal] portal: account 0 waiting',
+        '[portal] portal: nothing, decides no queue',
       ])
       assert.equal(
         lines.some((line) => line.includes('vednemesicnik.test')),

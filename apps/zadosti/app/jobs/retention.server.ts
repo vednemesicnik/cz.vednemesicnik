@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import { createPersonStore } from '../data/people.server.ts'
 import { createRequestStore } from '../data/requests.server.ts'
 import { now } from '../domain/time.ts'
 import {
@@ -14,12 +15,18 @@ import { SWEEP_INTERVAL_MS } from './session-sweep.server.ts'
 const KEPT_FOR = Temporal.Duration.from({ months: 6 })
 
 /**
- * Deletes the requests decided more than six months ago, with their history. Months are
- * calendar months, counted in UTC. Answers how many went.
+ * Deletes the requests decided more than six months ago, with their history, and then everybody
+ * who signed in whom no request, event, group change or session names any more. Months are
+ * calendar months, counted in UTC. Answers how many requests went.
  */
-export function sweepDecided(database: Database, at: Temporal.Instant = now()): Promise<number> {
+export async function sweepDecided(
+  database: Database,
+  at: Temporal.Instant = now(),
+): Promise<number> {
   let before = at.toZonedDateTimeISO('UTC').subtract(KEPT_FOR).toInstant()
-  return createRequestStore(database).sweepDecided(before)
+  let deleted = await createRequestStore(database).sweepDecided(before)
+  await createPersonStore(database).sweepUnnamed()
+  return deleted
 }
 
 /** The nightly retention (architecture § Background work): once at the start and then every day. */

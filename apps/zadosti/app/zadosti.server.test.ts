@@ -101,7 +101,7 @@ describe('createZadosti', () => {
 
   it('sends a visitor who has not signed in from the administration to the sign-in in production', async () => {
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.href()]) {
+      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.index.href()]) {
         let response = await fetch(path)
         assert.equal(response.status >= 300 && response.status < 400, true, path)
         assert.match(response.headers.get('Location') ?? '', /\/admin\/sign-in/, path)

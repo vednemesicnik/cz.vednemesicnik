@@ -7,7 +7,7 @@ const REQUEST: NoticeRequest = {
   contactEmail: 'petr.maly@external.test',
   firstName: 'Petr',
   id: 'cm4k9w2xq7h5n3p8r6t1v0zb',
-  kind: 'member',
+  role: 'member',
   lastName: 'Malý',
   message: 'Jsem ve spolku od září.\nÚčet mi nezaložili.',
   proposedAddress: 'petr.maly@vednemesicnik.test',

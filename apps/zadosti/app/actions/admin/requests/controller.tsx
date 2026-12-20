@@ -12,17 +12,17 @@ import type {
   VerifiedRequest,
 } from '../../../data/requests.server.ts'
 import { proposeAddress } from '../../../domain/address.ts'
+import { ACCOUNT_KIND, kindById, type RequestKind } from '../../../domain/request-kinds.ts'
 import { parseDeclineForm } from '../../../domain/decision-form.ts'
 import { hasErrors, parseNameForm } from '../../../domain/request-form.ts'
 import { listedStateOf } from '../../../domain/request-state.ts'
 import { now } from '../../../domain/time.ts'
 import { decisionEmail } from '../../../mail/decision-email.server.ts'
-import {
-  requireAdministrator,
-  type SignedInAdministrator,
-} from '../../../middleware/auth.server.ts'
+import { requireDecider, type SignedInPerson } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
+import { adminFrame } from '../admin-frame.ts'
+import { UnsurePage } from '../unsure-page.tsx'
 import { ListPage } from './list-page.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
 
@@ -31,6 +31,7 @@ export type RequestsControllerDependencies = {
   adminEmail: string
   /** Without the `@`. */
   domain: string
+  kinds: readonly RequestKind[]
   /** The mail service of `zadosti@`, for the e-mail about a decision. */
   mailer: Mailer
   requests: RequestStore
@@ -65,38 +66,77 @@ function requestIdOf(value: string | undefined): string | null {
   return isRowId(value) ? value : null
 }
 
-/** What a page of a signed-in administrator draws with, whatever its route's params. */
-type PageContext = Pick<AppContext, 'get' | 'render'> & {
-  auth: { identity: SignedInAdministrator }
+/** What a page of a signed-in person draws with, whatever its route's params. */
+type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
+  auth: { identity: SignedInPerson }
 }
+
+/** A request the person decides, with its kind. */
+type AllowedRequest = { id: string; kind: RequestKind; request: VerifiedRequest }
 
 function backToRequest(id: string): Response {
   return redirect(routes.admin.requests.show.href({ id }), 303)
 }
 
 /**
- * The requests: their list (`20b`), one request (`20c`), the correction of its name (`20k`), its
- * decision (`20d`, `20e`) and _Poslat znovu_ (`20p`).
+ * The queues: one kind's list (`20b`, `20x`), one request (`20c`), the correction of its name
+ * (`20k`), its decision (`20d`, `20e`) and _Poslat znovu_ (`20p`). Each reads the person's access
+ * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
+ * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
+ * anything.
  */
 export default function createRequestsController({
   adminEmail,
   domain,
+  kinds,
   mailer,
   requests,
 }: RequestsControllerDependencies) {
+  function frameOf(context: PageContext) {
+    return adminFrame(context, { kinds, requests })
+  }
+
+  /**
+   * The request at the address when the person decides its kind. Answers a response instead: 404
+   * for no request and for a kind they do not decide, and the strip of `20y`, with nothing of the
+   * request, for a kind whose group could not be asked.
+   */
+  async function allowedRequest(
+    context: PageContext,
+    param: string | undefined,
+  ): Promise<AllowedRequest | Response> {
+    let id = requestIdOf(param)
+    let request = id === null ? null : await requests.findVerified(id)
+    if (id === null || request === null) return NOT_FOUND()
+    let kind = kindById(kinds, request.kind)
+    let standing = kind === null ? 'not' : context.auth.identity.access.kinds.get(kind.id)
+    if (kind !== null && standing === 'unknown') {
+      return context.render(
+        <UnsurePage about="request" active="none" frame={await frameOf(context)} title="Žádost" />,
+      )
+    }
+    if (kind === null || standing !== 'decides') return NOT_FOUND()
+    return { id, kind, request }
+  }
+
   /** One request's page, with a dialog over it when one stands at its address. */
-  async function requestPage(context: PageContext, id: string, dialog?: RequestDialog) {
+  async function requestPage(
+    context: PageContext,
+    { id, kind }: AllowedRequest,
+    dialog?: RequestDialog,
+  ) {
+    /* Read again: a correction or a decision may have just changed it. */
     let request = await requests.findVerified(id)
     if (request === null) return NOT_FOUND()
-    let [history, counts] = await Promise.all([requests.history(id), requests.countByState()])
+    let [history, frame] = await Promise.all([requests.history(id), frameOf(context)])
     return context.render(
       <RequestPage
-        administrator={context.auth.identity}
         dialog={dialog}
+        frame={frame}
         history={history}
+        kind={kind}
         request={request}
         toast={dialog === undefined ? takeToast(context) : undefined}
-        waiting={counts.waiting}
       />,
       {
         status:
@@ -107,16 +147,16 @@ export default function createRequestsController({
 
   /**
    * The request a dialog of `20d`, `20e` or `20k` stands over, while it waits. Answers a response
-   * instead: 404 for none, and the request's page once it was decided.
+   * instead: as `allowedRequest`, and the request's page once it was decided.
    */
   async function waitingRequest(
+    context: PageContext,
     param: string | undefined,
-  ): Promise<{ id: string; request: VerifiedRequest } | Response> {
-    let id = requestIdOf(param)
-    let request = id === null ? null : await requests.findVerified(id)
-    if (id === null || request === null) return NOT_FOUND()
-    if (request.state !== 'waiting') return backToRequest(id)
-    return { id, request }
+  ): Promise<AllowedRequest | Response> {
+    let found = await allowedRequest(context, param)
+    if (found instanceof Response) return found
+    if (found.request.state !== 'waiting') return backToRequest(found.id)
+    return found
   }
 
   /**
@@ -125,8 +165,8 @@ export default function createRequestsController({
    */
   async function waitingDecision(
     context: PageContext & { params: { id?: string } },
-  ): Promise<{ id: string; request: VerifiedRequest } | Response> {
-    let found = await waitingRequest(context.params.id)
+  ): Promise<AllowedRequest | Response> {
+    let found = await waitingRequest(context, context.params.id)
     if (found instanceof Response && found.status === 303) {
       flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
     }
@@ -161,9 +201,9 @@ export default function createRequestsController({
     request: VerifiedRequest,
     input: DecisionInput,
   ): Promise<Response> {
-    let administrator = context.auth.identity
+    let person = context.auth.identity
     let at = now()
-    let record = await requests.decide(request.id, input, administrator.id, at)
+    let record = await requests.decide(request.id, input, person.id, at)
     if (record.outcome === 'gone') return NOT_FOUND()
     if (record.outcome === 'decided') {
       flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
@@ -172,7 +212,7 @@ export default function createRequestsController({
     let isSent = await sendDecision(request, {
       ...input,
       at,
-      by: administrator.displayName,
+      by: person.displayName,
       mailedAt: null,
     })
     let toasts = DECIDED_TOASTS[input.kind]
@@ -187,19 +227,45 @@ export default function createRequestsController({
 
   return createController(routes.admin.requests, {
     actions: {
+      /*
+       * `?kind=` names the queue; without it, the first the person decides. A kind they do not
+       * decide answers 404, and one whose group could not be asked only the strip (`20y`), as
+       * does a person who decides no kind now while some could not be asked.
+       */
       index: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
+          let { access } = context.auth.identity
+          let param = context.url.searchParams.get('kind')
+          let kind =
+            param === null
+              ? (kinds.find((each) => access.kinds.get(each.id) === 'decides') ?? null)
+              : kindById(kinds, param)
+          let standing = kind === null ? null : access.kinds.get(kind.id)
+          if (standing === 'unknown' || (param === null && kind === null)) {
+            return context.render(
+              <UnsurePage
+                about="queues"
+                active={kind === null ? 'none' : { queue: kind.id }}
+                frame={await frameOf(context)}
+                title={kind?.queueLabel ?? 'Žádosti'}
+              />,
+            )
+          }
+          if (kind === null || standing !== 'decides') return NOT_FOUND()
+
           let state = listedStateOf(context.url.searchParams.get('state'))
-          let [counts, listed] = await Promise.all([
-            requests.countByState(),
-            requests.listByState(state),
+          let [counts, listed, frame] = await Promise.all([
+            requests.countByState(kind.id),
+            requests.listByState(kind.id, state),
+            frameOf(context),
           ])
           return context.render(
             <ListPage
-              administrator={context.auth.identity}
-              adminEmail={adminEmail}
               counts={counts}
+              frame={frame}
+              kind={kind}
+              noticeTo={kind.id === ACCOUNT_KIND.id ? adminEmail : null}
               requests={listed}
               state={state}
             />,
@@ -208,21 +274,21 @@ export default function createRequestsController({
       },
 
       show: {
-        middleware: [requireAdministrator()],
-        handler(context) {
-          let id = requestIdOf(context.params.id)
-          return id === null ? NOT_FOUND() : requestPage(context, id)
+        middleware: [requireDecider()],
+        async handler(context) {
+          let found = await allowedRequest(context, context.params.id)
+          return found instanceof Response ? found : requestPage(context, found)
         },
       },
 
       /* `20k` at its own address; a request that no longer waits has no name to correct. */
       askCorrectName: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
-          let found = await waitingRequest(context.params.id)
+          let found = await waitingRequest(context, context.params.id)
           if (found instanceof Response) return found
           let { firstName, lastName } = found.request
-          return requestPage(context, found.id, {
+          return requestPage(context, found, {
             form: { errors: {}, values: { firstName, lastName } },
             kind: 'name',
           })
@@ -231,20 +297,19 @@ export default function createRequestsController({
 
       /* A name saved as it stood writes nothing and leaves no toast, like _Zrušit_ (`20k`). */
       correctName: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
-          let id = requestIdOf(context.params.id)
-          if (id === null) return NOT_FOUND()
+          let found = await allowedRequest(context, context.params.id)
+          if (found instanceof Response) return found
+          let { id } = found
           let form = parseNameForm(context.get(FormData) as FormData)
           if (hasErrors(form.errors)) {
             /* A request that stopped waiting meanwhile gets no dialog back, as on `GET` (`20k`). */
-            let request = await requests.findVerified(id)
-            if (request === null) return NOT_FOUND()
-            if (request.state !== 'waiting') {
+            if (found.request.state !== 'waiting') {
               flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
               return backToRequest(id)
             }
-            return requestPage(context, id, { form, kind: 'name' })
+            return requestPage(context, found, { form, kind: 'name' })
           }
 
           let { firstName, lastName } = form.values
@@ -267,16 +332,16 @@ export default function createRequestsController({
 
       /* `20d`, a confirmation with no field: the app does not ask for the created address. */
       askMarkDone: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
-          let found = await waitingRequest(context.params.id)
+          let found = await waitingRequest(context, context.params.id)
           if (found instanceof Response) return found
-          return requestPage(context, found.id, { kind: 'done' })
+          return requestPage(context, found, { kind: 'done' })
         },
       },
 
       markDone: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
           let found = await waitingDecision(context)
           if (found instanceof Response) return found
@@ -286,11 +351,11 @@ export default function createRequestsController({
 
       /* `20e`, with an empty reason. */
       askDecline: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
-          let found = await waitingRequest(context.params.id)
+          let found = await waitingRequest(context, context.params.id)
           if (found instanceof Response) return found
-          return requestPage(context, found.id, {
+          return requestPage(context, found, {
             form: { errors: {}, values: { reason: '' } },
             kind: 'decline',
           })
@@ -298,13 +363,13 @@ export default function createRequestsController({
       },
 
       decline: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
           let found = await waitingDecision(context)
           if (found instanceof Response) return found
           let form = parseDeclineForm(context.get(FormData) as FormData)
           if (hasErrors(form.errors)) {
-            return requestPage(context, found.id, { form, kind: 'decline' })
+            return requestPage(context, found, { form, kind: 'decline' })
           }
           return decide(context, found.request, { kind: 'declined', reason: form.values.reason })
         },
@@ -315,11 +380,11 @@ export default function createRequestsController({
        * meanwhile reports it as sent, since the applicant has it; a waiting one does nothing.
        */
       resendMail: {
-        middleware: [requireAdministrator()],
+        middleware: [requireDecider()],
         async handler(context) {
-          let id = requestIdOf(context.params.id)
-          let request = id === null ? null : await requests.findVerified(id)
-          if (id === null || request === null) return NOT_FOUND()
+          let found = await allowedRequest(context, context.params.id)
+          if (found instanceof Response) return found
+          let { id, request } = found
           let { decision } = request
           if (decision === null) return backToRequest(id)
           if (decision.mailedAt !== null) {

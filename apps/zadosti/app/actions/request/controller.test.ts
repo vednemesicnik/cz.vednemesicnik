@@ -42,7 +42,7 @@ const PETR = {
   [STAMP_FIELD]: DRAWN_AN_HOUR_AGO,
   email: 'petr.maly@external.test',
   firstName: 'Petr',
-  kind: 'member',
+  role: 'member',
   lastName: 'Malý',
   message: 'Píšu za redakci Rozhledů.',
 }
@@ -231,7 +231,7 @@ describe('the applicant’s request', () => {
     for (let fields of [
       { firstName: 'a'.repeat(61) },
       { message: 'a'.repeat(1001) },
-      { kind: 'owner' },
+      { role: 'owner' },
     ]) {
       let response = await browserOf(zadosti).post('/', { ...PETR, ...fields })
       assert.equal(response.status, 400)
@@ -751,7 +751,7 @@ describe('the applicant’s request', () => {
         zadosti.database,
         `SELECT count(*) AS n FROM request_events JOIN requests ON requests.id = request_id
          WHERE contact_email = ? AND request_events.kind = 'mail_failed' AND mail = 'notice'
-           AND administrator_id IS NULL`,
+           AND person_id IS NULL`,
         email,
       ),
       1,

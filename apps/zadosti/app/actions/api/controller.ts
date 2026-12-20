@@ -7,6 +7,7 @@ import {
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 import type { RequestStore } from '../../data/requests.server.ts'
+import { ACCOUNT_KIND } from '../../domain/request-kinds.ts'
 import { now, pragueDate } from '../../domain/time.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
@@ -46,7 +47,8 @@ export default function createStatusController(dependencies: {
           )
           return answer({ error: asked.error, ok: false })
         }
-        let since = await requests.waitingSince(asked.email)
+        /* The contract asks about an account request only, whatever else the address asked for. */
+        let since = await requests.waitingSince(asked.email, ACCOUNT_KIND.id)
         console.log(`[status] ${asked.caller}: ${since === null ? 'not pending' : 'pending'}`)
         return answer(
           since === null

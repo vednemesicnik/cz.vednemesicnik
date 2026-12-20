@@ -1,0 +1,33 @@
+import type { Handle } from 'remix/component'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+
+import { Layout } from '../../ui/layout/component.tsx'
+import type { PanelSection } from '../../ui/panel/component.tsx'
+import { MembershipUnsure } from '../../ui/membership-unsure/component.tsx'
+import { Document } from '../document.tsx'
+import type { AdminFrame } from './admin-frame.ts'
+
+export type UnsurePageProps = {
+  about: 'queues' | 'request'
+  active: PanelSection
+  frame: AdminFrame
+  title: string
+}
+
+/**
+ * A page that can show nothing but the strip of `20y`: a queue, or a request, of a kind whose
+ * group the membership script did not answer about. Nothing of the kind is on it.
+ */
+export function UnsurePage(handle: Handle<UnsurePageProps>) {
+  return () => {
+    let { about, active, frame, title } = handle.props
+    return (
+      <Document title={title}>
+        <Layout active={active} frame={frame} title={title}>
+          <PageTitle>{title}</PageTitle>
+          <MembershipUnsure about={about} retryHref={frame.retryHref} />
+        </Layout>
+      </Document>
+    )
+  }
+}

@@ -9,7 +9,9 @@ import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
+import type { RequestKind } from './domain/request-kinds.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
@@ -43,14 +45,25 @@ export type Zadosti = {
  * `server.ts` is the host for working on Žádosti alone.
  *
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
+ * @param host.kinds The kinds of request in place of `REQUEST_KINDS`, so the suite can prove one
+ *   kind's group sees nothing of another's; a host never passes it.
  * @param host.mailer The mail service for the suite and the fake app; a host never passes it, and
  *   the app calls `zadosti@`'s (`GAS_MAIL_SEND_URL`) or, outside production without it, none.
+ * @param host.membership The membership script for the suite and the fake app; a host never
+ *   passes it, and the app asks the deployed one (`GAS_GROUP_MEMBERSHIP_URL`) or, without it,
+ *   none.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
  */
 export async function createZadosti(
   environment: Environment,
-  host: { fakeGoogle?: FakeGoogle; mailer?: Mailer; reportError?: ReportError } = {},
+  host: {
+    fakeGoogle?: FakeGoogle
+    kinds?: readonly RequestKind[]
+    mailer?: Mailer
+    membership?: MembershipCheck
+    reportError?: ReportError
+  } = {},
 ): Promise<Zadosti> {
   let reportError = host.reportError ?? ignoreErrors
 
@@ -60,6 +73,12 @@ export async function createZadosti(
   }
   if (host.mailer !== undefined && isProduction(environment)) {
     throw new Error('Falešná pošta nikdy neběží jako produkce.')
+  }
+  if (host.membership !== undefined && isProduction(environment)) {
+    throw new Error('Falešné členství ve skupinách nikdy neběží jako produkce.')
+  }
+  if (host.kinds !== undefined && isProduction(environment)) {
+    throw new Error('Jiné druhy žádostí než ty v kódu nikdy neběží jako produkce.')
   }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
@@ -75,7 +94,7 @@ export async function createZadosti(
 
     /*
      * `ADMIN_EMAIL` decides who is listed, at every start (`20f`): nobody listed adds it, another
-     * address listed is replaced and signed out, the same one changes nothing. Production has
+     * address listed is replaced and its sessions deleted, the same one changes nothing. Production has
      * already refused to start without it.
      */
     await createAdministratorStore(database.database).reconcile(adminEmail(environment), now())
@@ -86,7 +105,10 @@ export async function createZadosti(
       database: database.database,
       environment,
       fakeGoogle: host.fakeGoogle,
+      kinds: host.kinds,
       mailer: host.mailer,
+      membership: host.membership,
+      reportError,
     })
     jobs = [
       startRetention(database.database, { reportError }),

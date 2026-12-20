@@ -232,7 +232,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
             : {
                 email: current.request.contactEmail,
                 firstName: current.request.firstName,
-                kind: current.request.kind,
+                role: current.request.role,
                 lastName: current.request.lastName,
                 message: current.request.message,
               },
@@ -294,7 +294,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
           contactEmail: email,
           firstName: values.firstName,
           formKeyHash: hashSecret(key),
-          kind: values.kind,
+          role: values.role,
           lastName: values.lastName,
           message: values.message,
           replacesTokenHash:

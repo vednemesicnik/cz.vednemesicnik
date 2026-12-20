@@ -7,7 +7,7 @@ import { get, post, route } from 'remix/routes'
  * The built client modules are not a route: `serveAssets()` answers them above the routes, so
  * nothing here names `/assets`.
  *
- * The administrators' pages (`20a`–`20f`) are the group `admin` under `/admin`, the only part of
+ * The administration's pages (`20a`–`20y`) are the group `admin` under `/admin`, the only part of
  * the app with a session; the applicant's pages stay without one. The session runs by that one
  * prefix and its cookie goes nowhere else (`admin-only.server.ts`), so nothing but the
  * administration may start with `/admin`. Likewise the form parser runs everywhere but the group
@@ -55,7 +55,13 @@ export const routes = route({
       start: get('/admin/sign-in/google'),
       callback: get('/admin/sign-in/google/callback'),
     },
-    settings: get('/admin/settings'),
+    settings: {
+      /* Settings (`20f`), the administrator's alone. */
+      index: get('/admin/settings'),
+      /* A kind's group (`20w`), a dialog at its own address over Settings. */
+      askGroup: get('/admin/settings/:kind/group'),
+      setGroup: post('/admin/settings/:kind/group'),
+    },
   },
 
   api: {

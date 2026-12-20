@@ -3,7 +3,8 @@ import { sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
 import { normalizeEmail } from '../domain/email.ts'
-import type { RequestKind } from '../domain/request-form.ts'
+import type { AccountRole } from '../domain/request-form.ts'
+import { ACCOUNT_KIND } from '../domain/request-kinds.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
@@ -12,7 +13,8 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 /**
  * The applicants' requests and their codes (architecture § Data model). The state of a request
  * comes from its timestamps: a request without `verified_at` is _Neověřená_, which nobody but
- * the browser holding its cookie ever sees.
+ * the browser holding its cookie ever sees. Every request has a kind (`app/domain/request-kinds.ts`),
+ * and every list, count and summary reads one kind at a time.
  */
 
 /** A request whose code was not entered yet, as the code step and _Opravit údaje_ read it. */
@@ -20,9 +22,11 @@ export type UnverifiedRequest = {
   contactEmail: string
   firstName: string
   id: string
-  kind: RequestKind
+  kind: string
   lastName: string
   message: string
+  /** What the account is for; the form only asks for accounts. */
+  role: AccountRole
   /** The `from` key it came with, one `app/domain/entry-sources.ts` names. */
   source: string | null
 }
@@ -45,11 +49,12 @@ export type NewUnverifiedRequest = {
   firstName: string
   /** The hash of the form's one-time key, `null` for a form sent without one. */
   formKeyHash: string | null
-  kind: RequestKind
   lastName: string
   message: string
   /** The browser's earlier unverified request, which this one replaces. */
   replacesTokenHash: string | null
+  /** What the account is for: the form stores an account request. */
+  role: AccountRole
   source: string | null
   tokenHash: string
 }
@@ -105,12 +110,14 @@ export type VerifiedRequest = {
   decision: Decision | null
   firstName: string
   id: string
-  kind: RequestKind
+  kind: string
   lastName: string
   /** Empty when the applicant wrote none. */
   message: string
   /** `null` when the name gives none (`proposeAddress`). */
   proposedAddress: string | null
+  /** What the account is for; `null` for a request of another kind. */
+  role: AccountRole | null
   /**
    * SQLite's number of the row, never shown: the decision e-mail's key names the request by it
    * (`decision-email.server.ts`).
@@ -125,7 +132,7 @@ export type VerifiedRequest = {
 /** A row of the requests' list (`20b`). */
 export type ListedRequest = Pick<
   VerifiedRequest,
-  'contactEmail' | 'firstName' | 'id' | 'kind' | 'lastName' | 'verifiedAt'
+  'contactEmail' | 'firstName' | 'id' | 'kind' | 'lastName' | 'role' | 'verifiedAt'
 >
 
 /** Which e-mail failed: the administrator's notice, or the applicant's after a decision. */
@@ -176,11 +183,11 @@ export type RequestStore = {
   correctName(
     id: string,
     name: { firstName: string; lastName: string; proposedAddress: string | null },
-    administratorId: string,
+    personId: string,
     at: Temporal.Instant,
   ): Promise<NameCorrection>
-  /** How many verified requests are in each state, for the filter and the panel. */
-  countByState(): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
+  /** How many verified requests of a kind are in each state, for the filter. */
+  countByState(kind: string): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
   currentCode(requestId: string): Promise<CurrentCode | null>
   /**
    * Marks a waiting request done, or declined with the reason, and writes who did it into the
@@ -189,7 +196,7 @@ export type RequestStore = {
   decide(
     id: string,
     decision: DecisionInput,
-    administratorId: string,
+    personId: string,
     at: Temporal.Instant,
   ): Promise<DecisionRecord>
   /** The request with this id once its code was entered, or `null`. */
@@ -200,8 +207,8 @@ export type RequestStore = {
   findUnverified(tokenHash: string): Promise<UnverifiedRequest | null>
   /** What happened to a request after its code, newest first; the verification is not in it. */
   history(id: string): Promise<RequestEvent[]>
-  /** The requests in a state, the one waiting longest first (`20b`). */
-  listByState(state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
+  /** The requests of a kind in a state, the one waiting longest first (`20b`). */
+  listByState(kind: string, state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
   /** The mail service took the e-mail about the decision; the first time is the one kept. */
   markDecisionMailed(id: string, at: Temporal.Instant): Promise<void>
   /** The mail service refused the code's e-mail or did not answer. */
@@ -228,32 +235,35 @@ export type RequestStore = {
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
   sweepUnverified(before: Temporal.Instant): Promise<number>
   /**
-   * The right code was entered. Unless a request from the same address is already waiting, this
-   * one waits from now on with its proposed address; if one is, this one is deleted (`10d`).
+   * The right code was entered. Unless a request of the same kind from the same address is
+   * already waiting, this one waits from now on with its proposed address; if one is, this one is
+   * deleted (`10d`).
    *
    * @param keepFor The browser that entered it: what it ended in is kept for its token, in the
    *   same transaction, so a send whose answer was lost finds `10c` or `10d` (`10g`).
    */
   verify(
-    request: { contactEmail: string; id: string },
+    request: { contactEmail: string; id: string; kind: string },
     codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
     keepFor?: { source: string | null; tokenHash: string },
   ): Promise<Verification>
   /**
-   * When the request from this address started waiting, or `null` when none is _Čeká_: never
-   * asked, not verified, done and declined alike (the status API, `30b`).
+   * When the request of a kind from this address started waiting, or `null` when none is
+   * _Čeká_: never asked, not verified, done and declined alike (the status API, `30b`).
    *
    * @param contactEmail The address in any case; it is compared lower-cased, as it is stored.
    * @returns The instant its code was entered, or `null`.
    */
-  waitingSince(contactEmail: string): Promise<Temporal.Instant | null>
+  waitingSince(contactEmail: string, kind: string): Promise<Temporal.Instant | null>
+  /** How many requests of each kind are _Čeká_, for the panel; a kind with none is left out. */
+  waitingCounts(): Promise<Map<string, number>>
   /**
-   * How many requests are _Čeká_, and when the one waiting longest started to wait, or `null`
-   * with none waiting: what Portál's card shows the administrator, with no name or address.
+   * How many requests of a kind are _Čeká_, and when the one waiting longest started to wait, or
+   * `null` with none waiting: what Portál's card shows, with no name or address.
    */
-  waitingSummary(): Promise<{ count: number; oldestAt: Temporal.Instant | null }>
+  waitingSummary(kind: string): Promise<{ count: number; oldestAt: Temporal.Instant | null }>
 }
 
 /** Whether the code can still be entered: not expired and with attempts left. */
@@ -281,24 +291,26 @@ function isFormKeyTaken(error: unknown): boolean {
   )
 }
 
-function kindOf(value: unknown): RequestKind {
-  return value === 'editor_in_chief' ? 'editor_in_chief' : 'member'
+/* `account_role` is set on an account request only (the migration's `CHECK`). */
+function roleOf(value: unknown): AccountRole | null {
+  return value === 'editor_in_chief' || value === 'member' ? value : null
 }
 
 function textOrNull(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null
 }
 
-/* A row of `id, first_name, last_name, contact_email, kind, message, source`. */
+/* A row of `id, kind, first_name, last_name, contact_email, account_role, message, source`. */
 function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
   if (row === undefined) return null
   return {
     contactEmail: String(row['contact_email']),
     firstName: String(row['first_name']),
     id: String(row['id']),
-    kind: kindOf(row['kind']),
+    kind: String(row['kind']),
     lastName: String(row['last_name']),
     message: typeof row['message'] === 'string' ? row['message'] : '',
+    role: roleOf(row['account_role']) ?? 'member',
     source: typeof row['source'] === 'string' ? row['source'] : null,
   }
 }
@@ -307,15 +319,26 @@ function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
  * The ordering column of each state: the one waiting longest, or decided longest ago, first, and
  * of two at the same moment the one written first.
  */
-const LISTS = {
-  declined: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE verified_at IS NOT NULL AND declined_at IS NOT NULL AND done_at IS NULL
-    ORDER BY declined_at, rowid`,
-  done: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE verified_at IS NOT NULL AND done_at IS NOT NULL ORDER BY done_at, rowid`,
-  waiting: sql`SELECT id, first_name, last_name, contact_email, kind, verified_at FROM requests
-    WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
-    ORDER BY verified_at, rowid`,
+function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
+  switch (state) {
+    case 'declined':
+      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
+        FROM requests
+        WHERE kind = ${kind} AND verified_at IS NOT NULL AND declined_at IS NOT NULL
+          AND done_at IS NULL
+        ORDER BY declined_at, rowid`
+    case 'done':
+      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
+        FROM requests
+        WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NOT NULL
+        ORDER BY done_at, rowid`
+    case 'waiting':
+      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
+        FROM requests
+        WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NULL
+          AND declined_at IS NULL
+        ORDER BY verified_at, rowid`
+  }
 }
 
 const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
@@ -323,11 +346,13 @@ const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
     contactEmail: string,
+    kind: string,
     exceptId?: string,
   ): Promise<Temporal.Instant | null> {
     let result = await database.exec(
       sql`SELECT verified_at FROM requests
-          WHERE contact_email = ${contactEmail} AND id IS NOT ${exceptId ?? null}
+          WHERE kind = ${kind} AND contact_email = ${contactEmail}
+            AND id IS NOT ${exceptId ?? null}
             AND verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
           LIMIT 1`,
     )
@@ -367,10 +392,10 @@ export function createRequestStore(database: Database): RequestStore {
           let requestId = newRowId()
           await transaction.exec(
             sql`INSERT INTO requests
-                (id, first_name, last_name, contact_email, kind, message, source,
+                (id, kind, first_name, last_name, contact_email, account_role, message, source,
                  form_token_hash, form_key_hash, created_at)
-              VALUES (${requestId}, ${request.firstName}, ${request.lastName},
-                ${request.contactEmail}, ${request.kind},
+              VALUES (${requestId}, ${ACCOUNT_KIND.id}, ${request.firstName}, ${request.lastName},
+                ${request.contactEmail}, ${request.role},
                 ${request.message === '' ? null : request.message}, ${request.source},
                 ${request.tokenHash}, ${request.formKeyHash}, ${stamp(at)})`,
           )
@@ -388,7 +413,7 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
-    correctName(id, name, administratorId, at) {
+    correctName(id, name, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<NameCorrection> => {
           let result = await transaction.exec(
@@ -412,21 +437,21 @@ export function createRequestStore(database: Database): RequestStore {
                 WHERE id = ${id}`,
           )
           await transaction.exec(
-            sql`INSERT INTO request_events (id, request_id, kind, administrator_id, at)
-                VALUES (${newRowId()}, ${id}, 'corrected', ${administratorId}, ${stamp(at)})`,
+            sql`INSERT INTO request_events (id, request_id, kind, person_id, at)
+                VALUES (${newRowId()}, ${id}, 'corrected', ${personId}, ${stamp(at)})`,
           )
           return { outcome: 'corrected' }
         }),
       )
     },
 
-    async countByState() {
+    async countByState(kind) {
       let result = await database.exec(
         sql`SELECT
               count(*) FILTER (WHERE done_at IS NULL AND declined_at IS NULL) AS waiting,
               count(done_at) AS done,
               count(*) FILTER (WHERE declined_at IS NOT NULL AND done_at IS NULL) AS declined
-            FROM requests WHERE verified_at IS NOT NULL`,
+            FROM requests WHERE kind = ${kind} AND verified_at IS NOT NULL`,
       )
       let row = result.rows?.[0] ?? {}
       return {
@@ -455,11 +480,11 @@ export function createRequestStore(database: Database): RequestStore {
 
     async findVerified(id) {
       let result = await database.exec(
-        sql`SELECT requests.id, requests.rowid, first_name, last_name, contact_email, kind, message, source,
-              proposed_address, verified_at, done_at, declined_at,
+        sql`SELECT requests.id, requests.rowid, kind, first_name, last_name, contact_email,
+              account_role, message, source, proposed_address, verified_at, done_at, declined_at,
               decline_reason, decision_mailed_at,
-              coalesce(administrators.display_name, administrators.email) AS decided_by
-            FROM requests LEFT JOIN administrators ON administrators.id = requests.decided_by
+              coalesce(people.display_name, people.email) AS decided_by
+            FROM requests LEFT JOIN people ON people.id = requests.decided_by
             WHERE requests.id = ${id} AND verified_at IS NOT NULL`,
       )
       let row = result.rows?.[0]
@@ -488,10 +513,11 @@ export function createRequestStore(database: Database): RequestStore {
         decision,
         firstName: String(row['first_name']),
         id: String(row['id']),
-        kind: kindOf(row['kind']),
+        kind: String(row['kind']),
         lastName: String(row['last_name']),
         message: textOrNull(row['message']) ?? '',
         proposedAddress: textOrNull(row['proposed_address']),
+        role: roleOf(row['account_role']),
         rowid: Number(row['rowid']),
         source: textOrNull(row['source']),
         state: state === 'unverified' ? 'waiting' : state,
@@ -499,18 +525,18 @@ export function createRequestStore(database: Database): RequestStore {
       }
     },
 
-    decide(id, decision, administratorId, at) {
+    decide(id, decision, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<DecisionRecord> => {
           let result = await transaction.exec(
             decision.kind === 'done'
               ? sql`UPDATE requests
-                  SET done_at = ${stamp(at)}, decided_by = ${administratorId}
+                  SET done_at = ${stamp(at)}, decided_by = ${personId}
                   WHERE id = ${id} AND verified_at IS NOT NULL
                     AND done_at IS NULL AND declined_at IS NULL`
               : sql`UPDATE requests
                   SET declined_at = ${stamp(at)}, decline_reason = ${decision.reason},
-                      decided_by = ${administratorId}
+                      decided_by = ${personId}
                   WHERE id = ${id} AND verified_at IS NOT NULL
                     AND done_at IS NULL AND declined_at IS NULL`,
           )
@@ -521,8 +547,8 @@ export function createRequestStore(database: Database): RequestStore {
             return existing.rows?.[0] === undefined ? { outcome: 'gone' } : { outcome: 'decided' }
           }
           await transaction.exec(
-            sql`INSERT INTO request_events (id, request_id, kind, administrator_id, at)
-                VALUES (${newRowId()}, ${id}, ${decision.kind}, ${administratorId}, ${stamp(at)})`,
+            sql`INSERT INTO request_events (id, request_id, kind, person_id, at)
+                VALUES (${newRowId()}, ${id}, ${decision.kind}, ${personId}, ${stamp(at)})`,
           )
           return { outcome: 'recorded' }
         }),
@@ -547,7 +573,8 @@ export function createRequestStore(database: Database): RequestStore {
 
     async findUnverified(tokenHash) {
       let result = await database.exec(
-        sql`SELECT id, first_name, last_name, contact_email, kind, message, source FROM requests
+        sql`SELECT id, kind, first_name, last_name, contact_email, account_role, message, source
+            FROM requests
             WHERE form_token_hash = ${tokenHash} AND verified_at IS NULL LIMIT 1`,
       )
       return unverifiedOf(result.rows?.[0])
@@ -556,9 +583,8 @@ export function createRequestStore(database: Database): RequestStore {
     async history(id) {
       let result = await database.exec(
         sql`SELECT request_events.id, request_events.kind, request_events.mail, request_events.at,
-              coalesce(administrators.display_name, administrators.email) AS administrator
-            FROM request_events
-              LEFT JOIN administrators ON administrators.id = request_events.administrator_id
+              coalesce(people.display_name, people.email) AS administrator
+            FROM request_events LEFT JOIN people ON people.id = request_events.person_id
             WHERE request_id = ${id} ORDER BY request_events.at DESC, request_events.rowid DESC`,
       )
       return (result.rows ?? []).flatMap((row): RequestEvent[] => {
@@ -576,14 +602,15 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
-    async listByState(state) {
-      let result = await database.exec(LISTS[state])
+    async listByState(kind, state) {
+      let result = await database.exec(listQuery(kind, state))
       return (result.rows ?? []).map((row) => ({
         contactEmail: String(row['contact_email']),
         firstName: String(row['first_name']),
         id: String(row['id']),
-        kind: kindOf(row['kind']),
+        kind: String(row['kind']),
         lastName: String(row['last_name']),
+        role: roleOf(row['account_role']),
         verifiedAt: Temporal.Instant.from(String(row['verified_at'])),
       }))
     },
@@ -626,7 +653,8 @@ export function createRequestStore(database: Database): RequestStore {
         let result = await database.exec(
           sql`UPDATE requests SET form_token_hash = ${tokenHash}
               WHERE form_key_hash = ${formKeyHash} AND verified_at IS NULL
-              RETURNING id, first_name, last_name, contact_email, kind, message, source`,
+              RETURNING id, kind, first_name, last_name, contact_email, account_role, message,
+                source`,
         )
         return unverifiedOf(result.rows?.[0])
       })
@@ -680,15 +708,27 @@ export function createRequestStore(database: Database): RequestStore {
       return oneAtATime(database, () => verifyNow(request, codeId, proposedAddress, at, keepFor))
     },
 
-    waitingSince(contactEmail) {
-      return waitingSince(normalizeEmail(contactEmail))
+    waitingSince(contactEmail, kind) {
+      return waitingSince(normalizeEmail(contactEmail), kind)
     },
 
-    async waitingSummary() {
+    async waitingCounts() {
+      let result = await database.exec(
+        sql`SELECT kind, count(*) AS waiting FROM requests
+            WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
+            GROUP BY kind`,
+      )
+      return new Map(
+        (result.rows ?? []).map((row) => [String(row['kind']), Number(row['waiting'])]),
+      )
+    },
+
+    async waitingSummary(kind) {
       /* Every stamp has the same width, so the smallest text is the earliest instant. */
       let result = await database.exec(
         sql`SELECT count(*) AS waiting, min(verified_at) AS oldest FROM requests
-            WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL`,
+            WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NULL
+              AND declined_at IS NULL`,
       )
       let row = result.rows?.[0] ?? {}
       return { count: Number(row['waiting'] ?? 0), oldestAt: instantOf(row['oldest']) }
@@ -696,7 +736,7 @@ export function createRequestStore(database: Database): RequestStore {
   }
 
   async function verifyNow(
-    request: { contactEmail: string; id: string },
+    request: { contactEmail: string; id: string; kind: string },
     codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
@@ -726,7 +766,7 @@ export function createRequestStore(database: Database): RequestStore {
     let verifiedAt = row === undefined ? null : instantOf(row['verified_at'])
     if (verifiedAt !== null) return { isNew: false, outcome: 'sent', verifiedAt }
 
-    let since = await waitingSince(request.contactEmail, request.id)
+    let since = await waitingSince(request.contactEmail, request.kind, request.id)
     if (since === null && row === undefined) return { outcome: 'gone' }
     if (row !== undefined && !(await isNewest(request.id, codeId))) return { outcome: 'stale' }
     if (since === null) {
@@ -746,7 +786,7 @@ export function createRequestStore(database: Database): RequestStore {
         /* The queue keeps two verifications apart; the index of waiting requests is the last word
            should anything else ever write one: the loser is the second request `10d` describes. */
         if (!isUniqueViolation(error)) throw error
-        since = await waitingSince(request.contactEmail, request.id)
+        since = await waitingSince(request.contactEmail, request.kind, request.id)
         if (since === null) throw error
       }
     }

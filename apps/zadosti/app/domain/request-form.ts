@@ -14,12 +14,12 @@ export const EMAIL_MAX_LENGTH = 254
    other form's stamp passes here. */
 export const FORM_STAMP_PURPOSE = 'zadosti-form-drawn:'
 
-export const REQUEST_KINDS = ['member', 'editor_in_chief'] as const
+export const ACCOUNT_ROLES = ['member', 'editor_in_chief'] as const
 
-export type RequestKind = (typeof REQUEST_KINDS)[number]
+export type AccountRole = (typeof ACCOUNT_ROLES)[number]
 
 /** What the account is for, as the administrator reads it after _Účet chce jako_ (`20b`, `11b`). */
-export const REQUEST_KIND_LABELS: Readonly<Record<RequestKind, string>> = {
+export const ACCOUNT_ROLE_LABELS: Readonly<Record<AccountRole, string>> = {
   editor_in_chief: 'šéfredaktor',
   member: 'člen spolku',
 }
@@ -28,9 +28,9 @@ export const REQUEST_KIND_LABELS: Readonly<Record<RequestKind, string>> = {
 export type RequestFormValues = {
   email: string
   firstName: string
-  kind: RequestKind
   lastName: string
   message: string
+  role: AccountRole
 }
 
 /** What is wrong with a field a person can mend; the page words it. */
@@ -39,7 +39,7 @@ export type FieldProblem = 'association' | 'format' | 'missing'
 export type FieldErrors = Partial<Record<'email' | 'firstName' | 'lastName', FieldProblem>>
 
 export type ParsedRequestForm =
-  /** A field over its limit or a kind that is not offered: only a forged form sends either. */
+  /** A field over its limit or a role that is not offered: only a forged form sends either. */
   { refused: true } | { errors: FieldErrors; refused: false; values: RequestFormValues }
 
 /**
@@ -51,10 +51,10 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   let lastName = text(form, 'lastName')
   let email = text(form, 'email')
   let message = text(form, 'message')
-  let kind = REQUEST_KINDS.find((each) => each === form.get('kind'))
+  let role = ACCOUNT_ROLES.find((each) => each === form.get('role'))
 
   if (
-    kind === undefined ||
+    role === undefined ||
     firstName.length > NAME_MAX_LENGTH ||
     lastName.length > NAME_MAX_LENGTH ||
     email.length > EMAIL_MAX_LENGTH ||
@@ -70,7 +70,7 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = 'format'
   else if (domain !== '' && emailDomain(email) === domain) errors.email = 'association'
 
-  return { errors, refused: false, values: { email, firstName, kind, lastName, message } }
+  return { errors, refused: false, values: { email, firstName, lastName, message, role } }
 }
 
 /** What is wrong with a name the administrator corrects (`20k`). */

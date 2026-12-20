@@ -15,6 +15,10 @@ import {
   FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import {
+  createFakeMembership,
+  type FakeMembershipMode,
+} from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { routes } from './routes.ts'
@@ -49,6 +53,11 @@ export const FAKE_ACCOUNTS = {
     hostedDomain: FAKE_DOMAIN,
     name: 'Marie Horáková',
   },
+  decider: {
+    email: 'jana.novakova@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Jana Nováková',
+  },
   member: {
     email: 'jakub.novak@vednemesicnik.test',
     hostedDomain: FAKE_DOMAIN,
@@ -56,6 +65,20 @@ export const FAKE_ACCOUNTS = {
   },
   personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
 } satisfies Record<string, FakeAccount>
+
+/** The group a kind's queue can be given in Settings, which the fake membership script knows. */
+export const FAKE_ACCOUNT_GROUP = 'ucty-spravci@vednemesicnik.test'
+
+/** The groups the fake membership script knows, and who is in each. */
+export const FAKE_GROUPS = {
+  [FAKE_ACCOUNT_GROUP]: { members: [FAKE_ACCOUNTS.decider.email], name: 'Správci účtů' },
+}
+
+const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
+  { key: 'answers', label: 'Answers as its groups say' },
+  { key: 'unavailable', label: 'Does not answer (unavailable)' },
+  { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+]
 
 /** Who the seeded requests come from, in turn; past the last, the addresses take a number. */
 const APPLICANTS: readonly { email: string; firstName: string; lastName: string }[] = [
@@ -68,7 +91,11 @@ type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
 
 const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
   { key: 'administrator', label: `${FAKE_ACCOUNTS.administrator.email} (an administrator)` },
-  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, not an administrator)` },
+  {
+    key: 'decider',
+    label: `${FAKE_ACCOUNTS.decider.email} (in ${FAKE_ACCOUNT_GROUP}, not an administrator)`,
+  },
+  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
   { key: 'fail', label: 'Google fails (the return does not finish)' },
 ]
@@ -84,10 +111,25 @@ export type FakeApp = {
 function controlsPage(
   current: AnswerKey,
   googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
+  mode: FakeMembershipMode,
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
 ): Response {
+  let modes = MODES.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/membership">
+          <input type="hidden" name="mode" value="${key}" />
+          <button type="submit" ${key === mode ? html`disabled` : ''}>${label}</button>
+          ${key === mode ? html`<strong>← now</strong>` : ''}
+        </form>
+      </li>`,
+  )
+  let groups = Object.entries(FAKE_GROUPS).map(
+    ([email, group]) =>
+      html`<li><code>${email}</code> (${group.name}): ${group.members.join(', ')}</li>`,
+  )
   let answers = ANSWERS.map(
     ({ key, label }) =>
       html`<li>
@@ -141,6 +183,22 @@ function controlsPage(
         </p>
         <ul>
           ${sessions}
+        </ul>
+      </section>
+      <section>
+        <h2>Group-membership script</h2>
+        <p>
+          The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
+          <code>allowedGroups</code>. Žádosti keeps an answer 10 minutes, a failure 1 minute. No
+          queue has a group at the start: sign in as the administrator and give
+          <code>${FAKE_ACCOUNT_GROUP}</code> to <em>Žádosti o účet</em> in <em>Nastavení</em>, and
+          ${FAKE_ACCOUNTS.decider.name} decides them too.
+        </p>
+        <ul>
+          ${groups}
+        </ul>
+        <ul>
+          ${modes}
         </ul>
       </section>
       <section>
@@ -239,6 +297,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
   let mailer = createFakeMailer()
+  let membership = createFakeMembership(FAKE_GROUPS)
   let app: Zadosti = await createZadosti(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -250,7 +309,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
-    { fakeGoogle: google, mailer: mailer.send },
+    { fakeGoogle: google, mailer: mailer.send, membership: membership.check },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let seeds = 0
@@ -269,7 +328,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         body: new URLSearchParams({
           email,
           firstName: applicant.firstName,
-          kind: 'member',
+          role: 'member',
           lastName: applicant.lastName,
           /* Drawn an hour ago, so the honeypot takes it for a person's. */
           [STAMP_FIELD]: signFormStamp(
@@ -320,10 +379,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return controlsPage(
           current,
           googleSession instanceof Error ? 'login_required' : googleSession,
+          membership.mode,
           mailer,
           lastStatus,
           lastSeed,
         )
+      }
+      if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let found = MODES.find((each) => each.key === chosen)
+        if (found === undefined) return new Response('Unknown mode', { status: 400 })
+        membership.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {
         lastSeed = await seedRequest()

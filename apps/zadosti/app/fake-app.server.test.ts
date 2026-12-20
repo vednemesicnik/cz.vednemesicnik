@@ -48,7 +48,7 @@ describe('the fake app', () => {
     let form = new URLSearchParams({
       email: 'petr.maly@external.test',
       firstName: 'Petr',
-      kind: 'member',
+      role: 'member',
       lastName: 'Malý',
       /* Drawn an hour ago, so the honeypot takes it for a person's. */
       [STAMP_FIELD]: signFormStamp(
@@ -170,7 +170,7 @@ describe('the fake app', () => {
     }
     let [card, ...rest] = await ask(FAKE_ACCOUNTS.administrator.email)
     assert.equal(card?.kind, 'requests')
-    assert.equal(card?.href, 'http://127.0.0.1:44210/admin/requests')
+    assert.equal(card?.href, 'http://127.0.0.1:44210/admin/requests?kind=account')
     assert.deepEqual(rest, [])
     assert.deepEqual(await ask(FAKE_ACCOUNTS.member.email), [])
   })

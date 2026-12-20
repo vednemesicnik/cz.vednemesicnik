@@ -11,21 +11,24 @@ import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 
 import type { ListedRequest } from '../../../data/requests.server.ts'
-import { REQUEST_KIND_LABELS } from '../../../domain/request-form.ts'
+import { ACCOUNT_ROLE_LABELS } from '../../../domain/request-form.ts'
+import { ACCOUNT_KIND, type RequestKind } from '../../../domain/request-kinds.ts'
 import { LISTED_STATES } from '../../../domain/request-state.ts'
 import { calendarDate } from '../../../domain/time.ts'
-import type { SignedInAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
+import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import type { AdminFrame } from '../admin-frame.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
 import { type ListedState, RequestStatus } from './request-status.tsx'
 
 export type ListPageProps = {
-  administrator: SignedInAdministrator
-  /** `ADMIN_EMAIL`, where the next notice goes. */
-  adminEmail: string
   counts: Record<ListedState, number>
+  frame: AdminFrame
+  kind: RequestKind
+  /** Where the notice of a new request of this kind goes, or `null` when none is sent. */
+  noticeTo: string | null
   requests: readonly ListedRequest[]
   state: ListedState
 }
@@ -37,20 +40,24 @@ const FILTER_LABELS: Record<ListedState, string> = {
 }
 
 /* The drawing's tracks (`20b`): the applicant takes what is left, and on a narrow screen keeps
-   enough for a name and an address while the table scrolls sideways. */
+   enough for a name and an address while the table scrolls sideways. A queue without the
+   account's role has no column for it. */
 const COLUMNS = 'minmax(200px, 1fr) 150px 130px 110px'
+const COLUMNS_WITHOUT_ROLE = 'minmax(200px, 1fr) 130px 110px'
 
 /** What an empty filter says (`20b`): where the next notice goes, or how a request gets there. */
-function Empty(handle: Handle<{ adminEmail: string; state: ListedState }>) {
+function Empty(handle: Handle<{ noticeTo: string | null; state: ListedState }>) {
   return () => {
-    let { adminEmail, state } = handle.props
+    let { noticeTo, state } = handle.props
     switch (state) {
       case 'waiting':
         return (
           <EmptyState>
             <EmptyStateTitle>{tied`Žádná žádost nečeká`}</EmptyStateTitle>
             <EmptyStateText>
-              {tied`Žádost se tu objeví po ověření kontaktního e-mailu kódem. Upozornění na nové žádosti se posílají na ${adminEmail}.`}
+              {noticeTo === null
+                ? tied`Žádost se tu objeví po ověření kontaktního e-mailu kódem.`
+                : tied`Žádost se tu objeví po ověření kontaktního e-mailu kódem. Upozornění na nové žádosti se posílají na ${noticeTo}.`}
             </EmptyStateText>
           </EmptyState>
         )
@@ -77,30 +84,28 @@ function Empty(handle: Handle<{ adminEmail: string; state: ListedState }>) {
 }
 
 /**
- * `20b`: the verified requests of one state, the one waiting longest first, so whoever waits
- * longest is next. An unverified request never appears.
+ * `20b`: one kind's verified requests of one state, the one waiting longest first, so whoever
+ * waits longest is next. An unverified request never appears.
  */
 export function ListPage(handle: Handle<ListPageProps>) {
   return () => {
-    let { administrator, adminEmail, counts, requests, state } = handle.props
+    let { counts, frame, kind, noticeTo, requests, state } = handle.props
+    let hasRole = kind.id === ACCOUNT_KIND.id
+    let columns = hasRole ? COLUMNS : COLUMNS_WITHOUT_ROLE
 
     return (
-      <Document title="Žádosti o účet">
-        <Layout
-          active="requests"
-          administrator={administrator}
-          title="Žádosti o účet"
-          waiting={counts.waiting}
-        >
+      <Document title={kind.queueLabel}>
+        <Layout active={{ queue: kind.id }} frame={frame} title={kind.queueLabel}>
           <ListHeader>
-            <PageTitle>Žádosti o účet</PageTitle>
+            <PageTitle>{kind.queueLabel}</PageTitle>
           </ListHeader>
+          {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>
             <StateFilter
               items={LISTED_STATES.map((item) => ({
                 count: counts[item],
-                href: listHref(item),
+                href: listHref({ kind: kind.id, state: item }),
                 isActive: item === state,
                 isWaiting: item === 'waiting',
                 label: FILTER_LABELS[item],
@@ -109,23 +114,27 @@ export function ListPage(handle: Handle<ListPageProps>) {
             />
           </div>
           {requests.length === 0 ? (
-            <Empty adminEmail={adminEmail} state={state} />
+            <Empty noticeTo={noticeTo} state={state} />
           ) : (
-            <Table label="Žádosti o účet">
-              <TableRow columns={COLUMNS} isHead>
+            <Table label={kind.queueLabel}>
+              <TableRow columns={columns} isHead>
                 <span role="columnheader">Žadatel</span>
-                <span role="columnheader">Účet chce jako</span>
+                {hasRole ? <span role="columnheader">Účet chce jako</span> : null}
                 <span role="columnheader">Podáno</span>
                 <span role="columnheader">Stav</span>
               </TableRow>
               {requests.map((request, index) => (
-                <TableRow columns={COLUMNS} isLast={index === requests.length - 1} key={request.id}>
+                <TableRow columns={columns} isLast={index === requests.length - 1} key={request.id}>
                   <TableRowTitle
                     href={routes.admin.requests.show.href({ id: request.id })}
                     sub={request.contactEmail}
                     title={`${request.firstName} ${request.lastName}`}
                   />
-                  <span role="cell">{REQUEST_KIND_LABELS[request.kind]}</span>
+                  {hasRole ? (
+                    <span role="cell">
+                      {request.role === null ? '' : ACCOUNT_ROLE_LABELS[request.role]}
+                    </span>
+                  ) : null}
                   <span role="cell">{calendarDate(request.verifiedAt)}</span>
                   <span role="cell">
                     <RequestStatus state={state} />

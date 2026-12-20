@@ -13,48 +13,55 @@ import { PanelSignOut } from '@vednemesicnik/ui/panel-sign-out/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
-import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
+import type { AdminFrame } from '../../actions/admin/admin-frame.ts'
 import { routes } from '../../routes.ts'
 
-/** The section a page belongs to. */
-export type PanelSection = 'requests' | 'settings'
+/** The section a page belongs to: a queue by its kind's ID, Settings, or none. */
+export type PanelSection = { queue: string } | 'none' | 'settings'
 
 export type PanelProps = {
   active: PanelSection
-  administrator: SignedInAdministrator
+  frame: AdminFrame
   isMenu?: boolean
-  /** The requests waiting, after _Žádosti o účet_ in the ink of attention (`20b`). */
-  waiting: number
 }
 
 /**
- * Žádosti's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Žádosti_, the
- * sections with a line before _Nastavení_, and in the foot the signed-in administrator with
+ * Žádosti's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Žádosti_, a
+ * queue per kind the person decides with its waiting count in the ink of attention (`20x`), for
+ * the administrator a line and _Nastavení_, and in the foot the signed-in person with
  * _Odhlásit se_, _Manuál_ and, last, the version that runs, as the design system's sidebar gives
  * every app's panel (2h61bu5l, `30a`).
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
-    let { active, administrator, isMenu, waiting } = handle.props
+    let { active, frame, isMenu } = handle.props
+    let { person, queues } = frame
 
     return (
       <SharedPanel isMenu={isMenu}>
         <PanelBrand>Žádosti</PanelBrand>
         <PanelNav>
-          <PanelItem
-            count={waiting}
-            href={routes.admin.requests.index.href()}
-            isActive={active === 'requests'}
-          >
-            Žádosti o účet
-          </PanelItem>
-          <PanelSeparator />
-          <PanelItem href={routes.admin.settings.href()} isActive={active === 'settings'}>
-            Nastavení
-          </PanelItem>
+          {queues.map((queue) => (
+            <PanelItem
+              count={queue.count}
+              href={queue.href}
+              isActive={typeof active === 'object' && active.queue === queue.id}
+              key={queue.id}
+            >
+              {queue.label}
+            </PanelItem>
+          ))}
+          {person.access.isAdministrator ? (
+            <>
+              <PanelSeparator />
+              <PanelItem href={routes.admin.settings.index.href()} isActive={active === 'settings'}>
+                Nastavení
+              </PanelItem>
+            </>
+          ) : null}
         </PanelNav>
         <PanelFoot>
-          <PanelUser displayName={administrator.displayName} email={administrator.email} />
+          <PanelUser displayName={person.displayName} email={person.email} />
           <PanelSignOut action={routes.admin.signOut.href()} />
           <PanelManual />
           <PanelVersion version={getContext().get(RunningVersionKey)} />

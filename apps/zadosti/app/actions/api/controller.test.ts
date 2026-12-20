@@ -62,9 +62,9 @@ let database: DatabaseSync
 function insert(email: string, columns: { verified?: string; done?: string; declined?: string }) {
   database
     .prepare(
-      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, created_at,
-         verified_at, done_at, declined_at, decline_reason)
-       VALUES (?, 'Petr', 'Malý', ?, 'member', ?, ?, ?, ?, ?)`,
+      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, account_role,
+         created_at, verified_at, done_at, declined_at, decline_reason)
+       VALUES (?, 'Petr', 'Malý', ?, 'account', 'member', ?, ?, ?, ?, ?)`,
     )
     .run(
       newRowId(),

@@ -3,7 +3,7 @@ import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import { NO_PROPOSED_ADDRESS } from '../domain/address.ts'
 import { entrySourceOrigin } from '../domain/entry-sources.ts'
-import { REQUEST_KIND_LABELS, type RequestKind } from '../domain/request-form.ts'
+import { ACCOUNT_ROLE_LABELS, type AccountRole } from '../domain/request-form.ts'
 import { stamp } from '../domain/time.ts'
 import {
   emailButton,
@@ -27,7 +27,7 @@ export type NoticeRequest = {
   contactEmail: string
   firstName: string
   id: string
-  kind: RequestKind
+  role: AccountRole
   lastName: string
   message: string
   proposedAddress: string | null
@@ -71,7 +71,7 @@ export function noticeEmail(details: {
       `${escapeHtml(request.contactEmail)}, ${escapeHtml('ověřený kódem')}`,
       VALUE_STYLE,
     ],
-    ['Účet chce jako', escapeHtml(REQUEST_KIND_LABELS[request.kind]), VALUE_STYLE],
+    ['Účet chce jako', escapeHtml(ACCOUNT_ROLE_LABELS[request.role]), VALUE_STYLE],
     [
       'Navržená adresa',
       escapeHtml(request.proposedAddress ?? keepOneLetterWords(NO_PROPOSED_ADDRESS)),

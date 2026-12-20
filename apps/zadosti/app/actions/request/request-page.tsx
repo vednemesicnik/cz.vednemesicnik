@@ -55,7 +55,7 @@ export type RequestPageProps = {
   values: RequestFormValues | null
 }
 
-const KINDS = [
+const ROLES = [
   { label: 'Člen(ka) spolku', value: 'member' },
   { label: 'Šéfredaktor(ka)', value: 'editor_in_chief' },
 ] as const
@@ -159,7 +159,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
       )
     }
 
-    let kind = values?.kind ?? 'member'
+    let role = values?.role ?? 'member'
 
     return (
       <Document title="Žádost o účet">
@@ -201,11 +201,11 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <FieldGroup isRequired>
               <FieldGroupLegend>{tied`Účet chci jako`}</FieldGroupLegend>
               <RadioTileGroup mix={tilesStyle}>
-                {KINDS.map((option) => (
+                {ROLES.map((option) => (
                   <RadioTile
-                    checked={option.value === kind}
+                    checked={option.value === role}
                     key={option.value}
-                    name="kind"
+                    name="role"
                     value={option.value}
                   >
                     {option.label}

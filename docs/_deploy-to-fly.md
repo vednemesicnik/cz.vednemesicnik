@@ -352,6 +352,11 @@ keeps its default of 100 unless set. **Until they are set, Žádosti's start is 
 `ZADOSTI_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
 (`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_ZADOSTI`, at least 32
 characters, and without it the path answers 404 (§ Portál).
+`ZADOSTI_GAS_GROUP_MEMBERSHIP_URL` and `ZADOSTI_GAS_GROUP_MEMBERSHIP_SECRET` are optional and set
+together: the membership script's `/exec` URL and its shared secret, as Publikace's and Portál's
+are. Without them the account requests are decided by `ZADOSTI_ADMIN_EMAIL` alone and Settings
+sets no group; with them a kind's group decides its requests, and every group Settings sets must
+be in the script's `allowedGroups`.
 
 ### Before the go-live
 

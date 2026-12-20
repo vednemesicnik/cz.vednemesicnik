@@ -5,8 +5,10 @@ import {
   type SignInSetup,
 } from '@vednemesicnik/server-kit/sign-in/sign-in-redirect.server.ts'
 
-import { ADMINISTRATOR_SESSION_KEY, type StoredAdministrator } from '../auth/session.server.ts'
-import type { AdministratorStore } from '../data/administrators.server.ts'
+import { type Access, type AccessRule, signInStanding } from '../auth/access.server.ts'
+import { PERSON_SESSION_KEY, type StoredPerson } from '../auth/session.server.ts'
+import type { PersonStore } from '../data/people.server.ts'
+import { now } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 
 export type { SignInSetup }
@@ -24,36 +26,50 @@ const refusal = createSignInRedirect({
   under: routes.admin.index.href(),
 })
 
-/** The signed-in administrator, as every controller behind `requireAdministrator()` sees them. */
-export type SignedInAdministrator = {
+/** The query _Zkusit znovu_ adds, which asks again about a group whose answer was unknown (`20y`). */
+export const RETRY_PARAM = 'retry'
+
+/** The signed-in person, as every controller behind `requireDecider()` sees them. */
+export type SignedInPerson = {
+  /** Which kinds they decide, read on this request (`app/auth/access.server.ts`). */
+  access: Access
   displayName: string
   email: string
-  /** Who a correction or a decision names in the history. */
+  /** Who a correction, a decision or a change of a group names. */
   id: string
 }
 
 /**
- * Resolves the administrator from the session and asks the list on every request (`20f`): an
- * address no longer listed loses the session's identity at once, and the request goes on
- * without one.
+ * Resolves the person from the session and asks the access rule on every request (`20f`): the
+ * administrator `ADMIN_EMAIL` no longer names, or a member who left every group, loses the
+ * session's identity at once, and the request goes on without one. Somebody whose groups cannot
+ * be asked now stays signed in and sees nothing of those kinds.
  */
-export function loadAdministrator(administrators: AdministratorStore, setup: SignInSetup) {
+export function loadPerson(
+  dependencies: { access: AccessRule; people: PersonStore },
+  setup: SignInSetup,
+) {
+  let { access, people } = dependencies
   let middleware = auth({
     schemes: [
-      createSessionAuthScheme<SignedInAdministrator, StoredAdministrator>({
+      createSessionAuthScheme<SignedInPerson, StoredPerson>({
         invalidate(session) {
-          session.unset(ADMINISTRATOR_SESSION_KEY)
+          session.unset(PERSON_SESSION_KEY)
         },
         name: 'session',
-        read: (session) =>
-          (session.get(ADMINISTRATOR_SESSION_KEY) as StoredAdministrator | undefined) ?? null,
-        async verify(stored) {
-          let listed = await administrators.find(stored.email)
-          if (listed === null) return null
+        read: (session) => (session.get(PERSON_SESSION_KEY) as StoredPerson | undefined) ?? null,
+        async verify(stored, context) {
+          let retry = context.url.searchParams.get(RETRY_PARAM) === '1'
+          let found = await access.accessOf(stored.email, { retry })
+          if (signInStanding(found) === 'not-admin') return null
+          let person =
+            (await people.find(stored.email)) ??
+            (await people.record(stored.email, stored.displayName, now()))
           return {
-            displayName: listed.displayName ?? stored.displayName,
-            email: listed.email,
-            id: listed.id,
+            access: found,
+            displayName: person.displayName ?? stored.displayName,
+            email: person.email,
+            id: person.id,
           }
         },
       }),
@@ -66,12 +82,15 @@ export function loadAdministrator(administrators: AdministratorStore, setup: Sig
 /**
  * The answer to a request that needs a signed-in administrator and has none: a silent sign-in
  * through Google that comes back where it was headed, or the sign-in page with `expired` when the
- * sign-in ran out (`20t`). A marker still ahead means the administrator was replaced in the
- * deployment, whose sessions go with it: nothing is said.
+ * sign-in ran out (`20t`). A marker still ahead means the person lost their access (the
+ * administrator replaced in the deployment, a member out of every group): nothing is said.
  */
 export const signInRedirect = refusal.signInRedirect
 
-/** Protects a screen of the administrators: anybody else goes to the sign-in page. */
-export function requireAdministrator() {
-  return requireAuth<SignedInAdministrator>({ onFailure: (context) => signInRedirect(context) })
+/**
+ * Protects a screen of the administration: anybody not signed in goes to the sign-in page. What
+ * a person may see on it is the controller's to check against `access`.
+ */
+export function requireDecider() {
+  return requireAuth<SignedInPerson>({ onFailure: (context) => signInRedirect(context) })
 }

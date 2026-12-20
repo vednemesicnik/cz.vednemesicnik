@@ -26,12 +26,21 @@ import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import createRequestsController from './actions/admin/requests/controller.tsx'
+import createSettingsController from './actions/admin/settings/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/request/applicant.server.tsx'
 import createRequestController from './actions/request/controller.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import {
+  createMembershipCheck,
+  type MembershipCheck,
+  membershipUnavailable,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { createAccess } from './auth/access.server.ts'
 import { createRequestCookie } from './auth/request-cookie.server.ts'
 import {
   createChooseAccountCookie,
@@ -39,9 +48,12 @@ import {
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
-import { createAdministratorStore } from './data/administrators.server.ts'
+import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
+import { createPersonStore } from './data/people.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
+import { REQUEST_KINDS, type RequestKind } from './domain/request-kinds.ts'
+import { now } from './domain/time.ts'
 import {
   adminEmail,
   appOrigin,
@@ -49,6 +61,7 @@ import {
   type Environment,
   googleCredentials,
   mailSendEndpoint,
+  membershipEndpoint,
   portalCallers,
   publicMailPerDay,
   sessionSecrets,
@@ -56,7 +69,7 @@ import {
 } from './environment.server.ts'
 import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
 import { outsideApi } from './middleware/outside-api.server.ts'
-import { loadAdministrator, signInRedirect } from './middleware/auth.server.ts'
+import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 
@@ -76,7 +89,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof render>,
     ReturnType<typeof formData>,
     ReturnType<typeof session>,
-    ReturnType<typeof loadAdministrator>,
+    ReturnType<typeof loadPerson>,
   ]
 >
 
@@ -93,8 +106,13 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** The suite's and the fake app's kinds of request, in place of `REQUEST_KINDS`. */
+  kinds?: readonly RequestKind[]
   /** The suite's and the fake app's mail service, in place of `zadosti@`'s. */
   mailer?: Mailer
+  /** The suite's and the fake app's membership script, in place of the deployed one. */
+  membership?: MembershipCheck
+  reportError?: ReportError
 }
 
 /** The app's router, on the assets, the database and the configuration `createZadosti` hands it. */
@@ -104,10 +122,28 @@ export function createAppRouter(dependencies: AppDependencies) {
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
   let domain = authorizedDomain(environment)
-  let administrators = createAdministratorStore(database)
   let endpoint = mailSendEndpoint(environment)
   let mailer =
     dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
+  let kinds = dependencies.kinds ?? REQUEST_KINDS
+  let people = createPersonStore(database)
+  let kindGroups = createKindGroupStore(database)
+  let script = membershipEndpoint(environment)
+  /* Whether a group can be asked about at all: without the script Settings sets none (`20f`). */
+  let isMembershipConnected = dependencies.membership !== undefined || script !== null
+  let answers = createGroupAnswers(
+    dependencies.membership ??
+      (script === null
+        ? membershipUnavailable
+        : createMembershipCheck(script, { reportError: dependencies.reportError })),
+    now,
+  )
+  let access = createAccess({
+    administratorEmail: adminEmail(environment),
+    answers,
+    groups: () => kindGroups.all(),
+    kinds,
+  })
 
   let router = createRouter({
     /*
@@ -133,9 +169,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     on the API (the status API, Portál's question), which reads its own body under a smaller cap
      *     (`outside-api.server.ts`); a body that will not parse reads as an empty form, refused
      *     as one sent empty is, rather than a 500 reported for every bot that sends one,
-     *   - `session()` before `loadAdministrator()`, which reads who signed in out of it, and
+     *   - `session()` before `loadPerson()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
-     *   - `loadAdministrator()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
      * The session, the sign-in and CSRF run for the administrators' pages under `/admin` only
      * (`admin-only.server.ts`).
@@ -153,7 +189,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       provideRunningVersion(runningVersion(environment, 'zadosti')),
       outsideApi(formData({ suppressErrors: true })),
       onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
-      onlyForAdmin(loadAdministrator(administrators, { origin, signedInUntil })),
+      onlyForAdmin(loadPerson({ access, people }, { origin, signedInUntil })),
       onlyForAdmin(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -188,35 +224,46 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.api.portal,
     createPortalWaitingController({
-      administrators,
+      access,
       callers: portalCallers(environment),
+      kinds,
       origin,
       requests,
     }),
   )
+  router.map(routes.admin, createAdminController({ chooseAccount, domain, signedInUntil }))
   router.map(
-    routes.admin,
-    createAdminController({
+    routes.admin.settings,
+    createSettingsController({
       adminEmail: adminEmail(environment),
-      chooseAccount,
+      answers,
       domain,
+      isMembershipConnected,
+      kindGroups,
+      kinds,
       requests,
-      signedInUntil,
     }),
   )
   router.map(
     routes.admin.requests,
-    createRequestsController({ adminEmail: adminEmail(environment), domain, mailer, requests }),
+    createRequestsController({
+      adminEmail: adminEmail(environment),
+      domain,
+      kinds,
+      mailer,
+      requests,
+    }),
   )
   router.map(
     routes.admin.google,
     createGoogleController({
-      administrators,
+      access,
       chooseAccount,
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,
       origin,
+      people,
       signedInUntil,
     }),
   )

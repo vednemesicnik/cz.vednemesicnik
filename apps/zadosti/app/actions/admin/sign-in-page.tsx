@@ -31,13 +31,15 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
       return refusedEmail === undefined
         ? tied`Tento účet nemá přístup do správy.`
         : tied`Účet ${refusedEmail} nemá přístup do správy.`
+    case 'unavailable':
+      return tied`Zkuste se přihlásit za chvíli znovu. Přístup se teď nepodařilo ověřit.`
     default:
       return domainSignInMessage(error, domain)
   }
 }
 
 /**
- * `20a`: the way in for the administrators, with a refusal after the return from Google; `20t`
+ * `20a`: the way in for the administrator and the members of the kinds' groups, with a refusal after the return from Google; `20t`
  * after the sign-in ran out; `20u` after leaving. The way to Google is a whole-page navigation
  * (`data-rmx-document`): the client runtime would otherwise fetch it within the page, and the
  * browser refuses to follow that fetch to accounts.google.com.
@@ -72,7 +74,9 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <ButtonLink data-rmx-document href={start}>
               Přihlásit se přes Google
             </ButtonLink>
-            <SoloCardNote isQuiet>{tied`Jen pro správce.`}</SoloCardNote>
+            <SoloCardNote isQuiet>
+              {tied`S účtem @${domain}, který má přístup do Žádostí.`}
+            </SoloCardNote>
           </SoloCard>
         </CardPage>
       </Document>

@@ -1,0 +1,151 @@
+import { redirect } from 'remix/response/redirect'
+import { createController } from 'remix/router'
+import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+
+import type { KindGroupStore } from '../../../data/kind-groups.server.ts'
+import type { RequestStore } from '../../../data/requests.server.ts'
+import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import { now } from '../../../domain/time.ts'
+import { requireDecider, type SignedInPerson } from '../../../middleware/auth.server.ts'
+import type { AppContext } from '../../../router.ts'
+import { routes } from '../../../routes.ts'
+import { adminFrame } from '../admin-frame.ts'
+import { checkGroup } from './check-group.ts'
+import type { GroupQuestion } from './group-dialog.tsx'
+import { SettingsPage } from './settings-page.tsx'
+import { savedToast } from './settings-words.ts'
+
+export type SettingsControllerDependencies = {
+  /** The administrator and the notice address, from the deployment. */
+  adminEmail: string
+  answers: GroupAnswers
+  /** Without the `@`. */
+  domain: string
+  /** The deployment names the membership service, so a group can be set. */
+  isMembershipConnected: boolean
+  kindGroups: KindGroupStore
+  kinds: readonly RequestKind[]
+  requests: RequestStore
+}
+
+/** What a page of Settings draws with, whatever its route's params. */
+type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
+  auth: { identity: SignedInPerson }
+}
+
+const NOT_FOUND = () => new Response('Not Found', { status: 404 })
+
+/**
+ * Settings (`20f`) and a kind's group (`20w`), the administrator's alone: anybody else who signed
+ * in gets 404 on every page and action, as for a page that is not there.
+ */
+export default function createSettingsController({
+  adminEmail,
+  answers,
+  domain,
+  isMembershipConnected,
+  kindGroups,
+  kinds,
+  requests,
+}: SettingsControllerDependencies) {
+  /** Settings, with the group's dialog over it when one stands at its address. */
+  async function settingsPage(context: PageContext, question?: GroupQuestion) {
+    let [groups, changes, frame] = await Promise.all([
+      kindGroups.all(),
+      kindGroups.changes(),
+      adminFrame(context, { kinds, requests }),
+    ])
+    /* Asked with the administrator's address: only whether the service knows the group matters,
+       kept as long as any answer is. */
+    let unknownGroups = new Set<string>()
+    if (isMembershipConnected) {
+      let asked = await Promise.all(
+        [...groups].map(async ([kind, group]) => ({
+          answer: await answers.ask(adminEmail, group),
+          kind,
+        })),
+      )
+      for (let { answer, kind } of asked) {
+        if (answer.status === 'unknown-group') unknownGroups.add(kind)
+      }
+    }
+    return context.render(
+      <SettingsPage
+        adminEmail={adminEmail}
+        changes={changes}
+        domain={domain}
+        frame={frame}
+        groups={groups}
+        isMembershipConnected={isMembershipConnected}
+        kinds={kinds}
+        question={question}
+        toast={question === undefined ? takeToast(context) : undefined}
+        unknownGroups={unknownGroups}
+      />,
+    )
+  }
+
+  /**
+   * The kind whose group the dialog sets, when the person may set it. Answers 404 instead for
+   * anybody but the administrator, for an unknown kind, and while no service could check a group.
+   */
+  function editableKind(context: PageContext, param: string | undefined): RequestKind | Response {
+    if (!context.auth.identity.access.isAdministrator) return NOT_FOUND()
+    let kind = kindById(kinds, param ?? null)
+    if (kind === null || !isMembershipConnected) return NOT_FOUND()
+    return kind
+  }
+
+  return createController(routes.admin.settings, {
+    actions: {
+      index: {
+        middleware: [requireDecider()],
+        handler(context) {
+          return context.auth.identity.access.isAdministrator ? settingsPage(context) : NOT_FOUND()
+        },
+      },
+
+      askGroup: {
+        middleware: [requireDecider()],
+        async handler(context) {
+          let kind = editableKind(context, context.params.kind)
+          if (kind instanceof Response) return kind
+          let group = (await kindGroups.all()).get(kind.id) ?? ''
+          return settingsPage(context, { kind, value: group })
+        },
+      },
+
+      /*
+       * Saves the group, or takes it away where the kind may have none, and writes the change with
+       * who made it. A group that stays as it stood writes nothing and leaves no report.
+       */
+      setGroup: {
+        middleware: [requireDecider()],
+        async handler(context) {
+          let kind = editableKind(context, context.params.kind)
+          if (kind instanceof Response) return kind
+          let sent = (context.get(FormData) as FormData).get('group')
+          let checked = await checkGroup(typeof sent === 'string' ? sent : '', kind, {
+            actor: adminEmail,
+            answers,
+            domain,
+          })
+          if (!checked.ok) {
+            return settingsPage(context, { error: checked.message, kind, value: checked.value })
+          }
+          let isChanged = await kindGroups.setGroup(
+            kind.id,
+            checked.group,
+            context.auth.identity.id,
+            now(),
+          )
+          if (isChanged) {
+            flashToast(context, { message: savedToast(kind, checked.group), tone: 'neutral' })
+          }
+          return redirect(routes.admin.settings.index.href(), 303)
+        },
+      },
+    },
+  })
+}
