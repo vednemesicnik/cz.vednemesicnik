@@ -25,8 +25,6 @@ export type SignInRedirectOptions = {
   /** The app's pages, from `appPages(routes)`. */
   pages: IsPage
   signInPath: string
-  /** The part of the app the sign-in covers, `/admin`; the whole app by default. */
-  under?: string
 }
 
 /**
@@ -49,7 +47,6 @@ export function createSignInRedirect({
   now = () => Temporal.Now.instant(),
   pages,
   signInPath,
-  under,
 }: SignInRedirectOptions) {
   let SignIn = createContextKey<SignInSetup>()
 
@@ -57,7 +54,7 @@ export function createSignInRedirect({
     if (context.method === 'GET' || context.method === 'HEAD') {
       return context.url.pathname + context.url.search
     }
-    return formPagePath(context.request, origin, pages, under) ?? fallbackPath
+    return formPagePath(context.request, origin, pages) ?? fallbackPath
   }
 
   return {
