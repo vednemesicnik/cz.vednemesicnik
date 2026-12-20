@@ -14,8 +14,8 @@ import { get, post, route } from 'remix/routes'
  * but a public form may start with `/form`, and nothing but the API with `/api`. The form parser
  * runs everywhere but the API, which reads its own body (`outside-api.server.ts`).
  *
- * The paths before the app moved to its root are sent to these for good (`legacy-paths.server.ts`):
- * e-mails already sent link them.
+ * The paths from before the app moved to its root (`/admin/…`, `/code`, `/sent`) answer 404: the
+ * form had not been used, so no link to them had to keep working.
  */
 export const routes = route({
   form: {

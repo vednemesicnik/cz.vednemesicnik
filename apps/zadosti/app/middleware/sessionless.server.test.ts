@@ -55,7 +55,7 @@ describe('the routes', () => {
     assert.equal(segments.includes('api'), false)
   })
 
-  it('start no page with /admin, which the paths before the move are sent from', () => {
+  it('start no page with /admin, which the app left', () => {
     assert.equal(firstSegments(routes).includes('admin'), false)
   })
 })

@@ -182,8 +182,7 @@ The dotted line is the one step the app leaves to a person: creating the account
   decoded as the router decodes it, so `/%66orm/…`, which the router serves as a form, gets no
   session either, and no encoding opens a page of the administration without one; a raw prefix
   check would let `/%66orm/…` through (Publikace's #1551). The paths from before the move
-  (`/admin/…`, `/code`, `/sent`, `/?from=…`) are sent on for good (`308`) before the session runs,
-  since a notice e-mail links `/admin/requests/<id>` for the six months its request is kept.
+  (`/admin/…`, `/code`, `/sent`) answer 404.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
   pages have no session: every `POST` is refused when it comes from another site, by its
   `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by

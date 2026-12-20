@@ -271,7 +271,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     `/form/…` and `/api/…` run without a session, as only Publikace's shared links and its API do.
     `/` offers no choice of form: the membership form must stay hidden until it is opened (#1593),
     and every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
-    `/sent`, `/?from=…`) are sent on for good, since the e-mails already sent link them. Decided
+    `/sent`) answer 404: the form had not been used, so no old link had to keep working. Decided
     20 Dec 2026 (#1586).
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
     _Zamítnuto_ (`done_at`, `declined_at`), _Označit jako založené_ and _Zamítnout_ are the

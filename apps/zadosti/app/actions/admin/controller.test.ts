@@ -165,25 +165,13 @@ describe('the administrators’ sign-in', () => {
     assert.equal(signedIn.headers.get('Location'), routes.admin.requests.index.href())
   })
 
-  it('sends the paths under /admin from before the move to the root, with their query', async () => {
+  it('answers 404 at the paths the app left, under /admin and the form’s at the root', async () => {
+    google.answerAs(MARIE)
     let browser = browserOf(app)
-    let read = await browser.get('/admin/requests?state=done')
-    assert.equal(read.status, 308)
-    assert.equal(read.headers.get('Location'), '/requests?state=done')
-    assert.equal(read.headers.getSetCookie().length, 0)
-
-    let posted = await browser.post('/adm%69n/sign-out', {})
-    assert.equal(posted.status, 308)
-    assert.equal(posted.headers.get('Location'), routes.admin.signOut.href())
-  })
-
-  it('sends the form’s paths from before the move under /form/account, with their query', async () => {
-    let browser = browserOf(app)
-    let fromSchuzky = await browser.get('/?from=schuzky')
-    assert.equal(fromSchuzky.status, 308)
-    assert.equal(fromSchuzky.headers.get('Location'), '/form/account?from=schuzky')
-    assert.equal((await browser.get('/code')).headers.get('Location'), '/form/account/code')
-    assert.equal((await browser.get('/sent')).headers.get('Location'), '/form/account/sent')
+    await browser.signIn()
+    for (let path of ['/admin', '/admin/requests', '/admin/settings', '/code', '/sent']) {
+      assert.equal((await browser.get(path)).status, 404, path)
+    }
   })
 
   it('opens no session on the applicant’s pages', async () => {
@@ -404,10 +392,10 @@ describe('the administrators’ sign-in', () => {
     assert.equal(foreign.status, 403)
     let tokenless = await browser.post(routes.admin.signOut.href(), {})
     assert.equal(tokenless.status, 403)
-    /* The router decodes a path before it matches, so an encoded one is sent to the plain one
-       before anything acts, and meets CSRF there. */
-    let encoded = await browser.post('/%61dmin/sign-out', {})
-    assert.equal(encoded.status, 308)
+    /* The router decodes a path before it matches, and the session's scope reads it decoded too,
+       so an encoded one meets CSRF as the plain one does. */
+    let encoded = await browser.post('/%73ign-out', {})
+    assert.equal(encoded.status, 403)
     assert.equal((await browser.get(routes.admin.settings.index.href())).status, 200)
   })
 
@@ -919,7 +907,7 @@ describe('the requests', () => {
     )
   })
 
-  it('decides nothing at a percent-encoded path: it is sent to the plain one first', async () => {
+  it('decides nothing at a percent-encoded path without the form’s token', async () => {
     let id = waiting({
       email: 'eva.cerna@external.test',
       firstName: 'Eva',
@@ -928,9 +916,8 @@ describe('the requests', () => {
     })
     let browser = browserOf(app)
     await browser.signIn()
-    let encoded = await browser.post(`/%61dmin/requests/${id}/done`, {})
-    assert.equal(encoded.status, 308)
-    assert.equal(encoded.headers.get('Location'), routes.admin.requests.markDone.href({ id }))
+    let encoded = await browser.post(`/%72equests/${id}/done`, {})
+    assert.equal(encoded.status, 403)
     assert.match(await (await browser.get(routes.admin.requests.show.href({ id }))).text(), /Čeká/)
   })
 

@@ -66,7 +66,6 @@ import {
   sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
-import { legacyPaths } from './middleware/legacy-paths.server.ts'
 import { outsideApi } from './middleware/outside-api.server.ts'
 import { withSession } from './middleware/sessionless.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
@@ -158,8 +157,6 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - the fast exits next — `serveFavicons()`, `serveManual()` and `serveAssets()` — so a
      *     file request reaches no session and the manual sets no cookie; `serveAssets()` also
      *     leaves the assets in the context,
-     *   - `legacyPaths()` before the session, so a path from before the app moved to its root
-     *     (`/admin/…`, `/code`, `/?from=…`) is sent on without a session cookie,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
@@ -182,7 +179,6 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveFavicons(),
       serveManual(STATIC_DIR),
       serveAssets(dependencies.assets),
-      legacyPaths(),
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'zadosti')),

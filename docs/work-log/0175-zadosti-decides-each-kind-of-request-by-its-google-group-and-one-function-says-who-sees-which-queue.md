@@ -41,10 +41,9 @@ the public part grows by a path per kind, and the root holds none of them.
   (`apps/zadosti/app/middleware/sessionless.server.ts`), known by the first segment decoded with
   the kit's `firstSegmentOf()`, so `/%66orm/…` gets no session either (Publikace's #1551); the
   session cookie is `Path=/`.
-- **The old paths are sent on for good** (`308`, the query kept): `/admin/…` to the same path
-  without it, `/code` and `/sent` under `/form/account`, and `/` with `?from=` to
-  `/form/account?from=…`. Notice e-mails link `/admin/requests/<id>` for the six months a request
-  is kept, and Schůzky's e-mails carry `/?from=schuzky`. Schůzky now links `/form/account`.
+- **The old paths answer 404**, with no redirect: `/admin/…`, `/code`, `/sent` and `/?from=…` (`/`
+  is the administration now). The form had not been used, so no link to them had to keep working.
+  Schůzky now links `/form/account?from=schuzky`.
 - **Each kind owns its states and its actions.** `done_at` and `declined_at`, _Založeno_ and
   _Zamítnuto_, are the account's; another kind gets its own states in its own issue, once what
   produces them is designed (#1607, #1594).
