@@ -182,24 +182,24 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
             ) : null}
             <SettingsBox>
-              <SettingsBoxTitle>{tied`Kdo rozhoduje žádosti`}</SettingsBoxTitle>
-              <AccessLead>{KINDS_LEAD}</AccessLead>
-              {isMembershipConnected ? null : (
-                <div mix={boxBodyStyle}>
+              <SettingsBoxTitle>{tied`Kdo rozhoduje o žádostech`}</SettingsBoxTitle>
+              <div mix={boxBodyStyle}>
+                <AccessLead>{KINDS_LEAD}</AccessLead>
+                {isMembershipConnected ? null : (
                   <Callout tone="warning">{NOT_CONNECTED_NOTE}</Callout>
-                </div>
-              )}
-              <AccessList>
-                {kinds.map((kind) => (
-                  <KindRow
-                    canEdit={isMembershipConnected}
-                    group={groups.get(kind.id) ?? null}
-                    isUnknownGroup={unknownGroups.has(kind.id)}
-                    key={kind.id}
-                    kind={kind}
-                  />
-                ))}
-              </AccessList>
+                )}
+                <AccessList>
+                  {kinds.map((kind) => (
+                    <KindRow
+                      canEdit={isMembershipConnected}
+                      group={groups.get(kind.id) ?? null}
+                      isUnknownGroup={unknownGroups.has(kind.id)}
+                      key={kind.id}
+                      kind={kind}
+                    />
+                  ))}
+                </AccessList>
+              </div>
             </SettingsBox>
             {/* Drawn from the first change on, as a fact with no value is left out. */}
             {changes.length === 0 ? null : (
@@ -224,7 +224,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 <SettingsRowValue>
                   <EmailAddress email={adminEmail} />
                   <SettingsRowNote>
-                    {tied`Mění Nastavení a vždy rozhoduje žádosti o účet.`}
+                    {tied`Mění Nastavení a vždy může rozhodovat o žádostech o účet.`}
                   </SettingsRowNote>
                 </SettingsRowValue>
               </SettingsRow>

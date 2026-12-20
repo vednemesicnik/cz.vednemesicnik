@@ -33,7 +33,7 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
       <Callout tone="warning">
         {about === 'queues' ? (
           <>
-            <CalloutTitle>V panelu mohou chybět žádosti</CalloutTitle>
+            <CalloutTitle>V panelu mohou chybět některé druhy žádostí</CalloutTitle>
             {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
           </>
         ) : (

@@ -141,7 +141,7 @@ export default function createSettingsController({
             now(),
           )
           if (isChanged) {
-            flashToast(context, { message: savedToast(kind, checked.group), tone: 'neutral' })
+            flashToast(context, { message: savedToast(checked.group), tone: 'neutral' })
           }
           return redirect(routes.admin.settings.index.href(), 303)
         },

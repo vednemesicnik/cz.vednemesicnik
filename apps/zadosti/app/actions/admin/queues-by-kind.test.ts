@@ -344,13 +344,13 @@ describe('the queues by kind', () => {
       let browser = await signedIn(setup, MARIE)
       let list = await (await browser.get(routes.admin.requests.index.href())).text()
       assert.match(list, /Olga Účtová/)
-      assert.match(list, /V panelu mohou chybět žádosti/)
+      assert.match(list, /V panelu mohou chybět některé druhy žádostí/)
       assert.match(list, /href="\/admin\/requests\?retry=1"/)
 
       let queue = await browser.get('/admin/requests?kind=test')
       let queueText = await queue.text()
       assert.equal(queue.status, 200)
-      assert.match(queueText, /V panelu mohou chybět žádosti/)
+      assert.match(queueText, /V panelu mohou chybět některé druhy žádostí/)
       assert.doesNotMatch(queueText, /Petra|Zkušební<\/span>/)
 
       let token = await browser.csrfToken(routes.admin.requests.index.href())
@@ -411,7 +411,7 @@ describe('the groups in Settings', () => {
       assert.equal((await save('account', ` ${ACCOUNT_GROUP.toUpperCase()} `)).status, 303)
       let saved = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(saved, /Skupina je uložená\./)
-      assert.match(saved, /Rozhoduje i\u00a0správce\./)
+      assert.match(saved, /Rozhodovat může i\u00a0správce\./)
       assert.match(
         saved,
         /Nastavena skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test/,
@@ -430,7 +430,7 @@ describe('the groups in Settings', () => {
 
       assert.equal((await save('account', '')).status, 303)
       let cleared = await (await browser.get(routes.admin.settings.index.href())).text()
-      assert.match(cleared, /Žádosti o\u00a0účet teď rozhoduje jen správce\./)
+      assert.match(cleared, /Skupina je odebraná\./)
       assert.match(cleared, /Odebrána skupina pro žádosti o\u00a0účet/)
       let by = setup.database
         .prepare(

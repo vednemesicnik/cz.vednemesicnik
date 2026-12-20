@@ -126,11 +126,11 @@ describe('the administrators’ sign-in', () => {
       [...body.matchAll(/>marie\.horakova<wbr\s*\/?><span[^>]*>@vednemesicnik/g)].length,
       2,
     )
-    assert.match(body, /Mění Nastavení a\u00a0vždy rozhoduje žádosti o\u00a0účet\./)
+    assert.match(body, /Mění Nastavení a\u00a0vždy může rozhodovat o\u00a0žádostech o\u00a0účet\./)
     assert.match(body, /bez skupiny/)
-    assert.match(body, /Rozhoduje jen správce\./)
+    assert.match(body, /Rozhodovat může jen správce\./)
     /* No membership service in this deployment: no group can be set, so no _Upravit_. */
-    assert.match(body, /Skupiny půjde nastavit, až bude připojená služba členství\./)
+    assert.match(body, /Skupiny zatím nejde nastavit\./)
     assert.doesNotMatch(body, /\/admin\/settings\/account\/group/)
     assert.match(body, /Vždy se používá adresa správce\./)
     assert.doesNotMatch(body, /ADMIN_EMAIL/)

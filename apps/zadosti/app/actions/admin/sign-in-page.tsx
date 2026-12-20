@@ -75,7 +75,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
               Přihlásit se přes Google
             </ButtonLink>
             <SoloCardNote isQuiet>
-              {tied`S účtem @${domain}, který má přístup do Žádostí.`}
+              {tied`S účtem @${domain}, který má přístup do správy.`}
             </SoloCardNote>
           </SoloCard>
         </CardPage>

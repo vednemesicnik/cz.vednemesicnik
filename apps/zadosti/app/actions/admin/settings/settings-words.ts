@@ -3,10 +3,10 @@ import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts
 import { canHaveNoGroup, type RequestKind } from '../../../domain/request-kinds.ts'
 
 /** `20f`: who decides what, said before the list of kinds. */
-export const KINDS_LEAD = tied`Každý druh žádostí vidí a rozhoduje jen ten, kdo je v jeho skupině Google. Žádosti o účet rozhoduje vždy i správce. Samotné oprávnění správce nedává přístup k ostatním druhům žádostí.`
+export const KINDS_LEAD = tied`Přístup ke každému druhu žádostí mají jen členové příslušné skupiny Google. Výjimkou jsou žádosti o účet, ke kterým má vždy přístup i správce.`
 
 /** `20f`: no group can be set while the deployment names no membership service. */
-export const NOT_CONNECTED_NOTE = tied`Skupiny půjde nastavit, až bude připojená služba členství. Do té doby rozhoduje žádosti o účet jen správce.`
+export const NOT_CONNECTED_NOTE = tied`Skupiny zatím nejde nastavit. O žádostech o účet může rozhodovat jen správce.`
 
 /** `20f`: the meta line of a kind with no group. */
 export const NO_GROUP_LINE = 'bez skupiny'
@@ -17,7 +17,7 @@ export const NO_GROUP_LINE = 'bez skupiny'
  */
 export function deciderLine(kind: RequestKind, hasGroup: boolean): string | null {
   if (kind.isDecidedByAdministrator) {
-    return hasGroup ? tied`Rozhoduje i správce.` : tied`Rozhoduje jen správce.`
+    return hasGroup ? tied`Rozhodovat může i správce.` : tied`Rozhodovat může jen správce.`
   }
   return hasGroup ? null : tied`Žádosti o ${kind.queueObject} nikdo nevidí.`
 }
@@ -26,7 +26,7 @@ export function deciderLine(kind: RequestKind, hasGroup: boolean): string | null
 export function unknownGroupNote(kind: RequestKind, group: string): string {
   let first = `Požádejte správce domény o povolení ověřování členství ve skupině ${group}.`
   return kind.isDecidedByAdministrator
-    ? tied`${first} Bez ověření členství rozhoduje žádosti o ${kind.queueObject} jen správce.`
+    ? tied`${first} Bez ověření členství může o žádostech o ${kind.queueObject} rozhodovat jen správce.`
     : tied`${first} Bez ověření členství žádosti o ${kind.queueObject} nikdo nevidí.`
 }
 
@@ -38,8 +38,8 @@ export function groupDialogTitle(kind: RequestKind): string {
 /** `20w`: what a change of the group does to the people who see the queue. */
 export function groupHint(kind: RequestKind): string {
   return canHaveNoGroup(kind)
-    ? tied`Žádosti o ${kind.queueObject} uvidí a rozhodnou správce a členové této skupiny. Když pole necháte prázdné, rozhoduje je jen správce. Změna se projeví do deseti minut.`
-    : tied`Po změně uvidí žádosti o ${kind.queueObject} jen členové nové skupiny. Změna se projeví do deseti minut.`
+    ? tied`Členové skupiny uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat. Když pole necháte prázdné, bude o nich moct rozhodovat jen správce. Změna se projeví do deseti minut.`
+    : tied`Po změně uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat jen členové nové skupiny. Změna se projeví do deseti minut.`
 }
 
 /** `20w`: an empty field, for a kind nobody would see without a group. */
@@ -48,10 +48,8 @@ export function groupMissingMessage(kind: RequestKind): string {
 }
 
 /** `20f`: the report after a save. */
-export function savedToast(kind: RequestKind, group: string | null): string {
-  return group === null
-    ? tied`Žádosti o ${kind.queueObject} teď rozhoduje jen správce.`
-    : tied`Skupina je uložená.`
+export function savedToast(group: string | null): string {
+  return group === null ? tied`Skupina je odebraná.` : tied`Skupina je uložená.`
 }
 
 /** `20f`: one line of _Změny skupin_: what happened to which kind's group. */

@@ -42,6 +42,7 @@
           <li><a href="#kod-neprisel">Kód nepřišel</a></li>
           <li><a href="#uz-ceka">Žádost už čeká</a></li>
           <li><a href="#obsazena">Adresa je obsazená</a></li>
+          <li><a href="#clenstvi">Nejde ověřit členství</a></li>
           <li><a href="#chybi-adresa">Žadatel nezná adresu účtu</a></li>
         </ol>
       </nav>
@@ -191,8 +192,8 @@
           <p>
             Otevřete <a href="/admin">zadosti.vednemesicnik.cz/admin</a>. Pokud se zobrazí
             přihlašovací obrazovka, zvolte <span class="ui">Přihlásit se přes Google</span>. Přístup
-            do správy má jen účet určený jako správce. Přihlášení platí sedm dní od chvíle, kdy se
-            přihlásíte.
+            do správy mají správce a&nbsp;členové skupin uvedených v&nbsp;Nastavení. Přihlášení
+            platí sedm dní od chvíle, kdy se přihlásíte.
           </p>
           <p>
             Odkaz <span class="ui">Manuál</span> najdete po přihlášení pod
@@ -216,7 +217,7 @@
             Volbou <span class="ui">Otevřít žádost</span> přejdete přímo na žádost. Pokud na
             upozornění odpovíte, píšete přímo žadateli. Aplikace posílá upozornění jen jednou. Počet
             čekajících žádostí vidíte v&nbsp;levém panelu u&nbsp;položky
-            <span class="ui">Žádosti o&nbsp;účet</span>.
+            <span class="ui">Žádosti o&nbsp;účet</span>. Upozornění chodí jen na adresu správce.
           </p>
 
           <h3 id="seznam">Seznam žádostí</h3>
@@ -237,6 +238,10 @@
             >
             třídí žádosti podle stavu. Žádosti bez ověřeného kontaktního e-mailu v&nbsp;seznamu
             neuvidíte.
+          </p>
+          <p>
+            Každý druh žádostí má v&nbsp;levém panelu svou položku s&nbsp;počtem čekajících žádostí.
+            V&nbsp;panelu najdete jen položky pro žádosti, o&nbsp;kterých můžete rozhodovat.
           </p>
 
           <h3 id="detail">Žádost a&nbsp;navržená adresa</h3>
@@ -348,15 +353,26 @@
                 src="/manual/img/nastaveni.webp"
                 width="2560"
                 height="1428"
-                alt="Nastavení s oddíly Přístup do správy a Upozornění na žádosti, v obou je adresa správce."
+                alt="Nastavení s oddíly Kdo rozhoduje o žádostech se skupinou u žádostí o účet, Změny skupin, Správce a Upozornění na žádosti."
             /></a>
             <figcaption>Adresu správce tu nezměníte.</figcaption>
           </figure>
           <p>
-            V&nbsp;části <span class="ui">Přístup do správy</span> uvidíte účet správce.
-            V&nbsp;části <span class="ui">Upozornění na žádosti</span> najdete stejnou adresu. Chodí
-            na ni i&nbsp;odpovědi žadatelů na e-maily o&nbsp;výsledku žádosti. Jiného správce
-            nastaví ten, kdo aplikaci provozuje.
+            Nastavení vidí jen správce. V&nbsp;části
+            <span class="ui">Kdo rozhoduje o&nbsp;žádostech</span> můžete pro každý druh žádostí
+            vybrat skupinu Google. Její členové žádosti daného druhu uvidí a&nbsp;budou o&nbsp;nich
+            moct rozhodovat. O&nbsp;žádostech o&nbsp;účet můžete jako správce rozhodovat vždy. Pokud
+            pole necháte prázdné, můžete o&nbsp;nich rozhodovat jen vy.
+          </p>
+          <p>
+            Skupinu změníte volbou <span class="ui">Upravit</span>. Pokud tlačítko chybí, skupiny
+            zatím nejde nastavit. Změna se projeví do deseti minut a&nbsp;zapíše se do části
+            <span class="ui">Změny skupin</span>.
+          </p>
+          <p>
+            V&nbsp;části <span class="ui">Upozornění na žádosti</span> najdete adresu správce, na
+            kterou chodí upozornění na nové ověřené žádosti o&nbsp;účet i&nbsp;odpovědi žadatelů na
+            e-maily o&nbsp;vyřízení. Jiného správce nastaví ten, kdo aplikaci provozuje.
           </p>
 
           <h3 id="emaily">E-maily, které aplikace posílá</h3>
@@ -429,6 +445,20 @@
           <h3 id="obsazena">Adresa je obsazená</h3>
           <p>
             Za příjmení přidejte číslo bez oddělovače. Začněte dvojkou, například petra.dvorakova2.
+          </p>
+
+          <h3 id="clenstvi">Nejde ověřit členství</h3>
+          <p>
+            Když se objeví hláška
+            <span class="ui">V&nbsp;panelu mohou chybět některé druhy žádostí</span>, zvolte za
+            chvíli <span class="ui">Zkusit znovu</span>. Aplikaci se nepodařilo ověřit vaše členství
+            ve všech skupinách. Žádosti těch druhů, u&nbsp;kterých se členství nepodařilo ověřit,
+            vám zatím neukáže.
+          </p>
+          <p>
+            Pokud se při přihlášení objeví hláška
+            <span class="ui">Přístup se teď nepodařilo ověřit</span>, zkuste se za chvíli přihlásit
+            znovu.
           </p>
 
           <h3 id="chybi-adresa">Žadatel nezná adresu účtu</h3>
