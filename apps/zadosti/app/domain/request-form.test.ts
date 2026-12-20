@@ -10,7 +10,7 @@ function form(fields: Record<string, string>): FormData {
   for (let [name, value] of Object.entries({
     email: 'petr.maly@external.test',
     firstName: 'Petr',
-    kind: 'member',
+    role: 'member',
     lastName: 'Malý',
     message: '',
     ...fields,
@@ -29,7 +29,7 @@ describe('the request form', () => {
       values: {
         email: 'petr.maly@external.test',
         firstName: 'Petr',
-        kind: 'member',
+        role: 'member',
         lastName: 'Malý',
         message: '',
       },
@@ -48,13 +48,13 @@ describe('the request form', () => {
     assert.equal(parsed.refused === false && parsed.errors.email, 'association')
   })
 
-  it('refuses a field over its limit and a kind not offered before anything else', () => {
+  it('refuses a field over its limit and a role not offered before anything else', () => {
     let overLimit: Record<string, string>[] = [
       { firstName: 'a'.repeat(61) },
       { lastName: 'a'.repeat(61) },
       { message: 'a'.repeat(1001) },
       { email: `${'a'.repeat(250)}@external.test` },
-      { kind: 'owner' },
+      { role: 'owner' },
     ]
     for (let fields of overLimit) {
       assert.deepEqual(

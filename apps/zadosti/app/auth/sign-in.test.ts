@@ -1,10 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import type { SignInStanding } from './access.server.ts'
 import { decideSignIn } from './sign-in.ts'
 
 const DOMAIN = 'vednemesicnik.test'
-const listed = async (email: string) => email === 'marie.horakova@vednemesicnik.test'
+const listed = async (email: string): Promise<SignInStanding> =>
+  email === 'marie.horakova@vednemesicnik.test' ? 'allowed' : 'not-admin'
 
 function profile(overrides: Partial<Parameters<typeof decideSignIn>[0]> = {}) {
   return {
@@ -17,7 +19,7 @@ function profile(overrides: Partial<Parameters<typeof decideSignIn>[0]> = {}) {
 }
 
 describe('decideSignIn', () => {
-  it('lets in a listed administrator, by the address in lower case', async () => {
+  it('lets in whom the access rule allows, by the address in lower case', async () => {
     assert.deepEqual(await decideSignIn(profile(), DOMAIN, listed), {
       allowed: true,
       displayName: 'Marie Horáková',
@@ -25,7 +27,7 @@ describe('decideSignIn', () => {
     })
   })
 
-  it('refuses the domain alone: a member on it who is not listed', async () => {
+  it('refuses the domain alone: a member on it who decides nothing', async () => {
     let decision = await decideSignIn(
       profile({ email: 'jakub.novak@vednemesicnik.test' }),
       DOMAIN,
@@ -35,6 +37,19 @@ describe('decideSignIn', () => {
       allowed: false,
       email: 'jakub.novak@vednemesicnik.test',
       reason: 'not-admin',
+    })
+  })
+
+  it('tells somebody whose groups could not be asked to try again, and lets them not in', async () => {
+    let decision = await decideSignIn(
+      profile({ email: 'jana.novakova@vednemesicnik.test' }),
+      DOMAIN,
+      async () => 'unavailable',
+    )
+    assert.deepEqual(decision, {
+      allowed: false,
+      email: 'jana.novakova@vednemesicnik.test',
+      reason: 'unavailable',
     })
   })
 

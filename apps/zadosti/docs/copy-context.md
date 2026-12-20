@@ -26,11 +26,19 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. A
   na Schůzky nikde neodkazují; stránka po odeslání jen řekne, kudy ke schůzce zpátky.
 - **Správce** je jeden: účet, který určí nasazení aplikace (dnes `admin@`). Přihlašuje se přes
   Google; účet na doméně má každý člen, doména sama nestačí. Nastavení správce jen ukazuje, nikdo
-  ho v aplikaci nepřidá ani neodebere. Správce vidí všechny žádosti, ověří, kdo žádá, založí účet
-  **ručně v administraci Googlu** a žádost označí jako založenou, nebo ji zamítne. Rozhodnutí
-  nejde vzít zpět ani změnit.
+  ho v aplikaci nepřidá ani neodebere. Správce vždy může rozhodovat o žádostech o účet a jen on mění
+  Nastavení. Ověří, kdo žádá, založí účet **ručně v administraci Googlu** a žádost označí jako
+  založenou, nebo ji zamítne. Rozhodnutí nejde vzít zpět ani změnit.
+- **O žádostech každého druhu rozhodují členové jeho skupiny Google**, kterou správce nastaví
+  v Nastavení. Zatím je jediný druh, _žádosti o účet_; jeho skupina je nepovinná a správce o nich
+  může rozhodovat vždy, se skupinou i bez ní. Členové skupiny se přihlásí stejně jako správce, vidí
+  jen žádosti druhů, jejichž skupinu mají, a rozhodují o nich; Nastavení nevidí. Správce sám nemá
+  přístup k dalším druhům, až přibudou. Píše se vždy _rozhodovat o žádostech_, ne _rozhodovat
+  žádosti_ (vlákno `mjplg0ph`). Členství se ptá služby členství spolku; když neodpoví, aplikace žádosti toho druhu
+  neukáže a řekne to.
 - **Žadatel se dozví, jak to dopadlo**: e-mailem, když je účet založený, nebo když je žádost
-  zamítnutá, s důvodem, jak ho správce napsal.
+  zamítnutá, s důvodem zamítnutí v původním znění. Kdo žádost vyřídil, se nedozví; odpovídá na adresu
+  pro upozornění.
 
 **Aplikace účet nezakládá.** Nevidí do administrace Googlu, neví, jestli je adresa volná, a nezná
 evidenci členů. První heslo doručí Google, ne aplikace. Adresu, kterou správce v administraci
@@ -44,22 +52,29 @@ e-mail s kódem žádnou adresu pro odpověď nemá.
 
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                           | Význam                                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **žádost**                       | Co žadatel pošle formulářem. Ne „požadavek“, ne „přihláška“.                                               |
-| **účet**                         | Účet na doméně `@vednemesicnik.cz`. Ne „e-mail“, ne „schránka“, i když e-mail je jeho součást.             |
-| **správce**                      | Kdo žádosti vyřizuje a smí do správy. Ne „admin“, ne „administrátor“.                                      |
-| **člen spolku**                  | Jeden ze dvou druhů žadatele.                                                                              |
-| **šéfredaktor(ka)**              | Druhý druh žadatele: vede redakci, členem být nemusí.                                                      |
-| **kontaktní e-mail**             | Adresa žadatele, na kterou mu aplikace píše. Není to adresa účtu, o který žádá.                            |
-| **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                             |
-| **adresa pro upozornění**        | Kam jde upozornění na novou žádost a kam odpovídají žadatelé. Je to adresa správce; mění se jen nasazením. |
-| **přihlásit se**, **přihlášení** | Jen správce, přes Google. Žadatel se nepřihlašuje nikdy.                                                   |
-| **přístup do správy**            | Co má správce určený nasazením: smí se přihlásit. Účet na doméně ho sám nedává. Ne „oprávnění“.            |
+| Termín                           | Význam                                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **žádost**                       | Co žadatel pošle formulářem. Ne „požadavek“, ne „přihláška“.                                                      |
+| **účet**                         | Účet na doméně `@vednemesicnik.cz`. Ne „e-mail“, ne „schránka“, i když e-mail je jeho součást.                    |
+| **správce**                      | Jediný účet z nasazení: mění Nastavení a vždy může rozhodovat o žádostech o účet. Ne „admin“, ne „administrátor“. |
+| **druh žádostí**                 | Žádosti o účet a později další. Každý druh má v panelu svou položku a v Nastavení svou skupinu.                   |
+| **skupina**                      | Skupina Google na doméně; její členové vidí žádosti jednoho druhu a rozhodují o nich.                             |
+| **člen spolku**                  | Jeden ze dvou druhů žadatele.                                                                                     |
+| **šéfredaktor(ka)**              | Druhý druh žadatele: vede redakci, členem být nemusí.                                                             |
+| **kontaktní e-mail**             | Adresa žadatele, na kterou mu aplikace píše. Není to adresa účtu, o který žádá.                                   |
+| **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                                    |
+| **adresa pro upozornění**        | Kam jde upozornění na novou žádost a kam odpovídají žadatelé. Je to adresa správce; mění se jen nasazením.        |
+| **přihlásit se**, **přihlášení** | Správce a členové skupin, přes Google. Žadatel se nepřihlašuje nikdy.                                             |
+| **přístup do správy**            | Kdo se smí přihlásit: správce a členové skupin. Účet na doméně ho sám nedává. Ne „oprávnění“.                     |
+
+**Žadateli se neříká, že žádost vidí nebo vyřizuje _správce_**: o žádostech o účet rozhodují i
+členové skupiny. Text pro žadatele mluví o tom, _kdo může rozhodovat o žádostech o účet_, nebo
+o vyřízení bez podmětu, a manuál nazývá druhou část _Kdo žádosti vyřizuje_ (vlákno `7z9d880k`).
+_Správce_ zůstává tam, kde jde o něj samotného: upozornění a odpovědi na e-mail o vyřízení.
 
 ## Stavy: přesná jména
 
-Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Správce vidí jen ty,
+Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Ve správě jsou jen ty,
 které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 
 ## Jméno aplikace
@@ -71,10 +86,10 @@ Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
   (_Žádosti Vedneměsíčník_), přechod z jiné aplikace.
 - **Kde by se jméno četlo jako obecné slovo, píše se _aplikace Žádosti_** a skloňuje se jen
   _aplikace_: _Vraťte se do aplikace Žádosti._
-- **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Až správce žádost vyřídí,
-  aplikace vám pošle výsledek._
-- Seznam žádostí se v panelu a v nadpisu jmenuje _Žádosti o účet_; až přibudou další druhy
-  žádostí, dostane každý svou položku.
+- **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Po vyřízení žádosti vám
+  aplikace pošle výsledek._
+- Seznam žádostí se v panelu a v nadpisu jmenuje _Žádosti o účet_; každý další druh žádostí
+  dostane svou položku a svůj nadpis.
 
 ## Hlas
 

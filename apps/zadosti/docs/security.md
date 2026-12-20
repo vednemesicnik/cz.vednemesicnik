@@ -8,16 +8,16 @@ named here.
 
 ## What is worth protecting
 
-| Asset                                                                                                              | Why it matters                                                                                                    | Where it lives                                                      |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| A waiting request                                                                                                  | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
-| Personal data of applicants: name, contact address, kind, message                                                  | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
-| Codes                                                                                                              | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
-| Sessions and the list of administrators                                                                            | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production     |
-| The mail budget                                                                                                    | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
-| The status API                                                                                                     | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
-| Portál's question                                                                                                  | answers the administrator how many requests wait                                                                  | `/api/v1/portal/waiting`                                            |
+| Asset                                                                                                                                             | Why it matters                                                                                                    | Where it lives                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A waiting request                                                                                                                                 | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
+| Personal data of applicants: name, contact address, role, message                                                                                 | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
+| Codes                                                                                                                                             | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
+| Sessions, the administrator and each kind's group                                                                                                 | decide who sees which queue of requests and decides them                                                          | `sessions`, `administrators`, `kind_groups`, the membership script  |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL` | forge a session, send mail as the sending mailbox, ask about any address or group                                 | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production     |
+| The mail budget                                                                                                                                   | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The status API                                                                                                                                    | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
+| Portál's question                                                                                                                                 | answers a person how many requests wait in each queue they decide                                                 | `/api/v1/portal/waiting`                                            |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
 Workspace, no Google token of any account.
@@ -28,7 +28,7 @@ Workspace, no Google token of any account.
 flowchart TB
   subgraph Internet
     ANON["Anyone<br/>the public form"]
-    ADM["Administrator<br/>with a session"]
+    ADM["Administrator or group member<br/>with a session"]
     CALLER["Another app's server<br/>with its secret"]
   end
   subgraph Host["Fly.io machine, one process"]
@@ -40,6 +40,7 @@ flowchart TB
   subgraph Google["Google"]
     OAUTH["Google sign-in"]
     MAIL["Mail service<br/>the sending mailbox"]
+    MEMBER["Membership script<br/>SCRIPT__Auth__Group_Membership"]
   end
   CONSOLE["Admin console<br/>(a person, by hand)"]
   ANON -- "form, code, /manual, no cookie" --> HOST
@@ -50,6 +51,7 @@ flowchart TB
   APP --> DB
   APP -- "code + PKCE, then userinfo" --> OAUTH
   APP -- "HMAC with a timestamp" --> MAIL
+  APP -- "HMAC: is this address in this group?" --> MEMBER
   ADM -.-> CONSOLE
 ```
 
@@ -110,7 +112,7 @@ The dotted line is the one step the app leaves to a person: creating the account
   autofill fills it, and the instant the form was drawn, signed with `SESSION_SECRET`. A send with
   the field filled, with no valid stamp, or sooner than 1 s after the form was drawn is checked
   before anything else, so nothing is counted or stored and no e-mail goes. Its answer is a sent
-  form's (`303` to `/code` and an `zadosti_request` cookie of the same shape), and the code step it
+  form's (`303` to `/form/account/code` and an `zadosti_request` cookie of the same shape), and the code step it
   leads to sends it back to the form, as for a request that is gone: a bot that follows it, or
   times the answer, can still tell. A person whose form was drawn before the secret it was signed
   with left `SESSION_SECRET` is dropped the same way. It stops a bot that fills every field
@@ -119,25 +121,29 @@ The dotted line is the one step the app leaves to a person: creating the account
   Schůzky's open link: the fields are `FormStampFields` in `packages/ui`, the check is
   `form-stamp.server.ts` in `packages/server-kit`, and each form signs for a purpose of its own.
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
-  the browser that sent the right code holds, and it says no more than that browser's `/sent`
+  the browser that sent the right code holds, and it says no more than that browser's
+  `/form/account/sent`
   would have said.
-- `/` answers `no-store`; the `from` parameter is matched against the apps
+- The form (`/form/account`) answers `no-store`; the `from` parameter is matched against the apps
   `app/domain/entry-sources.ts` names and an unknown value is ignored, so it is neither shown,
   stored nor put into a link. No page of the applicant's links to the app the person came from.
 
 ### Signing in, and who sees what
 
 - As Publikace: Google's OAuth code flow with `state` and PKCE, userinfo over the back channel,
-  `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must be a listed
-  administrator. The domain alone is not enough: every member is on it.
+  `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must decide at least
+  one kind of request: the listed administrator, or a member of a kind's group. The domain alone
+  is not enough: every member is on it. When the membership script cannot answer and nothing else
+  lets the account in, the sign-in is refused with _Přístup se teď nepodařilo ověřit_, never let
+  through.
 - A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
-  and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
+  and `Path=/`, since the app is signed in from its root; the public forms and the API never read
+  it, and no session middleware runs there to answer with one; the id is rotated at sign-in and
   sign-out, and sign-out is a `POST`. Beside it, as in Publikace, `zadosti_signed_in_until` holds
   only the instant the sign-in ends, so a browser without a session can be told it expired; it
-  goes at sign-out and once the expiry has been said. The administrator list is
-  read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
-  marked removed and its sessions are deleted in the same transaction. Changing who administers
-  needs the deployment's secrets; no request can.
+  goes at sign-out and once the expiry has been said. The administrator follows `ADMIN_EMAIL` at
+  every start: an account it replaces is marked removed and its sessions are deleted in the same
+  transaction. Changing who administers needs the deployment's secrets; no request can.
 - **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
   `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
   Google session on the domain, the person is let in after a redirect. The request that finds the
@@ -145,16 +151,38 @@ The dotted line is the one step the app leaves to a person: creating the account
   silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at most
   one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `zadosti_choose_account`. Every
   other answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and
-  an answer other than Google's four that only ask for a choice writes a log line. A member who is
-  not an administrator is refused as quietly, and their address is shown nowhere.
+  an answer other than Google's four that only ask for a choice writes a log line. A member who
+  decides no kind is refused as quietly, and their address is shown nowhere.
+- **Who sees which queue is decided in one place**, `app/auth/access.server.ts`, and it is the
+  central control of the app: every page and action of the administration, Settings, the session's check
+  and both APIs read it, and nothing else decides. For an address it says whether it is the
+  administrator and, per kind, _decides_, _not_ or _unknown_. The administrator decides the account
+  kind always, and another kind only through its group: being the administrator opens no other
+  queue. A group is asked of the membership script, in the estate's signed envelope, through the
+  server kit's group answers: a yes or a no is kept 10 minutes, a failure 1 minute. A group the
+  script does not know counts as no; only a failure is _unknown_.
+- **A kind not decided is not there**: its queue, its requests' pages and every action on them
+  answer 404 and write nothing, so a member of one group learns nothing of another kind, not even
+  that its request exists. **An uncertain answer shows nothing**: the queue and the request's page
+  of a kind whose answer is _unknown_ show only a strip with _Zkusit znovu_, no name, address or
+  count. A person who decides no kind any more is signed out at the next request, within the
+  10 minutes an answer is kept; one whose answer is only uncertain stays signed in.
+- **Settings is the administrator's alone**, 404 for anybody else. Only a group on
+  `AUTHORIZED_DOMAIN` that the membership script knows is saved, asked again at every save; every
+  change is kept in `group_changes` with who made it and when, and nothing in the app deletes it.
+  Without the membership script configured no group can be set, and the account requests stay the
+  administrator's alone.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
   session, so it sets no cookie and reads nothing from the database.
 - Every screen but the public form, the code, the sign-in and the manual is behind
-  `requireAdministrator()`.
-  The administrators' pages all sit under `/admin`, the only part of the app with a session, and
-  the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
-  router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before
-  anything acts, since the browser sends the cookie only to the path as written.
+  `requireDecider()`, and each then asks the access rule about the kind it shows.
+  The app is signed in from its root: the session, the sign-in and CSRF run on every path but two
+  named prefixes, the public forms under `/form` and the API under `/api`
+  (`app/middleware/sessionless.server.ts`). The prefix is read from the path's first segment
+  decoded as the router decodes it, so `/%66orm/…`, which the router serves as a form, gets no
+  session either, and no encoding opens a page of the administration without one; a raw prefix
+  check would let `/%66orm/…` through (Publikace's #1551). The paths from before the move
+  (`/admin/…`, `/code`, `/sent`) answer 404.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
   pages have no session: every `POST` is refused when it comes from another site, by its
   `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by
@@ -174,6 +202,8 @@ The dotted line is the one step the app leaves to a person: creating the account
 - One secret per caller, at least 32 characters; the log names the caller and the answer, never
   the asked address.
 - No rate limit: only a holder of a secret gets an answer, and the answer is one bit and a date.
+- It answers about account requests only, so a request of another kind is never revealed to an
+  app that asks about an address.
 - A replay within 5 minutes only repeats a yes or a no.
 
 ### Portál's question
@@ -182,8 +212,10 @@ The dotted line is the one step the app leaves to a person: creating the account
   `answerPortalWaiting`, under `SOURCE_SECRET_PORTAL` alone, at least 32 characters; without it
   the path answers 404. It lies under `/api`, so the form parser, the session, the sign-in and
   CSRF stay off it as off the status API.
-- Only the administrator `ADMIN_EMAIL` lists gets a card, read from the database: a replaced one
-  is out from the next start, and no answer waits on Google.
+- A person gets one card per kind the access rule says they decide, and none for a kind whose
+  answer is uncertain. The administrator's account card needs no answer from the membership
+  script; a group member's waits on it, at most as long as the kit's call allows. The answer thus
+  tells Portál's secret holder whether an address decides a kind, which Portál needs to show it.
 - The card is a count, an instant and the requests' list, never an applicant's name, address,
   kind or message; every answer is `no-store` and sets no cookie, and the log names the caller and
   the outcome, never the asked address.
@@ -209,6 +241,11 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
   mail service that already caps and keys what it sends.
 - **A request can carry a false name.** The code proves the address, not the person; the
   administrator decides.
+- **The administrator can change who decides a kind**, including giving a group a kind they are
+  not in themselves. It takes the deployment's own account, and every change is kept with its
+  author.
+- **An uncertain request page tells a signed-in person on the domain that a request ID exists.**
+  The ID is a CUID nobody guesses, and the page shows nothing of the request.
 - **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
   free text in it. Its Reply-To is the contact address, which the code proved, so an answer
@@ -216,17 +253,18 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 
 ## Personal data
 
-| Data                                                     | Whose                                                            | Why it is kept                                               | Kept until                                                    |
-| -------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Unverified request and its code hash                     | anyone who filled the form                                       | to confirm the code                                          | 24 hours                                                      |
-| Waiting request: name, address, kind, message            | applicants                                                       | the administrator's decision                                 | until decided                                                 |
-| Decided request, the reason                              | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
-| Administrators: address, name from Google, when listed   | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
-| Administrators' names on decisions                       | the association                                                  | who decided                                                  | with the request                                              |
-| Outcome after the right code: address, waiting since     | applicants                                                       | to answer a send whose answer was lost                       | 1 hour                                                        |
-| Limit counters (IP address, contact address)             | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
-| The `zadosti_request` cookie, in the applicant's browser | the applicant                                                    | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome              |
-| Sessions                                                 | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |
+| Data                                                     | Whose                                                           | Why it is kept                                               | Kept until                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Unverified request and its code hash                     | anyone who filled the form                                      | to confirm the code                                          | 24 hours                                                          |
+| Waiting request: name, address, role, message            | applicants                                                      | the administrator's decision                                 | until decided                                                     |
+| Decided request, the reason                              | applicants                                                      | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)                  |
+| Administrators: address, when listed                     | administrators                                                  | the history of `ADMIN_EMAIL`                                 | for good: the deployment's account, one row per change            |
+| People: address, name from Google, first seen            | everybody who signed in                                         | who decided, who acted, who changed a group                  | while a request, an event, a group change or a session names them |
+| Group changes: kind, old and new group, who, when        | the association                                                 | who could decide a kind when                                 | for good                                                          |
+| Outcome after the right code: address, waiting since     | applicants                                                      | to answer a send whose answer was lost                       | 1 hour                                                            |
+| Limit counters (IP address, contact address)             | anyone who filled the form                                      | the limits                                                   | 24 hours                                                          |
+| The `zadosti_request` cookie, in the applicant's browser | the applicant                                                   | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome                  |
+| Sessions                                                 | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                                |
 
 The form says, above the button, who receives the data and for how long, as the estate's public
 forms do; no separate privacy page.

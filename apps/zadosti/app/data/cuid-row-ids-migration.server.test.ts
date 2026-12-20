@@ -174,7 +174,8 @@ describe('the CUID row IDs migration (#1538)', () => {
     try {
       let keyBefore = 'zadosti-declined:7:2026-12-11T09:00:00.000Z'
 
-      await db.migrate(migrations, { to: CUIDS })
+      /* Through every later migration too, since the store reads today's schema. */
+      await db.migrate(migrations)
 
       let [karel] = await rows(db, `SELECT id FROM requests WHERE first_name = 'Karel'`)
       let found = await createRequestStore(db).findVerified(String(karel?.['id']))

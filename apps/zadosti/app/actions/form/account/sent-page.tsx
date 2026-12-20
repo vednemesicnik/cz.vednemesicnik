@@ -4,8 +4,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
-import type { EntrySource } from '../../domain/entry-sources.ts'
-import { Document } from '../document.tsx'
+import type { EntrySource } from '../../../domain/entry-sources.ts'
+import { Document } from '../../document.tsx'
 
 export type SentPageProps = {
   email: string

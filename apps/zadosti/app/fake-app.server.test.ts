@@ -38,7 +38,7 @@ describe('the fake app', () => {
   })
 
   it('passes every other path to the app', async () => {
-    let response = await fetchPath('/')
+    let response = await fetchPath('/form/account')
 
     assert.equal(response.status, 200)
     assert.match(await response.text(), /<title>Žádost o účet · Žádosti<\/title>/)
@@ -48,7 +48,7 @@ describe('the fake app', () => {
     let form = new URLSearchParams({
       email: 'petr.maly@external.test',
       firstName: 'Petr',
-      kind: 'member',
+      role: 'member',
       lastName: 'Malý',
       /* Drawn an hour ago, so the honeypot takes it for a person's. */
       [STAMP_FIELD]: signFormStamp(
@@ -58,7 +58,7 @@ describe('the fake app', () => {
       ),
     })
     let sent = await fakeApp.fetch(
-      new Request('http://127.0.0.1:44210/', {
+      new Request('http://127.0.0.1:44210/form/account', {
         body: form,
         headers: { Origin: 'http://127.0.0.1:44210' },
         method: 'POST',
@@ -147,7 +147,7 @@ describe('the fake app', () => {
   })
 
   it('opens the applicant’s page from Schůzky with no way back', async () => {
-    let body = await (await fetchPath('/?from=schuzky')).text()
+    let body = await (await fetchPath('/form/account?from=schuzky')).text()
     assert.match(body, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
     assert.doesNotMatch(body, /Zpět do Schůzek/)
   })
@@ -170,15 +170,15 @@ describe('the fake app', () => {
     }
     let [card, ...rest] = await ask(FAKE_ACCOUNTS.administrator.email)
     assert.equal(card?.kind, 'requests')
-    assert.equal(card?.href, 'http://127.0.0.1:44210/admin/requests')
+    assert.equal(card?.href, 'http://127.0.0.1:44210/requests?kind=account')
     assert.deepEqual(rest, [])
     assert.deepEqual(await ask(FAKE_ACCOUNTS.member.email), [])
   })
 
   it('prints the addresses on its own origin', () => {
     assert.deepEqual(fakeApp.addresses(), {
-      admin: 'http://127.0.0.1:44210/admin/requests',
-      app: 'http://127.0.0.1:44210/',
+      admin: 'http://127.0.0.1:44210/requests',
+      app: 'http://127.0.0.1:44210/form/account',
       controls: 'http://127.0.0.1:44210/_fake',
     })
   })

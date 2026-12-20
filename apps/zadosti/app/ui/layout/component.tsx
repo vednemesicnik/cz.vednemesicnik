@@ -6,13 +6,13 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
-import type { SignedInAdministrator } from '../../middleware/auth.server.ts'
+import type { AdminFrame } from '../admin-frame.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
 
 export type LayoutProps = {
   active: PanelSection
-  administrator: SignedInAdministrator
   children?: RemixNode
+  frame: AdminFrame
   /**
    * Takes the page out of reach while a dialog stands over it at its own address (`20k`), so
    * focus and clicks stay in the dialog with no script to open it as a modal.
@@ -22,8 +22,6 @@ export type LayoutProps = {
   title: string
   /** The report the previous request left for this page. */
   toast?: PageToast
-  /** The requests waiting, for the panel's count. */
-  waiting: number
 }
 
 /* Room for the tallest toast: Žádosti's, the error toasts after a decision and after _Poslat
@@ -33,17 +31,15 @@ const TALLEST_TOAST = 83
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 
-/** A screen of the administrators: Žádosti's panel beside the page, on the shared shell. */
+/** A screen of the administration: Žádosti's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { active, administrator, children, isInert, title, toast, waiting } = handle.props
+    let { active, children, frame, isInert, title, toast } = handle.props
 
     return (
       <AppShell
         isInert={isInert}
-        panel={(isMenu) => (
-          <Panel active={active} administrator={administrator} isMenu={isMenu} waiting={waiting} />
-        )}
+        panel={(isMenu) => <Panel active={active} frame={frame} isMenu={isMenu} />}
         title={title}
       >
         <main mix={mainStyle}>

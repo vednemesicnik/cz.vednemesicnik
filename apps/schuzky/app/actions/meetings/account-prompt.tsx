@@ -40,7 +40,7 @@ export function AccountPrompt(handle: Handle<AccountPromptProps>) {
     if (isDismissed) return null
     return (
       <AccountNudge
-        askHref={`${zadostiOrigin}/?from=schuzky`}
+        askHref={`${zadostiOrigin}/form/account?from=schuzky`}
         csrfToken={getCsrfToken(getContext())}
         dismissHref={routes.meetings.dismissAccountPrompt.href({ key: meetingKey })}
       />

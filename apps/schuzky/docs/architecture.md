@@ -1012,7 +1012,7 @@ addresses, should not weigh on the reputation of the mailbox that sends sign-in 
 and editors-in-chief ask for an account on the domain (decided 23 Nov 2026, named 30 Nov 2026).
 Schůzky depends on it only through:
 
-1. a link without personal data (`?from=schuzky`);
+1. a link without personal data (`/form/account?from=schuzky`);
 2. `POST /api/v1/requests/status`, in Žádosti's first version, signed with HMAC like the mail
    service under Schůzky's own secret (`STATUS_SECRET_SCHUZKY` there), answering whether a request
    from an address is pending and since which day (`13d`); done, declined or never are all
