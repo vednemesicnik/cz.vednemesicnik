@@ -378,7 +378,9 @@ start.
 #1585. The machine's entry point (`scripts/docker-entry-point-fly.sh`) moves `/data/ucty.sqlite`
 to `ZADOSTI_DATABASE_PATH` at the first start that finds the old file and no new one. The old host
 answers 404 like any host nobody serves; its CNAME, its certificate and its redirect URI in the
-OAuth client go once the rename is deployed.
+OAuth client go once the rename is deployed. A rollback to an image from before the rename finds
+no `/data/ucty.sqlite` and starts Účty on an empty file: move `/data/zadosti.sqlite` back to
+`/data/ucty.sqlite` by hand before it starts, or restore Účty from the deploy's backup.
 
 After the deploy, the round trip in production:
 
@@ -458,7 +460,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 
 1. Sign in at `https://schuzky.vednemesicnik.cz` as `SCHUZKY_INITIAL_ADMIN_EMAIL`, the first
    administrator.
-2. Settings › _Žádosti Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
+2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
 3. _Kalendář spolku_: pick the calendar _Schůzky_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
    (`vsichni@`, which the membership script's `allowedGroups` lists).

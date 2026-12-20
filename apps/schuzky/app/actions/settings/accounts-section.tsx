@@ -110,13 +110,13 @@ export type AccountsSectionProps = {
   mix?: Props<'section'>['mix']
 }
 
-/** _Žádosti Schůzek_ (`16a`), where the banner and the return from Google lead by `#accounts`. */
+/** _Účty Schůzek_ (`16a`), where the banner and the return from Google lead by `#accounts`. */
 export function AccountsSection(handle: Handle<AccountsSectionProps>) {
   return () => {
     let { account, mix } = handle.props
     return (
       <DetailSection id="accounts" mix={mix} titleId="accounts-title">
-        <DetailSectionTitle>Žádosti Schůzek</DetailSectionTitle>
+        <DetailSectionTitle>Účty Schůzek</DetailSectionTitle>
         <AccountList>
           <AppAccountCard view={account} />
           <MailboxCard email={`schuzky@${accountDomain(account.expectedEmail)}`} />

@@ -6,7 +6,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
  * a group is not added (`16g`).
  */
 
-export const INVITABLE_LEAD = tied`Při zakládání schůzky se nabízejí lidé s účtem na doméně a skupiny z tohoto seznamu. Žádosti aplikací se nenabízejí. Odebrání skupiny se dřívějších pozvánek nedotkne.`
+export const INVITABLE_LEAD = tied`Při zakládání schůzky se nabízejí lidé s účtem na doméně a skupiny z tohoto seznamu. Účty aplikací se nenabízejí. Odebrání skupiny se dřívějších pozvánek nedotkne.`
 
 export const NO_INVITABLE_GROUP = tied`Zatím žádná. Pozvat jde jen jednotlivé lidi.`
 

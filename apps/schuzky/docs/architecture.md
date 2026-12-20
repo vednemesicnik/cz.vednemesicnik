@@ -776,7 +776,7 @@ members became invitees when those were saved.
 ### Connecting the app's account
 
 Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
-Settings › _Žádosti Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
+Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
 Publikace; the scopes and the words are in `app/domain/app-account.ts`.
 
 - **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →

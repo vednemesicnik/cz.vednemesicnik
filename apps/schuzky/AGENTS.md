@@ -20,7 +20,7 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
 organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
-_Žádosti Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
+_Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
 people and groups is read (#1441), and _Kalendář spolku_, where one picks the calendar confirmed
 meetings are written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
