@@ -24,7 +24,7 @@ export type AdminControllerDependencies = {
 }
 
 /**
- * The administration around the queues: `/admin` itself, the sign-in (`20a`) and the sign-out. The
+ * The administration around the queues: the root itself, the sign-in (`20a`) and the sign-out. The
  * queues have a controller of their own (`requests/controller.tsx`), and so do Settings
  * (`settings/controller.tsx`) and Google's sign-in and its return (`google/controller.tsx`).
  */

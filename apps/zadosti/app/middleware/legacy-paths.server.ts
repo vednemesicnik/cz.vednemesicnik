@@ -13,6 +13,7 @@ import { routes } from '../routes.ts'
  */
 
 const LEGACY_ADMIN_SEGMENT = 'admin'
+/* Matched as written: the app never linked them percent-encoded. */
 const LEGACY_FORM_PATHS = new Set(['/code', '/code/resend', '/sent'])
 
 /** Where a path from before the move now stands, or `null` for a path that did not move. */

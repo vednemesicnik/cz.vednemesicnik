@@ -201,6 +201,9 @@ describe('the administrators’ sign-in', () => {
   it('opens no session on a public form whose first segment is percent-encoded', async () => {
     /* The router decodes `/%66orm/account` to the form before it matches; the session's scope
        reads the segment decoded too, so a raw prefix check cannot be slipped past. */
+    let form = await browserOf(app).get('/%66orm/account')
+    assert.equal(form.status, 200)
+    assert.match(await form.text(), /<title>Žádost o účet · Žádosti<\/title>/)
     for (let path of ['/%66orm/account', '/f%6Frm/account/code']) {
       let response = await browserOf(app).get(path)
       assert.deepEqual(response.headers.getSetCookie(), [], path)

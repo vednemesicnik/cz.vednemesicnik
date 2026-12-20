@@ -338,7 +338,7 @@ same process, as it serves Publikace
 log 0109). Every variable of [apps/zadosti/.env.example](../apps/zadosti/.env.example) is set as
 `ZADOSTI_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
 its own `NODE_ENV`. An Žádosti that cannot start answers 503 on its hosts, and the web and
-Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Žádosti's
+Publikace keep serving. After every deploy a third smoke test asks `/sign-in` on Žádosti's
 certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,

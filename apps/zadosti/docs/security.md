@@ -112,7 +112,7 @@ The dotted line is the one step the app leaves to a person: creating the account
   autofill fills it, and the instant the form was drawn, signed with `SESSION_SECRET`. A send with
   the field filled, with no valid stamp, or sooner than 1 s after the form was drawn is checked
   before anything else, so nothing is counted or stored and no e-mail goes. Its answer is a sent
-  form's (`303` to `/code` and an `zadosti_request` cookie of the same shape), and the code step it
+  form's (`303` to `/form/account/code` and an `zadosti_request` cookie of the same shape), and the code step it
   leads to sends it back to the form, as for a request that is gone: a bot that follows it, or
   times the answer, can still tell. A person whose form was drawn before the secret it was signed
   with left `SESSION_SECRET` is dropped the same way. It stops a bot that fills every field
@@ -121,7 +121,8 @@ The dotted line is the one step the app leaves to a person: creating the account
   Schůzky's open link: the fields are `FormStampFields` in `packages/ui`, the check is
   `form-stamp.server.ts` in `packages/server-kit`, and each form signs for a purpose of its own.
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
-  the browser that sent the right code holds, and it says no more than that browser's `/sent`
+  the browser that sent the right code holds, and it says no more than that browser's
+  `/form/account/sent`
   would have said.
 - The form (`/form/account`) answers `no-store`; the `from` parameter is matched against the apps
   `app/domain/entry-sources.ts` names and an unknown value is ignored, so it is neither shown,

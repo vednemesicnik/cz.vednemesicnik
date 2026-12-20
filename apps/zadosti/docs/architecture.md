@@ -236,7 +236,7 @@ deletes their sessions by that address in the same transaction. Every request re
 access again: a person who decides no kind any more is signed out, and one whose groups could not
 all be asked stays signed in and sees the strip of `20y`.
 
-**`request_outcomes` is what `/sent` would say, kept an hour for a browser whose answer was
+**`request_outcomes` is what `/form/account/sent` would say, kept an hour for a browser whose answer was
 lost.** The right code writes it in the transaction that verifies the request or, when one from
 the address already waits, deletes it; its key is the hash of the token the browser still holds.
 It carries no link to the request, since the request it answers may be gone.
@@ -295,7 +295,8 @@ the form tells nobody whether an address has asked before.
 
 **An answer that never reached the browser is survived on the server.** A form sent again with
 the same key leads to the code step of the request its first send made. A browser whose right
-code went through is led by `GET /code`, `POST /code` or `POST /code/resend` to that request's
+code went through is led by `GET /form/account/code`, `POST /form/account/code` or
+`POST /form/account/code/resend` to that request's
 outcome (`10c` or `10d`) for an hour: by the cookie when the redirect arrived and the page after
 it did not, by the outcome kept on the server when nothing arrived and the cookie still holds the
 token. The administrator's notice still goes once. In the browser, the three buttons wait on the shared
