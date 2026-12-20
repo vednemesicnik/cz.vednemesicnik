@@ -35,8 +35,8 @@ export type GoogleSignIn = {
 /**
  * Google's sign-in on the kit's controller, against Žádosti's policy (`20a`): an account on the
  * domain that is the administrator or decides a kind of request, asked of the membership script
- * past a kept "don't know" (a kept yes or no stands, as everywhere, for ten minutes). Whoever signs in is recorded in `people`. An address refused as
- * `not-admin` is kept in the session for the sign-in page's sentence until the next sign-in that
+ * past a kept "don't know" (a kept yes or no stands, as everywhere, for ten minutes). Whoever
+ * signs in is recorded in `people`. An address refused as `not-admin` is kept in the session for the sign-in page's sentence until the next sign-in that
  * succeeds.
  */
 export default function createGoogleController({

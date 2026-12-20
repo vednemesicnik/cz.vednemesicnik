@@ -22,7 +22,8 @@ export const routes = route({
     /* A kind of request's public form, one group per kind (`request-kinds.ts`); the account's is
        the only one yet. */
     account: {
-      /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
+      /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit
+         údaje_. */
       index: get('/form/account'),
       /* The form sent: the code goes out, and the browser continues to the code step. */
       create: post('/form/account'),
@@ -45,7 +46,8 @@ export const routes = route({
       /* _Opravit jméno_ (`20k`), a dialog at its own address over the request. */
       askCorrectName: get('/requests/:id/name'),
       correctName: post('/requests/:id/name'),
-      /* _Označit jako založené_ (`20d`) and _Zamítnout_ (`20e`), dialogs at their own addresses. */
+      /* _Označit jako založené_ (`20d`) and _Zamítnout_ (`20e`), dialogs at their own
+         addresses. */
       askMarkDone: get('/requests/:id/done'),
       markDone: post('/requests/:id/done'),
       askDecline: get('/requests/:id/decline'),

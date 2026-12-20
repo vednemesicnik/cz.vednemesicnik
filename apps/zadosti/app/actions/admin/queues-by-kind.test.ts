@@ -363,6 +363,13 @@ describe('the queues by kind', () => {
         let text = await response.text()
         assert.equal(response.status, 200, `${method} ${path}`)
         assert.match(text, /Žádost teď nejde ukázat/, `${method} ${path}`)
+        /* An action answers with the request's page too, so _Zkusit znovu_ asks again there. */
+        assert.ok(
+          text.includes(
+            `href="${routes.admin.requests.show.href({ id: setup.testRequest })}?retry=1"`,
+          ),
+          `${method} ${path}`,
+        )
         assert.doesNotMatch(text, /Petra|petra\.zkusebni/, `${method} ${path}`)
       }
       assert.equal(rowOf(setup.database, setup.testRequest), before)

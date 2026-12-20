@@ -1,11 +1,11 @@
 import type { Handle } from 'remix/component'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 
+import type { AdminFrame } from '../../ui/admin-frame.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelSection } from '../../ui/panel/component.tsx'
 import { MembershipUnsure } from '../../ui/membership-unsure/component.tsx'
 import { Document } from '../document.tsx'
-import type { AdminFrame } from '../../ui/admin-frame.ts'
 
 export type UnsurePageProps = {
   about: 'queues' | 'request'
