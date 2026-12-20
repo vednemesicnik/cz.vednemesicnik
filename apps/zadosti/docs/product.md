@@ -41,12 +41,12 @@ The account itself is created by a person in Google's Admin console, never by th
 
 ## People
 
-| Who               | How they get in                                                                                                     | What they can do                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
-| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                         | always decide the account requests; set each kind's group in Settings, which only they see                    |
-| **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                 | see and decide that kind's requests, and no other's                                                           |
-| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
+| Who               | How they get in                                                                                                                 | What they can do                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Applicant**     | the public form `/form/account`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
+| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                                     | always decide the account requests; set each kind's group in Settings, which only they see                    |
+| **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                             | see and decide that kind's requests, and no other's                                                           |
+| **Another app**   | a link to `/form/account?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
 
 Whoever decides the account requests should be a Workspace administrator who can create users, or
 a person who hands the request to one. The app cannot tell, and does not need to. The
@@ -62,7 +62,7 @@ whether an address is in a group, like every app of the estate ([architecture.md
 ```mermaid
 flowchart TB
   subgraph Elsewhere["Schůzky, or a person who passes the address on"]
-    N["Požádat o účet<br/>link to /?from=…"]
+    N["Požádat o účet<br/>link to /form/account?from=…"]
   end
   subgraph Applicant
     F["Form: name, contact e-mail,<br/>member or editor-in-chief, message"]
@@ -95,6 +95,10 @@ console, and Google, not the app, delivers the first password (decision 3).
 ## States
 
 ### Request
+
+These are the account request's states. Each kind of request owns its states and its actions:
+`done_at` and `declined_at`, _Založeno_ and _Zamítnuto_, are the account's, and another kind gets
+states of its own in its own issue, once what produces them is designed (decision 13).
 
 The state is derived from timestamps, as in Publikace, and never stored as an enum.
 
@@ -146,7 +150,7 @@ app does not check that an address is free (decision 4): the Admin console refus
 
 ## Rules every screen follows
 
-- **No personal data in a link.** Another app links to `/?from=<app>` and nothing else; `from`
+- **No personal data in a link.** Another app links to `/form/account?from=<app>` and nothing else; `from`
   only says which app sent the person. An unknown `from` is ignored.
 - **Nothing leads back.** Žádosti holds no way into what the person came from: a guest from Schůzky
   reaches their meeting only through the personal link Schůzky e-mailed them, and Schůzky's `/` is a
@@ -259,3 +263,19 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     shows nothing of its requests, only a strip saying so. The account kind may have no group, and
     then its requests are the administrator's alone; any other kind needs one, since nobody else
     sees it. Decided 20 Dec 2026 (#1586).
+12. **The app is signed in from its root, and each kind's public form has a path of its own.** The
+    administration stands at the top: `/` leads to the first queue or to the sign-in, then
+    `/requests`, `/settings`, `/sign-in`. The public forms are under `/form/<kind>`, the account's
+    at `/form/account` with its code step and its result beneath it; the later kinds take
+    `/form/donation`, `/form/membership` and `/form/enrolment`, each added with its kind. Only
+    `/form/…` and `/api/…` run without a session, as only Publikace's shared links and its API do.
+    `/` offers no choice of form: the membership form must stay hidden until it is opened (#1593),
+    and every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
+    `/sent`, `/?from=…`) are sent on for good, since the e-mails already sent link them. Decided
+    20 Dec 2026 (#1586).
+13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
+    _Zamítnuto_ (`done_at`, `declined_at`), _Označit jako založené_ and _Zamítnout_ are the
+    account's alone; another kind gets its own in its own issue, once what produces its states is
+    designed (the donation confirmation's in #1607, the admission's in #1594). A new request's
+    notice goes to its kind's group address; the account kind keeps `ADMIN_EMAIL`. Decided
+    20 Dec 2026 (#1586).

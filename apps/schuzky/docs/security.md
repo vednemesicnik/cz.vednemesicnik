@@ -84,7 +84,7 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
   open link typed, whose form would otherwise tell anybody who has asked for an account. A forwarded
   link shows it too, with the same risk as the vote. The address travels in the signed body of the
   call, over `https` in production, and is in no URL, log line or error report; the link to Žádosti
-  carries only `?from=schuzky`.
+  carries only `?from=schuzky` (`/form/account?from=schuzky`).
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
   expiry is derived from the meeting when the link is opened, so a confirmation, a cancellation or

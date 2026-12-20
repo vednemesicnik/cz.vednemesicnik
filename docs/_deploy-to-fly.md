@@ -372,8 +372,9 @@ Hand steps, once, in any order before the release that turns Žádosti on:
    ```
 3. **The OAuth client** in Google Cloud: Žádosti's own in the `vednemesicnik.cz` Workspace,
    consent screen _Internal_, never Publikace's, with the authorised redirect URI
-   `https://zadosti.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
-   `/sign-in/google/callback`, which #1263 moved under `/admin`.
+   `https://zadosti.vednemesicnik.cz/sign-in/google/callback`. #1227 registered it there, #1263
+   moved it under `/admin`, and #1586 moved it back when the app came to be signed in from its
+   root: the new URI is added before that deploy, and the `/admin/…` one removed after it.
 
 The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
 step of the epic #1174. **The database starts empty** at `/data/zadosti.sqlite` at Žádosti's first
@@ -387,7 +388,7 @@ neither its secrets nor its file.
 
 After the deploy, the round trip in production:
 
-1. Sign in at `https://zadosti.vednemesicnik.cz/admin` as `ZADOSTI_ADMIN_EMAIL`.
+1. Sign in at `https://zadosti.vednemesicnik.cz` as `ZADOSTI_ADMIN_EMAIL`.
 2. Send a request from an address outside the domain and enter the code the e-mail brings.
 3. The notice reaches `ZADOSTI_ADMIN_EMAIL`, and the request waits in the list.
 4. Decide it, and the applicant gets the e-mail about the decision.

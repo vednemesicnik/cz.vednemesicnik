@@ -123,7 +123,7 @@ The dotted line is the one step the app leaves to a person: creating the account
 - The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
   the browser that sent the right code holds, and it says no more than that browser's `/sent`
   would have said.
-- `/` answers `no-store`; the `from` parameter is matched against the apps
+- The form (`/form/account`) answers `no-store`; the `from` parameter is matched against the apps
   `app/domain/entry-sources.ts` names and an unknown value is ignored, so it is neither shown,
   stored nor put into a link. No page of the applicant's links to the app the person came from.
 
@@ -136,7 +136,8 @@ The dotted line is the one step the app leaves to a person: creating the account
   lets the account in, the sign-in is refused with _Přístup se teď nepodařilo ověřit_, never let
   through.
 - A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
-  and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
+  and `Path=/`, since the app is signed in from its root; the public forms and the API never read
+  it, and no session middleware runs there to answer with one; the id is rotated at sign-in and
   sign-out, and sign-out is a `POST`. Beside it, as in Publikace, `zadosti_signed_in_until` holds
   only the instant the sign-in ends, so a browser without a session can be told it expired; it
   goes at sign-out and once the expiry has been said. The administrator follows `ADMIN_EMAIL` at
@@ -152,7 +153,7 @@ The dotted line is the one step the app leaves to a person: creating the account
   an answer other than Google's four that only ask for a choice writes a log line. A member who
   decides no kind is refused as quietly, and their address is shown nowhere.
 - **Who sees which queue is decided in one place**, `app/auth/access.server.ts`, and it is the
-  central control of the app: every page and action under `/admin`, Settings, the session's check
+  central control of the app: every page and action of the administration, Settings, the session's check
   and both APIs read it, and nothing else decides. For an address it says whether it is the
   administrator and, per kind, _decides_, _not_ or _unknown_. The administrator decides the account
   kind always, and another kind only through its group: being the administrator opens no other
@@ -174,10 +175,14 @@ The dotted line is the one step the app leaves to a person: creating the account
   session, so it sets no cookie and reads nothing from the database.
 - Every screen but the public form, the code, the sign-in and the manual is behind
   `requireDecider()`, and each then asks the access rule about the kind it shows.
-  The administrators' pages all sit under `/admin`, the only part of the app with a session, and
-  the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
-  router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before
-  anything acts, since the browser sends the cookie only to the path as written.
+  The app is signed in from its root: the session, the sign-in and CSRF run on every path but two
+  named prefixes, the public forms under `/form` and the API under `/api`
+  (`app/middleware/sessionless.server.ts`). The prefix is read from the path's first segment
+  decoded as the router decodes it, so `/%66orm/…`, which the router serves as a form, gets no
+  session either, and no encoding opens a page of the administration without one; a raw prefix
+  check would let `/%66orm/…` through (Publikace's #1551). The paths from before the move
+  (`/admin/…`, `/code`, `/sent`, `/?from=…`) are sent on for good (`308`) before the session runs,
+  since a notice e-mail links `/admin/requests/<id>` for the six months its request is kept.
 - CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
   pages have no session: every `POST` is refused when it comes from another site, by its
   `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by

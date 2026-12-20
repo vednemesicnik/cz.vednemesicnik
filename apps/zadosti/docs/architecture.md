@@ -30,7 +30,7 @@ flowchart LR
     MS["SCRIPT__Mail__Send<br/>zadosti@"]
     CONSOLE["Admin console"]
   end
-  AP -- "/?from=…, code, /manual" --> HOST
+  AP -- "/form/account?from=…, code, /manual" --> HOST
   AD -- "session cookie" --> HOST
   HOST --> APP
   HOST --> PUB
@@ -64,7 +64,7 @@ administrator's right ([product.md](product.md#purpose)).
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
     `production` is refused;
   - only its start fails alone: a refused configuration leaves its host answering 503, which the
-    deploy's smoke test of Žádosti's `/admin/sign-in` catches;
+    deploy's smoke test of Žádosti's `/sign-in` catches;
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
     tagged `app: zadosti`; `app/host-contract.test.ts` holds `createZadosti` to the shape the host
     loads;
@@ -85,7 +85,7 @@ administrator's right ([product.md](product.md#purpose)).
   (`sign-in/`, #1188), the signed envelope, the Mailer client (`mail/`, #1178) and the e-mail's
   document with the logo are
   `@vednemesicnik/server-kit` (`packages/server-kit`). CSRF is `remix/middleware/csrf` on
-  the administrators' pages under `/admin` and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
+  every page but the public forms (`/form/…`) and the API (`/api/…`), and `remix/middleware/cop` on every path; who may sign in, how long a session lasts and
   what an e-mail says stay Žádosti's.
 
 ## Identities
@@ -219,7 +219,7 @@ is the administrator and, per kind, `decides`, `not` or `unknown`. The administr
 the administrator always decides without asking; otherwise the kind's group is asked of the
 membership script through the kit's group answers (a yes or a no kept 10 minutes, a failure
 1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
-session's check, every page and action under `/admin`, Settings and both APIs read it.
+session's check, every page and action of the administration, Settings and both APIs read it.
 
 **`ADMIN_EMAIL` decides who is listed, at every start.** `createZadosti` makes the list match the
 variable before the first request, in one transaction: with nobody listed it adds the address;
@@ -260,7 +260,7 @@ sequenceDiagram
   participant A as Žádosti
   participant M as Mail service
   actor S as Administrator
-  P->>A: GET /?from=schuzky
+  P->>A: GET /form/account?from=schuzky
   A-->>P: the form (10a)
   P->>A: POST name, contact e-mail, kind, message, the form's one-time key, the honeypot
   alt the hidden field filled, no valid stamp, or under 1 s since the form was drawn
@@ -406,7 +406,7 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
         "kind": "requests",
         "count": 2,
         "oldestAt": "2026-12-15T09:14:00Z",
-        "href": "https://zadosti.vednemesicnik.cz/admin/requests?kind=account"
+        "href": "https://zadosti.vednemesicnik.cz/requests?kind=account"
       }
     ]
   }

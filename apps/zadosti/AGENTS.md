@@ -18,7 +18,7 @@ release is `zadosti-v1.0.0`.** The written design and the canvas were settled on
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Žádosti (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `zadosti`: `createZadosti`, its SQLite database,
-the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
+the asset server on `packages/ui`, the applicant's form and code step at `/form/account` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
 znovu_, the nightly deletion of requests decided six months ago, the status API Schůzky asks
@@ -89,12 +89,12 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through the mail
   service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
-- **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
+- **Two kinds of visitor, and other apps.** An applicant uses the public form `/form/account` with no
   sign-in and proves the contact address by a code. A decider signs in with Google on
   `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,
   which the app lists at every start, or a member of a kind's group, asked of the membership
   script (`GAS_GROUP_MEMBERSHIP_URL`, optional) through the server kit. Only the administrator
-  sees Settings and sets the groups there. Another app links to `/?from=<app>` and asks
+  sees Settings and sets the groups there. Another app links to `/form/account?from=<app>` and asks
   `/api/v1/requests/status` with a signed envelope and a secret of its own. The manual at
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
@@ -122,7 +122,7 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand;
-  `/?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
+  `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
   fake membership script answers, fails or knows no group by its switch on `/_fake`. A
   running `pnpm portal:app:fake` started with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` asks this
@@ -211,7 +211,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/admin/requests/<id>`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/requests/<id>`, `/form/account?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.
