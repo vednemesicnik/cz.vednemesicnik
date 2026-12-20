@@ -1,6 +1,7 @@
 # 0112. Účty's administration sits under `/admin`, and its session cookie goes nowhere else
 
 - Date: 2026-12-04
+- Later: 0175
 - Issues: #1263, #1210, #1235, #1174
 
 ## Context

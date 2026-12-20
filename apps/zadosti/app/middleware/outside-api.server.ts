@@ -12,8 +12,8 @@ import { routes } from '../routes.ts'
  * capped at 4 KiB before a byte past it is read.
  * A middleware that reads a form body for every path, `formData()` with its own far larger limit,
  * would read an API call's first, so it runs everywhere but there. The API's paths are those of
- * the group `routes.api`, known by their first segment decoded, as `onlyForAdmin` knows the
- * administrators'.
+ * the group `routes.api`, known by their first segment decoded, as `withSession` knows the
+ * public forms.
  */
 
 const API_SEGMENTS = new Set(firstSegments(routes.api))

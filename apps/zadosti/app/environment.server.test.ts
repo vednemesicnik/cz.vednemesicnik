@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import {
   DEFAULT_PUBLIC_MAIL_PER_DAY,
+  membershipEndpoint,
   publicMailPerDay,
   statusCallers,
 } from './environment.server.ts'
@@ -43,5 +44,26 @@ describe('STATUS_SECRET_<CALLER>', () => {
       () => statusCallers({ STATUS_SECRET_SCHUZKY: 'short' }),
       /STATUS_SECRET_SCHUZKY musí mít aspoň 32 znaků/,
     )
+  })
+})
+
+describe('GAS_GROUP_MEMBERSHIP_URL and _SECRET', () => {
+  let url = 'https://script.google.test/macros/s/membership/exec'
+
+  it('are optional in production too, and set together', () => {
+    assert.equal(membershipEndpoint({ NODE_ENV: 'production' }), null)
+    assert.deepEqual(
+      membershipEndpoint({
+        GAS_GROUP_MEMBERSHIP_SECRET: 'secret',
+        GAS_GROUP_MEMBERSHIP_URL: url,
+        NODE_ENV: 'production',
+      }),
+      { secret: 'secret', url },
+    )
+  })
+
+  it('refuse one without the other', () => {
+    assert.throws(() => membershipEndpoint({ GAS_GROUP_MEMBERSHIP_URL: url }), /obě/)
+    assert.throws(() => membershipEndpoint({ GAS_GROUP_MEMBERSHIP_SECRET: 'secret' }), /obě/)
   })
 })

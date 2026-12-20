@@ -73,7 +73,7 @@ describe('createZadosti', () => {
 
   it('draws the form with the design system stylesheet outside production', async () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
-      let response = await fetch('/')
+      let response = await fetch(routes.form.account.index.href())
       let body = await response.text()
 
       assert.equal(response.status, 200)
@@ -84,7 +84,7 @@ describe('createZadosti', () => {
 
   it('serves the form, the sign-in, its files and assets in production', async () => {
     await withApp(PRODUCTION, async (fetch) => {
-      let form = await fetch('/')
+      let form = await fetch(routes.form.account.index.href())
       assert.equal(form.status, 200)
       let stylesheet = /<link rel="stylesheet" href="(\/assets\/ui\/public\/[^"]+)"/.exec(
         await form.text(),
@@ -101,10 +101,10 @@ describe('createZadosti', () => {
 
   it('sends a visitor who has not signed in from the administration to the sign-in in production', async () => {
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.href()]) {
+      for (let path of [routes.admin.requests.index.href(), routes.admin.settings.index.href()]) {
         let response = await fetch(path)
         assert.equal(response.status >= 300 && response.status < 400, true, path)
-        assert.match(response.headers.get('Location') ?? '', /\/admin\/sign-in/, path)
+        assert.match(response.headers.get('Location') ?? '', /\/sign-in/, path)
       }
     })
   })
@@ -114,7 +114,7 @@ describe('createZadosti', () => {
     try {
       /* With no request in the cookie, the code step goes back to the form. */
       let code = await app.fetch(
-        new Request(new URL(routes.request.code.href(), 'http://localhost')),
+        new Request(new URL(routes.form.account.code.href(), 'http://localhost')),
       )
       assert.equal(code.status >= 300 && code.status < 400, true)
 
@@ -201,6 +201,17 @@ describe('createZadosti', () => {
     )
   })
 
+  it('refuses a fake membership script in production', async () => {
+    await assert.rejects(
+      createZadosti(PRODUCTION, { membership: async () => ({ status: 'unavailable' }) }),
+      /Falešné členství/,
+    )
+  })
+
+  it("refuses kinds of request other than the code's in production", async () => {
+    await assert.rejects(createZadosti(PRODUCTION, { kinds: [] }), /Jiné druhy žádostí/)
+  })
+
   it('refuses a form whose body is not UTF-8 without a 500 or a report', async () => {
     let reported: unknown[] = []
     let app = await createZadosti(
@@ -208,7 +219,9 @@ describe('createZadosti', () => {
       { reportError: (error) => reported.push(error) },
     )
     try {
-      let response = await app.fetch(garbledForm('http://localhost/'))
+      let response = await app.fetch(
+        garbledForm(`http://localhost${routes.form.account.index.href()}`),
+      )
 
       assert.equal(response.status, 303)
       assert.deepEqual(reported, [])

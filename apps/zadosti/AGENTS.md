@@ -18,12 +18,15 @@ release is `zadosti-v1.0.0`.** The written design and the canvas were settled on
 The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
 on the board [Žádosti (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
 `ucty-v1.0.0`. This folder is the workspace package `zadosti`: `createZadosti`, its SQLite database,
-the asset server on `packages/ui`, the applicant's form and code step at `/` with the notice to the
+the asset server on `packages/ui`, the applicant's form and code step at `/form/account` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, a read-only Settings, the
-status API Schůzky asks (`/api/v1/requests/status`) and the answer to Portál's question of what
-waits (`/api/v1/portal/waiting`, the administrator's count of requests waiting). The host serves it on
+znovu_, the nightly deletion of requests decided six months ago, the status API Schůzky asks
+(`/api/v1/requests/status`) and the answer to Portál's question of what waits
+(`/api/v1/portal/waiting`, a count per queue the person decides). Since #1586 every request has a
+**kind** (only `account` yet, `app/domain/request-kinds.ts`), each kind is a queue decided by a
+Google group set in Settings, the administrator always decides the account queue, and who sees
+which queue is decided in one place, `app/auth/access.server.ts`. The host serves it on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
 
 ## Commands
@@ -82,13 +85,16 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
-- **No app account in the first version.** Žádosti calls no Google API beyond the administrators'
-  sign-in, so there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through
-  the mail service deployed under it (`GAS_MAIL_SEND_URL`) in the estate's signed envelope.
-- **Two kinds of visitor, and other apps.** An applicant uses the public page `/` with no
-  sign-in and proves the contact address by a code. An administrator signs in with Google on
-  `AUTHORIZED_DOMAIN` and must be the account `ADMIN_EMAIL` names, which the app lists at every
-  start (Settings only shows it). Another app links to `/?from=<app>` and asks
+- **No app account in the first version.** Žádosti calls no Google API beyond the sign-in, so
+  there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through the mail
+  service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
+  (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
+- **Two kinds of visitor, and other apps.** An applicant uses the public form `/form/account` with no
+  sign-in and proves the contact address by a code. A decider signs in with Google on
+  `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,
+  which the app lists at every start, or a member of a kind's group, asked of the membership
+  script (`GAS_GROUP_MEMBERSHIP_URL`, optional) through the server kit. Only the administrator
+  sees Settings and sets the groups there. Another app links to `/form/account?from=<app>` and asks
   `/api/v1/requests/status` with a signed envelope and a secret of its own. The manual at
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
@@ -106,7 +112,9 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44210/_fake`): the app on a
   database in memory, and the page of controls where each fake the app calls adds its switches.
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
-  (`marie.horakova@vednemesicnik.test`), a member on the domain who is not one, an account off the
+  (`marie.horakova@vednemesicnik.test`), Jana Nováková in the account group
+  `ucty-spravci@vednemesicnik.test` (Marie sets it in Settings first), a member on the domain who
+  is in no group, an account off the
   domain, or a return that fails, and a silent sign-in meets that account alone or an answer that
   asks for a choice; the suite signs in through the same fake. The fake mail service
   lists every e-mail it took, with its sender and Reply-To, and opens each as a mail client gets
@@ -114,8 +122,9 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand;
-  `/?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
+  `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
+  fake membership script answers, fails or knows no group by its switch on `/_fake`. A
   running `pnpm portal:app:fake` started with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` asks this
   fake for its card, and Marie Horáková is the administrator in both. `pnpm app:dev` signs in
   with the real Google, which an agent cannot drive: say so and hand that check to the user.
@@ -202,7 +211,7 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
 - **Czech in anything a user reads; English in code, identifiers, URL paths, query parameters,
-  commit messages and issues.** `/admin/requests/<id>`, `?from=schuzky`, never `/zadosti`.
+  commit messages and issues.** `/requests/<id>`, `/form/account?from=schuzky`, never `/zadosti`.
 - **Czech on a screen is written through `` tied`…` ``** from
   `@vednemesicnik/ui/public/typography.ts`; a string that leaves the app (an e-mail subject, an
   API answer) stays plain, and the e-mails tie their own sentences with `keepOneLetterWords`.

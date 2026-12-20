@@ -7,7 +7,7 @@ const REQUEST: NoticeRequest = {
   contactEmail: 'petr.maly@external.test',
   firstName: 'Petr',
   id: 'cm4k9w2xq7h5n3p8r6t1v0zb',
-  kind: 'member',
+  role: 'member',
   lastName: 'Malý',
   message: 'Jsem ve spolku od září.\nÚčet mi nezaložili.',
   proposedAddress: 'petr.maly@vednemesicnik.test',
@@ -15,7 +15,7 @@ const REQUEST: NoticeRequest = {
   verifiedAt: Temporal.Instant.from('2026-11-30T20:14:00Z'),
 }
 
-const HREF = 'https://zadosti.vednemesicnik.test/admin/requests/cm4k9w2xq7h5n3p8r6t1v0zb'
+const HREF = 'https://zadosti.vednemesicnik.test/requests/cm4k9w2xq7h5n3p8r6t1v0zb'
 
 /* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
 function unpairedColours(html: string): string[] {
@@ -41,7 +41,7 @@ describe('the notice to the administrator', () => {
     assert.match(message.htmlBody, /white-space:pre-wrap">Jsem ve spolku od září\.\nÚčet/)
     assert.match(
       message.htmlBody,
-      /href="https:\/\/zadosti\.vednemesicnik\.test\/admin\/requests\/cm4k9w2xq7h5n3p8r6t1v0zb"/,
+      /href="https:\/\/zadosti\.vednemesicnik\.test\/requests\/cm4k9w2xq7h5n3p8r6t1v0zb"/,
     )
   })
 

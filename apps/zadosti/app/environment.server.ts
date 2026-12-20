@@ -16,6 +16,7 @@ import {
   publicMailPerDay as publicMailPerDayOr,
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
+import type { GroupMembershipEndpoint } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
@@ -79,6 +80,24 @@ export function publicMailPerDay(environment: Environment): number {
   return publicMailPerDayOr(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
 }
 
+/**
+ * The membership script (`GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`), which says
+ * who is in a kind's group, or `null` while neither is set. Optional in production too: without
+ * it the account requests are the administrator's alone and no group can be set, so a deployment
+ * runs as before it was connected. One set without the other refuses the deployment.
+ */
+export function membershipEndpoint(environment: Environment): GroupMembershipEndpoint | null {
+  let url = optionalVariable(environment, 'GAS_GROUP_MEMBERSHIP_URL')
+  let secret = optionalVariable(environment, 'GAS_GROUP_MEMBERSHIP_SECRET')
+  if (url === '' && secret === '') return null
+  if (url === '' || secret === '') {
+    throw new Error(
+      'GAS_GROUP_MEMBERSHIP_URL a GAS_GROUP_MEMBERSHIP_SECRET se nastavují obě, nebo ani jedna.',
+    )
+  }
+  return { secret, url }
+}
+
 const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
 
 /**
@@ -111,6 +130,7 @@ export function checkConfiguration(environment: Environment): void {
   publicMailPerDay(environment)
   statusCallers(environment)
   portalCallers(environment)
+  membershipEndpoint(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

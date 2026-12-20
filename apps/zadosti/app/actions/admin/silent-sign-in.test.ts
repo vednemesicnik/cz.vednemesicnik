@@ -35,7 +35,7 @@ const ENVIRONMENT: Environment = {
   NODE_ENV: 'test',
 }
 
-const SETTINGS = routes.admin.settings.href()
+const SETTINGS = routes.admin.settings.index.href()
 
 /** The sign-in page as a silent attempt that let nobody in ends on it: no message. */
 const QUIET_SIGN_IN = `${routes.admin.signIn.href()}?${new URLSearchParams({ redirectTo: SETTINGS })}`

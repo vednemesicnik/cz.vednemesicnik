@@ -338,7 +338,7 @@ same process, as it serves Publikace
 log 0109). Every variable of [apps/zadosti/.env.example](../apps/zadosti/.env.example) is set as
 `ZADOSTI_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
 its own `NODE_ENV`. An Žádosti that cannot start answers 503 on its hosts, and the web and
-Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Žádosti's
+Publikace keep serving. After every deploy a third smoke test asks `/sign-in` on Žádosti's
 certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
@@ -352,6 +352,11 @@ keeps its default of 100 unless set. **Until they are set, Žádosti's start is 
 `ZADOSTI_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
 (`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_ZADOSTI`, at least 32
 characters, and without it the path answers 404 (§ Portál).
+`ZADOSTI_GAS_GROUP_MEMBERSHIP_URL` and `ZADOSTI_GAS_GROUP_MEMBERSHIP_SECRET` are optional and set
+together: the membership script's `/exec` URL and its shared secret, as Publikace's and Portál's
+are. Without them the account requests are decided by `ZADOSTI_ADMIN_EMAIL` alone and Settings
+sets no group; with them a kind's group decides its requests, and every group Settings sets must
+be in the script's `allowedGroups`.
 
 ### Before the go-live
 
@@ -367,8 +372,9 @@ Hand steps, once, in any order before the release that turns Žádosti on:
    ```
 3. **The OAuth client** in Google Cloud: Žádosti's own in the `vednemesicnik.cz` Workspace,
    consent screen _Internal_, never Publikace's, with the authorised redirect URI
-   `https://zadosti.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
-   `/sign-in/google/callback`, which #1263 moved under `/admin`.
+   `https://zadosti.vednemesicnik.cz/sign-in/google/callback`. #1227 registered it there, #1263
+   moved it under `/admin`, and #1586 moved it back when the app came to be signed in from its
+   root: the new URI is added before that deploy, and the `/admin/…` one removed after it.
 
 The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
 step of the epic #1174. **The database starts empty** at `/data/zadosti.sqlite` at Žádosti's first
@@ -382,7 +388,7 @@ neither its secrets nor its file.
 
 After the deploy, the round trip in production:
 
-1. Sign in at `https://zadosti.vednemesicnik.cz/admin` as `ZADOSTI_ADMIN_EMAIL`.
+1. Sign in at `https://zadosti.vednemesicnik.cz` as `ZADOSTI_ADMIN_EMAIL`.
 2. Send a request from an address outside the domain and enter the code the e-mail brings.
 3. The notice reaches `ZADOSTI_ADMIN_EMAIL`, and the request waits in the list.
 4. Decide it, and the applicant gets the e-mail about the decision.

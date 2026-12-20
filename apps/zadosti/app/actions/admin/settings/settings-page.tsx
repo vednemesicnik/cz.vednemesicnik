@@ -1,0 +1,251 @@
+import type { Handle, RemixNode } from 'remix/component'
+import { css } from 'remix/component'
+import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
+import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { History } from '@vednemesicnik/ui/public/history/component.tsx'
+import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+
+import type { GroupChange } from '../../../data/kind-groups.server.ts'
+import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import { calendarDate, clockTime } from '../../../domain/time.ts'
+import type { AdminFrame } from '../../../ui/admin-frame.ts'
+import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
+import { Layout } from '../../../ui/layout/component.tsx'
+import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { Document } from '../../document.tsx'
+import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
+import { KindRow } from './kind-row.tsx'
+import { changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
+
+export type SettingsPageProps = {
+  /** `ADMIN_EMAIL`: the administrator and the notice address. */
+  adminEmail: string
+  /** Every change of a group, newest first. */
+  changes: readonly GroupChange[]
+  /** Without the `@`. */
+  domain: string
+  frame: AdminFrame
+  /** Each kind's group, by the kind's ID. */
+  groups: ReadonlyMap<string, string>
+  /** The deployment names the membership service, so a group can be set. */
+  isMembershipConnected: boolean
+  kinds: readonly RequestKind[]
+  /** The group's dialog over the page (`20w`). */
+  question?: GroupQuestion
+  /** The report the previous request left. */
+  toast?: PageToast
+  /** The kinds whose group the membership service does not know, by ID. */
+  unknownGroups: ReadonlySet<string>
+}
+
+/* `20f`'s column and its boxes, `.det` and `.st` in `20-Sprava.dc.html`. */
+const columnStyle = css(DETAIL_COLUMN)
+
+const boxStyle = css({
+  background: 'var(--card-bg)',
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--radius-lg)',
+  display: 'flex',
+  flexDirection: 'column',
+})
+
+const boxHeadStyle = css({
+  alignItems: 'center',
+  borderBottom: '1px solid var(--border)',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px 16px',
+  justifyContent: 'space-between',
+  padding: '14px 20px',
+})
+
+/* The label and the value, as the drawing's two tracks; on a phone the label stands over the
+   value. */
+const rowStyle = css({
+  alignItems: 'center',
+  borderBottom: '1px solid var(--border)',
+  display: 'grid',
+  fontSize: '14px',
+  gap: '6px 20px',
+  gridTemplateColumns: '200px minmax(0, 1fr)',
+  padding: '12px 20px',
+  '&:last-child': { borderBottom: 0 },
+  '& > :first-child': { color: 'var(--text-secondary)' },
+  [PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+})
+
+/* The intro of a box that holds no rows of its own, and the history inside it. */
+const boxBodyStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '12px',
+  padding: '14px 20px',
+})
+
+const footStyle = css({ color: 'var(--text-tertiary)', fontSize: '13px', margin: 0 })
+
+const valueStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2px',
+  minWidth: 0,
+  overflowWrap: 'anywhere',
+  '& small': { color: 'var(--text-secondary)', fontSize: '13px' },
+})
+
+type SettingsBoxContext = { titleId: string }
+
+/** A box of `20f`, a region named by its `SettingsBoxTitle`. */
+function SettingsBox(handle: Handle<{ children?: RemixNode }, SettingsBoxContext>) {
+  let titleId = `settings-box-title-${handle.id}`
+  handle.context.set({ titleId })
+
+  return () => (
+    <section aria-labelledby={titleId} mix={boxStyle}>
+      {handle.props.children}
+    </section>
+  )
+}
+
+/** The box's head and the heading that names it. */
+function SettingsBoxTitle(handle: Handle<{ children?: RemixNode }>) {
+  return () => (
+    <div mix={boxHeadStyle}>
+      <DetailSectionTitle id={handle.context.get(SettingsBox).titleId}>
+        {handle.props.children}
+      </DetailSectionTitle>
+    </div>
+  )
+}
+
+/** One line of a box: a `SettingsRowLabel` and a `SettingsRowValue`. */
+function SettingsRow(handle: Handle<{ children?: RemixNode }>) {
+  return () => <div mix={rowStyle}>{handle.props.children}</div>
+}
+
+function SettingsRowLabel(handle: Handle<{ children?: RemixNode }>) {
+  return () => <span>{handle.props.children}</span>
+}
+
+/** The value, with its `SettingsRowNote` under it. */
+function SettingsRowValue(handle: Handle<{ children?: RemixNode }>) {
+  return () => <span mix={valueStyle}>{handle.props.children}</span>
+}
+
+function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
+  return () => <small>{handle.props.children}</small>
+}
+
+function historyTime(instant: Temporal.Instant): string {
+  return `${calendarDate(instant)}, ${clockTime(instant)}`
+}
+
+/**
+ * `20f`: who decides which kind of request, with the changes of the groups; who administers the
+ * app and where the notices go, both `ADMIN_EMAIL`, which only a deploy changes and the page never
+ * names. Only a kind's group changes here (`20w`); the kinds and their order are the code's.
+ */
+export function SettingsPage(handle: Handle<SettingsPageProps>) {
+  return () => {
+    let {
+      adminEmail,
+      changes,
+      domain,
+      frame,
+      groups,
+      isMembershipConnected,
+      kinds,
+      question,
+      toast,
+      unknownGroups,
+    } = handle.props
+
+    return (
+      <Document title="Nastavení">
+        <Layout
+          active="settings"
+          frame={frame}
+          isInert={question !== undefined}
+          title="Nastavení"
+          toast={toast}
+        >
+          <div mix={columnStyle}>
+            <PageTitle>Nastavení</PageTitle>
+            {frame.isUnsure ? (
+              <MembershipUnsure about="queues" retryHref={frame.retryHref} />
+            ) : null}
+            <SettingsBox>
+              <SettingsBoxTitle>{tied`Kdo rozhoduje o žádostech`}</SettingsBoxTitle>
+              <div mix={boxBodyStyle}>
+                <AccessLead>{KINDS_LEAD}</AccessLead>
+                {isMembershipConnected ? null : (
+                  <Callout tone="warning">{NOT_CONNECTED_NOTE}</Callout>
+                )}
+                <AccessList>
+                  {kinds.map((kind) => (
+                    <KindRow
+                      canEdit={isMembershipConnected}
+                      group={groups.get(kind.id) ?? null}
+                      isUnknownGroup={unknownGroups.has(kind.id)}
+                      key={kind.id}
+                      kind={kind}
+                    />
+                  ))}
+                </AccessList>
+              </div>
+            </SettingsBox>
+            {/* Drawn from the first change on, as a fact with no value is left out. */}
+            {changes.length === 0 ? null : (
+              <SettingsBox>
+                <SettingsBoxTitle>{tied`Změny skupin`}</SettingsBoxTitle>
+                <div mix={boxBodyStyle}>
+                  <History label="Změny skupin">
+                    {changes.map((change) => (
+                      <HistoryItem key={change.id} time={historyTime(change.at)} who={change.by}>
+                        {changeLine(kindById(kinds, change.kind), change.oldGroup, change.newGroup)}
+                      </HistoryItem>
+                    ))}
+                  </History>
+                  <p mix={footStyle}>{tied`Historii nelze mazat.`}</p>
+                </div>
+              </SettingsBox>
+            )}
+            <SettingsBox>
+              <SettingsBoxTitle>Správce</SettingsBoxTitle>
+              <SettingsRow>
+                <SettingsRowLabel>Účet</SettingsRowLabel>
+                <SettingsRowValue>
+                  <EmailAddress email={adminEmail} />
+                  <SettingsRowNote>
+                    {tied`Mění Nastavení a vždy může rozhodovat o žádostech o účet.`}
+                  </SettingsRowNote>
+                </SettingsRowValue>
+              </SettingsRow>
+            </SettingsBox>
+            <SettingsBox>
+              <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
+              <SettingsRow>
+                <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
+                <SettingsRowValue>
+                  <EmailAddress email={adminEmail} />
+                  <SettingsRowNote>
+                    {tied`Sem chodí upozornění na nové ověřené žádosti o účet a odpovědi žadatelů na e-maily o vyřízení.`}
+                  </SettingsRowNote>
+                  <SettingsRowNote>{tied`Vždy se používá adresa správce.`}</SettingsRowNote>
+                </SettingsRowValue>
+              </SettingsRow>
+            </SettingsBox>
+          </div>
+        </Layout>
+        {question === undefined ? null : <GroupDialog domain={domain} question={question} />}
+      </Document>
+    )
+  }
+}
