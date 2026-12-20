@@ -136,7 +136,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0102](0102-ucty-starts-as-a-copy-of-publikaces-skeleton-behind-one-gate.md) | Účty starts as a copy of Publikace's skeleton, the whole app behind one gate | 2026-12-01 |  |
 | [0103](0103-the-remix-apps-share-their-server-code-in-packages-server-kit.md) | The Remix apps share their server code in packages/server-kit | 2026-12-01 |  |
 | [0104](0104-every-remix-app-keeps-its-sessions-as-rows-written-by-the-kits-storage.md) | Every Remix app keeps its sessions as rows of one table shape, written by the kit's storage | 2026-12-01 |  |
-| [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 |  |
+| [0105](0105-ucty-has-one-administrator-named-by-the-deployment-and-reconciled-at-every-start.md) | Účty has one administrator, named by the deployment and reconciled at every start | 2026-12-02 | [0175](0175-zadosti-decides-each-kind-of-request-by-its-google-group-and-one-function-says-who-sees-which-queue.md) |
 | [0106](0106-uctys-code-step-lives-in-a-cookie-bound-to-its-unverified-request.md) | Účty's code step lives in a cookie bound to its unverified request | 2026-12-02 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md), [0156](0156-ucty-leads-nobody-back-and-from-only-names-the-app.md) |
 | [0107](0107-a-design-or-copy-question-looks-first-at-how-the-other-apps-solve-it.md) | A design or copy question looks first at how the other apps solve it | 2026-12-03 |  |
 | [0108](0108-ucty-neither-asks-for-nor-sends-the-created-address.md) | Účty neither asks for nor sends the created address | 2026-12-03 |  |
@@ -206,3 +206,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0172](0172-publikace-answers-portal-a-card-per-role-and-a-source-kind-may-name-its-own-first-line.md) | Publikace answers Portál a card per role, and a source's kind may name its own first line | 2026-12-19 |  |
 | [0173](0173-the-web-becomes-one-remix-app-administration-first-on-its-own-prisma-client.md) | The web becomes one Remix app, the administration first, both halves on its one Prisma client, and turns to semver with it | 2026-12-20 |  |
 | [0174](0174-ucty-becomes-zadosti-without-a-redirect-and-starts-again-at-zadosti-v1-0-0.md) | Účty becomes Žádosti with no redirect from its old host, and its versions start again at `zadosti-v1.0.0` | 2026-12-20 |  |
+| [0175](0175-zadosti-decides-each-kind-of-request-by-its-google-group-and-one-function-says-who-sees-which-queue.md) | Žádosti decides each kind of request by its Google group, and one function says who sees which queue | 2026-12-20 |  |

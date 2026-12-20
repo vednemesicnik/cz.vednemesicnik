@@ -26,11 +26,16 @@ request needs one home of its own (decided 23 Nov 2026 in Schůzky's design, `15
 home, on `zadosti.vednemesicnik.cz`. There:
 
 - an applicant asks for an account and proves their contact address by a code;
-- an administrator sees every request in one list, checks who it is, creates the account in
+- every request has a **kind**, and each kind is a queue of its own, decided by the members of a
+  Google group set in Settings; the account queue is decided by the administrator too, always, so
+  it works with no group at all. Only the account kind exists yet; the donation confirmations come
+  next (#1587);
+- an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
 - Schůzky sends people here and asks whether a request is waiting;
-- Portál asks how many requests wait for the administrator, and shows the count on its overview.
+- Portál asks how many requests wait for a person, one card per queue they decide, and shows the
+  counts on its overview.
 
 The account itself is created by a person in Google's Admin console, never by the app.
 
@@ -39,11 +44,14 @@ The account itself is created by a person in Google's Admin console, never by th
 | Who               | How they get in                                                                                                     | What they can do                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **Applicant**     | the public page `/`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
-| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                         | see and decide the requests; Settings shows who administers and where the notices go                          |
-| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether a request from an address is waiting; ask how many wait for the administrator |
+| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                         | always decide the account requests; set each kind's group in Settings, which only they see                    |
+| **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                 | see and decide that kind's requests, and no other's                                                           |
+| **Another app**   | a link to `/?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
 
-An administrator of Žádosti should be a Workspace administrator who can create users, or a person who
-hands the request to one. The app cannot tell, and does not need to.
+Whoever decides the account requests should be a Workspace administrator who can create users, or
+a person who hands the request to one. The app cannot tell, and does not need to. The
+administrator is not a member of any kind's group by being the administrator: another kind's
+requests reach them only through its group.
 
 The app has no Google account of its own in the first version: it calls no Google API beyond the
 administrators' sign-in. Its e-mails go through a mail service in Apps Script, like every e-mail
@@ -147,7 +155,7 @@ app does not check that an address is free (decision 4): the Admin console refus
   (`10c`, `10d`).
 - **The address is proven before anybody sees the request.** Neither the administrator nor
   another app learns of a request whose code was not entered.
-- **One waiting request per address.** A second one is not a new request; the page says the first
+- **One waiting request per kind and address.** A second one is not a new request; the page says the first
   is waiting and since when.
 - **The app creates no account and holds no password.** A password never passes through the app,
   its database or its e-mails.
@@ -199,11 +207,12 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists them on
 `03 K rozhodnutí` (`03b`), each as _Rozhodnuto 30. 11. 2026_.
 
-1. **One administrator**, the account `ADMIN_EMAIL` names, today `admin@`: acting on a request
-   takes the Admin console, which needs a Workspace administrator, and the estate keeps that right
-   in `admin@` (decision 4). Nobody is added or removed in the app; another account is another
-   deploy, and the app makes its list match the variable at every start. Decided 30 Nov, changed
-   2 Dec 2026 (#1189).
+1. **One administrator**, the account `ADMIN_EMAIL` names, today `admin@`: acting on an account
+   request takes the Admin console, which needs a Workspace administrator, and the estate keeps
+   that right in `admin@` (decision 4). Nobody is added or removed in the app; another account is
+   another deploy, and the app makes its list match the variable at every start. The administrator
+   changes Settings and always decides the account requests. Decided 30 Nov, changed 2 Dec 2026
+   (#1189) and 20 Dec 2026 (#1586).
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
    _šéfredaktor(ka)_, the only two kinds, and the administrator decides; the administrator can
    open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
@@ -232,8 +241,8 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
    after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
    admission, unlike a membership application, which is kept 12 months.
-8. **The kind is recorded.** A request keeps _member_ or _editor-in-chief_, so the administrator
-   can find the editors-in-chief's accounts later. What happens to an account when an
+8. **The role is recorded.** An account request keeps _member_ or _editor-in-chief_, its role, so
+   the administrator can find the editors-in-chief's accounts later. What happens to an account when an
    editor-in-chief stops is the association's policy, decided outside this app.
 9. **The status API comes with the first version.** It is one query and one signed endpoint, and
    Schůzky needs it for `13d`.
@@ -242,3 +251,11 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     not Publikace, whose users already have one. An editor-in-chief learns the address from
     another editor-in-chief or from the member of the association who looks after the
     communication with the editors-in-chief.
+11. **Each kind of request is decided by its Google group.** The kinds live in the code, with their
+    words; each kind's group lives in Settings, where the administrator sets it, and every change
+    is kept with who made it. Membership is asked of the membership script
+    (`SCRIPT__Auth__Group_Membership`), as Portál and Publikace ask. A group the script does not
+    know counts as no member; an answer the script did not give is unknown, and an unknown kind
+    shows nothing of its requests, only a strip saying so. The account kind may have no group, and
+    then its requests are the administrator's alone; any other kind needs one, since nobody else
+    sees it. Decided 20 Dec 2026 (#1586).

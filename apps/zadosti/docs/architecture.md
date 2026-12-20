@@ -92,11 +92,12 @@ administrator's right ([product.md](product.md#purpose)).
 
 | Identity                                             | Used for                                                    | Never used for                          |
 | ---------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
-| The signed-in administrator                          | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
+| The signed-in person (administrator or decider)      | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
+| The membership script (signed envelope)              | whether an address is in a kind's group                     | anything else                           |
 | The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
-| Each caller of the status API (its own secret)       | asking whether a request from an address is waiting         | anything else                           |
-| Portál (its own secret)                              | asking what waits for an address: the administrator's count | anything else                           |
+| Each caller of the status API (its own secret)       | asking whether an account request from an address waits     | anything else                           |
+| Portál (its own secret)                              | asking what waits for an address: a count per decided queue | anything else                           |
 
 **No app account in the first version.** Žádosti reads no Drive, no directory and no calendar, so it
 needs no `zadosti.app@`. Its one account on the domain is the mailbox `zadosti@`, which holds nothing
@@ -114,15 +115,19 @@ States are derived from timestamps, never stored as enums.
 erDiagram
   REQUEST ||--o{ CODE : "proven by"
   REQUEST ||--o{ REQUEST_EVENT : "history"
-  ADMINISTRATOR ||--o{ REQUEST_EVENT : "acted"
-  ADMINISTRATOR ||--o{ SESSION : "signed in, by email"
+  PERSON ||--o{ REQUEST_EVENT : "acted"
+  PERSON ||--o{ REQUEST : "decided"
+  PERSON ||--o{ GROUP_CHANGE : "changed"
+  PERSON ||--o{ SESSION : "signed in, by email"
+  KIND_GROUP ||--o{ GROUP_CHANGE : "by kind"
 
   REQUEST {
     text id PK "a CUID"
     text first_name
     text last_name
-    text contact_email "lower case, unique among waiting requests"
-    text kind "member or editor-in-chief"
+    text contact_email "lower case, unique among a kind's waiting requests"
+    text kind "the kind of request, from the code: account"
+    text account_role "member or editor_in_chief; set exactly on an account request"
     text message "plain text, optional"
     text source "from=…, only listed values"
     text form_token_hash "SHA-256 of the cookie's token, while Neověřená; replaced when the same form is sent again"
@@ -159,20 +164,31 @@ erDiagram
     text request_id FK
     text kind "corrected, done, declined, mail_failed"
     text mail "notice, done or declined: only on mail_failed"
-    text administrator_id FK "empty on mail_failed"
+    text person_id FK "empty on mail_failed"
     instant at
   }
-  ADMINISTRATOR {
+  PERSON {
     text id PK "a CUID"
-    text email "on AUTHORIZED_DOMAIN, unique among the listed"
-    text display_name "from Google at the sign-in"
-    text added_by "always empty: the administrator comes from ADMIN_EMAIL"
-    instant added_at
-    instant removed_at
+    text email "unique: whoever signed in"
+    text display_name "from Google at the last sign-in"
+    instant first_seen_at
+  }
+  KIND_GROUP {
+    text id PK "a CUID"
+    text kind "unique"
+    text group_email "on AUTHORIZED_DOMAIN"
+  }
+  GROUP_CHANGE {
+    text id PK "a CUID"
+    text kind
+    text old_group "null when set"
+    text new_group "null when taken away"
+    text person_id FK
+    instant at
   }
   SESSION {
     text id PK
-    text email "the administrator's; empty before the sign-in"
+    text email "the person's; empty before the sign-in"
     text data
     instant created_at
     instant expires_at "7 days from the insert"
@@ -185,6 +201,26 @@ cap): `limit_events`, one row per counted event with its kind, its key (the addr
 empty for the cap) and its time, kept 24 hours. Counting and adding is one step for the whole
 process, and so is every transaction: the app's one SQLite connection runs one at a time.
 
+**The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
+words, whether the administrator always decides it, and the card Portál gets. The column holds
+the ID with no `CHECK`, so a kind is added without rebuilding the table. Only `account` exists;
+the suite adds a second through `createZadosti`'s host options, which production refuses.
+
+**Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
+change is a row of `group_changes`, kept for good: who could see a queue when is its record.
+
+**`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
+an event, a group change and a session name a person; the nightly retention deletes a person
+nothing names any more. `administrators` stays only as the history of `ADMIN_EMAIL` below; who
+may sign in is never read from it.
+
+**Who sees what is decided in one place**, `app/auth/access.server.ts`: for an address, whether it
+is the administrator and, per kind, `decides`, `not` or `unknown`. The administrator decides a kind
+the administrator always decides without asking; otherwise the kind's group is asked of the
+membership script through the kit's group answers (a yes or a no kept 10 minutes, a failure
+1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
+session's check, every page and action under `/admin`, Settings and both APIs read it.
+
 **`ADMIN_EMAIL` decides who is listed, at every start.** `createZadosti` makes the list match the
 variable before the first request, in one transaction: with nobody listed it adds the address;
 with another address listed it marks that row removed, deletes its sessions and adds the new
@@ -195,21 +231,22 @@ and 6).
 
 **The sessions are the kit's.** Every Remix app of the repository keeps its sessions as rows of a
 `sessions` table of the same shape, written by the storage in `packages/server-kit/sign-in/`
-(log 0104), so a session names its administrator by address, not by key. Replacing the
-administrator deletes their sessions by that address in the same transaction; the list is read on
-every request, so a session whose address is no longer listed is refused even before that.
+(log 0104), so a session names its person by address, not by key. Replacing the administrator
+deletes their sessions by that address in the same transaction. Every request reads the person's
+access again: a person who decides no kind any more is signed out, and one whose groups could not
+all be asked stays signed in and sees the strip of `20y`.
 
 **`request_outcomes` is what `/sent` would say, kept an hour for a browser whose answer was
 lost.** The right code writes it in the transaction that verifies the request or, when one from
 the address already waits, deletes it; its key is the hash of the token the browser still holds.
 It carries no link to the request, since the request it answers may be gone.
 
-**One waiting request per address** is a partial unique index on `contact_email` where
-`verified_at` is set and neither `done_at` nor `declined_at` is.
+**One waiting request per kind and address** is a partial unique index on `(kind, contact_email)`
+where `verified_at` is set and neither `done_at` nor `declined_at` is.
 
 **`request_events` is a request's history beside `verified_at`**: a corrected name, a decision
 and an e-mail the mail service did not take, newest first on the request's page. A correction and
-a decision name the administrator; a failed e-mail names which one it was and nobody. A
+a decision name the person who made it; a failed e-mail names which one it was and nobody. A
 correction is written in the same transaction as the new name and the new proposed address, and
 only while the request waits.
 
@@ -269,18 +306,28 @@ that got no answer says so where the server's messages stand (`10g`).
 
 ```mermaid
 sequenceDiagram
-  actor S as Administrator
+  actor S as Administrator or account group member
   participant A as Žádosti
+  participant W as Membership script
   participant G as Admin console
   participant M as Mail service
-  S->>A: the list, then the request
-  A-->>S: who, kind, message, proposed address
+  S->>A: the queue, then the request
+  A->>W: is S in the kind's group? (not asked for the administrator of accounts; kept 10 min)
+  alt no, or a kind S does not decide
+    A-->>S: 404, nothing written
+  else the script did not answer
+    A-->>S: Žádost teď nejde ukázat, nothing of the request
+  end
+  A-->>S: who, role, message, proposed address
   S->>G: create the user by hand (link to the console)
   S->>A: Označit jako založené
   A->>A: done_at, event
   A->>M: Účet je založený to the contact address
   Note over S,A: or Zamítnout with a reason, declined_at, the e-mail with the reason
 ```
+
+Every action on a request (_Opravit jméno_, the decision, _Poslat znovu_) asks the same before it
+writes, and the event and `decided_by` name the person who acted.
 
 The e-mail goes after the commit. A mail failure keeps the decision, writes `mail_failed` into the
 history and offers _Poslat znovu_ on the request; the e-mail carries an idempotency key, so a
@@ -294,6 +341,8 @@ nothing. The notice of a new request fails the same way, without _Poslat znovu_:
 ## The status API
 
 What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
+It answers about **account requests only**: a request of another kind from the same address is
+never `pending` here, and the contract did not change with the kinds.
 
 ```
 POST /api/v1/requests/status
@@ -345,8 +394,10 @@ is one: `POST /api/v1/portal/waiting`, in the same envelope as the status API, s
 refusals and its log are the server kit's `answerPortalWaiting` (`portal-waiting.server.ts`),
 which Publikace answers with too. What Žádosti decides is whom it tells:
 
-- **the administrator `ADMIN_EMAIL` lists**, read from the `administrators` table without asking
-  Google, gets one card:
+- **a person who decides a kind** gets one card per kind they decide, in the code's order, read
+  from the access rule (§ Data model): the administrator always gets the account card without
+  Google being asked, a group member gets the card of each kind whose group answers yes. The
+  account kind's card keeps `kind: "requests"`, so Portál's contract is unchanged:
 
   ```json
   {
@@ -355,22 +406,24 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
         "kind": "requests",
         "count": 2,
         "oldestAt": "2026-12-15T09:14:00Z",
-        "href": "https://zadosti.vednemesicnik.cz/admin/requests"
+        "href": "https://zadosti.vednemesicnik.cz/admin/requests?kind=account"
       }
     ]
   }
   ```
 
   `count` is the requests _Čeká_, `oldestAt` when the one waiting longest had its code entered,
-  left out with none waiting, and `href` the requests' list. With none waiting the count is 0 and
+  left out with none waiting, and `href` that kind's queue. With none waiting the count is 0 and
   the card stays, so Portál says _Nic nečeká_ and keeps the link;
 
+- **a kind whose group the membership script could not answer for** gets no card, since an
+  uncertain answer shows nothing; Portál shows what the other sources sent;
 - **anybody else**, a replaced administrator included, gets `{ "cards": [] }`.
 
 The answer carries a count, a time and a link, never an applicant's name, address, kind or
 message. Without the secret the path answers 404; the refusals are the status API's (413, 401,
 400), every answer is `no-store` and sets no cookie, and the log line names the caller and the
-outcome (`[portal] portal: 2 waiting`), never the address.
+outcome per kind (`[portal] portal: account 2 waiting`), never the address.
 
 ## The UI shared with Publikace
 
@@ -436,14 +489,15 @@ No Apps Script job talks to Žádosti.
 
 Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                               |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                    |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment |
-| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                             |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                              |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                        |
+| Group      | Variables                                                                                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                    |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                         |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, and the account requests are the administrator's alone |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                      |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                  |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                   |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                             |
 
 The Google OAuth client is Žádosti's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.
@@ -454,4 +508,8 @@ As Publikace: a fake app on fakes of the sign-in and the mail service, bound to 
 `/_fake` for switching their answers; the suite uses the same fakes. A fake caller signs status
 requests with `signEnvelope` in the tests, and the fake app's controls ask the status API as
 Schůzky would, under the fake deployment's own secret. The fake answers Portál's question under
-the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it.
+the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it. The fake
+membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it, and
+`/_fake` switches it to answer, to fail or to know no group; the suite adds a second, test-only
+kind through `createZadosti`'s host options, which production refuses, to prove that no queue
+leaks to another kind's group.
