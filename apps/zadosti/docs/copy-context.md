@@ -10,18 +10,19 @@ s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
 
 ## Co je to za aplikaci
 
-Účty jsou aplikace spolku Vedneměsíčník na `ucty.vednemesicnik.cz`, kde lidé žádají o účet na
-doméně `@vednemesicnik.cz`. Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení
+Žádosti jsou aplikace spolku Vedneměsíčník na `zadosti.vednemesicnik.cz`, kde lidé žádají o účet
+na doméně `@vednemesicnik.cz`. Dřív se jmenovala Účty; jméno je připravené na další druhy žádostí
+(o potvrzení o daru, přihlášky), které aplikace zatím neumí, a text je nikde neslibuje. Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení
 do jeho aplikací. Mají ho **členové spolku** a **šéfredaktoři**, ať jsou členy, nebo ne.
 
-Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. Účty jsou pro zbytek: pro
+Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. Aplikace je pro zbytek: pro
 člena, kterému účet nikdo nezaložil, a pro šéfredaktora, který členem být nemusí.
 
 - **Žadatel** se nepřihlašuje. Na veřejné stránce vyplní jméno, kontaktní e-mail, jestli je člen
   spolku, nebo šéfredaktor, a případně zprávu; adresu potvrdí kódem, který mu přijde e-mailem.
   Často přichází ze Schůzek, další aplikace spolku, která ho sem pošle odkazem. Ze Schůzek chodí
   hosté schůzek bez účtu na doméně: ke schůzce se dostanou jen přes osobní odkaz z e-mailu od
-  Schůzek, úvod Schůzek je pro ně jen přihlášení. Schůzky otevírají Účty v nové záložce a Účty
+  Schůzek, úvod Schůzek je pro ně jen přihlášení. Schůzky otevírají Žádosti v nové záložce a Žádosti
   na Schůzky nikde neodkazují; stránka po odeslání jen řekne, kudy ke schůzce zpátky.
 - **Správce** je jeden: účet, který určí nasazení aplikace (dnes `admin@`). Přihlašuje se přes
   Google; účet na doméně má každý člen, doména sama nestačí. Nastavení správce jen ukazuje, nikdo
@@ -61,6 +62,20 @@ e-mail s kódem žádnou adresu pro odpověď nemá.
 Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Správce vidí jen ty,
 které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 
+## Jméno aplikace
+
+Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
+
+- **Jméno stojí tam, kde čtenář hledá aplikaci**: značka v panelu (_Žádosti_), záložka
+  (_Žádosti o účet · Žádosti_), přihlášení (_Přihlášení do Žádostí_), odesílatel e-mailů
+  (_Žádosti Vedneměsíčník_), přechod z jiné aplikace.
+- **Kde by se jméno četlo jako obecné slovo, píše se _aplikace Žádosti_** a skloňuje se jen
+  _aplikace_: _Vraťte se do aplikace Žádosti._
+- **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Až správce žádost vyřídí,
+  aplikace vám pošle výsledek._
+- Seznam žádostí se v panelu a v nadpisu jmenuje _Žádosti o účet_; až přibudou další druhy
+  žádostí, dostane každý svou položku.
+
 ## Hlas
 
 - **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
@@ -79,7 +94,7 @@ které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 
 - Datum `1. 12. 2026`, čas `9:12`, i v seznamech a poznámkách; měsíc slovem se nepíše.
 - Před časem se píše „ve“ u hodin 2, 3, 4, 12, 13, 14 a 20–23, jinak „v“: _Odhlášeno ve 14:38_,
-  _v 9:12_. Konvence Publikace, kterou Účty přebírají (`20u`).
+  _v 9:12_. Konvence Publikace, kterou Žádosti přebírají (`20u`).
 - Pomlčka ve větě je em dash `—` s mezerami. Uvozovky české „…“.
 - Jednopísmenná předložka nebo spojka (_v, s, k, z, o, u, a, i_) zůstává na řádku se slovem za
   ní. Zařídí to aplikace, v textu se píše obyčejná mezera. Jméno nebo adresa, které někdo zadal,

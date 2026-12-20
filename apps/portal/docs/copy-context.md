@@ -5,8 +5,8 @@ Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho n�
 Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení se sekcemi a jejich
 pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
 Karty zatím posílají Publikace (rozpracované vydání a položky ke kontrole šéfredaktorům, články
-ke korektuře korektorům), Účty (žádosti o účet,
-které čekají, jen správci Účtů) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
+ke korektuře korektorům), Žádosti (žádosti o účet,
+které čekají, jen správci aplikace Žádosti) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
 ostatní aplikace přibudou.
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.
@@ -19,7 +19,7 @@ s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
 
 Portál je intranet spolku Vedneměsíčník a jeho redakce na `portal.vednemesicnik.cz`. Člověk se
 přihlásí účtem na doméně a na jednom místě vidí, co na něj čeká v ostatních aplikacích spolku
-(Publikace, Účty, Schůzky, Úkoly, tabulky), a odkazy skupin, ve kterých je. Portál není
+(Publikace, Žádosti, Schůzky, Úkoly, tabulky), a odkazy skupin, ve kterých je. Portál není
 místo, kde se pracuje: karta řekne, kolik čeká, a odkáže tam, kde se to vyřizuje.
 
 - **Uživatel domény** má účet `@vednemesicnik.cz` a přihlašuje se přes Google. Přihlásit se smí
@@ -101,7 +101,7 @@ Některé věty sdílí Portál s ostatními aplikacemi spolku a copywriter je u
 objeví jen jako kontext:
 
 - karta přihlášení (_Přihlásit se přes Google_, věty o účtu mimo doménu, o vypršelém a ukončeném
-  přihlášení, o odhlášení) je stejná jako v Schůzkách a Účtech;
+  přihlášení, o odhlášení) je stejná jako v Schůzkách a v aplikaci Žádosti;
 - seznam správců v Nastavení a jeho chyby (_Použijte adresu na doméně spolku._, _Účet … už je
   přidaný._, poslední správce, odebrání) jsou stejné jako v Schůzkách;
 - chyby skupiny, kterou služba ověřování nezná nebo kterou teď nejde ověřit, jsou stejné jako

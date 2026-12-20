@@ -23,7 +23,7 @@ export type PanelProps = {
   active: PanelSection
   administrator: SignedInAdministrator
   isMenu?: boolean
-  /** The requests waiting, after _Žádosti_ in the ink of attention (`20b`). */
+  /** The requests waiting, after _Žádosti o účet_ in the ink of attention (`20b`). */
   waiting: number
 }
 
@@ -46,7 +46,7 @@ export function Panel(handle: Handle<PanelProps>) {
             href={routes.admin.requests.index.href()}
             isActive={active === 'requests'}
           >
-            Žádosti
+            Žádosti o účet
           </PanelItem>
           <PanelSeparator />
           <PanelItem href={routes.admin.settings.href()} isActive={active === 'settings'}>

@@ -479,10 +479,10 @@ describe('the requests', () => {
     assert.ok(body.indexOf('Petr Malý') < body.indexOf('Jana Nováková'))
     assert.doesNotMatch(body, /Svobodová/)
     assert.match(body, /30\. 11\. 2026/)
-    assert.match(body, /aria-current="page"[^>]*>Žádosti<span[^>]*>2<\/span>/)
-    // A line divides Nastavení from Žádosti in the column and in the phone's menu alike.
+    assert.match(body, /aria-current="page"[^>]*>Žádosti o účet<span[^>]*>2<\/span>/)
+    // A line divides Nastavení from Žádosti o účet in the column and in the phone's menu alike.
     let separated =
-      /Žádosti<span[^>]*>2<\/span><\/a><span role="separator"[^>]*><\/span><a[^>]*>Nastavení/g
+      /Žádosti o účet<span[^>]*>2<\/span><\/a><span role="separator"[^>]*><\/span><a[^>]*>Nastavení/g
     assert.equal(body.match(separated)?.length, 2)
 
     let done = await (await browser.get(`${routes.admin.requests.index.href()}?state=done`)).text()
@@ -511,7 +511,7 @@ describe('the requests', () => {
     assert.match(body, /Олена Ковальчук/)
     assert.match(
       body,
-      /href="\/admin\/requests"[^>]*><span aria-hidden="true">‹<\/span><span>Žádosti</,
+      /href="\/admin\/requests"[^>]*><span aria-hidden="true">‹<\/span><span>Žádosti o účet</,
     )
     assert.match(body, /od 2\. 12\. 2026/)
     assert.match(body, /Z\u00a0tohoto jména ji navrhnout nelze\./)

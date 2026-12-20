@@ -485,13 +485,13 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           active="requests"
           administrator={administrator}
           isInert={dialog !== undefined}
-          title="Žádosti"
+          title="Žádosti o účet"
           toast={toast}
           waiting={waiting}
         >
           <div mix={columnStyle}>
             {/* The tab the request is listed in, so going through declined ones stays there. */}
-            <ParentLink href={listHref(request.state)}>Žádosti</ParentLink>
+            <ParentLink href={listHref(request.state)}>Žádosti o účet</ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <DetailHeader>
               <PageTitle>{name}</PageTitle>

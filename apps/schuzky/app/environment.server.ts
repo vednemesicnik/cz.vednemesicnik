@@ -75,7 +75,8 @@ export function zadostiOrigin(environment: Environment): string {
   let url = URL.canParse(value) ? new URL(value) : null
   let isAllowed =
     url?.protocol === 'https:' || (!isProduction(environment) && url?.protocol === 'http:')
-  if (url === null || !isAllowed) throw new Error('ZADOSTI_ORIGIN musí být adresa Účtů.')
+  if (url === null || !isAllowed)
+    throw new Error('ZADOSTI_ORIGIN musí být adresa aplikace Žádosti.')
   return url.origin
 }
 

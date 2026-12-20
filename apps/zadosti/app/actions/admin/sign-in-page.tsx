@@ -63,7 +63,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <SoloCard hasWordmark title="Přihlášení do Účtů">
+          <SoloCard hasWordmark title="Přihlášení do Žádostí">
             {error === undefined ? null : (
               <Callout tone={error === 'expired' ? 'info' : 'error'}>
                 {errorMessage(error, domain, refusedEmail)}

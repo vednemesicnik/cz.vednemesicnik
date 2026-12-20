@@ -85,15 +85,15 @@ export function ListPage(handle: Handle<ListPageProps>) {
     let { administrator, adminEmail, counts, requests, state } = handle.props
 
     return (
-      <Document title="Žádosti">
+      <Document title="Žádosti o účet">
         <Layout
           active="requests"
           administrator={administrator}
-          title="Žádosti"
+          title="Žádosti o účet"
           waiting={counts.waiting}
         >
           <ListHeader>
-            <PageTitle>Žádosti</PageTitle>
+            <PageTitle>Žádosti o účet</PageTitle>
           </ListHeader>
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>
