@@ -32,8 +32,9 @@ nullable.
 
 The web (#1608, log 0173) runs Prisma 7.10 with `@prisma/adapter-better-sqlite3`: 31 models, 50
 migrations, 89 `DateTime` fields stored as 29-character text with an offset (`…+00:00`), not the
-24-character `stamp()` the Remix apps write, and integer milliseconds where Prisma's old native
-engine wrote them. Log 0173 kept Prisma for both halves of the web during its rewrite and left the
+24-character `stamp()` the Remix apps write, and possibly integer milliseconds where Prisma's
+old native engine wrote them, which production's rows are to be counted for with `typeof()`
+before any move. Log 0173 kept Prisma for both halves of the web during its rewrite and left the
 finished web to this issue.
 
 ## Outcome
@@ -65,7 +66,7 @@ finished web to this issue.
   `STRICT` with each date converted to `stamp()`, which the rebuild generator writes most of.
   `better-sqlite3`, the generated client and the Prisma override (#1180) go with it.
 
-These were decided with the user on 20 Dec 2026; tests and browsing on the agent's recommendation,
+These were decided with the user on 20 December 2026; tests and browsing on the agent's recommendation,
 at the user's request.
 
 ## What follows
@@ -91,7 +92,7 @@ at the user's request.
   but SQLite gives no parameter types (written by hand in a comment), an expression needs an
   annotation, a query with an optional filter or an `IN` list cannot be one file entry, and it is
   a generator of our own to keep. sqlc itself: its TypeScript plugin's last release is v0.1.3 of
-  2 Jan 2024, beta, `better-sqlite3` only.
+  2 January 2024, beta, `better-sqlite3` only.
 - **A typed row reader alone**: the least change, but it fails only when a test runs the path and
   nothing reaches the typecheck. It stays, for raw `sql` results.
 - **Kysely**: `node:sqlite` only through a dialect by one maintainer (`kysely-sqlite` 0.2.0, about
